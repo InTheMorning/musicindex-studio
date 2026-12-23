@@ -47,7 +47,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
     The bottom group starts with Inbox, then People, File hosts and Settings. See [ADR 0386](0386-the-inbox-and-link-requests.md) items 7 and 8. The footer shows the collection row when it applies (item 19), then "Lock Studio" or "Unlock Studio". On a server, "Sign Out" follows the lock row.
 15. The wide left panel has the same sequence as item 14.
-16. The bottom group of item 14 stays at its position while the outline shows. See [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 6.
+16. The bottom group of item 14 stays at its position while the outline shows. See [ADR 0373](0373-editor-pages-and-fields.md) items 2 and 3.
 17. On a server, the footer of the left panel has the row "Sign Out" after "Lock Studio" or "Unlock Studio". The row has the Lucide icon `user` of musicindex-assets. The shared set has no `log-out` icon, and this ADR adds no shared icon.
 18. "Sign Out" calls the route `POST /auth/v1/signout`, as the button of Settings does. Then Studio shows the sign-in page. The same action is available in Settings, tab Account.
 19. The desktop footer shows one collection row after Settings when the desktop has a collection list. With one collection, the row shows "Switch Collection…" and the Lucide icon `folder-open`. With two or more, it shows "Collection: {name}" in the accent color, with the Lucide icon `folder`. Each form opens "Switch Collection".
@@ -92,7 +92,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
     While a change set is open, Overview shows its count and **Review**.
 
-    At 760 px or less, the feed bar has two rows. With touch, the first row starts with Back, the home button and the title button. With a mouse, Forward follows Back. Back starts at the content margin. See [ADR 0318](0318-the-shell-and-the-editor-pages.md) items 10 to 12.
+    At 760 px or less, the feed bar has two rows. With touch, the first row starts with Back, the home button and the title button. With a mouse, Forward follows Back. Back starts at the content margin. See [ADR 0373](0373-editor-pages-and-fields.md) items 4 to 6.
 
     The narrow bar omits the draft status when the head shows the same text. A status with an error stays.
 
@@ -121,12 +121,12 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 41. The outline has no row that names the first page of the feed. The rows "Album", "Playlist", "Artist", "Label" and "Feed" do not show.
 42. When a tab of the feed is open, the head has the selected fill and `aria-current="page"`, as each other row of the outline has. The head is not selected on a track page.
 43. The accessible name of the head gives the feed title, then its type label. It includes the state when a state mark shows. See [ADR 0370](0370-changes-from-outside-and-merges.md) item 46.
-44. The outline head is the same in the left panel and on the narrow outline page. The narrow stack uses Overview, the feed page, the outline page and the part ([ADR 0318](0318-the-shell-and-the-editor-pages.md) item 14).
+44. The outline head is the same in the left panel and on the narrow outline page. The narrow stack uses Overview, the feed page, the outline page and the part ([ADR 0373](0373-editor-pages-and-fields.md) items 7 and 29).
 45. Each item of the outline opens one page of the editor. A track page shows one track, with buttons that go to the track before it and to the track after it.
 
 ### The Tabs Of A Feed Page
 
-46. Each editable feed has tabs below its head. A feed that the editor does not open has no tabs. The editor has no **Check** or **Issues** tab ([ADR 0388](0388-feed-check.md) item 19). The tab names follow [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 1 and 2:
+46. Each editable feed has tabs below its head. A feed that the editor does not open has no tabs. The editor has no **Check** or **Issues** tab ([ADR 0388](0388-feed-check.md) item 19). The tab names follow [ADR 0373](0373-editor-pages-and-fields.md) item 44:
 
     - Release (medium `music`): Release, Live Shows, Payments, Credits, Files and Settings.
     - Publisher feed (artist, label or publisher): its type word, Payments, Credits, Files and Settings.
@@ -134,15 +134,15 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
     The Payments page keeps the ID `recipients` and its route names. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 15 for podcast pages.
 47. The first tab of a feed with the medium `music` is "Release" for each kind. The first tab of an artist, a label and a playlist does not change.
-48. The page head gives the kind that Studio shows: "Album", "EP" or "Single" (`feedKind` in `shell.js`). A release with no known kind has no type label (musicindex ADR 0080 R-WORD-1). The first tab has no heading for the kind ([ADR 0314](0314-each-group-is-its-own-block.md) item 2).
-49. The tab Live Shows has one row for each show and the button that adds a show. The page of one show keeps this tab. A track page has the tabs of [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 1 to 5.
-50. The tabs use the segmented control of [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 to 3. When the longest label needs more than one line, use one select menu. See [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) items 1 to 4 for the fit calculation.
+48. The page head gives the kind that Studio shows: "Album", "EP" or "Single" (`feedKind` in `shell.js`). A release with no known kind has no type label (musicindex ADR 0080 R-WORD-1). The first tab has no heading for the kind ([ADR 0373](0373-editor-pages-and-fields.md) items 16 and 20).
+49. The tab Live Shows has one row for each show and the button that adds a show. The page of one show keeps this tab. A track page has the tabs of [ADR 0373](0373-editor-pages-and-fields.md) items 8, 11, 12, 35 and 36.
+50. The tabs use the segmented control of [ADR 0373](0373-editor-pages-and-fields.md) items 8 and 11 to 13. When the longest label needs more than one line, use one select menu.
 
     At 760 px or less, a feed or track page has one row of segments with horizontal scroll. The row holds only the tabs. It has no select menu or "‹ Sections".
 
-    Each tab has the width of its label plus padding. The selected tab moves into view. Each edge with a tab out of view has a fade. See [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) item 1 and musicindex ADR 0051 R-SEG-1 item 9.
+    Each tab has the width of its label plus padding. The selected tab moves into view. Each edge with a tab out of view has a fade. See [ADR 0373](0373-editor-pages-and-fields.md) items 11 and 12 and musicindex ADR 0051 R-SEG-1 item 9.
 51. The first feed page has no row for Payments, Credits or Settings. "Feed facts" is a fold that starts closed. On a publisher page, it is in Settings. On other feed pages, it is on the first page. See [ADR 0345](0345-catalog-and-overview.md) item 66.
-52. The tabs of a feed page are in `pageTabs` of `crates/api/ui/shell.js`. `pages.js` gives the tabs of a track page from its sections, as for the person page and Settings (item 95, [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 2).
+52. The tabs of a feed page are in `pageTabs` of `crates/api/ui/shell.js`. `pages.js` gives the tabs of a track page from its sections, as for the person page and Settings (item 95, [ADR 0373](0373-editor-pages-and-fields.md) item 35).
 
 ### The Editor Pages
 
@@ -170,7 +170,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 56. Each level changes the fill only. A border does not identify a level. Thin separators divide the rows of a group.
 57. A text field has a fill and no border. A field is not a level.
 58. Studio has three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens from `search.html` do not change ([ADR 0374](0374-interface-components.md)).
-59. At 760 px or less, each sheet opens from the bottom of the window and spans its width. The header, body and footer keep controls, pictures and text a minimum of 16 px from each side. At 390 px, the close button is 16 px from the right side. [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) items 6 and 8 give the position of each label.
+59. At 760 px or less, each sheet opens from the bottom of the window and spans its width. The header, body and footer keep controls, pictures and text a minimum of 16 px from each side. At 390 px, the close button is 16 px from the right side. [ADR 0373](0373-editor-pages-and-fields.md) item 14 give the position of each label.
 60. The editor uses at most three background levels. A level changes the fill only. This rule is durable.
 
 ### The Tiers Of A Page
@@ -188,7 +188,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 66. The Node tier test examines each section for a tier from item 61 and each page for the sequence in item 62. A tier error message must name the owning decision, page, section and tier. It must tell the author to set the tier in `crates/api/ui/pages.js`. It must also tell the author to put the section after each section with a lower tier.
 67. A new section, or a new page in the module, needs no ADR for its position. The task packet gives the tier of each new section, and why. The review of the diff compares that tier with item 61. When the tier is not sure, the task packet escalates to the operator.
 68. An ADR is necessary only to change the tiers of item 61, or to change the guard of item 66.
-69. The module owns the sequence of each page. The tier test must examine tier membership and sequence without a fixed section list. A test or a walk that uses a section heading opens its tab first. [ADR 0318](0318-the-shell-and-the-editor-pages.md) items 30 to 41 give the start values of the editor pages.
+69. The module owns the sequence of each page. The tier test must examine tier membership and sequence without a fixed section list. A test or a walk that uses a section heading opens its tab first. [ADR 0373](0373-editor-pages-and-fields.md) items 3, 15, 16, 20 to 22, 28, 35 and 37 to 39 give the start values of the editor pages.
 70. On each page of the module, the tiers of the sections do not go down. This rule is durable.
 
 ### The Settings Page
@@ -205,7 +205,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
     `pages.js` gives the current sections of each tab (item 76).
 73. The desktop app has four tabs, and a server has five.
-74. At 760 px or less, Settings and the person page use one select menu for their tabs. At a larger width, they use the menu when the segments do not fit their column. See [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) items 1 to 4. The closed menu at narrow width follows musicindex ADR 0051 R-SELECT-1 item 6.
+74. At 760 px or less, Settings and the person page use one select menu for their tabs. At a larger width, they use the menu when the segments do not fit their column. See [ADR 0373](0373-editor-pages-and-fields.md) items 11 to 13. The closed menu at narrow width follows musicindex ADR 0051 R-SELECT-1 item 6.
 75. The page opens on General. The open tab is part of the view, so Back and Forward go between tabs.
 76. `crates/api/ui/pages.js` gives the tabs and the sections of each tab. The sections of one tab keep the tier sequence of item 61, and the tier test examines each tab.
 77. Each setting is one row: the name and a hint at the start, and the control at the end (musicindex ADR 0059 R-SET-2). The Nostr search relay and the two library limits are text fields, and they can be below their name.
@@ -232,13 +232,13 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 ### The Person Tabs
 
-93. The person page has four tabs in this sequence. See [ADR 0332](0332-people.md) item 44, [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11, [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 15 and 18 and [ADR 0294](0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) item 1 for its sections:
+93. The person page has four tabs in this sequence. See [ADR 0332](0332-people.md) item 44, [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11, [ADR 0373](0373-editor-pages-and-fields.md) item 65 and [ADR 0294](0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) item 1 for its sections:
 
     - **Profile**: "Profile" ("Pictures", "Websites" and "Nostr keys"), "Check your feeds", then "Linked artist and label pages". There is no "Credits" or "Payment addresses" row.
     - **Credits** (ID `feeds`): "Credits", "Where this person is" and "More from your feeds". "Credits" has the field "Name", the usual role, the credit names fold and **Add a Credit Name**. See [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) items 1 and 10 for "Person feed" and "New credits to add · N" above "Credits".
     - **Payment**: "Payment" and "Support links".
     - **Settings**: "Change your feeds", "Delete Person" and "Merge with a Person".
-94. The person page head shows the picture, the name with its pencil button, the role line and the page search button above the tabs. The button is **Find a Page for {name}** when there is no linked page. Its sheet title is "Find a page for {name}". With a linked page, the button is **Find Another Page**. The merge notice with **Undo** and the error notice also stay above the tabs. Nostr keys show in **Profile** ([ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 17).
+94. The person page head shows the picture, the name with its pencil button, the role line and the page search button above the tabs. The button is **Find a Page for {name}** when there is no linked page. Its sheet title is "Find a page for {name}". With a linked page, the button is **Find Another Page**. The merge notice with **Undo** and the error notice also stay above the tabs. Nostr keys show in **Profile** ([ADR 0373](0373-editor-pages-and-fields.md) item 65).
 95. The section list of `pageSequence('person')` names the tab of each section, as the sections of `studio-settings` do. One function gives the tabs of a page from its sections. Settings and the person page use that function.
 96. Item 74 gives the conditions for the select menu. The open tab is part of the view, as in Settings (item 75). The page opens on Profile. A tab with a change that is not saved shows the count of item 80. **Save** and **Discard** stay in the bar and apply to all tabs. A change of the tab keeps the draft without a confirmation (item 81).
 

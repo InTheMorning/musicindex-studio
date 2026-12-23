@@ -6,15 +6,15 @@
 - Accepted: 2026-12-05. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0258 had three "Changed by" lines, the limit of that decision. The operator choice of 2026-12-05 on the grouping of the first tab of a release changes its items 22 and 32. Thus the rule applies to area 5, "Add and release fields", of the [ADR consolidation plan](../../plans/adr-consolidation-plan.md). This ADR makes no new decision. It restates each live rule of ADR 0258 with each change from ADR 0295, ADR 0274 and ADR 0306. It keeps each item number of ADR 0258.
 - Restatement updated on 2026-12-05: musicindex ADR 0080 (revised in place at musicindex `026782b`, operator choice relayed by the orchestrator session) puts Back before the home button in a narrow window. Items 10 to 12 restate the new order. This is not a Studio decision, so it adds no "Changed by" line. [Task 298](../../tasks/studio-v1-task-298-back-before-the-mark.md) built it.
 - Supersedes: [ADR 0258](0258-the-shell-and-the-editor-pages.md), The Shell And The Editor Pages. ADR 0258 names the ADR that it superseded, and that ADR is in `docs/archive/adr/`.
-- Changed by: [ADR 0312](../../adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 1, on 2026-12-05. Items 22 and 32: on a release, "Explicit" is the last field of the group "This release", and "Hide from apps" is in the group "This feed".
-- Changed by: [ADR 0313](../../adr/0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) items 1 to 8, on 2026-12-05. Items 22, 32 and 33: "Hide from apps" is the first row of the section "Feed" on each feed page, and "Explicit" is the last field of the first section. Item 38: the tab Track has the groups "This track" and "Files".
+- Changed by: [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 1, on 2026-12-05. Items 22 and 32: on a release, "Explicit" is the last field of the group "This release", and "Hide from apps" is in the group "This feed".
+- Changed by: [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) items 1 to 8, on 2026-12-05. Items 22, 32 and 33: "Hide from apps" is the first row of the section "Feed" on each feed page, and "Explicit" is the last field of the first section. Item 38: the tab Track has the groups "This track" and "Files".
 - Changed by: [ADR 0317](0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) items 1 and 5, on 2026-12-05. Item 12: at 760 px or less, **Versions** is an icon button, and the bar does not show the draft status when the page head shows the same text with no error.
 - Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1. musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0305](0305-shell-and-navigation.md) items 33 to 37 and 45 to 60 for the editor pages and the bar. [ADR 0042](0042-ui-models-with-node-tests.md) for the model modules.
 - Uses: [ADR 0305](0305-shell-and-navigation.md) items 40 to 44 (the outline head), [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) (the Artwork sheet), [ADR 0305](0305-shell-and-navigation.md) items 16 and 61 to 70 (Settings and the tiers), [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) (Add a feed).
 - Uses: [ADR 0212](../../adr/0212-the-add-pages.md) (Add tracks), [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) (the Nostr keys), [ADR 0076](0076-an-op3-switch-on-feed-settings.md) (OP3), [ADR 0080](0080-the-season-of-a-track-is-an-experimental-disc-setting.md) (the disc).
 - Uses: [ADR 0085](0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0295](0295-catalog-and-overview.md) (Overview, the Catalog and Other feeds), [ADR 0305](0305-shell-and-navigation.md) items 22 to 32 (File hosts and the icons).
 - Uses: [ADR 0112](0112-a-credit-role-comes-from-a-list.md) (the credit roles), [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) (the audio facts), [ADR 0305](0305-shell-and-navigation.md) items 46 to 52 (the tabs).
-- Uses: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) (the button **＋ Add**), [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) (the word "release" in the texts of a track), [ADR 0306](../../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) (the tab Payments), [ADR 0278](0278-people.md) (People).
+- Uses: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) (the button **＋ Add**), [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) (the word "release" in the texts of a track), [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) (the tab Payments), [ADR 0278](0278-people.md) (People).
 
 ## Context
 
@@ -48,7 +48,7 @@ The earlier context stays correct:
 
 6. While a release or a playlist is open, the left panel shows its outline in place of the Catalog tree. The bottom group stays at the bottom (item 1). The left panel is one panel at each time. A publisher feed has no outline (ADR 0295 item 51).
 
-7. The outline of an album starts with "‹ Catalog" and the head of the feed (ADR 0295 item 51). Then it shows each track by its number and title, and "Add tracks" (ADR 0305 item 38, ADR 0212 item 15). The head opens the first tab of the feed. The outline has no row for the first page (ADR 0305 items 40 to 42). The outline of a playlist holds only its head after "‹ Catalog" (ADR 0305 item 39, ADR 0295 item 51). Payments, credits, files and the settings of a feed are tabs of its page (ADR 0305 item 46, [ADR 0306](../../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) item 1).
+7. The outline of an album starts with "‹ Catalog" and the head of the feed (ADR 0295 item 51). Then it shows each track by its number and title, and "Add tracks" (ADR 0305 item 38, ADR 0212 item 15). The head opens the first tab of the feed. The outline has no row for the first page (ADR 0305 items 40 to 42). The outline of a playlist holds only its head after "‹ Catalog" (ADR 0305 item 39, ADR 0295 item 51). Payments, credits, files and the settings of a feed are tabs of its page (ADR 0305 item 46, [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) item 1).
 
 8. The first row of the outline is "‹ Catalog". When a publisher page opened the release, the row goes back to that publisher page. With no such page, the row shows the tree again, with the same open rows (ADR 0295 item 51). Operator choice, 2026-12-05: the row goes back to the publisher page that opened the release.
 
@@ -88,13 +88,13 @@ The earlier context stays correct:
 
 ### The Channel Fields
 
-21. The album page, the playlist page and the publisher page get these fields, as [ADR 0063](../../adr/0063-one-switch-hides-a-feed-from-apps.md) item 3 does for its switch:
+21. The album page, the playlist page and the publisher page get these fields, as [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) item 3 does for its switch:
     - "Explicit": one switch for `itunes:explicit`.
     - "Owner": the owner name and the owner email.
     - "Keywords": one text field.
     - "Lock against import": one switch for `podcast:locked`, and the owner email of the lock.
     - "Managing editor" and "Webmaster": one text field each.
-22. "Explicit" is in the first section of the page, after "Hide from apps". Apple requires this tag. The other fields of item 21 are on the page "Feed settings", with "Language" (item 34). The Settings tab of the feed opens that page (ADR 0305 items 46 and 51). The user does not change these fields in each visit ([ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md)). The page "Feed settings" of an album also has the switch "OP3 statistics" ([ADR 0076](0076-an-op3-switch-on-feed-settings.md) item 5).
+22. "Explicit" is in the first section of the page, after "Hide from apps". Apple requires this tag. The other fields of item 21 are on the page "Feed settings", with "Language" (item 34). The Settings tab of the feed opens that page (ADR 0305 items 46 and 51). The user does not change these fields in each visit ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). The page "Feed settings" of an album also has the switch "OP3 statistics" ([ADR 0076](0076-an-op3-switch-on-feed-settings.md) item 5).
 
 ### The Track Fields
 

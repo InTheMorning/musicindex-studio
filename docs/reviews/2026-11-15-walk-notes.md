@@ -157,7 +157,7 @@ Comment: the text "Block in Apple Podcasts" is not good, because a musician has 
 
 Facts:
 
-- [ADR 0063](../adr/0063-one-switch-hides-a-feed-from-apps.md) items 3 and 4 give the switch "Hide from apps". The switch changes two tags: `itunes:block`, and each `podcast:block` with no `id`.
+- [ADR 0063](../archive/adr/0063-one-switch-hides-a-feed-from-apps.md) items 3 and 4 give the switch "Hide from apps". The switch changes two tags: `itunes:block`, and each `podcast:block` with no `id`.
 - Review shows one row for each field of the feed. `KEY_WORDS` in `crates/api/ui/review.js` names the field `itunes_block` "Block in Apple Podcasts" and the field `blocks` "Blocks". Thus one change of the switch gives two rows.
 - `crates/core/src/review.rs` gives the two fields to the review.
 - A `podcast:block` with an `id` applies to one platform. The switch does not change it (ADR 0063 item 5), and it is in the same field `blocks`.
@@ -204,7 +204,7 @@ Facts:
 
 - The view bar in `crates/api/ui/editor.js` makes a `select` element from `VIEWS` and `VIEW_LABELS` of `crates/api/ui/review.js`. The button **Show the Whole File** is at its right side in the detailed view.
 - musicindex ADR 0051 R-SEG-1 says that a segmented control selects one of two or more views of the same content. The two views of Review are such views.
-- `styles.css` has the class `segmented` for R-SEG-1. The tabs of a feed page and the tabs of Settings use it ([ADR 0157](../adr/0157-the-page-tabs-are-a-segmented-control.md)).
+- `styles.css` has the class `segmented` for R-SEG-1. The tabs of a feed page and the tabs of Settings use it ([ADR 0157](../archive/adr/0157-the-page-tabs-are-a-segmented-control.md)).
 - A select menu is the form for one setting with a small number of values, from the operator choice of 2026-11-06. The view of Review is a view, not a setting, so that choice does not apply.
 
 Open: no task. The change is in one component. The hint below the label names the selected view, and it must stay.

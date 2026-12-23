@@ -57,13 +57,13 @@ The corpus is `crates/core/tests/corpus`. A count gives the number of feeds with
 
 ### The Channel Fields
 
-6. The album page, the playlist page and the publisher page get these fields, as [ADR 0063](../../adr/0063-one-switch-hides-a-feed-from-apps.md) item 3 does for its switch:
+6. The album page, the playlist page and the publisher page get these fields, as [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) item 3 does for its switch:
    - "Explicit": one switch for `itunes:explicit`.
    - "Owner": the owner name and the owner email.
    - "Keywords": one text field.
    - "Lock against import": one switch for `podcast:locked`, and the owner email of the lock.
    - "Managing editor" and "Webmaster": one text field each.
-7. "Explicit" is in the first section of the page, after "Hide from apps". Apple requires this tag. The other fields of item 6 are on the page "Feed settings". A row of the details section opens it. The user does not change them in each visit ([ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md)).
+7. "Explicit" is in the first section of the page, after "Hide from apps". Apple requires this tag. The other fields of item 6 are on the page "Feed settings". A row of the details section opens it. The user does not change them in each visit ([ADR 0028](0028-summary-lines-and-one-open-entry.md)).
 
 ### The Track Fields
 

@@ -7,7 +7,7 @@
 - Owner: operator
 - Accepted: 2026-12-05 by the operator. The operator examined a release page on an iPhone and asked for less clutter (UI findings 124 and 125 of the [UI findings](../../reviews/2026-11-23-ui-findings.md)). In the questionnaire with drawings, the operator selected "⋯ beside Dismiss" for finding 124 and "Tab menu + ⋯ in one row" for finding 125.
 - Technical choices: items 4, 9 and 10 and the label "Sections" of item 7 are choices of the main agent session. The operator did not receive them as a question. The operator can change each of them.
-- Changes: [ADR 0318](../../adr/0318-the-shell-and-the-editor-pages.md) item 14. At narrow width, the tab row of a release or a playlist has no button "‹ Sections". The menu **⋯** of the page opens the outline page (items 5 to 8).
+- Changes: [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 14. At narrow width, the tab row of a release or a playlist has no button "‹ Sections". The menu **⋯** of the page opens the outline page (items 5 to 8).
 - Changes: [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 145 and 147, for the notice after a write. **Send the Podping Again** is an item of the menu **⋯** of the notice, not a button in the podping line (items 1 to 3).
 - Changes: [ADR 0317](0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) items 3 and 6. At narrow width, the menu **⋯** with "Refresh" is beside the name in the page head (item 5).
 - Changes: [ADR 0295](0295-catalog-and-overview.md) item 112. The button "‹ Sections" goes. The menu item "Tracks and Sections" or "Sections" opens the outline page (item 7).

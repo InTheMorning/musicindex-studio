@@ -1,18 +1,20 @@
+> Archived: superseded by [ADR 0373](../../adr/0373-editor-pages-and-fields.md) on 2026-12-23. ADR 0373 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0306: The Tab Payments, The Places Of Support Links And Recommended Music, And The Nostr Picture Of A Credit
 
-- Status: Accepted
+- Status: Superseded by ADR 0373
 - Date: 2026-12-04
 - Owner: operator
-- Accepted: 2026-12-04 by the operator, through the questionnaire with drawings. Findings 77, 88 and 90 of the [UI findings](../reviews/2026-11-23-ui-findings.md) give each operator choice.
+- Accepted: 2026-12-04 by the operator, through the questionnaire with drawings. Findings 77, 88 and 90 of the [UI findings](../../reviews/2026-11-23-ui-findings.md) give each operator choice.
 - Technical choices: items 4, 9 and 13 are choices of the main session. The operator can change each of them.
 - Bar: crosses modules (the tabs of `shell.js`, the sections of `pages.js`, the count map of ADR 0301, the track menu and the credit form). It also prevents an opposite choice by mistake: without this record, an agent keeps "Value Routes" because ADR 0305 item 46 names it.
-- Changes: [ADR 0305](../archive/adr/0305-shell-and-navigation.md) items 46 and 51. The tab "Value Routes" is "Payments" (items 1 and 2).
-- Changes: [ADR 0258](../archive/adr/0258-the-shell-and-the-editor-pages.md) item 15. The page is "Payments" (item 2).
+- Changes: [ADR 0305](0305-shell-and-navigation.md) items 46 and 51. The tab "Value Routes" is "Payments" (items 1 and 2).
+- Changes: [ADR 0258](0258-the-shell-and-the-editor-pages.md) item 15. The page is "Payments" (item 2).
 - Changes: [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 1, 3 and 5. The track menu has new values, and "Recommended music" is on the tab **Settings** (items 5 to 9).
 - Uses: musicindex ADR 0085 R-WORD-2 (`../musicindex` commit 562689e): the section or tab of `podcast:value` is "Payments" on a release and on a track. Studio follows it and makes no word rule.
 - Uses: the glossary row "Website (of a person)" of `../musicindex/docs/glossary.md` (commit 8591fb2, musicindex ADR 0087): the field of the `href` of `podcast:person` is "Website". Studio follows it and makes no word rule (item 10).
 - Uses: musicindex ADR 0111 R-REQUIRED-1 to R-REQUIRED-4 and R-REQUIRED-6 (`../musicindex` commits a4c082a and eaadc30) for finding 81. The shared record owns each rule of the required mark, and this ADR adds none. The task of this ADR builds it in each form of Studio with a required field.
-- Uses: [ADR 0375](0375-undo-and-changed-fields.md) items 26, 28, 29 for the form of a proposal. [ADR 0372](0372-artwork-and-file-fields.md) items 17 and 18 for the profile of a key. [ADR 0375](0375-undo-and-changed-fields.md) item 39 for the counts of the tabs. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md).
+- Uses: [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 26, 28, 29 for the form of a proposal. [ADR 0372](../../adr/0372-artwork-and-file-fields.md) items 17 and 18 for the profile of a key. [ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 39 for the counts of the tabs. [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md).
 
 ## Context
 

@@ -15,7 +15,7 @@
 
 ## Context
 
-[ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md) item 5 says that the control that the user uses most comes first in an open group. musicindex ADR 0028 R-PAGE-1 gives the sequence of the sections of an item page. For the Studio editor, R-PAGE-1 names only the outline, and the outline follows it ([ADR 0039](0039-the-shell-releases-and-the-outline.md) item 6). No test examines the sequence of an editor page.
+[ADR 0028](0028-summary-lines-and-one-open-entry.md) item 5 says that the control that the user uses most comes first in an open group. musicindex ADR 0028 R-PAGE-1 gives the sequence of the sections of an item page. For the Studio editor, R-PAGE-1 names only the outline, and the outline follows it ([ADR 0039](0039-the-shell-releases-and-the-outline.md) item 6). No test examines the sequence of an editor page.
 
 On 2026-10-27 the operator said that the sequence of an editor page has no logic. Rare settings come before the fields that the user expects. The agent compared the pages in `crates/api/ui/editor.js` with these rules:
 

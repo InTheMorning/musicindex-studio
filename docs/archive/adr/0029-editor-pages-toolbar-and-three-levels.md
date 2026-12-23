@@ -77,7 +77,7 @@ The operator answered two rounds of questions and examined a mockup at desktop a
 ## Consequences
 
 - This ADR changes ADR 0010 item 1 for the editor page: the editor page has a compact header and not the detail hero. ADR 0010 has a note that names this ADR.
-- The summary lines of [ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md) stay. A track is a page, not an entry that opens.
+- The summary lines of [ADR 0028](0028-summary-lines-and-one-open-entry.md) stay. A track is a page, not an entry that opens.
 - The recipient picker of task 013 goes into the Recipients page and the recipients section of a track page. Task 014 comes first, so that the picker is made one time.
 - A test examines `styles.css`. Each background must use an allowed token.
 

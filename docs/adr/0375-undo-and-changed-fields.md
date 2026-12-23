@@ -50,7 +50,7 @@ Studio has undo for edits before Save or Write and for some changes that Studio 
 19. At 760 px or less, a page with no draft toolbar has one bar row. The delete controls are at the right of the title button. The status is the first line of the page content. The bar has no delete status text. The line has `role="status"` for screen readers and scrolls with the page.
 20. At 760 px or less, the status goes when the user leaves the page. **Undo** stays when the user returns. The line has no timer. A delete undo error uses the same line and stays through page changes until the next **Undo**, **Redo** or delete.
 21. Above 760 px, the bar shows the delete controls and status at the right of the title in one row. The status stays while the step exists.
-22. [ADR 0345](0345-catalog-and-overview.md) item 99 gives Catalog **Undo** on Overview, the Catalog lists and "Review the changes", with no **Redo**. At 760 px or less, the feed bar keeps the draft toolbar with **Undo**, **Redo** and **Review** in its second row. The bar omits the draft status when the page head shows the same text. An error stays in the bar. [ADR 0376](0376-shell-navigation-and-page-fit.md) item 33 and [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 12.
+22. [ADR 0345](0345-catalog-and-overview.md) item 99 gives Catalog **Undo** on Overview, the Catalog lists and "Review the changes", with no **Redo**. At 760 px or less, the feed bar keeps the draft toolbar with **Undo**, **Redo** and **Review** in its second row. The bar omits the draft status when the page head shows the same text. An error stays in the bar. [ADR 0376](0376-shell-navigation-and-page-fit.md) item 33 and [ADR 0373](0373-editor-pages-and-fields.md) item 6.
 
 ### Operations Without Undo
 
@@ -60,7 +60,7 @@ Studio has undo for edits before Save or Write and for some changes that Studio 
 ### People Proposals
 
 25. Studio proposes People values for empty places in credits and publisher feeds. Selection follows [ADR 0378](0378-credits-and-nostr-keys.md) items 49 to 52. Studio proposes the default website for an empty `link` of a publisher feed. Studio proposes an `atom:link` with `rel="alternate"` for each other website and for a default that differs from the `link`. Studio proposes a value again when the user removes it. Studio leaves the place empty until the user acts.
-26. A field shows its proposal as a muted hint with **Use**. The proposal stays out of the draft. The credit summary and each summary that contains the credit show "From People" with the entries open or closed. [ADR 0028](0028-summary-lines-and-one-open-entry.md) item 1.
+26. A field shows its proposal as a muted hint with **Use**. The proposal stays out of the draft. The credit summary and each summary that contains the credit show "From People" with the entries open or closed. [ADR 0373](0373-editor-pages-and-fields.md) item 17.
 27. A page with proposals shows "From People" below its header. The panel has one summary line and one **Use All** button for each person. The line gives the person and the count of each kind of value, such as "DuhLaurien: 2 websites" or "HeyCitizen: 1 key, 2 websites". The panel has no open entry.
 28. **Use** applies one proposal. **Use All** applies each proposal of that person in scope. In the editor the scope is the current feed. In Review it is the set of feeds that Review writes.
 

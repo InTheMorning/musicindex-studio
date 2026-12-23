@@ -26,7 +26,7 @@ The operator asked for these changes, and the agent made them before the commit 
 - The editor does not edit value time splits. v4vmm is to send them to Studio.
 - The album recipients, the recipients of a track, the credits and the earlier versions are collapsed groups with a summary line. In a track, "Use the album recipients" comes first.
 - Each recipient has a meter. Each collapsed recipients line has a share bar and a legend. A recipient below 5 % folds into "Other". A label appears immediately on hover.
-- [ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md): each list entry is one summary line, and one entry of a list is open at a time.
+- [ADR 0028](../archive/adr/0028-summary-lines-and-one-open-entry.md): each list entry is one summary line, and one entry of a list is open at a time.
 
 These defects were corrected:
 

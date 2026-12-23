@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0373](../../adr/0373-editor-pages-and-fields.md) on 2026-12-23. ADR 0373 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0313: Hide From Apps Is In The Feed Section, And A Track Groups Its Fields
 
-- Status: Accepted
+- Status: Superseded by ADR 0373
 - Date: 2026-12-05
 - Owner: operator
 - Accepted: 2026-12-05. The operator selected each decision from drawings in a questionnaire: "Feed section, all pages" and "Track, then files".
 - Changed by: [ADR 0314](0314-each-group-is-its-own-block.md) items 1 to 3, on 2026-12-05. Items 6 and 8: each group of the tab Track is its own block, with its heading above the block. The section has no heading "Track".
 - Source: the screenshots of the artist page, the playlist page and the track page in Dark, 2026-12-05, and the operator questions "should we move 'hide' and 'explicit' to 'Feed' section?" and "Should track artwork come before alternate enclosure and pubdate?".
 - Bar: crosses modules. The rule applies to four page kinds. Without this record, an agent can put "Hide from apps" back next to "Explicit", because ADR 0311 item 22 gave that sequence.
-- Changes: [ADR 0311](../archive/adr/0311-the-shell-and-the-editor-pages.md) items 22, 32, 33 and 38. "Hide from apps" is in the section "Feed", and "Explicit" is the last field of the first section (items 1 to 4). The tab Track has two groups (items 6 to 8).
+- Changes: [ADR 0311](0311-the-shell-and-the-editor-pages.md) items 22, 32, 33 and 38. "Hide from apps" is in the section "Feed", and "Explicit" is the last field of the first section (items 1 to 4). The tab Track has two groups (items 6 to 8).
 - Changes: [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 1. The first section of a release has two groups. The group "This feed" goes, and its two fields are in the section "Feed" (item 2).
-- Uses: [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) item 3 (the switch), [ADR 0378](0378-credits-and-nostr-keys.md) items 2 and 32 (the key of a feed), [ADR 0376](0376-shell-navigation-and-page-fit.md) items 61 to 66 (the tiers) and UI finding 111 (the date on the tab Track).
+- Uses: [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) item 3 (the switch), [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) items 2 and 32 (the key of a feed), [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 61 to 66 (the tiers) and UI finding 111 (the date on the tab Track).
 
 ## Context
 

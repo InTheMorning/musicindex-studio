@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0373](../../adr/0373-editor-pages-and-fields.md) on 2026-12-23. ADR 0373 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0197: The Tabs And The Field Rows Follow The Width Of The Editor Column
 
-- Status: Accepted
+- Status: Superseded by ADR 0373
 - Date: 2026-11-13
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-13 by the operator, through the questionnaire after the human test of 0.1.0-rc.22. The operator selected "Switch to the menu", "Label above value" and "Fit menu, native list".
 - Technical choices: items 2, 5, 6 and 8 and the width of item 7 are choices of the planning model.
-- Changes: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) item 3, [ADR 0135](../archive/adr/0135-the-panel-holds-the-content-and-the-page-has-tabs.md) item 6 and [ADR 0166](../archive/adr/0166-settings-has-tabs-and-one-save-bar.md) item 3. The menu no longer starts at a window width of 760 px. It starts when the tabs do not fit their column.
-- Changes: [ADR 0135](../archive/adr/0135-the-panel-holds-the-content-and-the-page-has-tabs.md), The Panel Holds The Content And The Page Has Tabs. ADR 0135 names the changed items.
-- Changes: [ADR 0166](../archive/adr/0166-settings-has-tabs-and-one-save-bar.md), Settings Has Tabs And One Save Bar. ADR 0166 names the changed items.
+- Changes: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) item 3, [ADR 0135](0135-the-panel-holds-the-content-and-the-page-has-tabs.md) item 6 and [ADR 0166](0166-settings-has-tabs-and-one-save-bar.md) item 3. The menu no longer starts at a window width of 760 px. It starts when the tabs do not fit their column.
+- Changes: [ADR 0135](0135-the-panel-holds-the-content-and-the-page-has-tabs.md), The Panel Holds The Content And The Page Has Tabs. ADR 0135 names the changed items.
+- Changes: [ADR 0166](0166-settings-has-tabs-and-one-save-bar.md), Settings Has Tabs And One Save Bar. ADR 0166 names the changed items.
 - Uses: musicindex ADR 0051 R-SEG-1 items 4 and 5, and musicindex ADR 0065 R-FIT-2 and R-FIT-3.
-- Source: finding 1 and finding 2 of the [human test findings of 0.1.0-rc.22](../reviews/2026-11-13-rc22-human-test-findings.md).
+- Source: finding 1 and finding 2 of the [human test findings of 0.1.0-rc.22](../../reviews/2026-11-13-rc22-human-test-findings.md).
 
 ## Context
 
@@ -23,7 +25,7 @@ At a narrow width, the closed tab menu fills the width of the page. Its open lis
 
 ### The Tabs
 
-1. The tabs of a feed page and the tabs of Settings are a segmented control when each segment can hold its longest label on one line. Each label then has a minimum of 4 px at each side (musicindex ADR 0051 R-SEG-1 items 4 and 5). If a label cannot have this space, the tabs are one select menu. Operator choice, 2026-12-22 ([finding 206](../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the tabs of a feed page are one row of segments that moves sideways. musicindex ADR 0051 R-SEG-1 item 9 permits this row. Each segment has the width of its label with 12 px at each side. The row moves the selected segment into view. An edge with a segment out of view has a fade of 32 px, and a row that fits has no fade. These tabs have no select menu at that width. Technical choice of the main session: the tabs of a track page use the same row. The tabs of the person page and of Settings keep the select menu at that width.
+1. The tabs of a feed page and the tabs of Settings are a segmented control when each segment can hold its longest label on one line. Each label then has a minimum of 4 px at each side (musicindex ADR 0051 R-SEG-1 items 4 and 5). If a label cannot have this space, the tabs are one select menu. Operator choice, 2026-12-22 ([finding 206](../../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the tabs of a feed page are one row of segments that moves sideways. musicindex ADR 0051 R-SEG-1 item 9 permits this row. Each segment has the width of its label with 12 px at each side. The row moves the selected segment into view. An edge with a segment out of view has a fade of 32 px, and a row that fits has no fade. These tabs have no select menu at that width. Technical choice of the main session: the tabs of a track page use the same row. The tabs of the person page and of Settings keep the select menu at that width.
 2. Studio measures the width that the tabs have in their column, not the window width. Studio measures again when that width changes. The width of a label comes from the font of the page, so the UI scale of ADR 0134 changes it.
 3. A segment label stays on one line. It does not wrap, and it does not break inside a word.
 4. The closed select menu is as wide as its longest label, with its padding and its arrow. It does not fill the row. Its left edge is on the left edge of the page content.

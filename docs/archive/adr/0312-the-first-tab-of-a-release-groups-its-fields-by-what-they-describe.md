@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0373](../../adr/0373-editor-pages-and-fields.md) on 2026-12-23. ADR 0373 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0312: The First Tab Of A Release Groups Its Fields By What They Describe
 
-- Status: Accepted
+- Status: Superseded by ADR 0373
 - Date: 2026-12-05
 - Owner: operator
 - Accepted: 2026-12-05. The operator selected each decision from drawings in a questionnaire: "Group by thing", "Name in the card head" and "Key of the release feed".
@@ -8,10 +10,10 @@
 - Changed by: [ADR 0314](0314-each-group-is-its-own-block.md) items 1 and 2, on 2026-12-05. Item 1: each group is its own block, with its heading above the block. The first section has no heading of its own.
 - Source: the field map of the editor pages and the analysis of what each field describes, 2026-12-05 (Context).
 - Bar: opposite choice by mistake. Without this record, an agent can put the release fields below the heading "Credits" again, or give the Nostr key of the artist to a release.
-- Changes: [ADR 0311](../archive/adr/0311-the-shell-and-the-editor-pages.md) items 22 and 32. On a release, "Explicit" is the last field of the group "This release", and "Hide from apps" is in the group "This feed" (item 1).
-- Changes: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 1. The heading of the three menus is "Artist and label", and the group comes after the group "This release" (items 1 and 2).
-- Uses: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 13 and [ADR 0378](0378-credits-and-nostr-keys.md) items 2 and 32. Items 4 and 5 show that their rules stay correct.
-- Uses: [ADR 0376](0376-shell-navigation-and-page-fit.md) items 61 to 63 (the tiers), [ADR 0375](0375-undo-and-changed-fields.md) (the words "From People") and [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 11 and 12 (the Nostr picture of a credit).
+- Changes: [ADR 0311](0311-the-shell-and-the-editor-pages.md) items 22 and 32. On a release, "Explicit" is the last field of the group "This release", and "Hide from apps" is in the group "This feed" (item 1).
+- Changes: [ADR 0257](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 1. The heading of the three menus is "Artist and label", and the group comes after the group "This release" (items 1 and 2).
+- Uses: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 13 and [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) items 2 and 32. Items 4 and 5 show that their rules stay correct.
+- Uses: [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 61 to 63 (the tiers), [ADR 0375](../../adr/0375-undo-and-changed-fields.md) (the words "From People") and [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 11 and 12 (the Nostr picture of a credit).
 
 ## Context
 

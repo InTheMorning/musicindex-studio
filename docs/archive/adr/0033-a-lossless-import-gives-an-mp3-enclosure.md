@@ -39,7 +39,7 @@ The operator decided that Studio makes an MP3 file for the enclosure, and offers
 
    Each has one `podcast:source` with the public address of the file.
 7. The diff lists the two files. A pending file is in use when it is the address of an enclosure, of an image, or of a `podcast:source` (ADR 0032 item 10).
-8. The track page of the editor shows each alternative enclosure as one summary line, with its title ([ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md)). The user can remove an alternative enclosure.
+8. The track page of the editor shows each alternative enclosure as one summary line, with its title ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). The user can remove an alternative enclosure.
 
 ### The Notice
 

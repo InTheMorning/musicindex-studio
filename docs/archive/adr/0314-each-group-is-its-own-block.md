@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0373](../../adr/0373-editor-pages-and-fields.md) on 2026-12-23. ADR 0373 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0314: Each Group Is Its Own Block
 
-- Status: Accepted
+- Status: Superseded by ADR 0373
 - Date: 2026-12-05
 - Owner: operator
 - Accepted: 2026-12-05. The operator selected "Separate blocks, track and release" from drawings in a questionnaire.
@@ -8,7 +10,7 @@
 - Bar: opposite choice by mistake. Without this record, an agent can put the groups back into one block below a section heading (ADR 0312 and ADR 0313).
 - Changes: [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 1. Each group of a release is a block with its heading above it (items 1 and 2).
 - Changes: [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) items 6 and 8. Each group of the tab Track is a block with its heading above it (items 1 and 3).
-- Uses: [ADR 0376](0376-shell-navigation-and-page-fit.md) items 61 to 66 (the tiers).
+- Uses: [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 61 to 66 (the tiers).
 
 ## Context
 

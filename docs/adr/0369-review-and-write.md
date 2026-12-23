@@ -35,7 +35,7 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
 
 ### Views Of The Diff
 
-6. The core compares the typed models of the base and the draft. It groups changes by element, such as "Title", "Credits · HeyCitizen" or "Track 3". Each change gives the field and its old and new values. The UI displays the result in "What changes". The field label for the `href` of a credit is "Website". See [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) item 10 and [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 13 and 14.
+6. The core compares the typed models of the base and the draft. It groups changes by element, such as "Title", "Credits · HeyCitizen" or "Track 3". Each change gives the field and its old and new values. The UI displays the result in "What changes". The field label for the `href` of a credit is "Website". See [ADR 0373](0373-editor-pages-and-fields.md) item 57 and [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 13 and 14.
 7. A set of more than two changes of the same path with one old value and one new value gives a summary. For example, "6 credits get the Nostr key City Radio". Equal sets in one group share a closed fold, "Show the {n} entries" or "Show the {n} credits".
 
     The core gives the position of each entry in its list in `entry_index`. The fold counts entries by that position and lists the name of each entry once. Two entries with the same name count as two entries. Only changes with warnings also show their own rows above the fold.
@@ -48,7 +48,7 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
 12. The diff route keeps `unified`. It gives the field groups in `fields` and the lines in `lines`. The value `uncovered` counts the runs of adjacent changed lines that no field change explains.
 
     The route identifies each line as the same, removed or added. Changed lines carry their parts and the changed marks. The core uses `similar` 3.2 with the `inline` feature and semantic cleanup to mark readable parts. A removed line of a pair precedes its added line.
-13. Each feed in Review of one draft or a change set has a "View" segmented control. The segments are "Simplified" and "Detailed". "Simplified" starts selected, and the device remembers the last selection. The account has no setting for this selection. The segmented control follows [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 4 and 5.
+13. Each feed in Review of one draft or a change set has a "View" segmented control. The segments are "Simplified" and "Detailed". "Simplified" starts selected, and the device remembers the last selection. The account has no setting for this selection. The segmented control follows [ADR 0373](0373-editor-pages-and-fields.md) items 9 and 10.
 
     "Simplified" shows the field view and the last row for any unexplained changes. It shows no lines of the file.
 
@@ -59,7 +59,7 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
 
     "Detailed" uses the XML colors of musicindex ADR 0108 R-CODE-1 to R-CODE-4. Each changed run is one mark with the text token. See [ADR 0374](0374-interface-components.md) item 4.
 15. "Simplified" shows feed times in the browser's local time, with the date and seconds. For the row of an added or removed live item, see [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 43. "Detailed" shows the source text. A muted line below each changed line with a time gives "Local time:" and the local time. This works with a mouse and with touch. Neither view changes the file.
-16. A change of the hide switch gives one row, "Hide from apps", with "Yes" or "No". Its row covers `itunes:block` and each `podcast:block` without an `id`. A block with an `id` keeps its own row. When the switch state stays the same, the changed tags keep their own rows. The tag labels are "itunes:block tag" and "podcast:block tags". See [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) items 3 to 5.
+16. A change of the hide switch gives one row, "Hide from apps", with "Yes" or "No". Its row covers `itunes:block` and each `podcast:block` without an `id`. A block with an `id` keeps its own row. When the switch state stays the same, the changed tags keep their own rows. The tag labels are "itunes:block tag" and "podcast:block tags". See [ADR 0373](0373-editor-pages-and-fields.md) items 32 and 33.
 17. Payment changes in "Simplified" follow [ADR 0377](0377-recipients-wallets-and-splits.md) items 14 and 15. For a changed recipient, "Simplified" shows a short node address and the type words. A type change can read "Recipients · Type: Node Address → LNURL Address". "Detailed" keeps the full address.
 
     For `podcast_guid` and `feed_guid`, a string that starts with `pending-` is a placeholder. In "Simplified", a new placeholder shows "Set when the feed has a public address". An old placeholder shows "none". "Detailed" shows the XML.

@@ -112,13 +112,13 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 
 ### Wallet rows and pages
 
-47. A wallet row opens the wallet page. It shows the name as its title and the feed count at the right. Each address appears only on its own line, which names its type. The editor summary rule of [ADR 0028](0028-summary-lines-and-one-open-entry.md) item 1 does not apply.
+47. A wallet row opens the wallet page. It shows the name as its title and the feed count at the right. Each address appears only on its own line, which names its type. The editor summary rule of [ADR 0373](0373-editor-pages-and-fields.md) item 17 does not apply.
 48. The lines use the type words of [ADR 0332](0332-people.md) item 83. A node with a custom value includes "· account {value}" with or without a provider. The custom value distinguishes accounts of one shared node. A node without a custom value has no account part. A node key in the row uses musicindex ADR 0076 R-ADDRESS-1.
 
     Below the name, the wallet page shows the same address lines with the full node key. Only the operation sheets list the feeds of the wallet.
 49. The row shows paid addresses first. In the paid group, the Lightning addresses come first. Unpaid addresses follow. When the wallet has a paid address, an unpaid Lightning address reads "Can use {address}". An unpaid node address and an address outside the wallet row keep their usual words.
 50. When the wallet has an unpaid address, each paid address line ends with "· {n} feeds pay this" or "· 1 feed pays this". The count comes from `feeds` on each address of `GET /recipients`. The wallet page head uses the same sequence. This sequence does not change **Use the LNURL Address**.
-51. For the position of People and its fold "Payees with no person", see [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 1, [ADR 0386](0386-the-inbox-and-link-requests.md) item 7 and [ADR 0332](0332-people.md) item 37.
+51. For the position of People and its fold "Payees with no person", see [ADR 0373](0373-editor-pages-and-fields.md) items 1 and 2, [ADR 0386](0386-the-inbox-and-link-requests.md) item 7 and [ADR 0332](0332-people.md) item 37.
 52. A person row opens the person page. Only the operation sheets list feeds with check boxes. Each sheet gives one check box for each feed below its fields. Each check box starts selected. Each wallet operation row gives the feed type, "Channel" when applicable, the track count and the live item count. **Use the LNURL Address** uses the scope and count of [ADR 0345](0345-catalog-and-overview.md) item 113.
 53. An unlinked wallet's "Change your feeds" section offers **Change Address**, **Rename**, **Use the LNURL Address**, **Add to All Releases** and **Remove from Feeds**. **Use the LNURL Address** requires a node key. See [ADR 0332](0332-people.md) items 26 and 80 for a person's operations and the wallet section.
 
@@ -163,8 +163,8 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 ### Collection pages and feed checks
 
 78. The Overview search follows [ADR 0345](0345-catalog-and-overview.md) items 29, 30, 39 and 40. Overview and People use the shared `SearchField` component. A list page search follows that ADR's item 43. Where the list page offers "Search releases", no matching row gives "No release has “{text}”." The search does not change the page address, sort or view.
-79. The narrow root and the left panel use the destination sequence and bottom controls of [ADR 0318](0318-the-shell-and-the-editor-pages.md) items 1 and 11.
-80. One tap opens the feed page at a narrow width. The stack and the page menu that opens the outline follow [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 14 and [ADR 0376](0376-shell-navigation-and-page-fit.md) items 39, 44, 50 and 54.
+79. The narrow root and the left panel use the destination sequence and bottom controls of [ADR 0373](0373-editor-pages-and-fields.md) items 1, 2, 4 and 5.
+80. One tap opens the feed page at a narrow width. The stack and the page menu that opens the outline follow [ADR 0373](0373-editor-pages-and-fields.md) items 7 and 29 and [ADR 0376](0376-shell-navigation-and-page-fit.md) items 39, 44, 50 and 54.
 81. The first-run library sheet has **Choose Folder…** adjacent to the path field in the desktop app. The selected path fills the field. Other shells offer only the field. See [ADR 0384](0384-library-and-file-operations.md) items 4 and 55 and [ADR 0376](0376-shell-navigation-and-page-fit.md) items 97 to 99 for the picker route and start folder.
 82. The release kind and the option "From the tracks" follow [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 11 and 12.
 83. For **Read the Durations**, its result, one draft edit and the file read limits, see [ADR 0388](0388-feed-check.md) items 80 to 85.

@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-02 by the operator, from screen 9 of the mockups in `.studio-dev/mockup-people-2/site/`.
 - Changed by: [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md). Item 8: "Use" makes a pending change, and Save keeps it.
-- Uses: [ADR 0098](../archive/adr/0098-the-people-module.md) items 5, 6, 10 and 19. [ADR 0111](../archive/adr/0111-the-page-of-a-person-checks-the-feeds.md) item 10 for the credits of a person. [ADR 0372](0372-artwork-and-file-fields.md) for the preview. [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the collapsed line. [ADR 0363](0363-the-server-sign-in-and-sessions.md) for the requests.
+- Uses: [ADR 0098](../archive/adr/0098-the-people-module.md) items 5, 6, 10 and 19. [ADR 0111](../archive/adr/0111-the-page-of-a-person-checks-the-feeds.md) item 10 for the credits of a person. [ADR 0372](0372-artwork-and-file-fields.md) for the preview. [ADR 0373](0373-editor-pages-and-fields.md) for the collapsed line. [ADR 0363](0363-the-server-sign-in-and-sessions.md) for the requests.
 
 ## Context
 

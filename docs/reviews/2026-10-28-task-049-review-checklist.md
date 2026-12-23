@@ -5,7 +5,7 @@ Task: task 049. Decision: [ADR 0073](../archive/adr/0073-the-add-pages-ask-one-q
 ## Decisions Of The Planning Model
 
 - Each row of the Add feeds page opens a sheet, not a page. The forms are short after the change, and a sheet needs no change to the navigation model.
-- "Feed file" and "Properties" use the closed row of the track page ([ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md)). The UI then has one pattern for a value that Studio gives.
+- "Feed file" and "Properties" use the closed row of the track page ([ADR 0028](../archive/adr/0028-summary-lines-and-one-open-entry.md)). The UI then has one pattern for a value that Studio gives.
 - The row "Artist or label" keeps the Role select menu. Type has four values, as the four rows.
 
 ## Packet 049a

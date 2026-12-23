@@ -17,7 +17,7 @@ The planning model uses this list after each packet, before the commit of that p
 
 - No write occurs without a current diff that the user saw ([ADR 0007](../archive/adr/0007-draft-diff-write-and-announce.md)).
 - The write button does not show while an address is not correct ([ADR 0023](../archive/adr/0023-web-addresses-and-audio-file-facts.md)).
-- Each `details` element has a `name` or the class `disclosure` ([ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md)).
+- Each `details` element has a `name` or the class `disclosure` ([ADR 0028](../archive/adr/0028-summary-lines-and-one-open-entry.md)).
 - The UI loads nothing from other servers ([ADR 0016](../archive/adr/0016-ui-without-a-build-step.md)).
 - The editor uses three background levels, and no border identifies a level (ADR 0029).
 - The theme toggle has no change.

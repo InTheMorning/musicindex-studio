@@ -39,7 +39,7 @@
 ## Consequences
 
 - Each move takes one selection.
-- The list "Artists and labels" of an album page, and the entry lists of [ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md), keep "Move up" and "Move down". The operator did not include them.
+- The list "Artists and labels" of an album page, and the entry lists of [ADR 0028](0028-summary-lines-and-one-open-entry.md), keep "Move up" and "Move down". The operator did not include them.
 - A subsequent decision can add a drag to the same lists.
 
 ## Invariants

@@ -34,9 +34,9 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 
 ### Publisher Payments And Credits
 
-11. The role section comes first on a publisher page, in the tier `identity`, because the role tells what the page is. The page uses the release editors for credits and recipients. For the tabs, see [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 1 and 3 to 5. For the release list, see [ADR 0296](0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md) item 1.
+11. The role section comes first on a publisher page, in the tier `identity`, because the role tells what the page is. The page uses the release editors for credits and recipients. For the tabs, see [ADR 0373](0373-editor-pages-and-fields.md) items 44, 46 and 51. For the release list, see [ADR 0296](0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md) item 1.
 12. The publisher page edits the feed's value block, support links, people and license. The recipient picker offers the same recipients as for a release. When the user selects a person, the recipient form gets that person's default payment address. See [ADR 0332](0332-people.md) item 86. Studio copies no publisher recipients into its releases and no release recipients into the publisher feed.
-13. A publisher feed can edit `podcast:podroll` under "Recommended music". See [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) item 5 and [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) item 5. The publisher editor has no `feedImg` or value time split control. See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md), Non-Goals, and [ADR 0368](0368-feed-types-and-feed-identity.md) item 3.
+13. A publisher feed can edit `podcast:podroll` under "Recommended music". See [ADR 0373](0373-editor-pages-and-fields.md) item 51. The publisher editor has no `feedImg` or value time split control. See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md), Non-Goals, and [ADR 0368](0368-feed-types-and-feed-identity.md) item 3.
 
 ### Credit Roles
 
@@ -77,7 +77,7 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 ### The Nostr Picker
 
 31. A credit has the row "Nostr". Its summary shows a name and the short key, or "Not set" when it has no key. The feed row is "Nostr profile". See [ADR 0372](0372-artwork-and-file-fields.md) items 16 to 18 for the name and preview. A row with a key reserves 32 px for the picture while it loads.
-32. On a publisher page, a playlist or an album that is not a release, "Nostr profile" follows the artist or author field in the first section. On a release it starts the section "Feed". See [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) items 2 and 3. The release key belongs to its feed. See [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 6.
+32. On a publisher page, a playlist or an album that is not a release, "Nostr profile" follows the artist or author field in the first section. On a release it starts the section "Feed". See [ADR 0373](0373-editor-pages-and-fields.md) items 16 and 20 to 23. The release key belongs to its feed.
 33. Both rows open "Find a Nostr profile". Its one search field is "Name, npub or NIP-05 address", with the button **Search**. When the session has a Nostr key, it offers **Use My Key**. See [ADR 0374](0374-interface-components.md) item 25 for use in People.
 34. The sheet shows "Your people" below the field before the first search. The field text filters the list. `nostrPickRows` in `crates/api/ui/people.js` gives one row for each key of each person and omits the current key. **Search** adds "Search results" below the list.
 
@@ -86,7 +86,7 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 36. Each result has one row with a picture, a display name, a NIP-05 address and its check, a short key and its sources. Source texts include "In your feeds", "In 3 Music Index feeds" and "Nostr search". A matching domain shows "Confirmed at" and the domain. For values from a person in a result, see [ADR 0146](0146-link-words-already-marks-and-credit-edits.md) item 5.
 37. The user selects a result to set its key. For a credit with no name or no picture, two check boxes offer the profile name and the profile picture as start values: "Use the profile name" and "Use the profile picture". A check box starts selected when its field is empty.
 
-    Outside this sheet, a profile picture goes into the feed draft only after the user selects **Use**. See [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 11 to 14 and its invariant for profile pictures.
+    Outside this sheet, a profile picture goes into the feed draft only after the user selects **Use**. See [ADR 0373](0373-editor-pages-and-fields.md) items 58 and 59.
 38. A row with a key opens its profile card with **Remove** first and **Change** second. If Studio finds no profile, the sheet says "Studio found no profile for this key". For the button order, see [ADR 0374](0374-interface-components.md) item 14.
 
 ### Credit Names And Keys In People
@@ -101,17 +101,17 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
     The name and key save in one transaction. If a different person already has the key, Studio refuses the form and changes nothing. The add form with a key and no name adds only the key. An edit removes no key.
 
     Adding or changing a credit name in People changes no feed. See [ADR 0332](0332-people.md) items 2 and 3.
-41. "Check: {name}", "More from your feeds" and "Add to a Person" add the selected credit name and its key to their respective lists in one transaction. An item is already in the person if the person has its normal credit name and its key, when present. Studio compares no website. See [ADR 0332](0332-people.md) items 30, 53 and 55 and [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 7 to 14.
+41. "Check: {name}", "More from your feeds" and "Add to a Person" add the selected credit name and its key to their respective lists in one transaction. An item is already in the person if the person has its normal credit name and its key, when present. Studio compares no website. See [ADR 0332](0332-people.md) items 30, 53 and 55 and [ADR 0373](0373-editor-pages-and-fields.md) items 60 to 64.
 42. Before the core creates the change set for a new credit on a publisher feed, it links the credit name to the person. That record takes only the credit's name. The key of the credit goes into the person's key list. See [ADR 0118](0118-member-of-offers-a-credit-on-the-artist-feed.md) item 11.
 43. The fold "Credited as {name}" counts names and shows one row for each name. It uses the name-selection rule of [ADR 0140](0140-a-credit-name-shows-where-it-is-used.md) item 1. The row title is the name. "Used in" counts feeds and credits by the normal name. The credit's key and website have no effect on the counts.
 
     "Used in" shows, for example, "1 feed · 2 credits", or "No feed yet". When the matching credits have roles, the row shows "Roles". If the roles include the usual role, it comes first and has brackets. See [ADR 0140](0140-a-credit-name-shows-where-it-is-used.md) item 7. The row has no "Website" or "Nostr" line.
 
     The hint reads "How Studio recognizes this person in your feeds. A credit with one of these names, or with a Nostr key of the tab Profile, counts as this person. This changes no feed." Studio adds "Brackets mark the usual role." only when a row has brackets.
-44. Key rows are in "Nostr keys" on **Profile**. See [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 15 to 18. A key row has the profile name as its title, or the short key if it has no name. Its "Nostr" line shows the profile name and short key. "Used in" counts credits with that key, or says "No credit yet".
+44. Key rows are in "Nostr keys" on **Profile**. See [ADR 0373](0373-editor-pages-and-fields.md) item 65. A key row has the profile name as its title, or the short key if it has no name. Its "Nostr" line shows the profile name and short key. "Used in" counts credits with that key, or says "No credit yet".
 
     When credits with the person's names have no key, each key row shows "N credits with a name of this person have no key". The core counts those credits across all feeds. See [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 4 and 5.
-45. **Remove from {name}** in the fold removes only that credit name. **Remove** on a key in **Profile** removes only that key. A removal changes no feed. See [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) item 2 and [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 16.
+45. **Remove from {name}** in the fold removes only that credit name. **Remove** on a key in **Profile** removes only that key. A removal changes no feed. See [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) item 2 and [ADR 0373](0373-editor-pages-and-fields.md) item 65.
 46. Migration 54 moves keys out of `person_credit_names` before it drops `npub`. A key with no owner in `person_keys` goes to the person of the credit name. A key that already has an owner stays there.
 
     For each row with a key, the migration removes the entry if it has no name. It uses the normal name for a retained entry's identity. If that identity already exists, it removes the migrated entry and keeps the existing name with its person. The migration deletes the undo data for a person merge or deletion.
@@ -131,7 +131,7 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 
     Music Index reads the channel alternates as websites (`feed.atom:link[@rel='alternate']`). See [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) item 1 and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 3.
 51. The core calculates proposals and Studio puts a People value in a draft only after the user selects a button. The editor and Review show "From People". **Use** and **Use All** follow [ADR 0375](0375-undo-and-changed-fields.md) items 25 to 31. Review fills no value by itself. Each write needs a reviewed diff. See [ADR 0369](0369-review-and-write.md) items 1 to 4.
-52. The empty-field proposals from People do not include a credit picture. For a profile picture proposal and for the credit field label "Website", see [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 10 to 14.
+52. The empty-field proposals from People do not include a credit picture. For a profile picture proposal and for the credit field label "Website", see [ADR 0373](0373-editor-pages-and-fields.md) items 57 to 59.
 53. When focus leaves a field with a short address, Studio asks the core through `POST /api/v1/address/repair`. The core removes spaces at each end of the text. It requires a dot in the host and checks the conditions of [ADR 0369](0369-review-and-write.md) item 39. Studio puts `https://` before the text that meets these conditions. The field shows the new text, and Undo restores the typed text. The field has no **Add https://** button.
 
     Review offers a repair button for a short address in a hosted feed. See [ADR 0369](0369-review-and-write.md) item 40. The repair route uses `field` to identify the finding because two fields can have the same address. Each entry of `bad_addresses` also gives `place` for the user.
@@ -155,7 +155,7 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 
 ## Open Points
 
-- Item 37 lets a selected check box put the profile picture into a credit. The invariant of ADR 0306 names only **Use**. ADR 0306 does not name the check box, so both rules stay. The operator decides if the check box "Use the profile picture" stays or starts clear.
+- Item 37 lets a selected check box put the profile picture into a credit. The invariant of the archived [ADR 0306](../archive/adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) names only **Use** and not the check box, so both rules stay. [ADR 0373](0373-editor-pages-and-fields.md) item 59 limits **Use** to the proposal. The operator decides if the check box "Use the profile picture" stays or starts clear.
 - Examine a faster default search relay, more than one search relay, or a longer relay limit. [UI finding 70](../reviews/2026-11-23-ui-findings.md#finding-70-a-search-for-the-name-of-a-nostr-profile-does-not-find-it)
 - The style and position of the row buttons on credit names and websites are open. [UI finding 18](../reviews/2026-11-23-ui-findings.md#finding-18-the-row-buttons-are-stronger-than-the-row)
 - In "Check: {name}", a selected credit adds its key when the key check box is clear. The proposal to add a key only when its check box is selected awaits the operator's decision. [UI finding 220](../reviews/2026-11-23-ui-findings.md#finding-220-a-selected-credit-adds-its-nostr-key-also-when-the-key-is-not-selected)

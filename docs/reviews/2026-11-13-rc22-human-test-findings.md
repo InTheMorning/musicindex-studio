@@ -32,7 +32,7 @@ Steps 8 to 10 of the notes (the server) and steps 10 and 11 (the iPhone) did not
 
 ### 1. Middle Window Widths Break The Editor
 
-At a window width of about 760 px with the left panel, the tab labels of the editor break inside words ("Valu e Rou tes", "Che ck 1"). The field values are cut off, and the rows of the tab **Check** wrap each title on many lines. The cause is in `crates/api/ui/styles.css`: the layout has one breakpoint at 760 px. From 761 px, the left panel takes about 300 px, and the editor keeps its wide form in about 450 px. The screenshot walks use 1280 px and 390 px only, so no walk saw these widths. [ADR 0197](../adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) gives the correction, and task 135 does it.
+At a window width of about 760 px with the left panel, the tab labels of the editor break inside words ("Valu e Rou tes", "Che ck 1"). The field values are cut off, and the rows of the tab **Check** wrap each title on many lines. The cause is in `crates/api/ui/styles.css`: the layout has one breakpoint at 760 px. From 761 px, the left panel takes about 300 px, and the editor keeps its wide form in about 450 px. The screenshot walks use 1280 px and 390 px only, so no walk saw these widths. [ADR 0197](../archive/adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) gives the correction, and task 135 does it.
 
 ### 2. The Tab Menu At A Narrow Width
 

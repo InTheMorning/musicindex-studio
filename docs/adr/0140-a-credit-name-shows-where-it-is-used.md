@@ -6,7 +6,7 @@
 - Accepted: 2026-11-06 by the operator, through the questionnaire, from drawings of the rows. The operator selected the rows that show the use, in a fold.
 - Technical choices: items 4 and 5 are choices of the planning model.
 - Changes: the rows "Credit name" and "Nostr key" of [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md).
-- Uses: [ADR 0028](0028-summary-lines-and-one-open-entry.md) for a section that starts closed. [ADR 0098](../archive/adr/0098-the-people-module.md) item 12 for the identity of a credit. [ADR 0102](../archive/adr/0102-delete-a-person-changes-no-feed.md).
+- Uses: [ADR 0373](0373-editor-pages-and-fields.md) for a section that starts closed. [ADR 0098](../archive/adr/0098-the-people-module.md) item 12 for the identity of a credit. [ADR 0102](../archive/adr/0102-delete-a-person-changes-no-feed.md).
 - Source: [findings of local use, finding 23](../reviews/2026-11-06-local-use-findings.md)
 - Changed by: [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) item 2, on 2026-11-29. Item 5: **Remove from {name}**, with the normal style.
 - Changed by: [ADR 0378](0378-credits-and-nostr-keys.md) items 43 to 45, on 2026-12-23. It restates the change of the archived [ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md) items 8 to 14, on 2026-11-29. Items 1, 3, 4 and 5: a name row and a key row are separate, a name row has no key, and "Used in" counts the credits with the name.

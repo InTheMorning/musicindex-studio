@@ -359,9 +359,9 @@ Status: corrected. musicindex ADR 0108 R-CODE-1 to R-CODE-4 own the code colors,
 
 ## Finding 33: a track page has no tabs for its sections
 
-The operator asked on 2026-11-29 for tabs below the header of a track page, with the buttons `<` and `>`, as the release page has ([ADR 0157](../adr/0157-the-page-tabs-are-a-segmented-control.md)). With many credits, the sections below them are far down the page.
+The operator asked on 2026-11-29 for tabs below the header of a track page, with the buttons `<` and `>`, as the release page has ([ADR 0157](../archive/adr/0157-the-page-tabs-are-a-segmented-control.md)). With many credits, the sections below them are far down the page.
 
-Recommendation: improvement. Make mockups first. The sections and their sequence come from `crates/api/ui/pages.js` ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 61 to 70). Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 1 to 6.
+Recommendation: improvement. Make mockups first. The sections and their sequence come from `crates/api/ui/pages.js` ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 61 to 70). Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../archive/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 1 to 6.
 
 ## Finding 34: Review fills again a website that the user removed, and shows no line for it
 
@@ -385,7 +385,7 @@ In the human check of task 267 on 2026-11-29, the sheet "Check: DuhLaurien" list
 
 This is as decided: [ADR 0278](../archive/adr/0278-people.md) item 30 changes no name, picture or default address of the person, and it takes only the keys of the selected credits. But since [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), the website of a credit is a value of the person, not a part of the match. Migration 56 moved the websites of the credit names into "Websites", but the websites of the credits in the feeds do not go there.
 
-Recommendation: decision needed, because it changes ADR 0278 item 30. The sheet "Check: {name}" lists each distinct website of the selected credits as an item with a check box. **Make the Person** adds each selected website to "Websites", and the most frequent one becomes the default when the person has no default. The same applies to "Add to a Person", with no change of the default. Mockups come first. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 7 to 14.
+Recommendation: decision needed, because it changes ADR 0278 item 30. The sheet "Check: {name}" lists each distinct website of the selected credits as an item with a check box. **Make the Person** adds each selected website to "Websites", and the most frequent one becomes the default when the person has no default. The same applies to "Add to a Person", with no change of the default. Mockups come first. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../archive/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 7 to 14.
 
 ## Finding 37: the website, the Nostr keys and the picture of a person are in the tab Credits
 
@@ -393,13 +393,13 @@ On 2026-11-29 the operator asked to move the website, the Nostr keys and the pic
 
 Since [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), these values describe the person, and Review copies them into the credits. They are not values of one credit.
 
-Recommendation: decision needed, because it changes ADR 0277 item 95 and ADR 0278 item 46. The tab **Profile** holds "Pictures", "Websites" and the Nostr keys, above the navigation rows. The tab **Credits** keeps the field "Name", the usual role and the fold of the credit names. Mockups come first. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 15 to 19.
+Recommendation: decision needed, because it changes ADR 0277 item 95 and ADR 0278 item 46. The tab **Profile** holds "Pictures", "Websites" and the Nostr keys, above the navigation rows. The tab **Credits** keeps the field "Name", the usual role and the fold of the credit names. Mockups come first. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../archive/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 15 to 19.
 
 ## Finding 38: a website or a picture of a person cannot be edited
 
 In the human check of task 267 on 2026-11-29, a row of "Websites" on the page of DuhLaurien had only **Remove** and **Make Default**. To correct a website, the user must remove it and add the corrected text. Then the value loses its source line, and a default must be set again. "Pictures" has the same rows. This is as decided: [ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 10 says "A row has no **Edit**."
 
-Recommendation: improvement. Each row gets **Edit**, which opens the sheet "Add a Website" or "Add a Picture Address" with the value, as "Edit a Credit Name" does. An edited value keeps its default mark. The address field of [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 13 applies. This needs a decision, because it changes ADR 0196 item 10, and it must give the source line of an edited value. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 20 to 22.
+Recommendation: improvement. Each row gets **Edit**, which opens the sheet "Add a Website" or "Add a Picture Address" with the value, as "Edit a Credit Name" does. An edited value keeps its default mark. The address field of [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 13 applies. This needs a decision, because it changes ADR 0196 item 10, and it must give the source line of an edited value. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../archive/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 20 to 22.
 
 ## Finding 39: the top bar says "No changes", and Review then shows changes from People
 
@@ -709,7 +709,7 @@ Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-
 
 ### Finding 66: two rows of the tab Profile of a person repeat a tab
 
-Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The tab **Profile** has the rows "Credits" and "Payment addresses". Each row only opens the tab with the same name (`crates/api/ui/people.js`, `tab: 'feeds'` and `tab: 'payment'`). [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 15 and [ADR 0278](../archive/adr/0278-people.md) item 124 give the rows. The row "Check your feeds" opens its own page, and no tab opens that page.
+Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The tab **Profile** has the rows "Credits" and "Payment addresses". Each row only opens the tab with the same name (`crates/api/ui/people.js`, `tab: 'feeds'` and `tab: 'payment'`). [ADR 0281](../archive/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 15 and [ADR 0278](../archive/adr/0278-people.md) item 124 give the rows. The row "Check your feeds" opens its own page, and no tab opens that page.
 
 Recommendation: improvement. Remove the rows "Credits" and "Payment addresses" from the tab **Profile**, and keep the row "Check your feeds". The summary lines of the two rows go away, and the tabs show the full values. Show a drawing first. An ADR then changes ADR 0281 item 15 and ADR 0278 item 124.
 
@@ -827,7 +827,7 @@ Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-
 
 Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The person had one website, `https://homegrownhits.xyz`, the default. After **Remove**, the group "Websites" said "No website yet." with no mark of the change. Only the tab **Profile** had the pencil. The top bar said "2 changes not saved" after one action of the operator.
 
-[ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 13 gives the pencil to the summary line of a list with a removed entry. [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 19 gives the pencil to the tab **Profile**.
+[ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 13 gives the pencil to the summary line of a list with a removed entry. [ADR 0281](../archive/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 19 gives the pencil to the tab **Profile**.
 
 Inference, not examined in the code: the remove of the default website also changes the default, and the top bar counts the two.
 
@@ -873,7 +873,7 @@ Shared record: the glossary row "Website (of a person)" for the `href` of `podca
 
 Operator choice (2026-12-04, drawing): a proposal with **Use**, as a People proposal of ADR 0280. Below the empty field, a small picture and the address in the muted color, with the line "From the Nostr profile:". Nothing goes into the draft before **Use**.
 
-Status: built. Task 286 builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
+Status: built. Task 286 builds it, with [ADR 0306](../archive/adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 78: a picture from the credits says "Added in Studio"
 
@@ -919,7 +919,7 @@ Recommendation: improvement for the three apps. The rule is shared, so a record 
 
 Shared record: musicindex ADR 0111 (`../musicindex` commits a4c082a and eaadc30, not pushed). The task after the check builds R-REQUIRED-1 to R-REQUIRED-4 and R-REQUIRED-6 in "New release" and in each other form of Studio with a required field. R-REQUIRED-6 gives a missing field a red edge and a red error line, and the submit button stays off. ADR 0111 open point 1 gives the time when the red shows, and the task builds the recommended time.
 
-Status: built. Task 286 builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
+Status: built. Task 286 builds it, with [ADR 0306](../archive/adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 82: the success notice of a write has no check mark, and its box changes height
 
@@ -1011,7 +1011,7 @@ Operator choice (2026-12-03): "Payments" on both pages.
 
 Shared record: musicindex ADR 0085 R-WORD-2 (`../musicindex` commit 562689e, not pushed). The section or tab of `podcast:value` is "Payments" on a release and on a track. The Studio page "Recipients" also becomes "Payments". The frame name `TXXX:Podcast Value Routes` does not change.
 
-Status: built. Task 286 builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
+Status: built. Task 286 builds it, with [ADR 0306](../archive/adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 89: the results of "Recommend music" show no cover and no artist
 
@@ -1041,7 +1041,7 @@ Operator choice (2026-12-03) for the track menu: "Same as the release" and "Supp
 
 Operator choice (2026-12-04, drawing): on the tab **Payments** of a release, the section "Support links" is below the payments. On the tab **Settings** of a release, "Recommended music" and "License" are at the end, after the settings of each feed.
 
-Status: built. Task 286 builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
+Status: built. Task 286 builds it, with [ADR 0306](../archive/adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 91: an artist with releases on a label and independent releases shows only below the label in the Catalog
 
@@ -1218,7 +1218,7 @@ Evidence: the specification of `podcast:funding` (`musicindex-research/sources/p
 
 Recommendation: defect. **Address** gets the required mark of musicindex ADR 0111, and the core finds an empty address before a write.
 
-Status: corrected on 2026-12-05. [ADR 0309](../adr/0309-a-support-link-needs-an-address.md) gives the finding `no_support_address` with the level Stop, and the core refuses the write. The field **Address** has the required mark. A core test and an API test examine the finding and the refusal. In WebKitGTK at 390 px with the data of the task 261 check, the sheet "Feed Check" shows "Stops the write" for "Track 2 · dancin-in-the-moonlight · Support link has no address", and **Text** and **Address** are `required`. On 2026-12-06, the agent did the runbook check at `4774fbc` in WebKitGTK at 1280 px with the release build. The sheet "Add a Support Link" shows **Address** with the required mark, as **Text** has. The sheet "Feed Check" says "Stops the write" for the link. **Review** needs the vault, so the agent did not start a write. The API test at `crates/api/src/tests.rs:4347` proves the refusal. The check is closed ([agent checks of 2026-12-06](2026-12-06-agent-webkit-checks.md)).
+Status: corrected on 2026-12-05. [ADR 0309](../archive/adr/0309-a-support-link-needs-an-address.md) gives the finding `no_support_address` with the level Stop, and the core refuses the write. The field **Address** has the required mark. A core test and an API test examine the finding and the refusal. In WebKitGTK at 390 px with the data of the task 261 check, the sheet "Feed Check" shows "Stops the write" for "Track 2 · dancin-in-the-moonlight · Support link has no address", and **Text** and **Address** are `required`. On 2026-12-06, the agent did the runbook check at `4774fbc` in WebKitGTK at 1280 px with the release build. The sheet "Add a Support Link" shows **Address** with the required mark, as **Text** has. The sheet "Feed Check" says "Stops the write" for the link. **Review** needs the vault, so the agent did not start a write. The API test at `crates/api/src/tests.rs:4347` proves the refusal. The check is closed ([agent checks of 2026-12-06](2026-12-06-agent-webkit-checks.md)).
 
 Operator choice: the level Stop and the refusal of the write are choices of the main session (ADR 0309). The operator can change them.
 
@@ -1930,7 +1930,7 @@ Observed on 2026-12-13 by the operator, in the case of finding 173. A draft of a
 From the code:
 
 - `setLocked` in `SettingsPage` (`crates/api/ui/editor.js`) sets the value `yes` or `no`. It never removes the element.
-- [ADR 0318](../adr/0318-the-shell-and-the-editor-pages.md) item 21 gives the box. The feed check does not need the tag: an absent `podcast:locked` is an absent optional element ([ADR 0326](../archive/adr/0326-feed-check.md)).
+- [ADR 0318](../archive/adr/0318-the-shell-and-the-editor-pages.md) item 21 gives the box. The feed check does not need the tag: an absent `podcast:locked` is an absent optional element ([ADR 0326](../archive/adr/0326-feed-check.md)).
 - Some feeds have the tag already. Mutton, Mead & Music has `yes` ([ADR 0324](../archive/adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)).
 
 Operator choice in the questionnaire with drawings, 2026-12-13: "No box; keep, can remove". The Feed settings page has no box **Lock against import**, so Studio adds the tag to no feed. A feed that has the tag keeps it. Its Feed settings page shows "This feed asks other platforms not to import it." with **Remove the Lock**, which removes the element in the draft. Studio does not remove the tag by itself. The work is queued. The task changes ADR 0318 item 21.

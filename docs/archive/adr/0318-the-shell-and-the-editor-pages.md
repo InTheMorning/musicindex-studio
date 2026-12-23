@@ -1,20 +1,22 @@
+> Archived: superseded by [ADR 0373](../../adr/0373-editor-pages-and-fields.md) on 2026-12-23. ADR 0373 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0318: The Shell And The Editor Pages
 
-- Status: Accepted
+- Status: Superseded by ADR 0373
 - Date: 2026-12-05
 - Owner: operator
-- Accepted: 2026-12-05. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0311 had three "Changed by" lines, the limit of that decision. The operator choice of 2026-12-05 on the tab row of a narrow feed page (UI finding 125) changes its item 14. Thus the rule applies again to the part of area 5, "Add and release fields", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md) that ADR 0311 held. This ADR makes no new decision. It restates each live rule of ADR 0311 with each change from ADR 0312, ADR 0313 and ADR 0317. It keeps each item number of ADR 0311, and thus of ADR 0258.
-- Supersedes: [ADR 0311](../archive/adr/0311-the-shell-and-the-editor-pages.md), The Shell And The Editor Pages. ADR 0311 names the ADR that it superseded, and that ADR is in `docs/archive/adr/`.
-- Restates: [ADR 0375](0375-undo-and-changed-fields.md) item 46, with the name of [ADR 0345](0345-catalog-and-overview.md) item 112 (item 14). This ADR owns that rule. ADR 0228 has three "Changed by" lines, so a change of item 14 changes this ADR and not ADR 0228.
-- Changed by: [ADR 0376](0376-shell-navigation-and-page-fit.md) items 44, 50 and 54, on 2026-12-23. It restates the change of the archived [ADR 0319](../archive/adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 5 to 8, on 2026-12-05. Item 14: at narrow width, a release or a playlist has no button "‹ Sections". The first item of the menu **⋯** in the tab row opens the outline page.
-- Changed by: [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 92 to 94, on 2026-12-23. It restates the change of the archived [ADR 0341](../archive/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 6 to 9, on 2026-12-15. Item 21: the page "Feed settings" has no switch "Lock against import". A feed with `podcast:locked` shows **Remove the Lock**.
-- Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1. musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0376](0376-shell-navigation-and-page-fit.md) items 33 to 37 and 45 to 60 for the editor pages and the bar. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the model modules.
-- Uses: [ADR 0376](0376-shell-navigation-and-page-fit.md) items 40 to 44 (the outline head), [ADR 0372](0372-artwork-and-file-fields.md) (the Artwork sheet), [ADR 0376](0376-shell-navigation-and-page-fit.md) items 16 and 61 to 70 (Settings and the tiers), [ADR 0072](0072-add-a-feed-opens-from-releases.md) (Add a feed).
-- Uses: [ADR 0212](0212-the-add-pages.md) (Add tracks), [ADR 0378](0378-credits-and-nostr-keys.md) (the Nostr keys), [ADR 0372](0372-artwork-and-file-fields.md) (OP3), [ADR 0371](0371-tracks-audio-files-and-dates.md) (the disc).
-- Uses: [ADR 0085](../archive/adr/0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0345](0345-catalog-and-overview.md) (Overview, the Catalog and Other feeds), [ADR 0376](0376-shell-navigation-and-page-fit.md) items 22 to 32 (File hosts and the icons).
-- Uses: [ADR 0378](0378-credits-and-nostr-keys.md) (the credit roles), [ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0371](0371-tracks-audio-files-and-dates.md) (the audio facts), [ADR 0376](0376-shell-navigation-and-page-fit.md) items 46 to 52 (the tabs).
-- Uses: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) (the button **＋ Add**), [ADR 0374](0374-interface-components.md) (the word "release" in the texts of a track), [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) (the tab Payments), [ADR 0332](0332-people.md) (People).
-- Uses: [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) and [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) (the groups of the first tab and of the tab Track), [ADR 0376](0376-shell-navigation-and-page-fit.md) (the narrow bar of a feed).
+- Accepted: 2026-12-05. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0311 had three "Changed by" lines, the limit of that decision. The operator choice of 2026-12-05 on the tab row of a narrow feed page (UI finding 125) changes its item 14. Thus the rule applies again to the part of area 5, "Add and release fields", of the [ADR consolidation plan](../../plans/adr-consolidation-plan.md) that ADR 0311 held. This ADR makes no new decision. It restates each live rule of ADR 0311 with each change from ADR 0312, ADR 0313 and ADR 0317. It keeps each item number of ADR 0311, and thus of ADR 0258.
+- Supersedes: [ADR 0311](0311-the-shell-and-the-editor-pages.md), The Shell And The Editor Pages. ADR 0311 names the ADR that it superseded, and that ADR is in `docs/archive/adr/`.
+- Restates: [ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 46, with the name of [ADR 0345](../../adr/0345-catalog-and-overview.md) item 112 (item 14). This ADR owns that rule. ADR 0228 has three "Changed by" lines, so a change of item 14 changes this ADR and not ADR 0228.
+- Changed by: [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 44, 50 and 54, on 2026-12-23. It restates the change of the archived [ADR 0319](0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 5 to 8, on 2026-12-05. Item 14: at narrow width, a release or a playlist has no button "‹ Sections". The first item of the menu **⋯** in the tab row opens the outline page.
+- Changed by: [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) items 92 to 94, on 2026-12-23. It restates the change of the archived [ADR 0341](0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 6 to 9, on 2026-12-15. Item 21: the page "Feed settings" has no switch "Lock against import". A feed with `podcast:locked` shows **Remove the Lock**.
+- Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1. musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 33 to 37 and 45 to 60 for the editor pages and the bar. [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) for the model modules.
+- Uses: [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 40 to 44 (the outline head), [ADR 0372](../../adr/0372-artwork-and-file-fields.md) (the Artwork sheet), [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 16 and 61 to 70 (Settings and the tiers), [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) (Add a feed).
+- Uses: [ADR 0212](../../adr/0212-the-add-pages.md) (Add tracks), [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) (the Nostr keys), [ADR 0372](../../adr/0372-artwork-and-file-fields.md) (OP3), [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) (the disc).
+- Uses: [ADR 0085](0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0345](../../adr/0345-catalog-and-overview.md) (Overview, the Catalog and Other feeds), [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 22 to 32 (File hosts and the icons).
+- Uses: [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) (the credit roles), [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) (the audio facts), [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 46 to 52 (the tabs).
+- Uses: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) (the button **＋ Add**), [ADR 0374](../../adr/0374-interface-components.md) (the word "release" in the texts of a track), [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) (the tab Payments), [ADR 0332](../../adr/0332-people.md) (People).
+- Uses: [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) and [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) (the groups of the first tab and of the tab Track), [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) (the narrow bar of a feed).
 
 ## Context
 
@@ -36,14 +38,14 @@ The earlier context stays correct:
 ### The Destinations
 
 1. With no feed open, the left panel holds the destinations:
-   - The top group holds Overview, then the heading "Catalog" with the tree, then "No artist yet", "No curator yet" and "Other feeds" ([ADR 0345](0345-catalog-and-overview.md) items 27, 42 and 44). "No artist yet" shows only when an album has no link to an artist page of the collection, and it holds only albums. "No curator yet" shows only when a playlist has no curator link (ADR 0345 item 59). "Other feeds" shows only when the collection has a feed that is not a release and not a publisher feed (ADR 0345 item 42).
-   - The head of Overview has the button **＋ Add** ([ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1, ADR 0345 item 29). The Add feeds page is a page of Overview ([ADR 0072](0072-add-a-feed-opens-from-releases.md) item 5, ADR 0345 item 28).
-   - The bottom group holds Inbox, People, File hosts, Settings and Lock Studio, in this sequence ([ADR 0332](0332-people.md) item 36, [ADR 0386](0386-the-inbox-and-link-requests.md) item 7, [ADR 0376](0376-shell-navigation-and-page-fit.md) items 16 and 22). On the desktop with the list of collections, the collection row follows Settings ([ADR 0376](0376-shell-navigation-and-page-fit.md) items 19 and 21). On a server, the row "Sign Out" follows "Lock Studio" or "Unlock Studio" (ADR 0305 items 17 and 21). The bottom group stays at the bottom of the panel at each height of the window.
-   - On a server with a locked vault, "Unlock Studio" is in the place of "Lock Studio". It opens the unlock sheet of [ADR 0363](0363-the-server-sign-in-and-sessions.md).
+   - The top group holds Overview, then the heading "Catalog" with the tree, then "No artist yet", "No curator yet" and "Other feeds" ([ADR 0345](../../adr/0345-catalog-and-overview.md) items 27, 42 and 44). "No artist yet" shows only when an album has no link to an artist page of the collection, and it holds only albums. "No curator yet" shows only when a playlist has no curator link (ADR 0345 item 59). "Other feeds" shows only when the collection has a feed that is not a release and not a publisher feed (ADR 0345 item 42).
+   - The head of Overview has the button **＋ Add** ([ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1, ADR 0345 item 29). The Add feeds page is a page of Overview ([ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) item 5, ADR 0345 item 28).
+   - The bottom group holds Inbox, People, File hosts, Settings and Lock Studio, in this sequence ([ADR 0332](../../adr/0332-people.md) item 36, [ADR 0386](../../adr/0386-the-inbox-and-link-requests.md) item 7, [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 16 and 22). On the desktop with the list of collections, the collection row follows Settings ([ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 19 and 21). On a server, the row "Sign Out" follows "Lock Studio" or "Unlock Studio" (ADR 0305 items 17 and 21). The bottom group stays at the bottom of the panel at each height of the window.
+   - On a server with a locked vault, "Unlock Studio" is in the place of "Lock Studio". It opens the unlock sheet of [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md).
    - Each fixed destination shows its icon, and no destination row shows a type dot (ADR 0305 items 26 and 30). Overview has the icon of Releases (ADR 0345 item 27).
 2. Overview is a page at the full width of the content area. It lists each album and each playlist as a tile, below the headings of ADR 0345 items 32 to 37. A tile shows the art, the title and the release date (ADR 0345 item 38). ADR 0345 item 29 gives the parts of the page. A publisher feed opens from its row in the Catalog, not from Overview (ADR 0345 item 42).
 3. Overview has no select menu "Sort", no reversed sequence, no view icons and no letter bar. Below a heading, the newest release date is first, then the releases with no date. The compare uses the instant of the date. Releases with the same instant, or with no date, go A to Z (ADR 0345 item 35). The address of Overview has no query, and an address from an earlier version with `sort`, `reversed` or `view` opens Overview with no error. Overview keeps the filter and the search in the navigation record of the session (ADR 0345 item 40).
-4. Overview is the start page. A user with no feed in the collection sees the page "Welcome to Studio" in the place of Overview ([ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md) item 1, ADR 0345 item 27).
+4. Overview is the start page. A user with no feed in the collection sees the page "Welcome to Studio" in the place of Overview ([ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 1, ADR 0345 item 27).
 5. No page is a placeholder. The text "Select a feed" does not show.
 
 ### The Outline Of An Open Feed
@@ -54,7 +56,7 @@ The earlier context stays correct:
 
 8. The first row of the outline is "‹ Catalog". When a publisher page opened the release, the row goes back to that publisher page. With no such page, the row shows the tree again, with the same open rows (ADR 0345 item 51). Operator choice, 2026-12-05: the row goes back to the publisher page that opened the release.
 
-9. Each item of the outline opens one page of the editor. [ADR 0376](0376-shell-navigation-and-page-fit.md) items 45 and 53 stay.
+9. Each item of the outline opens one page of the editor. [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 45 and 53 stay.
 
 ### Back
 
@@ -69,7 +71,7 @@ The earlier context stays correct:
     The two buttons add the root page as a new history entry after the current entry, with `history.pushState` (R-TITLE-1 item 4). Back on that root page opens the page that the user left, and Forward has no page after the action.
 
     The root page and a wide window have no home button, and the back control is the first control of the bar. Studio shows no edge indicator.
-12. At 760 px or less, the bar of a feed has two rows. The first row has the back control, the home button and the title button. The second row has the draft status, then "Versions" and "Review". "Versions" is a round icon button with the icon `history` (ADR 0317 items 1 and 2). The bar does not show the draft status when the page head shows the same text and the status has no error (ADR 0317 item 5). No other part of the bar is hidden. The trial of [ADR 0376](0376-shell-navigation-and-page-fit.md) item 37 hides more parts while its check box is on.
+12. At 760 px or less, the bar of a feed has two rows. The first row has the back control, the home button and the title button. The second row has the draft status, then "Versions" and "Review". "Versions" is a round icon button with the icon `history` (ADR 0317 items 1 and 2). The bar does not show the draft status when the page head shows the same text and the status has no error (ADR 0317 item 5). No other part of the bar is hidden. The trial of [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) item 37 hides more parts while its check box is on.
 13. The root page "Studio" shows the destinations of item 1. It has no back control. Overview stays the start page (item 4), and the root page is below it in the stack. People, File hosts and Settings stay at the bottom, in the two layouts (ADR 0305 items 14 and 15). The root page ends with the collection row, then "Lock Studio" or "Unlock Studio", then "Sign Out" on a server (ADR 0242 item 3). The root page has the color of the left panel, and its bar has the color of the other bars.
 
 14. At narrow width, a tap on a release or a feed opens its feed page (ADR 0223 item 8). The button "‹ Sections" is at the left of the select menu of the tabs. It opens the outline page (ADR 0228 items 11 and 12, ADR 0345 item 112).
@@ -83,10 +85,10 @@ The earlier context stays correct:
 ### The MSP 2.0 Fields In The Core
 
 16. The core models these elements: `itunes:explicit` of the channel and of each item, `itunes:owner` with `itunes:name` and `itunes:email`, `itunes:keywords`, `managingEditor`, `webMaster`, and `podcast:season` with its `name`. A read and a write with no edit give the same bytes.
-17. Each new element takes its hosted position ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
+17. Each new element takes its hosted position ([ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 18. Studio writes no field that the user did not set. A feed with no `itunes:explicit` gets none from Studio. A new track gets no `podcast:season`.
 19. A switch keeps the form of the feed. The UI sends `true` or `false`. At the draft save, the core compares the sent value with the draft value. It does the same for the GUIDs and the track numbers. When the draft has `yes` or `no`, the core writes `yes` or `no`, with the same capital letter. In each other condition, the core writes `true` or `false`, as Apple specifies.
-20. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
+20. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
 
 ### The Channel Fields
 
@@ -96,24 +98,24 @@ The earlier context stays correct:
     - "Keywords": one text field.
     - "Lock against import": one switch for `podcast:locked`, and the owner email of the lock.
     - "Managing editor" and "Webmaster": one text field each.
-22. "Explicit" is the last field of the first section of the page. On a release, it is the last field of the group "This release" (ADR 0312 item 1, ADR 0313 item 4). Apple requires this tag. "Hide from apps" is the first row of the section "Feed" on each feed page. On a release, "Nostr profile" comes before it (ADR 0313 items 1 and 2). The other fields of item 21 are on the page "Feed settings", with "Language" (item 34). The Settings tab of the feed opens that page (ADR 0305 items 46 and 51). The user does not change these fields in each visit ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). The page "Feed settings" of an album also has the switch "OP3 statistics" ([ADR 0372](0372-artwork-and-file-fields.md) item 60).
+22. "Explicit" is the last field of the first section of the page. On a release, it is the last field of the group "This release" (ADR 0312 item 1, ADR 0313 item 4). Apple requires this tag. "Hide from apps" is the first row of the section "Feed" on each feed page. On a release, "Nostr profile" comes before it (ADR 0313 items 1 and 2). The other fields of item 21 are on the page "Feed settings", with "Language" (item 34). The Settings tab of the feed opens that page (ADR 0305 items 46 and 51). The user does not change these fields in each visit ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). The page "Feed settings" of an album also has the switch "OP3 statistics" ([ADR 0372](../../adr/0372-artwork-and-file-fields.md) item 60).
 
 ### The Track Fields
 
 23. The track page gets these fields:
     - "Explicit": one switch for the item `itunes:explicit`.
-    - "Credits": a selection between "Use the release credits" and "Credits for this track" ([ADR 0374](0374-interface-components.md) item 70). The second selection shows the People control of the album. When the user selects it, the list starts with a copy of the album credits, because the item list replaces the channel list.
+    - "Credits": a selection between "Use the release credits" and "Credits for this track" ([ADR 0374](../../adr/0374-interface-components.md) item 70). The second selection shows the People control of the album. When the user selects it, the list starts with a copy of the album credits, because the item list replaces the channel list.
 
-      The copy keeps the Nostr key of each person ([ADR 0378](0378-credits-and-nostr-keys.md) item 6).
+      The copy keeps the Nostr key of each person ([ADR 0378](../../adr/0378-credits-and-nostr-keys.md) item 6).
 
-      A change back to "Use the release credits" removes each item `podcast:person`, after a confirmation. The role of a credit is a select menu from the role list, then "Other role…" ([ADR 0378](0378-credits-and-nostr-keys.md) item 15).
-    - "Lyrics": a list of `podcast:transcript` entries. Each entry has the address, the type, the language and a "Captions" check box for `rel="captions"`. The address field uses the file picker ([ADR 0372](0372-artwork-and-file-fields.md)).
-    - "Season": a number field and a name field, in the "Identity" row. They show as the experimental entry "Disc", with the fields "Disc number" and "Disc name". The fields write `podcast:season` and its `name` ([ADR 0371](0371-tracks-audio-files-and-dates.md) items 18 to 21).
+      A change back to "Use the release credits" removes each item `podcast:person`, after a confirmation. The role of a credit is a select menu from the role list, then "Other role…" ([ADR 0378](../../adr/0378-credits-and-nostr-keys.md) item 15).
+    - "Lyrics": a list of `podcast:transcript` entries. Each entry has the address, the type, the language and a "Captions" check box for `rel="captions"`. The address field uses the file picker ([ADR 0372](../../adr/0372-artwork-and-file-fields.md)).
+    - "Season": a number field and a name field, in the "Identity" row. They show as the experimental entry "Disc", with the fields "Disc number" and "Disc name". The fields write `podcast:season` and its `name` ([ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) items 18 to 21).
 24. The file picker gets a third kind of file: a lyrics file. The extensions are `.srt`, `.vtt`, `.txt`, `.json` and `.html`. The three sources of ADR 0062 item 2 and the drop of ADR 0062 item 20 accept this kind in the lyrics field. An upload of a lyrics file goes to the release folder, as an image does. This extends ADR 0062 items 1 and 3.
 
 ### More Artwork
 
-25. The album and each track have a list of `podcast:image` entries. Each entry has the address, the description for accessibility (`alt`), the `purpose` tokens and the dimensions. The address field uses the file picker. The list is in the Artwork sheet of the item, not on its page ([ADR 0372](0372-artwork-and-file-fields.md) items 11 and 14).
+25. The album and each track have a list of `podcast:image` entries. Each entry has the address, the description for accessibility (`alt`), the `purpose` tokens and the dimensions. The address field uses the file picker. The list is in the Artwork sheet of the item, not on its page ([ADR 0372](../../adr/0372-artwork-and-file-fields.md) items 11 and 14).
 26. When the user selects an image, Studio reads its width, its height and its type from the file. Studio gives the ratio, and selects a near ratio from a list, such as `16/9`. The user can change each value.
 27. The `purpose` field offers the tokens of the specification as check boxes: `artwork`, `social`, `canvas`, `banner`, `publisher`, `circular` and `poster`. Studio keeps each other token of the feed.
 
@@ -138,7 +140,7 @@ The earlier context stays correct:
 33. On the playlist page and the publisher page, the first section has the field sequence of the "Album" section of item 31, with no "Hide from apps" (item 22). "Nostr profile" stays in the first section (ADR 0313 item 3). The second field has the name "Author" or "Name".
 34. "Language" is on the page "Feed settings", not on the first page. This applies to the album, the playlist and the publisher feed.
 35. The start values of the publisher page were the first section, "Releases", "Role", then a section with the rows Feed settings and Feed facts.
-36. The start values of the playlist page were the first section, then a section with the rows Feed settings and Feed facts. Its tracks stay on their own tab ([ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 4, ADR 0305 item 46).
+36. The start values of the playlist page were the first section, then a section with the rows Feed settings and Feed facts. Its tracks stay on their own tab ([ADR 0380](../../adr/0380-live-shows-playlists-and-podcasts.md) item 4, ADR 0305 item 46).
 37. The start values of the page "Feed settings" were these sections in this sequence: "Language", "Keywords", "Owner", "Lock against import", "Editors".
 38. The start values of the track page were these sections in this sequence:
     1. "Track": Title, the audio file with its duration and its alternative enclosures, Artwork, Description.
@@ -147,8 +149,8 @@ The earlier context stays correct:
     4. The payments of the track (ADR 0305 item 53).
     5. "More": Publication date, Explicit, Identity.
 
-    UI finding 111 (operator choice of 2026-12-05, [UI findings](../reviews/2026-11-23-ui-findings.md)) moved "Publication date" to the section "Track". The tab Track now has the groups "This track" (Title, Artwork, Description, Publication date) and "Files" (the audio file, then the music video) (ADR 0313 items 6 to 8). `pages.js` owns the current sequence (item 40).
-39. The duration is in "Properties" of the audio file. It is text until the user selects "Advanced", and then the user can change it ([ADR 0371](0371-tracks-audio-files-and-dates.md) items 8, 9 and 11). The publication date keeps the hint of [ADR 0371](0371-tracks-audio-files-and-dates.md) item 54.
+    UI finding 111 (operator choice of 2026-12-05, [UI findings](../../reviews/2026-11-23-ui-findings.md)) moved "Publication date" to the section "Track". The tab Track now has the groups "This track" (Title, Artwork, Description, Publication date) and "Files" (the audio file, then the music video) (ADR 0313 items 6 to 8). `pages.js` owns the current sequence (item 40).
+39. The duration is in "Properties" of the audio file. It is text until the user selects "Advanced", and then the user can change it ([ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) items 8, 9 and 11). The publication date keeps the hint of [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) item 54.
 
 ### The Module And The Check
 

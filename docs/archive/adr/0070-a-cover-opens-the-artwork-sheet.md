@@ -43,7 +43,7 @@ On 2026-10-27 the operator said that a click on a cover must give the artwork se
 ### The Artwork Row
 
 8. The fields of item 5 are only in the sheet. The cover field, the track image field and the two "More artwork" lists leave their pages.
-9. In their position, each page has one summary row "Artwork" ([ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md)). The row opens the same sheet. Its summary gives the image and the number of other images, for example "Cover · 2 more images" or "Uses the album cover".
+9. In their position, each page has one summary row "Artwork" ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). The row opens the same sheet. Its summary gives the image and the number of other images, for example "Cover · 2 more images" or "Uses the album cover".
 10. [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) gives the position of the row on each page.
 
 ## Alternatives Considered

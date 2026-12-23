@@ -5,8 +5,8 @@ Source: [finding 206](../reviews/2026-11-23-ui-findings.md), parts 206a to 206d,
 Decision:
 
 - [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) item 50.
-- [ADR 0157](../adr/0157-the-page-tabs-are-a-segmented-control.md) item 3.
-- [ADR 0197](../adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) items 1 to 4.
+- [ADR 0373](../adr/0373-editor-pages-and-fields.md) items 11 to 13.
+- [ADR 0373](../adr/0373-editor-pages-and-fields.md) items 11 to 13.
 - [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) items 39, 44, 50 and 54.
 - [ADR 0388](../adr/0388-feed-check.md) items 47, 69 and 79.
 - [ADR 0345](../adr/0345-catalog-and-overview.md) items 66, 68 and 77.

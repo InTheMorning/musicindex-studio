@@ -137,7 +137,7 @@ Durable rules:
 - The type dot and the entity colors follow musicindex ADR 0032 R-DOT-1. `crates/api/ui/assets/tokens.json` changes only as a copy from `../musicindex-assets` (R-DOT-2).
 - A text that is not a button label uses sentence case (musicindex ADR 0085 R-CASE-1).
 - Each labeled button has one of the roles of [ADR 0374](docs/adr/0374-interface-components.md).
-- A list shows each entry as one summary line, and one entry is open at a time ([ADR 0028](docs/adr/0028-summary-lines-and-one-open-entry.md)).
+- A list shows each entry as one summary line, and one entry is open at a time ([ADR 0373](docs/adr/0373-editor-pages-and-fields.md)).
 - The editor has a maximum of three background levels ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) items 55 to 60). CI has no browser. Thus the visual check of each UI packet runs `$edges()` of `tools/drive-ui.mjs` before the commit.
 - `crates/api/ui/pages.js` gives the sections of each page and their tiers ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) items 61 to 70).
 
@@ -170,12 +170,12 @@ Read the owners of an area before a change in it:
 | Write, Review and results | [ADR 0369](docs/adr/0369-review-and-write.md), [ADR 0365](docs/adr/0365-file-host-connectors.md) |
 | Announcements | [ADR 0189](docs/adr/0189-a-move-sends-one-podping-of-the-old-address.md), [ADR 0327](docs/adr/0327-publisher-feeds-announcements-and-show-grants.md) |
 | Changes from outside and merges | [ADR 0370](docs/adr/0370-changes-from-outside-and-merges.md) |
-| Feed check | [ADR 0309](docs/adr/0309-a-support-link-needs-an-address.md), [ADR 0388](docs/adr/0388-feed-check.md) |
+| Feed check | [ADR 0373](docs/adr/0373-editor-pages-and-fields.md), [ADR 0388](docs/adr/0388-feed-check.md) |
 | Feed identity and GUIDs | [ADR 0122](docs/adr/0122-a-new-user-starts-with-a-default-file-host.md), [ADR 0368](docs/adr/0368-feed-types-and-feed-identity.md), [ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) |
 | Move, copy, retire and delete | [ADR 0369](docs/adr/0369-review-and-write.md), [ADR 0291](docs/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md), [ADR 0299](docs/adr/0299-feed-moves-and-retirement.md), [ADR 0300](docs/adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md), [ADR 0346](docs/adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md), [ADR 0349](docs/adr/0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md) |
 | Undo and changed fields | [ADR 0375](docs/adr/0375-undo-and-changed-fields.md) |
-| Shell, navigation and narrow layout | [ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md), [ADR 0318](docs/adr/0318-the-shell-and-the-editor-pages.md) |
-| Editor pages, tabs and fields | [ADR 0157](docs/adr/0157-the-page-tabs-are-a-segmented-control.md), [ADR 0197](docs/adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md), [ADR 0281](docs/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md), [ADR 0306](docs/adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md), [ADR 0312](docs/adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md), [ADR 0313](docs/adr/0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md), [ADR 0314](docs/adr/0314-each-group-is-its-own-block.md) |
+| Shell, navigation and narrow layout | [ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md), [ADR 0373](docs/adr/0373-editor-pages-and-fields.md) |
+| Editor pages, tabs and fields | [ADR 0373](docs/adr/0373-editor-pages-and-fields.md) |
 | Catalog, Overview and publisher links | [ADR 0164](docs/adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md), [ADR 0256](docs/adr/0256-a-release-starts-on-the-page-of-its-artist.md), [ADR 0257](docs/adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md), [ADR 0296](docs/adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md), [ADR 0386](docs/adr/0386-the-inbox-and-link-requests.md), [ADR 0344](docs/adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md), [ADR 0345](docs/adr/0345-catalog-and-overview.md), [ADR 0358](docs/adr/0358-a-feed-of-the-collection-stores-its-other-roles.md) |
 | Start, Welcome and Add pages | [ADR 0072](docs/adr/0072-add-a-feed-opens-from-releases.md), [ADR 0122](docs/adr/0122-a-new-user-starts-with-a-default-file-host.md), [ADR 0212](docs/adr/0212-the-add-pages.md), [ADR 0338](docs/adr/0338-the-welcome-page-and-the-first-steps.md), [ADR 0350](docs/adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md), [ADR 0366](docs/adr/0366-file-hosts-and-uploads-by-hand.md) |
 | Inbox | [ADR 0386](docs/adr/0386-the-inbox-and-link-requests.md), [ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) |
@@ -184,7 +184,7 @@ Read the owners of an area before a change in it:
 | Buttons, lists, folds, menus and pickers | [ADR 0374](docs/adr/0374-interface-components.md) |
 | Sheets that add a value | [ADR 0378](docs/adr/0378-credits-and-nostr-keys.md), [ADR 0141](docs/adr/0141-the-form-of-add-a-wallet-comes-first.md), [ADR 0377](docs/adr/0377-recipients-wallets-and-splits.md), [ADR 0374](docs/adr/0374-interface-components.md), [ADR 0372](docs/adr/0372-artwork-and-file-fields.md) |
 | Recipients, wallets and splits | [ADR 0377](docs/adr/0377-recipients-wallets-and-splits.md) |
-| Search | [ADR 0374](docs/adr/0374-interface-components.md), [ADR 0268](docs/adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md), [ADR 0298](docs/adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) |
+| Search | [ADR 0374](docs/adr/0374-interface-components.md), [ADR 0373](docs/adr/0373-editor-pages-and-fields.md), [ADR 0298](docs/adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) |
 | Tracks, dates and audio facts | [ADR 0371](docs/adr/0371-tracks-audio-files-and-dates.md), [ADR 0374](docs/adr/0374-interface-components.md) |
 | Artwork, file drops and UI scale | [ADR 0372](docs/adr/0372-artwork-and-file-fields.md), [ADR 0374](docs/adr/0374-interface-components.md) |
 | Live shows and podcasts | [ADR 0380](docs/adr/0380-live-shows-playlists-and-podcasts.md) |

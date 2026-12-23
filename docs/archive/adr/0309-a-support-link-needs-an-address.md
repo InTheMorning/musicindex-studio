@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0373](../../adr/0373-editor-pages-and-fields.md) on 2026-12-23. ADR 0373 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0309: A Support Link Needs An Address
 
-- Status: Accepted
+- Status: Superseded by ADR 0373
 - Date: 2026-12-05
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-05. The operator asked for the correction of findings 104 to 110. Finding 105 recommends that the core finds an empty address of a support link before a write.
-- Source: finding 105 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
+- Source: finding 105 of the [UI findings](../../reviews/2026-11-23-ui-findings.md).
 - Technical choices: the level Stop (item 2) and the refusal of the write (item 3) are choices of the main session. The operator can change each of them.
 - Bar: opposite choice by mistake. ADR 0023 item 2 says that an empty field is no address, and thus no defect. Without this record, an agent can read an empty support link address as correct.
-- Changes: [ADR 0302](../archive/adr/0302-feed-check.md) item 11. The finding kind `no_support_address` applies to each feed (item 2).
-- Changes: [ADR 0302](../archive/adr/0302-feed-check.md) item 7. The core gives the level Stop to `no_support_address` (item 2).
-- Uses: [ADR 0371](0371-tracks-audio-files-and-dates.md) items 2 and 3 for the address fields and the refusal of a write. [ADR 0369](0369-review-and-write.md) item 39 for the place of a field in words. [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) for the support links of a track.
+- Changes: [ADR 0302](0302-feed-check.md) item 11. The finding kind `no_support_address` applies to each feed (item 2).
+- Changes: [ADR 0302](0302-feed-check.md) item 7. The core gives the level Stop to `no_support_address` (item 2).
+- Uses: [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) items 2 and 3 for the address fields and the refusal of a write. [ADR 0369](../../adr/0369-review-and-write.md) item 39 for the place of a field in words. [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) for the support links of a track.
 
 ## Context
 

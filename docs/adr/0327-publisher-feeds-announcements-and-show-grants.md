@@ -168,7 +168,7 @@ The superseded ADRs give the alternatives of each original decision.
 
 ## Non-Goals
 
-- `podcast:podroll` and the `feedImg` attribute in a publisher feed. [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) gives the podroll of each feed.
+- `podcast:podroll` and the `feedImg` attribute in a publisher feed. [ADR 0373](0373-editor-pages-and-fields.md) gives the podroll of each feed.
 - A change of the `title` or the `feedUrl` of a link after a change of the title or the address of the other feed.
 - A link to a feed that is not in the collection.
 

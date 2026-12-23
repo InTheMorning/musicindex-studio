@@ -47,7 +47,7 @@ The operator selected each decision of this ADR from a questionnaire.
    - Playlist: "Playlist name" and "Author".
 7. "Host" shows only when more than one host is connected.
 8. "Feed file" gets a start value from the title. Studio writes the title in lower case and removes the accents. Each sequence of characters other than `a` to `z` and `0` to `9` becomes one hyphen, with no hyphen at the two ends. Then `.xml` follows.
-   - The form shows it in a closed row "Feed file", with the start value as the summary ([ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md)). The row opens to show the field. After the user changes the field, the title does not change it again.
+   - The form shows it in a closed row "Feed file", with the start value as the summary ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). The row opens to show the field. After the user changes the field, the title does not change it again.
 9. The core checks the path, as before. When the file exists, the row opens and shows the field with the error.
 10. The start value of item 8 is an edit aid of [ADR 0065](0065-the-core-applies-each-feed-rule.md). It is not a feed rule. A model module gives it, and a Node test examines it.
 
@@ -60,7 +60,7 @@ The operator selected each decision of this ADR from a questionnaire.
 
 ## Alternatives Considered
 
-- An accordion: each row opens its form below it, one at a time ([ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md)). Not selected: on a phone, an open form pushes the other rows down.
+- An accordion: each row opens its form below it, one at a time ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). Not selected: on a phone, an open form pushes the other rows down.
 - Keep the seven forms, and only hide the technical fields. Not selected: the user continues to read seven forms.
 - Keep four forms to make a feed. Not selected: the four forms repeat the same fields.
 - Show "Host" and "Feed file" after the title. Not selected: the user continues to see a file name that Studio can give.

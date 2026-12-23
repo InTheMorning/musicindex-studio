@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0373](../../adr/0373-editor-pages-and-fields.md) on 2026-12-23. ADR 0373 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0028: Summary Lines And One Open Entry
 
-- Status: Accepted
+- Status: Superseded by ADR 0373
 - Date: 2026-10-22
 - Owner: operator
 

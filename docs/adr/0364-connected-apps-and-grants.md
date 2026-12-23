@@ -106,7 +106,7 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 
 ### App routes
 
-41. The limits and signed request rules of items 12 to 20 apply to each route. Each granted write sends `grant_key` in the signed body. The app decrypts the wrapper to get this key. The live-item list reads the feed XML in the release folder without the key. See [ADR 0287](0287-library-and-file-operations.md) items 6 to 13.
+41. The limits and signed request rules of items 12 to 20 apply to each route. Each granted write sends `grant_key` in the signed body. The app decrypts the wrapper to get this key. The live-item list reads the feed XML in the release folder without the key. See [ADR 0384](0384-library-and-file-operations.md) items 6 to 13.
 
     | Route | Body other than the grant key | Answer |
     | --- | --- | --- |

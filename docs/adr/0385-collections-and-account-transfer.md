@@ -28,7 +28,7 @@ An account archive moves the collection, library and host secrets between server
 5. The collection schema has a version number. Each schema change has a numbered migration. A migration keeps data that can be necessary for the user. A snapshot row stays the same after Studio makes it.
 6. The collection keeps no secret. A connector row records the ID of its vault record. The two shells use the same vault format. See [ADR 0362](0362-vault-and-keys.md) items 1, 2, 12.
 7. Each server user folder holds the parts of the account that can move. `server.sqlite` holds the parts that stay on the server. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 4, 5, 8 and [ADR 0364](0364-connected-apps-and-grants.md) item 19.
-8. The core stores the library path and migrates it. The path is relative to the data folder when the library is in that folder. The desktop stores an absolute path for a library in an external folder. See [ADR 0287](0287-library-and-file-operations.md) item 4 for library setup.
+8. The core stores the library path and migrates it. The path is relative to the data folder when the library is in that folder. The desktop stores an absolute path for a library in an external folder. See [ADR 0384](0384-library-and-file-operations.md) item 4 for library setup.
 
 ### Desktop Folders And Start
 
@@ -81,7 +81,7 @@ An account archive moves the collection, library and host secrets between server
     - `manifest.json` gives the archive format version, Studio version, collection schema version and export time. It also gives the account email and each Nostr method's public key. It holds no secret or wrapper.
     - `grants/` holds the encrypted grant vault files without changes. Studio copies `vault.json` without the device wrapper. It keeps the other contents unchanged. See [ADR 0362](0362-vault-and-keys.md) items 40 and 41.
     - Studio makes the copy of `collection.sqlite` with SQLite `Connection::backup`. A write during export does not corrupt the copy.
-    - `library/` holds each feed XML. It includes library files only for feeds of this collection. The desktop and `--hold-assets on` offer "Include the audio and images", selected at the start. With `--hold-assets off`, the archive includes only the library files the server keeps. See [ADR 0287](0287-library-and-file-operations.md) items 73 and 77 and the [UI record, item 188](../reviews/2026-11-23-ui-findings.md#finding-188-the-library-keeps-the-folders-of-removed-feeds-and-the-export-takes-them).
+    - `library/` holds each feed XML. It includes library files only for feeds of this collection. The desktop and `--hold-assets on` offer "Include the audio and images", selected at the start. With `--hold-assets off`, the archive includes only the library files the server keeps. See [ADR 0384](0384-library-and-file-operations.md) items 73 and 77 and the [UI record, item 188](../reviews/2026-11-23-ui-findings.md#finding-188-the-library-keeps-the-folders-of-removed-feeds-and-the-export-takes-them).
 
 31. The server streams the archive and writes no archive copy to disk. The export itself changes nothing. The account, its sessions and its feeds stay. The user deletes the account in a different step. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 11.
 

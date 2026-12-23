@@ -571,7 +571,7 @@ The map gives the item of this ADR for each item of the ten ADRs that ADR 0282 s
 | ADR 0282 item 97 | 97 (changed: ADR 0290 items 15 to 20, ADR 0291 items 12 to 15 and ADR 0292 item 8) |
 | ADR 0282 item 99 | 99 (changed: ADR 0290 items 8 and 9, **Undo** in the bar) |
 | ADR 0282 item 103 | 103 (changed: ADR 0290 item 7, no notice) |
-| ADR 0282 "Changes" line of ADR 0231 item 4 | None. ADR 0231 is archived, and [ADR 0287](../../adr/0287-library-and-file-operations.md) item 100 holds the name "Page Order" |
+| ADR 0282 "Changes" line of ADR 0231 item 4 | None. ADR 0231 is archived, and [ADR 0287](0287-library-and-file-operations.md) item 100 holds the name "Page Order" |
 | ADR 0286 item 1 | 121 |
 | ADR 0286 item 2 | 122 |
 | ADR 0286 item 3 | 123 |

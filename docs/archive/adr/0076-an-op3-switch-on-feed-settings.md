@@ -14,7 +14,7 @@
 - MSP 2.0 has one switch for each feed (`origin/master:src/types/feed.ts:245`). When it is on, MSP 2.0 adds `https://op3.dev/e,pg=GUID/` to the enclosure of each track, at each write (`origin/master:src/utils/xmlGenerator.ts:443-450,497`). It does not add a second prefix.
 - The corpus has OP3 addresses in 7 of 28 files, with and without `pg=`.
 - `https://op3.dev/show/d5c805fb-6016-4038-9cda-2e68d2b8dcc4`, the page of a corpus feed, gave HTTP 200 on 2026-10-28.
-- The core compares each enclosure address with the address of a file on a host: in the confirmation (`crates/core/src/pipeline.rs:1626`), in the inventory and in the file moves. A prefix stops each of these comparisons. [ADR 0287](../../adr/0287-library-and-file-operations.md) item 33 deletes a file only when no feed refers to its address.
+- The core compares each enclosure address with the address of a file on a host: in the confirmation (`crates/core/src/pipeline.rs:1626`), in the inventory and in the file moves. A prefix stops each of these comparisons. [ADR 0287](0287-library-and-file-operations.md) item 33 deletes a file only when no feed refers to its address.
 - The audio player and the media facts of the core read the enclosure address ([ADR 0023](0023-web-addresses-and-audio-file-facts.md), route `/media/audio`). Through the prefix, each of these reads is a download for OP3.
 
 The operator selected the scope of the switch from a questionnaire on 2026-10-28.

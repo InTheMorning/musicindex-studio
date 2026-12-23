@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0384](../../adr/0384-library-and-file-operations.md) on 2026-12-23. ADR 0384 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0342: The Feed File Is In The Release Folder, And An Imported File Gets A Short Name
 
-- Status: Accepted
+- Status: Superseded by ADR 0384
 - Date: 2026-12-15
 - Owner: operator
 - Accepted: 2026-12-15 by the operator, through a questionnaire with drawings. The operator selected "Inside, with the release name" for the place of the feed file (items 1 to 4), and "Short names, as a copy" for the name of an imported file (items 8 to 11).
@@ -8,10 +10,10 @@
 - Source: the orchestrator session sent three requests from musicindex-research `b974b94`, `research_notes/hosting/folder-structure-of-hosted-files.md`, section "What This Tells Studio". The script `studio_layout_sim.py` of that note does the steps of `host_layout::pattern_of` again in Python. It uses 483 self-hosted feeds from the Stophammer backup copy of 2026-12-14. That script is not a run of Studio.
 - Changed by: [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 26 and 30, on 2026-12-17. Item 8: the image and the transcript of a track get the name of the track. The person can change each name (ADR 0352 item 27).
 - Bar: crosses modules (the folder layout and the import in `studio-core`, and the example of the File hosts page in the UI). An agent can also make the opposite choice by mistake: ADR 0339 item 25 puts the feed file adjacent to its release folder, and ADR 0287 item 32 keeps the name of the first upload.
-- Changes: [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 25, the place of the feed file in the fixed values. Items 1 to 4 of this ADR replace it. Item 23, the files that the detection reads. Items 5 to 7 of this ADR replace it.
+- Changes: [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 25, the place of the feed file in the fixed values. Items 1 to 4 of this ADR replace it. Item 23, the files that the detection reads. Items 5 to 7 of this ADR replace it.
 - Changes: [ADR 0287](0287-library-and-file-operations.md) item 32, the sentence "The first upload of a file keeps its name". Items 8 to 11 of this ADR replace it.
-- Changes: [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 7. Item 8 of this ADR applies them also to an import.
-- Uses: [ADR 0287](0287-library-and-file-operations.md) item 9 (the feed file of a release folder in the library), [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 91 (the values of the select).
+- Changes: [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 7. Item 8 of this ADR applies them also to an import.
+- Uses: [ADR 0287](0287-library-and-file-operations.md) item 9 (the feed file of a release folder in the library), [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) item 91 (the values of the select).
 
 ## Context
 

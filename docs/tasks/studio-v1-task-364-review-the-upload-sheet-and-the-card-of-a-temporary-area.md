@@ -2,7 +2,7 @@
 
 Source: [finding 201](../reviews/2026-11-23-ui-findings.md), part 201e. The person had no way from the temporary area to the upload of the files.
 
-Decision: [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md) items 39, 61, 63 and 64. Read it first. It owns each rule and each text of this task. Items 13 to 16 and 45 of that ADR own the upload sheet, and [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) owns the Warning of a missing file. In the text below, an item number with no ADR is an item of the archived ADR 0360. The item map of ADR 0366 gives the new item.
+Decision: [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md) items 39, 61, 63 and 64. Read it first. It owns each rule and each text of this task. Items 13 to 16 and 45 of that ADR own the upload sheet, and [ADR 0384](../adr/0384-library-and-file-operations.md) owns the Warning of a missing file. In the text below, an item number with no ADR is an item of the archived ADR 0360. The item map of ADR 0366 gives the new item.
 
 Priority: second of four, after [task 363](studio-v1-task-363-a-write-to-a-temporary-area-with-a-final-address.md). The main session reviews and commits the task.
 
@@ -42,7 +42,7 @@ The code search of 2026-12-22 gives more locations: `/home/citizen/.local/share/
 
 ## Work
 
-1. The core: this part applies to a feed on a temporary area with a final public address. Each address below that address is a file in the area or a read of the site (item 3). An address with no file in the two places gives the Warning of ADR 0352.
+1. The core: this part applies to a feed on a temporary area with a final public address. Each address below that address is a file in the area or a read of the site (item 3). An address with no file in the two places gives the Warning of a missing file.
 2. The core and the API: the upload session of the area gives each file of the write at the path of its final address, **Download as .zip** and **Check** (item 4).
 3. The UI: after the write, the sheet "Upload it yourself · {host}" opens with the parts of a site that keeps the names.
 4. The UI model: the primary button of item 7, and the two texts of item 10.

@@ -58,7 +58,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - For `podroll_no_guid`, see [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 14 to 17.
     - For `no_pub_date` and `date_not_read`, see [ADR 0371](0371-tracks-audio-files-and-dates.md) items 64 to 69. For podcasts and their live items, see [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 14.
     - For `no_support_address`, see [ADR 0309](0309-a-support-link-needs-an-address.md) item 2.
-    - For `missing_file` on each feed type, see [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 1 to 6. See item 87 for podcast episode files.
+    - For `missing_file` on each feed type, see [ADR 0384](0384-library-and-file-operations.md) items 17 and 124 to 128. See item 87 for podcast episode files.
 
     | Kind | Level | Condition | Repair |
     |---|---|---|---|
@@ -88,7 +88,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 17. **Read the Size** sends the `HEAD` request of [ADR 0371](0371-tracks-audio-files-and-dates.md) item 4. It puts `Content-Length` into `length` in the draft as a locked fact. See [ADR 0371](0371-tracks-audio-files-and-dates.md) items 9 to 11.
 
-18. Each change of the draft updates the local findings. Each page with "Feed check" starts the address and index reads once at page open, after the first local answer. A draft save and a sheet open do not run the reads again. **Check Again** runs them again. A failed read gives no finding and gives a "Not read" row (item 73). For file status reads, see [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 1 to 4.
+18. Each change of the draft updates the local findings. Each page with "Feed check" starts the address and index reads once at page open, after the first local answer. A draft save and a sheet open do not run the reads again. **Check Again** runs them again. A failed read gives no finding and gives a "Not read" row (item 73). For file status reads, see [ADR 0384](0384-library-and-file-operations.md) items 17 and 124 to 126.
 
 ### Findings In The Editor
 
@@ -120,7 +120,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 30. `copy_other_recipients` is a Warning for each copy with `open` and `differs_recipients`. Its title is "A copy pays other people". Its reason gives the URL of the copy.
 
-31. Feed check findings give marks only in the rows in items 48 and 69, and in the sheet in item 72. The recipient warning mark in item 52 also applies. For a missing file, see [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 5 and 6. The left panel, Overview and the other apps in the suite have no marks for these findings.
+31. Feed check findings give marks only in the rows in items 48 and 69, and in the sheet in item 72. The recipient warning mark in item 52 also applies. For a missing file, see [ADR 0384](0384-library-and-file-operations.md) items 127 and 128. The left panel, Overview and the other apps in the suite have no marks for these findings.
 
 32. **Show What to Do** opens a sheet. It says that only the operator of Music Index can remove the copy. The report gives the GUID, the public address and the copy URL. **Copy the Report** copies the report to the clipboard. Studio sends no report.
 

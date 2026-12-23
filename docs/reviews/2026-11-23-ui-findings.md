@@ -1669,7 +1669,7 @@ Each read (`refresh_public` in `pipeline.rs`, and the read in `outside.rs`) reco
 
 Recommendation: a defect. The fault is older than task 316: `refresh_public` is from 2026-10-22. A read of a feed with no file host must keep the release folder in step. This applies when the folder file is the last read version and the draft has no edit. The folder file can also hold a written copy that the user did not upload. Studio must not replace that copy, so this condition needs a decision before the correction.
 
-Decision for 158: on 2026-12-12 the operator decided, through the orchestrator session, that a read of a feed with no file host updates the release folder file when it is safe, and asks when it is not safe. [ADR 0287](../adr/0287-library-and-file-operations.md) item 5 owns the rule, and the task of finding 158 builds it:
+Decision for 158: on 2026-12-12 the operator decided, through the orchestrator session, that a read of a feed with no file host updates the release folder file when it is safe, and asks when it is not safe. [ADR 0287](../archive/adr/0287-library-and-file-operations.md) item 5 owns the rule, and the task of finding 158 builds it:
 
 - The folder file is a version that Studio read before, and the draft has no edit. Studio writes the new hosted bytes to the release folder and shows no message.
 - The folder file is a version that Studio wrote and did not upload. The page asks the user to select **Use the Hosted File** or **Keep My Copy**.
@@ -1816,7 +1816,7 @@ Operator choice (2026-12-15): "Pointer file + all hosts". For each old feed addr
 
 Raised on 2026-12-13 by the operator, in the main session. This is an improvement, not a defect.
 
-- **168**. Studio gives one layout. A new release folder in the library is `<artist>/<release title>/`, `<label>/<artist>/<release title>/` or `Other/<release title>/` ([ADR 0287](../adr/0287-library-and-file-operations.md) items 6 to 8). On a file host, the path of a file is the release folder, then the path of the file in that folder (item 20). The user cannot select a different layout, for example a flat folder, `feeds/` and `media/` apart, or one folder for each release with its feed XML.
+- **168**. Studio gives one layout. A new release folder in the library is `<artist>/<release title>/`, `<label>/<artist>/<release title>/` or `Other/<release title>/` ([ADR 0287](../archive/adr/0287-library-and-file-operations.md) items 6 to 8). On a file host, the path of a file is the release folder, then the path of the file in that folder (item 20). The user cannot select a different layout, for example a flat folder, `feeds/` and `media/` apart, or one folder for each release with its feed XML.
 
 Assessment of a change of the full tree on a host:
 
@@ -1836,7 +1836,7 @@ Raised on 2026-12-13 by the operator, in the desktop app, on the form "Connect y
 
 From the code:
 
-- The desktop app has the route `POST /api/v1/choose-folder`, which opens the folder dialog of the system ([ADR 0287](../adr/0287-library-and-file-operations.md) item 55). The first-run library sheet (`LibrarySheet` in `app.js`) and the release folder sheet of the Files page (`editor.js`) put **Choose Folder…** next to their path field.
+- The desktop app has the route `POST /api/v1/choose-folder`, which opens the folder dialog of the system ([ADR 0287](../archive/adr/0287-library-and-file-operations.md) item 55). The first-run library sheet (`LibrarySheet` in `app.js`) and the release folder sheet of the Files page (`editor.js`) put **Choose Folder…** next to their path field.
 - ADR 0287 item 55 says that only those two sheets open the dialog. The folder form of a file host thus needs a decision that changes item 55.
 
 Operator choice, 2026-12-13: add **Choose Folder…** to the Folder field of the form of a new folder file host, in the desktop app only. The server keeps the text field. The work is queued: first a decision record that changes ADR 0287 item 55, then a task. The task also examines the other forms that ask for a path on this computer. **Edit** of a folder file host stays as it is, because a new folder there is a move (finding 167). No mockup, because the control exists on two sheets.
@@ -2355,7 +2355,7 @@ From the code at `5c412e7`:
 
 - `crates/api/ui/editor.js` near line 1442: the first image of an import becomes the album art only when the release has no image. Each other image starts as "Not used". The person must select a track in the menu of the image row. Thus a release with a cover gives no track image after an import of one audio file and one image file.
 - `importPlace` in `crates/api/ui/upload.js` sends `{ kind: 'image' }` also for an image that a track uses. The place has no track position and no track title.
-- `name_import` in `crates/core/src/pipeline.rs` gives `image-{n}` to each `ImportPlace::Image`. [ADR 0342](../adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8 decides this name. Thus 196b changes an accepted decision.
+- `name_import` in `crates/core/src/pipeline.rs` gives `image-{n}` to each `ImportPlace::Image`. [ADR 0342](../archive/adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8 decides this name. Thus 196b changes an accepted decision.
 - No screen changes the name of an imported file. ADR 0342 item 11 keeps the name and the address of a file that is on a host.
 
 Open, with no decision:
@@ -2364,7 +2364,7 @@ Open, with no decision:
 - 196b: the name of a track image, for example `{nn}-{title}.{ext}` as the audio file of the track. This changes ADR 0342 item 8.
 - 196c: a name field for each file of the import sheet, before the add. A name change after the write moves the address of the file.
 
-Status: built. [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 25 to 28 decide the three points, and task 350 builds them.
+Status: built. [ADR 0352](../archive/adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 25 to 28 decide the three points, and task 350 builds them.
 
 ### Finding 197: a transcript file shows as uploaded, but the write does not put it on the file host
 
@@ -2388,7 +2388,7 @@ From the code at `98ccc85`, with a ChatGPT search that the agent examined:
 
 This is a defect correction: an imported file must go to the file host before the feed names its address. Open, with no decision: the name of an imported transcript, for example `{nn}-{title}.srt`.
 
-Status: corrected. Task 349 puts each transcript file on the file host. [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) item 30 gives the name of an imported transcript.
+Status: corrected. Task 349 puts each transcript file on the file host. [ADR 0352](../archive/adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) item 30 gives the name of an imported transcript.
 
 ### Findings 198 to 200: missing files, a changed file address and file actions on a file host
 
@@ -2419,7 +2419,7 @@ Operator choices, 2026-12-17, for finding 196 and ADR 0352 item 6, through a sec
 - 196c: the person can rename a file. Studio gives a warning when Music Index already has the file at its old address.
 - ADR 0352 item 6: "Warn, write allowed". A missing file that the write cannot upload gives a Warning in Review, and the write can continue.
 
-[ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 6 and 25 to 30 give them. Item 25 gives 196a as a technical choice: an image starts with the track of the audio file with the same name.
+[ADR 0352](../archive/adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 6 and 25 to 30 give them. Item 25 gives 196a as a technical choice: an image starts with the track of the audio file with the same name.
 
 ### Finding 201: a write to the temporary area with a final public address always fails
 
@@ -2513,8 +2513,8 @@ Reported on 2026-12-22 by the operator, from testers. The testers say that Studi
 
 What the code does:
 
-- An imported track file gets the name `NN-title.ext`. `slug_track_title` in `crates/core/src/media.rs` makes the letters lowercase and replaces each group of other characters with one hyphen. The title comes from the title tag of the audio file first, then from the file name. Thus `My_Song (Final Mix) #2.mp3` gives `01-my-song-final-mix-2.mp3` ([ADR 0342](../adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8).
-- `ImportPlace::file_name` applies the same function to the name that the person types in the field "Name" of the import sheet ([ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 25 to 30). A typed `My_Song` gives `my-song`. The field has no way to keep an underscore, a capital letter or the source name.
+- An imported track file gets the name `NN-title.ext`. `slug_track_title` in `crates/core/src/media.rs` makes the letters lowercase and replaces each group of other characters with one hyphen. The title comes from the title tag of the audio file first, then from the file name. Thus `My_Song (Final Mix) #2.mp3` gives `01-my-song-final-mix-2.mp3` ([ADR 0342](../archive/adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8).
+- `ImportPlace::file_name` applies the same function to the name that the person types in the field "Name" of the import sheet ([ADR 0352](../archive/adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 25 to 30). A typed `My_Song` gives `my-song`. The field has no way to keep an underscore, a capital letter or the source name.
 - The suggestion for a feed file (`feedFileStart` in `crates/api/ui/addfeeds.js`) keeps only `a` to `z` and `0` to `9`. A title with only other letters, such as Japanese, gives an empty suggestion.
 - **Add Files** and **Rename** in the Files sheet keep the name as it is (`hostNamedPath` in `crates/api/ui/hostcard.js`). An existing file of a host also keeps its name.
 - `url_path` in `crates/core/src/web.rs` makes the public address of a kept name. It escapes each byte that is not a letter, a digit, `-`, `.`, `_` or `~`. Thus `My Song.mp3` gives `My%20Song.mp3`. This is correct by RFC 3986: the file on the host keeps the space, and only its address has the escape.

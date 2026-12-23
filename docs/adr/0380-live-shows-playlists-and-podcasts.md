@@ -38,7 +38,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 11. Studio edits a podcast only on a file host that Studio can write. For a move to a writable host, see [ADR 0299](0299-feed-moves-and-retirement.md) items 1 to 4. For the read-only page and its text, see [ADR 0345](0345-catalog-and-overview.md) item 64.
 12. Each `<item>` of a podcast is an episode. Phase 1 preserves each episode. A read and a write with no edit keep its meaning and GUID. The collection keeps each episode GUID.
 13. Phase 1 keeps podcasts outside the release workflow. A podcast has no new link to an artist, label or publisher page. Studio preserves an existing `podcast:publisher`. A playlist picker excludes podcast episodes.
-14. The feed check applies the live item checks to a podcast. It gives no release findings. The file check of [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 1 to 5 applies to episode files.
+14. The feed check applies the live item checks to a podcast. It gives no release findings. The file check of [ADR 0384](0384-library-and-file-operations.md) items 17 and 124 to 127 applies to episode files.
 
     Studio reads the status of the episode file. It does not read the file size or compare the HTTPS address. An episode has no file picker. Its missing file finding has no **Choose a File…** button. Phase 1 gives no other episode findings.
 15. The podcast page edits the channel title, description, artwork, website, payments and support links. Payments edit the channel value block. The page has the tab **Live Shows** and its own **Episodes** section. The section lists episode titles and dates with no edit controls in phase 1.

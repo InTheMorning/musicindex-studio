@@ -1,34 +1,36 @@
+> Archived: superseded by [ADR 0384](../../adr/0384-library-and-file-operations.md) on 2026-12-23. ADR 0384 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0287: Library And File Operations
 
-- Status: Accepted
+- Status: Superseded by ADR 0384
 - Date: 2026-12-01
 - Owner: operator
-- Accepted: 2026-12-01. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). The [ADR consolidation plan](../plans/adr-consolidation-plan.md) gives area 3, "Library and file operations", from the orchestrator brief of 2026-11-29 (musicindex-research `d6836ee`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
+- Accepted: 2026-12-01. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). The [ADR consolidation plan](../../plans/adr-consolidation-plan.md) gives area 3, "Library and file operations", from the orchestrator brief of 2026-11-29 (musicindex-research `d6836ee`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
 - Technical choice: 2026-12-17, for item 17, from UI finding 197 and task 349. A `podcast:transcript` address is also an address in the feed. ADR 0204 item 1 gives the same choice.
 - Correction: 2026-12-23, for item 112. The text names the exception that the operator selected on 2026-12-17 as "Same address" in ADR 0351.
-- Supersedes: [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), A Release Library Is The Master Of Each Feed.
-- Supersedes: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md), Library Records, The Host Inventory And Host Operations.
-- Supersedes: [ADR 0105](../archive/adr/0105-a-public-server-holds-no-assets.md), A Public Server Holds No Assets.
-- Supersedes: [ADR 0167](../archive/adr/0167-each-release-has-an-editable-library-folder.md), Each Release Has An Editable Library Folder.
-- Supersedes: [ADR 0177](../archive/adr/0177-the-files-page-has-one-way-to-move.md), The Files Page Has One Way To Move.
-- Supersedes: [ADR 0179](../archive/adr/0179-a-release-keeps-one-library-record-for-each-file.md), A Release Keeps One Library Record For Each File.
-- Supersedes: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md), The Files Page Has A Folder Picker And One Step For Each Copy.
-- Supersedes: [ADR 0195](../archive/adr/0195-restore-the-hosted-copy-is-destructive.md), Restore The Hosted Copy Is Destructive.
-- Supersedes: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md), A New Release Writes Its Artist Page, And The Files Of A Restored Release.
-- Changes: [ADR 0026](../archive/adr/0026-import-music-files-through-the-draft.md) items 5, 8 and 9. An imported file goes into the release folder and stays there (item 107).
-- Restates: the change of [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) items 4 and 10 to 12 by the archived ADR 0035. The pending files become library files with no host (items 15 and 108). ADR 0032 has three "Changed by" lines, so its Status line names this change.
-- Changes: [ADR 0034](../archive/adr/0034-an-import-reuses-the-same-file-on-the-host.md) item 3. A different file at the host path gets a new name (item 109).
-- Changes: [ADR 0037](../archive/adr/0037-button-roles.md), the examples of the action role (item 110).
-- Changes: [ADR 0153](../archive/adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 7 and [ADR 0155](../archive/adr/0155-the-sort-menu-names-both-directions.md) item 1, the name "Page Order" (item 100).
-- Uses: [ADR 0365](0365-file-host-connectors.md) for the connectors. [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0368](0368-feed-types-and-feed-identity.md) for the feed identity. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the lossless tree. [ADR 0385](0385-collections-and-account-transfer.md) for the collection.
-- Uses: [ADR 0365](0365-file-host-connectors.md) items 20, 21, 23 for the confirmation of the new files. [ADR 0374](0374-interface-components.md) for the place of a destructive button.
-- Uses: [ADR 0363](0363-the-server-sign-in-and-sessions.md) for the remote files, the downloads, the folder scan, the pointer file and the server library. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) for the links and the announcements.
-- Uses: [ADR 0377](0377-recipients-wallets-and-splits.md) item 81 for **Choose Folder…** of the first-run library sheet. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 5 and 61 for the access rule and the tiers. ADR 0277 items 97 to 99, 104 and 105 for the start folder of the folder dialog and the routes of the desktop app.
-- Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 to 5 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows of the linked feeds in Review. [ADR 0345](0345-catalog-and-overview.md) for the Catalog and the group Releases. [ADR 0299](0299-feed-moves-and-retirement.md) for the moves, the old files of a move and the delete, and items 123, 124 and 127 for the Retire block and the notice of a deleted feed.
+- Supersedes: [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md), A Release Library Is The Master Of Each Feed.
+- Supersedes: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md), Library Records, The Host Inventory And Host Operations.
+- Supersedes: [ADR 0105](0105-a-public-server-holds-no-assets.md), A Public Server Holds No Assets.
+- Supersedes: [ADR 0167](0167-each-release-has-an-editable-library-folder.md), Each Release Has An Editable Library Folder.
+- Supersedes: [ADR 0177](0177-the-files-page-has-one-way-to-move.md), The Files Page Has One Way To Move.
+- Supersedes: [ADR 0179](0179-a-release-keeps-one-library-record-for-each-file.md), A Release Keeps One Library Record For Each File.
+- Supersedes: [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md), The Files Page Has A Folder Picker And One Step For Each Copy.
+- Supersedes: [ADR 0195](0195-restore-the-hosted-copy-is-destructive.md), Restore The Hosted Copy Is Destructive.
+- Supersedes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md), A New Release Writes Its Artist Page, And The Files Of A Restored Release.
+- Changes: [ADR 0026](0026-import-music-files-through-the-draft.md) items 5, 8 and 9. An imported file goes into the release folder and stays there (item 107).
+- Restates: the change of [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 4 and 10 to 12 by the archived ADR 0035. The pending files become library files with no host (items 15 and 108). ADR 0032 has three "Changed by" lines, so its Status line names this change.
+- Changes: [ADR 0034](0034-an-import-reuses-the-same-file-on-the-host.md) item 3. A different file at the host path gets a new name (item 109).
+- Changes: [ADR 0037](0037-button-roles.md), the examples of the action role (item 110).
+- Changes: [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 7 and [ADR 0155](0155-the-sort-menu-names-both-directions.md) item 1, the name "Page Order" (item 100).
+- Uses: [ADR 0365](../../adr/0365-file-host-connectors.md) for the connectors. [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0368](../../adr/0368-feed-types-and-feed-identity.md) for the feed identity. [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) for the lossless tree. [ADR 0385](../../adr/0385-collections-and-account-transfer.md) for the collection.
+- Uses: [ADR 0365](../../adr/0365-file-host-connectors.md) items 20, 21, 23 for the confirmation of the new files. [ADR 0374](../../adr/0374-interface-components.md) for the place of a destructive button.
+- Uses: [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) for the remote files, the downloads, the folder scan, the pointer file and the server library. [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) for the links and the announcements.
+- Uses: [ADR 0377](../../adr/0377-recipients-wallets-and-splits.md) item 81 for **Choose Folder…** of the first-run library sheet. [ADR 0277](0277-shell-and-navigation.md) items 5 and 61 for the access rule and the tiers. ADR 0277 items 97 to 99, 104 and 105 for the start folder of the folder dialog and the routes of the desktop app.
+- Uses: [ADR 0234](../../adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 to 5 and [ADR 0251](../../adr/0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows of the linked feeds in Review. [ADR 0345](../../adr/0345-catalog-and-overview.md) for the Catalog and the group Releases. [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) for the moves, the old files of a move and the delete, and items 123, 124 and 127 for the Retire block and the notice of a deleted feed.
 - Uses: musicindex ADR 0080 R-ACT-3 and musicindex ADR 0064 R-ACT-8 for a destructive button. musicindex ADR 0054 R-LIST-13 and R-LIST-14 for the sort names. musicindex ADR 0068 R-STATUS-1 for the warning style.
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
-- Changed by: [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 8, 10, 21 and 25, on 2026-12-23. It restates the change of the archived [ADR 0293](../archive/adr/0293-a-file-host-for-an-upload-by-hand.md) items 3, 9 to 11, 17 and 24, on 2026-12-03. Item 59: no self link on a `manual` file host with no address on a replace. A hosted file keeps its own record.
-- Changed by: [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 6 and 32 to 38, on 2026-12-23. It restates the change of the archived [ADR 0359](../archive/adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 7 and 22 to 26, on 2026-12-21. It restates the change of the archived [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 7 and 22 to 26 of 2026-12-13. Items 20 and 22: the path of a file on a host follows the folder layout of the host. Item 55: the form of a new folder file host also has **Choose Folder…**.
+- Changed by: [ADR 0366](../../adr/0366-file-hosts-and-uploads-by-hand.md) items 8, 10, 21 and 25, on 2026-12-23. It restates the change of the archived [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 3, 9 to 11, 17 and 24, on 2026-12-03. Item 59: no self link on a `manual` file host with no address on a replace. A hosted file keeps its own record.
+- Changed by: [ADR 0366](../../adr/0366-file-hosts-and-uploads-by-hand.md) items 6 and 32 to 38, on 2026-12-23. It restates the change of the archived [ADR 0359](0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 7 and 22 to 26, on 2026-12-21. It restates the change of the archived [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 7 and 22 to 26 of 2026-12-13. Items 20 and 22: the path of a file on a host follows the folder layout of the host. Item 55: the form of a new folder file host also has **Choose Folder…**.
 - Changed by: [ADR 0342](0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) items 8 to 11, on 2026-12-15. Item 32: an imported file gets the name of ADR 0342 item 8 at the import. It does not keep the name of the first upload.
 
 ## Context
@@ -128,7 +130,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 32. Studio does not write over a file on a host. When a library file changes, Studio uploads it with a new name. The new name has the first 8 hexadecimal characters of the SHA-256 of the file before the extension, for example `01 Song.3f9a2c1d.mp3`. The first upload of a file keeps its name. It changes the address in the feed. After the write of the feed, it deletes the file that was there before.
 33. Studio deletes a file on a host only when no feed of the library refers to its address.
 34. Studio refuses a deletion of a host file while a feed of the library refers to its address. The diff names each feed that refers to it. The row of a refused deletion in the review has these properties:
-    - It has the style of a warning: the triangle icon and the Warning color ([ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1, musicindex ADR 0068 R-STATUS-1). Its kind is "Not deleted". It is not an alert.
+    - It has the style of a warning: the triangle icon and the Warning color ([ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1, musicindex ADR 0068 R-STATUS-1). Its kind is "Not deleted". It is not an alert.
     - For a pointer file, the text is "Studio does not delete this file. It tells the apps the new address of the feed."
     - For a file that feeds refer to, the text is "Studio does not delete this file. These feeds use it: {titles}".
     - **Undo** stays. It removes the refused deletion from the draft.
@@ -208,14 +210,14 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 69. With `off`, the host of a file is its master. A library file with `local` false, a SHA-256 and a copy on a host is the usual state of a written file.
 70. After a write, Studio confirms each new file (item 31). Then it removes the local bytes of each asset that the write sent. The row keeps its SHA-256, its size and the address of its copy as `source_url`, and it gets `local` false.
 71. A copy or a move to a different host reads the file from its source host through the connector. The bytes stay in a temporary file in `incoming/` during the operation. Studio removes the temporary file after the operation, also after a failure.
-72. A lossless import ([ADR 0371](0371-tracks-audio-files-and-dates.md)) makes its files in `incoming/`. The new files are then pending files (item 73).
+72. A lossless import ([ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md)) makes its files in `incoming/`. The new files are then pending files (item 73).
 
 ### A Server That Holds No Assets: Pending Files
 
-73. A pending file is an asset that an upload, an import or a replacement ([ADR 0371](0371-tracks-audio-files-and-dates.md)) gave, and that no write has sent. It stays on the server until the write that sends it. It stays for a maximum of 7 days from the import.
+73. A pending file is an asset that an upload, an import or a replacement ([ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md)) gave, and that no write has sent. It stays on the server until the write that sends it. It stays for a maximum of 7 days from the import.
 74. The Files page shows the status "Waits for the write" and the date of the removal for each pending file. The sheet "Add tracks" tells the user that the server keeps the files only until the write, for a maximum of 7 days.
 75. At the end of the 7 days, Studio removes the bytes. The draft keeps the address of the file. The Files page shows "Removed from this server" with "Add the File Again". The write refuses the draft with 409 `file_missing` until the user adds the file again. Studio does not change the draft by itself.
-76. Studio examines the pending files at the start and each hour, as it does for uploads ([ADR 0371](0371-tracks-audio-files-and-dates.md) item 48).
+76. Studio examines the pending files at the start and each hour, as it does for uploads ([ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) item 48).
 
 ### A Server That Holds No Assets: Files That No Host Has
 
@@ -224,7 +226,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### A Server That Holds No Assets: Downloads And The Interface
 
-79. Each file of the Files page has "Download to This Device". The UI gets a media ticket ([ADR 0372](0372-artwork-and-file-fields.md) item 51) for the file, and the browser saves the response. The server reads the local bytes or the copy on its host, and it sends them with no copy on the disk. ADR 0204 item 22 gives the downloads and the folder scan that a server with `off` does not have.
+79. Each file of the Files page has "Download to This Device". The UI gets a media ticket ([ADR 0372](../../adr/0372-artwork-and-file-fields.md) item 51) for the file, and the browser saves the response. The server reads the local bytes or the copy on its host, and it sends them with no copy on the disk. ADR 0204 item 22 gives the downloads and the folder scan that a server with `off` does not have.
 80. To keep a full local library, the user uses Studio desktop with "Download All". The user guide says this.
 81. With `off`, the Files page starts with the notice "This server keeps no audio and no images." Settings has the section "Files on this server", in the tier `limits` (ADR 0277 item 61). It gives the rule for audio and images, the rule for the feed XML, drafts and versions, and the space in use. ADR 0204 item 43 gives the storage limit.
 82. At 760 px or less, the status of a file is on a second line of its row, below the name. The status is the most important information of the row.
@@ -296,7 +298,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 ### Invariants
 
 111. No host operation occurs without a diff that the user saw, or a change that a feed grant of the user covers (ADR 0364 item 48). An upload, a replacement and a deletion are host operations.
-112. Studio does not write over a file on a host. Exception: a replaced audio file that keeps its address, with the conditions of [ADR 0371](0371-tracks-audio-files-and-dates.md) items 36 to 40 and 44.
+112. Studio does not write over a file on a host. Exception: a replaced audio file that keeps its address, with the conditions of [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) items 36 to 40 and 44.
 113. Studio does not delete a file on a host while a feed of the library refers to its address.
 114. The library XML and the published feed file have the same bytes after each write.
 115. A deletion uses the stamp from the inventory.
@@ -329,7 +331,7 @@ The archived ADRs give the alternatives of each rule. These are the important al
 - A feed on a host that Studio cannot write, such as Wavlake, can go to a different host. That is a move of the feed file, with `itunes:new-feed-url` (ADR 0325).
 - The import route writes into the release folder, not into the store.
 - Each write updates the inventory of the hosts that it touched.
-- The list of a large host takes time. [ADR 0365](0365-file-host-connectors.md) limits the depth and the number of files of a list.
+- The list of a large host takes time. [ADR 0365](../../adr/0365-file-host-connectors.md) limits the depth and the number of files of a list.
 - The data folder of a server with `off` holds the databases, the feed XML, the vault files and a small number of pending files. The backup of the data is small.
 - A server user has no master copy on the server. When a host loses a file, the copies of the user are the only copies.
 - A move between hosts on a server with `off` reads the file from the source host each time. This is slower, and an S3 or R2 host can charge for the read.
@@ -393,15 +395,15 @@ Visual (the agent session with screenshots, then the operator):
 - A screenshot of the confirmation of **Restore the Hosted Copy**, if the walk data has a changed file. If it has none, the test of item 96 is the check, and the task says so.
 - Walk screenshots at 1280 px and 390 px of the notice of a deleted release, Review of a new release with the check box, and the move plan of items 89 and 90.
 
-Human, by the operator. The review files and the [operator human checks](../runbooks/operator-human-checks.md) give the state of each gate:
+Human, by the operator. The review files and the [operator human checks](../../runbooks/operator-human-checks.md) give the state of each gate:
 
-- On `studio.musicindex.org`, add a track from a phone, write the draft, and make sure that the server has no copy of the audio. Then save the file with "Download to This Device". The [walk of the older human tests](../reviews/2026-11-14-open-older-human-tests.md) gives this gate as steps C2 and E3. This gate is open (task 070).
-- A move of a real release folder, and the files open in the release afterwards. This gate passed on 2026-11-12, in the [human checks of 2026-11-11](../reviews/2026-11-11-local-human-test-findings.md), row "Move of a real release folder" (task 105).
+- On `studio.musicindex.org`, add a track from a phone, write the draft, and make sure that the server has no copy of the audio. Then save the file with "Download to This Device". The [walk of the older human tests](../../reviews/2026-11-14-open-older-human-tests.md) gives this gate as steps C2 and E3. This gate is open (task 070).
+- A move of a real release folder, and the files open in the release afterwards. This gate passed on 2026-11-12, in the [human checks of 2026-11-11](../../reviews/2026-11-11-local-human-test-findings.md), row "Move of a real release folder" (task 105).
 - Move a test release with each value of "What moves". This gate passed on 2026-11-12, in the same review, the four rows "Move with …" and "The same move again" (task 113).
 - In the desktop app, discard the draft of "HeyCitizen's Test Album" and restart. The **Files** page shows no " 2" names. Then move "Feed and media files" to `bastone`. Review shows no upload of a media file and no spare copy, and the feed uses the address of each copy on `bastone`. This gate passed on 2026-11-12, in the same review, row "The same move again, on `75bb66e`" (task 115).
 - In the AppImage, **Choose Folder…** opens the folder dialog of the system. A folder in the library moves the release folder. A folder that is not in the library gives the cause. This gate is open. The phase plan and the status of task 116 give it as open.
-- In the desktop app, change a local audio file of a hosted feed. Select **Restore the Hosted Copy…**. A confirmation opens. **Cancel** keeps the changed file. This gate passed on 2026-11-13 on the desktop with a local build. The status of task 132 and the [rc.22 notes](../releases/0.1.0-rc.22.md) record it.
-- Make a release on the real collection and write it with the check box on. The pencil mark of the artist page goes. This gate passed on 2026-11-20, in the [rc.29 human check](../reviews/2026-11-20-rc29-human-check.md), section "Desktop Check Of The Commits Up To 2d4fb25", steps 2c to 2e.
+- In the desktop app, change a local audio file of a hosted feed. Select **Restore the Hosted Copy…**. A confirmation opens. **Cancel** keeps the changed file. This gate passed on 2026-11-13 on the desktop with a local build. The status of task 132 and the [rc.22 notes](../../releases/0.1.0-rc.22.md) record it.
+- Make a release on the real collection and write it with the check box on. The pencil mark of the artist page goes. This gate passed on 2026-11-20, in the [rc.29 human check](../../reviews/2026-11-20-rc29-human-check.md), section "Desktop Check Of The Commits Up To 2d4fb25", steps 2c to 2e.
 - The tab **Files** of "new Feed" after the first start of the new binary shows each file once. This gate passed on 2026-11-20, in the same section, step 3. The repair of item 91 passed in steps 4 and 5.
 
 ## Item Map

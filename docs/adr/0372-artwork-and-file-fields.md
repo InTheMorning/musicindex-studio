@@ -22,7 +22,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 
 ### Cover Tags
 
-1. The core models the channel RSS `<image>` with the children `url`, `title`, `link` and `description`. The editor changes only `url`, and the writer preserves the other children. The `url` is an address field under [ADR 0371](0371-tracks-audio-files-and-dates.md) item 1. Host operations change it as they change `itunes:image`. See [ADR 0287](0287-library-and-file-operations.md) item 17.
+1. The core models the channel RSS `<image>` with the children `url`, `title`, `link` and `description`. The editor changes only `url`, and the writer preserves the other children. The `url` is an address field under [ADR 0371](0371-tracks-audio-files-and-dates.md) item 1. Host operations change it as they change `itunes:image`. See [ADR 0384](0384-library-and-file-operations.md) item 17.
 2. Each channel has one field, "Cover image address". It shows the `href` of `itunes:image` first, or the RSS `<image><url>` if the channel has no `itunes:image`. The same rules apply to release, publisher and playlist channels.
 3. An edit, a file selection or an upload preserves the cover tags in use. The UI sends the address in `image`. The core applies `keep_cover_form` at draft save. The step makes a change only when the sent `image` differs from the draft `image`. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 15, 17 and 22.
    - A channel with only RSS `<image>` changes only its `url`. This preserves the DeMu form.
@@ -61,8 +61,8 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
     - Image fields include the release, publisher and playlist covers, the track and live show images, and the "More artwork" addresses. The music podcast channel also has the cover field. Its episodes have no edit controls in phase 1. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) items 12 and 15.
     - The audio field is "Audio file address" on a track. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 24 for live shows.
     - Lyrics fields use this picker under [ADR 0318](0318-the-shell-and-the-editor-pages.md) items 23 and 24.
-    - When a missing file has an applicable picker and no library bytes, **Choose a File…** opens that picker. See [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 5 and 6.
-    - For the move question and **Undo**, the old address is the value when the field gets focus. See [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 8 and 11.
+    - When a missing file has an applicable picker and no library bytes, **Choose a File…** opens that picker. See [ADR 0384](0384-library-and-file-operations.md) items 127 and 128.
+    - For the move question and **Undo**, the old address is the value when the field gets focus. See [ADR 0384](0384-library-and-file-operations.md) items 130 and 133.
 21. One sheet has these sources in sequence. **This Release** lists this release's files. **File Hosts** lists files as item 25 gives. **This Computer** uploads one file. The sheet closes after a selection or after the upload completes.
 22. Each source shows only files of the type that the field accepts. The image and audio formats follow [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 1. Each file list filters by extension. An audio upload or drop also accepts WAV, which Studio converts under [ADR 0371](0371-tracks-audio-files-and-dates.md).
 23. Each image in the picker has a small preview that follows the media loading rules below. An audio file in **This Release** shows its duration if the library records it.
@@ -78,7 +78,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 32. For an audio selection from the release or host list, the library supplies no duration. The player reads the metadata before the user selects **Play** and sets the track duration. That read makes no library download.
 
     If the metadata gives no duration, the value stays empty. "Properties" opens. If only the duration read failed, the notice is "Studio could not read the duration. To type a value, select Advanced." When other facts also fail, the notice names them. See [ADR 0371](0371-tracks-audio-files-and-dates.md) items 10 and 11.
-33. Studio proposes deletion of a hosted copy only when its address no longer occurs in the draft. A reference in another feed of the collection also prevents the proposal. This includes references in drafts. A host file that the draft used and removed before its first write needs no deletion. The same-address replacement follows item 29. See [ADR 0287](0287-library-and-file-operations.md) items 31 and 33.
+33. Studio proposes deletion of a hosted copy only when its address no longer occurs in the draft. A reference in another feed of the collection also prevents the proposal. This includes references in drafts. A host file that the draft used and removed before its first write needs no deletion. The same-address replacement follows item 29. See [ADR 0384](0384-library-and-file-operations.md) items 31 and 33.
     - Studio cannot delete files on a `manual` file host. See [ADR 0365](0365-file-host-connectors.md) item 4.
 34. **Undo** in Review removes a proposed deletion. For a replacement at a new address, the previous file stays in the release folder. See [ADR 0371](0371-tracks-audio-files-and-dates.md) items 39, 41, 42.
 
@@ -104,11 +104,11 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 
 ### Media Sources And Access
 
-46. The browser loads hosted images and audio from their HTTPS addresses. This also applies on the desktop's loopback HTTP page. Studio does not relay hosted media for display or playback. For an explicit download, see [ADR 0287](0287-library-and-file-operations.md) item 79.
+46. The browser loads hosted images and audio from their HTTPS addresses. This also applies on the desktop's loopback HTTP page. Studio does not relay hosted media for display or playback. For an explicit download, see [ADR 0384](0384-library-and-file-operations.md) item 79.
 47. For an HTTP image, the UI changes `http://` to `https://` for display only. The saved address, the address text and the feed keep the HTTP address. If Studio holds the file for that HTTPS address, the UI uses the held file.
 48. If an image cannot load, the editor continues and shows empty art. The tooltip of a cover preview that cannot load gives the address. The "Artwork" row uses the fallback of item 15.
 49. HTTP audio does not load in the player. The notice is "This file uses http. Studio cannot play it here." Studio does not relay it.
-50. Studio supplies files that it holds and that have no host copy. See [ADR 0287](0287-library-and-file-operations.md) items 73 and 77 for server files. This also applies to library files on the desktop.
+50. Studio supplies files that it holds and that have no host copy. See [ADR 0384](0384-library-and-file-operations.md) items 73 and 77 for server files. This also applies to library files on the desktop.
     - A file with a `pending:` address still loads from the library after a write to a host without a public address. See [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 12 to 15.
     - `GET /api/v1/media/held` lists held files. `GET /api/v1/images?file=ID` requires a library file ID of the user. An address cannot identify a file for this route.
     - The UI can use a `data:` address for a held image or a picture selected for upload. Studio has no workspace cache for hosted images.

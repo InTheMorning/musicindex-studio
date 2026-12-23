@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0384](../../adr/0384-library-and-file-operations.md) on 2026-12-23. ADR 0384 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0352: Studio Shows A Missing File, Asks Before An Address Change, And The Files Sheet Changes Files
 
-- Status: Accepted
+- Status: Superseded by ADR 0384
 - Date: 2026-12-17
 - Owner: operator
 - Accepted: 2026-12-17 by the operator, through the questionnaire with drawings. The operator selected "Field, check and Review" (finding 198), "Question under the field" (finding 199) and "Folder tree, drag and drop" (finding 200). In a second questionnaire on the same day, the operator selected "Warn, write allowed" for item 6 and "Name of the track" for item 26. The operator also asked for a rename of a file and a warning when Music Index has the file (items 27 to 29).
 - Technical choices: items 4, 5, 9, 10, 13, 17 to 25 and 30 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0342](0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8. The image and the transcript of a track get the name of the track (items 26 and 30).
-- Uses: [ADR 0388](0388-feed-check.md) for the feed check, its levels and its reads at page open. [ADR 0287](0287-library-and-file-operations.md) for the library files. [ADR 0007](0007-draft-diff-write-and-announce.md) for the diff before each write. [ADR 0365](0365-file-host-connectors.md) for the check of a new file before a deletion. [ADR 0299](0299-feed-moves-and-retirement.md) items 76 to 94 for the deletion of an old copy. [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) for the File hosts page and its folder layout. [ADR 0377](0377-recipients-wallets-and-splits.md) items 67 to 77 for a change to many feeds. [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) for a `manual` file host.
+- Uses: [ADR 0388](../../adr/0388-feed-check.md) for the feed check, its levels and its reads at page open. [ADR 0287](0287-library-and-file-operations.md) for the library files. [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for the diff before each write. [ADR 0365](../../adr/0365-file-host-connectors.md) for the check of a new file before a deletion. [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 76 to 94 for the deletion of an old copy. [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) for the File hosts page and its folder layout. [ADR 0377](../../adr/0377-recipients-wallets-and-splits.md) items 67 to 77 for a change to many feeds. [ADR 0366](../../adr/0366-file-hosts-and-uploads-by-hand.md) for a `manual` file host.
 - Bar: crosses modules (the feed check and the write pipeline in `studio-core`, the connectors, the API routes and the UI). An agent can also make the opposite choice by mistake: the Files sheet of ADR 0339 only lists files, and ADR 0287 item 44 gives the release Files page one control that moves files.
 
 ## Context
@@ -33,7 +35,7 @@ The connector interface has `read`, `write`, `write_from`, `list`, `stat` and `d
 5. The field of a missing file shows the line "Not on the file host (404)" with the mark of a Warning, with one repair button:
     - **Upload the File** when the library has the bytes. The upload goes into the draft, and the write puts the file on the file host.
     - **Choose a File…** when the library has no bytes. It opens the file sheet of the field (ADR 0062).
-    - Main session choice, 2026-12-17: an alternative enclosure source has no address field and no file sheet ([ADR 0371](0371-tracks-audio-files-and-dates.md) item 33). When the library has no bytes of that source, its finding has no repair button. The person can remove the source with **Remove** on its row.
+    - Main session choice, 2026-12-17: an alternative enclosure source has no address field and no file sheet ([ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) item 33). When the library has no bytes of that source, its finding has no repair button. The person can remove the source with **Remove** on its row.
 6. Review shows each missing file. When the write puts the file on the file host, the row is a Notice: "Studio uploads {file} with this write."
     - When the write does not put the file on the file host, the row has the level Warning: "{file} is not on the file host." with **Choose a File…**. The write can continue. Thus one missing file of an older feed does not stop the other changes of that feed.
 
@@ -67,7 +69,7 @@ The connector interface has `read`, `write`, `write_from`, `list`, `stat` and `d
 26. An image of a track gets the name of the track: `{nn}-{title}.{ext}`, as the audio file of ADR 0342 item 8. The cover keeps `cover.{ext}`. An image of no track keeps `image-{n}.{ext}`.
 27. Each file row of the sheet "Add Tracks" has the field Name, with the extension after it. The field starts with the name of item 26 or of ADR 0342 item 8. The person can change the name before the add.
 28. "Rename…" of the Files sheet (item 16) changes the name of a file on a file host, with item 19 or item 20.
-29. A rename of a file or a move of item 9 gives a Warning when Music Index has a feed that names the old address. The text is "Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed." The outside check of [ADR 0370](0370-changes-from-outside-and-merges.md) gives this fact. The rename can continue.
+29. A rename of a file or a move of item 9 gives a Warning when Music Index has a feed that names the old address. The text is "Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed." The outside check of [ADR 0370](../../adr/0370-changes-from-outside-and-merges.md) gives this fact. The rename can continue.
 30. Technical choice: a transcript file that the person adds to a track gets the name of the track: `{nn}-{title}.{ext}`.
 
 ## Alternatives

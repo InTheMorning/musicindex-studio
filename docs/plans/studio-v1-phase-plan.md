@@ -387,7 +387,7 @@ A phase gets task files in `docs/tasks/` before work starts.
 
 ### Phase 14: File Moves And The Self-Hosted File Host
 
-- Move some or all files of a user from one host to a different host ([ADR 0299](../adr/0299-feed-moves-and-retirement.md) item 4). A move is a change of placement ([ADR 0287](../adr/0287-library-and-file-operations.md) item 25).
+- Move some or all files of a user from one host to a different host ([ADR 0299](../adr/0299-feed-moves-and-retirement.md) item 4). A move is a change of placement ([ADR 0287](../archive/adr/0287-library-and-file-operations.md) item 25).
 - Update each feed that refers to a moved file, through the write pipeline.
 - Make the optional self-hosted file host and its connector. The form of this host waits for the answer to the open question in ADR 0299 item 167.
 - Mechanical check: a move between two local test hosts keeps the feed GUID and the item GUIDs.

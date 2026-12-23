@@ -1,10 +1,12 @@
+> Archived: superseded by [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) on 2026-12-23. ADR 0371 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0080: The Season Of A Track Is An Experimental Disc Setting
 
-- Status: Accepted
+- Status: Superseded by ADR 0371
 - Date: 2026-10-29
 - Owner: operator
 - Accepted: 2026-10-29 by the operator.
-- Changes: [ADR 0064](../archive/adr/0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) item 8, the "Season" fields of the "Identity" row.
+- Changes: [ADR 0064](0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) item 8, the "Season" fields of the "Identity" row.
 - Uses: musicindex ADR 0034 R-EXPERIMENT-1 (the Experimental badge) and musicindex ADR 0068 R-STATUS-1 (the Warning color).
 
 ## Context

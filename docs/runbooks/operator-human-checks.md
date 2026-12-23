@@ -24,7 +24,7 @@ When a check passes, record the result in its owner and remove the item here in 
 2. Task 284: retire a release on a real file host. The Retire block shows its steps before the write, within the 10 minutes and after them.
    - Owner: [task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md), "Visual Acceptance Criteria".
 3. Task 285: open the test release again in the four apps of the research note.
-   - Owner: [task 285](../tasks/studio-v1-task-285-track-dates-date-findings-and-the-end-of-a-show.md), "Visual Acceptance Criteria", and open point 1 of ADR 0304.
+   - Owner: [task 285](../tasks/studio-v1-task-285-track-dates-date-findings-and-the-end-of-a-show.md), "Visual Acceptance Criteria", and open point 1 of [ADR 0371](../adr/0371-tracks-audio-files-and-dates.md).
 4. Task 306: with the real collection, make an artist page from a group of "No artist yet". Examine Review before **Write**.
    - Owner: [task 306](../tasks/studio-v1-task-306-one-artist-for-many-releases-ui.md), "Acceptance Criteria".
 5. Task 310: connect no signer. Open the Review of a change set that has a feed on a relay host. **Connect a Signer** connects the signer, and **Write** then writes each feed. The same check with a Blossom host passed with a test signer ([agent checks](../reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)).
@@ -32,7 +32,7 @@ When a check passes, record the result in its owner and remove the item here in 
 6. Task 348: on a release with an S3, R2, SFTP or folder file host, open **More** of one track and select "Replace the Audio File…". Select an MP3 from this computer. Review shows the Warning "Replaces the audio file at the same address". Select **Write**.
    - Then open the audio file address of that track in a browser: the new audio plays, and the address did not change.
    - The agent checks used a local folder host with no write.
-   - Owner: [task 348](../tasks/studio-v1-task-348-a-replaced-audio-file-keeps-its-address.md) and [ADR 0351](../adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md).
+   - Owner: [task 348](../tasks/studio-v1-task-348-a-replaced-audio-file-keeps-its-address.md) and [ADR 0371](../adr/0371-tracks-audio-files-and-dates.md).
 7. Task 333: lock the vault. Open it with the recovery key, and select **Keep the Old Passphrase**.
    - Owner: [task 333](../tasks/studio-v1-task-333-the-desktop-unlock-takes-the-recovery-key-and-makes-a-new-vault.md), "Acceptance Criteria".
 8. Task 335: make a new recovery key. Then change the passphrase with it.

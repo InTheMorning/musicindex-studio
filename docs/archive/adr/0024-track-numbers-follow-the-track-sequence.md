@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) on 2026-12-23. ADR 0371 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0024: Track Numbers Follow The Track Sequence
 
-- Status: Accepted
+- Status: Superseded by ADR 0371
 - Date: 2026-10-22
 - Owner: operator
 - Changed by: [ADR 0079](0079-the-core-writes-both-track-numbers.md) adds `itunes:episode` to items 1 and 2. The core sets the two track numbers.
 
 ## Context
 
-On 2026-10-22 the operator moved a track in the album editor (task 011). The move changed only the sequence of the `item` elements. Each track kept its own `podcast:episode` and its own `pubDate`, because the writer keeps each element with its track ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
+On 2026-10-22 the operator moved a track in the album editor (task 011). The move changed only the sequence of the `item` elements. Each track kept its own `podcast:episode` and its own `pubDate`, because the writer keeps each element with its track ([ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 
 MSP 2.0 writes the track number in `podcast:episode`. An app that sorts by `podcast:episode` thus showed the sequence from before the move.
 

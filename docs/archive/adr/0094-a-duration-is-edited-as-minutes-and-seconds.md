@@ -1,10 +1,12 @@
+> Archived: superseded by [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) on 2026-12-23. ADR 0371 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0094: A Duration Is Edited As Minutes And Seconds
 
-- Status: Accepted
+- Status: Superseded by ADR 0371
 - Date: 2026-10-30
 - Owner: operator
 - Accepted: 2026-10-30 by the operator.
-- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) (the lossless tree, the UI models, and each feed rule in the core), [ADR 0372](0372-artwork-and-file-fields.md) (the file picker and the audio player) and [ADR 0093](0093-dates-and-times-use-a-picker-in-local-time.md) (the same method for `pubDate`).
+- Uses: [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) (the lossless tree, the UI models, and each feed rule in the core), [ADR 0372](../../adr/0372-artwork-and-file-fields.md) (the file picker and the audio player) and [ADR 0093](0093-dates-and-times-use-a-picker-in-local-time.md) (the same method for `pubDate`).
 - Changed by: [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md). Item 3: the field "Duration" is in "Properties", after "Advanced".
 
 ## Context

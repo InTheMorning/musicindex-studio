@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) on 2026-12-23. ADR 0371 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0093: Dates And Times Use A Picker In Local Time
 
-- Status: Accepted
+- Status: Superseded by ADR 0371
 - Date: 2026-10-30
 - Owner: operator
 - Accepted: 2026-10-30 by the operator.
 - Changed by: [ADR 0310](0310-the-time-of-a-date-field-is-two-select-menus.md)
-- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) (the lossless tree, no build step, the UI models, and each feed rule in the core), [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) (live items) and [ADR 0374](0374-interface-components.md) (button roles).
+- Uses: [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) (the lossless tree, no build step, the UI models, and each feed rule in the core), [ADR 0054](0054-live-items-connected-apps-and-show-grants.md) (live items) and [ADR 0374](../../adr/0374-interface-components.md) (button roles).
 
 ## Context
 

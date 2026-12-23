@@ -93,7 +93,7 @@ An account archive moves the collection, library and host secrets between server
 33. **Import an Account File…** makes and opens a new desktop collection for the import. **Replace with a File…** is the only account import that can replace a collection with feeds.
 
     On the desktop, Welcome or Overview offers **Import an Account** only when the collection has no feeds. This includes a new collection that **Import an Account File…** made. In a desktop shell without a collection list, a user with feeds uses a new folder with `--data-dir`. See [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) item 3 and [ADR 0345](0345-catalog-and-overview.md) item 28.
-34. The browser sends the archive through the upload routes of [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md). The server storage limit applies to each archive on export and on import. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 59.
+34. The browser sends the archive through the upload routes of [ADR 0371](0371-tracks-audio-files-and-dates.md). The server storage limit applies to each archive on export and on import. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 59.
 35. The API applies the import checks. Studio refuses an archive with 422 `archive_invalid` and gives the cause in these conditions.
 
     - The format version is unknown or the collection schema is newer than this Studio.

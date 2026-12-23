@@ -2,7 +2,7 @@
 
 - Date: 2026-10-26
 - Reviewed: each packet of task 035
-- Decisions: [ADR 0056](../archive/adr/0056-server-sign-in-methods-and-vault-wrappers.md), [ADR 0059](../adr/0059-uploads-in-parts-and-the-home-screen-app.md), [ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md), [ADR 0044](../archive/adr/0044-the-nsite-signer.md) and [ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md)
+- Decisions: [ADR 0056](../archive/adr/0056-server-sign-in-methods-and-vault-wrappers.md), [ADR 0059](../archive/adr/0059-uploads-in-parts-and-the-home-screen-app.md), [ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md), [ADR 0044](../archive/adr/0044-the-nsite-signer.md) and [ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md)
 
 The planning model uses this list after each packet, before its commit.
 
@@ -29,7 +29,7 @@ The planning model uses this list after each packet, before its commit.
 - Each vault wrapper encrypts the same vault key. A wrapper that does not decrypt gives an error ([ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md)).
 - A passkey assertion works one time only ([ADR 0056](../archive/adr/0056-server-sign-in-methods-and-vault-wrappers.md)).
 - Studio publishes no event that a key other than the key of the host signed ([ADR 0044](../archive/adr/0044-the-nsite-signer.md)).
-- An import uses the bytes that the user sent, in their positions ([ADR 0059](../adr/0059-uploads-in-parts-and-the-home-screen-app.md)).
+- An import uses the bytes that the user sent, in their positions ([ADR 0059](../archive/adr/0059-uploads-in-parts-and-the-home-screen-app.md)).
 - No test sends a request to a host outside the computer ([ADR 0045](../archive/adr/0045-phase-9-crates-test-servers-and-host-forms.md)).
 
 ## Results

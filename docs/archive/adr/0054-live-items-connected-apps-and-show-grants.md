@@ -40,7 +40,7 @@ On 2026-10-26 the operator selected the decisions below.
 3. The live item page edits the title, the description, the image, `start`, `end`, the stream enclosure, `podcast:contentLink` and the item value routes. It shows `podcast:liveValue`, and the user can change it or remove it.
 4. Studio does not write a live item with no `start`, no `contentLink`, or a `status` that is not `pending`, `live` or `ended`. The write stops before any change on a host, as for an incorrect address.
 5. "Go live" changes the status from `pending` to `live`, and "End the show" changes it from `live` to `ended`. Each one changes the draft and opens the review sheet. The user writes, and the announcement of ADR 0052 follows.
-6. An `ended` live item can get a recording. The user imports an audio file, as for a track ([ADR 0026](../../adr/0026-import-music-files-through-the-draft.md), [ADR 0033](../../adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)), and the enclosure of the live item points to it.
+6. An `ended` live item can get a recording. The user imports an audio file, as for a track ([ADR 0026](0026-import-music-files-through-the-draft.md), [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md)), and the enclosure of the live item points to it.
 
 ### Connected Apps
 

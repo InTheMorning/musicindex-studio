@@ -6,17 +6,17 @@
 - Date: 2026-10-27
 - Owner: operator
 - Changed by: [ADR 0109](0109-images-and-audio-load-from-their-hosts.md). Items 26 to 29: the player loads a file from its `https` address. A media ticket holds a library file ID, and the audio route sends only a file that Studio holds.
-- Changed by: [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md). Items 24 and 25: "Properties" shows the values as text, with the duration. The boxes show after "Advanced".
+- Changed by: [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md). Items 24 and 25: "Properties" shows the values as text, with the duration. The boxes show after "Advanced".
 - Changed by: [ADR 0125](0125-each-file-target-shows-that-it-takes-a-drop.md), Each File Target Shows That It Takes A Drop.
 
 ## Context
 
-On 2026-10-27 the operator found that the editor gives no easy way to put an image on an album or a track. The import of [ADR 0026](../../adr/0026-import-music-files-through-the-draft.md) makes one track for each audio file. An image of that import can become the album art, or the art of a new track of the same import. After the import, each image field is a text field for an address.
+On 2026-10-27 the operator found that the editor gives no easy way to put an image on an album or a track. The import of [ADR 0026](0026-import-music-files-through-the-draft.md) makes one track for each audio file. An image of that import can become the album art, or the art of a new track of the same import. After the import, each image field is a text field for an address.
 
 The editor has these file controls on 2026-10-27 (`crates/api/ui/editor.js`):
 
 - The import sheet of the album: audio files and image files from the computer.
-- The track page: the button "Replace the Audio File" of [ADR 0040](../../adr/0040-replace-the-audio-of-a-track.md).
+- The track page: the button "Replace the Audio File" of [ADR 0040](0040-replace-the-audio-of-a-track.md).
 - The publisher page: the button "Import Image". It sends one image to the release folder and puts its address in the cover field.
 - The album cover, the track image and the image of a live item: a text field only.
 
@@ -36,14 +36,14 @@ Each connector can list the files of its host, to a folder depth of 4 and a maxi
    - **This release.** The files of the release folder and of its hosts that the field accepts.
    - **Hosts.** The file tree of each connected host, from the list function of ADR 0019.
    - **This computer.** An upload of one file.
-3. The sheet shows only the files that the field accepts. An image field accepts the image formats of [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 1. An audio field accepts the audio formats of that item. An upload to an audio field also accepts a WAV file, because [ADR 0033](../../adr/0033-a-lossless-import-gives-an-mp3-enclosure.md) converts it. Studio selects a host file by its extension.
+3. The sheet shows only the files that the field accepts. An image field accepts the image formats of [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 1. An audio field accepts the audio formats of that item. An upload to an audio field also accepts a WAV file, because [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) converts it. Studio selects a host file by its extension.
 4. Each image in the sheet shows a small copy of the image, through the API as [ADR 0025](0025-studio-serves-cover-art.md) requires. Each audio file in "This release" shows its duration when the library records it.
 5. The address field stays. The user can still type or paste an address.
 
 ### This Release
 
 6. "This release" lists the files of the release folder and their copies on hosts. It does not list the files of other releases.
-7. A selection puts the public address of the file into the field. When the file has no copy on a host, the write puts it on the host first ([ADR 0026](../../adr/0026-import-music-files-through-the-draft.md) item 7).
+7. A selection puts the public address of the file into the field. When the file has no copy on a host, the write puts it on the host first ([ADR 0026](0026-import-music-files-through-the-draft.md) item 7).
 
 ### Hosts
 
@@ -53,14 +53,14 @@ Each connector can list the files of its host, to a folder depth of 4 and a maxi
 
 ### This Computer
 
-11. An upload sends the file in parts to the release folder ([ADR 0059](../../adr/0059-uploads-in-parts-and-the-home-screen-app.md)). The field gets the future address of the file on the host. The write puts the file on the host after the diff ([ADR 0026](../../adr/0026-import-music-files-through-the-draft.md) items 5 to 7).
-12. An audio upload to a track is the replacement of ADR 0040. The track keeps its GUID and its values, and a lossless file gives an MP3 file and a FLAC file ([ADR 0033](../../adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)). The button "Replace the Audio File" goes away in the same change, because "Choose…" replaces it.
+11. An upload sends the file in parts to the release folder ([ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md)). The field gets the future address of the file on the host. The write puts the file on the host after the diff ([ADR 0026](0026-import-music-files-through-the-draft.md) items 5 to 7).
+12. An audio upload to a track is the replacement of ADR 0040. The track keeps its GUID and its values, and a lossless file gives an MP3 file and a FLAC file ([ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md)). The button "Replace the Audio File" goes away in the same change, because "Choose…" replaces it.
 13. A file that is not of the kind of the field goes away again, and the sheet shows an error. The button "Import Image" of the publisher page goes away in the same change.
 
 ### An Audio File From This Release Or A Host
 
 14. When the user selects an audio file from "This release" or "Hosts", the track changes as ADR 0040 item 4 says. The track keeps its GUID, its title and its track number. The selected file is the one enclosure, so the track gets no alternative enclosure with an audio media type.
-15. The size comes from the library or from the host list. The media type comes from the extension of the file. When the library does not know the size, Studio reads it with the request of [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 5.
+15. The size comes from the library or from the host list. The media type comes from the extension of the file. When the library does not know the size, Studio reads it with the request of [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 5.
 16. Studio does not download the file. The library records no duration. Thus the player of item 26 reads the metadata of the file through the API, with no press of the play button. Studio puts the duration of that metadata into the duration of the track. When the player cannot read the metadata, the duration field becomes empty and shows the notice "Type the duration of the new file".
 
 ### The File From Before
@@ -82,7 +82,7 @@ Each connector can list the files of its host, to a folder depth of 4 and a maxi
 
 23. The audio section of a track shows, in this sequence: the address field with "Choose…", a player, and the disclosure "Properties".
 24. "Properties" holds the size in bytes and the media type. It is closed by default. Its summary gives the two values in short form, for example "3.8 MB · MP3".
-25. "Properties" opens by itself when the size or the media type is empty, or when a value has an error ([ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 4).
+25. "Properties" opens by itself when the size or the media type is empty, or when a value has an error ([ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 4).
 26. The player plays the file of the address field. It has a play and pause button, a position bar that the user can move, the position and the duration. It also plays a file of the release folder before the write.
 27. The UI loads the audio through the local API, not from the host, as ADR 0025 item 2 requires for an image. The API reads the file from the release folder, or from its host. It sends each byte range that the player asks for, so that the user can move the position. The server shell applies the guard of [ADR 0057](0057-the-private-network-guard-of-the-server.md) to the host address.
 28. The player reads no audio before the user presses the play button. The only exception is the metadata read of item 16.

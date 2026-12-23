@@ -44,7 +44,7 @@ On 2026-10-25 the operator selected a test of the provider when the user adds th
 8. `read` is a GetObject. `stat` is a HeadObject. `list` is ListObjectsV2 with no delimiter, page after page, with the limits of [ADR 0019](0019-select-a-feed-from-the-host.md). The list leaves out each key with a segment that starts with `.`, and each key that is deeper than `LIST_MAX_DEPTH`.
 9. `write` and `write_from` send `If-None-Match: *` for `Expected::Absent`, and `If-Match` with the version for `Expected::Version`. A 412 gives `Conflict`.
 10. A file of 64 MiB or less is one PutObject. A larger file is a multipart upload with parts of 16 MiB. The condition is on CompleteMultipartUpload. When the upload fails, the connector aborts it.
-11. Each write sets `Content-Type` from the extension of the path, with the media types of [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md). A feed XML gets `application/rss+xml`.
+11. Each write sets `Content-Type` from the extension of the path, with the media types of [ADR 0023](0023-web-addresses-and-audio-file-facts.md). A feed XML gets `application/rss+xml`.
 12. `delete` does a HeadObject and compares the stamp. Then it sends DeleteObject with `If-Match`. A provider that ignores `If-Match` on a delete thus has a short window between the check and the delete, as the local folder has ([ADR 0015](0015-connector-interface-and-write-pipeline.md), Consequences).
 13. `public_url` is the public base address and the path. A host with no public base address gives no public address.
 14. `sha256` gives no value. `can_redirect` gives false.

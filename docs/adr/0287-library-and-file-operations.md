@@ -15,9 +15,9 @@
 - Supersedes: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md), The Files Page Has A Folder Picker And One Step For Each Copy.
 - Supersedes: [ADR 0195](../archive/adr/0195-restore-the-hosted-copy-is-destructive.md), Restore The Hosted Copy Is Destructive.
 - Supersedes: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md), A New Release Writes Its Artist Page, And The Files Of A Restored Release.
-- Changes: [ADR 0026](0026-import-music-files-through-the-draft.md) items 5, 8 and 9. An imported file goes into the release folder and stays there (item 107).
+- Changes: [ADR 0026](../archive/adr/0026-import-music-files-through-the-draft.md) items 5, 8 and 9. An imported file goes into the release folder and stays there (item 107).
 - Restates: the change of [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) items 4 and 10 to 12 by the archived ADR 0035. The pending files become library files with no host (items 15 and 108). ADR 0032 has three "Changed by" lines, so its Status line names this change.
-- Changes: [ADR 0034](0034-an-import-reuses-the-same-file-on-the-host.md) item 3. A different file at the host path gets a new name (item 109).
+- Changes: [ADR 0034](../archive/adr/0034-an-import-reuses-the-same-file-on-the-host.md) item 3. A different file at the host path gets a new name (item 109).
 - Changes: [ADR 0037](../archive/adr/0037-button-roles.md), the examples of the action role (item 110).
 - Changes: [ADR 0153](../archive/adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 7 and [ADR 0155](../archive/adr/0155-the-sort-menu-names-both-directions.md) item 1, the name "Page Order" (item 100).
 - Uses: [ADR 0365](0365-file-host-connectors.md) for the connectors. [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0368](0368-feed-types-and-feed-identity.md) for the feed identity. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the lossless tree. [ADR 0385](0385-collections-and-account-transfer.md) for the collection.
@@ -208,14 +208,14 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 69. With `off`, the host of a file is its master. A library file with `local` false, a SHA-256 and a copy on a host is the usual state of a written file.
 70. After a write, Studio confirms each new file (item 31). Then it removes the local bytes of each asset that the write sent. The row keeps its SHA-256, its size and the address of its copy as `source_url`, and it gets `local` false.
 71. A copy or a move to a different host reads the file from its source host through the connector. The bytes stay in a temporary file in `incoming/` during the operation. Studio removes the temporary file after the operation, also after a failure.
-72. A lossless import ([ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md)) makes its files in `incoming/`. The new files are then pending files (item 73).
+72. A lossless import ([ADR 0371](0371-tracks-audio-files-and-dates.md)) makes its files in `incoming/`. The new files are then pending files (item 73).
 
 ### A Server That Holds No Assets: Pending Files
 
-73. A pending file is an asset that an upload, an import or a replacement ([ADR 0040](0040-replace-the-audio-of-a-track.md)) gave, and that no write has sent. It stays on the server until the write that sends it. It stays for a maximum of 7 days from the import.
+73. A pending file is an asset that an upload, an import or a replacement ([ADR 0371](0371-tracks-audio-files-and-dates.md)) gave, and that no write has sent. It stays on the server until the write that sends it. It stays for a maximum of 7 days from the import.
 74. The Files page shows the status "Waits for the write" and the date of the removal for each pending file. The sheet "Add tracks" tells the user that the server keeps the files only until the write, for a maximum of 7 days.
 75. At the end of the 7 days, Studio removes the bytes. The draft keeps the address of the file. The Files page shows "Removed from this server" with "Add the File Again". The write refuses the draft with 409 `file_missing` until the user adds the file again. Studio does not change the draft by itself.
-76. Studio examines the pending files at the start and each hour, as it does for uploads ([ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md) item 4).
+76. Studio examines the pending files at the start and each hour, as it does for uploads ([ADR 0371](0371-tracks-audio-files-and-dates.md) item 48).
 
 ### A Server That Holds No Assets: Files That No Host Has
 
@@ -296,7 +296,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 ### Invariants
 
 111. No host operation occurs without a diff that the user saw, or a change that a feed grant of the user covers (ADR 0364 item 48). An upload, a replacement and a deletion are host operations.
-112. Studio does not write over a file on a host. Exception: a replaced audio file that keeps its address, with the conditions of [ADR 0351](0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md) items 4 to 7 and 12.
+112. Studio does not write over a file on a host. Exception: a replaced audio file that keeps its address, with the conditions of [ADR 0371](0371-tracks-audio-files-and-dates.md) items 36 to 40 and 44.
 113. Studio does not delete a file on a host while a feed of the library refers to its address.
 114. The library XML and the published feed file have the same bytes after each write.
 115. A deletion uses the stamp from the inventory.

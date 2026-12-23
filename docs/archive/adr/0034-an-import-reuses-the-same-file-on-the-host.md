@@ -1,9 +1,11 @@
+> Archived: superseded by [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) on 2026-12-23. ADR 0371 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0034: An Import Reuses The Same File On The Host
 
-- Status: Accepted
+- Status: Superseded by ADR 0371
 - Date: 2026-10-23
 - Owner: operator
-- Changed by: [ADR 0287](0287-library-and-file-operations.md) item 109, on 2026-12-01. It restates the change of the archived [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md) of 2026-10-23. Item 3: a different file at the host path gets a new name, and the upload does not give 409.
+- Changed by: [ADR 0287](../../adr/0287-library-and-file-operations.md) item 109, on 2026-12-01. It restates the change of the archived [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) of 2026-10-23. Item 3: a different file at the host path gets a new name, and the upload does not give 409.
 
 ## Context
 

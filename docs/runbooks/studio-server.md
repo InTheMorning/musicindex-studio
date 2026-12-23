@@ -2,7 +2,7 @@
 
 - Date: 2026-10-26
 - Owner: operator
-- Decisions: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), [ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md), [ADR 0364](../adr/0364-connected-apps-and-grants.md) and [ADR 0059](../adr/0059-uploads-in-parts-and-the-home-screen-app.md)
+- Decisions: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), [ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md), [ADR 0364](../adr/0364-connected-apps-and-grants.md) and [ADR 0371](../adr/0371-tracks-audio-files-and-dates.md)
 - Task: task 037
 
 This runbook tells an operator how to run `studio-server` behind a reverse proxy. The decisions above own each rule. This runbook only restates them. The planning model wrote it from the code of commit `485dd2e`.
@@ -98,7 +98,7 @@ The proxy ends TLS and sends each request to the listen address. These rules app
 - The public origin must be `https`. Only a loopback origin, such as `http://127.0.0.1:8080`, can use `http`.
 - The proxy must send the `Host` header of the public origin. The server refuses a different `Host` with 403 `host_not_allowed`.
 - The server refuses a change (a method other than `GET` and `HEAD`) with an `Origin` that is not the public origin, with 403 `origin_not_allowed`. Paths that start with `/app/v1/` do not use this rule, because a connected app is not a browser.
-- Set a body limit of a minimum of 9 MiB. A part of an upload is 8 MiB (ADR 0059). The nginx default is 1 MiB, and with it each upload fails with 413.
+- Set a body limit of a minimum of 9 MiB. A part of an upload is 8 MiB ([ADR 0371](../adr/0371-tracks-audio-files-and-dates.md)). The nginx default is 1 MiB, and with it each upload fails with 413.
 - A NIP-46 wait holds one request for at most 25 seconds. Keep the read timeout of the proxy at 60 seconds or more.
 - Send the client address in a header, and give its name to `--client-address-header`. The server uses the last item of the header. Without this option, all users behind the proxy share one address in the limits of section 5.
 

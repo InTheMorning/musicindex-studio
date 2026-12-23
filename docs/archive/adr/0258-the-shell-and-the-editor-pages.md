@@ -12,9 +12,9 @@
 - Changed by: [ADR 0306](../../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) item 2, on 2026-12-04. Item 15: the page is "Payments".
 - Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1. musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0277](0277-shell-and-navigation.md) items 33 to 37 and 45 to 60 for the editor pages and the bar. [ADR 0042](0042-ui-models-with-node-tests.md) for the model modules.
 - Uses: [ADR 0277](0277-shell-and-navigation.md) items 40 to 44 (the outline head), [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) (the Artwork sheet), [ADR 0277](0277-shell-and-navigation.md) items 16 and 61 to 70 (Settings and the tiers), [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) (Add a feed).
-- Uses: [ADR 0212](../../adr/0212-the-add-pages.md) (Add tracks), [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) (the Nostr keys), [ADR 0076](0076-an-op3-switch-on-feed-settings.md) (OP3), [ADR 0080](../../adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md) (the disc).
+- Uses: [ADR 0212](../../adr/0212-the-add-pages.md) (Add tracks), [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) (the Nostr keys), [ADR 0076](0076-an-op3-switch-on-feed-settings.md) (OP3), [ADR 0080](0080-the-season-of-a-track-is-an-experimental-disc-setting.md) (the disc).
 - Uses: [ADR 0085](0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0295](0295-catalog-and-overview.md) (the Catalog and Other feeds), [ADR 0277](0277-shell-and-navigation.md) items 22 to 32 (File hosts and the icons).
-- Uses: [ADR 0112](0112-a-credit-role-comes-from-a-list.md) (the credit roles), [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md) (the audio facts), [ADR 0277](0277-shell-and-navigation.md) items 46 to 52 (the tabs).
+- Uses: [ADR 0112](0112-a-credit-role-comes-from-a-list.md) (the credit roles), [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) (the audio facts), [ADR 0277](0277-shell-and-navigation.md) items 46 to 52 (the tabs).
 - Uses: [ADR 0155](0155-the-sort-menu-names-both-directions.md) (the sort directions), [ADR 0278](0278-people.md) (People).
 
 ## Context
@@ -105,7 +105,7 @@
 
       A change back to "Use the album credits" removes each item `podcast:person`, after a confirmation. The role of a credit is a select menu from the role list, then "Other role…" ([ADR 0112](0112-a-credit-role-comes-from-a-list.md) items 2 and 3).
     - "Lyrics": a list of `podcast:transcript` entries. Each entry has the address, the type, the language and a "Captions" check box for `rel="captions"`. The address field uses the file picker ([ADR 0062](0062-a-file-picker-for-each-file-field.md)).
-    - "Season": a number field and a name field, in the "Identity" row. They show as the experimental entry "Disc", with the fields "Disc number" and "Disc name". The fields write `podcast:season` and its `name` ([ADR 0080](../../adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md) items 1 to 4).
+    - "Season": a number field and a name field, in the "Identity" row. They show as the experimental entry "Disc", with the fields "Disc number" and "Disc name". The fields write `podcast:season` and its `name` ([ADR 0080](0080-the-season-of-a-track-is-an-experimental-disc-setting.md) items 1 to 4).
 24. The file picker gets a third kind of file: a lyrics file. The extensions are `.srt`, `.vtt`, `.txt`, `.json` and `.html`. The three sources of ADR 0062 item 2 and the drop of ADR 0062 item 20 accept this kind in the lyrics field. An upload of a lyrics file goes to the release folder, as an image does. This extends ADR 0062 items 1 and 3.
 
 ### More Artwork
@@ -143,7 +143,7 @@
     3. "Lyrics".
     4. The payments of the track (ADR 0277 item 53).
     5. "More": Publication date, Explicit, Identity.
-39. The duration is in "Properties" of the audio file. It is text until the user selects "Advanced", and then the user can change it (ADR 0130 items 1, 2 and 5). The publication date keeps the hint of [ADR 0024](../../adr/0024-track-numbers-follow-the-track-sequence.md) item 5.
+39. The duration is in "Properties" of the audio file. It is text until the user selects "Advanced", and then the user can change it (ADR 0130 items 1, 2 and 5). The publication date keeps the hint of [ADR 0024](0024-track-numbers-follow-the-track-sequence.md) item 5.
 
 ### The Module And The Check
 

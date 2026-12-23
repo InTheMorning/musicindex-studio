@@ -1333,7 +1333,7 @@ Evidence:
 
 Operator choice, 2026-12-05: the date keeps the calendar, and the time is two select menus, hour and minute.
 
-Recommendation: defect. Status: corrected on 2026-12-05 under [ADR 0310](../adr/0310-the-time-of-a-date-field-is-two-select-menus.md). In WebKitGTK at 1280 px and 390 px in Light and Dark, the date input and the two menus share one row. The calendar opens on the date input. The menus set 13:45 on the test track, and the menus are off with "--" when the field has no date.
+Recommendation: defect. Status: corrected on 2026-12-05 under [ADR 0310](../archive/adr/0310-the-time-of-a-date-field-is-two-select-menus.md). In WebKitGTK at 1280 px and 390 px in Light and Dark, the date input and the two menus share one row. The calendar opens on the date input. The menus set 13:45 on the test track, and the menus are off with "--" when the field has no date.
 
 ### Finding 113: the pencil mark of a Catalog row does not name the page with changes
 

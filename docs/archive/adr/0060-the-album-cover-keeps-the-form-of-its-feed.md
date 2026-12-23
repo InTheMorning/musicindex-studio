@@ -6,7 +6,7 @@
 - Date: 2026-10-27
 - Owner: operator
 - Changed by: [ADR 0065](0065-the-core-applies-each-feed-rule.md) item 6 makes items 3 to 5 a step of the draft save in the core. The UI sends the new address in `image`, or an empty text to clear the cover.
-- Changes: [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md), Web Addresses And The Facts Of An Audio File. ADR 0023 names the changed items.
+- Changes: [ADR 0023](0023-web-addresses-and-audio-file-facts.md), Web Addresses And The Facts Of An Audio File. ADR 0023 names the changed items.
 - Changes: [ADR 0025](0025-studio-serves-cover-art.md), Studio Serves Cover Art To The UI. ADR 0025 names the changed items.
 
 ## Context
@@ -27,7 +27,7 @@ On 2026-10-27, a human test of task 039 found a draft from before task 038. It h
 
 ### The Cover Of A Channel
 
-1. The core models the channel RSS `<image>` with its four children `url`, `title`, `link` and `description`. The editor changes only `url`. The writer keeps the other children as the source has them. The `url` is an address field of [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 1. The host operations of [ADR 0287](../../adr/0287-library-and-file-operations.md) item 17 change it as they change `itunes:image`.
+1. The core models the channel RSS `<image>` with its four children `url`, `title`, `link` and `description`. The editor changes only `url`. The writer keeps the other children as the source has them. The `url` is an address field of [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 1. The host operations of [ADR 0287](../../adr/0287-library-and-file-operations.md) item 17 change it as they change `itunes:image`.
 2. The editor has one cover field for each channel. The field shows the `href` of the channel `itunes:image`. When the channel has no `itunes:image`, the field shows the `<url>` of the channel `<image>`.
 3. An edit of the cover field keeps the form of the feed. The writer changes each of the two tags that the feed has:
    - A feed with only `<image>` keeps only `<image>`. The writer changes its `<url>` and adds no `itunes:image`. This is the DeMu form.

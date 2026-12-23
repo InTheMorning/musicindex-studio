@@ -37,7 +37,7 @@ After step 8, the folder had `my-album/Piano.ff.A0.flac` with the `fLaC` signatu
 
 ## Task 019 Check
 
-On 2026-10-23 the operator did the visual check of task 019 ([ADR 0033](../adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)) in the same release. Result: pass.
+On 2026-10-23 the operator did the visual check of task 019 ([ADR 0033](../archive/adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)) in the same release. Result: pass.
 
 | Step | Procedure | Result |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ The operator saw "Not saved" once. The browser tab used an address of a stopped 
 
 ## Task 020 Check
 
-On 2026-10-23 the operator did the check of task 020 ([ADR 0034](../adr/0034-an-import-reuses-the-same-file-on-the-host.md)). Result: pass.
+On 2026-10-23 the operator did the check of task 020 ([ADR 0034](../archive/adr/0034-an-import-reuses-the-same-file-on-the-host.md)). Result: pass.
 
 - The operator imported a FLAC file that Studio had not written, added the track and wrote it. The operator then removed the track and imported the same file again. The two file rows showed "On the host already", and Studio added no pending file. The diff listed no file, and the write put only the feed file.
 - An import of the FLAC file of the task 019 check gave `file_exists` for its MP3 file. Its MP3 file came from the build before task 020, which wrote the ID3 frames in a random sequence. The refusal is correct (ADR 0034 item 3).
@@ -67,7 +67,7 @@ On 2026-10-23 the operator did the check of task 020 ([ADR 0034](../adr/0034-an-
 
 ## Task 024 Check
 
-On 2026-10-25 the agent did the visual check of task 024 ([ADR 0040](../adr/0040-replace-the-audio-of-a-track.md)). The agent used `tools/drive-ui.mjs` in headless Chromium, with a new data folder and a local folder host. Node.js was not on the PATH, so Bun ran the script. A DataTransfer object set the files of each file field. Result: pass.
+On 2026-10-25 the agent did the visual check of task 024 ([ADR 0040](../archive/adr/0040-replace-the-audio-of-a-track.md)). The agent used `tools/drive-ui.mjs` in headless Chromium, with a new data folder and a local folder host. Node.js was not on the PATH, so Bun ran the script. A DataTransfer object set the files of each file field. Result: pass.
 
 | Item of the Phase 6 check | Procedure | Result |
 | --- | --- | --- |

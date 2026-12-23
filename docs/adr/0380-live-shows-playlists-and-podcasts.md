@@ -53,9 +53,9 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 ### Live show fields and recordings
 
 21. A writable podcast can have live shows, as a writable album or show feed can. The core checks the medium on the add-live-item route. The editor uses [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 36 to 41. Feed grants use [ADR 0364](0364-connected-apps-and-grants.md) items 21 to 23, 34 and 40. The app protocol is the same for an album and a podcast.
-22. A live show has no recording. Studio has no control that puts an audio file in the enclosure of a live item. An `ended` item keeps its stream enclosure, start time, end time and status. The user adds a recording as a usual track. See [ADR 0026](0026-import-music-files-through-the-draft.md) and [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md).
+22. A live show has no recording. Studio has no control that puts an audio file in the enclosure of a live item. An `ended` item keeps its stream enclosure, start time, end time and status. The user adds a recording as a usual track. See [ADR 0371](0371-tracks-audio-files-and-dates.md).
 23. The Stream section keeps its fields and **Check Stream** for each status. If an earlier Studio version put an audio file in the enclosure, Studio keeps it and shows the address in Stream. The UI does not use the media type to classify the enclosure.
-24. The file picker has no `recording` field kind. The show page has no audio facts component. The track page and “Add a track from an address” use that component. See [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) item 6 and [ADR 0372](0372-artwork-and-file-fields.md) item 20.
+24. The file picker has no `recording` field kind. The show page has no audio facts component. The track page and “Add a track from an address” use that component. See [ADR 0371](0371-tracks-audio-files-and-dates.md) item 8 and [ADR 0372](0372-artwork-and-file-fields.md) item 20.
 
 ### Live item validation
 
@@ -75,7 +75,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
     The refusal text is “The stream type TYPE does not agree with the stream address, which ends in .EXT.” A change of the table needs a change of this ADR.
 27. A missing content link gives the warning “This show has no content link.” The core gives each problem its level, `refusal` or `warning`. Only a refusal stops a write. It stops the write before a change on a host.
 28. The draft response gives `live_problems`. The live show page shows its problems from the core. It uses Danger (`--error`) for refusals and Warning (`--warning`) for warnings. See musicindex ADR 0068 R-STATUS-1 and [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 13 and 14.
-29. The page shows each problem below its field, so a new line does not move a field above it. The Show group puts `start` problems at its end. It puts `end` warnings below “End time”. See [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) item 16.
+29. The page shows each problem below its field, so a new line does not move a field above it. The Show group puts `start` problems at its end. It puts `end` warnings below “End time”. See [ADR 0371](0371-tracks-audio-files-and-dates.md) item 72.
 
     The Stream group puts `stream` problems below **Check Stream** for each status. The Content links group puts `contentLink` problems at its end. The Status section shows the status, `status` problems and problems with no other position.
 30. A read shows hosted live items with their problems. A new show starts without a stream. It needs an address and a type before the first write.

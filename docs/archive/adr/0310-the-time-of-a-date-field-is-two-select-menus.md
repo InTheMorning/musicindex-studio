@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) on 2026-12-23. ADR 0371 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0310: The Time Of A Date Field Is Two Select Menus
 
-- Status: Accepted
+- Status: Superseded by ADR 0371
 - Date: 2026-12-05
 - Owner: operator
 - Accepted: 2026-12-05. The operator selected "Two menus" from three drawings.
-- Source: finding 112 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
+- Source: finding 112 of the [UI findings](../../reviews/2026-11-23-ui-findings.md).
 - Bar: opposite choice by mistake. ADR 0093 item 1 asks for the native `datetime-local` field. Without this record, an agent can put that field back.
 - Changes: [ADR 0093](0093-dates-and-times-use-a-picker-in-local-time.md) item 1. The date keeps the native picker, and the time is two select menus.
-- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) (no picker library) and ADR 0093 items 2 to 5 (local time, the zone hint, the buttons and the RFC 3339 text).
+- Uses: [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) (no picker library) and ADR 0093 items 2 to 5 (local time, the zone hint, the buttons and the RFC 3339 text).
 
 ## Context
 

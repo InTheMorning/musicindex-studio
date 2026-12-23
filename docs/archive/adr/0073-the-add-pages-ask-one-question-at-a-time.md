@@ -6,12 +6,12 @@
 - Date: 2026-10-28
 - Owner: operator
 - Accepted: 2026-10-28 by the operator.
-- Changes: [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 6, [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) item 8, [ADR 0039](0039-the-shell-releases-and-the-outline.md) item 6 and [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) item 2.
+- Changes: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 6, [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) item 8, [ADR 0039](0039-the-shell-releases-and-the-outline.md) item 6 and [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) item 2.
 - Changes: [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md), Editor Pages, The Toolbar And Three Background Levels. ADR 0029 names the changed items.
 - Changes: [ADR 0039](0039-the-shell-releases-and-the-outline.md), The Shell, Releases And The Outline Of A Feed. ADR 0039 names the changed items.
 - Changes: [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md), The Sequence Of The Sections And Fields Of An Editor Page. ADR 0068 names the changed items.
 - Changed by: [ADR 0077](0077-a-new-album-can-start-from-an-album.md) adds the select menu "Start from" to the form of items 5 and 6, for the type Album.
-- Changed by: [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md). Item 14: "Properties" of the add sheet shows the values as text. The boxes show after "Advanced".
+- Changed by: [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md). Item 14: "Properties" of the add sheet shows the values as text. The boxes show after "Advanced".
 - Changed by: [ADR 0119](0119-a-new-user-starts-as-a-musician-or-a-label.md), A New User Starts As A Musician Or A Label.
 
 ## Context
@@ -22,7 +22,7 @@ On 2026-10-28 the operator said that the pages to add a feed and to add a track 
 - Four forms make a new feed: a release, an artist feed or a label feed, a show feed and a playlist. Three forms add a feed that exists: by address or name, from a connected folder, and from MSP 2.0 backup files. The user reads all seven forms to find one.
 - Each form that makes a feed asks for "Feed file" before the title. The file name is a technical fact.
 - The outline and the Tracks section have two rows: "Add a track" and "Import files". "Add a track" opens a sheet that asks for the size in bytes and the media type. "Import files" reads these facts from the file.
-- The core finds the size and the type of an audio address ([ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 5, the route `/media/facts`). The sheet shows the two fields before the user gives the address.
+- The core finds the size and the type of an audio address ([ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 5, the route `/media/facts`). The sheet shows the two fields before the user gives the address.
 
 The operator selected each decision of this ADR from a questionnaire.
 

@@ -2,7 +2,7 @@
 
 Source: a request of the operator on 2026-12-17: a way to put a new MP3 file over the old file of a track.
 
-Decisions: [ADR 0351](../adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md), with [ADR 0040](../adr/0040-replace-the-audio-of-a-track.md) for each rule that ADR 0351 does not change.
+Decisions: [ADR 0371](../adr/0371-tracks-audio-files-and-dates.md).
 
 Priority: next. The main session reviews and commits the task.
 

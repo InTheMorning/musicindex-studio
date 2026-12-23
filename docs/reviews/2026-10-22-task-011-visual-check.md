@@ -26,9 +26,9 @@ These defects were corrected before the commit of the task:
 
 - A change of an attribute removed the space before `/>` of the tag. The writer now keeps the space of the source.
 - A new track was on one line. A new element with child elements now gets the indentation of the document.
-- A new track had no `length` and no `type` on its enclosure. [ADR 0023](../adr/0023-web-addresses-and-audio-file-facts.md) now makes Studio read them from the host of the file.
+- A new track had no `length` and no `type` on its enclosure. [ADR 0023](../archive/adr/0023-web-addresses-and-audio-file-facts.md) now makes Studio read them from the host of the file.
 - Address fields accepted text such as `none`. ADR 0023 now stops a write while an address is not a full web address.
-- A move did not change the track numbers in `podcast:episode`. [ADR 0024](../adr/0024-track-numbers-follow-the-track-sequence.md) now sets each number from the track sequence.
+- A move did not change the track numbers in `podcast:episode`. [ADR 0024](../archive/adr/0024-track-numbers-follow-the-track-sequence.md) now sets each number from the track sequence.
 - The diff used the accent color. The operator asked for green and red. Two diff tokens now give these colors.
 - More than one track could be open. Now one track is open at a time.
 - After a conflict, the old diff and the write button stayed on the screen. They are now hidden.

@@ -7,7 +7,7 @@
 - Technical choices: the main session selected the name of the finding kind, the texts and the condition of item 2. It also put the People rule in ADR 0023 (item 9).
 - Revised: 2026-11-22 by the main session, before the build. Item 12: the correction changes the drafts directly. ADR 0091 does not let a second change set change a feed of an open change set (`Cause::InOpenChangeSet` in `crates/core/src/change_set.rs`).
 - Bar: crosses modules. It changes the feed check of the core, the save of a person, the review of a draft and the review of a change set. Without this record, an agent can add `https://` at the write with no review, or put the People values into the feeds with no button.
-- Changes: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) items 1, 3 and 4. A person value is an address field, and an address with no scheme gets a repair.
+- Changes: [ADR 0023](../archive/adr/0023-web-addresses-and-audio-file-facts.md) items 1, 3 and 4. A person value is an address field, and an address with no scheme gets a repair.
 - Changes: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) item 1. The feed check gets the finding kind `short_address`, with the level Stop.
 - Uses: [ADR 0388](0388-feed-check.md) for findings and repairs. [ADR 0388](0388-feed-check.md) item 7 for the level Stop. [ADR 0271](0271-a-page-link-in-review.md) items 1 and 5 for a panel that stops the write. [ADR 0332](0332-people.md) items 64 to 73 for the check of a person and the operation **Correct**. [ADR 0244](0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 4 for the shown words.
 - Source: [the findings of the tutorial for a hosting user](../reviews/2026-11-22-tj-tutorial-findings.md), findings 10 and 11.

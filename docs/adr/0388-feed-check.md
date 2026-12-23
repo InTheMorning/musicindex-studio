@@ -29,7 +29,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - A split sum other than 100. `split` is "The number of shares".
     - A media type other than `audio/mpeg`.
     - A track with no image.
-    - A missing optional element, such as `podcast:locked`. A missing item `pubDate` is outside this exception. See [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 8.
+    - A missing optional element, such as `podcast:locked`. A missing item `pubDate` is outside this exception. See [ADR 0371](0371-tracks-audio-files-and-dates.md) items 64 to 66.
 
 6. A difference between the local feed GUID and the index GUID gives no finding in item 11. To compare these GUIDs, Studio needs a lookup by URL in Stophammer. See [ADR 0299](0299-feed-moves-and-retirement.md) item 36 condition 5. Items 24 to 38 give the index checks.
 
@@ -56,7 +56,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - For `guid_changed_outside` and `index_guid_changed`, see [ADR 0368](0368-feed-types-and-feed-identity.md) items 14, 15 and 20.
     - For page-link findings, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 and [ADR 0271](0271-a-page-link-in-review.md) item 8.
     - For `podroll_no_guid`, see [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 14 to 17.
-    - For `no_pub_date` and `date_not_read`, see [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12. For podcasts and their live items, see [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 14.
+    - For `no_pub_date` and `date_not_read`, see [ADR 0371](0371-tracks-audio-files-and-dates.md) items 64 to 69. For podcasts and their live items, see [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 14.
     - For `no_support_address`, see [ADR 0309](0309-a-support-link-needs-an-address.md) item 2.
     - For `missing_file` on each feed type, see [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 1 to 6. See item 87 for podcast episode files.
 
@@ -68,7 +68,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     | `http_file` | Notice | An enclosure or an image has an `http` address, and the `https` address gives the same file (item 16). | **Use the https Address** |
     | `no_file_size` | Notice | An enclosure has no `length`, or `length` is 0. | **Read the Size** (item 17) |
     | `wrong_file_size` | Notice | The host gives a `Content-Length` that differs from `length`. | **Read the Size** (item 17) |
-    | `no_duration` | Notice | A track has no `itunes:duration`. | **Open the Track**. The track page shows the notice of [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) item 3. A group of these findings also gets one row with **Read the Durations** (items 80 to 85). |
+    | `no_duration` | Notice | A track has no `itunes:duration`. | **Open the Track**. The track page shows the notice of [ADR 0371](0371-tracks-audio-files-and-dates.md) items 10 and 11. A group of these findings also gets one row with **Read the Durations** (items 80 to 85). |
     | `move_not_confirmed` | Notice | The tag names a URL, and the body at that URL names a third URL (item 15). | None. The finding gives each URL of the chain. |
     | `no_language` | Question | The feed has no `language`. | **Select a Language** opens the field. |
 
@@ -86,7 +86,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 16. `http_file` compares the HTTP and HTTPS addresses. A match requires equal `Content-Length` values and equal first 64 KiB. If a server does not answer a range request, the check gives no finding for that file.
 
-17. **Read the Size** sends the `HEAD` request of [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 5. It puts `Content-Length` into `length` in the draft as a locked fact. See [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) items 1 to 3.
+17. **Read the Size** sends the `HEAD` request of [ADR 0371](0371-tracks-audio-files-and-dates.md) item 4. It puts `Content-Length` into `length` in the draft as a locked fact. See [ADR 0371](0371-tracks-audio-files-and-dates.md) items 9 to 11.
 
 18. Each change of the draft updates the local findings. Each page with "Feed check" starts the address and index reads once at page open, after the first local answer. A draft save and a sheet open do not run the reads again. **Check Again** runs them again. A failed read gives no finding and gives a "Not read" row (item 73). For file status reads, see [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 1 to 4.
 

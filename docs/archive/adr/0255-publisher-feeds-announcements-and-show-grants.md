@@ -111,7 +111,7 @@
     - The tab **Live Shows** has no remove control on its rows. The removal adds no rule to the UI. A rule of the core about a live item with a grant stays in the core.
 39. Studio does not write a live item with no `start`, with a `status` that is not `pending`, `live` or `ended`, or with no stream. ADR 0161 items 1 to 9 give the checks of the stream and the warning for a live item with no content link. A refusal stops the write before any change on a host, as for an incorrect address.
 40. "Go live" changes the status from `pending` to `live`, and "End the show" changes it from `live` to `ended`. Each one changes the draft and opens the review sheet. The user writes, and the announcement follows.
-41. An `ended` live item can get a recording. The user imports an audio file, as for a track ([ADR 0026](../../adr/0026-import-music-files-through-the-draft.md), [ADR 0033](../../adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)), and the enclosure of the live item points to it.
+41. An `ended` live item can get a recording. The user imports an audio file, as for a track ([ADR 0026](0026-import-music-files-through-the-draft.md), [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md)), and the enclosure of the live item points to it.
 
 ### Connected Apps
 

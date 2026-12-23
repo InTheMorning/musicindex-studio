@@ -21,7 +21,7 @@ The server shell uses sign-in sessions instead ([ADR 0004](0004-server-sign-in-w
 4. The UI keeps the token in session storage and sends it in an `Authorization: Bearer` header with each API request.
 5. The API refuses each `/api/` request without the correct token, with status 401.
 6. The API refuses each request with a `Host` header that is not `127.0.0.1`, `localhost` or `[::1]` with the port of the API, with status 403. This stops DNS rebinding.
-7. The API accepts a request body only as `application/json`. Only one route accepts a different body. `PUT /api/v1/uploads/{upload}/parts/{n}` takes the bytes of the part ([ADR 0059](../../adr/0059-uploads-in-parts-and-the-home-screen-app.md)). That route also needs the token.
+7. The API accepts a request body only as `application/json`. Only one route accepts a different body. `PUT /api/v1/uploads/{upload}/parts/{n}` takes the bytes of the part ([ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md)). That route also needs the token.
 8. The API sends no CORS headers.
 9. The UI files themselves need no token. They contain no secret.
 10. Two kinds of route are not `/api/` routes, and the token of item 2 does not open them:

@@ -7,7 +7,7 @@
 - Owner: operator
 - Accepted: 2026-12-04. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0255 had three "Changed by" lines, the limit of that decision. The [ADR consolidation plan](../../plans/adr-consolidation-plan.md) puts ADR 0255 in area 17, "Live shows and connected apps", with its second area in "Review, write and announcements". This ADR makes no new decision, and it restates each live rule of ADR 0255, with its changes.
 - Supersedes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md), Publisher Feeds, Announcements And Show Grants.
-- Changed by: [ADR 0304](../../adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 13 and 14, on 2026-12-04. Item 40: "End the show" also sets a future or empty end time to the time of the change. Item 48: a show grant covers that end time.
+- Changed by: [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 13 and 14, on 2026-12-04. Item 40: "End the show" also sets a future or empty end time to the time of the change. Item 48: a show grant covers that end time.
 - Changed by: [ADR 0308](0308-a-live-show-has-no-recording.md) item 1, on 2026-12-04. Item 41: a live show has no recording. An `ended` live item keeps its stream.
 - Changed by: [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) items 1, 6 and 9, on 2026-12-07. Items 38, 45 and 48: a live item can have a Socket.IO and a Music Index `podcast:liveValue`, and a grant covers each value.
 - Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0325](0325-feed-types-and-feed-identity.md) for the feed types and the GUIDs. [ADR 0287](../../adr/0287-library-and-file-operations.md) items 6 to 13 for the release folder. [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md) for the test servers.
@@ -127,7 +127,7 @@
     - The tab **Live Shows** has no remove control on its rows. The removal adds no rule to the UI. A rule of the core about a live item with a grant stays in the core.
 39. Studio does not write a live item with no `start`, with a `status` that is not `pending`, `live` or `ended`, or with no stream. ADR 0161 items 1 to 9 give the checks of the stream and the warning for a live item with no content link. A refusal stops the write before any change on a host, as for an incorrect address.
 40. "Go live" changes the status from `pending` to `live`, and "End the show" changes it from `live` to `ended`. Each one changes the draft and opens the review sheet. The user writes, and the announcement follows.
-41. An `ended` live item can get a recording. The user imports an audio file, as for a track ([ADR 0026](../../adr/0026-import-music-files-through-the-draft.md), [ADR 0033](../../adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)), and the enclosure of the live item points to it.
+41. An `ended` live item can get a recording. The user imports an audio file, as for a track ([ADR 0026](0026-import-music-files-through-the-draft.md), [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md)), and the enclosure of the live item points to it.
 
 ### Connected Apps
 

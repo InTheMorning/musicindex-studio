@@ -28,7 +28,7 @@
 4. On a track page, the field "Position" has the same menu. It replaces "Move up" and "Move down".
 5. In the Releases section of a publisher page, a move changes only the sequence of the release entries. Each other entry of the list keeps its position.
 6. A model module with no Preact gives the moves, and Node tests examine it ([ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
-7. The core sets the track numbers after each change of the sequence ([ADR 0024](../../adr/0024-track-numbers-follow-the-track-sequence.md), [ADR 0079](../../adr/0079-the-core-writes-both-track-numbers.md)). A position menu sets no track number.
+7. The core sets the track numbers after each change of the sequence ([ADR 0024](0024-track-numbers-follow-the-track-sequence.md), [ADR 0079](0079-the-core-writes-both-track-numbers.md)). A position menu sets no track number.
 
 ## Alternatives Considered
 

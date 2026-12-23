@@ -10,7 +10,7 @@
 
 ## Context
 
-Studio edits a hosted feed on its host. The feed file and its imported files are on one connected folder, and the release folder is on that host ([ADR 0026](../../adr/0026-import-music-files-through-the-draft.md), [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 4). Studio keeps an imported file only until the write. An import does not replace a file on the host ([ADR 0034](../../adr/0034-an-import-reuses-the-same-file-on-the-host.md)).
+Studio edits a hosted feed on its host. The feed file and its imported files are on one connected folder, and the release folder is on that host ([ADR 0026](0026-import-music-files-through-the-draft.md), [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 4). Studio keeps an imported file only until the write. An import does not replace a file on the host ([ADR 0034](0034-an-import-reuses-the-same-file-on-the-host.md)).
 
 On 2026-10-23 the operator gave a different model. Studio keeps a folder structure with one folder for each release and each publisher feed. Each folder has the feed XML, the images and the audio files. This structure is the master that the user sees. Hosts keep copies of the files. The number of hosts has no limit, and each file of a feed can be on a different host.
 
@@ -72,9 +72,9 @@ The operator answered twelve questions in three rounds. This ADR records the ans
 When Phase 7 implements this ADR, these rules change:
 
 - [ADR 0009](0009-studio-connects-to-hosts-and-moves-files.md) item 1: Studio does not give files to the public. It keeps a library on the computer of the user, and it connects to hosts.
-- [ADR 0026](../../adr/0026-import-music-files-through-the-draft.md) items 5, 8 and 9: an imported file goes into the release folder and stays there. Its address comes from its host (items 12 and 13).
+- [ADR 0026](0026-import-music-files-through-the-draft.md) items 5, 8 and 9: an imported file goes into the release folder and stays there. Its address comes from its host (items 12 and 13).
 - [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 4 and 10 to 12: the pending files become library files with no host.
-- [ADR 0034](../../adr/0034-an-import-reuses-the-same-file-on-the-host.md) item 3: a different file at the host path gets a new name (item 16), and the upload does not give 409.
+- [ADR 0034](0034-an-import-reuses-the-same-file-on-the-host.md) item 3: a different file at the host path gets a new name (item 16), and the upload does not give 409.
 
 ## Alternatives Considered
 

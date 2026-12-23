@@ -1,6 +1,6 @@
 # ADR 0032: New Releases: Formats, File Paths And New Feeds
 
-- Status: Accepted. [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) replaces the WAV conversion of items 2 and 5 on 2026-10-23. [ADR 0287](0287-library-and-file-operations.md) items 15 and 108 replace items 4 and 10 to 12. They restate the change of the archived [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md).
+- Status: Accepted. [ADR 0371](0371-tracks-audio-files-and-dates.md) replaces the WAV conversion of items 2 and 5 on 2026-10-23. [ADR 0287](0287-library-and-file-operations.md) items 15 and 108 replace items 4 and 10 to 12. They restate the change of the archived [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md).
 - Date: 2026-10-23
 - Owner: operator
 - Changed by: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) item 18 adds one exception to the invariant: a change that a show grant of the user covers.
@@ -9,7 +9,7 @@
 
 ## Context
 
-Phase 6 of the [Studio v1 phase plan](../plans/studio-v1-phase-plan.md) makes new releases. [ADR 0372](0372-artwork-and-file-fields.md) leaves the size limit and the cache time of an image to its task. [ADR 0026](0026-import-music-files-through-the-draft.md) leaves the audio formats and the tag library to its task. No ADR says how Studio makes a new feed file.
+Phase 6 of the [Studio v1 phase plan](../plans/studio-v1-phase-plan.md) makes new releases. [ADR 0372](0372-artwork-and-file-fields.md) leaves the size limit and the cache time of an image to its task. [ADR 0371](0371-tracks-audio-files-and-dates.md) leaves the audio formats and the tag library to its task. No ADR says how Studio makes a new feed file.
 
 On 2026-10-23 the operator answered three questions about the formats, the file paths and the fields of a new feed. The planning model added the technical choices below. Each of these follows an existing rule.
 
@@ -18,13 +18,13 @@ On 2026-10-23 the operator answered three questions about the formats, the file 
 ### Audio Formats
 
 1. The import accepts MP3, M4A (AAC), FLAC and Ogg (Vorbis and Opus) files. For art, it accepts JPEG, PNG, WebP and GIF images. A GIF image shows a notice that Apple Podcasts asks for JPEG or PNG art. The operator added GIF on 2026-10-23, in the visual check of Phase 6, because published music feeds use GIF art.
-2. The import also accepts a WAV file. [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) gives the files that Studio makes from a WAV file or a FLAC file, and the notice that the user sees.
-3. Studio reads the tags with the `lofty` library. It converts WAV to FLAC with the `hound` and `flacenc` libraries. The three libraries are pure Rust. ADR 0033 adds the MP3 encoder.
+2. The import also accepts a WAV file. [ADR 0371](0371-tracks-audio-files-and-dates.md) gives the files that Studio makes from a WAV file or a FLAC file, and the notice that the user sees.
+3. Studio reads the tags with the `lofty` library. It converts WAV to FLAC with the `hound` and `flacenc` libraries. The three libraries are pure Rust. [ADR 0371](0371-tracks-audio-files-and-dates.md) item 31 gives the MP3 encoder.
 
 ### File Paths
 
 4. The imported files of a release go to a folder adjacent to the feed file. The folder has the name of the feed file with no extension: `my-album.xml` gives `my-album/`.
-5. Each file keeps its name. ADR 0033 gives the names of the files that Studio makes from a lossless file.
+5. Each file keeps its name. [ADR 0371](0371-tracks-audio-files-and-dates.md) item 30 gives the names of the files that Studio makes from a lossless file.
 
 ### A New Feed
 
@@ -61,4 +61,4 @@ On 2026-10-23 the operator answered three questions about the formats, the file 
 ## Invariants
 
 - No file and no feed file goes to a host without a diff that the user saw. The only exception is a change that a show grant of the user covers ([ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md)).
-- No WAV file goes to a host (ADR 0033).
+- No WAV file goes to a host ([ADR 0371](0371-tracks-audio-files-and-dates.md) item 30).

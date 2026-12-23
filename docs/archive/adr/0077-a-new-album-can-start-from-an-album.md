@@ -53,7 +53,7 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
 - Remove each `podcast:txt`, as MSP 2.0 does. Rejected: the artist key names the artist, and the new album has the same artist.
 - Keep the publisher links. Rejected: a link changes the publisher feed too, and the user did not see that diff.
 - Copy each audio file to the release folder of the new album. Not selected: the user usually replaces the tracks, and ADR 0035 item 17 keeps the files of the source.
-- Give each track the date of the copy. Not selected: a `pubDate` is the release date of its track ([ADR 0024](../../adr/0024-track-numbers-follow-the-track-sequence.md)). The user sets the date.
+- Give each track the date of the copy. Not selected: a `pubDate` is the release date of its track ([ADR 0024](0024-track-numbers-follow-the-track-sequence.md)). The user sets the date.
 
 ## Consequences
 

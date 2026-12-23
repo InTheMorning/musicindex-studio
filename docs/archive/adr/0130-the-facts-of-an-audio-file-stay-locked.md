@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md) on 2026-12-23. ADR 0371 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0130: The Facts Of An Audio File Stay Locked Behind Advanced
 
-- Status: Accepted
+- Status: Superseded by ADR 0371
 - Date: 2026-11-05
 - Owner: operator
 - Accepted: 2026-11-05 by the operator, through the questionnaire. The operator selected the warning sheet, the boxes after "Advanced" also for a missing value, and each audio file.
-- Changes: [ADR 0062](../archive/adr/0062-a-file-picker-for-each-file-field.md) items 24 and 25, [ADR 0068](../archive/adr/0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) item 10, [ADR 0073](../archive/adr/0073-the-add-pages-ask-one-question-at-a-time.md) item 14 and [ADR 0094](0094-a-duration-is-edited-as-minutes-and-seconds.md) item 3.
-- Changes: [ADR 0068](../archive/adr/0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md), The Sequence Of The Sections And Fields Of An Editor Page. ADR 0068 names the changed items.
-- Changes: [ADR 0073](../archive/adr/0073-the-add-pages-ask-one-question-at-a-time.md), The Add Pages Ask One Question At A Time. ADR 0073 names the changed items.
+- Changes: [ADR 0062](0062-a-file-picker-for-each-file-field.md) items 24 and 25, [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) item 10, [ADR 0073](0073-the-add-pages-ask-one-question-at-a-time.md) item 14 and [ADR 0094](0094-a-duration-is-edited-as-minutes-and-seconds.md) item 3.
+- Changes: [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md), The Sequence Of The Sections And Fields Of An Editor Page. ADR 0068 names the changed items.
+- Changes: [ADR 0073](0073-the-add-pages-ask-one-question-at-a-time.md), The Add Pages Ask One Question At A Time. ADR 0073 names the changed items.
 - Changes: [ADR 0094](0094-a-duration-is-edited-as-minutes-and-seconds.md), A Duration Is Edited As Minutes And Seconds. ADR 0094 names the changed items.
-- Uses: musicindex ADR 0085 R-CONFIRM-1 for the sheet. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md): the lock is an edit aid, and the core keeps each feed rule.
-- Changed by: [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 24, on 2026-12-23. It restates the change of the archived [ADR 0308](../archive/adr/0308-a-live-show-has-no-recording.md) item 6, on 2026-12-04. Item 6: the page of a live show has no recording, and thus does not use this component.
+- Uses: musicindex ADR 0085 R-CONFIRM-1 for the sheet. [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md): the lock is an edit aid, and the core keeps each feed rule.
+- Changed by: [ADR 0380](../../adr/0380-live-shows-playlists-and-podcasts.md) item 24, on 2026-12-23. It restates the change of the archived [ADR 0308](0308-a-live-show-has-no-recording.md) item 6, on 2026-12-04. Item 6: the page of a live show has no recording, and thus does not use this component.
 
 ## Context
 

@@ -4,10 +4,10 @@ Source: [finding 206](../reviews/2026-11-23-ui-findings.md), parts 206a to 206d,
 
 Decision:
 
-- [ADR 0305](../adr/0305-shell-and-navigation.md) item 50.
+- [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) item 50.
 - [ADR 0157](../adr/0157-the-page-tabs-are-a-segmented-control.md) item 3.
 - [ADR 0197](../adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) items 1 to 4.
-- [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 5 to 9.
+- [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) items 39, 44, 50 and 54.
 - [ADR 0388](../adr/0388-feed-check.md) items 47, 69 and 79.
 - [ADR 0345](../adr/0345-catalog-and-overview.md) items 66, 68 and 77.
 - [ADR 0220](../adr/0220-a-release-page-links-its-page-on-music-index.md) item 1.

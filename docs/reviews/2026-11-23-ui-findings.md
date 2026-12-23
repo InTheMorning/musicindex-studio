@@ -1442,7 +1442,7 @@ Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. The ope
 
 Recommendation: improvement. Show mockups of the buttons that can get an icon before a decision (for example **Read Again**, **Versions**, **Show**, **‹ Catalog** and **+ Add**). An icon button keeps its text as its accessible name.
 
-Operator choice in the questionnaire with mockups, 2026-12-05: "Secondary icons". **Versions** and **Read Again** are icons in the narrow layout, **Review** keeps its text, and the bar does not repeat the status of the page head. [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) gives the change, and task 297 builds it. Operator choice before the build, 2026-12-05: **Read Again** goes into the menu **⋯** with the name "Refresh", and each feed page with "Refresh" has **⋯**. Task 297 built it in the narrow and wide layouts. Status: done.
+Operator choice in the questionnaire with mockups, 2026-12-05: "Secondary icons". **Versions** and **Read Again** are icons in the narrow layout, **Review** keeps its text, and the bar does not repeat the status of the page head. [ADR 0317](../archive/adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) gives the change, and task 297 builds it. Operator choice before the build, 2026-12-05: **Read Again** goes into the menu **⋯** with the name "Refresh", and each feed page with "Refresh" has **⋯**. Task 297 built it in the narrow and wide layouts. Status: done.
 
 ### Finding 123: the text of the podping notice goes past the window edge
 
@@ -1458,7 +1458,7 @@ Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. The ope
 
 Recommendation: improvement. Show mockups of the notice with **⋯** before a decision.
 
-Operator choice in the questionnaire with drawings, 2026-12-05: "⋯ beside Dismiss". [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 1 to 4 give the change, and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md) builds it. Status: done in task 299 on 2026-12-05. The visual gate for the operator is open.
+Operator choice in the questionnaire with drawings, 2026-12-05: "⋯ beside Dismiss". [ADR 0319](../archive/adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 1 to 4 give the change, and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md) builds it. Status: done in task 299 on 2026-12-05. The visual gate for the operator is open.
 
 ### Finding 125: the button "‹ Sections" and the tab menu take space
 
@@ -1466,7 +1466,7 @@ Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. On a re
 
 Recommendation: improvement. Show mockups before a decision.
 
-Operator choice in the questionnaire with drawings, 2026-12-05: "Tab menu + ⋯ in one row". [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 5 to 10 give the change, and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md) builds it. Before the change, ADR 0318 consolidated ADR 0311, because ADR 0311 had three "Changed by" lines. Status: done in task 299 on 2026-12-05. The visual gate for the operator is open.
+Operator choice in the questionnaire with drawings, 2026-12-05: "Tab menu + ⋯ in one row". [ADR 0319](../archive/adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 5 to 10 give the change, and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md) builds it. Before the change, ADR 0318 consolidated ADR 0311, because ADR 0311 had three "Changed by" lines. Status: done in task 299 on 2026-12-05. The visual gate for the operator is open.
 
 ### Finding 126: the undo row of the bar takes space
 
@@ -1716,7 +1716,7 @@ Decision for 162: on 2026-12-12 the operator selected the markers of the mockups
 Decision for 161: on 2026-12-12 the operator decided, through the orchestrator session, that the suite uses person feeds now in the format of musicindex ADR 0144. A person feed can be for the user or for a person who asked the user, with a confirmation box. "No person feed" shows only for a person with no page. [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) gives the person feed, and it changes ADR 0334 items 11, 13 and 14.
 - **163**: a defect. **Export People** opens the system save sheet. The sheet starts with the name and the Downloads folder. After the save, the page shows a short notice with **Show in Folder**, and no message box stops the work. ADR 0305 item 108 then needs a change for an export that the user starts.
 
-Decision for 163: on 2026-12-12 the operator selected the recommendation, through the orchestrator session. **Export People** opens the system save sheet, with the name and the Downloads folder in it. After the save, a short notice shows **Show in Folder**. No message box shows. The change of [ADR 0305](../adr/0305-shell-and-navigation.md) item 108 for an export that the user starts goes into the same commit as the code.
+Decision for 163: on 2026-12-12 the operator selected the recommendation, through the orchestrator session. **Export People** opens the system save sheet, with the name and the Downloads folder in it. After the save, a short notice shows **Show in Folder**. No message box shows. The change of [ADR 0305](../archive/adr/0305-shell-and-navigation.md) item 108 for an export that the user starts goes into the same commit as the code.
 
 ### Finding 164: the Artist select of a read-only release does nothing and does not tell why
 
@@ -1756,7 +1756,7 @@ Options, as mockups in `.studio-dev/mockup-f165/` (not in Git):
 - Option 1: one list. The connected file hosts come first as rows, each with its name, the icon of its type and its address. The last row is **Connect a New File Host**. A click on a connected row selects it, and the sheet shows nothing more. A click on the last row opens the five types, and then the fields of the selected type.
 - Option 2: the select stays. Its last option is **New File Host…**. The type rows and the fields show only when that option is selected.
 
-Decision: [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) (f5ac471) gives one file host dropdown. Task 322 built it in 05d4723.
+Decision: [ADR 0337](../archive/adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) (f5ac471) gives one file host dropdown. Task 322 built it in 05d4723.
 
 ### Finding 166: one folder that Studio cannot read stops the add of a folder file host
 
@@ -1867,7 +1867,7 @@ Observed on 2026-12-13 by the operator, in the [screenshot of finding 170](asset
 
 Cause, from the code: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 16 gives the two actions. The select menu lists each writable artist page, and this includes the page of the button (`artistGroup.pages` in `app.js`).
 
-Operator choice, 2026-12-13: one dropdown, as the file host dropdown of [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md). The button **Add to an Artist Page** opens one menu. The page with the name of the group is the first item, with the line "Same name as these releases". The other writable artist pages follow. After a separator, the last item is **Make an Artist Page**. The group "No artist name" has the same menu with no first item. [ADR 0344](../adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md) records the decision and changes ADR 0322 item 16. The menu uses `MenuControl`. Status: built in task 341.
+Operator choice, 2026-12-13: one dropdown, as the file host dropdown of [ADR 0337](../archive/adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md). The button **Add to an Artist Page** opens one menu. The page with the name of the group is the first item, with the line "Same name as these releases". The other writable artist pages follow. After a separator, the last item is **Make an Artist Page**. The group "No artist name" has the same menu with no first item. [ADR 0344](../adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md) records the decision and changes ADR 0322 item 16. The menu uses `MenuControl`. Status: built in task 341.
 
 ### Finding 172: the section "Retire and remove" is at the end of a long page
 
@@ -2035,7 +2035,7 @@ Observed on 2026-12-13 by the operator, in the desktop app. Three screenshots sh
 
 From the code:
 
-- `StartSheet` in `crates/api/ui/app.js` shows the type rows when `hostStepModel` gives no menu, or when the user selects **Connect a New File Host**. [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 1 to 6 give this.
+- `StartSheet` in `crates/api/ui/app.js` shows the type rows when `hostStepModel` gives no menu, or when the user selects **Connect a New File Host**. [ADR 0337](../archive/adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 1 to 6 give this.
 - Five other pickers are native select menus that show only the name of the file host:
   - `AddHostForm` in `crates/api/ui/app.js`, the select menu "Type of file host".
   - `MakeFeedForm` in `crates/api/ui/app.js`, the select menu "File host". It shows only with two or more file hosts.

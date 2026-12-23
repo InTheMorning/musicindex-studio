@@ -18,7 +18,7 @@ The Apple guidance on collections gives no tile size. Studio had a minimum of 16
 
 1. The Settings page has a select menu "UI scale", with the levels Extra small, Small, Medium, Large and Extra large. Medium is the default.
 2. The factors are those of v4vmm: 0.85, 0.92, 1.0, 1.12 and 1.25.
-3. The level applies with a mouse, in each shell. With touch, Studio shows no menu and applies no factor. The section "Appearance" stays, because it has the check box of [ADR 0305](../../adr/0305-shell-and-navigation.md) item 37.
+3. The level applies with a mouse, in each shell. With touch, Studio shows no menu and applies no factor. The section "Appearance" stays, because it has the check box of [ADR 0305](0305-shell-and-navigation.md) item 37.
 4. The browser keeps the level, as it keeps the theme. The level is not account data, and it is not in an export.
 5. The level scales the whole page through CSS, so the app needs no Tauri command (ADR 0277 item 104).
 6. A release tile has a minimum width of 200 px, at each level before its factor. This value belongs to Studio.

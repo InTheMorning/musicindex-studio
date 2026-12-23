@@ -15,4 +15,4 @@ The desktop checks are complete. The server checks (the temporary area in the Fi
 
 ## Findings
 
-1. The footer has two rows for one subject. The row "Collection: {name}" opens Settings, and the row "Switch Collection…" opens the sheet. The operator wants one row. [ADR 0242](../adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md) gives the change, and task 228 builds it.
+1. The footer has two rows for one subject. The row "Collection: {name}" opens Settings, and the row "Switch Collection…" opens the sheet. The operator wants one row. [ADR 0242](../archive/adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md) gives the change, and task 228 builds it.

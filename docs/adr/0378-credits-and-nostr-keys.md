@@ -72,7 +72,7 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 29. The core checks each NIP-05 address with its domain. When the check succeeds and the NIP-05 domain matches the feed `link` domain, the result has `domain_match`.
 
     The UI loads a profile picture directly from its host through HTTPS. For an HTTP address, it tries the HTTPS form and keeps the saved address. A file that Studio holds loads through Studio. See [ADR 0372](0372-artwork-and-file-fields.md) items 46 to 48 and 50.
-30. Settings has the field "Nostr search relay" in the tier `setup`. The collection setting `nostr_search_relay` starts at `wss://search.nos.today`. An empty setting stops only relay searches. The other sources and the key forms still work. See [ADR 0305](0305-shell-and-navigation.md) items 77, 78 and 85 for the save.
+30. Settings has the field "Nostr search relay" in the tier `setup`. The collection setting `nostr_search_relay` starts at `wss://search.nos.today`. An empty setting stops only relay searches. The other sources and the key forms still work. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 77, 78 and 85 for the save.
 
 ### The Nostr Picker
 

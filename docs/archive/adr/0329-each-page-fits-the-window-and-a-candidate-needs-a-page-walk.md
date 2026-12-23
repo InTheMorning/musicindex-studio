@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) on 2026-12-23. ADR 0376 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0329: Each Page Fits The Window, And A Candidate Needs A Page Walk
 
-- Status: Accepted
+- Status: Superseded by ADR 0376
 - Date: 2026-12-08
 - Owner: operator
 - Accepted: 2026-12-08 by the operator, through the orchestrator session. Operator choice on 2026-12-08: option A with one addition. The gate runs only the test of the page list. The full page walk runs before each release candidate, and the release script refuses a candidate with no record of a walk that passed.
 - Revised: 2026-12-08, through the orchestrator session, with the same operator choice of 2026-12-08. Item 11 adds the test of the list of the sheets.
 - Revised: 2026-12-08, through the orchestrator session, with the same operator choice of 2026-12-08. The line of item 7 attests the page walk and the full sheet walk of item 15. Items 13 and 14 let the sheet walk open the sheets of the left panel and of many collections.
 - Changes: [ADR 0214](0214-each-sheet-fits-the-window-and-the-walk-opens-it.md) items 5 to 10. The pages get a list and a walk step, as the sheets have. The list of the pages and the list of the sheets each have a test for completeness. A candidate needs a pass of each walk.
-- Uses: musicindex ADR 0065 R-FIT-2 (the widths 390 px and 761 px) and R-FIT-3 (the faults). [ADR 0387](0387-process-packages-and-releases.md) for the notes file of a candidate. [ADR 0387](0387-process-packages-and-releases.md) for the release script.
+- Uses: musicindex ADR 0065 R-FIT-2 (the widths 390 px and 761 px) and R-FIT-3 (the faults). [ADR 0387](../../adr/0387-process-packages-and-releases.md) for the notes file of a candidate. [ADR 0387](../../adr/0387-process-packages-and-releases.md) for the release script.
 - Bar: difficult to change later. The release script and each candidate notes file depend on the line of item 7. Without this record, an agent can add a page with no entry in the list, or make a candidate with no walk.
 
 ## Context

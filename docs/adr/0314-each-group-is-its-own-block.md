@@ -8,7 +8,7 @@
 - Bar: opposite choice by mistake. Without this record, an agent can put the groups back into one block below a section heading (ADR 0312 and ADR 0313).
 - Changes: [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 1. Each group of a release is a block with its heading above it (items 1 and 2).
 - Changes: [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) items 6 and 8. Each group of the tab Track is a block with its heading above it (items 1 and 3).
-- Uses: [ADR 0305](0305-shell-and-navigation.md) items 61 to 66 (the tiers).
+- Uses: [ADR 0376](0376-shell-navigation-and-page-fit.md) items 61 to 66 (the tiers).
 
 ## Context
 

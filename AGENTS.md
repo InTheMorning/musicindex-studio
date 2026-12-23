@@ -55,7 +55,7 @@ These documents give the open work:
 | `crates/server` | `studio-server`: the server shell. It keeps `server.sqlite` and one user folder for each account. |
 | `crates/app-client` | `studio-app-client`: the client of a connected app ([ADR 0364](docs/adr/0364-connected-apps-and-grants.md)). It signs each request with the key of the app. It does not depend on `studio-core`. |
 | `crates/desktop` | `studio-desktop`: the desktop shell. It runs the local API and prints the UI address. Its default data folder is the local data folder of the operating system. Its library has the start of the shell, which the app also uses. |
-| `crates/desktop-app` | `studio-desktop-app`: the Tauri app "Music Index Studio" ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 103 to 131). It opens one window on the local API, and it has a tray. |
+| `crates/desktop-app` | `studio-desktop-app`: the Tauri app "Music Index Studio" ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) items 103 to 131). It opens one window on the local API, and it has a tray. |
 | `.github/workflows` | `ci.yml` runs the four checks. `server-image.yml` builds the image of `studio-server` from a candidate tag after a passed CI run ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). `desktop-release.yml` builds the desktop archives and installers, and makes a draft GitHub Release from a `v*` tag. Its macOS jobs sign and notarize each macOS file with `tools/macos_release.sh`, and stop before the build when an Apple secret is missing ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). |
 | `packaging/arch` | The PKGBUILD of the desktop app and its desktop file ([ADR 0387](docs/adr/0387-process-packages-and-releases.md), [Arch package runbook](docs/runbooks/arch-package.md)). |
 | `docs/` | ADRs, plans, tasks, reviews, runbooks, release notes (`docs/releases/`) and research. The index is `docs/README.md`. |
@@ -68,11 +68,11 @@ These documents give the open work:
 | `tools/macos_release.sh` | Signs, notarizes and verifies the macOS files of a desktop release on a macOS runner ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). |
 | `tools/release_desktop.py` | Gives the version, packages a desktop archive, runs its smoke test and writes `SHA256SUMS.txt`. The release workflow uses it ([desktop release runbook](docs/runbooks/desktop-release.md)). |
 | `tools/release-candidate.sh` | Sets the version, pushes `main`, waits for CI, pushes the tag, waits for the server image and runs `tools/deploy-server.sh`. Its header gives the steps. A second run continues after the last completed step. |
-| `tools/check-fit-walk.sh` | Examines the line "Fit walk: pass at SHA" of the notes file of a candidate. `tools/release-candidate.sh` runs it ([ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)). |
+| `tools/check-fit-walk.sh` | Examines the line "Fit walk: pass at SHA" of the notes file of a candidate. `tools/release-candidate.sh` runs it ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md)). |
 | `tools/gate.sh` | The commit gate: the four checks of CI, the ADR link guard and `tools/check-doc-links.py`. |
 | `tools/check-doc-links.py` | Examines each relative Markdown link in `docs/` and `AGENTS.md`. It fails on a link to a file that does not exist. |
 | `tools/deploy-server.sh` | Deploys a release candidate of `studio-server` to the VPS ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). It reads the host and the folder from the environment or from `.studio-dev/deploy.env`. |
-| `tools/pages.json`, `tools/sheets.json` | The list of each page and the list of each sheet, dialog and popover. `tools/drive-ui.mjs` opens each entry for the fit walk ([ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md), [ADR 0214](docs/adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)). |
+| `tools/pages.json`, `tools/sheets.json` | The list of each page and the list of each sheet, dialog and popover. `tools/drive-ui.mjs` opens each entry for the fit walk ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md)). |
 | `tools/tutorial-walk` | The scripts of the tutorial walks. Its `README.md` gives the usage. |
 | `tools/node` | Runs a pinned Node.js from `.studio-dev/tools/` ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)). |
 
@@ -128,7 +128,7 @@ Durable rules:
 - The writer changes only the elements that the user changed ([ADR 0368](docs/adr/0368-feed-types-and-feed-identity.md), [ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) items 25 and 47).
 - The UI has no build step ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 - UI logic that a test examines is in a model module with no Preact and no browser state ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
-- Each local `/api/` request needs the access token and a loopback `Host`. Only `/app/v1/` takes the signed event of a connected app ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 1 to 13, [ADR 0364](docs/adr/0364-connected-apps-and-grants.md)).
+- Each local `/api/` request needs the access token and a loopback `Host`. Only `/app/v1/` takes the signed event of a connected app ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) items 1 to 13, [ADR 0364](docs/adr/0364-connected-apps-and-grants.md)).
 - A secret value stays hidden until the user selects its eye button ([ADR 0362](docs/adr/0362-vault-and-keys.md)).
 - Each place that edits one type of value uses the picker of that type ([ADR 0374](docs/adr/0374-interface-components.md)).
 - Each function works from the keyboard ([ADR 0374](docs/adr/0374-interface-components.md)).
@@ -138,8 +138,8 @@ Durable rules:
 - A text that is not a button label uses sentence case (musicindex ADR 0085 R-CASE-1).
 - Each labeled button has one of the roles of [ADR 0374](docs/adr/0374-interface-components.md).
 - A list shows each entry as one summary line, and one entry is open at a time ([ADR 0028](docs/adr/0028-summary-lines-and-one-open-entry.md)).
-- The editor has a maximum of three background levels ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 55 to 60). CI has no browser. Thus the visual check of each UI packet runs `$edges()` of `tools/drive-ui.mjs` before the commit.
-- `crates/api/ui/pages.js` gives the sections of each page and their tiers ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 61 to 70).
+- The editor has a maximum of three background levels ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) items 55 to 60). CI has no browser. Thus the visual check of each UI packet runs `$edges()` of `tools/drive-ui.mjs` before the commit.
+- `crates/api/ui/pages.js` gives the sections of each page and their tiers ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) items 61 to 70).
 
 Situational rules. An agent can make the opposite choice by mistake for each one:
 
@@ -154,7 +154,7 @@ Situational rules. An agent can make the opposite choice by mistake for each one
 - A changed value keeps the escape form of its source ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 - Studio writes a Nostr key only in the two forms of [ADR 0378](docs/adr/0378-credits-and-nostr-keys.md), after a selection by the user.
 - Undo covers the edits before Write or Save. A write, a podping and a Nostr publish have no undo ([ADR 0375](docs/adr/0375-undo-and-changed-fields.md)).
-- The desktop app gives the page no Tauri command ([ADR 0305](docs/adr/0305-shell-and-navigation.md) item 134).
+- The desktop app gives the page no Tauri command ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) item 134).
 - A text says "release" for a music feed and "Music Index" for the product ([ADR 0374](docs/adr/0374-interface-components.md)). It says "Publisher" for the role `hosting` ([ADR 0345](docs/adr/0345-catalog-and-overview.md)).
 - A copy of `../mi-studio` code is not permitted ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 
@@ -174,7 +174,7 @@ Read the owners of an area before a change in it:
 | Feed identity and GUIDs | [ADR 0122](docs/adr/0122-a-new-user-starts-with-a-default-file-host.md), [ADR 0368](docs/adr/0368-feed-types-and-feed-identity.md), [ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) |
 | Move, copy, retire and delete | [ADR 0369](docs/adr/0369-review-and-write.md), [ADR 0291](docs/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md), [ADR 0299](docs/adr/0299-feed-moves-and-retirement.md), [ADR 0300](docs/adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md), [ADR 0346](docs/adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md), [ADR 0349](docs/adr/0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md) |
 | Undo and changed fields | [ADR 0375](docs/adr/0375-undo-and-changed-fields.md) |
-| Shell, navigation and narrow layout | [ADR 0337](docs/adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md), [ADR 0214](docs/adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md), [ADR 0242](docs/adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md), [ADR 0305](docs/adr/0305-shell-and-navigation.md), [ADR 0317](docs/adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md), [ADR 0318](docs/adr/0318-the-shell-and-the-editor-pages.md), [ADR 0319](docs/adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md), [ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) |
+| Shell, navigation and narrow layout | [ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md), [ADR 0318](docs/adr/0318-the-shell-and-the-editor-pages.md) |
 | Editor pages, tabs and fields | [ADR 0157](docs/adr/0157-the-page-tabs-are-a-segmented-control.md), [ADR 0197](docs/adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md), [ADR 0281](docs/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md), [ADR 0306](docs/adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md), [ADR 0312](docs/adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md), [ADR 0313](docs/adr/0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md), [ADR 0314](docs/adr/0314-each-group-is-its-own-block.md) |
 | Catalog, Overview and publisher links | [ADR 0164](docs/adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md), [ADR 0256](docs/adr/0256-a-release-starts-on-the-page-of-its-artist.md), [ADR 0257](docs/adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md), [ADR 0296](docs/adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md), [ADR 0386](docs/adr/0386-the-inbox-and-link-requests.md), [ADR 0344](docs/adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md), [ADR 0345](docs/adr/0345-catalog-and-overview.md), [ADR 0358](docs/adr/0358-a-feed-of-the-collection-stores-its-other-roles.md) |
 | Start, Welcome and Add pages | [ADR 0072](docs/adr/0072-add-a-feed-opens-from-releases.md), [ADR 0122](docs/adr/0122-a-new-user-starts-with-a-default-file-host.md), [ADR 0212](docs/adr/0212-the-add-pages.md), [ADR 0338](docs/adr/0338-the-welcome-page-and-the-first-steps.md), [ADR 0350](docs/adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md), [ADR 0366](docs/adr/0366-file-hosts-and-uploads-by-hand.md) |
@@ -189,8 +189,8 @@ Read the owners of an area before a change in it:
 | Artwork, file drops and UI scale | [ADR 0372](docs/adr/0372-artwork-and-file-fields.md), [ADR 0374](docs/adr/0374-interface-components.md) |
 | Live shows and podcasts | [ADR 0380](docs/adr/0380-live-shows-playlists-and-podcasts.md) |
 | Words and links to Music Index | [ADR 0374](docs/adr/0374-interface-components.md), [ADR 0220](docs/adr/0220-a-release-page-links-its-page-on-music-index.md) |
-| Desktop app and its packages | [ADR 0385](docs/adr/0385-collections-and-account-transfer.md), [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0305](docs/adr/0305-shell-and-navigation.md) |
-| Release candidate and its notes | [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) |
+| Desktop app and its packages | [ADR 0385](docs/adr/0385-collections-and-account-transfer.md), [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) |
+| Release candidate and its notes | [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) |
 | README and user guide | [ADR 0387](docs/adr/0387-process-packages-and-releases.md) |
 
 Work on a task ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)):

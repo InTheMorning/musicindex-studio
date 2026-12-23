@@ -1,6 +1,6 @@
 # Studio v1 Task 299: The Podping Menu And The Narrow Tab Row
 
-Decision: [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md), A Menu Holds The Podping Actions, And The Tab Row Holds The Page Menu. UI findings 124 and 125 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
+Decision: [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) items 39, 44, 50, 54 and 135 to 137. This file cites the item numbers of the archived ADR 0319. The item map of ADR 0376 gives the current numbers. UI findings 124 and 125 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
 Status: done on 2026-12-05, with the screenshot visual check of the main session. The visual gate for the operator is open.
 

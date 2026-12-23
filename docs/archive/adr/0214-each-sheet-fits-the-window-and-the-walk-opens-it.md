@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) on 2026-12-23. ADR 0376 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0214: Each Sheet Fits The Window, And The Walk Opens It
 
-- Status: Accepted
+- Status: Superseded by ADR 0376
 - Date: 2026-11-15
 - Revised: 2026-11-17, section "Consequences": the walk data of task 166.
 - Changed by: [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) items 1 to 15, on 2026-12-08. The pages get a list, a test for completeness and a walk step, as the sheets have. The list of the sheets gets a test for completeness. An entry can open at the width of the check, and the condition `collections` has a walk binary. A candidate needs a page walk and a full sheet walk that passed.
@@ -8,7 +10,7 @@
 - Accepted: 2026-11-15 by the operator, through musicindex ADR 0077 (musicindex `ff65fb9`, revised in `d3db352`). The operator selected that a bottom sheet in a narrow window spans the window, with the window margin as its inner padding.
 - Technical choices: the planning model selected items 4 and 6 to 10, and the shape of the list in item 5.
 - Bar: crosses repositories. Studio adopts musicindex ADR 0077, which binds musicindex.org, Studio and HitIt. Without this record, an agent can add a sheet and not add it to the list of item 5.
-- Uses: musicindex ADR 0077 R-SHEET-1 and R-SHEET-2. musicindex ADR 0068 R-SPACE-1 item 2 for the window margin. musicindex ADR 0065 R-FIT-2 and R-FIT-3 for the fit check. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 59 for the bottom sheet at 760 px or less.
+- Uses: musicindex ADR 0077 R-SHEET-1 and R-SHEET-2. musicindex ADR 0068 R-SPACE-1 item 2 for the window margin. musicindex ADR 0065 R-FIT-2 and R-FIT-3 for the fit check. [ADR 0277](0277-shell-and-navigation.md) item 59 for the bottom sheet at 760 px or less.
 
 ## Context
 

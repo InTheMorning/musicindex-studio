@@ -6,7 +6,7 @@
 - Accepted: 2026-12-04 by the operator, through the questionnaire with drawings. Findings 77, 88 and 90 of the [UI findings](../reviews/2026-11-23-ui-findings.md) give each operator choice.
 - Technical choices: items 4, 9 and 13 are choices of the main session. The operator can change each of them.
 - Bar: crosses modules (the tabs of `shell.js`, the sections of `pages.js`, the count map of ADR 0301, the track menu and the credit form). It also prevents an opposite choice by mistake: without this record, an agent keeps "Value Routes" because ADR 0305 item 46 names it.
-- Changes: [ADR 0305](0305-shell-and-navigation.md) items 46 and 51. The tab "Value Routes" is "Payments" (items 1 and 2).
+- Changes: [ADR 0305](../archive/adr/0305-shell-and-navigation.md) items 46 and 51. The tab "Value Routes" is "Payments" (items 1 and 2).
 - Changes: [ADR 0258](../archive/adr/0258-the-shell-and-the-editor-pages.md) item 15. The page is "Payments" (item 2).
 - Changes: [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 1, 3 and 5. The track menu has new values, and "Recommended music" is on the tab **Settings** (items 5 to 9).
 - Uses: musicindex ADR 0085 R-WORD-2 (`../musicindex` commit 562689e): the section or tab of `podcast:value` is "Payments" on a release and on a track. Studio follows it and makes no word rule.

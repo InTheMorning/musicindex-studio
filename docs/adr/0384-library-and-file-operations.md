@@ -171,9 +171,9 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 52. **Change…** opens a sheet with the current path, **Choose Folder…** and **Default**. **Default** puts the standard path of item 6 in the sheet. The user then sees the path before the move.
 53. The sheet shows the selected path, and **Move the Folder** moves the release folder to it. **Cancel** closes the sheet with no change.
-54. In the desktop app, **Choose Folder…** opens the operating system folder dialog. See [ADR 0305](0305-shell-and-navigation.md) items 97 to 99 for its start folder.
+54. In the desktop app, **Choose Folder…** opens the operating system folder dialog. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 97 to 99 for its start folder.
 
-55. Only the desktop app router has `POST /api/v1/choose-folder`. See [ADR 0305](0305-shell-and-navigation.md) items 5 and 104 to 105 for access, the route and the command restriction. The router of `studio-desktop` and the router of `studio-server` do not have this route. The dialog returns the selected path or no path after **Cancel**. The user opens it with **Choose Folder…** from the library setup and release folder sheets and from the desktop folder fields of "Upload it yourself". See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 5 to 7 for those fields.
+55. Only the desktop app router has `POST /api/v1/choose-folder`. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 5, 104 and 105 for access, the route and the command restriction. The router of `studio-desktop` and the router of `studio-server` do not have this route. The dialog returns the selected path or no path after **Cancel**. The user opens it with **Choose Folder…** from the library setup and release folder sheets and from the desktop folder fields of "Upload it yourself". See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 5 to 7 for those fields.
 
 56. `studio-desktop` in a browser and a server that holds assets show a folder browser in the sheet. It shows the folders of the library folder, one level at a time, and it has **New Folder**.
 57. The core refuses a selection outside the library folder and gives the cause. The system dialog can select such a folder.
@@ -239,7 +239,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 79. Each file on the Files page has "Download to This Device". The browser saves the response from a media ticket. Studio streams local bytes or the hosted copy, with no disk copy. See [ADR 0372](0372-artwork-and-file-fields.md) item 51 and [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 80.
 
 80. To keep a full local library, the user uses Studio desktop with "Download All". The user guide says this.
-81. With `off`, the Files page starts with "This server keeps no audio and no images." The Settings section "Files on this server" uses the `limits` tier. It gives the audio and image rule, the XML, draft and version rule, and the space in use. See [ADR 0305](0305-shell-and-navigation.md) item 61 and [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 59.
+81. With `off`, the Files page starts with "This server keeps no audio and no images." The Settings section "Files on this server" uses the `limits` tier. It gives the audio and image rule, the XML, draft and version rule, and the space in use. See [ADR 0376](0376-shell-navigation-and-page-fit.md) item 61 and [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 59.
 
 82. At 760 px or less, the status of a file is on a second line of its row, below the name. The status is the most important information of the row.
 83. The review sheet tells the user that Studio removes its copies of the sent files after the write.

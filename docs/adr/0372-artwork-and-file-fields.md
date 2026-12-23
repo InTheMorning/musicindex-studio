@@ -39,7 +39,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 
 8. Each cover in an editor page header is a button. Click, Enter or Space opens the Artwork sheet for that cover. On a track page, the release cover opens the release sheet and the track cover opens the track sheet.
 9. The accessible name is "Artwork of" followed by the title. The tooltip is "Change the artwork". The cover has the usual button hover and focus styles and a pointer cursor. It has no badge or new marker.
-10. The cover in the outline head follows the navigation action of [ADR 0305](0305-shell-and-navigation.md) item 40. It opens the first tab of the feed.
+10. The cover in the outline head follows the navigation action of [ADR 0376](0376-shell-navigation-and-page-fit.md) item 40. It opens the first tab of the feed.
 11. The Artwork sheet uses the shared sheet dialog, `useSheet`. The title is "Artwork · {title}". The sheet has these parts in sequence.
     1. A large image preview in the shape of musicindex ADR 0021 R-ART-4.
     2. "Cover image address" for a feed or "Track image address" for a track, with the file picker.
@@ -90,7 +90,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 38. Each reachable target shows a light outline during a file drag over the window. The target below the pointer shows the active drop state. A file field then shows "Drop the file here to send it." A busy target accepts no file. A text drag does not start the file drag state.
 39. "Add tracks" and "Add from MSP 2.0 Backups" accept more than one file. Each other target accepts one. An unsupported file gives an error and changes nothing. "Add tracks" adds the other files it accepts. "Import an account" accepts one `.tar` archive. Its drop errors are "Drop one account file only" and "Select a .tar account file".
 40. An unaccepted file drag shows a refusal at the pointer and changes nothing. The browser does not open the file or put its address in a text box. **Add the File Again** has no drop target because it expects one exact file for a row.
-41. Both shells use the same UI code for file drops. In a browser on WebKitGTK, the button is the only method. [WebKit bug 323277](https://bugs.webkit.org/show_bug.cgi?id=323277). On Linux, the app gives the page the bytes of all files for a target that accepts multiple files. The page keeps those bytes in memory until it sends them. See [ADR 0305](0305-shell-and-navigation.md) items 124 to 126.
+41. Both shells use the same UI code for file drops. In a browser on WebKitGTK, the button is the only method. [WebKit bug 323277](https://bugs.webkit.org/show_bug.cgi?id=323277). On Linux, the app gives the page the bytes of all files for a target that accepts multiple files. The page keeps those bytes in memory until it sends them. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 124 to 126.
 42. A drop stages a file. The host write goes through Review under [ADR 0369](0369-review-and-write.md) items 1 to 4.
     - The start sheet keeps its selected picture and its `data:` preview in memory until Studio creates the first page. Studio then sends the picture to that page's release folder and sets its channel image. Only the first page gets the picture. A retry skips completed steps.
 
@@ -114,7 +114,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
     - The UI can use a `data:` address for a held image or a picture selected for upload. Studio has no workspace cache for hosted images.
 51. For held audio, the UI sends `{"file": ID}` to `POST /api/v1/media/tickets` with the usual API access. This applies to the two shells. The request requires a library file ID of the user and refuses an address.
     - A ticket holds one library file ID for one user. It consists of 16 random bytes in hexadecimal. Studio keeps it only in memory for one hour.
-    - The player sends `GET /media/audio?ticket=TICKET` without the API access header. The server requires the user's session. See [ADR 0305](0305-shell-and-navigation.md) item 10 for local access.
+    - The player sends `GET /media/audio?ticket=TICKET` without the API access header. The server requires the user's session. See [ADR 0376](0376-shell-navigation-and-page-fit.md) item 10 for local access.
 52. The audio route streams only held audio. The player uses byte ranges to seek. One valid `Range` gives HTTP 206 and `Content-Range`. No range gives HTTP 200. An invalid or unsatisfiable range gives HTTP 416.
 53. The page uses this Content Security Policy. Scripts, styles, fonts and frames can load only from Studio. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 9.
 

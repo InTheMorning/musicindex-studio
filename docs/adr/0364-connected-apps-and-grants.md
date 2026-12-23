@@ -32,7 +32,7 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 
 ### Signed requests and the server index
 
-12. The server serves `/app/v1/` on its configured public origin and applies the `Host` rule of [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 2. The desktop needs a loopback `Host`. The server accepts app requests without a browser `Origin`. See [ADR 0305](0305-shell-and-navigation.md) items 1 to 13 for access to the local API.
+12. The server serves `/app/v1/` on its configured public origin and applies the `Host` rule of [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 2. The desktop needs a loopback `Host`. The server accepts app requests without a browser `Origin`. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 1 to 13 for access to the local API.
 
     Only the app credential opens `/app/v1/`. A session cookie gives no access to these routes. `/api/` and `/auth/` refuse this credential.
 13. Each app request has `Authorization: Nostr <base64 event>`. The NIP-98 event has kind 27235 and these tags.

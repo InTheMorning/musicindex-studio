@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) on 2026-12-23. ADR 0376 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0319: A Menu Holds The Podping Actions, And The Tab Row Holds The Page Menu
 
-- Status: Accepted
+- Status: Superseded by ADR 0376
 - Date: 2026-12-05
 - Owner: operator
-- Accepted: 2026-12-05 by the operator. The operator examined a release page on an iPhone and asked for less clutter (UI findings 124 and 125 of the [UI findings](../reviews/2026-11-23-ui-findings.md)). In the questionnaire with drawings, the operator selected "⋯ beside Dismiss" for finding 124 and "Tab menu + ⋯ in one row" for finding 125.
+- Accepted: 2026-12-05 by the operator. The operator examined a release page on an iPhone and asked for less clutter (UI findings 124 and 125 of the [UI findings](../../reviews/2026-11-23-ui-findings.md)). In the questionnaire with drawings, the operator selected "⋯ beside Dismiss" for finding 124 and "Tab menu + ⋯ in one row" for finding 125.
 - Technical choices: items 4, 9 and 10 and the label "Sections" of item 7 are choices of the main agent session. The operator did not receive them as a question. The operator can change each of them.
-- Changes: [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 14. At narrow width, the tab row of a release or a playlist has no button "‹ Sections". The menu **⋯** of the page opens the outline page (items 5 to 8).
-- Changes: [ADR 0299](0299-feed-moves-and-retirement.md) items 145 and 147, for the notice after a write. **Send the Podping Again** is an item of the menu **⋯** of the notice, not a button in the podping line (items 1 to 3).
+- Changes: [ADR 0318](../../adr/0318-the-shell-and-the-editor-pages.md) item 14. At narrow width, the tab row of a release or a playlist has no button "‹ Sections". The menu **⋯** of the page opens the outline page (items 5 to 8).
+- Changes: [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 145 and 147, for the notice after a write. **Send the Podping Again** is an item of the menu **⋯** of the notice, not a button in the podping line (items 1 to 3).
 - Changes: [ADR 0317](0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) items 3 and 6. At narrow width, the menu **⋯** with "Refresh" is beside the name in the page head (item 5).
-- Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 112. The button "‹ Sections" goes. The menu item "Tracks and Sections" or "Sections" opens the outline page (item 7).
-- Uses: [ADR 0388](0388-feed-check.md) items 24 and 25 (**Check Again** of the notice after a write), [ADR 0375](0375-undo-and-changed-fields.md) item 45 (the notice keeps its height), musicindex ADR 0080 (an icon button has an accessible name).
+- Changes: [ADR 0295](0295-catalog-and-overview.md) item 112. The button "‹ Sections" goes. The menu item "Tracks and Sections" or "Sections" opens the outline page (item 7).
+- Uses: [ADR 0388](../../adr/0388-feed-check.md) items 24 and 25 (**Check Again** of the notice after a write), [ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 45 (the notice keeps its height), musicindex ADR 0080 (an icon button has an accessible name).
 - Bar: crosses modules (the notice model, the page tabs and the page head). Without this record, an agent puts the button back in the podping line, or puts "‹ Sections" back at the left of the tab menu.
 
 ## Context
@@ -29,11 +31,11 @@ At 760 px or less, a release page has a row with the button "‹ Sections" and t
 
 ### The Tab Row At Narrow Width
 
-5. At 760 px or less, the menu **⋯** of each feed page is in the page head, beside the name. The tab row holds only the tabs (ADR 0197 item 1). A page with no menu item has no button **⋯**. Operator choice, 2026-12-22 ([finding 206](../reviews/2026-11-23-ui-findings.md)).
+5. At 760 px or less, the menu **⋯** of each feed page is in the page head, beside the name. The tab row holds only the tabs (ADR 0197 item 1). A page with no menu item has no button **⋯**. Operator choice, 2026-12-22 ([finding 206](../../reviews/2026-11-23-ui-findings.md)).
 6. On a release and on a playlist, the tab row has no button "‹ Sections".
 7. The first item of that menu opens the outline page (ADR 0318 item 14). It replaces "‹ Sections". On a release, its label is "Tracks and Sections". On a playlist, its label is "Sections", because the outline of a playlist has no tracks (ADR 0318 item 7). A separator follows it. Then the menu holds the actions of the page and "Refresh", as ADR 0317 items 3 and 6 give them. At 760 px or less, a separator and these items follow: "Copy the Feed Address" when the feed has a public address, and the link to Music Index when ADR 0220 gives it.
 8. The stack of ADR 0318 item 14 does not change: Overview, the feed page, the outline page and a part.
-9. A narrow publisher page has no button "‹ Catalog". The mark and the title of the bar open the root page (musicindex ADR 0080 R-TITLE-1 and R-TITLE-2). The menu has no item for the outline, because a publisher feed has no outline. Operator choice, 2026-12-22 ([finding 206](../reviews/2026-11-23-ui-findings.md)).
+9. A narrow publisher page has no button "‹ Catalog". The mark and the title of the bar open the root page (musicindex ADR 0080 R-TITLE-1 and R-TITLE-2). The menu has no item for the outline, because a publisher feed has no outline. Operator choice, 2026-12-22 ([finding 206](../../reviews/2026-11-23-ui-findings.md)).
 10. A page with no tab row keeps the menu **⋯** in its page head. An example is a track page. A layout wider than 760 px keeps the menu **⋯** in the page head, and it does not change.
 
 ## Durable And Situational Rules

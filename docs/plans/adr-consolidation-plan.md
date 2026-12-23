@@ -138,7 +138,7 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 | Value, recipients and wallets | — | Open | — |
 | Interface components and editing | — | Open | — |
 | Shell and navigation | [0277](../archive/adr/0277-shell-and-navigation.md) | Done | `54bf29a` |
-| Shell and navigation, second time | [0305](../adr/0305-shell-and-navigation.md) | Done | This commit |
+| Shell and navigation, second time | [0305](../archive/adr/0305-shell-and-navigation.md) | Done | This commit |
 | Collections and account transfer | — | Open | — |
 | Review, write and announcements | — | Open | — |
 | Core and feed identity | [0325](../archive/adr/0325-feed-types-and-feed-identity.md) | Open. ADR 0325 replaced ADR 0008 on 2026-12-07, a part of the area | the commit that adds ADR 0325 |

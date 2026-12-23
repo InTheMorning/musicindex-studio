@@ -10,7 +10,7 @@
 - Uses: musicindex ADR 0084 (the Linux packages of each suite app). This record cites its rules and does not write them again.
 - Uses: [ADR 0277](0277-shell-and-navigation.md) item 128 (the GStreamer plugins of the AppImage).
 - Changed by: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 5 and 6, on 2026-11-19. The installed program is `musicindex-studio-desktop` (item 1).
-- Changed by: [ADR 0305](../../adr/0305-shell-and-navigation.md) items 101 and 102, on 2026-12-04. Item 1: ADR 0305 restates the change of the archived ADR 0226, through the archived ADR 0277.
+- Changed by: [ADR 0305](0305-shell-and-navigation.md) items 101 and 102, on 2026-12-04. Item 1: ADR 0305 restates the change of the archived ADR 0226, through the archived ADR 0277.
 
 ## Context
 

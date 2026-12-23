@@ -92,7 +92,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 ### Findings In The Editor
 
-19. The feed editor has no tab **Issues** and no tab label "Issues ({n})". For the tabs and their sequence, see [ADR 0305](0305-shell-and-navigation.md) items 46 to 52 and [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 15.
+19. The feed editor has no tab **Issues** and no tab label "Issues ({n})". For the tabs and their sequence, see [ADR 0376](0376-shell-navigation-and-page-fit.md) items 46 to 52 and [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 15.
 
 20. The count includes the local findings and the findings from the last reads in this Studio session. The API keeps the last read facts of each feed in memory until the feed changes or Studio stops. The count excludes addresses that the reads could not reach. Items 51 and 70 give the counts on the page.
 
@@ -106,7 +106,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 24. The reads in item 18 use two requests to the Music Index API: `GET /v1/feeds/{guid}` and `GET /v1/feeds/{guid}/copies`. A failed request gives a "Not read" row with its request address.
 
-25. After a write with a podping, the feed page shows the podping state, subject to the exceptions below. For this notice, Studio polls `GET /v1/feeds/{guid}` until Music Index has read the write or the request limit applies. **Check Again** starts the wait again. See [ADR 0375](0375-undo-and-changed-fields.md) items 42 to 45 for the notice, polling and move exception. See [ADR 0299](0299-feed-moves-and-retirement.md) items 144 and 145 for the podping action. The menu for the notice actions follows [ADR 0319](0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 2 and 3.
+25. After a write with a podping, the feed page shows the podping state, subject to the exceptions below. For this notice, Studio polls `GET /v1/feeds/{guid}` until Music Index has read the write or the request limit applies. **Check Again** starts the wait again. See [ADR 0375](0375-undo-and-changed-fields.md) items 42 to 45 for the notice, polling and move exception. See [ADR 0299](0299-feed-moves-and-retirement.md) items 144 and 145 for the podping action. The menu for the notice actions follows [ADR 0376](0376-shell-navigation-and-page-fit.md) items 135 and 136.
 
     A write of a hidden feed starts no polling for the notice and shows no notice. It sends a podping only if the write hides the feed. A stored write of a hidden feed gives no notice. The notice of an earlier write goes away when the feed becomes hidden. A write that clears "Hide from apps" sends a podping and shows the usual notice. See [ADR 0346](0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md) items 4 to 8.
 
@@ -298,7 +298,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 77. **‹ Feed Check** is at the left of each replacement sheet footer. It opens "Feed Check" again. **Close** closes both sheets.
 
-78. Each sheet in items 72 and 76 fits at 390 px and 761 px. Each is in `tools/sheets.json`. See [ADR 0214](0214-each-sheet-fits-the-window-and-the-walk-opens-it.md) items 1 to 5.
+78. Each sheet in items 72 and 76 fits at 390 px and 761 px. Each is in `tools/sheets.json`. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 59, 138, 140 and 147.
 
 ### The Height Of The Release List
 

@@ -35,7 +35,7 @@ An account archive moves the collection, library and host secrets between server
 9. The default data folder holds each collection in `collections/{folder}/`. The file `collections.json` gives the names and identifies the open collection. Studio opens that collection at start. If an existing list has no `main` entry, Studio creates no new `collections/main/`.
 10. The first collection starts in `collections/main/` with the name "Main collection". On a new installation, it is empty. If Studio starts with the earlier layout, it moves the existing collection to this folder. The same rules apply to each collection. The user can rename or delete "Main collection" as items 17 and 20 specify.
 11. Studio holds the data folder lock and makes one rename for each top-level entry of the collection. It updates stored absolute paths into the moved data. If the move fails, Studio stops the start and shows a message. Studio deletes nothing. The next start completes an interrupted move.
-12. `--data-dir` opens that folder as one collection, with no move or collection list. The app keeps the selection for window close in the default data folder. See [ADR 0305](0305-shell-and-navigation.md) item 131.
+12. `--data-dir` opens that folder as one collection, with no move or collection list. The app keeps the selection for window close in the default data folder. See [ADR 0376](0376-shell-navigation-and-page-fit.md) item 131.
 
 ### Collection Controls
 
@@ -58,8 +58,8 @@ An account archive moves the collection, library and host secrets between server
 
 ### Switch A Collection
 
-22. Only a desktop with a collection list has the collection row at the bottom of the left panel. The row opens "Switch Collection". A server and a desktop with `--data-dir` have no collection row. With one collection the row says "Switch Collection…". With two or more it says "Collection: {name}" in the accent color. See [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) items 1 to 6 for the row and [ADR 0305](0305-shell-and-navigation.md) item 19 for the sheet.
-23. **Open** restarts the desktop app on the selected collection. It uses the Quit rules of [ADR 0305](0305-shell-and-navigation.md) items 118 to 123. For a switch, the dialog and the tray use "Open After Write" and "Open Now". **Cancel** keeps the current selection. The vault starts locked and the desktop keyring can open it. See [ADR 0362](0362-vault-and-keys.md) items 29 to 36, 38, 40 to 42 and 44.
+22. Only a desktop with a collection list has the collection row at the bottom of the left panel. The row opens "Switch Collection". A server and a desktop with `--data-dir` have no collection row. With one collection the row says "Switch Collection…". With two or more it says "Collection: {name}" in the accent color. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 14, 17, 19 and 21 for the row and the sheet.
+23. **Open** restarts the desktop app on the selected collection. It uses the Quit rules of [ADR 0376](0376-shell-navigation-and-page-fit.md) items 118 to 123. For a switch, the dialog and the tray use "Open After Write" and "Open Now". **Cancel** keeps the current selection. The vault starts locked and the desktop keyring can open it. See [ADR 0362](0362-vault-and-keys.md) items 29 to 36, 38, 40 to 42 and 44.
 24. Only the open collection runs. A granted write to a closed collection gets an error. Its queued announcements wait until it opens.
 25. The UI sends the selection through `POST /api/v1/collections/{folder}/open` and uses no Tauri code. Plain `studio-desktop` opens the selected collection at its next start without a restart.
 
@@ -147,7 +147,7 @@ An account archive moves the collection, library and host secrets between server
 - `crates/api/ui-tests/shell.test.mjs` checks the footer row with one and two collections. It checks that a server and a desktop without a collection list have no collection row.
 - The four CI checks apply.
 - Examine the Data tab at 1280 px and 390 px. In each theme, examine the collection rows, the two open menus and the buttons below the list. Make sure that the full menu shows and that "Move Studio" does not show.
-- Examine the footer with one collection and with two collections. Open "Switch Collection" from the footer with one collection and with two collections. Make sure that **Manage Collections…** opens the Data tab of Settings. See [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) items 1 to 4.
+- Examine the footer with one collection and with two collections. Open "Switch Collection" from the footer with one collection and with two collections. Make sure that **Manage Collections…** opens the Data tab of Settings. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 14, 17, 19 and 21.
 - Examine the export sheet with each notice and the import page in each theme. Use 1100 px and 390 px with touch.
 - The checks for the operator are in Open Points. The operator completed the "Main collection" deletion and restart check. [Local human checks](../reviews/2026-11-11-local-human-test-findings.md)
 

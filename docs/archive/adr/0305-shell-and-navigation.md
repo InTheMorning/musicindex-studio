@@ -1,27 +1,29 @@
+> Archived: superseded by [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) on 2026-12-23. ADR 0376 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0305: Shell And Navigation
 
-- Status: Accepted
+- Status: Superseded by ADR 0376
 - Date: 2026-12-04
 - Owner: operator
-- Accepted: 2026-12-04. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0277 had three "Changed by" lines, the limit of that decision, and findings 88 and 90 of the [UI findings](../reviews/2026-11-23-ui-findings.md) change its item 46. Thus the rule applies to area 11, "Shell and navigation", again. This ADR makes no new decision. It restates each live rule of ADR 0277, with each change from ADR 0280, ADR 0281, ADR 0294 and ADR 0301, and it keeps each item number of ADR 0277.
-- Operator choice (restated from ADR 0277): 2026-11-29, for finding 20 of the [UI findings](../reviews/2026-11-23-ui-findings.md). The person tab "Feeds" has the label "Credits", because the row "Credits" of Profile opens it (item 93). The tab ID stays `feeds`.
-- Supersedes: [ADR 0277](../archive/adr/0277-shell-and-navigation.md), Shell And Navigation. ADR 0277 names the eleven ADRs that it superseded, and each of them is in `docs/archive/adr/`.
-- Changed by: [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 1 to 9, on 2026-12-04. Item 46: the tab "Value Routes" is "Payments". Item 51: the first page has no row for Payments, Credits or Settings.
-- Changed by: [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), on 2026-12-12. Item 93: the tab **Credits** starts with the section "Person feed", and then "New credits to add" when it has a row.
-- Changed by: [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 11 and 12, on 2026-12-23. It restates the change of the archived [ADR 0359](../archive/adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13, on 2026-12-21. It restates the change of the archived [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13 of 2026-12-13. Items 105 and 108: each save of the desktop app shows the notice with **Show in Folder**, and the route of **Show in Folder** accepts each saved path.
+- Accepted: 2026-12-04. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0277 had three "Changed by" lines, the limit of that decision, and findings 88 and 90 of the [UI findings](../../reviews/2026-11-23-ui-findings.md) change its item 46. Thus the rule applies to area 11, "Shell and navigation", again. This ADR makes no new decision. It restates each live rule of ADR 0277, with each change from ADR 0280, ADR 0281, ADR 0294 and ADR 0301, and it keeps each item number of ADR 0277.
+- Operator choice (restated from ADR 0277): 2026-11-29, for finding 20 of the [UI findings](../../reviews/2026-11-23-ui-findings.md). The person tab "Feeds" has the label "Credits", because the row "Credits" of Profile opens it (item 93). The tab ID stays `feeds`.
+- Supersedes: [ADR 0277](0277-shell-and-navigation.md), Shell And Navigation. ADR 0277 names the eleven ADRs that it superseded, and each of them is in `docs/archive/adr/`.
+- Changed by: [ADR 0306](../../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 1 to 9, on 2026-12-04. Item 46: the tab "Value Routes" is "Payments". Item 51: the first page has no row for Payments, Credits or Settings.
+- Changed by: [ADR 0335](../../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), on 2026-12-12. Item 93: the tab **Credits** starts with the section "Person feed", and then "New credits to add" when it has a row.
+- Changed by: [ADR 0366](../../adr/0366-file-hosts-and-uploads-by-hand.md) items 11 and 12, on 2026-12-23. It restates the change of the archived [ADR 0359](0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13, on 2026-12-21. It restates the change of the archived [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13 of 2026-12-13. Items 105 and 108: each save of the desktop app shows the notice with **Show in Folder**, and the route of **Show in Folder** accepts each saved path.
 - Revised: 2026-12-12, through the orchestrator session, with the operator choice of task 321 (UI finding 163). Item 105 adds the save route and **Show in Folder**. Item 108: **Export People** of the app opens the save sheet and shows a notice.
-- Changes: [ADR 0002](../archive/adr/0002-rust-core-json-api-browser-ui.md) item 4, the form of the Tauri shell. The desktop shell is a Tauri window on the local API (items 103 to 131).
-- Changes: [ADR 0010](../archive/adr/0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
-- Changes: [ADR 0216](../archive/adr/0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
-- Uses: [ADR 0318](0318-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0345](0345-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0345](0345-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
-- Uses: [ADR 0332](0332-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
-- Uses: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0388](0388-feed-check.md) item 19 for the tab sequences. [ADR 0375](0375-undo-and-changed-fields.md) items 2, 3, 22 for Undo and Redo. [ADR 0345](0345-catalog-and-overview.md) item 96 for the bar of a change set.
-- Uses: [ADR 0364](0364-connected-apps-and-grants.md) items 12 to 16 and 57 for the `/app/v1/` routes. [ADR 0384](0384-library-and-file-operations.md) item 55 for the folder dialog. [ADR 0385](0385-collections-and-account-transfer.md) for the collections of the desktop app.
-- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0364](0364-connected-apps-and-grants.md), [ADR 0371](0371-tracks-audio-files-and-dates.md), [ADR 0372](0372-artwork-and-file-fields.md), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10, and [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
+- Changes: [ADR 0002](0002-rust-core-json-api-browser-ui.md) item 4, the form of the Tauri shell. The desktop shell is a Tauri window on the local API (items 103 to 131).
+- Changes: [ADR 0010](0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
+- Changes: [ADR 0216](0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
+- Uses: [ADR 0318](../../adr/0318-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0345](../../adr/0345-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0345](../../adr/0345-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
+- Uses: [ADR 0332](../../adr/0332-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](../../adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
+- Uses: [ADR 0157](../../adr/0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](../../adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0388](../../adr/0388-feed-check.md) item 19 for the tab sequences. [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 2, 3, 22 for Undo and Redo. [ADR 0345](../../adr/0345-catalog-and-overview.md) item 96 for the bar of a change set.
+- Uses: [ADR 0364](../../adr/0364-connected-apps-and-grants.md) items 12 to 16 and 57 for the `/app/v1/` routes. [ADR 0384](../../adr/0384-library-and-file-operations.md) item 55 for the folder dialog. [ADR 0385](../../adr/0385-collections-and-account-transfer.md) for the collections of the desktop app.
+- Uses: [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0364](../../adr/0364-connected-apps-and-grants.md), [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md), [ADR 0372](../../adr/0372-artwork-and-file-fields.md), [ADR 0116](../../adr/0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10, and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
 - Uses: musicindex ADR 0022 (the shared Lucide icons), musicindex ADR 0032 R-DOT-1 (the type dot) and musicindex ADR 0059 R-SET-1 to R-SET-5 (the layout of Settings).
 - Uses: musicindex ADR 0068 R-ICON-1 (the icon size), musicindex ADR 0080 (the shared shell) and musicindex ADR 0085 R-CASE-1 (title case on a button).
-- Restates: [ADR 0375](0375-undo-and-changed-fields.md) items 36, 39 and 41 and [ADR 0375](0375-undo-and-changed-fields.md) items 39 and 40 in item 80. [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 2, 6, 17 and 18 in items 49, 52, 93 and 94. [ADR 0294](0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) item 1 in item 93. These ADRs stay current for their other items.
-- Source: the [Tauri desktop shell research](../research/2026-11-03-tauri-desktop-shell-research.md), the [human check of rc.27](../reviews/2026-11-19-rc27-human-check.md) and the [findings of local use](../reviews/2026-11-06-local-use-findings.md).
+- Restates: [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 36, 39 and 41 and [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 39 and 40 in item 80. [ADR 0281](../../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 2, 6, 17 and 18 in items 49, 52, 93 and 94. [ADR 0294](../../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) item 1 in item 93. These ADRs stay current for their other items.
+- Source: the [Tauri desktop shell research](../../research/2026-11-03-tauri-desktop-shell-research.md), the [human check of rc.27](../../reviews/2026-11-19-rc27-human-check.md) and the [findings of local use](../../reviews/2026-11-06-local-use-findings.md).
 
 ## Context
 
@@ -41,7 +43,7 @@ ADR 0029 item 16 puts each label of a sheet above its field at 760 px or less. A
 
 ### Access To The Local API
 
-Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([ADR 0363](0363-the-server-sign-in-and-sessions.md)).
+Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md)).
 
 1. In local mode, the API listens only on a loopback address.
 2. At each start, the API makes a random access token of 32 bytes.
@@ -88,7 +90,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     | Unlock Studio | `lock-open` |
 
     ADR 0345 item 27 gives Overview the icon of Releases. ADR 0332 item 36 gives People the icon `users`. Item 17 gives the icon of "Sign Out". ADR 0242 item 1 gives the icons of the collection row.
-27. A row of a publisher feed shows its art, not an icon ([ADR 0345](0345-catalog-and-overview.md)).
+27. A row of a publisher feed shows its art, not an icon ([ADR 0345](../../adr/0345-catalog-and-overview.md)).
 28. Studio draws each icon inline, with the path of its Lucide icon and `currentColor`. The icon has the line height of the row text (musicindex ADR 0068 R-ICON-1 item 1) and a stroke of 2 (item 3). The icon has `aria-hidden="true"`, and the label gives the accessible name.
 29. The icon of the current destination has the accent color. Its label keeps the text color, because accent text on the gloss fill has less than 4.5:1. The icon of each other destination has the color of its label.
 30. No destination row shows a type dot.
@@ -98,7 +100,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 ### The Editor Bar
 
 33. The bar at the top of the editor stays in view when the page scrolls. It shows the draft status, a "Versions" button and a "Review" button at all times. **Undo** and **Redo** are at the left of the draft status (ADR 0227 item 2). While a change set is open, the bar shows "{N} changes not written", and **Review** opens the Review of the change set (ADR 0345 items 96 and 97). At 760 px or less, the bar of a feed has two rows (ADR 0258 item 12).
-34. "Review" opens a sheet with the diff. The sheet has **Discard the Draft** and **Write to the File Host**. The write rule of [ADR 0369](0369-review-and-write.md) does not change.
+34. "Review" opens a sheet with the diff. The sheet has **Discard the Draft** and **Write to the File Host**. The write rule of [ADR 0369](../../adr/0369-review-and-write.md) does not change.
 35. "Versions" opens a sheet with the snapshots and **Put in the Draft**.
 36. The editor page has no Changes panel and no Earlier versions panel.
 37. The user can see the draft status, "Versions" and "Review" at all scroll positions and at all widths. This rule is situational, until a decision replaces this layout.
@@ -106,7 +108,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     Operator choice, 2026-12-23: a trial. **Settings**, General, "Appearance" has the check box "Quieter editor bar". It is off at the start, and then item 33 applies with no change. With the check box on:
 
     - The bar of a feed does not show **Undo**, **Redo** and the draft status while the draft has no change and no error, and **Undo** and **Redo** have no step. The undo keys operate at all times.
-    - They show when the draft has a change or an error, when **Undo** or **Redo** has a step, while Studio saves, and while a change set is open. A change of the menu **Kind** has an Undo step and no draft change ([ADR 0375](0375-undo-and-changed-fields.md) item 10), and a phone has no undo keys.
+    - They show when the draft has a change or an error, when **Undo** or **Redo** has a step, while Studio saves, and while a change set is open. A change of the menu **Kind** has an Undo step and no draft change ([ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 10), and a phone has no undo keys.
     - The bar has no "Versions" button at each width. "Versions" is an item of the menu **⋯** of the page, before "Refresh" (ADR 0317 item 6). It opens the same sheet. The outline page and the Inbox have no such menu, so "Versions" is one step away there, on the feed page.
     - **Review** and the other controls keep their places.
 
@@ -127,19 +129,19 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 46. The page of a feed has tabs below its head. A feed that the editor does not open has no tabs. The tabs are, in this sequence (ADR 0326 item 19):
     - A release (medium `music`): Release, Live Shows, Value Routes, Credits, Files and Settings.
-    - A publisher feed (an artist, a label or a publisher, [ADR 0345](0345-catalog-and-overview.md)): its type word, Value Routes, Credits, Files and Settings.
+    - A publisher feed (an artist, a label or a publisher, [ADR 0345](../../adr/0345-catalog-and-overview.md)): its type word, Value Routes, Credits, Files and Settings.
     - A playlist: Playlist, Tracks, Value Routes, Files and Settings.
 47. The first tab of a feed with the medium `music` is "Release" for each kind. The first tab of an artist, a label and a playlist does not change.
 48. The page head gives the kind that Studio shows: "Album", "EP" or "Single" (`feedKind` in `shell.js`). A release with no known kind has no type label (musicindex ADR 0080 R-WORD-1). The first tab has no heading for the kind (ADR 0314 item 2).
 49. The tab Live Shows has one row for each show and the button that adds a show. The page of one show keeps this tab. A track page has the tabs of ADR 0281 items 1 to 5.
-50. The tabs are a segmented control with the selected look of musicindex ADR 0051 R-SELECT-1 (ADR 0157 items 1 and 2). When a segment cannot hold its longest label on one line, the tabs are one select menu. Then no tab starts outside the column (ADR 0197 items 1 to 4). Operator choice, 2026-12-22 ([finding 206](../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the tabs of a feed page and of a track page are one row of segments. The row moves sideways, and these pages have no select menu (ADR 0197 item 1).
+50. The tabs are a segmented control with the selected look of musicindex ADR 0051 R-SELECT-1 (ADR 0157 items 1 and 2). When a segment cannot hold its longest label on one line, the tabs are one select menu. Then no tab starts outside the column (ADR 0197 items 1 to 4). Operator choice, 2026-12-22 ([finding 206](../../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the tabs of a feed page and of a track page are one row of segments. The row moves sideways, and these pages have no select menu (ADR 0197 item 1).
 51. The first page of a feed has no row for Value Routes, Credits or Settings. It keeps the Feed facts.
 52. The tabs of a feed page are in `pageTabs` of `crates/api/ui/shell.js`. `pages.js` gives the tabs of a track page from its sections, as for the person page and Settings (item 95, ADR 0281 item 2).
 
 ### The Editor Pages
 
 53. The value routes of a track are a section of the track page. They are not in a disclosure group.
-54. The editor page of a feed has a compact header: the cover, the type, the title, the feed address and **Read Again**. The feed facts are a collapsed row. The read-only view keeps the large hero ([ADR 0299](0299-feed-moves-and-retirement.md) item 15).
+54. The editor page of a feed has a compact header: the cover, the type, the title, the feed address and **Read Again**. The feed facts are a collapsed row. The read-only view keeps the large hero ([ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 15).
 
 ### Background Levels
 
@@ -149,7 +151,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     - level 3: an open entry in a group.
 56. Each level changes the fill only. A border does not identify a level. Thin separators divide the rows of a group.
 57. A text field has a fill and no border. A field is not a level.
-58. Studio has three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens from `search.html` do not change ([ADR 0374](0374-interface-components.md)).
+58. Studio has three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens from `search.html` do not change ([ADR 0374](../../adr/0374-interface-components.md)).
 59. At 760 px or less, a sheet comes up from the bottom of the screen. The position of each label follows ADR 0197 items 6 and 8.
 60. The editor uses at most three background levels. A level changes the fill only. This rule is durable.
 
@@ -192,7 +194,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 77. Each setting is one row: the name and a hint at the start, and the control at the end (musicindex ADR 0059 R-SET-2). The Nostr search relay and the two library limits are text fields, and they can be below their name.
 78. These settings are part of the draft: the UI scale, the check box "Quieter editor bar" (item 37), the lock time, the close of the window, the check of outside changes, the Nostr search relay and the two library limits. A change of one of them stays pending until Save (musicindex ADR 0059 R-SET-3).
 79. The bar shows the state, **Discard** and **Save**, with the texts of the page of a person: "No changes", "1 change not saved", "N changes not saved". After a save, it shows "Saved".
-80. A changed row of Settings has the Undo button of [ADR 0375](0375-undo-and-changed-fields.md) item 40 (musicindex ADR 0113 R-UNDO-1). The button puts back the saved setting and sends no request. A tab with a pending change shows the count of musicindex ADR 0113 R-UNDO-2, for example "General (2)". Its accessible name is "General, 2 changes not saved" (ADR 0301 item 7).
+80. A changed row of Settings has the Undo button of [ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 40 (musicindex ADR 0113 R-UNDO-1). The button puts back the saved setting and sends no request. A tab with a pending change shows the count of musicindex ADR 0113 R-UNDO-2, for example "General (2)". Its accessible name is "General, 2 changes not saved" (ADR 0301 item 7).
 81. The draft stays when the user goes to a different tab. A change of the tab does not ask the leave question.
 82. When the user leaves Settings with a pending change, Studio opens the sheet "Leave without saving?" (ADR 0116 item 8). A close or a load of the page asks through `beforeunload` (ADR 0116 item 10).
 83. Save sends each pending setting to its current route. When a route refuses a value, that setting stays pending, and its row shows the cause. The other settings keep their save.
@@ -257,7 +259,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 112. A second start of the app shows the window of the first one, through the single instance plugin. No second API starts. Each desktop shell also locks a file in its data folder at its start. When a different shell holds that lock, the start stops with the message "Studio is already running." The lock works with no D-Bus. It also applies to `studio-desktop`.
 113. The app uses the data folder of `studio-desktop`: `directories::ProjectDirs::from("", "", "musicindex-studio")` and `data_local_dir()`. A user of the archive keeps the collection and the vault. The data folder holds each collection in `collections/{folder}/` (ADR 0149 items 1 to 3).
 114. The name is "Music Index Studio", the publisher is "Music Index", and the identifier is `org.musicindex.studio`. The identifier does not change after the first installer.
-115. The release keeps the five archives of `studio-desktop`, and adds the Tauri installers: AppImage, DEB and RPM on Linux, DMG on macOS, MSI on Windows. A Flatpak waits ([distribution plan](../plans/distribution-phase-plan.md)).
+115. The release keeps the five archives of `studio-desktop`, and adds the Tauri installers: AppImage, DEB and RPM on Linux, DMG on macOS, MSI on Windows. A Flatpak waits ([distribution plan](../../plans/distribution-phase-plan.md)).
 116. The first installers are not signed. The macOS app has an ad-hoc signature with no identity, because Apple Silicon needs a signature on an app from the internet. The release notes tell the user how to open an unsigned app on macOS and on Windows.
 117. The first installers have no updater. The user installs a new version over the old one. The updater needs a decision with its key and its recovery test.
 118. When no work runs, "Quit" ends the app immediately and shows no dialog.

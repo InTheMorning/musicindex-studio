@@ -30,7 +30,7 @@ Studio uses the same interface components in its desktop and server shells. User
 
 ### Appearance and scale
 
-1. Studio uses the Afterglow direction of musicindex ADR 0156 items 19 to 49. It uses the one-color logo mark, the light and dark themes, the blue accent and the sidebar layout. The detail hero uses glow and grain. The feed editor uses the compact header of [ADR 0305](0305-shell-and-navigation.md) item 54.
+1. Studio uses the Afterglow direction of musicindex ADR 0156 items 19 to 49. It uses the one-color logo mark, the light and dark themes, the blue accent and the sidebar layout. The detail hero uses glow and grain. The feed editor uses the compact header of [ADR 0376](0376-shell-navigation-and-page-fit.md) items 51 and 54.
 2. The shared rules apply to Studio directly. A change to a shared rule requires a superseding record in `../musicindex`. See musicindex ADR 0021, ADR 0022, ADR 0026, ADR 0028, ADR 0068, ADR 0080 and ADR 0085.
 3. Studio uses the system font on Apple devices and self-hosted Figtree on other systems (musicindex ADR 0068 R-TYPE-1 item 4). Studio copies the brand files, fonts, Lucide icons and `tokens/tokens.json` from `../musicindex-assets` without changes (musicindex ADR 0022 and ADR 0032 R-DOT-2). The editor uses the same tokens as the other screens.
 4. Musicindex ADR 0156 items 38 to 49 give the entity colors. Studio uses them only for entity types, and uses red as an entity color only for "live now". Studio also identifies the type by a sign other than color. For the error token, see [ADR 0362](0362-vault-and-keys.md) and musicindex ADR 0080 R-TOKEN-1.
@@ -40,10 +40,10 @@ Studio uses the same interface components in its desktop and server shells. User
 
    The keyboard focus ring is 2 px wide. A control with an accent fill or a focus fill has a 2 px gap that shows the page background. A check box keeps this gap in each state. The standard offset for other controls is 0 px (musicindex ADR 0073 R-FOCUS-2).
 6. In each shell, Settings has the select menu "UI scale" with a mouse. The levels are "Extra small" (0.85), "Small" (0.92), "Medium" (1.0), "Large" (1.12) and "Extra large" (1.25). Medium is the default.
-7. With touch, Studio hides "UI scale" and applies no scale factor. "Appearance" shows the check box of [ADR 0305](0305-shell-and-navigation.md) item 37.
-8. The browser stores the level locally, as it stores the theme. Account data and exports exclude the level. CSS scales the full page. The page has no Tauri command for this (see [ADR 0305](0305-shell-and-navigation.md) item 134).
+7. With touch, Studio hides "UI scale" and applies no scale factor. "Appearance" shows the check box of [ADR 0376](0376-shell-navigation-and-page-fit.md) item 37.
+8. The browser stores the level locally, as it stores the theme. Account data and exports exclude the level. CSS scales the full page. The page has no Tauri command for this (see [ADR 0376](0376-shell-navigation-and-page-fit.md) item 134).
 
-   The selected scale shows immediately. **Save** stores it on this computer. **Discard** or leaving Settings without a save restores the saved scale. See [ADR 0305](0305-shell-and-navigation.md) items 78 and 84.
+   The selected scale shows immediately. **Save** stores it on this computer. **Discard** or leaving Settings without a save restores the saved scale. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 78 and 84.
 9. Before the scale factor applies, Overview tiles have a minimum width of 140 px. Other release tiles have a minimum width of 200 px.
 
 ### Button roles and destructive actions
@@ -62,7 +62,7 @@ Studio uses the same interface components in its desktop and server shells. User
     For normal removal buttons on a person page, see [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) item 4 and [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 2 and 3. For **Cancel the Delete** and **Discard the Draft** in deletion reviews, see [ADR 0299](0299-feed-moves-and-retirement.md) items 120 and 131.
 
     Text in the accent color uses `--accent-on-tint`. This includes text links, add rows, the collection row, the Review control "more" and the write state.
-11. A destructive button cannot have the primary role. A button fill differs from the surface fill at each background level, subject to item 12. See [ADR 0305](0305-shell-and-navigation.md) items 55 to 60. Only an icon button can use the fill-free class `button quiet`. The class `button link` is for a link in text.
+11. A destructive button cannot have the primary role. A button fill differs from the surface fill at each background level, subject to item 12. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 55 to 60. Only an icon button can use the fill-free class `button quiet`. The class `button link` is for a link in text.
 12. The accent and error tints have a light and a dark value. A destructive button uses a tint plate on a row, in a drop area, in a notice and in a page header with a glow.
 
     A tinted button or tag has an opaque plate in the plain surface color on a highlighted row. This includes a row below the pointer, a selected or changed row, a drop area during a drag and a notice with a fill. Musicindex ADR 0131 R-ACT-14 items 1 and 4 to 6 give the plate and its color.
@@ -71,7 +71,7 @@ Studio uses the same interface components in its desktop and server shells. User
 13. Hover and press change only the alpha of the destructive tint, through `--error-tint-hover` and `--error-tint-pressed`. The alpha values are .10 at rest, .08 on hover and .07 during a press in the dark theme. In the light theme they are .06, .07 and .08. Studio uses no filter, which would change the label color. An alpha of .12 in the dark theme gives the label only 4.50:1 on `--level-3`.
 14. In any horizontal row with a destructive button and other buttons, the destructive button comes first. When the row has a safe action, that action is the last button. This includes footers, bars, page and form `actions` rows, and list entries (musicindex ADR 0064 R-ACT-8). Text and select menus do not count as buttons. A narrow layout can move the text of a `.link-row` above its `.actions`, whose buttons remain in one horizontal row.
 15. The space after the destructive button is 12 px larger than the space between the other buttons. In a sheet or dialog footer, the destructive button is at the left edge. The other buttons are at the right edge.
-16. **Discard** in the Settings or person save bar follows the destructive order and keeps its normal role and color. See [ADR 0305](0305-shell-and-navigation.md) item 79, [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) item 2 and musicindex ADR 0059 R-SET-3 item 2.
+16. **Discard** in the Settings or person save bar follows the destructive order and keeps its normal role and color. See [ADR 0376](0376-shell-navigation-and-page-fit.md) item 79, [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) item 2 and musicindex ADR 0059 R-SET-3 item 2.
 17. A destructive confirmation puts **Cancel** or **Keep Editing** last and gives it the first focus (musicindex ADR 0064 R-ACT-9 item 1). A primary confirmation, such as "Download this file first?", puts **Cancel** first and the action last. A pure function in `crates/api/ui/confirms.js` gives the order and first focus. `ConfirmHost` uses its result.
 18. A destructive button has no `submit` type. Enter activates the focused button. In a destructive dialog or sheet, Enter starts the safe action when no button has focus (musicindex ADR 0064 R-ACT-9 item 2).
 
@@ -80,7 +80,7 @@ Studio uses the same interface components in its desktop and server shells. User
 20. Account deletion requires a typed confirmation and activation of **Yes, Delete the Account**. Enter in the confirmation field does not delete the account.
 21. A row with two or more buttons, all destructive, shows one **Remove…** button. It opens a menu of those actions. A single destructive button alone in a row stays there (musicindex ADR 0064 R-ACT-10). R-ACT-11 covers vertical groups. R-ACT-12 covers buttons that replace saved choices.
 
-    The menu rule is musicindex ADR 0080 R-ACT-3 item 2. Settings has no **Use Defaults** control. For the native quit dialog, see [ADR 0305](0305-shell-and-navigation.md) item 120.
+    The menu rule is musicindex ADR 0080 R-ACT-3 item 2. Settings has no **Use Defaults** control. For the native quit dialog, see [ADR 0376](0376-shell-navigation-and-page-fit.md) item 120.
 
 ### Reuse and layout of pickers
 
@@ -187,7 +187,7 @@ Studio uses the same interface components in its desktop and server shells. User
 58. The People sort control is at the right end of the row with **Add a Person** and **Export People**. In the fold "People", "A to Z" shows the letter bar. "Z to A" shows the letters in reverse order. The session navigation record keeps the sort and direction. The address keeps neither value.
 59. A sort menu gives named directions, with the usual direction of each sort immediately before its reverse. Its trigger names the current entry. Only that entry has the check mark. Each Studio list with a sort control has two or more sorts. Studio uses no reverse icon or **Reverse** toggle. For the names "Page Order" and "Page Order, Reversed", see [ADR 0384](0384-library-and-file-operations.md) item 100.
 
-    A click or tap outside an open `MenuControl` closes its menu. The focus does not return to the menu button. For menu keys, see [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) item 8.
+    A click or tap outside an open `MenuControl` closes its menu. The focus does not return to the menu button. For menu keys, see [ADR 0376](0376-shell-navigation-and-page-fit.md) item 139.
 60. Each name sort in the UI and core uses the order key of musicindex-lib (Stophammer ADR 0090 and musicindex ADR 0117 R-CORE-1). It ignores diacritics and compares numbers by numeric value. After normalization, a name that starts with a character outside A to Z goes in "#". That group is first in "A to Z" and last in "Z to A". It applies to release lists, the left panel and people and feed menus. It also applies to the release menu for a new release, the file picker and Files lists.
 61. Payees with no person sort by name. Payees with no name follow the named payees and sort by the address that the row shows. "Add a Wallet" uses the same order.
 62. Tracks, releases that a page lists, recipients, credits, suggestions and picker results keep their specified order and have no sort control. The same rule applies to person page lists, file hosts, collections, change sets and versions. For Overview and the Releases group of a page, see [ADR 0345](0345-catalog-and-overview.md) items 35, 72 and 78.

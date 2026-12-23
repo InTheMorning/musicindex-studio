@@ -81,10 +81,10 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [ADR 0370](../adr/0370-changes-from-outside-and-merges.md), "Open Points".
 6. Task 298 (after the deploy): on the iPhone, open a release and a part of it. Back shows at the top left, then the mark, then the title. Touch the mark: the root page "Studio" shows in one action. Open a part again and touch Back: the release shows.
    - Owner: musicindex ADR 0080 R-SHELL-2 item 6, and [task 298](../tasks/studio-v1-task-298-back-before-the-mark.md).
-7. ADR 0317 (task 297, after the deploy): on the iPhone, open a release that has no notice of a change from outside. **Versions** is a round icon, **Review** has its text, and the page head has no **Read Again**. Open **⋯** at the end of the name (task 368): it stays inside the screen and has the item "Refresh".
-   - Owner: [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md), "Visual Checks".
-8. ADR 0319 (task 299, after the deploy): on the iPhone, open a release. The page head has **⋯** at the end of the name (task 368). Touch **⋯**, then "Tracks and Sections": the outline page shows. After a write that Music Index has not read, the notice shows **Dismiss** and **⋯**. Touch **⋯**: **Check Again** and **Send the Podping Again** show.
-   - Owner: [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md), and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md).
+7. [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) items 33, 37 and 54 (task 297, after the deploy): on the iPhone, open a release that has no notice of a change from outside. **Versions** is a round icon, **Review** has its text, and the page head has no **Read Again**. Open **⋯** at the end of the name (task 368): it stays inside the screen and has the item "Refresh".
+   - Owner: [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) items 33, 37 and 54.
+8. [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) items 44, 50, 54 and 135 to 137 (task 299, after the deploy): on the iPhone, open a release. The page head has **⋯** at the end of the name (task 368). Touch **⋯**, then "Tracks and Sections": the outline page shows. After a write that Music Index has not read, the notice shows **Dismiss** and **⋯**. Touch **⋯**: **Check Again** and **Send the Podping Again** show.
+   - Owner: [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md).
 9. [ADR 0375](../adr/0375-undo-and-changed-fields.md) (task 300, after the deploy): on the iPhone, discard a release that was never written. The list page shows **Undo** in the top row of the bar, and the line "{title} is removed from your collection." is the first line of the page.
    - Open a different page and go back: only **Undo** shows. Touch **Undo**: the release comes back, and **Redo** shows adjacent to **Undo**.
    - Owner: [ADR 0375](../adr/0375-undo-and-changed-fields.md), and [task 300](../tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md).
@@ -138,7 +138,7 @@ When a check passes, record the result in its owner and remove the item here in 
     - Select **Settings**, then "Quieter editor bar", then **Save**. Open a release with no change. The bar shows no **Undo**, no **Redo**, no draft status and no **Versions**.
     - Change a field. **Undo**, **Redo** and the draft status show. Open **⋯** and select **Versions**. The sheet "Earlier versions" opens.
     - After the week, decide if this bar stays for all users or if the trial goes.
-    - Owner: [ADR 0305](../adr/0305-shell-and-navigation.md) item 37.
+    - Owner: [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) item 37.
 
 ## Outside Services
 

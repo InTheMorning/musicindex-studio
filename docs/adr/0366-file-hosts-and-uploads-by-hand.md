@@ -18,7 +18,7 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
 
 ### File Host Picker And Forms
 
-1. Each file host selection uses one shared button menu, without a native select. It uses the menu control and keyboard rules of [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8.
+1. Each file host selection uses one shared button menu, without a native select. It uses the menu control and keyboard rules of [ADR 0376](0376-shell-navigation-and-page-fit.md) item 139.
 2. A picker row has a gray tile with a line icon, a name and a second line. Its minimum height holds the tile and the two lines. The second line gives the type and address for a connected host. For a type, it gives the description in item 4.
 
     All file host icons use the same line color. The purple Nostr icon stays on the Nostr sign-in. Entity colors follow [ADR 0374](0374-interface-components.md).
@@ -44,7 +44,7 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
 ### Saves And Uploads
 
 11. The desktop app uses one save notice for all file saves. People uses the same notice module. The notice replaces the system message box with only OK. The notice says "Studio saved {name}." and has **Show in Folder** when the shell can open the file manager. The page shows it at the bottom of the window or in the topmost open dialog. This keeps the control available during a modal dialog.
-12. A save that the page starts returns the saved path in the save route answer. The desktop app sends a DOM event with the path for other downloads. **Show in Folder** uses `POST /api/v1/show-in-folder` and accepts only paths that Studio registered after a save or download. See [ADR 0305](0305-shell-and-navigation.md) items 105 and 108. A browser or the server uses the browser download list. A shell that saves to an upload folder but cannot reveal it still offers the save.
+12. A save that the page starts returns the saved path in the save route answer. The desktop app sends a DOM event with the path for other downloads. **Show in Folder** uses `POST /api/v1/show-in-folder` and accepts only paths that Studio registered after a save or download. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 105 and 108. A browser or the server uses the browser download list. A shell that saves to an upload folder but cannot reveal it still offers the save.
 13. A feed on a `manual` host opens in the editor like any feed with a file host. Review shows the diff first. See [ADR 0369](0369-review-and-write.md) items 1 to 5. **Upload It Yourself…** opens "Upload it yourself · {host}". A folder file host opens the upload sheet after the write.
 
     For a local folder with a public address, Review uses **Write to the Folder**. After the write, the sheet is "Upload {count} files to {host name}". For one file, it is "Upload 1 file to {host name}". Each row shows the path, the public address and the result. The result is "✓ Uploaded" or "Old file at this address".

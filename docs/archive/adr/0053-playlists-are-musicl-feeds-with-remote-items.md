@@ -35,7 +35,7 @@ On 2026-10-26 the operator selected the scope and the track sources below.
 6. A new track goes last. The user changes the sequence and removes a track on the playlist page. The same track (the same `feedGuid` and `itemGuid`) cannot be in a playlist two times.
 7. A playlist has no `<item>`. Studio does not add one, and the import of music files is not available on a playlist page.
 8. A playlist does not change the feeds of its tracks. It has no two-way link ([ADR 0041](0041-publisher-feeds-and-two-way-links.md) does not apply).
-9. A playlist has the same draft, diff, write and announcement as each other feed ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0052](0052-announcements-through-the-podcast-index-hub.md)).
+9. A playlist has the same draft, diff, write and announcement as each other feed ([ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0052](0052-announcements-through-the-podcast-index-hub.md)).
 
 ## Alternatives Considered
 

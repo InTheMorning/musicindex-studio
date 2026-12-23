@@ -35,7 +35,7 @@ The planning model added the technical choices below.
 ## Consequences
 
 - The vault can hold a Nostr private key. A breach of a server with an open vault can expose that key ([ADR 0362](../../adr/0362-vault-and-keys.md)).
-- A write with "My signer" has a step in the UI between the approval of the diff and the publication of the manifest. The approved diff ID of [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) stays the condition of the write.
+- A write with "My signer" has a step in the UI between the approval of the diff and the publication of the manifest. The approved diff ID of [ADR 0007](0007-draft-diff-write-and-announce.md) stays the condition of the write.
 - A concurrent write by a different client can replace the manifest with no error. The read after the write finds it, and Studio shows the site as inconsistent.
 - Each signing method needs its own tests.
 

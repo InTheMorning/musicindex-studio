@@ -43,7 +43,7 @@ The read-only feed also shows **Stop Retiring** and **Link to This Page**. Each 
 ### Put The File Back
 
 9. A feed with a done delete shows the button **Put the File Back** in the actions of the Retire block, before **Check Again**.
-10. The button calls `POST /feeds/{id}/delete/restore`, shows the draft of the answer and opens Review. The user writes the draft as a usual write ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)). A discard of the draft gives the state after the delete again.
+10. The button calls `POST /feeds/{id}/delete/restore`, shows the draft of the answer and opens Review. The user writes the draft as a usual write ([ADR 0007](0007-draft-diff-write-and-announce.md)). A discard of the draft gives the state after the delete again.
 11. The file comes back as it was at the delete, with "Hide from apps" on. The UI adds no rule. An error of the route, for example a file at the path, shows in the block.
 
 ### A Write Of Only Deletions

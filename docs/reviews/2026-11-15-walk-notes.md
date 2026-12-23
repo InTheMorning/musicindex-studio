@@ -191,7 +191,7 @@ Facts:
 
 - The comment came in step 10, from the simplified view of a write that adds the show "test show".
 - The row function in `crates/api/ui/review.js` gives an added entry or a removed entry only the word "Added" or "Removed". It shows the fields of an entry only for a change.
-- [ADR 0114](../adr/0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md) owns the field view. Its revision of 2026-11-05 says that each time shows in local time.
+- [ADR 0114](../archive/adr/0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md) owns the field view. Its revision of 2026-11-05 says that each time shows in local time.
 - The row "Build date" of the same review shows its two times in local time.
 
 Open: no task. The task must say which fields of an added live item the row shows, and if a removed live item shows the same fields.

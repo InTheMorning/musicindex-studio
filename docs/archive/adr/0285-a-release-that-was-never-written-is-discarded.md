@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0369](../../adr/0369-review-and-write.md) on 2026-12-23. ADR 0369 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0285: A Release That Was Never Written Is Discarded
 
-- Status: Accepted
+- Status: Superseded by ADR 0369
 - Date: 2026-12-01
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-01 by the operator, in the conversation. The operator agreed with the recommendation of finding 1.
 - Operator choice (finding 1 items 2 and 3): for a feed with no written version, the remove has the name "Discard", with the type of the feed. Its confirmation says that nothing on the file host changes.
 - Technical choices: items 1, 4, 5 and 7 are choices of the main session.
 - Changes: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 1. Review of a release that was never written shows **Discard the Release…**, not **Remove from Collection…** (item 3).
-- Uses: [ADR 0375](0375-undo-and-changed-fields.md), the undo of a remove. [ADR 0299](0299-feed-moves-and-retirement.md), the delete from the file host. [ADR 0374](0374-interface-components.md), the word "release".
-- Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 1.
+- Uses: [ADR 0375](../../adr/0375-undo-and-changed-fields.md), the undo of a remove. [ADR 0299](../../adr/0299-feed-moves-and-retirement.md), the delete from the file host. [ADR 0374](../../adr/0374-interface-components.md), the word "release".
+- Source: [UI findings](../../reviews/2026-11-23-ui-findings.md), finding 1.
 - Bar: opposite choice by mistake. Without this record, an agent keeps the label of ADR 0234 item 1 and the general confirmation text for a feed that has no file.
 
 ## Context
@@ -21,7 +23,7 @@ The operator added a new release and did not write it. Then the operator tried t
 
 ## Decision
 
-1. A feed is "never written" when its `draft_state` is "new". The UI reads this value from the API and adds no feed rule ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
+1. A feed is "never written" when its `draft_state` is "new". The UI reads this value from the API and adds no feed rule ([ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 2. A feed that was never written does not show **Delete from File Host…**.
 3. For a feed that was never written, the remove action has the label **Discard the {Type}…** on the page, in **Feed facts** and in Review. The type word is:
    - "Release" for a feed with the medium `music`.

@@ -9,10 +9,10 @@
 - Changed by: [ADR 0307](0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md), on 2026-12-04, archived. [ADR 0315](0315-only-a-conflict-from-outside-gives-a-notice.md) supersedes it.
 - Changed by: [ADR 0315](0315-only-a-conflict-from-outside-gives-a-notice.md) items 1 to 4, on 2026-12-05. Item 9: a taken or merged feed gives no notice. Only the notice of the feeds that wait for a choice stays, with **Show the List**.
 - Technical choices: items 3 to 6 and 8 to 14 are choices of the main session. The operator did not receive them as a question.
-- Changes: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) item 6. A draft with edits can move to the hosted file at the start, by the merge of item 4.
+- Changes: [ADR 0007](0007-draft-diff-write-and-announce.md) item 6. A draft with edits can move to the hosted file at the start, by the merge of item 4.
 - Changes: [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) item 2. A merge with no conflict at the start shows no plan before the draft changes.
 - Changes: [ADR 0269](0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) items 5, 6, 13 to 17 and its invariant "Only a button of items 5, 6 and 14 changes a draft".
-- Uses: [ADR 0343](0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) items 1, 9 and 12 for the check. Item 9 stays true: the check changes nothing, and the start step of item 1 is a different step. [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) item 3 for the conflict check of the write. [ADR 0065](0065-the-core-applies-each-feed-rule.md), no feed rule in the UI.
+- Uses: [ADR 0343](0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) items 1, 9 and 12 for the check. Item 9 stays true: the check changes nothing, and the start step of item 1 is a different step. [ADR 0007](0007-draft-diff-write-and-announce.md) item 3 for the conflict check of the write. [ADR 0065](0065-the-core-applies-each-feed-rule.md), no feed rule in the UI.
 - Bar: crosses modules (core, API and UI), and an agent can make the opposite choice by mistake. Without this record, an agent keeps the rule "the user selects each merge" of ADR 0007 item 6.
 
 ## Context

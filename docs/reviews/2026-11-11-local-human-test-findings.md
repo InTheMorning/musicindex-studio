@@ -166,7 +166,7 @@ The plan in `release_move_plan` also makes a copy operation for record 13. But `
 
 Fix: commit `75bb66e`. No decision is necessary.
 
-Owner: [ADR 0007](../adr/0007-draft-diff-write-and-announce.md).
+Owner: [ADR 0007](../archive/adr/0007-draft-diff-write-and-announce.md).
 
 After **Discard the Draft**, the sheet "Review changes" stayed open. It showed "The draft is saved. The hosted file does not change until you write it." and **Examine the Changes**. No draft was there. The operator closed the sheet with ✕. The fix closes the sheet after a discard.
 

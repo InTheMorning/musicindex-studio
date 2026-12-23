@@ -40,7 +40,7 @@ On 2026-10-25 the operator decided the questions of items 5, 8, 9 and 11.
 5. A link joins a publisher feed and a release of the collection. Each of the two feeds is on a connected host. Studio does not offer a release that is not in the collection, or a release that is read-only.
 6. In the publisher feed, a link is a channel `podcast:remoteItem` with `medium="music"`. It has the `feedGuid` and the `feedUrl` of the release, its title in `title`, and the role in `rel`.
 7. In the release, a link is a `podcast:remoteItem` with `medium="publisher"` in `podcast:publisher`. It has the `feedGuid` and the `feedUrl` of the publisher feed, its title in `title`, and the role in `rel`. Studio does not write a channel `remoteItem` with `medium="publisher"` that is not in `podcast:publisher` (Stophammer ADR 0069 §1a).
-8. An add or a removal of a link changes the draft of each of the two feeds. Studio starts a draft for a feed that has none. Each feed keeps its own diff and its own write ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)). After the change, the page names the other feed that has a changed draft.
+8. An add or a removal of a link changes the draft of each of the two feeds. Studio starts a draft for a feed that has none. Each feed keeps its own diff and its own write ([ADR 0007](0007-draft-diff-write-and-announce.md)). After the change, the page names the other feed that has a changed draft.
 9. A release can have more than one publisher feed. The album page shows them in the sequence of `podcast:publisher`, and the first one is the primary publisher. The user changes the sequence there. A new link goes last.
 10. The publisher page shows the releases in the sequence of the `medium="music"` items. The user changes the sequence there. A new link goes last.
 11. A change of the role changes the `rel` of each link in the draft of the publisher feed. It also changes the `rel` of the link in the draft of each linked release.
@@ -84,6 +84,6 @@ Visual, for the operator:
 
 ## Invariants
 
-- No feed changes without a diff that the user saw, or a change that a show grant of the user covers ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0054](0054-live-items-connected-apps-and-show-grants.md)).
+- No feed changes without a diff that the user saw, or a change that a show grant of the user covers ([ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0054](0054-live-items-connected-apps-and-show-grants.md)).
 - A link has the same `rel` on its two sides.
 - A link does not change the feed GUID or an item GUID ([ADR 0008](0008-feed-types-and-feed-identity.md)).

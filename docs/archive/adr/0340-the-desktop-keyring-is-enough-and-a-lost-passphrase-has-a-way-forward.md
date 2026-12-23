@@ -12,7 +12,7 @@
 - Changes: [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) items 2 and 7, for the desktop only. Item 6 of this ADR replaces them there.
 - Changes: [ADR 0142](0142-a-user-selects-the-time-before-the-vault-locks.md) item 6, for the desktop only. Item 7 of this ADR replaces it there.
 - Changes: [ADR 0262](0262-a-user-can-export-and-import-an-account.md) item 3 (the recent unlock of the export, on the desktop) and item 13 (the import keeps the vault as it is). Items 6 and 16 of this ADR replace them.
-- Uses: [ADR 0003](0003-user-unlocked-secret-vault.md) (a lost passphrase loses the secrets, and the collection stays), [ADR 0013](0013-vault-format-and-cryptography.md) item 9 (the recovery wrapper), [ADR 0385](../../adr/0385-collections-and-account-transfer.md) (one vault for each collection), [ADR 0222](../../adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) (each error gives a next step).
+- Uses: [ADR 0003](0003-user-unlocked-secret-vault.md) (a lost passphrase loses the secrets, and the collection stays), [ADR 0013](0013-vault-format-and-cryptography.md) item 9 (the recovery wrapper), [ADR 0385](../../adr/0385-collections-and-account-transfer.md) (one vault for each collection), [ADR 0222](0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) (each error gives a next step).
 
 ## Context
 

@@ -10,7 +10,7 @@
 - Bar: opposite choice by mistake. Without this record, an agent can keep the role set of the page as the test.
 - Changes: [ADR 0264](0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md) item 5. The playlist part has a heading for each page that a curator link names, not for each page with the role `curator` (items 1 to 3).
 - Changes: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 10 and 11. The left panel and "No curator yet" use the same test (items 4 and 5).
-- Uses: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 3 (how Studio reads `rel`) and item 20 (each link has its own roles). [ADR 0251](../../adr/0251-review-writes-the-two-sides-of-a-changed-link.md) for the two sides of a link. musicindex ADR 0098 R-LIST-16 for the grouped catalog.
+- Uses: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 3 (how Studio reads `rel`) and item 20 (each link has its own roles). [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the two sides of a link. musicindex ADR 0098 R-LIST-16 for the grouped catalog.
 
 ## Context
 

@@ -6,7 +6,6 @@ A document that is complete is not in this index. Its folder keeps it.
 
 ## Current Decisions
 
-- [ADR 0007: Draft, diff, write and announce](adr/0007-draft-diff-write-and-announce.md)
 - [ADR 0011: AGPL-3.0 license](adr/0011-agpl-license.md)
 - [ADR 0020: The first run asks one question](adr/0020-first-run-asks-one-question.md)
 - [ADR 0028: Summary lines and one open entry](adr/0028-summary-lines-and-one-open-entry.md)
@@ -15,7 +14,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0072: Add a feed opens from Releases](adr/0072-add-a-feed-opens-from-releases.md)
 - [ADR 0108: People data at rest stays plain](adr/0108-people-data-at-rest-stays-plain.md)
 - [ADR 0113: The page of a person suggests a picture and an information address](adr/0113-the-page-of-a-person-suggests-a-picture-and-an-information-address.md)
-- [ADR 0114: The review shows the changes in words and marks the changed part of a line](adr/0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md)
 - [ADR 0116: The page of a person has Save and Discard](adr/0116-the-page-of-a-person-has-save-and-discard.md)
 - [ADR 0117: The page of a person finds values on musicindex](adr/0117-the-page-of-a-person-finds-values-on-musicindex.md)
 - [ADR 0118: "Member of" offers a credit on the artist feed](adr/0118-member-of-offers-a-credit-on-the-artist-feed.md)
@@ -42,22 +40,14 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0199: A linked page row names its host, and Add a Person keeps the source of its values](adr/0199-a-linked-page-row-names-its-host-and-add-a-person-keeps-the-source-of-its-values.md)
 - [ADR 0212: The add pages](adr/0212-the-add-pages.md)
 - [ADR 0214: Each sheet fits the window, and the walk opens it](adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)
-- [ADR 0217: A new artist sees the result of a write, the payment types and an undo of a merge](adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md)
 - [ADR 0220: A release page links its page on Music Index](adr/0220-a-release-page-links-its-page-on-music-index.md)
-- [ADR 0222: Errors give a step, terms get a hint, and the first run has two stages](adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md)
-- [ADR 0234: A new release is written with its pages, and a one-sided link is reported](adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md)
 - [ADR 0242: The collection row of the footer opens Switch Collection](adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md)
-- [ADR 0245: Review repairs short addresses and offers the People values](adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md)
-- [ADR 0246: A link with no medium, equal changes in review and the People button](adr/0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md)
-- [ADR 0251: Review writes the two sides of a changed link](adr/0251-review-writes-the-two-sides-of-a-changed-link.md)
 - [ADR 0256: A release starts on the page of its artist](adr/0256-a-release-starts-on-the-page-of-its-artist.md)
 - [ADR 0257: A release has one artist, one label and one publisher in its fields](adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md)
 - [ADR 0261: One Add menu, the parent of a new release, and the check after rc.29](adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md)
 - [ADR 0268: A track has its own support links, and a feed has recommended music](adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md)
-- [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
-- [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
 - [ADR 0291: A copy brings its files and names the values of its source host, Review names the changed parts and the old generator, and Studio checks a www difference](adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md)
 - [ADR 0294: The profile rows, the page link, the role menu, the key search and the correction sheet of a person](adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md)
 - [ADR 0296: One release list, Catalog count words, an artist in each place, the Overview bar and the track handle](adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md)
@@ -96,6 +86,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0366: File Hosts And Uploads By Hand](adr/0366-file-hosts-and-uploads-by-hand.md)
 - [ADR 0367: The Core, The Feed Tree And The UI Structure](adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)
 - [ADR 0368: Feed Types And Feed Identity](adr/0368-feed-types-and-feed-identity.md)
+- [ADR 0369: Review And Write](adr/0369-review-and-write.md)
 - [ADR 0370: Changes From Outside And Merges](adr/0370-changes-from-outside-and-merges.md)
 - [ADR 0371: Tracks, Audio Files And Dates](adr/0371-tracks-audio-files-and-dates.md)
 - [ADR 0372: Artwork And File Fields](adr/0372-artwork-and-file-fields.md)
@@ -182,6 +173,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0004: Server sign-in with a Nostr signer or email and passphrase](archive/adr/0004-server-sign-in-with-nostr-or-email.md), superseded by ADR 0056
 - [ADR 0005: The collection and first-run discovery](archive/adr/0005-collection-and-first-run-discovery.md), superseded by ADR 0385
 - [ADR 0006: Connectors and the v1 set](archive/adr/0006-connectors-and-the-v1-set.md), superseded by ADR 0365
+- [ADR 0007: Draft, diff, write and announce](archive/adr/0007-draft-diff-write-and-announce.md), superseded by ADR 0369
 - [ADR 0008: Feed types and feed identity](archive/adr/0008-feed-types-and-feed-identity.md), superseded by ADR 0325
 - [ADR 0009: Studio connects to hosts and moves files between them](archive/adr/0009-studio-connects-to-hosts-and-moves-files.md), superseded by ADR 0283
 - [ADR 0010: Studio uses the Afterglow visual direction](archive/adr/0010-studio-uses-the-afterglow-direction.md), superseded by ADR 0374
@@ -280,6 +272,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0110: A connected app signs each request with its own key](archive/adr/0110-a-connected-app-signs-each-request-with-its-own-key.md), superseded by ADR 0364
 - [ADR 0111: The page of a person checks the feeds](archive/adr/0111-the-page-of-a-person-checks-the-feeds.md), superseded by ADR 0203
 - [ADR 0112: A credit role comes from a list](archive/adr/0112-a-credit-role-comes-from-a-list.md), superseded by ADR 0378
+- [ADR 0114: The review shows the changes in words and marks the changed part of a line](archive/adr/0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md), superseded by ADR 0369
 - [ADR 0115: A changed value keeps the escape form of its source](archive/adr/0115-a-changed-value-keeps-the-escape-form-of-its-source.md), superseded by ADR 0367
 - [ADR 0119: A new user starts as a musician or a label](archive/adr/0119-a-new-user-starts-as-a-musician-or-a-label.md), superseded by ADR 0221
 - [ADR 0120: The check of a person shows each difference](archive/adr/0120-the-check-of-a-person-shows-each-difference.md), superseded by ADR 0203
@@ -353,9 +346,11 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0213: A release starts on the page of its artist](archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md), superseded by ADR 0256
 - [ADR 0215: The left panel shows the levels of the publisher feeds](archive/adr/0215-the-left-panel-shows-the-levels-of-the-publisher-feeds.md), superseded by ADR 0254
 - [ADR 0216: The Linux packages of the desktop app](archive/adr/0216-the-linux-packages-of-the-desktop-app.md), superseded by ADR 0387
+- [ADR 0217: A new artist sees the result of a write, the payment types and an undo of a merge](archive/adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md), superseded by ADR 0369
 - [ADR 0218: A page link in Review, and a suggestion starts with no person](archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md), superseded by ADR 0271 and ADR 0270
 - [ADR 0219: A release checklist, and a check of the address type](archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md), superseded by ADR 0273
 - [ADR 0221: The welcome page and the first steps](archive/adr/0221-the-welcome-page-and-the-first-steps.md), superseded by ADR 0260
+- [ADR 0222: Errors give a step, terms get a hint, and the first run has two stages](archive/adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md), superseded by ADR 0369
 - [ADR 0223: A split in shares or percent, a release search, and one tap on a phone](archive/adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md), superseded by ADR 0377
 - [ADR 0224: A finding that stops the write, and a new release opens Add tracks](archive/adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md), superseded by ADR 0273
 - [ADR 0225: The first tab of a release is Release](archive/adr/0225-the-first-tab-of-a-release-is-release.md), superseded by ADR 0277
@@ -367,6 +362,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0231: A new release writes its artist page, and the files of a restored release](archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md), superseded by ADR 0287
 - [ADR 0232: Each group below an open feed has an add row](archive/adr/0232-each-group-below-an-open-feed-has-an-add-row.md), superseded by ADR 0254
 - [ADR 0233: Each add form finds on Music Index and copies the found feed](archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md), superseded by ADR 0297
+- [ADR 0234: A new release is written with its pages, and a one-sided link is reported](archive/adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md), superseded by ADR 0369
 - [ADR 0235: The desktop app can open the vault from the keyring of the computer](archive/adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md), superseded by ADR 0362
 - [ADR 0236: The release notes are for testers, and the operator checks are in a review file](archive/adr/0236-the-release-notes-are-for-testers-and-the-operator-checks-are-in-a-review-file.md), superseded by ADR 0387
 - [ADR 0237: The README shows a few screenshots in the dark theme](archive/adr/0237-the-readme-shows-a-few-screenshots-in-the-dark-theme.md), superseded by ADR 0387
@@ -376,10 +372,13 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0241: Sign Out and Switch Collection are rows of the panel footer](archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), superseded by ADR 0277
 - [ADR 0243: A move is a change set, and a level gathers its pages](archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md), superseded by ADR 0282
 - [ADR 0244: Studio reads the fee value of musicindex ADR 0101](archive/adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md), superseded by ADR 0377
+- [ADR 0245: Review repairs short addresses and offers the People values](archive/adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md), superseded by ADR 0369
+- [ADR 0246: A link with no medium, equal changes in review and the People button](archive/adr/0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md), superseded by ADR 0369
 - [ADR 0247: Studio restores a changed feed GUID and corrects a link with an old GUID](archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md), superseded by ADR 0273
 - [ADR 0248: Music Index changes a feed GUID in place, and Studio restores no GUID](archive/adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md), superseded by ADR 0368
 - [ADR 0249: Studio strongly discourages a feed GUID change](archive/adr/0249-studio-strongly-discourages-a-feed-guid-change.md), superseded by ADR 0368
 - [ADR 0250: Studio corrects the type of a feed with a bad or missing medium tag](archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), superseded by ADR 0273
+- [ADR 0251: Review writes the two sides of a changed link](archive/adr/0251-review-writes-the-two-sides-of-a-changed-link.md), superseded by ADR 0369
 - [ADR 0252: A publisher link with no role gets a repair](archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md), superseded by ADR 0273 and ADR 0271
 - [ADR 0253: The roles of a feed and of each link](archive/adr/0253-the-roles-of-a-feed-and-of-each-link.md), superseded by ADR 0282
 - [ADR 0254: The Catalog is a tree, and each change uses music words](archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md), superseded by ADR 0282
@@ -395,6 +394,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0267: A page sheet can make a new page, and Review has one button](archive/adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md), superseded by ADR 0282
 - [ADR 0269: A change from outside gives choices by case and names its writer](archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), superseded by ADR 0343
 - [ADR 0270: People](archive/adr/0270-people.md), superseded by ADR 0278
+- [ADR 0271: A page link in Review](archive/adr/0271-a-page-link-in-review.md), superseded by ADR 0369
 - [ADR 0273: Feed check and Issues](archive/adr/0273-feed-check-and-issues.md), superseded by ADR 0302
 - [ADR 0274: A text names a music feed a release](archive/adr/0274-a-text-names-a-music-feed-a-release.md), superseded by ADR 0374
 - [ADR 0275: A page has one feed check row, and the findings open in a sheet](archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md), superseded by ADR 0302
@@ -406,6 +406,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0282: Catalog and Overview](archive/adr/0282-catalog-and-overview.md), superseded by ADR 0295
 - [ADR 0283: Feed moves and retirement](archive/adr/0283-feed-moves-and-retirement.md), superseded by ADR 0299
 - [ADR 0284: The buttons of the Retire block are on their steps](archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md), superseded by ADR 0299
+- [ADR 0285: A release that was never written is discarded](archive/adr/0285-a-release-that-was-never-written-is-discarded.md), superseded by ADR 0369
 - [ADR 0286: A role change that moves a page asks first](archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md), superseded by ADR 0295
 - [ADR 0287: Library and file operations](archive/adr/0287-library-and-file-operations.md), superseded by ADR 0384
 - [ADR 0288: Studio takes each change from outside at the start](archive/adr/0288-studio-takes-each-change-from-outside-at-the-start.md), superseded by ADR 0370

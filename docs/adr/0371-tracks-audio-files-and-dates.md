@@ -32,13 +32,13 @@ Studio edits the tracks of a release and the audio files that they use. A track 
    - Channel fields include `link`, `itunes:image` and `podcast:image` `href`, and `podcast:license` `url`. See [ADR 0372](0372-artwork-and-file-fields.md) item 1 for RSS `image` `url`.
    - In the channel and each item, it validates `podcast:person` `img` and `href`, and `podcast:funding` `url`.
    - In each item, it also validates `enclosure` `url`, `itunes:image` and `podcast:image` `href`, and `podcast:transcript` and `podcast:license` `url`.
-   - See [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 9 for the picture and information addresses in People.
+   - See [ADR 0369](0369-review-and-write.md) item 42 for the picture and information addresses in People.
 2. A web address starts with `http://` or `https://`, has a host name, and contains no space. An empty field supplies no address. A support link requires an address. For a missing, empty or blank `url`, see [ADR 0309](0309-a-support-link-needs-an-address.md) items 1 to 3. See [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 12 to 15 for placeholder file addresses.
 3. The core refuses a write if an address field of the draft has an incorrect address. This includes fields that the user did not change. The refusal gives 422 `bad_address` with each place in words.
 
    The draft saves. Each `bad_addresses` entry in the draft response gives `field`, `place` and `value`. The UI shows an error below the field with `--error`. The UI prevents the user from starting a write while an address field is incorrect.
 
-   See [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 1 to 9 for **Add https://** and for the stop in Review. For the dot in the host and the field path of a short-address repair, see [ADR 0388](0388-feed-check.md) item 11.
+   See [ADR 0369](0369-review-and-write.md) items 38 to 42 for **Add https://** and for the stop in Review. For the dot in the host and the field path of a short-address repair, see [ADR 0388](0388-feed-check.md) item 11.
 4. For a track from an address, Studio reads `Content-Length` and `Content-Type` with `HEAD`. If the response has no length, Studio sends `GET` with `Range: bytes=0-0` and reads the total from `Content-Range`. Studio follows redirects and reads no full file. The shell network policy applies. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) for the server network guard and [ADR 0372](0372-artwork-and-file-fields.md) items 31, 55 and 59 for file reads.
 5. Each track that the editor adds has an enclosure with `url`, `length` and `type`. The sheet "Add a track from an address" requires an address, a size in bytes and a media type before **Add the Track**. Studio fills the facts that it finds. The user can supply or change them through **Advanced**. See [ADR 0212](0212-the-add-pages.md) items 15 to 18 for the add sheets.
 6. A request encodes each space in its address as `%20`. The request preserves the source address text in the feed and the collection. A space makes an address field incorrect.

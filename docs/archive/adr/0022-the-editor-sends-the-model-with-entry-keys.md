@@ -34,7 +34,7 @@ ADR 0007 leaves the snapshot retention limit open. Phase 5 shows the snapshot li
 
 ### Saving And Snapshots
 
-9. The UI saves the draft a short time after each change. A save changes only the draft. The hosted file changes only through a write with an approved diff ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)).
+9. The UI saves the draft a short time after each change. A save changes only the draft. The hosted file changes only through a write with an approved diff ([ADR 0007](0007-draft-diff-write-and-announce.md)).
 10. Studio keeps each snapshot. The retention limit of ADR 0007 stays open. A subsequent ADR sets a limit if the database becomes too large.
 
 ## Alternatives Considered

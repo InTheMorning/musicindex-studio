@@ -104,7 +104,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 ### The Editor Bar
 
 33. The bar at the top of the editor stays in view when the page scrolls. It shows the draft status, a "Versions" button and a "Review" button at all times. **Undo** and **Redo** are at the left of the draft status (ADR 0227 item 2). While a change set is open, the bar shows "{N} changes not written", and **Review** opens the Review of the change set (ADR 0295 items 96 and 97). At 760 px or less, the bar of a feed has two rows (ADR 0258 item 12).
-34. "Review" opens a sheet with the diff. The sheet has **Discard the Draft** and **Write to the File Host**. The write rule of [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) does not change.
+34. "Review" opens a sheet with the diff. The sheet has **Discard the Draft** and **Write to the File Host**. The write rule of [ADR 0007](0007-draft-diff-write-and-announce.md) does not change.
 35. "Versions" opens a sheet with the snapshots and **Put in the Draft**.
 36. The editor page has no Changes panel and no Earlier versions panel.
 37. The user can see the draft status, "Versions" and "Review" at all scroll positions and at all widths. This rule is situational, until a decision replaces this layout.

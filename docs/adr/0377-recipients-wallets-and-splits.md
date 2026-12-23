@@ -37,7 +37,7 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 8. An open recipient has the field "Split", the "Fee" check box, the address actions and **Remove**. The menu "Split as" offers "Shares" and "Percent", with "Shares" as the initial value. The mode stays only in the open row. The feed always holds shares.
 
    The line below the fees names each fee and says that it comes out of the payment. See musicindex ADR 0075 R-VALUE-5 item 7. See [ADR 0374](0374-interface-components.md) item 29 for the position of **＋ Add a recipient**.
-9. Below "Split", "Shares" shows "{percent} of this block", for example "25.0 % of this block". "Percent" shows "{shares} shares of {total}", for example "25 shares of 100". The field hint is "A recipient gets its shares divided by the total shares of the block." See [ADR 0222](0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) item 7.
+9. Below "Split", "Shares" shows "{percent} of this block", for example "25.0 % of this block". "Percent" shows "{shares} shares of {total}", for example "25 shares of 100". The field hint is "A recipient gets its shares divided by the total shares of the block." See [ADR 0369](0369-review-and-write.md) item 57.
 10. In "Percent", the field shows the recipient's percentage rounded to a whole number. The user enters a whole number from 1 to 99. An invalid entry shows "Type a whole number from 1 to 99." and changes nothing.
 
     On Enter or when focus leaves the field, Studio gives the recipient the entered number of shares. Studio scales all the other shares, with the fees, as the core function `scale` does. The total becomes 100. Review shows each changed split.
@@ -51,7 +51,7 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 
     The row text is "{address} · {type} · {percentage}". A node address uses its short form. The type uses the menu text. A fee adds " fee" after the percentage.
 
-    When a user adds or removes one recipient in an existing block, the label is the recipient name. The text is "{verb}: {address} · {type} · share {split}". See [ADR 0114](0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md) items 1 to 5 for the views.
+    When a user adds or removes one recipient in an existing block, the label is the recipient name. The text is "{verb}: {address} · {type} · share {split}". See [ADR 0369](0369-review-and-write.md) items 6 to 8, 10 and 11 for the views.
 16. The summary of each recipient or fee shows the node address in monospace in the short form of musicindex ADR 0076 R-ADDRESS-1. An LNURL address or an address with `@` shows in full, with an end ellipsis when the row is too narrow. Hover text, **Copy** and the edit field give the full address. Below 760 px, the address goes below the name with an ellipsis when needed. The meter and percentage stay on the first line.
 17. The share bar folds only parts below 5 % into "Other", with a total of at most 10 %. It shows at most 20 named parts plus "Other", so the user can see each part. At that limit "Other" can hold more than 10 %. One remaining part keeps its name.
 18. The legend names the three largest parts in the sequence of the bar. It then gives the count and total share of the remaining recipients. The list names each recipient. These display rules change no split or feed.
@@ -155,7 +155,7 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 71. Review lists the outcome for each feed. A changed feed opens its diff, and the first changed feed starts open. The diff also shows edits from an earlier draft. The primary button of each sheet reads **Review in N Feeds**. The Review bar keeps **Write N Feeds** and **Discard** in view at each scroll position. See [ADR 0332](0332-people.md) item 79.
 72. Review shows each changed feed that Studio cannot write and gives the cause. For example, a feed has no file host or the vault is locked. See [ADR 0299](0299-feed-moves-and-retirement.md) item 19 for a read-only feed and [ADR 0365](0365-file-host-connectors.md) item 44 for the signer controls.
 73. **Write** sends each writable feed in sequence through `pipeline::write_draft`. Each write uses the ID of the feed's diff shown in Review. Review shows each feed's status during the write. A release comes before its linked pages. For a `manual` file host, the user uploads the files. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 13 and 28.
-74. A failed write or conflict stops only that feed. Each unwritten draft remains and the change set stays open. See [ADR 0007](0007-draft-diff-write-and-announce.md) item 3 for the conflict rule.
+74. A failed write or conflict stops only that feed. Each unwritten draft remains and the change set stays open. See [ADR 0369](0369-review-and-write.md) items 2 to 4 for the conflict rule.
 75. Each write uses the feed announcement rules in [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 15 to 26.
 76. A change set requires the user's vault. The scope of a feed grant follows [ADR 0364](0364-connected-apps-and-grants.md) item 34.
 77. A change set can also hold a file host move. See [ADR 0299](0299-feed-moves-and-retirement.md) items 91 to 94 for its host operations and their removal on discard.

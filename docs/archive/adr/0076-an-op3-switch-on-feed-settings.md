@@ -45,7 +45,7 @@ The operator selected the scope of the switch from a questionnaire on 2026-10-28
 ## Alternatives Considered
 
 - Add the prefix to new tracks only. Not selected by the operator: the statistics then do not include the tracks that exist.
-- Add the prefix at the write, and keep the plain address in the draft. Rejected: the feed on the host then differs from the draft, and the diff does not show the real addresses ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)).
+- Add the prefix at the write, and keep the plain address in the draft. Rejected: the feed on the host then differs from the draft, and the diff does not show the real addresses ([ADR 0007](0007-draft-diff-write-and-announce.md)).
 - A switch on the Settings page for each album. Not selected: OP3 counts one feed, and MSP 2.0 has one switch for each feed.
 - Read the switch as on when one track has the prefix. Rejected: the next save then adds a prefix that the user did not set.
 

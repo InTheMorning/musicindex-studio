@@ -31,7 +31,7 @@ A move from a host that Studio cannot write cannot use the redirect or the point
 1. A read-only feed of a type that the editor opens, an album, a publisher feed or a playlist, opens in the editor. A feed of a different type keeps the read-only view.
 2. The editor of a read-only feed has the same pages, fields and outline as for a feed with a connector. The eyebrow of the compact header shows "read-only".
 3. The core keeps a draft for a read-only feed. The base of the draft is the XML of the last public read, and its version is the SHA-256 of those bytes.
-4. "Read again" reads the public address. When the public file changed after the start of the draft, the draft keeps its base. The write then shows a conflict ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) item 3).
+4. "Read again" reads the public address. When the public file changed after the start of the draft, the draft keeps its base. The write then shows a conflict ([ADR 0007](0007-draft-diff-write-and-announce.md) item 3).
 
 ### The Write
 

@@ -112,7 +112,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 ### Writes To Hosts
 
-30. Review lists the uploads, replacements and deletions that a feed write needs. Studio applies them only with the approved write. See [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 4 and item 111 of this ADR.
+30. Review lists the uploads, replacements and deletions that a feed write needs. Studio applies them only with the approved write. See [ADR 0369](0369-review-and-write.md) items 1 to 4 and item 111 of this ADR.
 
 31. For the order of uploads, copies, XML, confirmation and deletion, see [ADR 0365](0365-file-host-connectors.md) items 19 to 21. For old copies from a move, see [ADR 0299](0299-feed-moves-and-retirement.md) items 80 to 94 and 152.
 
@@ -308,11 +308,11 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 ### A Release Writes Its Linked Pages
 
-103. For the linked feed rows and the locked "Also write {title}" check box, see [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 6 and 12. See [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 3 for a new release.
+103. For the linked feed rows and the locked "Also write {title}" check box, see [ADR 0369](0369-review-and-write.md) items 19 to 21, 27 and 36. For a new release, see items 19, 20 and 22 of that ADR.
 
-104. For **Write to the File Host** and the write sequence, see [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) item 7. For "Send a podping" on linked writes, see [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 8.
+104. For **Write to the File Host** and the write sequence, see [ADR 0369](0369-review-and-write.md) item 22. For "Send a podping" on linked writes, see [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 8.
 
-105. For a failed linked write, see [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) item 8 and [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 5.
+105. For a failed linked write, see [ADR 0369](0369-review-and-write.md) items 23 and 35.
 
 106. Before Studio adds each link of a new release, it starts a draft of the linked page if necessary. This includes the artist page and each inherited label or publisher page. This prevents `no_draft` after Studio makes the release row.
 

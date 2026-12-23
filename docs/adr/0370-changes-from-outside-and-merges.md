@@ -58,7 +58,7 @@ Studio can see a different file at the public address of a feed. It can also fin
 
 ### Show A Public Change
 
-21. For `changed`, the feed page shows a Warning with the triangle icon. The answer gives `draft_edited` under [ADR 0007](0007-draft-diff-write-and-announce.md) item 6. The UI selects the buttons only from `draft_edited`.
+21. For `changed`, the feed page shows a Warning with the triangle icon. The answer gives `draft_edited` under [ADR 0369](0369-review-and-write.md) item 3. The UI selects the buttons only from `draft_edited`.
 22. With no edits, **Take the New File** reads the public file again. **Show What Changed** opens the comparison in Review. The comparison lists only the public changes and changes no draft.
 23. With edits, the warning adds "You have edits that are not written." It shows only if the feed waits for a choice or the change came after the start step. Studio preserves each edit unless the user confirms its removal.
    - **Merge My Edits…** opens the merge in Review.
@@ -94,11 +94,11 @@ Studio can see a different file at the public address of a feed. It can also fin
 
     **Show the List** opens "Changed Feeds", with one row for each feed that waits for a choice. The row opens the feed page and the merge in Review. Review shows the merge choices before the diff. **Write** stays disabled until the merge applies.
 36. Overview has no **What Changed** button, "What changed outside Studio" sheet or read-only sheet for a completed change. The collection keeps no copy of the last feed file for the outside check. It keeps no history of changes from outside. Migration 64 in `MIGRATIONS` removes `outside_copies` and `outside_changes` from a schema 63 collection. The API has no route `/outside/start`, `/outside/changes` or `/outside/changes/{id}`.
-37. The start step writes nothing to a file host. After the merge, the diff shows the remaining user edits against the new base. The write still follows [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 3. After the start, checks leave the draft unchanged because an editor can be open.
+37. The start step writes nothing to a file host. After the merge, the diff shows the remaining user edits against the new base. The write still follows [ADR 0369](0369-review-and-write.md) items 1 to 4. After the start, checks leave the draft unchanged because an editor can be open.
 
 ### Resolve A Conflict In Review
 
-38. A write that finds a hosted file conflict stops under [ADR 0007](0007-draft-diff-write-and-announce.md) item 3. Review opens the merge at once with the conflict times. If a linked page has the conflict, Review names that page and its row opens the same merge.
+38. A write that finds a hosted file conflict stops under [ADR 0369](0369-review-and-write.md) items 2 to 4. Review opens the merge at once with the conflict times. If a linked page has the conflict, Review names that page and its row opens the same merge.
 39. The conflict notice says "The hosted file changed after your draft started. Studio did not write." It gives "Draft started {time}" and "File changed {time}". It says "The change can come from a different collection, a different Studio version, a different tool or a different person." The notice has **Apply My Edits to the New File**.
 40. The core supplies the two times. The UI does not calculate them. The collection keeps the time when the draft got its base file. An edit does not change it. If an older draft has no time, "Draft started" does not show.
 

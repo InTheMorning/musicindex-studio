@@ -1,18 +1,20 @@
+> Archived: superseded by [ADR 0369](../../adr/0369-review-and-write.md) on 2026-12-23. ADR 0369 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0245: Review Repairs Short Addresses And Offers The People Values
 
-- Status: Accepted
+- Status: Superseded by ADR 0369
 - Date: 2026-11-22
 - Owner: operator
 - Accepted: 2026-11-22 by the operator, with two options from drawings in the questionnaire. Review shows a repair panel before the write, and the write stays off until the repair. Review also offers the values of People, and a difference does not stop the write. The operator wrote: "we want our users to have correct info in their People list which corrects all the feeds before writing."
 - Technical choices: the main session selected the name of the finding kind, the texts and the condition of item 2. It also put the People rule in ADR 0023 (item 9).
 - Revised: 2026-11-22 by the main session, before the build. Item 12: the correction changes the drafts directly. ADR 0091 does not let a second change set change a feed of an open change set (`Cause::InOpenChangeSet` in `crates/core/src/change_set.rs`).
 - Bar: crosses modules. It changes the feed check of the core, the save of a person, the review of a draft and the review of a change set. Without this record, an agent can add `https://` at the write with no review, or put the People values into the feeds with no button.
-- Changes: [ADR 0023](../archive/adr/0023-web-addresses-and-audio-file-facts.md) items 1, 3 and 4. A person value is an address field, and an address with no scheme gets a repair.
-- Changes: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) item 1. The feed check gets the finding kind `short_address`, with the level Stop.
-- Uses: [ADR 0388](0388-feed-check.md) for findings and repairs. [ADR 0388](0388-feed-check.md) item 7 for the level Stop. [ADR 0271](0271-a-page-link-in-review.md) items 1 and 5 for a panel that stops the write. [ADR 0332](0332-people.md) items 64 to 73 for the check of a person and the operation **Correct**. [ADR 0377](0377-recipients-wallets-and-splits.md) item 26 for the shown words.
-- Source: [the findings of the tutorial for a hosting user](../reviews/2026-11-22-tj-tutorial-findings.md), findings 10 and 11.
+- Changes: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) items 1, 3 and 4. A person value is an address field, and an address with no scheme gets a repair.
+- Changes: [ADR 0219](0219-a-release-checklist-and-a-check-of-the-address-type.md) item 1. The feed check gets the finding kind `short_address`, with the level Stop.
+- Uses: [ADR 0388](../../adr/0388-feed-check.md) for findings and repairs. [ADR 0388](../../adr/0388-feed-check.md) item 7 for the level Stop. [ADR 0271](0271-a-page-link-in-review.md) items 1 and 5 for a panel that stops the write. [ADR 0332](../../adr/0332-people.md) items 64 to 73 for the check of a person and the operation **Correct**. [ADR 0377](../../adr/0377-recipients-wallets-and-splits.md) item 26 for the shown words.
+- Source: [the findings of the tutorial for a hosting user](../../reviews/2026-11-22-tj-tutorial-findings.md), findings 10 and 11.
 - Changed by: [ADR 0246](0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md) item 7, on 2026-11-22. Item 11: the button is **Use the People Values in {n} Feeds**.
-- Changed by: [ADR 0378](0378-credits-and-nostr-keys.md) items 49 to 53, on 2026-12-23. It restates the change of the archived [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) items 5 to 15, on 2026-11-29. Item 9: a field puts `https://` before a short address, with no button. Item 14: Review fills an empty key and an empty website of a credit, and Studio replaces no value without a button.
+- Changed by: [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) items 49 to 53, on 2026-12-23. It restates the change of the archived [ADR 0279](0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) items 5 to 15, on 2026-11-29. Item 9: a field puts `https://` before a short address, with no button. Item 14: Review fills an empty key and an empty website of a credit, and Studio replaces no value without a button.
 
 ## Context
 

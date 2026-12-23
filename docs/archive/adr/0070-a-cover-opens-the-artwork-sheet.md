@@ -62,7 +62,7 @@ On 2026-10-27 the operator said that a click on a cover must give the artwork se
 ## Invariants
 
 - Each artwork field of an item is only in the Artwork sheet of that item.
-- A change in the sheet goes only into the draft. No write occurs without a diff that the user saw ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)).
+- A change in the sheet goes only into the draft. No write occurs without a diff that the user saw ([ADR 0007](0007-draft-diff-write-and-announce.md)).
 
 ## Verification
 

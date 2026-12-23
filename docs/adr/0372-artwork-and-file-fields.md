@@ -46,7 +46,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
     3. The RSS address note for a feed with different cover addresses.
     4. "More artwork" for a release and for a track. See [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 25.
 12. A track without its own image shows the release cover with "Uses the release cover". For a track with its own image, **Use the Release Cover** removes the track image from the draft.
-13. Each edit goes into the draft immediately. The sheet footer has one button, **Done**. It closes the sheet. Escape also closes the sheet. The write follows [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 3.
+13. Each edit goes into the draft immediately. The sheet footer has one button, **Done**. It closes the sheet. Escape also closes the sheet. The write follows [ADR 0369](0369-review-and-write.md) items 1 to 4.
 14. Each artwork field is in its item's sheet only. The page gives one "Artwork" row to open the same sheet. Its summary gives the image and the number of other images. Examples include "Cover · 2 more images", "No cover", "Own image · 1 more image" and "Uses the release cover". See [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 40 for the row position.
 15. The "Artwork" row shows the same image as its page header. It uses the release cover for a track with no image. If the address is empty, the row has no preview. During an image load and after a load failure, the preview tile has the background `--level-3`. It shows the Studio mark in the color of the kind.
 16. A preview is 32 px and comes before the row label. A person picture is circular. An artwork image has small rounded corners. An Artwork row with an image address and a Nostr row with a valid key keep space for the picture.
@@ -91,7 +91,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 39. "Add tracks" and "Add from MSP 2.0 Backups" accept more than one file. Each other target accepts one. An unsupported file gives an error and changes nothing. "Add tracks" adds the other files it accepts. "Import an account" accepts one `.tar` archive. Its drop errors are "Drop one account file only" and "Select a .tar account file".
 40. An unaccepted file drag shows a refusal at the pointer and changes nothing. The browser does not open the file or put its address in a text box. **Add the File Again** has no drop target because it expects one exact file for a row.
 41. Both shells use the same UI code for file drops. In a browser on WebKitGTK, the button is the only method. [WebKit bug 323277](https://bugs.webkit.org/show_bug.cgi?id=323277). On Linux, the app gives the page the bytes of all files for a target that accepts multiple files. The page keeps those bytes in memory until it sends them. See [ADR 0305](0305-shell-and-navigation.md) items 124 to 126.
-42. A drop stages a file. The host write goes through Review under [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 3.
+42. A drop stages a file. The host write goes through Review under [ADR 0369](0369-review-and-write.md) items 1 to 4.
     - The start sheet keeps its selected picture and its `data:` preview in memory until Studio creates the first page. Studio then sends the picture to that page's release folder and sets its channel image. Only the first page gets the picture. A retry skips completed steps.
 
 ### Audio Player And Properties

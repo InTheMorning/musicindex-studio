@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0369](../../adr/0369-review-and-write.md) on 2026-12-23. ADR 0369 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0234: A New Release Is Written With Its Pages, And A One-Sided Link Is Reported
 
-- Status: Accepted
+- Status: Superseded by ADR 0369
 - Date: 2026-11-20
 - Owner: operator
 - Accepted: 2026-11-20 by the operator, after the desktop check of 9af319b (`docs/reviews/2026-11-20-rc29-human-check.md`, section "Desktop Check Of 9af319b", findings 1 to 5). The operator selected items 1, 3, 5 and 8 from drawings in the questionnaire.
 - Technical choices: the main session selected items 2, 4, 6, 7 and 9 to 13. The operator did not receive them as a question. On 2026-11-20, before the first push, the main session added the kept bytes of the last write to item 7. A test showed that a feed made in Studio had no written copy.
 - Bar: crosses modules. It changes the core remove, the move route, the feed list, the check, the Review sheet and the level rows. Without this record, an agent can keep ADR 0231 item 10 and let a release go out with no link on its artist page.
-- Changes: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 10, the write of a new release without its pages (items 3 and 4).
-- Changes: [ADR 0233](../archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) item 15, the remove of a release that was never written (item 11).
+- Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 10, the write of a new release without its pages (items 3 and 4).
+- Changes: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) item 15, the remove of a release that was never written (item 11).
 - Changed by: [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 4 and 6, on 2026-11-23. Item 3: the check box is on and locked for each linked feed, and the text under the rows changes.
-- Changed by: [ADR 0388](0388-feed-check.md) items 73 and 75, on 2026-12-23. It restates the change of the archived [ADR 0326](../archive/adr/0326-feed-check.md) items 73 and 75, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) items 73 and 75 of 2026-12-04, which restates the change of the archived [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 8 and 11 of 2026-11-29. Item 5: the finding shows in the sheet "Feed Check", and its button closes the sheet first.
+- Changed by: [ADR 0388](../../adr/0388-feed-check.md) items 73 and 75, on 2026-12-23. It restates the change of the archived [ADR 0326](0326-feed-check.md) items 73 and 75, on 2026-12-07. It restates the change of the archived [ADR 0302](0302-feed-check.md) items 73 and 75 of 2026-12-04, which restates the change of the archived [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 8 and 11 of 2026-11-29. Item 5: the finding shows in the sheet "Feed Check", and its button closes the sheet first.
 - Changed by: [ADR 0285](0285-a-release-that-was-never-written-is-discarded.md) item 3, on 2026-12-01. Item 1: Review of a release that was never written shows **Discard the Release…**, with its own confirmation.
-- Uses: [ADR 0375](0375-undo-and-changed-fields.md), the undo of a remove. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 20 and 21, the media host of a move. [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft.
+- Uses: [ADR 0375](../../adr/0375-undo-and-changed-fields.md), the undo of a remove. [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 20 and 21, the media host of a move. [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft.
 
 ## Context
 

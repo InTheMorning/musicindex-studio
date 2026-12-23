@@ -21,7 +21,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 3. The core gathers the local and network facts in a different step from the check. It gets the local facts from the draft and the collection. It gets the network facts separately, through reads with `NetPolicy::Public` (items 15 and 16). See [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 60 to 63 for the server network guard.
 
-4. The check changes no feed. A repair changes only the draft, after the user selects its button. The user reviews the diff before the write. See [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 3.
+4. The check changes no feed. A repair changes only the draft, after the user selects its button. The user reviews the diff before the write. See [ADR 0369](0369-review-and-write.md) items 1 to 4.
 
     The check preserves the source bytes. A read and a write with no edit keep the source bytes. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 47.
 
@@ -36,7 +36,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 ### The Levels
 
 7. The levels are **Stop**, **Warning**, **Notice** and **Question**. A new level needs a decision record that changes this item. Give the level Stop to each new finding that stops the write.
-    - A Stop finding makes Review refuse the write. The core gives `no_artist_page` and `no_publisher_page` this level, subject to item 10. For `short_address`, see [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 1. For `no_support_address`, see [ADR 0309](0309-a-support-link-needs-an-address.md) item 2.
+    - A Stop finding makes Review refuse the write. The core gives `no_artist_page` and `no_publisher_page` this level, subject to item 10. For `short_address`, see [ADR 0369](0369-review-and-write.md) item 38. For `no_support_address`, see [ADR 0309](0309-a-support-link-needs-an-address.md) item 2.
     - A Notice gives a repair or a button that opens the applicable field. Item 11 lists findings with no action, and item 22 covers read-only feeds.
     - A Question needs a value from the user and has no repair.
 
@@ -44,17 +44,17 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 9. The sheet "Feed Check" shows Stop findings first, then Warning, Notice and Question findings. The Stop label is "Stops the write". The Stop and Warning labels use the error color of the theme. Item 20 gives the count.
 
-10. For the page-link finding and its text, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 and 18. For the destination of **Link a Page**, see [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 18. For the Review refusal and the Notice level of page-link findings on a read-only feed, see [ADR 0271](0271-a-page-link-in-review.md) items 1 to 8. For the exceptions to the page refusal, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 22. Items 48 and 73 give the location of these findings.
+10. For the page-link finding and its text, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 and 18. For the destination of **Link a Page**, see [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 18. For the Review refusal and the Notice level of page-link findings on a read-only feed, see [ADR 0369](0369-review-and-write.md) items 29 to 34 and 49. For the exceptions to the page refusal, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 22. Items 48 and 73 give the location of these findings.
 
 ### The Findings Of A Feed
 
 11. These finding kinds apply to each feed. A new finding kind needs a decision record that changes this item. Items 27, 30, 40 and 42 give more kinds. Other owners give these findings:
 
-    - For `unlisted_by_page`, see [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 and 6.
+    - For `unlisted_by_page`, see [ADR 0369](0369-review-and-write.md) item 35.
     - For `unknown_fee`, see [ADR 0377](0377-recipients-wallets-and-splits.md) item 24.
-    - For `short_address`, see [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 1 to 4. The repair requires a dot in the host and identifies the finding by its field path.
+    - For `short_address`, see [ADR 0369](0369-review-and-write.md) items 38 to 40. The repair requires a dot in the host and identifies the finding by its field path.
     - For `guid_changed_outside` and `index_guid_changed`, see [ADR 0368](0368-feed-types-and-feed-identity.md) items 14, 15 and 20.
-    - For page-link findings, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 and [ADR 0271](0271-a-page-link-in-review.md) item 8.
+    - For page-link findings, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 and [ADR 0369](0369-review-and-write.md) items 33 and 34.
     - For `podroll_no_guid`, see [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 14 to 17.
     - For `no_pub_date` and `date_not_read`, see [ADR 0371](0371-tracks-audio-files-and-dates.md) items 64 to 69. For podcasts and their live items, see [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 14.
     - For `no_support_address`, see [ADR 0309](0309-a-support-link-needs-an-address.md) item 2.
@@ -182,7 +182,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - After the first answer, a finding in the first five rows gives "×" and a button when the action exists. A row with no finding gives "✓", subject to the rule for the audio row below.
     - With more than one track without audio, the third row says "{n} tracks have no audio file". **Open the Track** opens the first of them.
     - With `no_tracks`, the audio row shows "–" with no button.
-    - The "Artist page" row shows only one action for `no_artist_page`. With a link with no role, it shows **Make It the Artist Link**. Otherwise it shows **Link a Page**. The details of [ADR 0271](0271-a-page-link-in-review.md) item 8 stay out of the row. Review shows them before a write as [ADR 0271](0271-a-page-link-in-review.md) items 1 to 6 give.
+    - The "Artist page" row shows only one action for `no_artist_page`. With a link with no role, it shows **Make It the Artist Link**. Otherwise it shows **Link a Page**. The details of [ADR 0369](0369-review-and-write.md) items 33 and 34 stay out of the row. Review shows them before a write as [ADR 0369](0369-review-and-write.md) items 29 to 33 give.
     - A finding with no applicable repair action gives no button. This includes a page-link finding on a read-only release.
 
     The title counts the first five rows with "×". It says "This release needs {n} things", "This release needs 1 thing" or "This release has each thing it needs." The "Feed check" row does not count in this title.
@@ -209,7 +209,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 54. Each field keeps its text when the user changes "Type". Save uses only the selected type’s fields. If the text matches the other type, the field gives the reason. **Use LNURL Address** or **Use Node Address** moves the text to the other field and selects its type.
 
-55. For the panel below "Type" and the form refusal, see [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7, 8 and 11. For the address-type terms, see [ADR 0332](0332-people.md) items 82 and 83.
+55. For the panel below "Type" and the form refusal, see [ADR 0369](0369-review-and-write.md) items 59 and 60. For the address-type terms, see [ADR 0332](0332-people.md) items 82 and 83.
 
 ### Add Tracks On A New Release
 
@@ -259,7 +259,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 ### A Link With No Role
 
-68. A link with no role is a `podcast:remoteItem` in `podcast:publisher` with `medium="publisher"` and no `rel` attribute. It does not meet the artist-link requirement of [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 17. See [ADR 0271](0271-a-page-link-in-review.md) items 1 and 8 for its repair, Review panel and read-only level.
+68. A link with no role is a `podcast:remoteItem` in `podcast:publisher` with `medium="publisher"` and no `rel` attribute. It does not meet the artist-link requirement of [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 17. See [ADR 0369](0369-review-and-write.md) items 29, 31, 33 and 34 for its repair, Review panel and read-only level.
 
 ### The Feed Check Row
 
@@ -286,13 +286,13 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 73. The sheet has this sequence:
     1. The read-only or grant text (item 22).
-    2. The finding rows in item 9 order, with the level, title, reason and available buttons. The page-link finding for a feed other than a release shows here, with the lines and buttons of [ADR 0271](0271-a-page-link-in-review.md) item 8. The one-sided page-link finding of [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 5 also shows here. For a GUID that changed outside Studio, see [ADR 0368](0368-feed-types-and-feed-identity.md) items 14 and 15.
+    2. The finding rows in item 9 order, with the level, title, reason and available buttons. The page-link finding for a feed other than a release shows here, with the lines and buttons of [ADR 0369](0369-review-and-write.md) items 33 and 34. The one-sided page-link finding of [ADR 0369](0369-review-and-write.md) item 35 also shows here. For a GUID that changed outside Studio, see [ADR 0368](0368-feed-types-and-feed-identity.md) items 14 and 15.
     3. One row per address that a read did not reach, with the label "Not read" and the reason "Studio could not read this address." These rows have no separate section.
     4. The index line (item 34).
     5. With no row, the text "Studio found no problem in this feed." Before the first answer, the text "Studio is reading the addresses of this feed."
 
 74. The footer of the sheet has **Close** and **Check Again**. During a read, **Check Again** shows "Checking…" and is disabled.
-75. A repair keeps the sheet open and updates the rows. A button that opens a field, tab or sheet closes "Feed Check" first. This applies to **Open the Track**, **Add Tracks** and **Add a Cover**. It also applies to **Add a Recipient**, **Link a Page** and **Select a Language**. **Write {page}…** also closes the sheet first, then opens the page and Review. See [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 and 6.
+75. A repair keeps the sheet open and updates the rows. A button that opens a field, tab or sheet closes "Feed Check" first. This applies to **Open the Track**, **Add Tracks** and **Add a Cover**. It also applies to **Add a Recipient**, **Link a Page** and **Select a Language**. **Write {page}…** also closes the sheet first, then opens the page and Review. See [ADR 0369](0369-review-and-write.md) item 35.
 
 76. **Show What to Do** and **Show the Ways** replace the sheet "Feed Check" with their sheets (items 29 and 32).
 

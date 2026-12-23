@@ -10,7 +10,7 @@
 ## Context
 
 [ADR 0006](0006-connectors-and-the-v1-set.md) gives each connector three functions: read with a version marker, write only if the marker did not change, and give the public URL.
-[ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) requires a draft, a diff that the user has seen, a version check and a snapshot before each write.
+[ADR 0007](0007-draft-diff-write-and-announce.md) requires a draft, a diff that the user has seen, a version check and a snapshot before each write.
 The core is a library for two shells. The server uses an async runtime. The desktop shell uses Tauri.
 
 ## Decision

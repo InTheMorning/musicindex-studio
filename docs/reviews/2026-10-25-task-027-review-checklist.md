@@ -23,7 +23,7 @@ The planning model uses this list after each packet, before its commit.
 
 ## Invariants
 
-- A write to a host occurs only through `pipeline::write_draft`, with the ID of the diff that the user approved ([ADR 0007](../adr/0007-draft-diff-write-and-announce.md)).
+- A write to a host occurs only through `pipeline::write_draft`, with the ID of the diff that the user approved ([ADR 0007](../archive/adr/0007-draft-diff-write-and-announce.md)).
 - A connector gets its secrets from the vault only ([ADR 0006](../archive/adr/0006-connectors-and-the-v1-set.md)).
 - A read and a write with no edit give the same bytes. The corpus tests pass ([ADR 0012](../archive/adr/0012-lossless-tree-with-a-typed-model.md)).
 

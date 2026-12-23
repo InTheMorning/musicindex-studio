@@ -20,7 +20,7 @@ The code search of 2026-12-21 gives more locations: `/home/citizen/.local/share/
 | Draft link correction | extend | crates/core/src/pipeline.rs | `assign_real_guids` near line 2002 and `relink` near line 2330 change channel and publisher remote items. Extend them to each place of a `podcast:remoteItem`, with the `feedUrl` rules of item 17. |
 | GUID change guard | extend | crates/core/src/pipeline.rs | `guid_change_at` near line 2592 and the write stop near line 6342. Add the mark of the repair of item 19. |
 | Change set | reuse | crates/core/src/change_set.rs | One change set for the GUIDs and the links, with its discard (item 18). |
-| Two sides of a link | reuse | crates/core/src/publisher/page_change.rs | The page changes that Review writes for the two sides of a link (ADR 0251). |
+| Two sides of a link | reuse | crates/core/src/publisher/page_change.rs | The page changes that Review writes for the two sides of a link (ADR 0369 items 19 to 24). |
 | Accept plan of the Inbox | reuse | crates/core/src/inbox.rs | `accept` and `Acceptance` near line 785 show how an Inbox action gives a plan with its counts before Review. Use the same form. |
 | Inbox routes | extend | crates/api/src/inbox.rs | Add the route for the plan of the sheet and the route that applies it. |
 | Remote item helper in musicindex-lib | new | crates/core/src/pipeline.rs | Searched ~/build/musicindex-lib on 2026-12-21: it has no remote item rewrite helper and no UUID v5 helper. The code stays in Studio. |

@@ -1,18 +1,20 @@
+> Archived: superseded by [ADR 0369](../../adr/0369-review-and-write.md) on 2026-12-23. ADR 0369 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0271: A Page Link In Review
 
-- Status: Accepted
+- Status: Superseded by ADR 0369
 - Date: 2026-11-29
 - Owner: operator
 - Accepted: 2026-11-29. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of the ADR items that it supersedes, with each change from a subsequent ADR.
-- Supersedes: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 1 to 9, A Page Link In Review. [ADR 0332](0332-people.md) restates items 10 to 14.
-- Changed by: [ADR 0388](0388-feed-check.md) items 48 and 73, on 2026-12-23. It restates the change of the archived [ADR 0326](../archive/adr/0326-feed-check.md) items 48 and 73, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) items 48 and 73 of 2026-12-04, which restates the change of the archived [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 8 and 16 of 2026-11-29. Item 8: on a release, the row "Artist page" gives the finding with one button. On each other feed, the sheet "Feed Check" gives it.
-- Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 5 to 8 for the links of a publisher feed. [ADR 0388](0388-feed-check.md) for the findings. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
-- Uses: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 21 for the page rule, its finding and the stop in Review. [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) item 2 for the result panel.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) item 13 (the choice "New artist page…"), [ADR 0388](0388-feed-check.md) item 68 (a link with no role), [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 and 19 (the field **Artist** of a release).
+- Supersedes: [ADR 0218](0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 1 to 9, A Page Link In Review. [ADR 0332](../../adr/0332-people.md) restates items 10 to 14.
+- Changed by: [ADR 0388](../../adr/0388-feed-check.md) items 48 and 73, on 2026-12-23. It restates the change of the archived [ADR 0326](0326-feed-check.md) items 48 and 73, on 2026-12-07. It restates the change of the archived [ADR 0302](0302-feed-check.md) items 48 and 73 of 2026-12-04, which restates the change of the archived [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 8 and 16 of 2026-11-29. Item 8: on a release, the row "Artist page" gives the finding with one button. On each other feed, the sheet "Feed Check" gives it.
+- Uses: [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) items 5 to 8 for the links of a publisher feed. [ADR 0388](../../adr/0388-feed-check.md) for the findings. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
+- Uses: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 21 for the page rule, its finding and the stop in Review. [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) item 2 for the result panel.
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) item 13 (the choice "New artist page…"), [ADR 0388](../../adr/0388-feed-check.md) item 68 (a link with no role), [ADR 0257](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 and 19 (the field **Artist** of a release).
 
 ## Context
 
-- ADR 0218 gave two decisions of the journeys of a new independent artist ([analysis](../research/2026-11-18-user-journeys/analysis.md), themes T4 and T6). T4 put the page link into Review. T6 started a suggestion with no person.
+- ADR 0218 gave two decisions of the journeys of a new independent artist ([analysis](../../research/2026-11-18-user-journeys/analysis.md), themes T4 and T6). T4 put the page link into Review. T6 started a suggestion with no person.
 - ADR 0251, ADR 0252 and ADR 0257 then changed the T4 items. A new change to ADR 0218 needs a fourth "Changed by" line. The global decision of 2026-11-14 (musicindex-research `df7b823`) permits three.
 - This ADR restates T4, items 1 to 9, with the same item numbers. ADR 0270 restates T6, items 10 to 14, as a part of People.
 - ADR 0213 gave the page refusal and its finding. ADR 0256 restates ADR 0213 with the same item numbers. Thus this ADR cites ADR 0256 items 18 and 21 where ADR 0218 cited ADR 0213 items 18 and 21.
@@ -87,4 +89,4 @@ The map gives the item of this ADR for each item of ADR 0218. "Changed" names th
 | ADR 0218 item 7 | 7 |
 | ADR 0218 item 8 | 8 (changed: ADR 0252 items 2 to 4 and 6, the tab name of ADR 0228 item 13 and the finding text of ADR 0256 item 18) |
 | ADR 0218 item 9 | 9 (changed: ADR 0257 item 20) |
-| ADR 0218 items 10 to 14 | [ADR 0332](0332-people.md) items 39, 38, 96, 97 and 37 |
+| ADR 0218 items 10 to 14 | [ADR 0332](../../adr/0332-people.md) items 39, 38, 96, 97 and 37 |

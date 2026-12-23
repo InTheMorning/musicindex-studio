@@ -11,7 +11,7 @@
 - Bar: crosses modules (the add forms, the core write of a date, the feed check, the live rules and the show grants). It also prevents an opposite choice by mistake: without this record, an agent keeps a new track with no `pubDate`, and "End the show" keeps an end time in the future.
 - Changes: [ADR 0302](0302-feed-check.md) items 5 and 11. Two new finding kinds, and a missing item `pubDate` is not an absent optional element (items 5 to 12).
 - Changes: [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) items 40 and 48. "End the show" also sets the end time, and a show grant covers that change (items 13 to 15).
-- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0368](../../adr/0368-feed-types-and-feed-identity.md), [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0093](0093-dates-and-times-use-a-picker-in-local-time.md) and [ADR 0375](../../adr/0375-undo-and-changed-fields.md). ADR 0326 items 80 to 85 give the row of the findings `no_duration`, which item 7 follows.
+- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0368](../../adr/0368-feed-types-and-feed-identity.md), [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0093](0093-dates-and-times-use-a-picker-in-local-time.md) and [ADR 0375](../../adr/0375-undo-and-changed-fields.md). ADR 0326 items 80 to 85 give the row of the findings `no_duration`, which item 7 follows.
 
 ## Context
 

@@ -30,7 +30,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 6. A new track goes last. The user can remove a track or change its position. See [ADR 0374](0374-interface-components.md) items 63 and 64. Only one track can have the same pair of `feedGuid` and `itemGuid`. A row with no title shows the feed GUID and the item GUID. Studio does not read remote feeds to fill titles.
 7. A playlist row in the release list counts the channel `podcast:remoteItem` elements. It shows “1 track” or “N tracks” after the type label.
 8. A playlist has no `<item>` or `<podcast:liveItem>`. The playlist page has no music file import.
-9. Editing a playlist's tracks changes only the playlist. There is no two-way link to a track's feed. For publisher page links, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19. The usual draft, diff, write and announcement apply. See [ADR 0007](0007-draft-diff-write-and-announce.md) and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 15 to 27.
+9. Editing a playlist's tracks changes only the playlist. There is no two-way link to a track's feed. For publisher page links, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19. The usual draft, diff, write and announcement apply. See [ADR 0369](0369-review-and-write.md) and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 15 to 27.
 
 ### Music podcasts
 
@@ -108,7 +108,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 40. When the stream is not live, or the check gets no answer, Review shows a warning at that item. The text is “Studio could not check the stream: {cause}.” The warning permits the write. A live stream with matching types gives no line. Review uses the same label and type agreement rules as the stream check.
 41. The core applies the same stream check and refusal to a direct write and to a granted write. A connected app can correct the stream type through its grant.
 42. The Music Index warning in [ADR 0345](0345-catalog-and-overview.md) item 100 applies only to a `music` feed. A live item does not count as an `<item>` for this warning.
-43. In “Simplified” Review, the row of an added or removed live item shows its status, start and end. The times follow [ADR 0114](0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md) item 14. The current text is “Added: {status}, {start} to {end}” or “Removed: {status}, {start} to {end}”. The row omits missing parts and uses “ to ” only between two times. A time that Studio cannot read keeps its source text. With no parts to show, the row says only “Added” or “Removed”.
+43. In “Simplified” Review, the row of an added or removed live item shows its status, start and end. The times follow [ADR 0369](0369-review-and-write.md) item 15. The current text is “Added: {status}, {start} to {end}” or “Removed: {status}, {start} to {end}”. The row omits missing parts and uses “ to ” only between two times. A time that Studio cannot read keeps its source text. With no parts to show, the row says only “Added” or “Removed”.
 
 ### Live values and grants
 

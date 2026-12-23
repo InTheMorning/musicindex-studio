@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0369](../../adr/0369-review-and-write.md) on 2026-12-23. ADR 0369 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0217: A New Artist Sees The Result Of A Write, The Payment Types And An Undo Of A Merge
 
-- Status: Accepted
+- Status: Superseded by ADR 0369
 - Date: 2026-11-18
 - Owner: operator
 - Accepted: 2026-11-18 by the operator, through the questionnaire, from drawings. The operator selected the result panel for T1. For T2, the operator asked for an explanation with a picture, a text and examples. The operator then selected the panel below the menu, and kept the words "LNURL address" and "Node address". For T3, the operator selected no first selection and an undo.
 - Technical choices: the main session selected items 2, 5, 6, 9, 10, 13, 16 and 17.
 - Bar: crosses modules. Item 15 needs an undo in the core, the API and the UI. An agent can also make the opposite choice by mistake: close Review after a write, or select a person at the start of a merge.
-- Changes: [ADR 0203](../archive/adr/0203-people.md) item 52. The menu "Person to merge" has no first selection, and a merge has an undo.
-- Changed by: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) item 7, on 2026-11-19. Item 2: the result panel tells a page that a link in Review changed.
-- Changed by: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) items 11 to 13, on 2026-11-19. Items 7 and 11: the menu "Type" selects the fields that show, and each type has its own address field.
-- Changed by: [ADR 0388](0388-feed-check.md) items 53 to 55, on 2026-12-23. It restates the change of the archived [ADR 0326](../archive/adr/0326-feed-check.md) items 53 to 55, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) items 53 to 55 of 2026-12-04, which restates the change of the archived [ADR 0273](../archive/adr/0273-feed-check-and-issues.md) items 53 to 55 of 2026-11-29, which restates the archived ADR 0219. Items 7 and 11: the menu "Type" selects the fields that show, and each type has its own address field.
-- Uses: [ADR 0332](0332-people.md) items 82 and 83 for the type words. [ADR 0332](0332-people.md) items 31 and 32 for the merge. [ADR 0388](0388-feed-check.md) item 25 for the notice of Music Index after a write. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning title. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
-- Source: [analysis of two journeys for a new independent artist](../research/2026-11-18-user-journeys/analysis.md), themes T1, T2 and T3, and its section "Operator choices".
+- Changes: [ADR 0203](0203-people.md) item 52. The menu "Person to merge" has no first selection, and a merge has an undo.
+- Changed by: [ADR 0218](0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) item 7, on 2026-11-19. Item 2: the result panel tells a page that a link in Review changed.
+- Changed by: [ADR 0219](0219-a-release-checklist-and-a-check-of-the-address-type.md) items 11 to 13, on 2026-11-19. Items 7 and 11: the menu "Type" selects the fields that show, and each type has its own address field.
+- Changed by: [ADR 0388](../../adr/0388-feed-check.md) items 53 to 55, on 2026-12-23. It restates the change of the archived [ADR 0326](0326-feed-check.md) items 53 to 55, on 2026-12-07. It restates the change of the archived [ADR 0302](0302-feed-check.md) items 53 to 55 of 2026-12-04, which restates the change of the archived [ADR 0273](0273-feed-check-and-issues.md) items 53 to 55 of 2026-11-29, which restates the archived ADR 0219. Items 7 and 11: the menu "Type" selects the fields that show, and each type has its own address field.
+- Uses: [ADR 0332](../../adr/0332-people.md) items 82 and 83 for the type words. [ADR 0332](../../adr/0332-people.md) items 31 and 32 for the merge. [ADR 0388](../../adr/0388-feed-check.md) item 25 for the notice of Music Index after a write. [ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning title. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
+- Source: [analysis of two journeys for a new independent artist](../../research/2026-11-18-user-journeys/analysis.md), themes T1, T2 and T3, and its section "Operator choices".
 
 ## Context
 

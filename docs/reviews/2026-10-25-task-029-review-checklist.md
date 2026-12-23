@@ -25,7 +25,7 @@ The planning model uses this list after each packet, before its commit.
 ## Invariants
 
 - Studio does not log in to a host whose key the user did not accept ([ADR 0047](../archive/adr/0047-the-sftp-connector.md)).
-- A write to a host occurs only through `pipeline::write_draft` ([ADR 0007](../adr/0007-draft-diff-write-and-announce.md)).
+- A write to a host occurs only through `pipeline::write_draft` ([ADR 0007](../archive/adr/0007-draft-diff-write-and-announce.md)).
 - No test sends a request to a host outside the computer ([ADR 0045](../archive/adr/0045-phase-9-crates-test-servers-and-host-forms.md)).
 - The core has no async runtime ([ADR 0015](../archive/adr/0015-connector-interface-and-write-pipeline.md)).
 

@@ -13,7 +13,7 @@
 - Changes: [ADR 0232](0232-each-group-below-an-open-feed-has-an-add-row.md) item 5. On a hosting level and on a label level, an add row opens a menu.
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 3. The depth and the file limit of a list.
 - Changed by: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 18 to 21 and 34 to 36, on 2026-11-24. Items 1 and 3: the changes of the Catalog go into one change set, and Review does not open after each change. Item 5: it applies only to a different open change set (ADR 0254 item 34a). Items 7 to 12: the Add sheet replaces the menus of the add rows.
-- Uses: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) for the roles. [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 15 for the rule "below". [ADR 0222](../../adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) for the step of an error.
+- Uses: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) for the roles. [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 15 for the rule "below". [ADR 0222](0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) for the step of an error.
 - Source: [the findings of the tutorial for a hosting user](../../reviews/2026-11-22-tj-tutorial-findings.md), findings 1, 2, 3, 4 and 6.
 
 ## Context

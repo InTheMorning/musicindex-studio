@@ -23,7 +23,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
     - On a collection page, `music_to_publisher` identifies a release that names the page.
     - On a collection release or playlist, `publisher_to_music` or `publisher_to_playlist` identifies a page that lists the release or playlist.
     - The core uses only rows with `kind` set to `waiting_link`, a `waiting_link` object, and a null `track_guid`. The direction must agree with the collection feed.
-2. The core also shows a waiting link between two collection feeds when one hosted side is missing and no draft adds that side. It hides the row if a draft removes the first side. **Accept** and **Decline** work as for an external link. Review writes the two sides of a link between collection feeds. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md).
+2. The core also shows a waiting link between two collection feeds when one hosted side is missing and no draft adds that side. It hides the row if a draft removes the first side. **Accept** and **Decline** work as for an external link. Review writes the two sides of a link between collection feeds. [ADR 0369](0369-review-and-write.md).
 3. The public feed is the proof of a link. The core shows a candidate only after it finds the first side in the other feed.
     - When the index gives a `feed_medium` for a page candidate, the core accepts only `publisher`, with no difference between capital and small letters. It skips other media before the feed read.
     - If the public feed does not confirm the link, the Inbox omits the record. The shell logs one line for that record with the two GUIDs, the public address and the cause. The log address has no user name, password or query.
@@ -65,7 +65,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 ### Accept A Link
 
 19. **Accept** opens "Accept the Link". **Accept All N…** opens "Accept N Links" with the same content for each link. The sheet shows the side in the other feed and the side that the collection feed gets. It shows the roles as check boxes that the user can clear. [ADR 0345](0345-catalog-and-overview.md) item 23.
-20. The primary button is **Review in N Feeds**, or **Review in 1 Feed** for one feed. It adds the missing side with only the selected roles to each applicable draft and opens Review. Each feed write from the Inbox goes through Review. Review writes the feed and sends the podping. Accept changes no value block or split. [ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md).
+20. The primary button is **Review in N Feeds**, or **Review in 1 Feed** for one feed. It adds the missing side with only the selected roles to each applicable draft and opens Review. Each feed write from the Inbox goes through Review. Review writes the feed and sends the podping. Accept changes no value block or split. [ADR 0369](0369-review-and-write.md).
 21. For a page that lists a release, Accept adds a `podcast:remoteItem` in `podcast:publisher` of the release. If the release has a different page for a role of the link, the row names that page. It offers **Decline** only. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md).
 
 ### Outgoing Links And Contact Ways
@@ -118,7 +118,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
     - A level 2 row without a match has "Feed · two-way links, no role". A claim has "Claim" and a hollow feed dot.
 39. A type line with a link state uses the state's help text as its tooltip and as the accessible description of its row. Hide the dot from screen readers because the words give the state. Musicindex ADR 0068 R-STATUS-1 item 4.
 40. Incoming and outgoing claim rows have "Claim" as the view model label. A claim with a role shows the hollow dot in the role color, the role word, and "· claim" in the muted text color. Example: "Label · claim". A row in the "Confirmed: N" fold shows its date and has no claim state.
-41. The line "⚠ {page} does not list it yet" identifies the page that must list the release. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 8. The Catalog and page-head feed dot shows the feed role. [ADR 0345](0345-catalog-and-overview.md) items 11 and 19 to 21. The People labels "In the credits of this feed", "Only in Studio" and "Already linked" describe a person in Studio.
+41. The line "⚠ {page} does not list it yet" identifies the page that must list the release. [ADR 0369](0369-review-and-write.md) item 36. The Catalog and page-head feed dot shows the feed role. [ADR 0345](0345-catalog-and-overview.md) items 11 and 19 to 21. The People labels "In the credits of this feed", "Only in Studio" and "Already linked" describe a person in Studio.
 
 ### People Markers
 

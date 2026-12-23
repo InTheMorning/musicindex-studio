@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0369](../../adr/0369-review-and-write.md) on 2026-12-23. ADR 0369 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0251: Review Writes The Two Sides Of A Changed Link
 
-- Status: Accepted
+- Status: Superseded by ADR 0369
 - Date: 2026-11-23
 - Owner: operator
 - Accepted: 2026-11-23 by the operator, from drawings in the questionnaire. The check box of a linked feed is on and locked. The rule applies from the two sides of a link: the review of a page and the review of a release.
-- Changed: 2026-11-23, items 10 and 11 added after observation 2 of [the desktop check walk of 2026-11-23](../reviews/2026-11-23-desktop-check-walk.md). The operator selected the Stop in Review from drawings in the questionnaire. Item 9 gets the field `refusal`.
+- Changed: 2026-11-23, items 10 and 11 added after observation 2 of [the desktop check walk of 2026-11-23](../../reviews/2026-11-23-desktop-check-walk.md). The operator selected the Stop in Review from drawings in the questionnaire. Item 9 gets the field `refusal`.
 - Changed: 2026-11-23, after the check of task 243, item 10 gets the choice "New artist page…". Items 12 and 13 are new. The operator asked for the row of the new page with a check box, and for a choice that makes an artist page in the menu. Item 9 gets the field `via`.
 - Technical choices: the main session selected the condition of item 2 and the removed link in item 3. It also selected the order of item 7, the API field of item 9 and the texts.
-- Changes: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 7. The rows are not only in Review of a new release.
+- Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 7. The rows are not only in Review of a new release.
 - Changes: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 3. The locked check box is not only for the first write of a new release.
-- Changes: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 3 and 6. The menu of the refusal panel always shows, and its last choice makes an artist page.
-- Uses: [ADR 0384](0384-library-and-file-operations.md) items 104 and 105, one write button and the stop after a failed write. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 to 8, the report of a one-sided link. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 8, a link changes the two drafts. [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft.
-- Source: [the UI findings of 2026-11-23](../reviews/2026-11-23-ui-findings.md), finding 9.
+- Changes: [ADR 0218](0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 3 and 6. The menu of the refusal panel always shows, and its last choice makes an artist page.
+- Uses: [ADR 0384](../../adr/0384-library-and-file-operations.md) items 104 and 105, one write button and the stop after a failed write. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 to 8, the report of a one-sided link. [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) item 8, a link changes the two drafts. [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft.
+- Source: [the UI findings of 2026-11-23](../../reviews/2026-11-23-ui-findings.md), finding 9.
 - Bar: crosses modules. Item 2 is in the API, and items 4 to 8 are in the UI. Without this record, an agent can keep the rows only for a new release, and a link of two written feeds then needs two reviews.
 
 ## Context

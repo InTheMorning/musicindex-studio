@@ -1,6 +1,6 @@
 # Studio v1 Task 319: A Person Feed From The Page Of A Person
 
-Decision: [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md). Read it first. It owns each rule of this task. Also read musicindex ADR 0144 (`../musicindex/docs/adr/0144-person-feeds-and-the-link-grammar-of-people-in-rss.md`) R-PEOPLE-1 to R-PEOPLE-10. Then read [ADR 0386](../adr/0386-the-inbox-and-link-requests.md) items 9, 11 to 19, 21 and 42 to 44 and [ADR 0332](../adr/0332-people.md) items 6, 19, 44, 70 and 93. Then read [ADR 0386](../adr/0386-the-inbox-and-link-requests.md) item 36, [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 8 and 9, and [ADR 0007](../adr/0007-draft-diff-write-and-announce.md).
+Decision: [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md). Read it first. It owns each rule of this task. Also read musicindex ADR 0144 (`../musicindex/docs/adr/0144-person-feeds-and-the-link-grammar-of-people-in-rss.md`) R-PEOPLE-1 to R-PEOPLE-10. Then read [ADR 0386](../adr/0386-the-inbox-and-link-requests.md) items 9, 11 to 19, 21 and 42 to 44 and [ADR 0332](../adr/0332-people.md) items 6, 19, 44, 70 and 93. Then read [ADR 0386](../adr/0386-the-inbox-and-link-requests.md) item 36, [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 8 and 9, and [ADR 0369](../adr/0369-review-and-write.md).
 
 Status: not built. No code starts before the orchestrator session gives the signal of ADR 0335 item 19: Stophammer indexes person feeds, and that index step is deployed.
 
@@ -45,7 +45,7 @@ The mockups are in `.studio-dev/mockup-inbox-claims/site/index.html` (views `p`,
 1. Read `AGENTS.md`, then the ADRs above, then the code of the base components.
 2. Use each base component of the table. Do not make a changed copy of a component. Extend it.
 3. The UI calculates no state, no marker, no match and no count (ADR 0332 item 70). The core gives them as values and text.
-4. A write goes through Review (ADR 0007). The core writes no feed before the user approves the diff.
+4. A write goes through Review ([ADR 0369](../adr/0369-review-and-write.md)). The core writes no feed before the user approves the diff.
 5. No change to a `podcast:value` block of a release, and no read of a wallet from a person feed for a split (ADR 0335 item 7, R-PEOPLE-8).
 6. The core does not make a person feed when the confirmation of item 4 is not set.
 

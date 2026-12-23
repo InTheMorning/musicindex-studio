@@ -13,7 +13,7 @@
 
 ## Context
 
-[ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) item 5 tells Studio to send a podping and a Podcast Index pubnotify after a write, with a setting for each. ADR 0007 did not decide the send method. [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) item 21 tells Studio to give the new address of a moved feed to the musicindex API and Podcast Index. [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 21 keeps ADR 0035 item 21 out of force until Phase 10, and puts the announcement in the same diff. [ADR 0041](0041-publisher-feeds-and-two-way-links.md) leaves the announcement of a publisher feed to Phase 10.
+[ADR 0007](0007-draft-diff-write-and-announce.md) item 5 tells Studio to send a podping and a Podcast Index pubnotify after a write, with a setting for each. ADR 0007 did not decide the send method. [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) item 21 tells Studio to give the new address of a moved feed to the musicindex API and Podcast Index. [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 21 keeps ADR 0035 item 21 out of force until Phase 10, and puts the announcement in the same diff. [ADR 0041](0041-publisher-feeds-and-two-way-links.md) leaves the announcement of a publisher feed to Phase 10.
 
 The research gives these observations:
 
@@ -108,7 +108,7 @@ Human test:
 
 ## Invariants
 
-- No announcement occurs without a diff that the user has seen, or a change that a show grant of the user covers ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0054](0054-live-items-connected-apps-and-show-grants.md)).
+- No announcement occurs without a diff that the user has seen, or a change that a show grant of the user covers ([ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0054](0054-live-items-connected-apps-and-show-grants.md)).
 - An announcement never changes or stops a write.
 - No test sends a request to a host outside the computer ([ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md)).
 - An announcement uses no secret.

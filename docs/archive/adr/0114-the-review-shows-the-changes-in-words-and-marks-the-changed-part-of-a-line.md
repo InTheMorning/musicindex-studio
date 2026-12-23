@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0369](../../adr/0369-review-and-write.md) on 2026-12-23. ADR 0369 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0114: The Review Shows The Changes In Words And Marks The Changed Part Of A Line
 
-- Status: Accepted
+- Status: Superseded by ADR 0369
 - Date: 2026-11-02
 - Owner: operator
 - Accepted: 2026-11-02 by the operator, from the mockups in `.studio-dev/mockup-diff/site/`.
-- Revised: on 2026-11-05 the operator changed items 9 to 11 and added items 14 and 15, from finding 10 of the [human test of `0.1.0-rc.17`](../reviews/2026-11-05-rc17-human-test-findings.md). "Simplified" shows only words, and each time shows in local time.
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the diff that the user approves. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the typed model and for the core as the owner of each rule. [ADR 0374](0374-interface-components.md) for a sign that is not only a color.
+- Revised: on 2026-11-05 the operator changed items 9 to 11 and added items 14 and 15, from finding 10 of the [human test of `0.1.0-rc.17`](../../reviews/2026-11-05-rc17-human-test-findings.md). "Simplified" shows only words, and each time shows in local time.
+- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the diff that the user approves. [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) for the typed model and for the core as the owner of each rule. [ADR 0374](../../adr/0374-interface-components.md) for a sign that is not only a color.
 - Changed by: [ADR 0246](0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md) items 4 to 6, on 2026-11-22. Item 2: a set of equal changes shows a closed fold of the names, and no example row.
 
 ## Context
@@ -22,7 +24,7 @@
 
 1. The core compares the typed model of the live file with the model of the draft. It gives a list of field changes, in groups. A group names its element, for example "Title", "Credits · HeyCitizen" or "Track 3". A change gives the field, the old value and the new value, for example "musician · Nostr key: none → City Radio (npub12um…f5ck)".
 2. A group with more than two changes of the same kind gives one summary line, for example "6 credits get the Nostr key City Radio". It shows two changes, and the others in one collapsed line.
-3. The UI shows the profile name of a key and the warning of [ADR 0103](../archive/adr/0103-one-person-collects-the-items-of-many-suggestions.md) item 18 in a change of a Nostr key.
+3. The UI shows the profile name of a key and the warning of [ADR 0103](0103-one-person-collects-the-items-of-many-suggestions.md) item 18 in a change of a Nostr key.
 4. The core marks each changed line of the XML that a field change explains. When changed lines are left over, the field view ends with this row:
     - "1 more change in the XML" or "N more changes in the XML"
     - "This list does not show it. Select the detailed view to see each changed line." (for one change), or "This list does not show them. Select the detailed view to see each changed line." (for more than one)

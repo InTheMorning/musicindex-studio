@@ -47,7 +47,7 @@ The operator answered twelve questions in three rounds. This ADR records the ans
 
 ### Writes To Hosts
 
-14. Each upload, replacement and deletion on a host is in the diff. It occurs only with the approved write ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)).
+14. Each upload, replacement and deletion on a host is in the diff. It occurs only with the approved write ([ADR 0007](0007-draft-diff-write-and-announce.md)).
 15. The write puts the uploads first, then the feed XML, then the deletions. A deletion occurs only after the new feed is written and its new addresses are reachable ([ADR 0283](0283-feed-moves-and-retirement.md) item 152).
 16. Studio does not write over a file on a host. When a library file changes, Studio uploads it with a new name. The new name has the first 8 hexadecimal characters of the SHA-256 of the file before the extension, for example `01 Song.3f9a2c1d.mp3`. The first upload of a file keeps its name. It changes the address in the feed. After the write of the feed, it deletes the file that was there before.
 17. Studio deletes a file on a host only when no feed of the library refers to its address.

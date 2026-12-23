@@ -34,7 +34,7 @@ The operator answered two rounds of questions and examined a mockup at desktop a
 ### The Toolbar
 
 1. The bar at the top of the editor stays in view when the page scrolls. It shows the draft status, a "Versions" button and a "Review" button at all times.
-2. "Review" opens a sheet with the diff. The sheet has "Discard the draft" and "Write to the host". The write rule of [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) does not change.
+2. "Review" opens a sheet with the diff. The sheet has "Discard the draft" and "Write to the host". The write rule of [ADR 0007](0007-draft-diff-write-and-announce.md) does not change.
 3. "Versions" opens a sheet with the snapshots and "Put in the draft".
 4. The editor page has no Changes panel and no Earlier versions panel.
 

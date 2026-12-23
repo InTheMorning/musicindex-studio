@@ -11,7 +11,7 @@ What the code does:
 - The page shows **Delete from File Host…** when `feed.connector_id` is set (`crates/api/ui/editor.js` near line 2659). A new feed gets its file host when the user adds it. Thus the button shows before a file exists on the file host. The sheet of the button then gives steps for a file that is not there.
 - The confirmation of **Remove from Collection** always says "The feed file on its file host does not change" (`crates/api/ui/confirms.js`, `removeFeed`). For a feed with no written version, this text is not applicable.
 - The server gives `draft_state` "new" when a draft exists and no version was written (`crates/api/src/routes.rs`, `draft_state`). The page can use the same test, or `feed.last_version`.
-- Review of the same release shows **Remove from Collection…** in the position of **Discard the Draft** ([ADR 0234](../adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 1). That behavior is correct.
+- Review of the same release shows **Remove from Collection…** in the position of **Discard the Draft** ([ADR 0234](../archive/adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 1). That behavior is correct.
 
 Recommendation:
 
@@ -22,7 +22,7 @@ Recommendation:
 
 Items 2 and 3 change ADR 0234 item 1. The operator asked for a note only. A mockup and an ADR are open.
 
-Operator choice (2026-12-01): the recommendation, items 1 to 4. [ADR 0285](../adr/0285-a-release-that-was-never-written-is-discarded.md) owns finding 1. Status: decided. Task 272 builds it.
+Operator choice (2026-12-01): the recommendation, items 1 to 4. [ADR 0285](../archive/adr/0285-a-release-that-was-never-written-is-discarded.md) owns finding 1. Status: decided. Task 272 builds it.
 
 ## Findings 2 to 10: the White Triangles tutorial walk
 
@@ -102,11 +102,11 @@ Status: decided by [ADR 0232](../archive/adr/0232-each-group-below-an-open-feed-
 
 ## Finding 9: the link of an existing release needs two reviews
 
-An artist page adds an existing release in the section **Releases**. Review of the artist page shows only the artist page. The change to the album ("Artist or label: Added") is in the draft of the album, and the user must open the album and write it in a second review. For a new release, one review writes the release with its pages ([ADR 0234](../adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md)).
+An artist page adds an existing release in the section **Releases**. Review of the artist page shows only the artist page. The change to the album ("Artist or label: Added") is in the draft of the album, and the user must open the album and write it in a second review. For a new release, one review writes the release with its pages ([ADR 0234](../archive/adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md)).
 
 Recommendation: question for the operator. Show the album change as a row of the artist page review, as for a new release. This changes the scope of ADR 0234 and needs an ADR.
 
-Operator choice (2026-11-23): one review writes the artist page and the linked album, as for a new release. [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md) owns finding 9. The check box of the linked feed is on and locked, and the rule applies from the page and from the release. Status: built in task 242.
+Operator choice (2026-11-23): one review writes the artist page and the linked album, as for a new release. [ADR 0251](../archive/adr/0251-review-writes-the-two-sides-of-a-changed-link.md) owns finding 9. The check box of the linked feed is on and locked, and the rule applies from the page and from the release. Status: built in task 242.
 
 A walk with a debug build linked a written release to a second written artist page. Review of the page and Review of the release each showed the locked row, at 1100 px and at 390 px. One write from the page wrote the two feeds, and no feed had a pencil mark after it.
 
@@ -227,7 +227,7 @@ Operator choice (2026-12-01): the operator put this finding aside. Status: open,
 
 The credit row of "More from your feeds" has **Add** (ADR 0203 item 55). The label does not tell if Studio adds the credit to the feed or to the person. Each row of the fold "Credited as" has a red **Remove** ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md) item 5). It looks like a removal from the feed, but it changes no feed.
 
-The operator asked if "Link" and "Unlink" are better words. "Link" has a different meaning in Studio already: the link of a person or a release to an artist or label page ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md) item 1, [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md)). Studio writes some of those links into feeds. The page of a person also has "Support links".
+The operator asked if "Link" and "Unlink" are better words. "Link" has a different meaning in Studio already: the link of a person or a release to an artist or label page ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md) item 1, [ADR 0251](../archive/adr/0251-review-writes-the-two-sides-of-a-changed-link.md)). Studio writes some of those links into feeds. The page of a person also has "Support links".
 
 Recommendation: improvement. Use **Add to {name}** and **Remove from {name}**, with the nickname or the name of the person. **Remove from {name}** uses the normal button style. The label can go to a second line on a narrow screen. The words agree with "Add to a Person" of ADR 0203 item 80. This changes ADR 0203 item 55 and ADR 0140 item 5. The mockups are in `.studio-dev/mockup-one-person/shots` at 1100 px and 390 px. An ADR is open, with findings 12 and 14.
 
@@ -253,7 +253,7 @@ Operator choice (2026-11-29): Studio puts the keys and the websites of a person 
 
 ## Finding 22: the information address gets no help with `https://`
 
-The field "Information address" of the sheet "Edit a Credit Name" takes a web address. The user must type `https://`. The website fields of the person page already give the button **Add https://** after a refused save ([ADR 0245](../adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 9, `ADDRESS_REPAIR_BUTTON` in `crates/api/ui/people.js`). ADR 0245 item 14 permits no `https://` without a button of the user.
+The field "Information address" of the sheet "Edit a Credit Name" takes a web address. The user must type `https://`. The website fields of the person page already give the button **Add https://** after a refused save ([ADR 0245](../archive/adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 9, `ADDRESS_REPAIR_BUTTON` in `crates/api/ui/people.js`). ADR 0245 item 14 permits no `https://` without a button of the user.
 
 Recommendation: improvement. Give the credit name sheet the same repair, or a button **Add https://** next to a short address before the save. Studio must not add `https://` without a button of the user (ADR 0245 item 14).
 
@@ -281,7 +281,7 @@ In the human check of task 265, the page of MaryKateUltra showed `homegrownhits.
 
 - "Websites" holds the values of the person. Studio puts the default into a new credit ([ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 1).
 - "Credited as" holds the values that find the current credits of the person in the feeds ([ADR 0270](../archive/adr/0270-people.md) item 9, [ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md)). A website there makes the match narrower (finding 24).
-- The Nostr profile of a key gives suggestions. The profile website becomes a suggestion for "Websites" when it is not in the list (ADR 0196 items 6 and 8, the core test `a_profile_with_a_picture_and_a_website_gives_profile_sources_and_a_silent_relay_keeps_the_others`). Here it was in the list, so no suggestion showed. Studio applies no profile value without a button of the user ([ADR 0245](../adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 14).
+- The Nostr profile of a key gives suggestions. The profile website becomes a suggestion for "Websites" when it is not in the list (ADR 0196 items 6 and 8, the core test `a_profile_with_a_picture_and_a_website_gives_profile_sources_and_a_silent_relay_keeps_the_others`). Here it was in the list, so no suggestion showed. Studio applies no profile value without a button of the user ([ADR 0245](../archive/adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 14).
 
 The operator asked to fill the address from the Nostr profile when the user adds a key. For "Websites", Studio gives that suggestion already. A fill of the information address of a credit name is not recommended, because finding 24 shows that a website on a credit name can remove the credits of the person.
 

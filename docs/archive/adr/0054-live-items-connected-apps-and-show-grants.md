@@ -10,7 +10,7 @@
 - Changed by: [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) items 12 and 16 supersede item 16 for a locked vault and item 9 for the server. A granted write uses a grant vault.
 - Changed by: [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md). Items 13 and 15: a granted write also sets `lastBuildDate`, and the check ignores that element.
 - Changed by: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md). Item 9: an app pairs with a pairing text from Studio, and signs each request with its own key, with no token. Item 12: a grant names one app, and fixes the live value origin of that app.
-- Changes: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), Draft, Diff, Write And Announce. ADR 0007 names the changed items.
+- Changes: [ADR 0007](0007-draft-diff-write-and-announce.md), Draft, Diff, Write And Announce. ADR 0007 names the changed items.
 - Changes: [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md), New Releases: Formats, File Paths And New Feeds. ADR 0032 names the changed items.
 - Changes: [ADR 0041](0041-publisher-feeds-and-two-way-links.md), Publisher Feeds And Two-Way Links. ADR 0041 names the changed items.
 - Changes: [ADR 0052](0052-announcements-through-the-podcast-index-hub.md), Announcements Through The Podcast Index Hub. ADR 0052 names the changed items.
@@ -27,7 +27,7 @@ The research of 2026-10-26 gives these observations:
 - v4vmm and musicindex-live-publisher are Rust programs on the computer of the user. Neither one writes feed XML.
 - The hub request of [ADR 0052](0052-announcements-through-the-podcast-index-hub.md) has no reason parameter. Thus a podping from the hub has no `live` or `liveEnd` reason.
 
-[ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) says that no write occurs without a diff that the user has seen. During a show, the user works in v4vmm or with the live publisher, not in Studio.
+[ADR 0007](0007-draft-diff-write-and-announce.md) says that no write occurs without a diff that the user has seen. During a show, the user works in v4vmm or with the live publisher, not in Studio.
 
 On 2026-10-26 the operator selected the decisions below.
 

@@ -100,8 +100,8 @@ Studio edits hosted Podcasting 2.0 music feeds. One browser editor uses the same
 41. The UI sends each unchanged field with the value it received. To clear an ordinary text field, it sends `null`. The writer removes the element. Fields with a specific feed rule use that rule's input.
 42. The core gives a sent item with no key and no GUID a random UUID version 4 for its item GUID.
 43. The editor shows the feed and existing item GUIDs as read-only. The core refuses a sent change to a feed `podcast:guid` or keyed item GUID that the draft already has. [ADR 0368](0368-feed-types-and-feed-identity.md) items 5 to 7 and 10 to 16 give identity changes outside the typed editor.
-44. The UI schedules the draft save 700 ms after the last edit. Each new edit starts the timer again. An operation that needs pending edits can start the save earlier. The UI waits for the current save response before it sends the next save. A save changes only the draft. Approved writes and granted writes follow [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 4 and [ADR 0364](0364-connected-apps-and-grants.md) items 47 and 48.
-45. Studio keeps each snapshot with no retention limit. The collection database grows as it keeps snapshots. See [ADR 0007](0007-draft-diff-write-and-announce.md) item 4 and [ADR 0385](0385-collections-and-account-transfer.md) item 5.
+44. The UI schedules the draft save 700 ms after the last edit. Each new edit starts the timer again. An operation that needs pending edits can start the save earlier. The UI waits for the current save response before it sends the next save. A save changes only the draft. Approved writes and granted writes follow [ADR 0369](0369-review-and-write.md) items 1 to 4 and [ADR 0364](0364-connected-apps-and-grants.md) items 47 and 48.
+45. Studio keeps each snapshot with no retention limit. The collection database grows as it keeps snapshots. See [ADR 0369](0369-review-and-write.md) item 4 and [ADR 0385](0385-collections-and-account-transfer.md) item 5.
 46. A new track needs an enclosure URL. The user can supply its address. For files supplied through Studio, see [ADR 0372](0372-artwork-and-file-fields.md) items 29 to 31. Studio connects to file hosts under [ADR 0299](0299-feed-moves-and-retirement.md) item 1.
 
 ### Build Date And Generator
@@ -134,7 +134,7 @@ Studio edits hosted Podcasting 2.0 music feeds. One browser editor uses the same
 
     The grant check ignores both fields. See [ADR 0364](0364-connected-apps-and-grants.md) items 47 and 48 for the scope of the grant.
 64. An edit of a read-only feed draft follows the same rules for both fields. A write needs a file host under [ADR 0299](0299-feed-moves-and-retirement.md) items 19 to 22.
-65. Review shows both fields in the diff when they change. The field names are "Build date" and "Generator". Neither field has a Review control. Discard removes the changes with the rest of the draft. See [ADR 0114](0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md) for the field view.
+65. Review shows both fields in the diff when they change. The field names are "Build date" and "Generator". Neither field has a Review control. Discard removes the changes with the rest of the draft. See [ADR 0369](0369-review-and-write.md) for the field view.
 66. The core supplies the build date notice state. The UI shows the notices without a clock calculation.
     - With no server answer, show "The build date does not change." and "Studio could not check the time with a server. A later write sets the date."
     - With a later base date, show "The build date of this feed is in the future." and "An index refuses an earlier date, so Studio keeps this date. The date is:" with the date.

@@ -11,7 +11,7 @@
 
 On 2026-10-22 the operator asked for an import of music files for a new release. Without it, the user types the address, the size and the type of each track ([ADR 0023](0023-web-addresses-and-audio-file-facts.md)).
 
-Studio connects to hosts and does not host files ([ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 1). A write to a host occurs only through the write pipeline, with the ID of a diff that the user approved ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0365](../../adr/0365-file-host-connectors.md)).
+Studio connects to hosts and does not host files ([ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 1). A write to a host occurs only through the write pipeline, with the ID of a diff that the user approved ([ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0365](../../adr/0365-file-host-connectors.md)).
 
 ## Decision
 

@@ -16,7 +16,7 @@ The planning model uses this list after each packet, before its commit.
 
 ## Invariants
 
-- No feed changes without a diff that the user saw ([ADR 0007](../adr/0007-draft-diff-write-and-announce.md)). A link changes two drafts, and does not write them.
+- No feed changes without a diff that the user saw ([ADR 0007](../archive/adr/0007-draft-diff-write-and-announce.md)). A link changes two drafts, and does not write them.
 - A link has the same `rel` on its two sides (ADR 0041 items 6, 7 and 11).
 - Studio writes a publisher link of a release only in `podcast:publisher` (ADR 0041 item 7).
 - Studio keeps each `remoteItem` that it did not make, at its position (ADR 0041 item 13).

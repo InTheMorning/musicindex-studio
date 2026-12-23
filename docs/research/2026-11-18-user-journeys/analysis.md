@@ -197,7 +197,7 @@ Both evaluators put T1, T2 and T3 in their own first five.
 
 ## Operator choices
 
-Operator choices of 2026-11-18. [ADR 0217](../../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) owns them.
+Operator choices of 2026-11-18. [ADR 0217](../../archive/adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) owns them.
 
 - T1: after each write, a result panel tells where the release went and if listeners can get it. When they
   cannot, the panel gives one next step. The first run does not change.

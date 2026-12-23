@@ -2256,19 +2256,22 @@ button.outline-feed {
   box-shadow: 0 16px 48px var(--art-shadow);
 }
 .field-list ul { list-style: none; max-height: 280px; overflow-y: auto; }
+/* A row is one line, and a text that does not fit ends with an ellipsis
+   (musicindex ADR 0118 R-QUERY-7 item 7). An error message can wrap. */
 .field-list li {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-height: var(--target);
   padding: 6px 10px;
   border-radius: 8px;
   cursor: pointer;
-  align-content: center;
 }
+.field-list .label, .field-list .summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field-list li + li { border-top: 1px solid var(--sep); }
 .field-list li[aria-selected="true"], .field-list li:hover { background: var(--fill-soft); }
-.field-list .label { font-weight: 600; }
-.field-list .summary { color: var(--muted); font-size: var(--text-callout); }
+.field-list .label { flex: 0 1 auto; font-weight: 600; }
+.field-list .summary { flex: 1 1 0; min-width: 5rem; color: var(--muted); font-size: var(--text-callout); }
 /* The example of a text field has the color of the placeholder of a search
    field (musicindex ADR 0118 R-QUERY-11 item 2). */
 .field-list .field-placeholder, input[type="search"]::placeholder { color: var(--muted); }

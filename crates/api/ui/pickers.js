@@ -41,7 +41,8 @@ export function RowList({ children, className = 'group', selector = ROWS, mode =
 // `id` is the ID of the input, `value` its text and `setValue` sets the text.
 // `scope` is 'publisher' for a search of artist and label feeds only. The hook
 // gives `input`, the properties of the input, and `list`, the list to show
-// under it. The list opens on a click or a typed key, not on the focus alone.
+// under it. Only a typed text that gives a row opens the list. The focus, a
+// click and a move of the cursor do not (R-QUERY-7 item 4).
 // The list is a floating layer at the field, as on musicindex.org. It does not
 // change the height of a sheet, and a sheet does not cut it.
 export function useFieldList({ id, value, setValue, scope = null }) {
@@ -54,7 +55,7 @@ export function useFieldList({ id, value, setValue, scope = null }) {
   const text = String(value ?? '');
   const at = cursor === null ? text.length : Math.min(cursor, text.length);
   const scopePart = scope ? `&scope=${scope}` : '';
-  const fieldPath = open ? `/musicindex/fields?q=${encodeURIComponent(text)}&cursor=${at}${scopePart}` : null;
+  const fieldPath = open && text ? `/musicindex/fields?q=${encodeURIComponent(text)}&cursor=${at}${scopePart}` : null;
   // The list keeps the last rows until the next answer, so it does not flicker.
   // Their range is for the previous text, so `put` waits for the next answer.
   const answer = fieldPath && fields ? fields.result : null;
@@ -97,6 +98,15 @@ export function useFieldList({ id, value, setValue, scope = null }) {
   const shows = rows.length > 0 || Boolean(error);
   const place = useListPlace(id, shows);
   const readCursor = (e) => { waiting.current = null; setCursor(e.target.selectionStart); };
+  // A move of the cursor clears the selection and reads the rows again (ADR 0154
+  // items 6 and 8). With no list to see, rows that come later do not open one.
+  // A key that comes up after a typed letter moved nothing since that letter.
+  const moveCursor = (e) => {
+    if (e.target.selectionStart === at) return;
+    if (!shows) setOpen(false);
+    setSelected(null);
+    readCursor(e);
+  };
   const put = (row) => {
     waiting.current = current ? null : { path: fieldPath, insert: row.insert };
     const next = current ? applyRow(text, answer.edit, row) : null;
@@ -136,10 +146,9 @@ export function useFieldList({ id, value, setValue, scope = null }) {
       setSelected(null);
       readCursor(e);
     },
-    onClick: (e) => { setOpen(true); setSelected(null); readCursor(e); },
+    onClick: moveCursor,
     onKeyUp: (e) => {
-      // A move of the cursor clears the selection (ADR 0154 item 8).
-      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { setSelected(null); readCursor(e); }
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) moveCursor(e);
     },
     onKeyDown: (e) => {
       // Escape closes a list with rows or with an error row, and nothing else.

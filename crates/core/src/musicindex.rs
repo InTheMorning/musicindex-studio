@@ -465,17 +465,20 @@ fn field_applies_to_publishers(field: QueryFieldName) -> bool {
 /// UTF-16 code units. Studio has no Library, so no row is for a Library field.
 /// With the scope `Publisher`, each field that gives no request for artist and
 /// label feeds has no row, and its value rows and its names are gone too.
+/// A term with no letters gives no field row (musicindex ADR 0118 R-QUERY-7
+/// item 4). The crate gives each field for it.
 #[must_use]
 pub fn field_list(text: &str, cursor_utf16: usize, scope: Option<IndexEntity>) -> FieldList {
     let answer = field_list_rows(text, utf16_to_byte(text, cursor_utf16), Library::Absent);
     let keep = |field: QueryFieldName| {
         scope != Some(IndexEntity::Publisher) || field_applies_to_publishers(field)
     };
+    let empty_term = answer.edit.as_ref().is_some_and(std::ops::Range::is_empty);
     let rows = answer
         .rows
         .iter()
         .filter_map(|row| match *row {
-            FieldListRow::Field(info) => keep(info.name).then(|| {
+            FieldListRow::Field(info) => (!empty_term && keep(info.name)).then(|| {
                 let mut insert = info.token.to_owned();
                 let select = info.placeholder.map(|placeholder| {
                     let start = insert.encode_utf16().count() + 1;
@@ -2465,15 +2468,26 @@ mod tests {
     }
 
     #[test]
+    fn a_term_with_no_letters_gives_no_field_row() {
+        let fix = "musicindex ADR 0118 R-QUERY-7 item 4, ADR 0154 item 6. Give no field row for an empty edit range in field_list.";
+        for (text, cursor) in [("", 0), ("foo ", 4), ("-", 1), ("foo -", 5), (" ki", 0)] {
+            let list = field_list(text, cursor, None);
+            assert_eq!(tokens(&list), Vec::<&str>::new(), "{text:?}: {fix}");
+        }
+        // An empty value after a field name still gives its rows.
+        let values = value_words(&field_list("kind:", 5, None));
+        assert!(values.contains(&"single"), "{values:?}");
+    }
+
+    #[test]
     fn the_publisher_scope_leaves_out_the_fields_that_give_no_request() {
         let publisher = Some(IndexEntity::Publisher);
-        let all = tokens(&field_list("", 0, None));
-        let some = tokens(&field_list("", 0, publisher));
-        for token in ["kind:", "after:", "release:"] {
-            assert!(all.contains(&token), "{token} shows with no scope");
-            assert!(!some.contains(&token), "{token} has no publisher row");
+        for (term, token) in [("ki", "kind:"), ("af", "after:"), ("re", "release:")] {
+            let shown = |scope| tokens(&field_list(term, 2, scope)).contains(&token);
+            assert!(shown(None), "{token} shows with no scope");
+            assert!(!shown(publisher), "{token} has no publisher row");
         }
-        assert!(some.contains(&"artist:"));
+        assert_eq!(tokens(&field_list("ar", 2, publisher)), vec!["artist:"]);
         assert_eq!(field_list("kind:", 5, publisher).rows.len(), 0);
         assert!(field_list("kind:", 5, None).rows.len() > 1);
         assert_eq!(field_list("release:ab", 10, publisher).names, None);

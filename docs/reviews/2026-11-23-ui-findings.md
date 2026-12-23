@@ -2568,7 +2568,9 @@ Proposal, with no decision:
 2. At narrow width, each row is one line: the label and a short summary, with no example.
 3. At narrow width, the list has a maximum of three rows of height and does not cover the title of its sheet.
 
-Operator choice, 2026-12-22: the list stays closed on a tap. It opens only when the typed text can be a field name, with one line for each row that matches. This changes musicindex ADR 0118 R-QUERY-7 item 4 and needs a record in `../musicindex`, through the orchestrator. No code is built.
+Operator choice, 2026-12-22: the list stays closed on a tap. It opens only when the typed text can be a field name, with one line for each row that matches. This changes musicindex ADR 0118 R-QUERY-7 item 4 and needs a record in `../musicindex`, through the orchestrator.
+
+Corrected on 2026-12-23. musicindex ADR 0118 R-QUERY-7 items 4 and 7 now give the rule, and [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md) item 6 follows it. The focus, a click and a move of the cursor open no list, and an empty field has no list. Each row is one line. The correction applies to each of the six search fields that use `useFieldList`. In the sheet "Add from Music Index" at 390 px, the longest list is above the field and does not cover the title of the sheet.
 
 ### Finding 205: the found list of "Add from Music Index" has no way to select all rows
 
@@ -2872,3 +2874,14 @@ The label of a tinted button or a tag has less than 4.5:1 when its background is
 The label color and the tint are shared tokens. musicindex ADR 0131 R-ACT-14 gives the contrast only on the four plain surfaces.
 
 Opinion of the main session: the cause is in the shared rule, thus a correction in Studio only is not correct. A tint plate below the button, as in a page header, is one solution. The orchestrator gets this finding.
+
+### Finding 225: four older defects of the field list
+
+Found on 2026-12-23 by an independent review of finding 204, and examined in the code by the main session. The four defects existed before that work, and each search field with a field list has them.
+
+1. The error message of the list is a paragraph and not a list box. The field says that its list box is open, and its `aria-controls` names an element that is not there. musicindex ADR 0118 R-QUERY-7 item 5 asks for a list box with options.
+2. After `host:`, the list shows no host names. R-QUERY-7 item 2 asks for them when the node gives the capability `host_list`.
+3. On a touch device, a row can be one line of 44 px, and the list has a maximum height of 280 px. With more than six rows, Up or Down can select a row that is not in view. The list does not scroll to it.
+4. The list keeps its rows until the next answer. When the person types a letter and selects an old row before the answer comes, Enter does nothing if the new answer does not have that row. The search does not run.
+
+Opinion of the main session: correct items 1 and 3 together, because each is a small change in `useFieldList`. Item 2 is a new function and needs a task. Item 4 needs keys within a fraction of a second, so it has the lowest priority. No code is built.

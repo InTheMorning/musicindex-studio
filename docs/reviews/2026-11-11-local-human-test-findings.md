@@ -84,7 +84,7 @@ The sheet also kept **Add to the Draft** available after the refusal.
 
 Decision: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
 
-Owner: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) item 13, [ADR 0037](../adr/0037-button-roles.md) and [ADR 0177](../archive/adr/0177-the-files-page-has-one-way-to-move.md).
+Owner: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) item 13, [ADR 0037](../archive/adr/0037-button-roles.md) and [ADR 0177](../archive/adr/0177-the-files-page-has-one-way-to-move.md).
 
 On the **Files** page, a copy that the feed does not use has the button **Reference**. The operator did not know what it does. It puts the address of that copy in the feed, in place of the current address.
 
@@ -174,7 +174,7 @@ After **Discard the Draft**, the sheet "Review changes" stayed open. It showed "
 
 Fix: commit `37e2d6e`. No decision is necessary.
 
-Owner: [ADR 0172](../adr/0172-a-list-is-one-tab-stop.md).
+Owner: [ADR 0172](../archive/adr/0172-a-list-is-one-tab-stop.md).
 
 The focus ring on the first row of the left panel, "‹ Releases", had no top edge. The scroll area of the left panel had space only at its left and right sides, so it clipped the ring. The fix gives the scroll area 4 px of space at each side. The rows stay at the same positions.
 

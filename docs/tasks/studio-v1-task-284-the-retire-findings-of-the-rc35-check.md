@@ -74,7 +74,7 @@ Files: `crates/api/ui/editor.js` (only `FeedFacts`, `FeedDelete`, the section re
 
 - No feed rule in the UI (ADR 0065). The core gives the hide state, the write time, the podping, the candidates and the reasons. The UI makes the texts, the window and the selection.
 - A button label uses title case, and each other text uses sentence case (musicindex ADR 0085 R-CASE-1).
-- A destructive button is the first button of its row ([ADR 0193](../adr/0193-a-destructive-button-is-the-first-button-of-its-row.md)).
+- A destructive button is the first button of its row ([ADR 0374](../adr/0374-interface-components.md)).
 - No test sends a request to a host outside the computer (ADR 0045).
 - Do not commit. Only the main agent commits. Leave the change in the working tree and report it.
 - Do not change a file outside the files of the packet. Keep each existing code comment that stays true. Change each code comment that cites ADR 0283 or ADR 0284 in a file of the packet to cite ADR 0299 with the item of its item map.

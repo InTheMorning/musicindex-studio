@@ -51,7 +51,7 @@ Studio uses connector secrets to write to file hosts and to sign events. The vau
 
 17. A new passphrase needs a minimum of 12 characters and a minimum zxcvbn score of 3. A score of 3 represents more than 10^8 guesses. Studio sets no character class rules. The core uses the MIT-licensed `zxcvbn` crate. The vault and server enforce the rule also when a client has no meter.
 18. The Studio API returns the score and the zxcvbn warning and suggestions. The UI shows them in the meter below the passphrase field. It requests a score after a short pause in typing. It sends the passphrase only to Studio's own API. The UI gives no other advice on how to make a passphrase.
-19. An error uses `--error`. This red differs from `--c-live` and has a minimum contrast of 4.5:1 on the surfaces of each theme. In the entity colors (`--c-*`), red means "live now". An error uses no entity color. See [ADR 0010](0010-studio-uses-the-afterglow-direction.md) item 1 and musicindex ADR 0080 R-TOKEN-1.
+19. An error uses `--error`. This red differs from `--c-live` and has a minimum contrast of 4.5:1 on the surfaces of each theme. In the entity colors (`--c-*`), red means "live now". An error uses no entity color. See [ADR 0374](0374-interface-components.md) items 3 and 4, and musicindex ADR 0080 R-TOKEN-1.
 20. A field error is one line of `--error` text directly below its field. The field has `aria-invalid` and refers to the text with `aria-describedby`. The error text has no field-like box.
 
 ### Secret fields and displays

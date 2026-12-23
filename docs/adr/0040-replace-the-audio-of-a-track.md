@@ -15,7 +15,7 @@ On 2026-10-25 the operator selected a button on the track page.
 
 ## Decision
 
-1. The track page has the action button "Replace the Audio File" ([ADR 0037](0037-button-roles.md)). It opens a file field for one audio file.
+1. The track page has the action button "Replace the Audio File" ([ADR 0374](0374-interface-components.md)). It opens a file field for one audio file.
 2. Studio imports the file as the import sheet does ([ADR 0026](0026-import-music-files-through-the-draft.md), [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md), [ADR 0287](0287-library-and-file-operations.md) item 15). A WAV file and a FLAC file give an MP3 file and a FLAC file.
 3. The release folder can have a different file with the same name. Then the replacement gives the new file the hash name of [ADR 0287](0287-library-and-file-operations.md) item 32, for example `01 Song.3f9a2c1d.mp3`. The import sheet keeps its refusal with 409 `file_exists`.
 4. The track keeps its item GUID, its title, its track number and each other value. Studio changes only these values of the track:

@@ -20,7 +20,7 @@ The planning model uses this list after each packet, before its commit.
 - No page is a placeholder (ADR 0039 item 4).
 - The left panel is one panel at any time. Hosts and Lock Studio show at its bottom (ADR 0039 items 1 and 5).
 - The draft status, "Versions" and "Review" stay in the editor bar ([ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) items 1 to 4).
-- Each labeled button has its role ([ADR 0037](../adr/0037-button-roles.md)). All functions work from the keyboard.
+- Each labeled button has its role ([ADR 0037](../archive/adr/0037-button-roles.md)). All functions work from the keyboard.
 - The UI loads nothing from other servers, and it has no build step ([ADR 0016](../archive/adr/0016-ui-without-a-build-step.md)).
 
 ## Results

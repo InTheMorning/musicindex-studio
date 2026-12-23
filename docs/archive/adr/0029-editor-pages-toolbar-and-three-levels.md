@@ -5,10 +5,10 @@
 - Status: Superseded by ADR 0277
 - Date: 2026-10-22
 - Owner: operator
-- Changed by: musicindex ADR 0085 R-WORD-2, on 2026-10-25. The page "Recipients" of item 5 is "Value routes". [ADR 0010](../../adr/0010-studio-uses-the-afterglow-direction.md#rules-that-musicindex-replaces) names the change.
+- Changed by: musicindex ADR 0085 R-WORD-2, on 2026-10-25. The page "Recipients" of item 5 is "Value routes". [ADR 0010](0010-studio-uses-the-afterglow-direction.md#rules-that-musicindex-replaces) names the change.
 - Changed by: [ADR 0039](0039-the-shell-releases-and-the-outline.md), on 2026-10-25. The outline of an open feed replaces the sidebar tree of items 5 and 6, and the drawer of item 15. The invariant "The sidebar tree has two levels" goes.
 - Changed by: [ADR 0073](0073-the-add-pages-ask-one-question-at-a-time.md) items 11 to 14 change the entry of item 8: one row "Add tracks" opens the file sheet.
-- Changes: [ADR 0010](../../adr/0010-studio-uses-the-afterglow-direction.md), Studio Uses The Afterglow Visual Direction. ADR 0010 names the changed items.
+- Changes: [ADR 0010](0010-studio-uses-the-afterglow-direction.md), Studio Uses The Afterglow Visual Direction. ADR 0010 names the changed items.
 
 ## Context
 
@@ -58,7 +58,7 @@ The operator answered two rounds of questions and examined a mockup at desktop a
     - level 3: an open entry in a group.
 12. Each level changes the fill only. A border does not identify a level. Thin separators divide the rows of a group.
 13. A text field has a fill and no border. A field is not a level.
-14. Studio adds three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens copied from `search.html` do not change ([ADR 0010](../../adr/0010-studio-uses-the-afterglow-direction.md)).
+14. Studio adds three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens copied from `search.html` do not change ([ADR 0010](0010-studio-uses-the-afterglow-direction.md)).
 
 ### Phone Width
 

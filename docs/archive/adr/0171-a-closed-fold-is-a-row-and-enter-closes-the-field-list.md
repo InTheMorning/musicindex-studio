@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0374](../../adr/0374-interface-components.md) on 2026-12-23. ADR 0374 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0171: A Closed Fold Is A Row, And Enter Closes The Field List
 
-- Status: Accepted
+- Status: Superseded by ADR 0374
 - Date: 2026-11-10
 - Owner: operator
 - Accepted: 2026-11-10 by the operator. The operator selected the row for a closed fold through the questionnaire of the rc.21 human test. The orchestrator session relayed the decisions of the open fold, the chevron at the start and the types of row.
@@ -11,7 +13,7 @@
 
 ## Context
 
-In Studio, a closed fold, such as "Payees with no person · 10" on the People page, looked like a section heading: small gray capitals. The operator found that it did not show that it can open. The field list also stayed open after Enter ran a search, and it covered the first result (findings 1 and 6 of the [human test of 0.1.0-rc.21](../reviews/2026-11-10-rc21-human-test-findings.md)).
+In Studio, a closed fold, such as "Payees with no person · 10" on the People page, looked like a section heading: small gray capitals. The operator found that it did not show that it can open. The field list also stayed open after Enter ran a search, and it covered the first result (findings 1 and 6 of the [human test of 0.1.0-rc.21](../../reviews/2026-11-10-rc21-human-test-findings.md)).
 
 ## Decision
 

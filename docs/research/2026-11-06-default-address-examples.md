@@ -28,7 +28,7 @@ Apple and Google state that the first card that the user adds becomes the defaul
 ## What The Examples Show
 
 - Four of the six products put the action on the object: Gmail, Amazon, Wingspan and Google Wallet.
-- Apple gives the position in a stack the meaning of the default. A drag has no keyboard path, and Studio needs one ([ADR 0010](../adr/0010-studio-uses-the-afterglow-direction.md)).
+- Apple gives the position in a stack the meaning of the default. A drag has no keyboard path, and Studio needs one ([ADR 0010](../archive/adr/0010-studio-uses-the-afterglow-direction.md)).
 - Only GitHub has a drop-down menu like the one in Studio. It also has a Save step, as the page of a person has ([ADR 0116](../adr/0116-the-page-of-a-person-has-save-and-discard.md)).
 
 ## Limits

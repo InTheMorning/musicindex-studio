@@ -9,7 +9,7 @@
 - Technical choices: items 3, 7 and 8 are choices of the planning model.
 - Changes: [ADR 0176](0176-the-user-controls-each-collection.md) items 2, 3 and 10.
 - Changes: [ADR 0149](0149-the-desktop-app-has-many-collections.md) item 6.
-- Uses: [ADR 0176](0176-the-user-controls-each-collection.md) items 6 and 7 for the sheets and the export. [ADR 0153](../../adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) for the menu control.
+- Uses: [ADR 0176](0176-the-user-controls-each-collection.md) items 6 and 7 for the sheets and the export. [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) for the menu control.
 - Source: finding 19 of the [human checks of 2026-11-11](../../reviews/2026-11-11-local-human-test-findings.md).
 - Revised: 2026-11-15 by operator decision. Item 1 gives the two forms of the menu button, which the operator selected on 2026-11-14. This rule was in ADR 0210, which is deleted.
 

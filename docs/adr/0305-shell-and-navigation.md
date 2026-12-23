@@ -11,7 +11,7 @@
 - Changed by: [ADR 0359](0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13, on 2026-12-21. It restates the change of the archived [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13 of 2026-12-13. Items 105 and 108: each save of the desktop app shows the notice with **Show in Folder**, and the route of **Show in Folder** accepts each saved path.
 - Revised: 2026-12-12, through the orchestrator session, with the operator choice of task 321 (UI finding 163). Item 105 adds the save route and **Show in Folder**. Item 108: **Export People** of the app opens the save sheet and shows a notice.
 - Changes: [ADR 0002](../archive/adr/0002-rust-core-json-api-browser-ui.md) item 4, the form of the Tauri shell. The desktop shell is a Tauri window on the local API (items 103 to 131).
-- Changes: [ADR 0010](0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
+- Changes: [ADR 0010](../archive/adr/0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
 - Changes: [ADR 0216](../archive/adr/0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
 - Uses: [ADR 0318](0318-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0345](0345-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0345](0345-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
 - Uses: [ADR 0332](0332-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
@@ -149,7 +149,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     - level 3: an open entry in a group.
 56. Each level changes the fill only. A border does not identify a level. Thin separators divide the rows of a group.
 57. A text field has a fill and no border. A field is not a level.
-58. Studio has three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens from `search.html` do not change ([ADR 0010](0010-studio-uses-the-afterglow-direction.md)).
+58. Studio has three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens from `search.html` do not change ([ADR 0374](0374-interface-components.md)).
 59. At 760 px or less, a sheet comes up from the bottom of the screen. The position of each label follows ADR 0197 items 6 and 8.
 60. The editor uses at most three background levels. A level changes the fill only. This rule is durable.
 

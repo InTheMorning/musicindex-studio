@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-10-30 by the operator.
 - Changed by: [ADR 0310](0310-the-time-of-a-date-field-is-two-select-menus.md)
-- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) (the lossless tree, no build step, the UI models, and each feed rule in the core), [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) (live items) and [ADR 0037](0037-button-roles.md) (button roles).
+- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) (the lossless tree, no build step, the UI models, and each feed rule in the core), [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) (live items) and [ADR 0374](0374-interface-components.md) (button roles).
 
 ## Context
 

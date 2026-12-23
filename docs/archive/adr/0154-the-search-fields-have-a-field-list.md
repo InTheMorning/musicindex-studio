@@ -1,10 +1,12 @@
+> Archived: superseded by [ADR 0374](../../adr/0374-interface-components.md) on 2026-12-23. ADR 0374 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0154: The Search Fields Have A Field List
 
-- Status: Accepted
+- Status: Superseded by ADR 0374
 - Date: 2026-11-07
 - Owner: operator
 - Accepted: 2026-11-07 by the operator, through the orchestrator session.
-- Uses: musicindex ADR 0118 R-QUERY-7 and R-QUERY-8, musicindex ADR 0049, [ADR 0151](0151-the-search-fields-read-the-shared-query-text.md), [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md).
+- Uses: musicindex ADR 0118 R-QUERY-7 and R-QUERY-8, musicindex ADR 0049, [ADR 0151](0151-the-search-fields-read-the-shared-query-text.md), [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md).
 
 ## Context
 
@@ -42,4 +44,4 @@ Visual, by the agent at 1280 px and at 390 px with touch:
 - Each row on one line. At 390 px in the sheet "Add from Music Index", the list does not cover the title of the sheet.
 - The error row of a field.
 
-Visual result: passed on 2026-11-08 ([visual checks of 2026-11-08](../reviews/2026-11-08-visual-checks.md)).
+Visual result: passed on 2026-11-08 ([visual checks of 2026-11-08](../../reviews/2026-11-08-visual-checks.md)).

@@ -28,7 +28,7 @@ Each connector can list the files of its host, to a folder depth of 4 and a maxi
 
 ### The Picker
 
-1. Each field that holds the address of an image or of an audio file has the button "Choose…" adjacent to the address ([ADR 0037](../../adr/0037-button-roles.md)). The fields are:
+1. Each field that holds the address of an image or of an audio file has the button "Choose…" adjacent to the address ([ADR 0037](0037-button-roles.md)). The fields are:
    - the cover of an album, a publisher feed and a playlist
    - the image of a track and of a live item
    - the audio file of a track, and the recording of a live item

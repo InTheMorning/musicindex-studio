@@ -105,7 +105,7 @@
 37. A new live item gets a new UUID v4 `guid`, the status `pending`, and a `start` time from the user. The `guid` does not change after that (ADR 0008).
 38. The page of a live show edits the title, the description, the image, `start`, `end`, the stream enclosure, `podcast:contentLink` and the item value routes. It shows `podcast:liveValue`, and the user can change it or remove it. The tab Live Shows of the feed page has one row for each show, and the page of one show keeps this tab (ADR 0277 item 49). The page also removes the show:
     - The page of a live show has the button **Remove the Show** at its end. It is destructive.
-    - The button opens a confirm with the title `Remove “{title}”?` and the destructive button **Remove the Show** ([ADR 0193](../../adr/0193-a-destructive-button-is-the-first-button-of-its-row.md)).
+    - The button opens a confirm with the title `Remove “{title}”?` and the destructive button **Remove the Show** ([ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md)).
     - The text of the confirm is "Studio removes the show from the draft. The feed changes at the next write." For a show with the status `live`, the text also says "Apps lose the stream of this show at that write."
     - After the confirm, Studio removes the live item from the draft and shows the tab **Live Shows**. Review shows the removal before the write, as each change of the draft.
     - The tab **Live Shows** has no remove control on its rows. The removal adds no rule to the UI. A rule of the core about a live item with a grant stays in the core.

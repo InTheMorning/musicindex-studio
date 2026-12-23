@@ -24,7 +24,7 @@ The planning model uses this list after each packet, before its commit.
 - A read and a write with no edit give the same bytes ([ADR 0012](../archive/adr/0012-lossless-tree-with-a-typed-model.md)).
 - Each `/api/` route needs the access token ([ADR 0017](../archive/adr/0017-local-api-access.md)).
 - A schema change is a new migration ([ADR 0014](../archive/adr/0014-collection-in-sqlite.md)).
-- Each labeled button has its role ([ADR 0037](../adr/0037-button-roles.md)).
+- Each labeled button has its role ([ADR 0037](../archive/adr/0037-button-roles.md)).
 
 ## Results
 

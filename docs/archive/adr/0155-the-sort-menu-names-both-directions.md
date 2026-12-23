@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0374](../../adr/0374-interface-components.md) on 2026-12-23. ADR 0374 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0155: The Sort Menu Names Both Directions
 
-- Status: Accepted
+- Status: Superseded by ADR 0374
 - Date: 2026-11-08
 - Owner: operator
 - Accepted: 2026-11-08 by the operator, through the orchestrator session, with musicindex ADR 0054.
 - Uses: musicindex ADR 0054 R-LIST-13 and R-LIST-14, musicindex ADR 0043 R-LIST-6.
 - Changes: [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 1, and the reverse icon of task 094 on Releases.
-- Changed by: [ADR 0287](0287-library-and-file-operations.md) item 100, on 2026-12-01. It restates the change of the archived [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 4 and 5 of 2026-11-20. Item 1: "Page Order" replaces "Feed Order", as in musicindex ADR 0054.
-- Changed by: [ADR 0345](0345-catalog-and-overview.md) items 35, 72 and 78, on 2026-12-15. It restates the change of the archived [ADR 0321](../archive/adr/0321-catalog-and-overview.md) items 35, 72 and 78 of 2026-12-06, which restates the archived [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 35, 72 and 78 of 2026-12-03, which restates the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 35, 72 and 78 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1, 3, 4 and 5 of 2026-11-25. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 5 and 17). The sort "Feed Order" is not in a menu.
+- Changed by: [ADR 0287](../../adr/0287-library-and-file-operations.md) item 100, on 2026-12-01. It restates the change of the archived [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 4 and 5 of 2026-11-20. Item 1: "Page Order" replaces "Feed Order", as in musicindex ADR 0054.
+- Changed by: [ADR 0345](../../adr/0345-catalog-and-overview.md) items 35, 72 and 78, on 2026-12-15. It restates the change of the archived [ADR 0321](0321-catalog-and-overview.md) items 35, 72 and 78 of 2026-12-06, which restates the archived [ADR 0295](0295-catalog-and-overview.md) items 35, 72 and 78 of 2026-12-03, which restates the archived [ADR 0282](0282-catalog-and-overview.md) items 35, 72 and 78 of 2026-11-30, which restates the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1, 3, 4 and 5 of 2026-11-25. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 5 and 17). The sort "Feed Order" is not in a menu.
 
 ## Context
 
@@ -27,4 +29,4 @@ Mechanical: `crates/api/ui-tests/shell.test.mjs` examines the entries of the men
 
 Visual, by the agent: the menu of Releases and of the People list at 1280 px and at 390 px with touch. No list shows a reverse icon.
 
-Visual result: passed on 2026-11-08 after a correction of the Releases menu at 390 px ([visual checks of 2026-11-08](../reviews/2026-11-08-visual-checks.md)).
+Visual result: passed on 2026-11-08 after a correction of the Releases menu at 390 px ([visual checks of 2026-11-08](../../reviews/2026-11-08-visual-checks.md)).

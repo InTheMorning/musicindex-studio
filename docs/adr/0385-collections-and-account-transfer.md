@@ -50,7 +50,7 @@ An account archive moves the collection, library and host secrets between server
 19. A copy keeps the feeds, drafts, versions, People data, library, vault and source passphrase. A copy holds no connected app, feed grant, earlier show grant or queued announcement. The sheet shows the disk space for the copy. It warns that a write from the copy changes the published feed on the same file host. The warning does not prevent the write. See [ADR 0362](0362-vault-and-keys.md) items 40 and 41 for the device wrapper.
 20. Studio shows a confirmation sheet for a delete or replace. The sheet gives the collection name and the feed count if Studio can read the count (item 13). The sheet identifies the feeds, drafts, versions, People data and vault that Studio will remove or replace. It says "Nothing changes on a file host." A delete removes only local data. It can remove the user's only copy.
 
-    **Export First…** makes an account archive of that collection as items 27 to 31 specify. See [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) item 9 for the controls.
+    **Export First…** makes an account archive of that collection as items 27 to 31 specify. See [ADR 0374](0374-interface-components.md) item 19 for the controls.
 
 21. **Replace with a File…** reads the archive into a new folder and does the checks in item 35. If the read fails, Studio changes nothing. After a good read, one write to the list file points the same name to the new folder. Studio then removes the folder it replaced. The vault comes from the archive and opens with a method of the archive.
 

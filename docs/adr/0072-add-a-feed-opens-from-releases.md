@@ -21,7 +21,7 @@ musicindex ADR 0080 R-SHELL-1 item 1 puts the destinations in the sidebar. It do
 ## Decision
 
 1. The top of the left panel holds Releases only. Hosts, Settings and Lock Studio stay at the bottom (ADR 0039 item 1). The root page at narrow width holds the same rows (ADR 0039 item 11).
-2. When the collection has a feed, the head of the Releases page shows the button "＋ Add a feed", with the role `action` ([ADR 0037](0037-button-roles.md)). It is after the sort and the view controls.
+2. When the collection has a feed, the head of the Releases page shows the button "＋ Add a feed", with the role `action` ([ADR 0374](0374-interface-components.md)). It is after the sort and the view controls.
 3. An empty collection keeps its primary button "Add a Feed" in the empty page. The head then shows no second button.
 4. The button opens the page "Add feeds". The page and its sections do not change.
 5. The Add feeds page is a page of the Releases destination:

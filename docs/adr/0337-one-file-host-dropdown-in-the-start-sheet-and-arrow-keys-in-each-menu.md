@@ -7,7 +7,7 @@
 - Operator decision: 2026-12-12, through the orchestrator session. The operator confirmed the dropdown mockup as drawn, with the menu in the page flow. The operator also asked for Up and Down arrow movement in each Studio menu.
 - Changes: [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 4. The sentence "With a connected file host, the step also shows a select menu of the connected file hosts." is replaced by items 1 to 5 of this ADR.
 - Changes: [ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md) item 6. The sentence "They also give the select menu of the connected file hosts." is replaced by "ADR 0337 gives the dropdown of the connected file hosts."
-- Uses: [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 1 to 3 and 9 for the type rows and the row that is selected at the start. [ADR 0365](0365-file-host-connectors.md) for the form of each type. [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) for the menu styles.
+- Uses: [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 1 to 3 and 9 for the type rows and the row that is selected at the start. [ADR 0365](0365-file-host-connectors.md) for the form of each type. [ADR 0374](0374-interface-components.md) for the menu styles.
 - Bar: crosses modules (the shared menu control, the Welcome model and the start sheet). An agent can put back the select of ADR 0122 item 4 by mistake without this record.
 - Changed by: [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 6 to 9, on 2026-12-13. Items 1 to 6: step 2 has one picker with the groups "Your file hosts" and "Add a new one". Items 7 and 8 do not change.
 

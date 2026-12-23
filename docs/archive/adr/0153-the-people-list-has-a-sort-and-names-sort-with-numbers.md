@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0374](../../adr/0374-interface-components.md) on 2026-12-23. ADR 0374 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0153: The People List Has A Sort, And Names Sort With Numbers
 
-- Status: Accepted
+- Status: Superseded by ADR 0374
 - Date: 2026-11-07
 - Owner: operator
 - Accepted: 2026-11-07 by the operator, through the orchestrator session, with musicindex ADR 0053.
 - Uses: musicindex ADR 0053 R-LIST-8 to R-LIST-12, musicindex ADR 0080 R-LIST-1 and musicindex ADR 0043 R-LIST-6 and R-LIST-7.
 - Changed by: [ADR 0155](0155-the-sort-menu-names-both-directions.md). The sort menu names both directions, and the list has no reverse icon.
-- Changed by: [ADR 0287](0287-library-and-file-operations.md) item 100, on 2026-12-01. It restates the change of the archived [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 4 and 5 of 2026-11-20. Item 7: "Page Order" replaces "Feed Order", as in musicindex ADR 0054.
-- Changed by: [ADR 0345](0345-catalog-and-overview.md) items 35, 72 and 78, on 2026-12-15. It restates the change of the archived [ADR 0321](../archive/adr/0321-catalog-and-overview.md) items 35, 72 and 78 of 2026-12-06, which restates the archived [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 35, 72 and 78 of 2026-12-03, which restates the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 35, 72 and 78 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 3 and 7 of 2026-11-25. The page of an artist or a label has no sort. Its one sequence is the sequence of the feed (items 12 and 17).
+- Changed by: [ADR 0287](../../adr/0287-library-and-file-operations.md) item 100, on 2026-12-01. It restates the change of the archived [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 4 and 5 of 2026-11-20. Item 7: "Page Order" replaces "Feed Order", as in musicindex ADR 0054.
+- Changed by: [ADR 0345](../../adr/0345-catalog-and-overview.md) items 35, 72 and 78, on 2026-12-15. It restates the change of the archived [ADR 0321](0321-catalog-and-overview.md) items 35, 72 and 78 of 2026-12-06, which restates the archived [ADR 0295](0295-catalog-and-overview.md) items 35, 72 and 78 of 2026-12-03, which restates the archived [ADR 0282](0282-catalog-and-overview.md) items 35, 72 and 78 of 2026-11-30, which restates the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 3 and 7 of 2026-11-25. The page of an artist or a label has no sort. Its one sequence is the sequence of the feed (items 12 and 17).
 
 ## Context
 
@@ -41,4 +43,4 @@ Mechanical:
 
 Visual: the People list at 1280 px in "A to Z", "Newest" and "Oldest", and at 390 px with touch. The Files page shows "2.mp3" before "15.mp3".
 
-Visual result: passed on 2026-11-08 ([visual checks of 2026-11-08](../reviews/2026-11-08-visual-checks.md)).
+Visual result: passed on 2026-11-08 ([visual checks of 2026-11-08](../../reviews/2026-11-08-visual-checks.md)).

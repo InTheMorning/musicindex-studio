@@ -13,7 +13,7 @@
 - Supersedes: [ADR 0247](0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md) items 7 to 9, The Link With An Old GUID. ADR 0248 item 1 deleted the other items.
 - Supersedes: [ADR 0250](0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), Studio Corrects The Type Of A Feed With A Bad Or Missing Medium Tag.
 - Supersedes: [ADR 0252](0252-a-publisher-link-with-no-role-gets-a-repair.md), A Publisher Link With No Role Gets A Repair. [ADR 0271](../../adr/0271-a-page-link-in-review.md) items 1 and 8 restate its items 2 to 6.
-- Changed by: [ADR 0274](../../adr/0274-a-text-names-a-music-feed-a-release.md) item 6, on 2026-11-29. Item 62: the first value of the menu is "Release (music)".
+- Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 6, on 2026-11-29. Item 62: the first value of the menu is "Release (music)".
 - Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 1 to 21, on 2026-11-29. The tab **Issues** is removed. Items 19 to 23, 31 and 51: the row "Feed check" and the sheet "Feed Check" show the findings. Items 18 and 24: the reads run when the sheet opens. Items 47, 48 and 50: the release list has six rows at all times.
 - Changed by: [ADR 0290](../../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 1 to 6, on 2026-12-02. The findings `no_duration` get one row with **Read the Durations**.
 - Changes: [ADR 0217](../../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).

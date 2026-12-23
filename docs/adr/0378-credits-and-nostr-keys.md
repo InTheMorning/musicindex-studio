@@ -51,7 +51,7 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 
 ### Music Index Values In A Credit
 
-20. An open credit on **Credits** and the sheet "Add a Credit" have **Fill From a Feed** under "From Music Index". The search title is "Fill this credit from a feed". For the shared search and add form, see [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) items 3 and 5, [ADR 0168](0168-a-search-sheet-keeps-its-field-still.md) items 1 to 4 and [ADR 0298](0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) item 16. The open credit has no **Fill from a Person**. See [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) item 8.
+20. An open credit on **Credits** and the sheet "Add a Credit" have **Fill From a Feed** under "From Music Index". The search title is "Fill this credit from a feed". For the shared search and add form, see [ADR 0374](0374-interface-components.md) items 30 to 32, 37, 49 and 50, and [ADR 0298](0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) item 16. The open credit has no **Fill from a Person**. See [ADR 0374](0374-interface-components.md) item 28.
 21. In an open credit, the selected result fills each empty field. A field with a value keeps it. The line below the search row names the filled fields, for example "Filled from Music Index: Picture address". It stays until the next edit of the credit. See [ADR 0332](0332-people.md) item 95.
 22. When the result differs from an existing field value, Studio shows the result value below the field with **Replace**. Equal values give no choice. A list field offers **Add**, which keeps the current list values and adds the new value. No credit field holds a list, so an open credit shows no **Add**.
 23. Each fill, **Replace** and **Add** changes only the feed draft and follows the same review as other credit edits. This rule also applies when the search row serves a list field.
@@ -78,25 +78,25 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 
 31. A credit has the row "Nostr". Its summary shows a name and the short key, or "Not set" when it has no key. The feed row is "Nostr profile". See [ADR 0372](0372-artwork-and-file-fields.md) items 16 to 18 for the name and preview. A row with a key reserves 32 px for the picture while it loads.
 32. On a publisher page, a playlist or an album that is not a release, "Nostr profile" follows the artist or author field in the first section. On a release it starts the section "Feed". See [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) items 2 and 3. The release key belongs to its feed. See [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 6.
-33. Both rows open "Find a Nostr profile". Its one search field is "Name, npub or NIP-05 address", with the button **Search**. When the session has a Nostr key, it offers **Use My Key**. See [ADR 0123](0123-one-type-of-value-has-one-picker.md) items 4 and 5 for use in People.
+33. Both rows open "Find a Nostr profile". Its one search field is "Name, npub or NIP-05 address", with the button **Search**. When the session has a Nostr key, it offers **Use My Key**. See [ADR 0374](0374-interface-components.md) item 25 for use in People.
 34. The sheet shows "Your people" below the field before the first search. The field text filters the list. `nostrPickRows` in `crates/api/ui/people.js` gives one row for each key of each person and omits the current key. **Search** adds "Search results" below the list.
 
-    For the fold and **Fill From a Feed**, see [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) items 2 and 15. That action opens "Fill this Nostr key from a feed". With no key, the sheet says "This feed has no Nostr key."
+    For the fold and **Fill From a Feed**, see [ADR 0374](0374-interface-components.md) items 27, 33 and 37. That action opens "Fill this Nostr key from a feed". With no key, the sheet says "This feed has no Nostr key."
 35. The picker on a person's page omits "Your people". A key of another person requires a merge. See [ADR 0332](0332-people.md) item 52. **Add a Nostr Key** starts with the person's name and searches at once. Other entry points start with an empty field. See [ADR 0294](0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) items 13 and 14.
 36. Each result has one row with a picture, a display name, a NIP-05 address and its check, a short key and its sources. Source texts include "In your feeds", "In 3 Music Index feeds" and "Nostr search". A matching domain shows "Confirmed at" and the domain. For values from a person in a result, see [ADR 0146](0146-link-words-already-marks-and-credit-edits.md) item 5.
 37. The user selects a result to set its key. For a credit with no name or no picture, two check boxes offer the profile name and the profile picture as start values: "Use the profile name" and "Use the profile picture". A check box starts selected when its field is empty.
 
     Outside this sheet, a profile picture goes into the feed draft only after the user selects **Use**. See [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 11 to 14 and its invariant for profile pictures.
-38. A row with a key opens its profile card with **Remove** first and **Change** second. If Studio finds no profile, the sheet says "Studio found no profile for this key". For the button order, see [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) items 1 and 2.
+38. A row with a key opens its profile card with **Remove** first and **Change** second. If Studio finds no profile, the sheet says "Studio found no profile for this key". For the button order, see [ADR 0374](0374-interface-components.md) item 14.
 
 ### Credit Names And Keys In People
 
 39. Each person's Nostr keys are in one list, `person_keys`. A credit name holds only a name, with its normal name as its identity. The identity is unique in the collection. `person_credit_names` has no `npub` or `href` column.
 
     A feed credit matches by normal name or by a key of the person, whatever name the credit has. The website has no effect. Credits with the same normal name can belong to different people. When these credits have different keys, Studio gives one suggestion for each key. For credit matches and suggestion groups, see [ADR 0332](0332-people.md) items 9, 13 to 17 and 65.
-40. "Add a Credit Name" and "Edit a Credit Name" have "Name" and the row "Nostr key". **Edit** opens the same sheet with the saved name and an empty key field. There is no "Information address" field. See [ADR 0123](0123-one-type-of-value-has-one-picker.md) item 5 for the picker.
+40. "Add a Credit Name" and "Edit a Credit Name" have "Name" and the row "Nostr key". **Edit** opens the same sheet with the saved name and an empty key field. There is no "Information address" field. See [ADR 0374](0374-interface-components.md) item 25 for the picker.
 
-    **Fill From a Feed** opens "Fill this credit name from a feed". For the form and the credit choices, see [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) item 14 and [ADR 0146](0146-link-words-already-marks-and-credit-edits.md) item 8.
+    **Fill From a Feed** opens "Fill this credit name from a feed". For the form and the credit choices, see [ADR 0374](0374-interface-components.md) item 26 and [ADR 0146](0146-link-words-already-marks-and-credit-edits.md) item 8.
 
     The name and key save in one transaction. If a different person already has the key, Studio refuses the form and changes nothing. The add form with a key and no name adds only the key. An edit removes no key.
 

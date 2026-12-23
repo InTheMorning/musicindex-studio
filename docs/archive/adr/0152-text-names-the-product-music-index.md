@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0374](../../adr/0374-interface-components.md) on 2026-12-23. ADR 0374 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0152: Text Names The Product "Music Index"
 
-- Status: Accepted
+- Status: Superseded by ADR 0374
 - Date: 2026-11-07
 - Owner: operator
 - Accepted: 2026-11-07 by the operator, through the orchestrator session. The operator decided that text that a person reads says "Music Index", also in the place of the lower-case form.
@@ -23,4 +25,4 @@ Mechanical: the title case test of `crates/api/ui-tests/casing.test.mjs` refuses
 
 Visual: the planning model looks at the changed buttons, headings and notes at 1280 px, and at 390 px with touch.
 
-Visual result: passed on 2026-11-08 ([visual checks of 2026-11-08](../reviews/2026-11-08-visual-checks.md)).
+Visual result: passed on 2026-11-08 ([visual checks of 2026-11-08](../../reviews/2026-11-08-visual-checks.md)).

@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-26
-- Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Items 1 to 3: "Use the release support links" replaces "Use the album support links".
+- Changed by: [ADR 0374](0374-interface-components.md) item 70, on 2026-12-23. It restates the change of the archived [ADR 0274](../archive/adr/0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Items 1 to 3: "Use the release support links" replaces "Use the album support links".
 - Changed by: [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 5 to 7, on 2026-12-04. Items 1 and 3: the track menu values are "Same as the release" and "Support links of this track". Item 5: "Recommended music" is at the end of the tab **Settings**.
 - Owner: operator
 - Accepted: 2026-11-26 by the operator, in a questionnaire with mockups. The operator selected these four options:
@@ -13,7 +13,7 @@
 - Technical choices: the main session selected the attributes that Studio writes (item 9), the row text (item 7) and the error text of item 16. The operator did not receive them as a question.
 - Bar: opposite choice by mistake. Without this record, an agent can copy the funding editor for a track, or make a Stop for a podroll entry that another tool wrote.
 - Source: the request of the operator on 2026-11-26, through the orchestrator. The survey `research_notes/music-feeds/funding-and-podroll.md` of musicindex-research commit 002b6d0 gives the state of each project. Its "Gaps" item 3 is the Studio gap.
-- Uses: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) for the sheet "Add a Support Link". [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 4 for the picker sheet of a playlist. [ADR 0388](0388-feed-check.md) items 39 and 40 for a link check of the podroll. [ADR 0368](0368-feed-types-and-feed-identity.md) item 18 for the read of Music Index by feed address.
+- Uses: [ADR 0374](0374-interface-components.md) for the sheet "Add a Support Link". [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 4 for the picker sheet of a playlist. [ADR 0388](0388-feed-check.md) items 39 and 40 for a link check of the podroll. [ADR 0368](0368-feed-types-and-feed-identity.md) item 18 for the read of Music Index by feed address.
 
 ## Context
 

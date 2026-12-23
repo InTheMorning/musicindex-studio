@@ -13,7 +13,7 @@
 - Uses: [ADR 0212](0212-the-add-pages.md) (Add tracks), [ADR 0378](0378-credits-and-nostr-keys.md) (the Nostr keys), [ADR 0372](0372-artwork-and-file-fields.md) (OP3), [ADR 0080](0080-the-season-of-a-track-is-an-experimental-disc-setting.md) (the disc).
 - Uses: [ADR 0085](../archive/adr/0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0345](0345-catalog-and-overview.md) (Overview, the Catalog and Other feeds), [ADR 0305](0305-shell-and-navigation.md) items 22 to 32 (File hosts and the icons).
 - Uses: [ADR 0378](0378-credits-and-nostr-keys.md) (the credit roles), [ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) (the audio facts), [ADR 0305](0305-shell-and-navigation.md) items 46 to 52 (the tabs).
-- Uses: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) (the button **＋ Add**), [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) (the word "release" in the texts of a track), [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) (the tab Payments), [ADR 0332](0332-people.md) (People).
+- Uses: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) (the button **＋ Add**), [ADR 0374](0374-interface-components.md) (the word "release" in the texts of a track), [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) (the tab Payments), [ADR 0332](0332-people.md) (People).
 - Uses: [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) and [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) (the groups of the first tab and of the tab Track), [ADR 0317](0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) (the narrow bar of a feed).
 
 ## Context
@@ -102,7 +102,7 @@ The earlier context stays correct:
 
 23. The track page gets these fields:
     - "Explicit": one switch for the item `itunes:explicit`.
-    - "Credits": a selection between "Use the release credits" and "Credits for this track" ([ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 2). The second selection shows the People control of the album. When the user selects it, the list starts with a copy of the album credits, because the item list replaces the channel list.
+    - "Credits": a selection between "Use the release credits" and "Credits for this track" ([ADR 0374](0374-interface-components.md) item 70). The second selection shows the People control of the album. When the user selects it, the list starts with a copy of the album credits, because the item list replaces the channel list.
 
       The copy keeps the Nostr key of each person ([ADR 0378](0378-credits-and-nostr-keys.md) item 6).
 

@@ -4,7 +4,7 @@
 
 - Status: Superseded by ADR 0372
 - Date: 2026-10-27
-- Changed by: [ADR 0274](../../adr/0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Item 6: the text and the button say "release": "Uses the release cover" and **Use the Release Cover**.
+- Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Item 6: the text and the button say "release": "Uses the release cover" and **Use the Release Cover**.
 - Owner: operator
 - Accepted: 2026-10-27 by the operator.
 - Changes: [ADR 0064](0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) item 10, for the position of the list.

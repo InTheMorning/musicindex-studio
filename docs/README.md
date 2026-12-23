@@ -7,7 +7,6 @@ A document that is complete is not in this index. Its folder keeps it.
 ## Current Decisions
 
 - [ADR 0007: Draft, diff, write and announce](adr/0007-draft-diff-write-and-announce.md)
-- [ADR 0010: Studio uses the Afterglow visual direction](adr/0010-studio-uses-the-afterglow-direction.md)
 - [ADR 0011: AGPL-3.0 license](adr/0011-agpl-license.md)
 - [ADR 0020: The first run asks one question](adr/0020-first-run-asks-one-question.md)
 - [ADR 0023: Web addresses and the facts of an audio file](adr/0023-web-addresses-and-audio-file-facts.md)
@@ -17,14 +16,12 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0032: New releases: formats, file paths and new feeds](adr/0032-new-releases-formats-paths-and-new-feeds.md)
 - [ADR 0033: A lossless import gives an MP3 enclosure](adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)
 - [ADR 0034: An import reuses the same file on the host](adr/0034-an-import-reuses-the-same-file-on-the-host.md)
-- [ADR 0037: Button roles](adr/0037-button-roles.md)
 - [ADR 0040: Replace the audio of a track](adr/0040-replace-the-audio-of-a-track.md)
 - [ADR 0059: Uploads in parts and the home screen app](adr/0059-uploads-in-parts-and-the-home-screen-app.md)
 - [ADR 0063: One switch hides a feed from apps](adr/0063-one-switch-hides-a-feed-from-apps.md)
 - [ADR 0072: Add a feed opens from Releases](adr/0072-add-a-feed-opens-from-releases.md)
 - [ADR 0079: The core writes both track numbers](adr/0079-the-core-writes-both-track-numbers.md)
 - [ADR 0080: The season of a track is an experimental disc setting](adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md)
-- [ADR 0081: A position menu sets the sequence of a list](adr/0081-a-position-menu-sets-the-sequence-of-a-list.md)
 - [ADR 0093: Dates and times use a picker in local time](adr/0093-dates-and-times-use-a-picker-in-local-time.md)
 - [ADR 0094: A duration is edited as minutes and seconds](adr/0094-a-duration-is-edited-as-minutes-and-seconds.md)
 - [ADR 0097: Studio suggests the Lightning address of a wallet](adr/0097-studio-suggests-the-lightning-address-of-a-wallet.md)
@@ -35,38 +32,25 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0117: The page of a person finds values on musicindex](adr/0117-the-page-of-a-person-finds-values-on-musicindex.md)
 - [ADR 0118: "Member of" offers a credit on the artist feed](adr/0118-member-of-offers-a-credit-on-the-artist-feed.md)
 - [ADR 0122: A new user starts with a default file host](adr/0122-a-new-user-starts-with-a-default-file-host.md)
-- [ADR 0123: One type of value has one picker](adr/0123-one-type-of-value-has-one-picker.md)
 - [ADR 0130: The facts of an audio file stay locked behind Advanced](adr/0130-the-facts-of-an-audio-file-stay-locked.md)
 - [ADR 0132: A person can be part of many artists and labels](adr/0132-a-person-can-be-part-of-many-artists-and-labels.md)
 - [ADR 0133: The share bar shows the divisions of a payment](adr/0133-the-share-bar-shows-the-divisions-of-a-payment.md)
-- [ADR 0134: A UI scale and larger release tiles](adr/0134-a-ui-scale-and-larger-release-tiles.md)
 - [ADR 0139: The default address is on its row](adr/0139-the-default-address-is-on-its-row.md)
 - [ADR 0140: A credit name shows where it is used](adr/0140-a-credit-name-shows-where-it-is-used.md)
 - [ADR 0141: The form of Add a Wallet comes first](adr/0141-the-form-of-add-a-wallet-comes-first.md)
 - [ADR 0143: A feed row names the tracks of a person](adr/0143-a-feed-row-names-the-tracks-of-a-person.md)
 - [ADR 0144: Recipients use one picker and sort by split](adr/0144-recipients-use-one-picker-and-sort-by-split.md)
-- [ADR 0145: Each sheet that adds a value has one layout](adr/0145-each-sheet-that-adds-a-value-has-one-layout.md)
 - [ADR 0146: Link words, the mark of a value that is already there, edits of a person and credits of a feed](adr/0146-link-words-already-marks-and-credit-edits.md)
-- [ADR 0151: The search fields read the shared query text](adr/0151-the-search-fields-read-the-shared-query-text.md)
-- [ADR 0152: Text names the product "Music Index"](adr/0152-text-names-the-product-music-index.md)
-- [ADR 0153: The People list has a sort, and names sort with numbers](adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md)
-- [ADR 0154: The search fields have a field list](adr/0154-the-search-fields-have-a-field-list.md)
-- [ADR 0155: The sort menu names both directions](adr/0155-the-sort-menu-names-both-directions.md)
 - [ADR 0157: The page tabs are a segmented control](adr/0157-the-page-tabs-are-a-segmented-control.md)
 - [ADR 0159: A person can link to a page on Music Index](adr/0159-a-person-can-link-to-a-page-on-music-index.md)
-- [ADR 0160: The field list shows the placeholder of a text field](adr/0160-the-field-list-shows-the-placeholder-of-a-text-field.md)
 - [ADR 0163: One sheet finds and links a page on Music Index](adr/0163-one-sheet-finds-and-links-a-page-on-music-index.md)
 - [ADR 0164: The releases of a publisher feed have an add row](adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md)
-- [ADR 0168: A search sheet keeps its field still](adr/0168-a-search-sheet-keeps-its-field-still.md)
 - [ADR 0170: Update people from their linked pages](adr/0170-update-people-from-their-linked-pages.md)
-- [ADR 0171: A closed fold is a row, and Enter closes the field list](adr/0171-a-closed-fold-is-a-row-and-enter-closes-the-field-list.md)
-- [ADR 0172: A list is one Tab stop](adr/0172-a-list-is-one-tab-stop.md)
 - [ADR 0184: After a move Studio shows the podping of the move](adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md)
 - [ADR 0189: A move sends one podping of the old address](adr/0189-a-move-sends-one-podping-of-the-old-address.md)
 - [ADR 0190: Review gives the return wait of Music Index](adr/0190-review-gives-the-return-wait-of-music-index.md)
 - [ADR 0191: A return warning has the warning color, and a sent podping can go again](adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md)
 - [ADR 0192: "Add a Person" has the layout of the other pickers](adr/0192-add-a-person-has-the-layout-of-the-other-pickers.md)
-- [ADR 0193: A destructive button is the first button of its row](adr/0193-a-destructive-button-is-the-first-button-of-its-row.md)
 - [ADR 0194: The nickname saves at once, and the update sheet selects each value](adr/0194-the-nickname-saves-at-once-and-the-update-sheet-selects-each-value.md)
 - [ADR 0196: A person keeps a list of pictures and websites, with a default](adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md)
 - [ADR 0197: The tabs and the field rows follow the width of the editor column](adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md)
@@ -91,7 +75,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0268: A track has its own support links, and a feed has recommended music](adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md)
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
-- [ADR 0274: A text names a music feed a release](adr/0274-a-text-names-a-music-feed-a-release.md)
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
 - [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
@@ -146,6 +129,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0368: Feed Types And Feed Identity](adr/0368-feed-types-and-feed-identity.md)
 - [ADR 0370: Changes From Outside And Merges](adr/0370-changes-from-outside-and-merges.md)
 - [ADR 0372: Artwork And File Fields](adr/0372-artwork-and-file-fields.md)
+- [ADR 0374: Interface Components](adr/0374-interface-components.md)
 - [ADR 0375: Undo And Changed Fields](adr/0375-undo-and-changed-fields.md)
 - [ADR 0378: Credits And Nostr Keys](adr/0378-credits-and-nostr-keys.md)
 - [ADR 0380: Live Shows, Playlists And Podcasts](adr/0380-live-shows-playlists-and-podcasts.md)
@@ -228,6 +212,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0006: Connectors and the v1 set](archive/adr/0006-connectors-and-the-v1-set.md), superseded by ADR 0365
 - [ADR 0008: Feed types and feed identity](archive/adr/0008-feed-types-and-feed-identity.md), superseded by ADR 0325
 - [ADR 0009: Studio connects to hosts and moves files between them](archive/adr/0009-studio-connects-to-hosts-and-moves-files.md), superseded by ADR 0283
+- [ADR 0010: Studio uses the Afterglow visual direction](archive/adr/0010-studio-uses-the-afterglow-direction.md), superseded by ADR 0374
 - [ADR 0012: A lossless XML tree with a typed model](archive/adr/0012-lossless-tree-with-a-typed-model.md), superseded by ADR 0367
 - [ADR 0013: Vault format and cryptography](archive/adr/0013-vault-format-and-cryptography.md), superseded by ADR 0362
 - [ADR 0014: The collection is in SQLite](archive/adr/0014-collection-in-sqlite.md), superseded by ADR 0385
@@ -245,6 +230,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0031: A new element takes its hosted position](archive/adr/0031-a-new-element-takes-its-hosted-position.md), superseded by ADR 0367
 - [ADR 0035: A release library is the master of each feed](archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), superseded by ADR 0287
 - [ADR 0036: Library records, the host inventory and host operations](archive/adr/0036-library-records-host-inventory-and-host-operations.md), superseded by ADR 0287
+- [ADR 0037: Button roles](archive/adr/0037-button-roles.md), superseded by ADR 0374
 - [ADR 0038: Published feeds, downloads, the folder scan and feed moves](archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), superseded by ADR 0204
 - [ADR 0039: The shell, Releases and the outline of a feed](archive/adr/0039-the-shell-releases-and-the-outline.md), superseded by ADR 0206
 - [ADR 0041: Publisher feeds and two-way links](archive/adr/0041-publisher-feeds-and-two-way-links.md), superseded by ADR 0255
@@ -282,6 +268,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0076: An OP3 switch on Feed settings](archive/adr/0076-an-op3-switch-on-feed-settings.md), superseded by ADR 0372
 - [ADR 0077: A new album can start from an album](archive/adr/0077-a-new-album-can-start-from-an-album.md), replaced by ADR 0230
 - [ADR 0078: A secret value stays hidden until the user shows it](archive/adr/0078-a-secret-value-stays-hidden-until-the-user-shows-it.md), superseded by ADR 0362
+- [ADR 0081: A position menu sets the sequence of a list](archive/adr/0081-a-position-menu-sets-the-sequence-of-a-list.md), superseded by ADR 0374
 - [ADR 0082: A publisher feed has a set of roles](archive/adr/0082-a-publisher-feed-has-a-set-of-roles.md), superseded by ADR 0253
 - [ADR 0083: Hosting is a first-class role](archive/adr/0083-hosting-is-a-first-class-role.md), superseded by ADR 0253
 - [ADR 0084: The label of a feed lists each role](archive/adr/0084-the-label-of-a-feed-lists-each-role.md), superseded by ADR 0253
@@ -313,6 +300,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0119: A new user starts as a musician or a label](archive/adr/0119-a-new-user-starts-as-a-musician-or-a-label.md), superseded by ADR 0221
 - [ADR 0120: The check of a person shows each difference](archive/adr/0120-the-check-of-a-person-shows-each-difference.md), superseded by ADR 0203
 - [ADR 0121: A folder with no public address holds practice pages](archive/adr/0121-a-folder-with-no-public-address-holds-practice-pages.md), superseded by ADR 0122
+- [ADR 0123: One type of value has one picker](archive/adr/0123-one-type-of-value-has-one-picker.md), superseded by ADR 0374
 - [ADR 0124: The desktop app is a Tauri window on the local API](archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md), superseded by ADR 0277
 - [ADR 0125: Each file target shows that it takes a drop](archive/adr/0125-each-file-target-shows-that-it-takes-a-drop.md), superseded by ADR 0372
 - [ADR 0126: Studio refuses a bad move link](archive/adr/0126-studio-refuses-a-bad-move-link.md), superseded by ADR 0283
@@ -320,23 +308,34 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0128: A moved feed names its own address](archive/adr/0128-a-moved-feed-names-its-own-address.md), superseded by ADR 0283
 - [ADR 0129: A draft takes a change of the hosted file and keeps its edits](archive/adr/0129-a-draft-takes-a-change-of-the-hosted-file.md), superseded by ADR 0370
 - [ADR 0131: Delete a feed from its file host](archive/adr/0131-delete-a-feed-from-its-file-host.md), superseded by ADR 0283
+- [ADR 0134: A UI scale and larger release tiles](archive/adr/0134-a-ui-scale-and-larger-release-tiles.md), superseded by ADR 0374
 - [ADR 0135: The panel holds the content and the page has tabs](archive/adr/0135-the-panel-holds-the-content-and-the-page-has-tabs.md), superseded by ADR 0239
 - [ADR 0136: One announcement choice at the write](archive/adr/0136-one-announcement-choice-at-the-write.md), superseded by ADR 0327
 - [ADR 0137: The people list fills Nostr keys and open entries](archive/adr/0137-the-people-list-fills-nostr-keys-and-open-entries.md), superseded by ADR 0378
 - [ADR 0138: The names of a wallet address and the correction of a wrong key](archive/adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), superseded by ADR 0332
 - [ADR 0142: A user selects the time before the vault locks](archive/adr/0142-a-user-selects-the-time-before-the-vault-locks.md), superseded by ADR 0362
+- [ADR 0145: Each sheet that adds a value has one layout](archive/adr/0145-each-sheet-that-adds-a-value-has-one-layout.md), superseded by ADR 0374
 - [ADR 0147: The Nostr and Artwork rows show a preview](archive/adr/0147-the-nostr-and-artwork-rows-show-a-preview.md), superseded by ADR 0372
 - [ADR 0148: A move keeps the old files until the user reviews the deletion](archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), superseded by ADR 0283
 - [ADR 0149: The desktop app has many collections](archive/adr/0149-the-desktop-app-has-many-collections.md), superseded by ADR 0385
 - [ADR 0150: Studio shows a change from outside when a page opens](archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md), superseded by ADR 0259
+- [ADR 0151: The search fields read the shared query text](archive/adr/0151-the-search-fields-read-the-shared-query-text.md), superseded by ADR 0374
+- [ADR 0152: Text names the product "Music Index"](archive/adr/0152-text-names-the-product-music-index.md), superseded by ADR 0374
+- [ADR 0153: The People list has a sort, and names sort with numbers](archive/adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md), superseded by ADR 0374
+- [ADR 0154: The search fields have a field list](archive/adr/0154-the-search-fields-have-a-field-list.md), superseded by ADR 0374
+- [ADR 0155: The sort menu names both directions](archive/adr/0155-the-sort-menu-names-both-directions.md), superseded by ADR 0374
 - [ADR 0156: The page of a person lists where the person is](archive/adr/0156-the-page-of-a-person-lists-where-the-person-is.md), superseded by ADR 0203
 - [ADR 0158: A hidden suggestion can come back](archive/adr/0158-a-hidden-suggestion-can-come-back.md), superseded by ADR 0203
+- [ADR 0160: The field list shows the placeholder of a text field](archive/adr/0160-the-field-list-shows-the-placeholder-of-a-text-field.md), superseded by ADR 0374
 - [ADR 0161: A live item needs a stream, and a content link is recommended](archive/adr/0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md), superseded by ADR 0380
 - [ADR 0162: Studio fills and checks the stream of a live show](archive/adr/0162-studio-fills-and-checks-the-stream-of-a-live-show.md), superseded by ADR 0380
 - [ADR 0165: The left panel marks the state of each feed](archive/adr/0165-the-left-panel-marks-the-state-of-each-feed.md), superseded by ADR 0259
 - [ADR 0166: Settings has tabs and one Save bar](archive/adr/0166-settings-has-tabs-and-one-save-bar.md), superseded by ADR 0277
 - [ADR 0167: Each release has an editable library folder](archive/adr/0167-each-release-has-an-editable-library-folder.md), superseded by ADR 0287
+- [ADR 0168: A search sheet keeps its field still](archive/adr/0168-a-search-sheet-keeps-its-field-still.md), superseded by ADR 0374
 - [ADR 0169: An open credit can find on Music Index](archive/adr/0169-an-open-credit-can-find-on-music-index.md), superseded by ADR 0378
+- [ADR 0171: A closed fold is a row, and Enter closes the field list](archive/adr/0171-a-closed-fold-is-a-row-and-enter-closes-the-field-list.md), superseded by ADR 0374
+- [ADR 0172: A list is one Tab stop](archive/adr/0172-a-list-is-one-tab-stop.md), superseded by ADR 0374
 - [ADR 0173: A live show problem shows at its field](archive/adr/0173-a-live-show-problem-shows-at-its-field.md), superseded by ADR 0380
 - [ADR 0174: A feed check gives findings and repairs through the draft](archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), superseded by ADR 0273
 - [ADR 0175: The check shows what Music Index holds](archive/adr/0175-the-check-shows-what-music-index-holds.md), superseded by ADR 0273
@@ -352,6 +351,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0186: The merge notice gives the times of the change](archive/adr/0186-the-merge-notice-gives-the-times-of-the-change.md), superseded by ADR 0370
 - [ADR 0187: Review checks the stream type of a live show](archive/adr/0187-review-checks-the-stream-type-of-a-live-show.md), superseded by ADR 0380
 - [ADR 0188: The README is a landing page for an artist](archive/adr/0188-the-readme-is-a-landing-page-for-an-artist.md), superseded by ADR 0387
+- [ADR 0193: A destructive button is the first button of its row](archive/adr/0193-a-destructive-button-is-the-first-button-of-its-row.md), superseded by ADR 0374
 - [ADR 0195: Restore the hosted copy is destructive](archive/adr/0195-restore-the-hosted-copy-is-destructive.md), superseded by ADR 0287
 - [ADR 0198: The review of a delete names the delete, and a deleted feed shows only what it can do](archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md), superseded by ADR 0283
 - [ADR 0200: Studio deletes a feed file only after Music Index removes the entry](archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md), superseded by ADR 0283
@@ -405,6 +405,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0269: A change from outside gives choices by case and names its writer](archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), superseded by ADR 0343
 - [ADR 0270: People](archive/adr/0270-people.md), superseded by ADR 0278
 - [ADR 0273: Feed check and Issues](archive/adr/0273-feed-check-and-issues.md), superseded by ADR 0302
+- [ADR 0274: A text names a music feed a release](archive/adr/0274-a-text-names-a-music-feed-a-release.md), superseded by ADR 0374
 - [ADR 0275: A page has one feed check row, and the findings open in a sheet](archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md), superseded by ADR 0302
 - [ADR 0276: A person has one list of Nostr keys](archive/adr/0276-a-person-has-one-list-of-nostr-keys.md), superseded by ADR 0378
 - [ADR 0277: Shell and navigation](archive/adr/0277-shell-and-navigation.md), superseded by ADR 0305

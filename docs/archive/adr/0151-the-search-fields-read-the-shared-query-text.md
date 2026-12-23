@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0374](../../adr/0374-interface-components.md) on 2026-12-23. ADR 0374 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0151: The Search Fields Read The Shared Query Text
 
-- Status: Accepted
+- Status: Superseded by ADR 0374
 - Date: 2026-11-07
 - Owner: operator
 - Accepted: 2026-11-07 by the operator, with five fields and a plain start text.
@@ -38,7 +40,7 @@ A person types the text in each field. Two of them can also start with a stored 
 9. A search that covers only artist and label feeds can get no request from the crate for those feeds. It then sends nothing, and a note names each field that causes this. The text that says no feed has this name shows only when a request ran and gave no rows.
 10. These two search fields stay plain text, and they read no query text:
     - The search of the People list (`crates/api/ui/peoplepages.js:152`). It searches the people store of the user.
-    - The search of a Nostr key (`crates/api/ui/editor.js:774`). It searches the Nostr search relay of [ADR 0378](0378-credits-and-nostr-keys.md).
+    - The search of a Nostr key (`crates/api/ui/editor.js:774`). It searches the Nostr search relay of [ADR 0378](../../adr/0378-credits-and-nostr-keys.md).
 
     These fields stay plain text because a local store and a relay have no fields of musicindex ADR 0049.
 

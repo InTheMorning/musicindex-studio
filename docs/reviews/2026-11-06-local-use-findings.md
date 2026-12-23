@@ -220,23 +220,23 @@ Corrected ([ADR 0144](../adr/0144-recipients-use-one-picker-and-sort-by-split.md
 
 ### 28. The Bar, The Focus Ring And The Copy Row
 
-Corrected ([ADR 0144](../adr/0144-recipients-use-one-picker-and-sort-by-split.md)). The share bar kept the sequence of the file when the rows had the sequence of the splits. A group clipped the sides of the focus ring of a row. The row "Copy from a Feed" was at the end of the sheet, far from the top. The ring now is inside the row, the bar has the sequence of the rows, and the row is after the form ([ADR 0145](../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md)).
+Corrected ([ADR 0144](../adr/0144-recipients-use-one-picker-and-sort-by-split.md)). The share bar kept the sequence of the file when the rows had the sequence of the splits. A group clipped the sides of the focus ring of a row. The row "Copy from a Feed" was at the end of the sheet, far from the top. The ring now is inside the row, the bar has the sequence of the rows, and the row is after the form ([ADR 0145](../archive/adr/0145-each-sheet-that-adds-a-value-has-one-layout.md)).
 
 ### 29. The Sheets That Add A Value Are Different
 
-Corrected ([ADR 0145](../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md)). "Add a Recipient" had a search of musicindex, and "Add a Wallet" did not. The operator asked that the sheets are the same, and selected one layout for four sheets from a mockup. Long lists now fold.
+Corrected ([ADR 0145](../archive/adr/0145-each-sheet-that-adds-a-value-has-one-layout.md)). "Add a Recipient" had a search of musicindex, and "Add a Wallet" did not. The operator asked that the sheets are the same, and selected one layout for four sheets from a mockup. Long lists now fold.
 
 ### 30. The Sheet "Copy From A Feed" Is Hard To Read
 
-Corrected ([ADR 0145](../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md) items 9 to 13). A row showed a full key on many lines and no account, so wallets on one shared node looked like duplicates. A row that the list had showed a checked box when the footer showed 0 selections. The tracks were below the recipients, and the search needed a button.
+Corrected ([ADR 0145](../archive/adr/0145-each-sheet-that-adds-a-value-has-one-layout.md) items 9 to 13). A row showed a full key on many lines and no account, so wallets on one shared node looked like duplicates. A row that the list had showed a checked box when the footer showed 0 selections. The tracks were below the recipients, and the search needed a button.
 
 ### 31. Two Searches Of musicindex Gave Different Results
 
-Corrected ([ADR 0145](../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md) item 3). "Find on musicindex" searched only artist and label feeds, and "Copy from a Feed" searched only the other feeds. So one text found a feed in one sheet and nothing in the other. All these sheets now use one search.
+Corrected ([ADR 0145](../archive/adr/0145-each-sheet-that-adds-a-value-has-one-layout.md) item 3). "Find on musicindex" searched only artist and label feeds, and "Copy from a Feed" searched only the other feeds. So one text found a feed in one sheet and nothing in the other. All these sheets now use one search.
 
 ### 32. The Credit Name And Nostr Sheets Have No Search Of musicindex
 
-Corrected ([ADR 0145](../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md) items 14 and 15). The operator asked for the reused search in the credit picker and the Nostr picker. "Add a Credit" had it already. "Add a Credit Name", "Add a Support Link" of a person and "Find a Nostr profile" now have it. The search of musicindex is limited now, and Studio adopts the engine of Stophammer and v4vmm later.
+Corrected ([ADR 0145](../archive/adr/0145-each-sheet-that-adds-a-value-has-one-layout.md) items 14 and 15). The operator asked for the reused search in the credit picker and the Nostr picker. "Add a Credit" had it already. "Add a Credit Name", "Add a Support Link" of a person and "Find a Nostr profile" now have it. The search of musicindex is limited now, and Studio adopts the engine of Stophammer and v4vmm later.
 
 ### 33. The Words Of An Artist Or Label Link
 

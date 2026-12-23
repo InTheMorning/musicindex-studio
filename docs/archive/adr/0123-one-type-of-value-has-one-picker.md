@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0374](../../adr/0374-interface-components.md) on 2026-12-23. ADR 0374 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0123: One Type Of Value Has One Picker
 
-- Status: Accepted
+- Status: Superseded by ADR 0374
 - Date: 2026-11-03
 - Owner: operator
 - Accepted: 2026-11-03 by the operator: "reuse our rich pickers instead of having different input code for the same data".
-- Changes: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) item 4, the forms "Add a Nostr Key" and "Add a Credit Name" of the page of a person.
-- Uses: [ADR 0378](0378-credits-and-nostr-keys.md) for the profile search.
+- Changes: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md) item 4, the forms "Add a Nostr Key" and "Add a Credit Name" of the page of a person.
+- Uses: [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) for the profile search.
 
 ## Context
 

@@ -411,7 +411,7 @@ Recommendation: decision needed. Option 1: the core gives a count of the fill wi
 
 ## Finding 40: the menu "Kind" has no compilation
 
-On 2026-11-30 the operator asked to add "compilation" to the kinds of a release. Now the menu "Kind" gives album, EP and single ([ADR 0274](../adr/0274-a-text-names-a-music-feed-a-release.md) item 3). A compilation collects the tracks of more than one release or artist.
+On 2026-11-30 the operator asked to add "compilation" to the kinds of a release. Now the menu "Kind" gives album, EP and single ([ADR 0274](../archive/adr/0274-a-text-names-a-music-feed-a-release.md) item 3). A compilation collects the tracks of more than one release or artist.
 
 The operator thinks that a compilation is probably a feed with the medium `musicL`, with a curator link to an artist page. Today the curator link of a `musicL` feed is a playlist ([ADR 0086](../archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), [ADR 0266](../archive/adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md)). This is not yet examined.
 
@@ -855,7 +855,7 @@ Observed on 2026-12-03 in the operator check of rc.35, on "The Heycitizen Experi
 
 Operator proposal: show a small art of each track, and use a handle to change the sequence, not the numbers in a menu.
 
-Recommendation: improvement. Show drawings first. Each function works from the keyboard ([ADR 0010](../adr/0010-studio-uses-the-afterglow-direction.md)), so a handle needs a keyboard move, for example the moves of the **…** menu of a release row. [ADR 0081](../adr/0081-a-position-menu-sets-the-sequence-of-a-list.md) gives the position menu, so an ADR must change it. A track with no art of its own shows the release cover.
+Recommendation: improvement. Show drawings first. Each function works from the keyboard ([ADR 0010](../archive/adr/0010-studio-uses-the-afterglow-direction.md)), so a handle needs a keyboard move, for example the moves of the **…** menu of a release row. [ADR 0081](../archive/adr/0081-a-position-menu-sets-the-sequence-of-a-list.md) gives the position menu, so an ADR must change it. A track with no art of its own shows the release cover.
 
 Operator choice (2026-12-03, drawing): a track row has a drag handle, the track number as plain text, a small art, the title and the duration. Its **⋯** menu has the four moves. A track with no art of its own shows the release cover, faded.
 
@@ -2550,7 +2550,7 @@ Reported on 2026-12-22 by the operator, with two phone screenshots of the server
 
 What the code does:
 
-- `useFieldList` in `crates/api/ui/pickers.js` opens the list at each tap on the field, also when the field is empty. The rows come from the route `/musicindex/fields` ([ADR 0151](../adr/0151-the-search-fields-read-the-shared-query-text.md), [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md), [ADR 0160](../adr/0160-the-field-list-shows-the-placeholder-of-a-text-field.md)).
+- `useFieldList` in `crates/api/ui/pickers.js` opens the list at each tap on the field, also when the field is empty. The rows come from the route `/musicindex/fields` ([ADR 0151](../archive/adr/0151-the-search-fields-read-the-shared-query-text.md), [ADR 0154](../archive/adr/0154-the-search-fields-have-a-field-list.md), [ADR 0160](../archive/adr/0160-the-field-list-shows-the-placeholder-of-a-text-field.md)).
 - The style `.field-list ul` in `crates/api/ui/styles.css` permits a height of 280 px. Each row has two or three lines at 390 px, because the summary and the example wrap.
 - Seven places use the same list: the two search fields of the Add pages, the playlist search, the page search of a person, the sheet that finds one feed and the value picker.
 
@@ -2560,7 +2560,7 @@ The faults for the user:
 - **204b**. On a phone with the keyboard open, the list covers most of the sheet, and the last row is cut.
 - **204c**. Each row gives the same field three times: the label `artist:`, the summary "an artist name" and the example `artist:"artist name"`.
 
-The owner of the open rule is shared: musicindex ADR 0118 R-QUERY-7 item 4 opens the list on a click in the field or a typed key, and [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md) item 6 restates it. A change of that rule needs a record in `../musicindex`, through the orchestrator. Not examined: how the same list looks at phone width in musicindex.org and HitIt.
+The owner of the open rule is shared: musicindex ADR 0118 R-QUERY-7 item 4 opens the list on a click in the field or a typed key, and [ADR 0154](../archive/adr/0154-the-search-fields-have-a-field-list.md) item 6 restates it. A change of that rule needs a record in `../musicindex`, through the orchestrator. Not examined: how the same list looks at phone width in musicindex.org and HitIt.
 
 Proposal, with no decision:
 
@@ -2570,7 +2570,7 @@ Proposal, with no decision:
 
 Operator choice, 2026-12-22: the list stays closed on a tap. It opens only when the typed text can be a field name, with one line for each row that matches. This changes musicindex ADR 0118 R-QUERY-7 item 4 and needs a record in `../musicindex`, through the orchestrator.
 
-Corrected on 2026-12-23. musicindex ADR 0118 R-QUERY-7 items 4 and 7 now give the rule, and [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md) item 6 follows it. The focus, a click and a move of the cursor open no list, and an empty field has no list. Each row is one line. The correction applies to each of the six search fields that use `useFieldList`. In the sheet "Add from Music Index" at 390 px, the longest list is above the field and does not cover the title of the sheet.
+Corrected on 2026-12-23. musicindex ADR 0118 R-QUERY-7 items 4 and 7 now give the rule, and [ADR 0154](../archive/adr/0154-the-search-fields-have-a-field-list.md) item 6 follows it. The focus, a click and a move of the cursor open no list, and an empty field has no list. Each row is one line. The correction applies to each of the six search fields that use `useFieldList`. In the sheet "Add from Music Index" at 390 px, the longest list is above the field and does not cover the title of the sheet.
 
 ### Finding 205: the found list of "Add from Music Index" has no way to select all rows
 
@@ -2742,7 +2742,7 @@ Status: corrected in [task 368](../tasks/studio-v1-task-368-the-page-head-at-pho
 
 Found on 2026-12-22 by the main session, in the search for the same defect after task 366 part b. The texts existed before task 366.
 
-The notice of ADR 0360 item 14 counts "2 releases and 1 page". These texts of the same page count feeds: "3 feeds stay read-only. Studio did not find them in this folder." (`addfeeds.js`), the row "Feeds" of a card with "3 feeds" (`app.js`), and "1 feed gets a new address." in the edit form of a card (`app.js`). [ADR 0274](../adr/0274-a-text-names-a-music-feed-a-release.md) names a music feed "release". One more point from the review of task 366: `kindsText` counts a feed with an unknown medium as a page.
+The notice of ADR 0360 item 14 counts "2 releases and 1 page". These texts of the same page count feeds: "3 feeds stay read-only. Studio did not find them in this folder." (`addfeeds.js`), the row "Feeds" of a card with "3 feeds" (`app.js`), and "1 feed gets a new address." in the edit form of a card (`app.js`). [ADR 0274](../archive/adr/0274-a-text-names-a-music-feed-a-release.md) names a music feed "release". One more point from the review of task 366: `kindsText` counts a feed with an unknown medium as a page.
 
 Opinion of the main session: correct the three texts with `kindsText`. ADR 0274 owns the word, so this needs no decision record. The count of an unknown medium needs a word from the operator, for example "1 feed".
 
@@ -2810,8 +2810,8 @@ Found on 2026-12-22 by an independent review of the citations, and examined by t
 
 | Point | musicindex ADR 0118 | Studio |
 | --- | --- | --- |
-| After `release:` | R-QUERY-7 item 2: the list shows release titles from `/v1/feeds/by-name?from=`. | [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md) item 4: `release:` gets no name rows. |
-| A click on a text field row | R-QUERY-11 item 3: the click puts the field and the placeholder into the search field and selects the placeholder. | [ADR 0160](../adr/0160-the-field-list-shows-the-placeholder-of-a-text-field.md) items 3 and 4: the click puts in only the token. |
+| After `release:` | R-QUERY-7 item 2: the list shows release titles from `/v1/feeds/by-name?from=`. | [ADR 0154](../archive/adr/0154-the-search-fields-have-a-field-list.md) item 4: `release:` gets no name rows. |
+| A click on a text field row | R-QUERY-11 item 3: the click puts the field and the placeholder into the search field and selects the placeholder. | [ADR 0160](../archive/adr/0160-the-field-list-shows-the-placeholder-of-a-text-field.md) items 3 and 4: the click puts in only the token. |
 
 musicindex ADR 0118 replaced musicindex ADR 0052 and ADR 0058 after the date of the two Studio records.
 
@@ -2914,7 +2914,7 @@ Opinion of the main session: the plate is also correct for a notice. For a chang
 
 Corrected on 2026-12-23. The orchestrator made the choice, and the operator can reverse it. The term "highlighted row" of musicindex ADR 0131 now includes a notice with a fill and a changed row, also at rest. Thus their tinted buttons and tags have a plate in the plain color of the surface. At rest, the row keeps its teal tint and its edge around the button. Finding 228 gives the row below the pointer.
 
-Operator choice (made by the orchestrator, open for a reversal): a destructive button changes only the alpha of its red tint below the pointer and during a press ([ADR 0037](../adr/0037-button-roles.md) item 3). The two filters are gone. In the dark theme, the alpha is .10 at rest, .08 below the pointer and .07 during a press. In the light theme, it is .06, .07 and .08.
+Operator choice (made by the orchestrator, open for a reversal): a destructive button changes only the alpha of its red tint below the pointer and during a press ([ADR 0037](../archive/adr/0037-button-roles.md) item 3). The two filters are gone. In the dark theme, the alpha is .10 at rest, .08 below the pointer and .07 during a press. In the light theme, it is .06, .07 and .08.
 
 The main session measured the three states in the two themes. It used a page, a card, a sheet and a group of a sheet. The lowest ratio is 4.61:1. It is the accent label during a press in the dark theme, and the red label during a press in the light theme. A Node test examines the plates, the tints and the ratios.
 

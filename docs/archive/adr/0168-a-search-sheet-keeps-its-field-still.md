@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0374](../../adr/0374-interface-components.md) on 2026-12-23. ADR 0374 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0168: A Search Sheet Keeps Its Field Still
 
-- Status: Accepted
+- Status: Superseded by ADR 0374
 - Date: 2026-11-10
 - Owner: operator
 - Accepted: 2026-11-10 by the operator, after the human test of rc.21 steps 18 and 19. The operator found that the field moved while the operator typed.
-- Technical choices: items 1 to 4 are choices of the planning model. They correct the defect of finding 7 of the [human test of 0.1.0-rc.21](../reviews/2026-11-10-rc21-human-test-findings.md).
-- Uses: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md), [ADR 0154](0154-the-search-fields-have-a-field-list.md), [ADR 0163](0163-one-sheet-finds-and-links-a-page-on-music-index.md).
+- Technical choices: items 1 to 4 are choices of the planning model. They correct the defect of finding 7 of the [human test of 0.1.0-rc.21](../../reviews/2026-11-10-rc21-human-test-findings.md).
+- Uses: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md), [ADR 0154](0154-the-search-fields-have-a-field-list.md), [ADR 0163](../../adr/0163-one-sheet-finds-and-links-a-page-on-music-index.md).
 
 ## Context
 

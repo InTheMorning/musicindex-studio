@@ -9,8 +9,8 @@
 - Technical choices: items 2, 3, 7 and 8 are choices of the planning model.
 - Changes: [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) item 20, the text of the field.
 - Changed by: [ADR 0144](../../adr/0144-recipients-use-one-picker-and-sort-by-split.md), Recipients Use One Picker And Sort By Split.
-- Changed by: [ADR 0145](../../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md), Each Sheet That Adds A Value Has One Layout.
-- Uses: [ADR 0098](0098-the-people-module.md), a value from a person is a start value. [ADR 0123](../../adr/0123-one-type-of-value-has-one-picker.md), one sheet for each Nostr key field. [ADR 0065](0065-the-core-applies-each-feed-rule.md), an edit aid in the UI.
+- Changed by: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md), Each Sheet That Adds A Value Has One Layout.
+- Uses: [ADR 0098](0098-the-people-module.md), a value from a person is a start value. [ADR 0123](0123-one-type-of-value-has-one-picker.md), one sheet for each Nostr key field. [ADR 0065](0065-the-core-applies-each-feed-rule.md), an edit aid in the UI.
 - Source: [findings of local use, finding 3](../../reviews/2026-11-06-local-use-findings.md)
 - Changed by: [ADR 0294](../../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md), on 2026-12-03. Item 1: from the page of a person, the field starts with the name, and the search starts at once.
 
@@ -25,7 +25,7 @@ An inventory found these other fields that can hold a value of a person: the rec
 1. The sheet "Find a Nostr profile" shows "Your people" below its one field, before the first search. The text in the field narrows the list. "Search" adds "Search results" below the list. The field has the label "Name, npub or NIP-05 address".
 2. The list has one row for each Nostr key of each person. The key of the field has no row.
 3. The sheet on the page of a person does not show the list, because a key of a different person is a merge ("Merge with a Person" of ADR 0103).
-4. Removed by [ADR 0145](../../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md). An open credit has no "Fill from a Person".
+4. Removed by [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md). An open credit has no "Fill from a Person".
 5. Removed by ADR 0145.
 6. Removed by ADR 0144.
 7. Removed by ADR 0145.

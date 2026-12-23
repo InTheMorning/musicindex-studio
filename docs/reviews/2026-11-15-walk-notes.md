@@ -75,7 +75,7 @@ Comment: in step 2 of the walk, the page of a release stops above the bottom edg
 
 Facts:
 
-- The screenshot shows a window of 1440 by 860 px. The shell stops at 766 px, and 860 / 1.12 is 768. The factor 1.12 is the UI scale "Large" of [ADR 0134](../adr/0134-a-ui-scale-and-larger-release-tiles.md) item 2.
+- The screenshot shows a window of 1440 by 860 px. The shell stops at 766 px, and 860 / 1.12 is 768. The factor 1.12 is the UI scale "Large" of [ADR 0134](../archive/adr/0134-a-ui-scale-and-larger-release-tiles.md) item 2.
 - `styles.css` divided `100dvh` and `100vw` by the factor of the level. That division is correct only when the engine scales these units by the CSS zoom.
 - Chromium 157 and WebKitGTK 2.54.2 scale the units. A box of `100dvh` there is 963.2 px in a window of 860 px, and the shell filled the window before the change.
 - The release workflow builds the AppImage on Ubuntu 22.04, which publishes WebKitGTK 2.50.4.

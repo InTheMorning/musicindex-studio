@@ -95,7 +95,7 @@ On 2026-12-08, at about 01:06 UTC, the first granted write of the app "hitit tes
 
 19. The user approves a feed grant on the feed page, in the tab **Live Shows**. The tab has the section "Connected apps", with one row for each feed grant and the button **Let an App Manage Live Shows…**.
 20. The button opens a sheet. The sheet has a select menu of the active apps and the live value origin of the selected app. It gives the list of item 5 in words. Its primary button is **Allow**. The sheet makes no feed change and needs no Review.
-21. Each row of the section names the app and its live value origin, and has the destructive button **Remove**. A confirm with the title `Remove the grant of “{app}”?` comes first ([ADR 0193](../../adr/0193-a-destructive-button-is-the-first-button-of-its-row.md)). After the removal, the app gets 404 `no_grant` for this feed.
+21. Each row of the section names the app and its live value origin, and has the destructive button **Remove**. A confirm with the title `Remove the grant of “{app}”?` comes first ([ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md)). After the removal, the app gets 404 `no_grant` for this feed.
 22. The page of each connected app lists its feed grants, each with **Remove**. The pairing sheet ends with a line that tells the user to open the tab **Live Shows** of a feed.
 23. The list of granted writes of ADR 0327 item 52 moves to the section "Connected apps". It lists each granted write and each refused granted write, with the app, the live item, the change, the cause and the time.
 

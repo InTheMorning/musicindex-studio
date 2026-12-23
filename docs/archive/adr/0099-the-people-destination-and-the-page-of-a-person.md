@@ -16,10 +16,10 @@
 - Uses: [ADR 0098](0098-the-people-module.md) for the data and the operations. Also [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) for the tiers, [ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md) and [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) for the rows and the levels, and musicindex ADR 0023 for the words.
 - Changed by: [ADR 0111](0111-the-page-of-a-person-checks-the-feeds.md). Items 3 to 5 and 7: the sheet "Check: {name}", the sequence of the page of a person, "Check your feeds" in the place of "Where used", and "Add to a Person" for a wallet.
 - Changed by: [ADR 0182](0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md). Item 4: the head shows the nickname of the person.
-- Changed by: [ADR 0193](../../adr/0193-a-destructive-button-is-the-first-button-of-its-row.md). In a row of buttons, the destructive action of a recipient is the first button.
-- Changed by: [ADR 0123](../../adr/0123-one-type-of-value-has-one-picker.md), One Type Of Value Has One Picker.
+- Changed by: [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md). In a row of buttons, the destructive action of a recipient is the first button.
+- Changed by: [ADR 0123](0123-one-type-of-value-has-one-picker.md), One Type Of Value Has One Picker.
 - Changed by: [ADR 0139](../../adr/0139-the-default-address-is-on-its-row.md), The Default Address Is On Its Row.
-- Changed by: [ADR 0145](../../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md), Each Sheet That Adds A Value Has One Layout.
+- Changed by: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md), Each Sheet That Adds A Value Has One Layout.
 - Changed by: [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), The Names Of A Wallet Address And The Correction Of A Wrong Key.
 - Changed by: [ADR 0140](../../adr/0140-a-credit-name-shows-where-it-is-used.md), A Credit Name Shows Where It Is Used.
 
@@ -86,7 +86,7 @@
 ### The Pickers
 
 19. The recipient picker of the value editor shows "People" first. A person row shows the address that it adds, which is the default address. Then the picker shows "Payees with no person". An added recipient gets no split (ADR 0030).
-20. Changed by [ADR 0145](../../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md): the list is in the sheet "Add a Credit", and a selection fills its form. The credits editor gets "Pick From Your People". A person row shows the usual role and the Nostr key. A pick adds one credit with the name, the usual role, the picture, the information address and the key of the person.
+20. Changed by [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md): the list is in the sheet "Add a Credit", and a selection fills its form. The credits editor gets "Pick From Your People". A person row shows the usual role and the Nostr key. A pick adds one credit with the name, the usual role, the picture, the information address and the key of the person.
 21. Changed by ADR 0145: the list is in the sheet "Add a Support Link". The support links editor gets "Pick From Your People", with the support links of each person.
 
 ## Alternatives Considered

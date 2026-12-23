@@ -20,7 +20,7 @@
 - Supersedes: [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md), The Panel Holds The Content And The Page Has Tabs.
 - Supersedes: [ADR 0241](0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), Sign Out And Switch Collection Are Rows Of The Panel Footer.
 - Changes: [ADR 0002](0002-rust-core-json-api-browser-ui.md) item 4, the form of the Tauri shell. The desktop shell is a Tauri window on the local API (items 103 to 131).
-- Changes: [ADR 0010](../../adr/0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
+- Changes: [ADR 0010](0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
 - Changes: [ADR 0216](0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
 - Uses: [ADR 0258](0258-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0295](0295-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0295](0295-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
 - Uses: [ADR 0278](0278-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](../../adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](../../adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
@@ -146,7 +146,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     - level 3: an open entry in a group.
 56. Each level changes the fill only. A border does not identify a level. Thin separators divide the rows of a group.
 57. A text field has a fill and no border. A field is not a level.
-58. Studio has three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens from `search.html` do not change ([ADR 0010](../../adr/0010-studio-uses-the-afterglow-direction.md)).
+58. Studio has three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens from `search.html` do not change ([ADR 0010](0010-studio-uses-the-afterglow-direction.md)).
 59. At 760 px or less, a sheet comes up from the bottom of the screen. The position of each label follows ADR 0197 items 6 and 8.
 60. The editor uses at most three background levels. A level changes the fill only. This rule is durable.
 

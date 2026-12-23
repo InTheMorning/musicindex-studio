@@ -12,7 +12,7 @@
 - Changes: [ADR 0112](../archive/adr/0112-a-credit-role-comes-from-a-list.md) item 7. The menu "Usual role" starts with the roles of the person (items 10 to 12).
 - Changes: [ADR 0137](../archive/adr/0137-the-people-list-fills-nostr-keys-and-open-entries.md) item 1. From the page of a person, the sheet "Find a Nostr profile" starts with the name and searches (items 13 and 14).
 - Changes: [ADR 0278](../archive/adr/0278-people.md) items 71 and 72. The sheet "Correct the Feeds" shows only the changes that a selected feed needs, in action lines (items 15 to 21).
-- Uses: [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the fold, [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) for the sheet layout, musicindex ADR 0085 R-CONFIRM-1 and R-CASE-1.
+- Uses: [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the fold, [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0374](0374-interface-components.md) for the sheet layout, musicindex ADR 0085 R-CONFIRM-1 and R-CASE-1.
 
 ## Context
 

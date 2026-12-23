@@ -34,7 +34,7 @@
 
 - Each candidate needs one more step before the tool runs: the notes file, in a commit on `main`.
 - The tool and the workflow are the guards of item 3 and item 4. No Rust or Node test examines them, because CI does not run the release tool.
-- `docs/README.md` lists `docs/releases/`. The desktop release runbook and the server runbook name the step.
+- `docs/README.md` names the folder `docs/releases/`. The desktop release runbook and the server runbook name the step.
 
 ## Non-Goals
 

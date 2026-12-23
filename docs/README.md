@@ -1,8 +1,10 @@
 # Documentation
 
-This is the index of the project documents. The user guide is in [docs/user-guide](user-guide/README.md). The root [README](../README.md) is a landing page for an artist.
+This is the index of the current decisions and the open work. The user guide is in [docs/user-guide](user-guide/README.md). The root [README](../README.md) is a landing page for an artist.
 
-## ADRs
+A document that is complete is not in this index. Its folder keeps it.
+
+## Current Decisions
 
 - [ADR 0001: One core with a desktop shell and a server shell](adr/0001-one-core-with-desktop-and-server-shells.md)
 - [ADR 0002: Rust core, JSON API and one browser UI](adr/0002-rust-core-json-api-browser-ui.md)
@@ -135,24 +137,9 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0201: People opens before the Lightning address lookups](adr/0201-people-opens-before-the-lightning-address-lookups.md)
 - [ADR 0202: An http image shows from its https address](adr/0202-an-http-image-shows-from-its-https-address.md)
 - [ADR 0204: Feed files, feed moves and the server shell](adr/0204-feed-files-moves-and-the-server.md)
-- [ADR 0304: Each track has a date, the feed check examines dates, and the end of a show sets its end time](adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md)
-- [ADR 0306: The tab Payments, the places of support links and recommended music, and the Nostr picture of a credit](adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md)
-- [ADR 0308: A live show has no recording](adr/0308-a-live-show-has-no-recording.md)
-- [ADR 0309: A support link needs an address](adr/0309-a-support-link-needs-an-address.md)
-- [ADR 0310: The time of a date field is two select menus](adr/0310-the-time-of-a-date-field-is-two-select-menus.md)
-- [ADR 0312: The first tab of a release groups its fields by what they describe](adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md)
-- [ADR 0313: Hide from apps is in the Feed section, and a track groups its fields](adr/0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md)
-- [ADR 0314: Each group is its own block](adr/0314-each-group-is-its-own-block.md)
-- [ADR 0315: Only a conflict from outside gives a notice](adr/0315-only-a-conflict-from-outside-gives-a-notice.md)
-- [ADR 0316: The feed check reads at page open, and Show needs a row](adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md)
-- [ADR 0317: Secondary feed buttons are icons in the narrow layout](adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md)
-- [ADR 0319: A menu holds the podping actions, and the tab row holds the page menu](adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md)
-- [ADR 0320: The undo of a delete is in the top row of the bar](adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md)
 - [ADR 0207: Recipients, change sets and wallets](adr/0207-recipients-change-sets-and-wallets.md)
 - [ADR 0211: Studio follows a move that a different Studio made](adr/0211-studio-follows-a-move-that-a-different-studio-made.md)
 - [ADR 0212: The add pages](adr/0212-the-add-pages.md)
-- [ADR 0256: A release starts on the page of its artist](adr/0256-a-release-starts-on-the-page-of-its-artist.md)
-- [ADR 0257: A release has one artist, one label and one publisher in its fields](adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md)
 - [ADR 0214: Each sheet fits the window, and the walk opens it](adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)
 - [ADR 0216: The Linux packages of the desktop app](adr/0216-the-linux-packages-of-the-desktop-app.md)
 - [ADR 0217: A new artist sees the result of a write, the payment types and an undo of a merge](adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md)
@@ -161,8 +148,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0223: A split in shares or percent, a release search, and one tap on a phone](adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md)
 - [ADR 0227: Undo and redo](adr/0227-undo-and-redo.md)
 - [ADR 0228: Undo in the bar, a notice that stays, and the rc.28 check findings](adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md)
-- [ADR 0297: Find on Music Index in an add form](adr/0297-find-on-music-index-in-an-add-form.md)
-- [ADR 0298: A page search has three groups, and a found release says what it gives](adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md)
 - [ADR 0234: A new release is written with its pages, and a one-sided link is reported](adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md)
 - [ADR 0235: The desktop app can open the vault from the keyring of the computer](adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md)
 - [ADR 0236: The release notes are for testers, and the operator checks are in a review file](adr/0236-the-release-notes-are-for-testers-and-the-operator-checks-are-in-a-review-file.md)
@@ -174,7 +159,8 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0248: Music Index changes a feed GUID in place, and Studio restores no GUID](adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md)
 - [ADR 0249: Studio strongly discourages a feed GUID change](adr/0249-studio-strongly-discourages-a-feed-guid-change.md)
 - [ADR 0251: Review writes the two sides of a changed link](adr/0251-review-writes-the-two-sides-of-a-changed-link.md)
-- [ADR 0318: The shell and the editor pages](adr/0318-the-shell-and-the-editor-pages.md)
+- [ADR 0256: A release starts on the page of its artist](adr/0256-a-release-starts-on-the-page-of-its-artist.md)
+- [ADR 0257: A release has one artist, one label and one publisher in its fields](adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md)
 - [ADR 0261: One Add menu, the parent of a new release, and the check after rc.29](adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md)
 - [ADR 0262: A user can export and import an account](adr/0262-a-user-can-export-and-import-an-account.md)
 - [ADR 0265: A changed feed names Studio as its generator](adr/0265-a-changed-feed-names-studio-as-its-generator.md)
@@ -183,12 +169,38 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
 - [ADR 0274: A text names a music feed a release](adr/0274-a-text-names-a-music-feed-a-release.md)
 - [ADR 0276: A person has one list of Nostr keys](adr/0276-a-person-has-one-list-of-nostr-keys.md)
-- [ADR 0305: Shell and navigation](adr/0305-shell-and-navigation.md)
 - [ADR 0279: A credit name is a name, and Studio fills the key and the website of a credit](adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)
 - [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
-- [ADR 0301: A changed field has an Undo button](adr/0301-a-changed-field-has-an-undo-button.md)
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
-- [ADR 0345: Catalog and Overview](adr/0345-catalog-and-overview.md)
+- [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
+- [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
+- [ADR 0288: Studio takes each change from outside at the start](adr/0288-studio-takes-each-change-from-outside-at-the-start.md)
+- [ADR 0289: The only recipient of a block starts with the split 100](adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md)
+- [ADR 0290: Durations from the files, Undo in the bar, paid addresses first, and a shorter Catalog Review](adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md)
+- [ADR 0291: A copy brings its files and names the values of its source host, Review names the changed parts and the old generator, and Studio checks a www difference](adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md)
+- [ADR 0293: A file host for an upload by hand](adr/0293-a-file-host-for-an-upload-by-hand.md)
+- [ADR 0294: The profile rows, the page link, the role menu, the key search and the correction sheet of a person](adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md)
+- [ADR 0296: One release list, Catalog count words, an artist in each place, the Overview bar and the track handle](adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md)
+- [ADR 0297: Find on Music Index in an add form](adr/0297-find-on-music-index-in-an-add-form.md)
+- [ADR 0298: A page search has three groups, and a found release says what it gives](adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md)
+- [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
+- [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
+- [ADR 0301: A changed field has an Undo button](adr/0301-a-changed-field-has-an-undo-button.md)
+- [ADR 0304: Each track has a date, the feed check examines dates, and the end of a show sets its end time](adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md)
+- [ADR 0305: Shell and navigation](adr/0305-shell-and-navigation.md)
+- [ADR 0306: The tab Payments, the places of support links and recommended music, and the Nostr picture of a credit](adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md)
+- [ADR 0308: A live show has no recording](adr/0308-a-live-show-has-no-recording.md)
+- [ADR 0309: A support link needs an address](adr/0309-a-support-link-needs-an-address.md)
+- [ADR 0310: The time of a date field is two select menus](adr/0310-the-time-of-a-date-field-is-two-select-menus.md)
+- [ADR 0312: The first tab of a release groups its fields by what they describe](adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md)
+- [ADR 0313: Hide from apps is in the Feed section, and a track groups its fields](adr/0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md)
+- [ADR 0314: Each group is its own block](adr/0314-each-group-is-its-own-block.md)
+- [ADR 0315: Only a conflict from outside gives a notice](adr/0315-only-a-conflict-from-outside-gives-a-notice.md)
+- [ADR 0316: The feed check reads at page open, and Show needs a row](adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md)
+- [ADR 0317: Secondary feed buttons are icons in the narrow layout](adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md)
+- [ADR 0318: The shell and the editor pages](adr/0318-the-shell-and-the-editor-pages.md)
+- [ADR 0319: A menu holds the podping actions, and the tab row holds the page menu](adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md)
+- [ADR 0320: The undo of a delete is in the top row of the bar](adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md)
 - [ADR 0322: Deep folders, feeds with the same GUID, releases for an artist page and a closed node](adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md)
 - [ADR 0323: A live item has a Socket.IO and a Music Index live value](adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md)
 - [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)
@@ -210,6 +222,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0342: The feed file is in the release folder, and an imported file gets a short name](adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md)
 - [ADR 0343: Studio checks each feed, compares the public feed by date, and names its writer](adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md)
 - [ADR 0344: One menu adds a group of releases to an artist page](adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md)
+- [ADR 0345: Catalog and Overview](adr/0345-catalog-and-overview.md)
 - [ADR 0346: A copy finds the fee of the source host, a hidden feed waits for no read, and a removed feed leaves no folder](adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md)
 - [ADR 0347: Each sign-in opens the vault, and a failed sign-in names the other methods](adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md)
 - [ADR 0348: A file host edit moves the folder or the public address of its feeds](adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md)
@@ -226,18 +239,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
 - [ADR 0361: The working rules of a task](adr/0361-the-working-rules-of-a-task.md)
-- [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
-- [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
-- [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
-- [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
-- [ADR 0288: Studio takes each change from outside at the start](adr/0288-studio-takes-each-change-from-outside-at-the-start.md)
-- [ADR 0289: The only recipient of a block starts with the split 100](adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md)
-- [ADR 0290: Durations from the files, Undo in the bar, paid addresses first, and a shorter Catalog Review](adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md)
-- [ADR 0291: A copy brings its files and names the values of its source host, Review names the changed parts and the old generator, and Studio checks a www difference](adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md)
-- [ADR 0293: A file host for an upload by hand](adr/0293-a-file-host-for-an-upload-by-hand.md)
-- [ADR 0294: The profile rows, the page link, the role menu, the key search and the correction sheet of a person](adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md)
-- [ADR 0296: One release list, Catalog count words, an artist in each place, the Overview bar and the track handle](adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md)
-
 
 ## Plans
 
@@ -246,599 +247,26 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR consolidation plan](plans/adr-consolidation-plan.md)
 - [Research request on search, shared code and PodSovereign](plans/research-search-request.md)
 - [Research request on the shell](plans/research-ui-shell-request.md)
-- [Research request on the Phase 9 connectors](plans/research-phase-9-connectors-request.md)
 - [Research request on a feed check with repairs](plans/research-feed-check-request.md)
-- [Research request on the stream of a live item](plans/research-live-item-stream-request.md)
 - [Research request on the README](plans/research-readme-pilot-request.md)
 
-## Tasks
+The folder `docs/plans/` also keeps each answered research request.
 
-- [Studio v1 task 001: Workspace](tasks/studio-v1-task-001-workspace.md)
-- [Studio v1 task 002: Lossless XML tree](tasks/studio-v1-task-002-lossless-xml-tree.md)
-- [Studio v1 task 003: Feed model and writer](tasks/studio-v1-task-003-feed-model.md)
-- [Studio v1 task 004: Remaining feed elements](tasks/studio-v1-task-004-remaining-feed-elements.md)
-- [Studio v1 task 005: Vault](tasks/studio-v1-task-005-vault.md)
-- [Studio v1 task 006: Collection, local connector and write pipeline](tasks/studio-v1-task-006-collection-connector-pipeline.md)
-- [Studio v1 task 007: Local JSON API](tasks/studio-v1-task-007-local-api.md)
-- [Studio v1 task 008: UI shell, settings and first-run wizard](tasks/studio-v1-task-008-ui-shell-and-wizard.md)
-- [Studio v1 task 009: The one-question wizard](tasks/studio-v1-task-009-more-discovery-methods.md)
-- [Studio v1 task 010: The draft API](tasks/studio-v1-task-010-draft-api.md)
-- [Studio v1 task 011: The album editor](tasks/studio-v1-task-011-album-editor.md)
-- [Studio v1 task 012: The value editor](tasks/studio-v1-task-012-value-editor.md)
-- [Studio v1 task 013: The recipient picker](tasks/studio-v1-task-013-recipient-picker.md)
-- [Studio v1 task 013a: The recipient store and the musicindex routes](tasks/studio-v1-task-013a-recipient-store.md)
-- [Studio v1 task 013b: The recipient routes](tasks/studio-v1-task-013b-recipient-routes.md)
-- [Studio v1 task 013c: The picker sheet](tasks/studio-v1-task-013c-picker-sheet.md)
-- [Studio v1 task 014: The editor layout](tasks/studio-v1-task-014-editor-layout.md)
-- [Studio v1 task 014a: The background levels](tasks/studio-v1-task-014a-background-levels.md)
-- [Studio v1 task 014b: The draft toolbar and the sheets](tasks/studio-v1-task-014b-toolbar-and-sheets.md)
-- [Studio v1 task 014c: The sidebar tree and the editor pages](tasks/studio-v1-task-014c-tree-and-pages.md)
-- [Studio v1 task 014d: The phone width](tasks/studio-v1-task-014d-phone-width.md)
-- [Studio v1 task 015: A new element takes its hosted position](tasks/studio-v1-task-015-hosted-position.md)
-- [Studio v1 task 016: Cover art in the editor](tasks/studio-v1-task-016-cover-art.md)
-- [Studio v1 task 017: A new album feed](tasks/studio-v1-task-017-new-album-feed.md)
-- [Studio v1 task 018: Import music files](tasks/studio-v1-task-018-import-music-files.md)
-- [Studio v1 task 018a: The pending files and the write](tasks/studio-v1-task-018a-pending-files.md)
-- [Studio v1 task 018b: The tags and the WAV conversion](tasks/studio-v1-task-018b-tags-and-conversion.md)
-- [Studio v1 task 018c: The upload route](tasks/studio-v1-task-018c-upload-route.md)
-- [Studio v1 task 018d: The import sheet](tasks/studio-v1-task-018d-import-sheet.md)
-- [Studio v1 task 019: A lossless import gives an MP3 enclosure](tasks/studio-v1-task-019-lossless-import.md)
-- [Studio v1 task 019a: The alternative enclosure in the feed model](tasks/studio-v1-task-019a-alternate-enclosure-model.md)
-- [Studio v1 task 019b: The MP3 encoder](tasks/studio-v1-task-019b-mp3-encoder.md)
-- [Studio v1 task 019c: The upload route gives two files](tasks/studio-v1-task-019c-upload-two-files.md)
-- [Studio v1 task 019d: The import sheet and the track page](tasks/studio-v1-task-019d-import-sheet-and-track-page.md)
-- [Studio v1 task 020: An import reuses the same file on the host](tasks/studio-v1-task-020-reuse-the-file-on-the-host.md)
-- [Studio v1 task 021: The release library, milestone 7a](tasks/studio-v1-task-021-release-library-7a.md)
-- [Studio v1 task 021a: The records and the library folder](tasks/studio-v1-task-021a-records-and-library-folder.md)
-- [Studio v1 task 021b: The host inventory and the addresses](tasks/studio-v1-task-021b-inventory-and-addresses.md)
-- [Studio v1 task 021c: The import into the library, and the diff](tasks/studio-v1-task-021c-library-import-and-diff.md)
-- [Studio v1 task 021d: The write with host operations](tasks/studio-v1-task-021d-write-with-host-operations.md)
-- [Studio v1 task 021e: The move of the current collection into the library](tasks/studio-v1-task-021e-move-into-the-library.md)
-- [Studio v1 task 021f: The API of the library](tasks/studio-v1-task-021f-library-api.md)
-- [Studio v1 task 021g: The library UI](tasks/studio-v1-task-021g-library-ui.md)
-- [Studio v1 task 022: The UI pass after milestone 7a](tasks/studio-v1-task-022-ui-pass-after-7a.md)
-- [Studio v1 task 022a: The API marks and the host address](tasks/studio-v1-task-022a-api-marks-and-host-address.md)
-- [Studio v1 task 022b: The button roles and the Files page](tasks/studio-v1-task-022b-button-roles-and-files-page.md)
-- [Studio v1 task 023: The release library, milestone 7b](tasks/studio-v1-task-023-release-library-7b.md)
-- [Studio v1 task 023a: The records of remote files](tasks/studio-v1-task-023a-remote-file-records.md)
-- [Studio v1 task 023b: Published feeds in the library](tasks/studio-v1-task-023b-published-feeds-in-the-library.md)
-- [Studio v1 task 023c: The download queue](tasks/studio-v1-task-023c-download-queue.md)
-- [Studio v1 task 023d: The download UI](tasks/studio-v1-task-023d-download-ui.md)
-- [Studio v1 task 023e: The folder scan](tasks/studio-v1-task-023e-folder-scan.md)
-- [Studio v1 task 023f: The folder scan UI](tasks/studio-v1-task-023f-folder-scan-ui.md)
-- [Studio v1 task 023g: The move of the feed XML](tasks/studio-v1-task-023g-feed-xml-move.md)
-- [Studio v1 task 023h: The feed XML move UI](tasks/studio-v1-task-023h-feed-xml-move-ui.md)
-- [Studio v1 task 024: The open items of Phase 6](tasks/studio-v1-task-024-phase-6-open-items.md)
-- [Studio v1 task 025: Publisher feeds](tasks/studio-v1-task-025-publisher-feeds.md)
-- [Studio v1 task 025a: The role and the links in the core](tasks/studio-v1-task-025a-publisher-core.md)
-- [Studio v1 task 025b: The publisher routes](tasks/studio-v1-task-025b-publisher-routes.md)
-- [Studio v1 task 025c: The publisher page](tasks/studio-v1-task-025c-publisher-page.md)
-- [Studio v1 task 025d: The publisher feeds of a release](tasks/studio-v1-task-025d-release-publishers.md)
-- [Studio v1 task 026: The shell, Releases and the outline](tasks/studio-v1-task-026-shell.md)
-- [Studio v1 task 026a: The feed list facts](tasks/studio-v1-task-026a-feed-list-facts.md)
-- [Studio v1 task 026b: The shell models and the Node tests](tasks/studio-v1-task-026b-shell-models.md)
-- [Studio v1 task 026c: The shell UI](tasks/studio-v1-task-026c-shell-ui.md)
-- [Studio v1 task 026d: The Value routes page](tasks/studio-v1-task-026d-value-routes.md)
-- [Studio v1 task 026e: One stack at narrow width](tasks/studio-v1-task-026e-narrow-stack.md)
-- [Studio v1 task 027: The connector interface change](tasks/studio-v1-task-027-connector-interface.md)
-- [Studio v1 task 027a: The trait changes](tasks/studio-v1-task-027a-trait-changes.md)
-- [Studio v1 task 027b: The test module of the trait](tasks/studio-v1-task-027b-trait-test-module.md)
-- [Studio v1 task 027c: The confirmation before the deletions](tasks/studio-v1-task-027c-confirmation.md)
-- [Studio v1 task 028: The S3 and R2 connector](tasks/studio-v1-task-028-s3-connector.md)
-- [Studio v1 task 028a: The fake S3 server](tasks/studio-v1-task-028a-fake-s3-server.md)
-- [Studio v1 task 028b: The S3 connector](tasks/studio-v1-task-028b-s3-connector.md)
-- [Studio v1 task 028c: The provider test and the host route](tasks/studio-v1-task-028c-provider-test-and-route.md)
-- [Studio v1 task 028d: The S3 host form](tasks/studio-v1-task-028d-s3-host-form.md)
-- [Studio v1 task 029: The SFTP connector](tasks/studio-v1-task-029-sftp-connector.md)
-- [Studio v1 task 029a: The sshd test harness](tasks/studio-v1-task-029a-sshd-harness.md)
-- [Studio v1 task 029b: The SFTP requests](tasks/studio-v1-task-029b-sftp-requests.md)
-- [Studio v1 task 029c: The SFTP connector](tasks/studio-v1-task-029c-sftp-connector.md)
-- [Studio v1 task 029d: The host key confirmation and the SFTP host route](tasks/studio-v1-task-029d-sftp-host-route.md)
-- [Studio v1 task 029e: The SFTP host form](tasks/studio-v1-task-029e-sftp-host-form.md)
-- [Studio v1 task 030: The nsite and Blossom connectors](tasks/studio-v1-task-030-nsite-and-blossom.md)
-- [Studio v1 task 030a: The test relay and the test Blossom server](tasks/studio-v1-task-030a-test-relay-and-blossom.md)
-- [Studio v1 task 030b: The Nostr events and the relay client](tasks/studio-v1-task-030b-nostr-events-and-relay-client.md)
-- [Studio v1 task 030c: The trait functions, the host environment and finish in the pipeline](tasks/studio-v1-task-030c-trait-and-finish.md)
-- [Studio v1 task 030d: The Blossom connector](tasks/studio-v1-task-030d-blossom-connector.md)
-- [Studio v1 task 030e: The nsite connector](tasks/studio-v1-task-030e-nsite-connector.md)
-- [Studio v1 task 030f: The planned events in the diff, and the signed events in the write](tasks/studio-v1-task-030f-signing-plan.md)
-- [Studio v1 task 030g: The nsite and Blossom host routes](tasks/studio-v1-task-030g-host-routes.md)
-- [Studio v1 task 030h: The host forms and the signer step](tasks/studio-v1-task-030h-host-forms-and-signer-step.md)
-- [Studio v1 task 031: Announcements](tasks/studio-v1-task-031-announce.md)
-- [Studio v1 task 031a: The test hub, the queue and the sender](tasks/studio-v1-task-031a-queue-and-sender.md)
-- [Studio v1 task 031b: The announcements in the diff and the write](tasks/studio-v1-task-031b-diff-and-write.md)
-- [Studio v1 task 031c: The worker and the routes](tasks/studio-v1-task-031c-worker-and-routes.md)
-- [Studio v1 task 031d: The announcements in the UI](tasks/studio-v1-task-031d-announce-ui.md)
-- [Studio v1 task 032: Playlists](tasks/studio-v1-task-032-playlists.md)
-- [Studio v1 task 032a: The playlist feed and the track sources in the API](tasks/studio-v1-task-032a-playlist-api.md)
-- [Studio v1 task 032b: The playlist models](tasks/studio-v1-task-032b-playlist-models.md)
-- [Studio v1 task 032c: The playlist page and the picker](tasks/studio-v1-task-032c-playlist-page.md)
-- [Studio v1 task 033: Live items, connected apps and show grants](tasks/studio-v1-task-033-live-items.md)
-- [Studio v1 task 033a: The live item rules in the core](tasks/studio-v1-task-033a-live-item-rules.md)
-- [Studio v1 task 033b: The live item page](tasks/studio-v1-task-033b-live-item-page.md)
-- [Studio v1 task 033c: The recording of an ended show](tasks/studio-v1-task-033c-recording.md)
-- [Studio v1 task 033d: Connected apps](tasks/studio-v1-task-033d-connected-apps.md)
-- [Studio v1 task 033e: Show grants and granted writes](tasks/studio-v1-task-033e-show-grants.md)
-- [Studio v1 task 033f: The grants in the UI](tasks/studio-v1-task-033f-grants-ui.md)
-- [Studio v1 task 034: The server core](tasks/studio-v1-task-034-server-core.md)
-- [Studio v1 task 034a: The router of one workspace](tasks/studio-v1-task-034a-workspace-router.md)
-- [Studio v1 task 034b: The private-network guard](tasks/studio-v1-task-034b-private-network-guard.md)
-- [Studio v1 task 034c: Accounts, user folders and sessions](tasks/studio-v1-task-034c-accounts-and-sessions.md)
-- [Studio v1 task 034d: The vault window, the limits and the server rules](tasks/studio-v1-task-034d-vault-window-and-limits.md)
-- [Studio v1 task 034e: NIP-07 sign-in and the Nostr wrapper](tasks/studio-v1-task-034e-nip07-sign-in.md)
-- [Studio v1 task 034f: The sign-in pages and the account panel](tasks/studio-v1-task-034f-sign-in-ui.md)
-- [Studio v1 task 035: The phone](tasks/studio-v1-task-035-phone.md)
-- [Studio v1 task 035a: The HKDF wrappers](tasks/studio-v1-task-035a-hkdf-wrappers.md)
-- [Studio v1 task 035g: Sign-in with the recovery key](tasks/studio-v1-task-035g-recovery-sign-in.md)
-- [Studio v1 task 035b: Passkeys with PRF](tasks/studio-v1-task-035b-passkeys.md)
-- [Studio v1 task 035c: The NIP-46 client and NIP-46 sign-in](tasks/studio-v1-task-035c-nip46-sign-in.md)
-- [Studio v1 task 035d: "My signer" through NIP-46](tasks/studio-v1-task-035d-nip46-signing.md)
-- [Studio v1 task 035e: Uploads in parts](tasks/studio-v1-task-035e-uploads-in-parts.md)
-- [Studio v1 task 035f: The home screen app](tasks/studio-v1-task-035f-home-screen-app.md)
-- [Studio v1 task 036: Grant vaults and connected apps on the server](tasks/studio-v1-task-036-grant-vaults.md)
-- [Studio v1 task 036a: The grant vault](tasks/studio-v1-task-036a-grant-vault.md)
-- [Studio v1 task 036b: Connected apps on the server](tasks/studio-v1-task-036b-apps-on-the-server.md)
-- [Studio v1 task 037: The server runbook and the human tests](tasks/studio-v1-task-037-runbook-and-human-tests.md)
-- [Studio v1 task 038: The cover form and the space around text](tasks/studio-v1-task-038-cover-and-text-space.md)
-- [Studio v1 task 039: The file picker and the audio player](tasks/studio-v1-task-039-file-picker.md)
-- [Studio v1 task 039a: The file sources in the API](tasks/studio-v1-task-039a-file-sources.md)
-- [Studio v1 task 039b: The picker sheet and the drop](tasks/studio-v1-task-039b-picker-sheet.md)
-- [Studio v1 task 039c: The audio player and "Properties"](tasks/studio-v1-task-039c-audio-player.md)
-- [Studio v1 task 040: Hide a feed from apps](tasks/studio-v1-task-040-hide-from-apps.md)
-- [Studio v1 task 041: The fields that MSP 2.0 edits](tasks/studio-v1-task-041-msp-fields.md)
-- [Studio v1 task 041a: The new elements in the core](tasks/studio-v1-task-041a-core-elements.md)
-- [Studio v1 task 041b: The channel fields](tasks/studio-v1-task-041b-channel-fields.md)
-- [Studio v1 task 041c: The lyrics kind of the picker](tasks/studio-v1-task-041c-lyrics-kind.md)
-- [Studio v1 task 041d: The track fields](tasks/studio-v1-task-041d-track-fields.md)
-- [Studio v1 task 041e: The artwork list](tasks/studio-v1-task-041e-artwork-list.md)
-- [Studio v1 task 042: The core applies each feed rule](tasks/studio-v1-task-042-core-feed-rules.md)
-- [Studio v1 task 042a: The cover step](tasks/studio-v1-task-042a-cover-step.md)
-- [Studio v1 task 042b: The listing routes](tasks/studio-v1-task-042b-listing-routes.md)
-- [Studio v1 task 042c: The lossless enclosures and the guard](tasks/studio-v1-task-042c-lossless-and-guard.md)
-- [Studio v1 task 043: The server image](tasks/studio-v1-task-043-server-image.md)
-- [Studio v1 task 043a: The Dockerfile and the compose file](tasks/studio-v1-task-043a-dockerfile.md)
-- [Studio v1 task 043b: The image job](tasks/studio-v1-task-043b-image-job.md)
-- [Studio v1 task 043c: The deploy script and the runbook](tasks/studio-v1-task-043c-deploy-script.md)
-- [Studio v1 task 044: The outline head](tasks/studio-v1-task-044-outline-head.md)
-- [Studio v1 task 045: The page sequence and the Artwork sheet](tasks/studio-v1-task-045-page-sequence-and-artwork.md)
-- [Studio v1 task 045a: The Artwork sheet](tasks/studio-v1-task-045a-artwork-sheet.md)
-- [Studio v1 task 045b: The page sequence](tasks/studio-v1-task-045b-page-sequence.md)
-- [Studio v1 task 046: A read-only feed opens in the editor](tasks/studio-v1-task-046-read-only-editor.md)
-- [Studio v1 task 046a: The draft with no host in the core](tasks/studio-v1-task-046a-core-draft-with-no-host.md)
-- [Studio v1 task 046b: The API routes for a read-only draft](tasks/studio-v1-task-046b-api-routes.md)
-- [Studio v1 task 046c: The editor and Review for a read-only feed](tasks/studio-v1-task-046c-editor-and-review.md)
-- [Studio v1 task 047: The Settings page and the section tiers](tasks/studio-v1-task-047-settings-page-and-tiers.md)
-- [Studio v1 task 047a: The tiers and the guard](tasks/studio-v1-task-047a-tiers-and-guard.md)
-- [Studio v1 task 047b: The Settings page and the Hosts page](tasks/studio-v1-task-047b-settings-and-hosts-pages.md)
-- [Studio v1 task 048: Add a feed from Releases](tasks/studio-v1-task-048-add-a-feed-from-releases.md)
-- [Studio v1 task 049: The add pages](tasks/studio-v1-task-049-add-pages.md)
-- [Studio v1 task 049a: The Add feeds page and one form to make a feed](tasks/studio-v1-task-049a-add-feeds-page.md)
-- [Studio v1 task 049b: Add tracks](tasks/studio-v1-task-049b-add-tracks.md)
-- [Studio v1 task 050: Payments and credits on the publisher page](tasks/studio-v1-task-050-publisher-payments-and-credits.md)
-- [Studio v1 task 051: Nostr keys for artists, labels and contributors](tasks/studio-v1-task-051-nostr-keys.md)
-- [Studio v1 task 051a: The keys in the feed model and the key rules](tasks/studio-v1-task-051a-key-model-and-rules.md)
-- [Studio v1 task 051b: The profile route and the search relay setting](tasks/studio-v1-task-051b-profile-route.md)
-- [Studio v1 task 051c: The rows, the sheet and the setting in the UI](tasks/studio-v1-task-051c-nostr-ui.md)
-- [Studio v1 task 052: An OP3 switch on Feed settings](tasks/studio-v1-task-052-op3-switch.md)
-- [Studio v1 task 052a: The plain address](tasks/studio-v1-task-052a-plain-address.md)
-- [Studio v1 task 052b: The switch](tasks/studio-v1-task-052b-op3-switch.md)
-- [Studio v1 task 053: A new album from an album](tasks/studio-v1-task-053-album-from-album.md)
-- [Studio v1 task 053a: The copy in the core and the route](tasks/studio-v1-task-053a-copy-in-the-core.md)
-- [Studio v1 task 053b: "Start from" in the form](tasks/studio-v1-task-053b-start-from.md)
-- [Studio v1 task 054: Recipient change sets](tasks/studio-v1-task-054-recipient-change-sets.md)
-- [Studio v1 task 054a: The operations and the change set in the core](tasks/studio-v1-task-054a-change-set-core.md)
-- [Studio v1 task 054b: The routes of a change set](tasks/studio-v1-task-054b-change-set-routes.md)
-- [Studio v1 task 054c: The Recipients page and the review of a change set](tasks/studio-v1-task-054c-recipients-page.md)
-- [Studio v1 task 054d: One count of the uses, and Discard of the saved recipient](tasks/studio-v1-task-054d-uses-count-and-saved-recipient.md)
-- [Studio v1 task 056: File hosts and the destination icons](tasks/studio-v1-task-056-file-hosts-and-icons.md)
-- [Studio v1 task 056a: The destination icons](tasks/studio-v1-task-056a-destination-icons.md)
-- [Studio v1 task 056b: The name "File hosts"](tasks/studio-v1-task-056b-file-hosts-name.md)
-- [Studio v1 task 057: Confirmation sheets](tasks/studio-v1-task-057-confirmation-sheets.md)
-- [Studio v1 task 058: Title case on buttons](tasks/studio-v1-task-058-title-case-buttons.md)
-- [Studio v1 task 059: The duration field](tasks/studio-v1-task-059-duration-field.md)
-- [Studio v1 task 060: Wallet recipients](tasks/studio-v1-task-060-wallet-recipients.md)
-- [Studio v1 task 061: Node providers and address lines](tasks/studio-v1-task-061-node-providers.md)
-- [Studio v1 task 062: Field text on touch](tasks/studio-v1-task-062-field-text-on-touch.md)
-- [Studio v1 task 063: The People core](tasks/studio-v1-task-063-people-core.md)
-- [Studio v1 task 064: The operations of a person](tasks/studio-v1-task-064-person-operations.md)
-- [Studio v1 task 065: The People screens](tasks/studio-v1-task-065-people-screens.md)
-- [Studio v1 task 066: The People pickers](tasks/studio-v1-task-066-people-pickers.md)
-- [Studio v1 task 067: The findings of the first People test](tasks/studio-v1-task-067-people-test-findings.md)
-- [Studio v1 task 068: Key material on the disk](tasks/studio-v1-task-068-key-material-on-disk.md)
-- [Studio v1 task 069: Account protection](tasks/studio-v1-task-069-account-protection.md)
-- [Studio v1 task 070: A server that holds no assets](tasks/studio-v1-task-070-hold-no-assets.md)
-- [Studio v1 task 071: Account export and import](tasks/studio-v1-task-071-account-export-and-import.md)
-- [Studio v1 task 072: Audit findings and direct media](tasks/studio-v1-task-072-audit-findings-and-direct-media.md)
-- [Studio v1 task 073: Connected apps with key pairs](tasks/studio-v1-task-073-app-key-pairs.md)
-- [Studio v1 task 074: The credit role list](tasks/studio-v1-task-074-credit-role-list.md)
-- [Studio v1 task 075: Check the feeds of a person](tasks/studio-v1-task-075-check-the-feeds-of-a-person.md)
-- [Studio v1 task 076: Picture and address suggestions](tasks/studio-v1-task-076-picture-and-address-suggestions.md)
-- [Studio v1 task 077: The review in words and the marked lines](tasks/studio-v1-task-077-review-in-words.md)
-- [Studio v1 task 078: A changed value keeps its escape form](tasks/studio-v1-task-078-escape-form.md)
-- [Studio v1 task 079: Save and Discard on the page of a person](tasks/studio-v1-task-079-person-save-and-discard.md)
-- [Studio v1 task 080: Find on musicindex](tasks/studio-v1-task-080-find-on-musicindex.md)
-- [Studio v1 task 081: The credit of a member and the members of a feed](tasks/studio-v1-task-081-member-credit.md)
-- [Studio v1 task 082: The credit name and the title of a member credit](tasks/studio-v1-task-082-credit-name-and-title.md)
-- [Studio v1 task 083: The Welcome page of a new user](tasks/studio-v1-task-083-welcome.md)
-- [Studio v1 task 084: The check of a person shows each difference](tasks/studio-v1-task-084-check-differences.md)
-- [Studio v1 task 085: Practice pages](tasks/studio-v1-task-085-practice-pages.md)
-- [Studio v1 task 086: The default file host and the placeholder GUID](tasks/studio-v1-task-086-default-file-host.md)
-- [Studio v1 task 087: One Nostr key picker](tasks/studio-v1-task-087-one-nostr-key-picker.md)
-- [Studio v1 task 088: The desktop app](tasks/studio-v1-task-088-desktop-app.md)
-- [Studio v1 task 089: Drop targets](tasks/studio-v1-task-089-drop-targets.md)
-- [Studio v1 task 090: Bad move links](tasks/studio-v1-task-090-bad-move-links.md)
-- [Studio v1 task 091: The own address tag](tasks/studio-v1-task-091-own-address-tag.md)
-- [Studio v1 task 092: The build date](tasks/studio-v1-task-092-build-date.md)
-- [Studio v1 task 093: A person can be part of many artists and labels](tasks/studio-v1-task-093-part-of.md)
-- [Studio v1 task 094: Sort reverse](tasks/studio-v1-task-094-sort-reverse.md)
-- [Studio v1 task 095: Back and Forward circles](tasks/studio-v1-task-095-back-and-forward-circles.md)
-- [Studio v1 task 096: Release moves](tasks/studio-v1-task-096-release-moves.md)
-- [Studio v1 task 097: Collections](tasks/studio-v1-task-097-collections.md)
-- [Studio v1 task 098: Outside changes](tasks/studio-v1-task-098-outside-changes.md)
-- [Studio v1 task 099: Settings tabs and one Save bar](tasks/studio-v1-task-099-settings-tabs.md)
-- [Studio v1 task 100: Stream type fixes](tasks/studio-v1-task-100-stream-type-fixes.md)
-- [Studio v1 task 101: Wallets of a linked page](tasks/studio-v1-task-101-page-wallets.md)
-- [Studio v1 task 102: Update from linked pages](tasks/studio-v1-task-102-update-from-linked-pages.md)
-- [Studio v1 task 103: Search sheet keeps its field still](tasks/studio-v1-task-103-search-sheet-still.md)
-- [Studio v1 task 104: Find on Music Index for an open credit](tasks/studio-v1-task-104-open-credit-find.md)
-- [Studio v1 task 105: Library folder of a release](tasks/studio-v1-task-105-library-folder.md)
-- [Studio v1 task 106: Narrow bar clipping](tasks/studio-v1-task-106-narrow-bar-clipping.md)
-- [Studio v1 task 107: Fold rows and Enter in the field list](tasks/studio-v1-task-107-fold-rows-and-enter.md)
-- [Studio v1 task 108: A list is one Tab stop](tasks/studio-v1-task-108-list-keys.md)
-- [Studio v1 task 109: The feed check](tasks/studio-v1-task-109-feed-check.md)
-- [Studio v1 task 110: The index view in the check](tasks/studio-v1-task-110-index-view.md)
-- [Studio v1 task 111: Delete a feed from its file host](tasks/studio-v1-task-111-delete-from-host.md)
-- [Studio v1 task 112: The user controls each collection](tasks/studio-v1-task-112-collection-control.md)
-- [Studio v1 task 113: The files page has one way to move](tasks/studio-v1-task-113-files-page.md)
-- [Studio v1 task 114: A move replaces a file at the feed path](tasks/studio-v1-task-114-replace-at-feed-path.md)
-- [Studio v1 task 115: A release keeps one library record for each file](tasks/studio-v1-task-115-one-record-for-each-file.md)
-- [Studio v1 task 116: The files page has a folder picker and one step for each copy](tasks/studio-v1-task-116-files-page-folder-picker.md)
-- [Studio v1 task 117: A level shows the state of its own feed](tasks/studio-v1-task-117-level-feed-tile.md)
-- [Studio v1 task 118: The page of a person starts with its links and has a nickname](tasks/studio-v1-task-118-person-page-and-nickname.md)
-- [Studio v1 task 119: Each collection row has one Actions menu](tasks/studio-v1-task-119-collection-actions-menu.md)
-- [Studio v1 task 120: After a move Studio shows the podping of the move](tasks/studio-v1-task-120-podping-after-a-move.md)
-- [Studio v1 task 121: A write gives only real changes of a credit](tasks/studio-v1-task-121-real-credit-changes.md)
-- [Studio v1 task 122: The merge notice gives the times of the change](tasks/studio-v1-task-122-merge-notice-times.md)
-- [Studio v1 task 123: Review checks the stream type of a live show](tasks/studio-v1-task-123-review-stream-type.md)
-- [Studio v1 task 124: The README is a landing page](tasks/studio-v1-task-124-readme.md)
-- [Studio v1 task 125: One podping after a move](tasks/studio-v1-task-125-one-podping-after-a-move.md)
-- [Studio v1 task 126: The remote file records wait for the unlock](tasks/studio-v1-task-126-remote-records-after-the-unlock.md)
-- [Studio v1 task 127: Review gives the return wait of Music Index](tasks/studio-v1-task-127-return-wait.md)
-- [Studio v1 task 128: The wallets of other recipients are in a fold](tasks/studio-v1-task-128-other-recipients-fold.md)
-- [Studio v1 task 129: "Add a Person" has the layout of the other pickers](tasks/studio-v1-task-129-add-a-person-picker.md)
-- [Studio v1 task 130: A destructive button is the first button of its row](tasks/studio-v1-task-130-destructive-button-first.md)
-- [Studio v1 task 131: The nickname saves at once, and the update sheet selects each value](tasks/studio-v1-task-131-nickname-save-and-value-check-boxes.md)
-- [Studio v1 task 132: Restore the hosted copy is destructive](tasks/studio-v1-task-132-restore-the-hosted-copy.md)
-- [Studio v1 task 133: A person keeps a list of pictures and websites](tasks/studio-v1-task-133-picture-and-website-lists.md)
-- [Studio v1 task 134: A deleted feed opens from its last copy](tasks/studio-v1-task-134-deleted-feed-opens.md)
-- [Studio v1 task 135: The tabs and the field rows follow the editor column](tasks/studio-v1-task-135-tabs-and-rows-follow-the-column.md)
-- [Studio v1 task 136: The delete sheet stays still and the review texts are correct](tasks/studio-v1-task-136-delete-sheet-and-review-texts.md)
-- [Studio v1 task 137: The review of a delete names the delete, and a deleted feed shows only what it can do](tasks/studio-v1-task-137-delete-review-and-deleted-feed.md)
-- [Studio v1 task 138: A linked page row names its host, and Add a Person keeps the source of its values](tasks/studio-v1-task-138-linked-page-host-and-add-a-person-source.md)
-- [Studio v1 task 139: Studio deletes a feed file only after Music Index removes the entry](tasks/studio-v1-task-139-delete-only-after-music-index-removes-the-entry.md)
-- [Studio v1 task 140a: The Lightning address lookups get their own route](tasks/studio-v1-task-140a-recipient-lookups-route.md)
-- [Studio v1 task 140b: The People page opens before the recipients and the lookups](tasks/studio-v1-task-140b-people-opens-before-lookups.md)
-- [Studio v1 task 141: An http image shows from its https address](tasks/studio-v1-task-141-http-image-from-https.md)
-- [Studio v1 task 142: Goals, state points and the domain line](tasks/studio-v1-task-142-goals-state-points-and-the-domain-line.md)
-- [Studio v1 task 143: The review sheet keeps the podping box in view and names each delete](tasks/studio-v1-task-143-review-sheet-podping-box-and-deletes.md)
-- [Studio v1 task 144: A row has one menu, and a live show can be removed](tasks/studio-v1-task-144-row-menus-and-remove-a-live-show.md)
-- [Studio v1 task 145: Studio follows a move that a different Studio made](tasks/studio-v1-task-145-follow-a-move-by-a-different-studio.md)
-- [Studio v1 task 146: The edge indicator of the narrow shell](tasks/studio-v1-task-146-edge-indicator.md)
-- [Studio v1 task 147: A release starts on the page of its artist](tasks/studio-v1-task-147-release-starts-on-its-artist.md)
-- [Studio v1 task 148: The track count in the releases list](tasks/studio-v1-task-148-track-count-in-the-releases-list.md)
-- [Studio v1 task 149: The view of Review is a segmented control](tasks/studio-v1-task-149-review-view-is-a-segmented-control.md)
-- [Studio v1 task 150: The state mark on the release row of the outline](tasks/studio-v1-task-150-state-mark-on-the-release-row-of-the-outline.md)
-- [Studio v1 task 151: An added live item shows its times in Review](tasks/studio-v1-task-151-an-added-live-item-shows-its-times-in-review.md)
-- [Studio v1 task 152: One row for "Hide from apps" in Review](tasks/studio-v1-task-152-one-row-for-hide-from-apps-in-review.md)
-- [Studio v1 task 153: The address row of a recipient has the menu](tasks/studio-v1-task-153-address-row-of-a-recipient-has-the-menu.md)
-- [Studio v1 task 154: The menu "Kind" is in the first tab of a release](tasks/studio-v1-task-154-kind-menu-in-the-first-tab-of-a-release.md)
-- [Studio v1 task 155a: The outside check gives the facts of the last write](tasks/studio-v1-task-155a-last-write-facts-in-the-outside-check.md)
-- [Studio v1 task 155b: A notice after a write with a podping](tasks/studio-v1-task-155b-notice-after-a-write-with-a-podping.md)
-- [Studio v1 task 156: Research, the vault unlock at the start of the desktop app](tasks/studio-v1-task-156-research-vault-unlock-at-the-start-of-the-desktop-app.md)
-- [Studio v1 task 157: Research, a keyboard shortcut for the left panel at a narrow width](tasks/studio-v1-task-157-research-keyboard-shortcut-for-the-narrow-shell.md)
-- [Studio v1 task 158: The address of a recipient row at a narrow width](tasks/studio-v1-task-158-recipient-address-at-a-narrow-width.md)
-- [Studio v1 task 159: The title button and the brand mark of the narrow shell](tasks/studio-v1-task-159-title-button-and-brand-mark.md)
-- [Studio v1 task 160: The mark before Back in the narrow shell](tasks/studio-v1-task-160-the-mark-before-back.md)
-- [Studio v1 task 161: The focus ring gap on an accent fill](tasks/studio-v1-task-161-focus-gap-on-an-accent-fill.md)
-- [Studio v1 task 055: The date and time fields](tasks/studio-v1-task-055-date-time-fields.md)
-- [Studio v1 task 055a: The times in the core](tasks/studio-v1-task-055a-times-in-the-core.md)
-- [Studio v1 task 055b: The date and time field](tasks/studio-v1-task-055b-date-time-field.md)
-- [Studio v1 task 162: The curator role and its color](tasks/studio-v1-task-162-curator-role.md)
-- [Studio v1 task 163: An upload stays after a locked vault](tasks/studio-v1-task-163-upload-after-an-unlock.md)
-- [Studio v1 task 164: No podping for a write of only deletions](tasks/studio-v1-task-164-no-podping-for-a-write-of-only-deletions.md)
-- [Studio v1 task 165: The Studio version in Settings](tasks/studio-v1-task-165-studio-version-in-settings.md)
-- [Studio v1 task 166: Walk data for each sheet](tasks/studio-v1-task-166-walk-data-for-each-sheet.md)
-- [Studio v1 task 167: Forward after back in a narrow window](tasks/studio-v1-task-167-forward-after-back-in-a-narrow-window.md)
-- [Studio v1 task 168: The schema 43 upgrade with the AppImage](tasks/studio-v1-task-168-schema-43-upgrade-with-the-appimage.md)
-- [Studio v1 task 169: The slow scroll of the Review sheet](tasks/studio-v1-task-169-slow-scroll-of-the-review-sheet.md)
-- [Studio v1 task 170: The build values in one form](tasks/studio-v1-task-170-build-values-in-one-form.md)
-- [Studio v1 task 171: The Arch package of the desktop app](tasks/studio-v1-task-171-arch-package.md)
-- [Studio v1 task 172: The result panel of a write](tasks/studio-v1-task-172-the-result-panel-of-a-write.md)
-- [Studio v1 task 173: The panel of a payment type](tasks/studio-v1-task-173-the-panel-of-a-payment-type.md)
-- [Studio v1 task 174: The merge sheet and its Undo](tasks/studio-v1-task-174-the-merge-sheet-and-its-undo.md)
-- [Studio v1 task 175: The page link in Review](tasks/studio-v1-task-175-the-page-link-in-review.md)
-- [Studio v1 task 176: A suggestion starts with no person](tasks/studio-v1-task-176-a-suggestion-starts-with-no-person.md)
-- [Studio v1 task 177: Findings for an incomplete release and a wrong address type](tasks/studio-v1-task-177-findings-for-an-incomplete-release-and-a-wrong-address-type.md)
-- [Studio v1 task 178: A field for each address type](tasks/studio-v1-task-178-a-field-for-each-address-type.md)
-- [Studio v1 task 179: The release checklist and the address mark](tasks/studio-v1-task-179-the-release-checklist-and-the-address-mark.md)
-- [Studio v1 task 180: No empty payment block before a recipient](tasks/studio-v1-task-180-no-empty-payment-block-before-a-recipient.md)
-- [Studio v1 task 181: A link to the release on Music Index](tasks/studio-v1-task-181-a-link-to-the-release-on-music-index.md)
-- [Studio v1 task 182: Review shows the payment details and no placeholder](tasks/studio-v1-task-182-review-shows-the-payment-details-and-no-placeholder.md)
-- [Studio v1 task 183: An error gives a step and Try Again](tasks/studio-v1-task-183-an-error-gives-a-step-and-try-again.md)
-- [Studio v1 task 184: A hint for each feed term](tasks/studio-v1-task-184-a-hint-for-each-feed-term.md)
-- [Studio v1 task 185: The first run has two stages](tasks/studio-v1-task-185-the-first-run-has-two-stages.md)
-- [Studio v1 task 186: A split in shares or percent](tasks/studio-v1-task-186-a-split-in-shares-or-percent.md)
-- [Studio v1 task 187: Releases has a search field](tasks/studio-v1-task-187-releases-has-a-search-field.md)
-- [Studio v1 task 188: The narrow root page and one tap to a release](tasks/studio-v1-task-188-the-narrow-root-page-and-one-tap-to-a-release.md)
-- [Studio v1 task 189: The first library folder and the kind of a new release](tasks/studio-v1-task-189-the-first-library-folder-and-the-kind-of-a-new-release.md)
-- [Studio v1 task 190: The level stop and add tracks after a new release](tasks/studio-v1-task-190-the-level-stop-and-add-tracks-after-a-new-release.md)
-- [Studio v1 task 191: The folder dialog starts at the typed folder](tasks/studio-v1-task-191-the-folder-dialog-starts-at-the-typed-folder.md)
-- [Studio v1 task 192: The program is musicindex-studio-desktop](tasks/studio-v1-task-192-the-program-is-musicindex-studio-desktop.md)
-- [Studio v1 task 193: The fixed rows are at the bottom of the root page](tasks/studio-v1-task-193-the-fixed-rows-are-at-the-bottom-of-the-root-page.md)
-- [Studio v1 task 194: The person page has four tabs](tasks/studio-v1-task-194-the-person-page-has-four-tabs.md)
-- [Studio v1 task 195: Undo and redo in the feed editor](tasks/studio-v1-task-195-undo-and-redo-in-the-feed-editor.md)
-- [Studio v1 task 196: Undo and redo on the person page and Settings](tasks/studio-v1-task-196-undo-and-redo-on-the-person-page-and-settings.md)
-- [Studio v1 task 197: An Undo notice after a delete](tasks/studio-v1-task-197-an-undo-notice-after-a-delete.md)
-- [Studio v1 task 198: Undo in the bar for the notice operations](tasks/studio-v1-task-198-undo-in-the-bar-for-the-notice-operations.md)
-- [Studio v1 task 199: The podping notice and the Review order](tasks/studio-v1-task-199-the-podping-notice-and-the-review-order.md)
-- [Studio v1 task 200: Delete a leftover copy of a feed](tasks/studio-v1-task-200-delete-a-leftover-copy-of-a-feed.md)
-- [Studio v1 task 201: Overview, Issues and the person head](tasks/studio-v1-task-201-overview-issues-and-the-person-head.md)
-- [Studio v1 task 202: The media host after a follow](tasks/studio-v1-task-202-the-media-host-after-a-follow.md)
-- [Studio v1 task 203: Send the podping again only when it helps](tasks/studio-v1-task-203-send-the-podping-again-only-when-it-helps.md)
-- [Studio v1 task 204: Remove the empty folders after a delete](tasks/studio-v1-task-204-remove-the-empty-folders-after-a-delete.md)
-- [Studio v1 task 205: The media host of a move stays in the draft](tasks/studio-v1-task-205-the-media-host-of-a-move-stays-in-the-draft.md)
-- [Studio v1 task 206: A deleted release can come back](tasks/studio-v1-task-206-a-deleted-release-can-come-back.md)
-- [Studio v1 task 207: One add menu](tasks/studio-v1-task-207-one-add-menu.md)
-- [Studio v1 task 208: The parent card and Find on Music Index in a new release](tasks/studio-v1-task-208-the-parent-card-and-find-on-music-index-in-a-new-release.md)
-- [Studio v1 task 209: A click on "Not Checked" starts the check](tasks/studio-v1-task-209-a-click-on-not-checked-starts-the-check.md)
-- [Studio v1 task 210: The check mark after a delete, a write and a click on the head](tasks/studio-v1-task-210-the-check-mark-after-a-delete-a-write-and-a-click-on-the-head.md)
-- [Studio v1 task 211: A notice for a deleted release, and the words of the release search](tasks/studio-v1-task-211-a-notice-for-a-deleted-release-and-the-words-of-the-release-search.md)
-- [Studio v1 task 212: Review of a new release also writes its artist page](tasks/studio-v1-task-212-review-of-a-new-release-also-writes-its-artist-page.md)
-- [Studio v1 task 213: One row for each file of a restored release, and no download of a file that is gone](tasks/studio-v1-task-213-one-row-for-each-file-of-a-restored-release-and-no-download-of-a-file-that-is-gone.md)
-- [Studio v1 task 214: A link that only Studio keeps puts a new artist below its label](tasks/studio-v1-task-214-a-link-that-only-studio-keeps-puts-a-new-artist-below-its-label.md)
-- [Studio v1 task 215: Add rows in the left panel and the back row of a new feed](tasks/studio-v1-task-215-add-rows-in-the-left-panel-and-the-back-row-of-a-new-feed.md)
-- [Studio v1 task 216: A found feed is added or copied, and a removed new release leaves no remote item](tasks/studio-v1-task-216-a-found-feed-is-added-or-copied-and-a-removed-new-release-leaves-no-remote-item.md)
-- [Studio v1 task 217: Find on Music Index in each add form](tasks/studio-v1-task-217-find-on-music-index-in-each-add-form.md)
-- [Studio v1 task 218: The media host after each end of a move, and no empty Review row](tasks/studio-v1-task-218-the-media-host-after-each-end-of-a-move-and-no-empty-review-row.md)
-- [Studio v1 task 219: One-sided links, the artist name, and a move that adds nothing](tasks/studio-v1-task-219-one-sided-links-the-artist-name-and-a-move-that-adds-nothing.md)
-- [Studio v1 task 220: Review of a new release, and the lines of a release row](tasks/studio-v1-task-220-review-of-a-new-release-and-the-lines-of-a-release-row.md)
-- [Studio v1 task 221: Open the vault from the keyring at the start](tasks/studio-v1-task-221-open-the-vault-from-the-keyring-at-the-start.md)
-- [Studio v1 task 222: The user guide follows the current UI](tasks/studio-v1-task-222-the-user-guide-follows-the-current-ui.md)
-- [Studio v1 task 223: A found release gives the page of each role](tasks/studio-v1-task-223-a-found-release-gives-the-page-of-each-role.md)
-- [Studio v1 task 224: Hosting is a first role, and a stray release moves to its pages](tasks/studio-v1-task-224-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md)
-- [Studio v1 task 225: An artist page or a label page moves](tasks/studio-v1-task-225-an-artist-page-or-a-label-page-moves.md)
-- [Studio v1 task 226: The file hosts page adds the temporary area](tasks/studio-v1-task-226-the-file-hosts-page-adds-the-temporary-area.md)
-- [Studio v1 task 227: Sign out and Switch Collection in the panel footer](tasks/studio-v1-task-227-sign-out-and-switch-collection-in-the-panel-footer.md)
-- [Studio v1 task 228: One collection row opens Switch Collection](tasks/studio-v1-task-228-one-collection-row-opens-switch-collection.md)
-- [Studio v1 task 229: A move makes a change set](tasks/studio-v1-task-229-a-move-makes-a-change-set.md)
-- [Studio v1 task 230: The move Review and the gather sheet](tasks/studio-v1-task-230-the-move-review-and-the-gather-sheet.md)
-- [Studio v1 task 231: The folder search reports what it did not find](tasks/studio-v1-task-231-the-folder-search-reports-what-it-did-not-find.md)
-- [Studio v1 task 232: Use the LNURL address lists the feeds that change](tasks/studio-v1-task-232-use-the-lnurl-address-lists-the-feeds-that-change.md)
-- [Studio v1 task 233: The short address finding and its repair](tasks/studio-v1-task-233-the-short-address-finding-and-its-repair.md)
-- [Studio v1 task 234: People values before a write](tasks/studio-v1-task-234-people-values-before-a-write.md)
-- [Studio v1 task 235: The Review panels for addresses and People](tasks/studio-v1-task-235-the-review-panels-for-addresses-and-people.md)
-- [Studio v1 task 236: A link with no medium, equal changes and the People button](tasks/studio-v1-task-236-a-link-with-no-medium-equal-changes-and-the-people-button.md)
-- [Studio v1 task 237: A link with an old GUID](tasks/studio-v1-task-237-a-link-with-an-old-guid.md)
-- [Studio v1 task 238: The known GUID and the stop at the write](tasks/studio-v1-task-238-the-known-guid-and-the-stop-at-the-write.md)
-- [Studio v1 task 239: A GUID change outside Studio](tasks/studio-v1-task-239-a-guid-change-outside-studio.md)
-- [Studio v1 task 240: The other GUID change paths](tasks/studio-v1-task-240-the-other-guid-change-paths.md)
-- [Studio v1 task 241: The type of a feed with a bad or missing medium tag](tasks/studio-v1-task-241-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md)
-- [Studio v1 task 242: Review writes the two sides of a changed link](tasks/studio-v1-task-242-review-writes-the-two-sides-of-a-changed-link.md)
-- [Studio v1 task 243: A linked release with no page stops Review](tasks/studio-v1-task-243-a-linked-release-with-no-page-stops-review.md)
-- [Studio v1 task 244: The new page of a linked release, and a new artist choice](tasks/studio-v1-task-244-the-new-page-of-a-linked-release-and-a-new-artist-choice.md)
-- [Studio v1 task 245: A link back keeps the written element](tasks/studio-v1-task-245-a-link-back-keeps-the-written-element.md)
-- [Studio v1 task 246: The move title, and the GUID in Find Other Feeds](tasks/studio-v1-task-246-the-move-title-and-the-guid-in-find-other-feeds.md)
-- [Studio v1 task 247: A publisher link with no role gets a repair](tasks/studio-v1-task-247-a-publisher-link-with-no-role-gets-a-repair.md)
-- [Studio v1 task 249: A move to a written page with no draft, and the links after a write](tasks/studio-v1-task-249-a-move-to-a-written-page-with-no-draft-and-the-links-after-a-write.md)
-- [Studio v1 task 250: The roles of each link, and one page for each role](tasks/studio-v1-task-250-the-roles-of-each-link-and-one-page-for-each-role.md)
-- [Studio v1 task 251: The changes of the Catalog in one change set](tasks/studio-v1-task-251-the-changes-of-the-catalog-in-one-change-set.md)
-- [Studio v1 task 252: The artist, label and publisher fields of a release](tasks/studio-v1-task-252-the-artist-label-and-publisher-fields-of-a-release.md)
-- [Studio v1 task 253: The Catalog tree and the word "Publisher"](tasks/studio-v1-task-253-the-catalog-tree-and-the-word-publisher.md)
-- [Studio v1 task 254: The sheets of a Catalog change, Review, and drag and drop](tasks/studio-v1-task-254-the-sheets-of-a-catalog-change-review-and-drag-and-drop.md)
-- [Studio v1 task 255: The roles of one release on a page](tasks/studio-v1-task-255-the-roles-of-one-release-on-a-page.md)
-- [Studio v1 task 256: Overview and the sequence of a page](tasks/studio-v1-task-256-overview-and-the-sequence-of-a-page.md)
-- [Studio v1 task 257: The generator tag](tasks/studio-v1-task-257-the-generator-tag.md)
-- [Studio v1 task 258: A curator link holds a playlist](tasks/studio-v1-task-258-a-curator-link-holds-a-playlist.md)
-- [Studio v1 task 259: Defects of the walk of 2026-11-26](tasks/studio-v1-task-259-defects-of-the-walk-of-2026-11-26.md)
-- [Studio v1 task 260: Self-Published, new page rows and one Review button](tasks/studio-v1-task-260-self-published-new-page-rows-and-one-review-button.md)
-- [Studio v1 task 261: Track support links and recommended music](tasks/studio-v1-task-261-track-support-links-and-recommended-music.md)
-- [Studio v1 task 262: Choices for a change from outside and the writer line](tasks/studio-v1-task-262-choices-for-a-change-from-outside-and-the-writer-line.md)
-- [Studio v1 task 263: Add to a person, write the key, and start with what Studio found](tasks/studio-v1-task-263-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
-- [Studio v1 task 264: One Feed Check row and a sheet](tasks/studio-v1-task-264-one-feed-check-row-and-a-sheet.md)
-- [Studio v1 task 265: One list of Nostr keys](tasks/studio-v1-task-265-one-list-of-nostr-keys.md)
-- [Studio v1 task 266: A profile value keeps its source](tasks/studio-v1-task-266-a-profile-value-keeps-its-source.md)
-- [Studio v1 task 267: A credit name is a name, and Review fills the People values](tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md)
-- [Studio v1 task 268: People proposals and the changed field mark](tasks/studio-v1-task-268-people-proposals-and-the-changed-field-mark.md)
-- [Studio v1 task 269: The write notice keeps its space](tasks/studio-v1-task-269-the-write-notice-keeps-its-space.md)
-- [Studio v1 task 270: Track tabs, the websites of a suggestion and the profile of a person](tasks/studio-v1-task-270-track-tabs-suggestion-websites-and-the-person-profile.md)
-- [Studio v1 task 271: The buttons of the Retire block are on their steps](tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md)
-- [Studio v1 task 272: Discard a release that was never written](tasks/studio-v1-task-272-discard-a-release-that-was-never-written.md)
-- [Studio v1 task 273: A role change that moves a page asks first](tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md)
-- [Studio v1 task 274: Take each change from outside at the start](tasks/studio-v1-task-274-take-each-change-from-outside-at-the-start.md)
-- [Studio v1 task 275: Durations, Undo in the bar, paid addresses and "What changes"](tasks/studio-v1-task-275-durations-undo-in-the-bar-paid-addresses-and-what-changes.md)
-- [Studio v1 task 276: Copy files, source host values, place parts, old generator and the www check](tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md)
-- [Studio v1 task 277: A missing recipient, track file names and the sheet line](tasks/studio-v1-task-277-missing-recipient-track-file-names-and-the-sheet-line.md)
-- [Studio v1 task 278: A file host for an upload by hand](tasks/studio-v1-task-278-a-file-host-for-an-upload-by-hand.md)
-- [Studio v1 task 279: Defects of the rc.35 check](tasks/studio-v1-task-279-defects-of-the-rc35-check.md)
-- [Studio v1 task 280: The People findings of the rc.35 check](tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md)
-- [Studio v1 task 281: The Catalog findings of the rc.35 check](tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md)
-- [Studio v1 task 282: The Find sheet findings of the rc.35 check](tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md)
-- [Studio v1 task 283: A changed field has an Undo button](tasks/studio-v1-task-283-a-changed-field-has-an-undo-button.md)
-- [Studio v1 task 284: The Retire findings of the rc.35 check](tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md)
-- [Studio v1 task 285: Track dates, date findings and the end of a show](tasks/studio-v1-task-285-track-dates-date-findings-and-the-end-of-a-show.md)
-- [Studio v1 task 286: The tab Payments, the new places, the website and Nostr picture of a credit, and the required marks](tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md)
-- [Studio v1 task 287: The start notice and what changed outside Studio](tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md)
-- [Studio v1 task 288: A live show has no recording](tasks/studio-v1-task-288-a-live-show-has-no-recording.md)
-- [Studio v1 task 289: Each find button names its job](tasks/studio-v1-task-289-each-find-button-names-its-job.md)
-- [Studio v1 task 290: The code cites the current ADR](tasks/studio-v1-task-290-code-cites-the-current-adr.md)
-- [Studio v1 task 291: The first tab of a release groups its fields](tasks/studio-v1-task-291-the-first-tab-of-a-release-groups-its-fields.md)
-- [Studio v1 task 292: Hide from apps in the feed section, and track groups](tasks/studio-v1-task-292-hide-from-apps-in-the-feed-section-and-track-groups.md)
-- [Studio v1 task 293: Each group is its own block](tasks/studio-v1-task-293-each-group-is-its-own-block.md)
-- [Studio v1 task 294: A form has no required legend](tasks/studio-v1-task-294-a-form-has-no-required-legend.md)
-- [Studio v1 task 295: Only a conflict from outside gives a notice](tasks/studio-v1-task-295-only-a-conflict-from-outside-gives-a-notice.md)
-- [Studio v1 task 296: The Feed Check reads at page open, and Show needs a row](tasks/studio-v1-task-296-the-feed-check-reads-at-page-open-and-show-needs-a-row.md)
-- [Studio v1 task 297: Secondary feed buttons are icons in the narrow layout](tasks/studio-v1-task-297-secondary-feed-buttons-are-icons-in-the-narrow-layout.md)
-- [Studio v1 task 298: Back before the mark in the narrow shell](tasks/studio-v1-task-298-back-before-the-mark.md)
-- [Studio v1 task 299: The podping menu and the narrow tab row](tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md)
-- [Studio v1 task 300: The Undo of a delete in the top row](tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md)
-- [Studio v1 task 301: The user guide follows rc.36](tasks/studio-v1-task-301-the-user-guide-follows-rc36.md)
-- [Studio v1 task 302: Deep folders](tasks/studio-v1-task-302-deep-folders.md)
-- [Studio v1 task 303: A closed node](tasks/studio-v1-task-303-a-closed-node.md)
-- [Studio v1 task 304: Feed files with the same GUID](tasks/studio-v1-task-304-feed-files-with-the-same-guid.md)
-- [Studio v1 task 305: One artist for many releases, core and API](tasks/studio-v1-task-305-one-artist-for-many-releases-core-and-api.md)
-- [Studio v1 task 305a: Releases with no draft](tasks/studio-v1-task-305a-releases-with-no-draft.md)
-- [Studio v1 task 306: One artist for many releases, UI](tasks/studio-v1-task-306-one-artist-for-many-releases-ui.md)
-- [Studio v1 task 307: The user guide follows rc.37](tasks/studio-v1-task-307-the-user-guide-follows-rc37.md)
-- [Studio v1 task 308: A locked vault opens the unlock sheet](tasks/studio-v1-task-308-a-locked-vault-opens-the-unlock-sheet.md)
-- [Studio v1 task 309: Messages that the app keeps](tasks/studio-v1-task-309-messages-that-the-app-keeps.md)
-- [Studio v1 task 310: A signer control on the change set Review](tasks/studio-v1-task-310-a-signer-control-on-the-change-set-review.md)
-- [Studio v1 task 311: A Socket.IO and a Music Index live value](tasks/studio-v1-task-311-a-socket-io-and-a-music-index-live-value.md)
-- [Studio v1 task 312: A podcast and its live shows](tasks/studio-v1-task-312-a-podcast-and-its-live-shows.md)
-- [Studio v1 task 313: A feed grant for the live items of a feed](tasks/studio-v1-task-313-a-feed-grant-for-the-live-items-of-a-feed.md)
-- [Studio v1 task 314: The Studio app icon](tasks/studio-v1-task-314-the-studio-app-icon.md)
-- [Studio v1 task 315: The user guide follows rc.40](tasks/studio-v1-task-315-the-user-guide-follows-rc40.md)
-- [Studio v1 task 316: The inbox and the request to confirm a link](tasks/studio-v1-task-316-the-inbox-and-the-request-to-confirm-a-link.md)
-- [Studio v1 task 317: Inbox groups and people row markers](tasks/studio-v1-task-317-inbox-groups-and-people-row-markers.md)
-- [Studio v1 task 318: A relay that does not answer does not hold a NIP-46 wait](tasks/studio-v1-task-318-a-relay-that-does-not-answer-does-not-hold-a-nip46-wait.md)
+## Open Tasks
+
 - [Studio v1 task 319: A person feed from the page of a person](tasks/studio-v1-task-319-a-person-feed-from-the-page-of-a-person.md)
-- [Studio v1 task 320: A read keeps the release folder in step](tasks/studio-v1-task-320-a-read-keeps-the-release-folder-in-step.md)
-- [Studio v1 task 321: Export People opens the save sheet](tasks/studio-v1-task-321-export-people-opens-the-save-sheet.md)
-- [Studio v1 task 322: One file host dropdown and arrow keys in each menu](tasks/studio-v1-task-322-one-file-host-dropdown-and-arrow-keys-in-each-menu.md)
-- [Studio v1 task 323: The start sheet and one file host picker](tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md)
-- [Studio v1 task 324: One upload sheet and Show in Folder](tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md)
-- [Studio v1 task 325: The File hosts page and the folder layout](tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md)
-- [Studio v1 task 326: The picture of step 1](tasks/studio-v1-task-326-the-picture-of-step-1.md)
-- [Studio v1 task 327: A folder that Studio cannot read does not stop the list](tasks/studio-v1-task-327-a-folder-that-studio-cannot-read-does-not-stop-the-list.md)
-- [Studio v1 task 328: A publisher row of Music Index makes the page from that feed](tasks/studio-v1-task-328-a-publisher-row-of-music-index-makes-the-page-from-that-feed.md)
-- [Studio v1 task 329: The export of a collection with no vault, and only its own feeds](tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md)
-- [Studio v1 task 330: Two layout defects of a feed page and the copy form](tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md)
-- [Studio v1 task 331: A sheet stays modal after a window resize](tasks/studio-v1-task-331-a-sheet-stays-modal-after-a-window-resize.md)
-- [Studio v1 task 332: The Sign in screen lists each method after "or"](tasks/studio-v1-task-332-the-sign-in-screen-lists-each-method-after-or.md)
-- [Studio v1 task 333: The desktop unlock takes the recovery key and makes a new vault](tasks/studio-v1-task-333-the-desktop-unlock-takes-the-recovery-key-and-makes-a-new-vault.md)
-- [Studio v1 task 334: A file host with a missing key asks for the key](tasks/studio-v1-task-334-a-file-host-with-a-missing-key-asks-for-the-key.md)
-- [Studio v1 task 335: Settings Lock changes the passphrase and makes a recovery key](tasks/studio-v1-task-335-settings-lock-changes-the-passphrase-and-makes-a-recovery-key.md)
-- [Studio v1 task 336: One keyring key for the computer, and fewer questions](tasks/studio-v1-task-336-one-keyring-key-for-the-computer-and-fewer-questions.md)
-- [Studio v1 task 337: A server recovery can unlock again and add a remote signer](tasks/studio-v1-task-337-a-server-recovery-can-unlock-again-and-add-a-remote-signer.md)
-- [Studio v1 task 338: The artist folder layout, no lock box, and a sign-in log line](tasks/studio-v1-task-338-the-artist-folder-layout-no-lock-box-and-a-sign-in-log-line.md)
-- [Studio v1 task 339: The feed file in the release folder, and short import names](tasks/studio-v1-task-339-the-feed-file-in-the-release-folder-and-short-import-names.md)
-- [Studio v1 task 340: The public feed mark compares the dates](tasks/studio-v1-task-340-the-public-feed-mark-compares-the-dates.md)
-- [Studio v1 task 341: One menu adds a group to an artist page](tasks/studio-v1-task-341-one-menu-adds-a-group-to-an-artist-page.md)
-- [Studio v1 task 342: The fee of the source host, a hidden feed, and the folder of a removed feed](tasks/studio-v1-task-342-the-fee-of-the-source-host-a-hidden-feed-and-the-folder-of-a-removed-feed.md)
-- [Studio v1 task 343: Each sign-in opens the vault, and a failed sign-in names the other methods](tasks/studio-v1-task-343-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md)
-- [Studio v1 task 344: A file host edit moves the folder or the public address](tasks/studio-v1-task-344-a-file-host-edit-moves-the-folder-or-the-public-address.md)
-- [Studio v1 task 345: "Retire and remove" in Settings, and the row menu](tasks/studio-v1-task-345-retire-and-remove-in-settings-and-the-row-menu.md)
-- [Studio v1 task 346: One found list, and a feed that needs a step](tasks/studio-v1-task-346-one-found-list-and-a-feed-that-needs-a-step.md)
-- [Studio v1 task 347: Write to the folder and check the addresses](tasks/studio-v1-task-347-write-to-the-folder-and-check-the-addresses.md)
-- [Studio v1 task 348: A replaced audio file keeps its address](tasks/studio-v1-task-348-a-replaced-audio-file-keeps-its-address.md)
-- [Studio v1 task 349: The write sends each transcript file](tasks/studio-v1-task-349-the-write-sends-each-transcript-file.md)
-- [Studio v1 task 350: The track and the name of an imported file](tasks/studio-v1-task-350-the-track-and-the-name-of-an-imported-file.md)
-- [Studio v1 task 351: Studio finds a missing file](tasks/studio-v1-task-351-studio-finds-a-missing-file.md)
-- [Studio v1 task 352: A file moves with its address](tasks/studio-v1-task-352-a-file-moves-with-its-address.md)
-- [Studio v1 task 353: The line under a file field](tasks/studio-v1-task-353-the-line-under-a-file-field.md)
-- [Studio v1 task 354a: The file actions of a file host](tasks/studio-v1-task-354a-the-file-actions-of-a-file-host.md)
-- [Studio v1 task 354b: The Files sheet](tasks/studio-v1-task-354b-the-files-sheet.md)
-- [Studio v1 task 355: A live item has an alternate enclosure for its stream](tasks/studio-v1-task-355-a-live-item-has-an-alternate-enclosure-for-its-stream.md)
-- [Studio v1 task 356: The test list of a file host](tasks/studio-v1-task-356-the-test-list-of-a-file-host.md)
-- [Studio v1 task 357: The full backup of a file host](tasks/studio-v1-task-357-the-full-backup-of-a-file-host.md)
-- [Studio v1 task 358: The setup steps of a file host](tasks/studio-v1-task-358-the-setup-steps-of-a-file-host.md)
-- [Studio v1 task 359: The core finds a GUID that a different address holds](tasks/studio-v1-task-359-the-core-finds-a-guid-that-a-different-address-holds.md)
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
-- [Studio v1 task 362: A feed of the collection stores its other roles](tasks/studio-v1-task-362-a-feed-of-the-collection-stores-its-other-roles.md)
-- [Studio v1 task 363: A write to a temporary area with a final address](tasks/studio-v1-task-363-a-write-to-a-temporary-area-with-a-final-address.md)
-- [Studio v1 task 364: Review, the upload sheet and the card of a temporary area](tasks/studio-v1-task-364-review-the-upload-sheet-and-the-card-of-a-temporary-area.md)
-- [Studio v1 task 365: Keep this file host](tasks/studio-v1-task-365-keep-this-file-host.md)
-- [Studio v1 task 366: Studio links the feeds below a public address](tasks/studio-v1-task-366-studio-links-the-feeds-below-a-public-address.md)
-- [Studio v1 task 367: the Inbox shows no row that Studio cannot confirm](tasks/studio-v1-task-367-the-inbox-shows-no-row-that-studio-cannot-confirm.md)
-- [Studio v1 task 368: the page head at phone width](tasks/studio-v1-task-368-the-page-head-at-phone-width.md)
 
-## Reviews
+The folder `docs/tasks/` holds each task file. The status line of a file gives its state.
 
+## Reviews In Use
 
-- [Phase 4 visual check, 2026-10-22](reviews/2026-10-22-phase-4-visual-check.md)
-- [Human check of 0.1.0-rc.27 on 2026-11-19](reviews/2026-11-19-rc27-human-check.md)
-- [Human check of 0.1.0-rc.28 on 2026-11-20](reviews/2026-11-20-rc28-human-check.md)
-- [Human check of 0.1.0-rc.29 on 2026-11-20](reviews/2026-11-20-rc29-human-check.md)
-- [Human check of ADR 0240 and ADR 0241 on the desktop](reviews/2026-11-21-adr-0241-human-check.md)
-- [Checks of 0.1.0-rc.30 for the operator](reviews/2026-11-21-rc30-checks.md)
-- [Checks of 0.1.0-rc.31 for the operator](reviews/2026-11-21-rc31-checks.md)
-- [Checks of 0.1.0-rc.32 for the operator](reviews/2026-11-22-rc32-checks.md)
-- [Shown words without a glossary row](reviews/2026-11-22-shown-words-without-a-glossary-row.md)
-- [Findings from the tutorial for a hosting user](reviews/2026-11-22-tj-tutorial-findings.md)
-- [Desktop check walk of 2026-11-23](reviews/2026-11-23-desktop-check-walk.md)
 - [UI and UX findings of 2026-11-23](reviews/2026-11-23-ui-findings.md)
-- [Findings: the Wild RSS check of a new release, and two proposals](reviews/2026-11-25-wildrss-feed-findings.md)
-- [The human check walk of 2026-11-26](reviews/2026-11-26-human-check-walk.md)
-- [Checks of 0.1.0-rc.33 for the operator](reviews/2026-11-26-rc33-checks.md)
-- [Checks of 0.1.0-rc.34 for the operator](reviews/2026-11-28-rc34-checks.md)
-- [Checks of 0.1.0-rc.35 for the operator](reviews/2026-12-01-rc35-checks.md)
-- [Checks of 0.1.0-rc.36 for the operator](reviews/2026-12-05-rc36-checks.md)
-- [Agent checks in WebKitGTK on 2026-12-06](reviews/2026-12-06-agent-webkit-checks.md)
-- [Checks of 0.1.0-rc.37 for the operator](reviews/2026-12-06-rc37-checks.md)
-- [Task 312 implementation, 2026-12-07](reviews/2026-12-07-task312-podcast-implementation.md)
-- [Agent checks of the older steps on 2026-12-11](reviews/2026-12-11-agent-checks-of-older-steps.md)
-- [Agent checks of tasks 308 and 310 on 2026-12-11](reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)
-- [Checks of 0.1.0-rc.40 for the operator](reviews/2026-12-11-rc40-checks.md)
-- [Desktop check walk of 2026-12-14](reviews/2026-12-14-desktop-check-walk.md)
-- [Checks of 0.1.0-rc.41 for the operator](reviews/2026-12-15-rc41-checks.md)
-- [Checks of 0.1.0-rc.42 for the operator](reviews/2026-12-17-rc42-checks.md)
 - [Checks of 0.1.0-rc.43 for the operator](reviews/2026-12-19-rc43-checks.md)
 - [UI check reference set, 2026-12-18](reviews/2026-12-18-ui-check-reference-set.md)
-- [Task 009 visual check, 2026-10-22](reviews/2026-10-22-task-009-visual-check.md)
-- [Task 011 visual check, 2026-10-22](reviews/2026-10-22-task-011-visual-check.md)
-- [Task 012 visual check, 2026-10-22](reviews/2026-10-22-task-012-visual-check.md)
-- [Task 013 review checklist, 2026-10-22](reviews/2026-10-22-task-013-review-checklist.md)
-- [Task 013 visual check, 2026-10-23](reviews/2026-10-23-task-013-visual-check.md)
-- [Phase 5 visual check, 2026-10-23](reviews/2026-10-23-phase-5-visual-check.md)
-- [Phase 6 review checklist, 2026-10-23](reviews/2026-10-23-phase-6-review-checklist.md)
-- [Phase 6 visual check, 2026-10-23](reviews/2026-10-23-phase-6-visual-check.md)
-- [Phase 7 review checklist, 2026-10-23](reviews/2026-10-23-phase-7-review-checklist.md)
-- [Phase 7 milestone 7a visual check, 2026-10-23](reviews/2026-10-23-phase-7a-visual-check.md)
-- [Task 022 visual check, 2026-10-24](reviews/2026-10-24-task-022-visual-check.md)
-- [Phase 7 milestone 7b visual check, 2026-10-24](reviews/2026-10-24-phase-7b-visual-check.md)
-- [Phase 8 review checklist, 2026-10-25](reviews/2026-10-25-phase-8-review-checklist.md)
-- [Phase 8 visual check, 2026-10-25](reviews/2026-10-25-phase-8-visual-check.md)
-- [Task 026 review checklist, 2026-10-25](reviews/2026-10-25-task-026-review-checklist.md)
-- [Task 027 review checklist, 2026-10-25](reviews/2026-10-25-task-027-review-checklist.md)
-- [Task 028 review checklist, 2026-10-25](reviews/2026-10-25-task-028-review-checklist.md)
-- [Task 029 review checklist, 2026-10-25](reviews/2026-10-25-task-029-review-checklist.md)
-- [Task 030 review checklist, 2026-10-25](reviews/2026-10-25-task-030-review-checklist.md)
-- [Task 031 review checklist, 2026-10-25](reviews/2026-10-25-task-031-review-checklist.md)
-- [Task 032 review checklist, 2026-10-26](reviews/2026-10-26-task-032-review-checklist.md)
-- [Task 033 review checklist, 2026-10-26](reviews/2026-10-26-task-033-review-checklist.md)
-- [Task 034 review checklist, 2026-10-26](reviews/2026-10-26-task-034-review-checklist.md)
-- [Task 035 review checklist, 2026-10-26](reviews/2026-10-26-task-035-review-checklist.md)
-- [Task 036 review checklist, 2026-10-26](reviews/2026-10-26-task-036-review-checklist.md)
-- [Phase 12 human tests, 2026-10-26](reviews/2026-10-26-phase-12-human-tests.md)
-- [Distribution documentation review, 2026-10-26](reviews/2026-10-26-distribution-review.md)
-- [Tasks 038 and 039 review checklist, 2026-10-27](reviews/2026-10-27-tasks-038-039-review-checklist.md)
-- [Task 041 review checklist, 2026-10-27](reviews/2026-10-27-task-041-review-checklist.md)
-- [Task 043 review checklist, 2026-10-27](reviews/2026-10-27-task-043-review-checklist.md)
-- [Task 041 visual check, 2026-10-27](reviews/2026-10-27-task-041-visual-check.md)
-- [Task 042 review checklist, 2026-10-27](reviews/2026-10-27-task-042-review-checklist.md)
-- [Tasks 044 to 046 review checklist, 2026-10-27](reviews/2026-10-27-tasks-044-046-review-checklist.md)
-- [Task 047 review checklist, 2026-10-28](reviews/2026-10-28-task-047-review-checklist.md)
-- [Task 048 review checklist, 2026-10-28](reviews/2026-10-28-task-048-review-checklist.md)
-- [Task 049 review checklist, 2026-10-28](reviews/2026-10-28-task-049-review-checklist.md)
-- [UI feed rule audit, 2026-10-27](reviews/2026-10-27-ui-feed-rule-audit.md)
-- [Host coverage review, 2026-10-29](reviews/2026-10-29-host-coverage-review.md)
-- [Task 028 human test, 2026-10-29](reviews/2026-10-29-task-028-human-test.md)
-- [Task 014 review checklist, 2026-10-22](reviews/2026-10-22-task-014-review-checklist.md)
-- [Task 014 visual check, 2026-10-22](reviews/2026-10-22-task-014-visual-check.md)
-- [Human test findings of 0.1.0-rc.17](reviews/2026-11-05-rc17-human-test-findings.md)
-- [Human test findings of 0.1.0-rc.18](reviews/2026-11-05-rc18-human-test-findings.md)
-- [Findings of local use on 2026-11-06](reviews/2026-11-06-local-use-findings.md)
-- [Findings of local use on 2026-11-10](reviews/2026-11-10-local-use-findings.md)
-- [Visual checks of 2026-11-08](reviews/2026-11-08-visual-checks.md)
-- [Human test findings of 0.1.0-rc.21](reviews/2026-11-10-rc21-human-test-findings.md)
-- [Human test findings of local main on 2026-11-11](reviews/2026-11-11-local-human-test-findings.md)
-- [Findings of local use on 2026-11-13](reviews/2026-11-13-local-use-findings.md)
-- [Human test findings of 0.1.0-rc.22](reviews/2026-11-13-rc22-human-test-findings.md)
-- [ADR overuse audit, 2026-11-14](reviews/2026-11-14-adr-overuse-audit.md)
-- [Human check walk of 2026-11-14](reviews/2026-11-14-human-check-walk.md)
-- [The open older human tests, for one walk on rc.23](reviews/2026-11-14-open-older-human-tests.md)
-- [Walk notes of 2026-11-15](reviews/2026-11-15-walk-notes.md)
-- [The operator check of task 254 on 2026-11-25](reviews/2026-11-25-task-254-check.md)
+
+The runbook [Operator human checks](runbooks/operator-human-checks.md) names the review that owns each open check. The folder `docs/reviews/` holds each review.
 
 ## Runbooks
 
@@ -848,45 +276,9 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [The Arch package of the desktop app](runbooks/arch-package.md)
 - [Operator human checks](runbooks/operator-human-checks.md)
 
-## Release notes
+## Release Notes
 
-Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-each-release-candidate-has-a-notes-file.md)).
-
-- [0.1.0-rc.9](releases/0.1.0-rc.9.md)
-- [0.1.0-rc.10](releases/0.1.0-rc.10.md)
-- [0.1.0-rc.11](releases/0.1.0-rc.11.md)
-- [0.1.0-rc.12](releases/0.1.0-rc.12.md)
-- [0.1.0-rc.13](releases/0.1.0-rc.13.md)
-- [0.1.0-rc.14](releases/0.1.0-rc.14.md)
-- [0.1.0-rc.15](releases/0.1.0-rc.15.md)
-- [0.1.0-rc.16](releases/0.1.0-rc.16.md)
-- [0.1.0-rc.17](releases/0.1.0-rc.17.md)
-- [0.1.0-rc.18](releases/0.1.0-rc.18.md)
-- [0.1.0-rc.19](releases/0.1.0-rc.19.md)
-- [0.1.0-rc.20](releases/0.1.0-rc.20.md)
-- [0.1.0-rc.21](releases/0.1.0-rc.21.md)
-- [0.1.0-rc.22](releases/0.1.0-rc.22.md)
-- [0.1.0-rc.23](releases/0.1.0-rc.23.md)
-- [0.1.0-rc.24](releases/0.1.0-rc.24.md)
-- [0.1.0-rc.25](releases/0.1.0-rc.25.md)
-- [0.1.0-rc.26](releases/0.1.0-rc.26.md)
-- [0.1.0-rc.27](releases/0.1.0-rc.27.md)
-- [0.1.0-rc.28](releases/0.1.0-rc.28.md)
-- [0.1.0-rc.29](releases/0.1.0-rc.29.md)
-- [0.1.0-rc.30](releases/0.1.0-rc.30.md)
-- [0.1.0-rc.31](releases/0.1.0-rc.31.md)
-- [0.1.0-rc.32](releases/0.1.0-rc.32.md)
-- [0.1.0-rc.33](releases/0.1.0-rc.33.md)
-- [0.1.0-rc.34](releases/0.1.0-rc.34.md)
-- [0.1.0-rc.35](releases/0.1.0-rc.35.md)
-- [0.1.0-rc.36](releases/0.1.0-rc.36.md)
-- [0.1.0-rc.37](releases/0.1.0-rc.37.md)
-- [0.1.0-rc.38](releases/0.1.0-rc.38.md)
-- [0.1.0-rc.39](releases/0.1.0-rc.39.md)
-- [0.1.0-rc.40](releases/0.1.0-rc.40.md)
-- [0.1.0-rc.41](releases/0.1.0-rc.41.md)
-- [0.1.0-rc.42](releases/0.1.0-rc.42.md)
-- [0.1.0-rc.43](releases/0.1.0-rc.43.md)
+The folder `docs/releases/` holds one notes file for each release candidate ([ADR 0100](adr/0100-each-release-candidate-has-a-notes-file.md)).
 
 ## Research
 
@@ -912,130 +304,130 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 ## Archive
 
-Superseded decisions. Read them for research only. They bind no change.
+Replaced decisions. Read them for research only. They bind no change.
 
 - [ADR 0004: Server sign-in with a Nostr signer or email and passphrase](archive/adr/0004-server-sign-in-with-nostr-or-email.md), superseded by ADR 0056
+- [ADR 0008: Feed types and feed identity](archive/adr/0008-feed-types-and-feed-identity.md), superseded by ADR 0325
+- [ADR 0009: Studio connects to hosts and moves files between them](archive/adr/0009-studio-connects-to-hosts-and-moves-files.md), superseded by ADR 0283
+- [ADR 0017: Access to the local API](archive/adr/0017-local-api-access.md), superseded by ADR 0277
+- [ADR 0021: The public address of a feed](archive/adr/0021-public-address-of-a-feed.md), superseded by ADR 0283
+- [ADR 0027: The recipient picker](archive/adr/0027-the-recipient-picker.md), superseded by ADR 0207
+- [ADR 0029: Editor pages, the toolbar and three background levels](archive/adr/0029-editor-pages-toolbar-and-three-levels.md), superseded by ADR 0277
 - [ADR 0030: An added recipient gets no split](archive/adr/0030-an-added-recipient-gets-no-split.md), superseded by ADR 0207
-- [ADR 0096: Add to an artist or label](archive/adr/0096-add-to-an-artist-or-label.md), superseded by ADR 0207
-- [ADR 0136: One announcement choice at the write](archive/adr/0136-one-announcement-choice-at-the-write.md), superseded by ADR 0327
-- [ADR 0138: The names of a wallet address and the correction of a wrong key](archive/adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), superseded by ADR 0332
-- [ADR 0292: A copy names a missing recipient, brought files get track names, and the sheet line names the change](archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md), superseded by ADR 0297 and ADR 0345
-- [ADR 0233: Each add form finds on Music Index and copies the found feed](archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md), superseded by ADR 0297
-- [ADR 0238: A found release gives the page of each role](archive/adr/0238-a-found-release-gives-the-page-of-each-role.md), superseded by ADR 0297
 - [ADR 0035: A release library is the master of each feed](archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), superseded by ADR 0287
 - [ADR 0036: Library records, the host inventory and host operations](archive/adr/0036-library-records-host-inventory-and-host-operations.md), superseded by ADR 0287
-- [ADR 0105: A public server holds no assets](archive/adr/0105-a-public-server-holds-no-assets.md), superseded by ADR 0287
-- [ADR 0167: Each release has an editable library folder](archive/adr/0167-each-release-has-an-editable-library-folder.md), superseded by ADR 0287
-- [ADR 0177: The Files page has one way to move](archive/adr/0177-the-files-page-has-one-way-to-move.md), superseded by ADR 0287
-- [ADR 0179: A release keeps one library record for each file](archive/adr/0179-a-release-keeps-one-library-record-for-each-file.md), superseded by ADR 0287
-- [ADR 0180: The Files page has a folder picker and one step for each copy](archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md), superseded by ADR 0287
-- [ADR 0195: Restore the hosted copy is destructive](archive/adr/0195-restore-the-hosted-copy-is-destructive.md), superseded by ADR 0287
-- [ADR 0231: A new release writes its artist page, and the files of a restored release](archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md), superseded by ADR 0287
-- [ADR 0283: Feed moves and retirement](archive/adr/0283-feed-moves-and-retirement.md), superseded by ADR 0299
-- [ADR 0284: The buttons of the Retire block are on their steps](archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md), superseded by ADR 0299
-- [ADR 0009: Studio connects to hosts and moves files between them](archive/adr/0009-studio-connects-to-hosts-and-moves-files.md), superseded by ADR 0283
-- [ADR 0021: The public address of a feed](archive/adr/0021-public-address-of-a-feed.md), superseded by ADR 0283
-- [ADR 0067: A read-only feed opens in the editor](archive/adr/0067-a-read-only-feed-opens-in-the-editor.md), superseded by ADR 0283
-- [ADR 0126: Studio refuses a bad move link](archive/adr/0126-studio-refuses-a-bad-move-link.md), superseded by ADR 0283
-- [ADR 0128: A moved feed names its own address](archive/adr/0128-a-moved-feed-names-its-own-address.md), superseded by ADR 0283
-- [ADR 0131: Delete a feed from its file host](archive/adr/0131-delete-a-feed-from-its-file-host.md), superseded by ADR 0283
-- [ADR 0148: A move keeps the old files until the user reviews the deletion](archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), superseded by ADR 0283
-- [ADR 0178: A move replaces a file at the feed path in Studio](archive/adr/0178-a-move-replaces-a-file-at-the-feed-path-in-studio.md), superseded by ADR 0283
-- [ADR 0198: The review of a delete names the delete, and a deleted feed shows only what it can do](archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md), superseded by ADR 0283
-- [ADR 0200: Studio deletes a feed file only after Music Index removes the entry](archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md), superseded by ADR 0283
-- [ADR 0229: The media host after a follow, a podping again, and empty folders](archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), superseded by ADR 0283
-- [ADR 0259: Studio checks each feed and the left panel marks its state](archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), superseded by ADR 0343
-- [ADR 0269: A change from outside gives choices by case and names its writer](archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), superseded by ADR 0343
-- [ADR 0330: An inbox lists the links that wait for your side](archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), superseded by ADR 0356
-- [ADR 0339: One file host picker, Upload it yourself, and the File hosts page](archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), superseded by ADR 0359
-- [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
-- [ADR 0295: Catalog and Overview](archive/adr/0295-catalog-and-overview.md), superseded by ADR 0321
-- [ADR 0282: Catalog and Overview](archive/adr/0282-catalog-and-overview.md), superseded by ADR 0295
-- [ADR 0286: A role change that moves a page asks first](archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md), superseded by ADR 0295
-- [ADR 0307: The start notice names the changes from outside, and a sheet shows them](archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md), superseded by ADR 0315
-- [ADR 0086: A playlist links to its artist or label](archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), superseded by ADR 0282
-- [ADR 0089: The left panel shows the art of each publisher feed](archive/adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md), superseded by ADR 0282
-- [ADR 0090: Studio names the feeds that it does not edit](archive/adr/0090-studio-names-the-feeds-that-it-does-not-edit.md), superseded by ADR 0282
-- [ADR 0243: A move is a change set, and a level gathers its pages](archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md), superseded by ADR 0282
-- [ADR 0253: The roles of a feed and of each link](archive/adr/0253-the-roles-of-a-feed-and-of-each-link.md), superseded by ADR 0282
-- [ADR 0254: The Catalog is a tree, and each change uses music words](archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md), superseded by ADR 0282
-- [ADR 0263: Overview is the start page, and each page keeps the sequence of its feed](archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md), superseded by ADR 0282
-- [ADR 0264: Overview groups the releases below label, artist and curator headings](archive/adr/0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md), superseded by ADR 0282
-- [ADR 0266: A playlist shows below each page that its curator link names](archive/adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md), superseded by ADR 0282
-- [ADR 0267: A page sheet can make a new page, and Review has one button](archive/adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md), superseded by ADR 0282
-- [ADR 0017: Access to the local API](archive/adr/0017-local-api-access.md), superseded by ADR 0277
-- [ADR 0029: Editor pages, the toolbar and three background levels](archive/adr/0029-editor-pages-toolbar-and-three-levels.md), superseded by ADR 0277
-- [ADR 0069: The outline head opens the feed page](archive/adr/0069-the-outline-head-opens-the-feed-page.md), superseded by ADR 0277
-- [ADR 0071: Settings is a destination, and each page orders its sections by tier](archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md), superseded by ADR 0277
-- [ADR 0092: File hosts and the destination icons](archive/adr/0092-file-hosts-and-the-destination-icons.md), superseded by ADR 0277
-- [ADR 0124: The desktop app is a Tauri window on the local API](archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md), superseded by ADR 0277
-- [ADR 0166: Settings has tabs and one Save bar](archive/adr/0166-settings-has-tabs-and-one-save-bar.md), superseded by ADR 0277
-- [ADR 0225: The first tab of a release is Release](archive/adr/0225-the-first-tab-of-a-release-is-release.md), superseded by ADR 0277
-- [ADR 0226: The typed start folder, the program name, the root order and person tabs](archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md), superseded by ADR 0277
-- [ADR 0239: The panel holds the content and the page has tabs](archive/adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md), superseded by ADR 0277
-- [ADR 0241: Sign Out and Switch Collection are rows of the panel footer](archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), superseded by ADR 0277
-- [ADR 0277: Shell and navigation](archive/adr/0277-shell-and-navigation.md), superseded by ADR 0305
-- [ADR 0273: Feed check and Issues](archive/adr/0273-feed-check-and-issues.md), superseded by ADR 0302
-- [ADR 0275: A page has one feed check row, and the findings open in a sheet](archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md), superseded by ADR 0302
-- [ADR 0174: A feed check gives findings and repairs through the draft](archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), superseded by ADR 0273
-- [ADR 0175: The check shows what Music Index holds](archive/adr/0175-the-check-shows-what-music-index-holds.md), superseded by ADR 0273
-- [ADR 0219: A release checklist, and a check of the address type](archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md), superseded by ADR 0273
-- [ADR 0224: A finding that stops the write, and a new release opens Add tracks](archive/adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md), superseded by ADR 0273
-- [ADR 0247: Studio restores a changed feed GUID and corrects a link with an old GUID](archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md), superseded by ADR 0273
-- [ADR 0250: Studio corrects the type of a feed with a bad or missing medium tag](archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), superseded by ADR 0273
-- [ADR 0252: A publisher link with no role gets a repair](archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md), superseded by ADR 0273 and ADR 0271
-- [ADR 0278: People](archive/adr/0278-people.md), superseded by ADR 0332
-- [ADR 0270: People](archive/adr/0270-people.md), superseded by ADR 0278
-- [ADR 0182: The page of a person starts with its links and has a nickname](archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md), superseded by ADR 0270
-- [ADR 0203: People](archive/adr/0203-people.md), superseded by ADR 0270
-- [ADR 0218: A page link in Review, and a suggestion starts with no person](archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md), superseded by ADR 0271 and ADR 0270
-- [ADR 0085: Each artist and label is a destination](archive/adr/0085-each-artist-and-label-is-a-destination.md), superseded by ADR 0254
-- [ADR 0181: A level shows the state of its own feed](archive/adr/0181-a-level-shows-the-state-of-its-own-feed.md), superseded by ADR 0254
-- [ADR 0215: The left panel shows the levels of the publisher feeds](archive/adr/0215-the-left-panel-shows-the-levels-of-the-publisher-feeds.md), superseded by ADR 0254
-- [ADR 0232: Each group below an open feed has an add row](archive/adr/0232-each-group-below-an-open-feed-has-an-add-row.md), superseded by ADR 0254
-- [ADR 0240: Hosting is a first role, and a stray release moves to its pages](archive/adr/0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md), superseded by ADR 0254
-- [ADR 0082: A publisher feed has a set of roles](archive/adr/0082-a-publisher-feed-has-a-set-of-roles.md), superseded by ADR 0253
-- [ADR 0083: Hosting is a first-class role](archive/adr/0083-hosting-is-a-first-class-role.md), superseded by ADR 0253
-- [ADR 0084: The label of a feed lists each role](archive/adr/0084-the-label-of-a-feed-lists-each-role.md), superseded by ADR 0253
-- [ADR 0087: The two sides of a link confirm a role](archive/adr/0087-the-two-sides-of-a-link-confirm-a-role.md), superseded by ADR 0253
-- [ADR 0088: The left panel shows the levels of the publisher feeds](archive/adr/0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md), superseded by ADR 0215
-- [ADR 0077: A new album can start from an album](archive/adr/0077-a-new-album-can-start-from-an-album.md), replaced by ADR 0230
-- [ADR 0027: The recipient picker](archive/adr/0027-the-recipient-picker.md), superseded by ADR 0207
-- [ADR 0073: The add pages ask one question at a time](archive/adr/0073-the-add-pages-ask-one-question-at-a-time.md), superseded by ADR 0212
-- [ADR 0135: The panel holds the content and the page has tabs](archive/adr/0135-the-panel-holds-the-content-and-the-page-has-tabs.md), superseded by ADR 0239
 - [ADR 0038: Published feeds, downloads, the folder scan and feed moves](archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), superseded by ADR 0204
 - [ADR 0039: The shell, Releases and the outline of a feed](archive/adr/0039-the-shell-releases-and-the-outline.md), superseded by ADR 0206
-- [ADR 0255: Publisher feeds, announcements and show grants](archive/adr/0255-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0303
 - [ADR 0041: Publisher feeds and two-way links](archive/adr/0041-publisher-feeds-and-two-way-links.md), superseded by ADR 0255
 - [ADR 0052: Announcements through the Podcast Index hub](archive/adr/0052-announcements-through-the-podcast-index-hub.md), superseded by ADR 0255
 - [ADR 0054: Live items, connected apps and show grants](archive/adr/0054-live-items-connected-apps-and-show-grants.md), superseded by ADR 0255
 - [ADR 0055: The server shell: user folders, accounts, sessions and the vault window](archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), superseded by ADR 0204
 - [ADR 0064: The editor edits the fields that MSP 2.0 edits](archive/adr/0064-the-editor-edits-the-fields-that-msp-2-0-edits.md), superseded by ADR 0206
+- [ADR 0067: A read-only feed opens in the editor](archive/adr/0067-a-read-only-feed-opens-in-the-editor.md), superseded by ADR 0283
 - [ADR 0068: The sequence of the sections and fields of an editor page](archive/adr/0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md), superseded by ADR 0206
+- [ADR 0069: The outline head opens the feed page](archive/adr/0069-the-outline-head-opens-the-feed-page.md), superseded by ADR 0277
+- [ADR 0071: Settings is a destination, and each page orders its sections by tier](archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md), superseded by ADR 0277
+- [ADR 0073: The add pages ask one question at a time](archive/adr/0073-the-add-pages-ask-one-question-at-a-time.md), superseded by ADR 0212
+- [ADR 0077: A new album can start from an album](archive/adr/0077-a-new-album-can-start-from-an-album.md), replaced by ADR 0230
+- [ADR 0082: A publisher feed has a set of roles](archive/adr/0082-a-publisher-feed-has-a-set-of-roles.md), superseded by ADR 0253
+- [ADR 0083: Hosting is a first-class role](archive/adr/0083-hosting-is-a-first-class-role.md), superseded by ADR 0253
+- [ADR 0084: The label of a feed lists each role](archive/adr/0084-the-label-of-a-feed-lists-each-role.md), superseded by ADR 0253
+- [ADR 0085: Each artist and label is a destination](archive/adr/0085-each-artist-and-label-is-a-destination.md), superseded by ADR 0254
+- [ADR 0086: A playlist links to its artist or label](archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), superseded by ADR 0282
+- [ADR 0087: The two sides of a link confirm a role](archive/adr/0087-the-two-sides-of-a-link-confirm-a-role.md), superseded by ADR 0253
+- [ADR 0088: The left panel shows the levels of the publisher feeds](archive/adr/0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md), superseded by ADR 0215
+- [ADR 0089: The left panel shows the art of each publisher feed](archive/adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md), superseded by ADR 0282
+- [ADR 0090: Studio names the feeds that it does not edit](archive/adr/0090-studio-names-the-feeds-that-it-does-not-edit.md), superseded by ADR 0282
 - [ADR 0091: A change set edits one recipient in many feeds](archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md), superseded by ADR 0207
+- [ADR 0092: File hosts and the destination icons](archive/adr/0092-file-hosts-and-the-destination-icons.md), superseded by ADR 0277
 - [ADR 0095: A Lightning address and its node key are one recipient](archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md), superseded by ADR 0207
+- [ADR 0096: Add to an artist or label](archive/adr/0096-add-to-an-artist-or-label.md), superseded by ADR 0207
 - [ADR 0098: The People module](archive/adr/0098-the-people-module.md), superseded by ADR 0203
 - [ADR 0099: The People destination and the page of a person](archive/adr/0099-the-people-destination-and-the-page-of-a-person.md), superseded by ADR 0203
 - [ADR 0101: A suggestion groups the items of one name](archive/adr/0101-a-suggestion-groups-the-items-of-one-name.md), superseded by ADR 0103
 - [ADR 0102: Delete a person changes no feed](archive/adr/0102-delete-a-person-changes-no-feed.md), superseded by ADR 0203
 - [ADR 0103: One person collects the items of many suggestions](archive/adr/0103-one-person-collects-the-items-of-many-suggestions.md), superseded by ADR 0203
+- [ADR 0105: A public server holds no assets](archive/adr/0105-a-public-server-holds-no-assets.md), superseded by ADR 0287
+- [ADR 0107: A user can export and import an account](archive/adr/0107-a-user-can-export-and-import-an-account.md), superseded by ADR 0262
 - [ADR 0111: The page of a person checks the feeds](archive/adr/0111-the-page-of-a-person-checks-the-feeds.md), superseded by ADR 0203
-- [ADR 0120: The check of a person shows each difference](archive/adr/0120-the-check-of-a-person-shows-each-difference.md), superseded by ADR 0203
 - [ADR 0119: A new user starts as a musician or a label](archive/adr/0119-a-new-user-starts-as-a-musician-or-a-label.md), superseded by ADR 0221
+- [ADR 0120: The check of a person shows each difference](archive/adr/0120-the-check-of-a-person-shows-each-difference.md), superseded by ADR 0203
 - [ADR 0121: A folder with no public address holds practice pages](archive/adr/0121-a-folder-with-no-public-address-holds-practice-pages.md), superseded by ADR 0122
+- [ADR 0124: The desktop app is a Tauri window on the local API](archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md), superseded by ADR 0277
+- [ADR 0126: Studio refuses a bad move link](archive/adr/0126-studio-refuses-a-bad-move-link.md), superseded by ADR 0283
+- [ADR 0128: A moved feed names its own address](archive/adr/0128-a-moved-feed-names-its-own-address.md), superseded by ADR 0283
+- [ADR 0131: Delete a feed from its file host](archive/adr/0131-delete-a-feed-from-its-file-host.md), superseded by ADR 0283
+- [ADR 0135: The panel holds the content and the page has tabs](archive/adr/0135-the-panel-holds-the-content-and-the-page-has-tabs.md), superseded by ADR 0239
+- [ADR 0136: One announcement choice at the write](archive/adr/0136-one-announcement-choice-at-the-write.md), superseded by ADR 0327
+- [ADR 0138: The names of a wallet address and the correction of a wrong key](archive/adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), superseded by ADR 0332
+- [ADR 0148: A move keeps the old files until the user reviews the deletion](archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), superseded by ADR 0283
+- [ADR 0150: Studio shows a change from outside when a page opens](archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md), superseded by ADR 0259
 - [ADR 0156: The page of a person lists where the person is](archive/adr/0156-the-page-of-a-person-lists-where-the-person-is.md), superseded by ADR 0203
 - [ADR 0158: A hidden suggestion can come back](archive/adr/0158-a-hidden-suggestion-can-come-back.md), superseded by ADR 0203
-- [ADR 0206: The shell and the editor pages](archive/adr/0206-the-shell-and-the-editor-pages.md), superseded by ADR 0258
-- [ADR 0258: The shell and the editor pages](archive/adr/0258-the-shell-and-the-editor-pages.md), superseded by ADR 0311
-- [ADR 0311: The shell and the editor pages](archive/adr/0311-the-shell-and-the-editor-pages.md), superseded by ADR 0318
-- [ADR 0150: Studio shows a change from outside when a page opens](archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md), superseded by ADR 0259
 - [ADR 0165: The left panel marks the state of each feed](archive/adr/0165-the-left-panel-marks-the-state-of-each-feed.md), superseded by ADR 0259
-- [ADR 0221: The welcome page and the first steps](archive/adr/0221-the-welcome-page-and-the-first-steps.md), superseded by ADR 0260
-- [ADR 0260: The Welcome page and the first steps](archive/adr/0260-the-welcome-page-and-the-first-steps.md), superseded by ADR 0338
-- [ADR 0230: One add menu the parent of a new release and the check after rc29](archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md), superseded by ADR 0261
-- [ADR 0107: A user can export and import an account](archive/adr/0107-a-user-can-export-and-import-an-account.md), superseded by ADR 0262
+- [ADR 0166: Settings has tabs and one Save bar](archive/adr/0166-settings-has-tabs-and-one-save-bar.md), superseded by ADR 0277
+- [ADR 0167: Each release has an editable library folder](archive/adr/0167-each-release-has-an-editable-library-folder.md), superseded by ADR 0287
+- [ADR 0174: A feed check gives findings and repairs through the draft](archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), superseded by ADR 0273
+- [ADR 0175: The check shows what Music Index holds](archive/adr/0175-the-check-shows-what-music-index-holds.md), superseded by ADR 0273
+- [ADR 0177: The Files page has one way to move](archive/adr/0177-the-files-page-has-one-way-to-move.md), superseded by ADR 0287
+- [ADR 0178: A move replaces a file at the feed path in Studio](archive/adr/0178-a-move-replaces-a-file-at-the-feed-path-in-studio.md), superseded by ADR 0283
+- [ADR 0179: A release keeps one library record for each file](archive/adr/0179-a-release-keeps-one-library-record-for-each-file.md), superseded by ADR 0287
+- [ADR 0180: The Files page has a folder picker and one step for each copy](archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md), superseded by ADR 0287
+- [ADR 0181: A level shows the state of its own feed](archive/adr/0181-a-level-shows-the-state-of-its-own-feed.md), superseded by ADR 0254
+- [ADR 0182: The page of a person starts with its links and has a nickname](archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md), superseded by ADR 0270
+- [ADR 0195: Restore the hosted copy is destructive](archive/adr/0195-restore-the-hosted-copy-is-destructive.md), superseded by ADR 0287
+- [ADR 0198: The review of a delete names the delete, and a deleted feed shows only what it can do](archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md), superseded by ADR 0283
+- [ADR 0200: Studio deletes a feed file only after Music Index removes the entry](archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md), superseded by ADR 0283
+- [ADR 0203: People](archive/adr/0203-people.md), superseded by ADR 0270
 - [ADR 0205: Publisher feeds, announcements and show grants](archive/adr/0205-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0255
+- [ADR 0206: The shell and the editor pages](archive/adr/0206-the-shell-and-the-editor-pages.md), superseded by ADR 0258
 - [ADR 0213: A release starts on the page of its artist](archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md), superseded by ADR 0256
-- [ADR 0008: Feed types and feed identity](archive/adr/0008-feed-types-and-feed-identity.md), superseded by ADR 0325
+- [ADR 0215: The left panel shows the levels of the publisher feeds](archive/adr/0215-the-left-panel-shows-the-levels-of-the-publisher-feeds.md), superseded by ADR 0254
+- [ADR 0218: A page link in Review, and a suggestion starts with no person](archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md), superseded by ADR 0271 and ADR 0270
+- [ADR 0219: A release checklist, and a check of the address type](archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md), superseded by ADR 0273
+- [ADR 0221: The welcome page and the first steps](archive/adr/0221-the-welcome-page-and-the-first-steps.md), superseded by ADR 0260
+- [ADR 0224: A finding that stops the write, and a new release opens Add tracks](archive/adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md), superseded by ADR 0273
+- [ADR 0225: The first tab of a release is Release](archive/adr/0225-the-first-tab-of-a-release-is-release.md), superseded by ADR 0277
+- [ADR 0226: The typed start folder, the program name, the root order and person tabs](archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md), superseded by ADR 0277
+- [ADR 0229: The media host after a follow, a podping again, and empty folders](archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), superseded by ADR 0283
+- [ADR 0230: One add menu the parent of a new release and the check after rc29](archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md), superseded by ADR 0261
+- [ADR 0231: A new release writes its artist page, and the files of a restored release](archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md), superseded by ADR 0287
+- [ADR 0232: Each group below an open feed has an add row](archive/adr/0232-each-group-below-an-open-feed-has-an-add-row.md), superseded by ADR 0254
+- [ADR 0233: Each add form finds on Music Index and copies the found feed](archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md), superseded by ADR 0297
+- [ADR 0238: A found release gives the page of each role](archive/adr/0238-a-found-release-gives-the-page-of-each-role.md), superseded by ADR 0297
+- [ADR 0239: The panel holds the content and the page has tabs](archive/adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md), superseded by ADR 0277
+- [ADR 0240: Hosting is a first role, and a stray release moves to its pages](archive/adr/0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md), superseded by ADR 0254
+- [ADR 0241: Sign Out and Switch Collection are rows of the panel footer](archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), superseded by ADR 0277
+- [ADR 0243: A move is a change set, and a level gathers its pages](archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md), superseded by ADR 0282
+- [ADR 0247: Studio restores a changed feed GUID and corrects a link with an old GUID](archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md), superseded by ADR 0273
+- [ADR 0250: Studio corrects the type of a feed with a bad or missing medium tag](archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), superseded by ADR 0273
+- [ADR 0252: A publisher link with no role gets a repair](archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md), superseded by ADR 0273 and ADR 0271
+- [ADR 0253: The roles of a feed and of each link](archive/adr/0253-the-roles-of-a-feed-and-of-each-link.md), superseded by ADR 0282
+- [ADR 0254: The Catalog is a tree, and each change uses music words](archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md), superseded by ADR 0282
+- [ADR 0255: Publisher feeds, announcements and show grants](archive/adr/0255-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0303
+- [ADR 0258: The shell and the editor pages](archive/adr/0258-the-shell-and-the-editor-pages.md), superseded by ADR 0311
+- [ADR 0259: Studio checks each feed and the left panel marks its state](archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), superseded by ADR 0343
+- [ADR 0260: The Welcome page and the first steps](archive/adr/0260-the-welcome-page-and-the-first-steps.md), superseded by ADR 0338
+- [ADR 0263: Overview is the start page, and each page keeps the sequence of its feed](archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md), superseded by ADR 0282
+- [ADR 0264: Overview groups the releases below label, artist and curator headings](archive/adr/0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md), superseded by ADR 0282
+- [ADR 0266: A playlist shows below each page that its curator link names](archive/adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md), superseded by ADR 0282
+- [ADR 0267: A page sheet can make a new page, and Review has one button](archive/adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md), superseded by ADR 0282
+- [ADR 0269: A change from outside gives choices by case and names its writer](archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), superseded by ADR 0343
+- [ADR 0270: People](archive/adr/0270-people.md), superseded by ADR 0278
+- [ADR 0273: Feed check and Issues](archive/adr/0273-feed-check-and-issues.md), superseded by ADR 0302
+- [ADR 0275: A page has one feed check row, and the findings open in a sheet](archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md), superseded by ADR 0302
+- [ADR 0277: Shell and navigation](archive/adr/0277-shell-and-navigation.md), superseded by ADR 0305
+- [ADR 0278: People](archive/adr/0278-people.md), superseded by ADR 0332
+- [ADR 0282: Catalog and Overview](archive/adr/0282-catalog-and-overview.md), superseded by ADR 0295
+- [ADR 0283: Feed moves and retirement](archive/adr/0283-feed-moves-and-retirement.md), superseded by ADR 0299
+- [ADR 0284: The buttons of the Retire block are on their steps](archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md), superseded by ADR 0299
+- [ADR 0286: A role change that moves a page asks first](archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md), superseded by ADR 0295
+- [ADR 0292: A copy names a missing recipient, brought files get track names, and the sheet line names the change](archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md), superseded by ADR 0297 and ADR 0345
+- [ADR 0295: Catalog and Overview](archive/adr/0295-catalog-and-overview.md), superseded by ADR 0321
 - [ADR 0302: Feed check](archive/adr/0302-feed-check.md), superseded by ADR 0326
 - [ADR 0303: Publisher feeds, announcements and show grants](archive/adr/0303-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0327
+- [ADR 0307: The start notice names the changes from outside, and a sheet shows them](archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md), superseded by ADR 0315
+- [ADR 0311: The shell and the editor pages](archive/adr/0311-the-shell-and-the-editor-pages.md), superseded by ADR 0318
+- [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
+- [ADR 0330: An inbox lists the links that wait for your side](archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), superseded by ADR 0356
+- [ADR 0339: One file host picker, Upload it yourself, and the File hosts page](archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), superseded by ADR 0359

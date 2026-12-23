@@ -42,7 +42,7 @@ These documents give the open work:
 | Open questions of the plan | [Phase plan](docs/plans/studio-v1-phase-plan.md) |
 | State of one task | Its file in `docs/tasks/` |
 
-[docs/README.md](docs/README.md) is the index of the documents and of the current decisions.
+[docs/README.md](docs/README.md) is the index of the current decisions and the open work.
 
 ## Layout
 
@@ -207,7 +207,7 @@ Work on a task ([ADR 0361](docs/adr/0361-the-working-rules-of-a-task.md)):
 Documentation:
 
 - `README.md` is a landing page for an artist ([ADR 0188](docs/adr/0188-the-readme-is-a-landing-page-for-an-artist.md), [ADR 0237](docs/adr/0237-the-readme-shows-a-few-screenshots-in-the-dark-theme.md)). Only `docs/user-guide/README.md` lists the guide pages.
-- `docs/README.md` is the index of the documents and the current ADRs. Add each new document to it in the same change.
+- `docs/README.md` is the index of the current decisions and the open work. Add each new ADR, open task and open review to it in the same change. Remove a task or a review when its work is complete.
 
 ## Reference Material
 

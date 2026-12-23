@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Phase 13: Deskt
 Decision: [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md).
 Research: [Tauri desktop shell research](../research/2026-11-03-tauri-desktop-shell-research.md).
 
-Status: Open. Packets 088a, 088b and 088d are complete, with their visual checks. On 2026-11-03 the operator removed the gate of the distribution plan. Packet 088c is complete. Its check passed on the release run of `v0.1.0-rc.16`. The human test of that candidate found the defects of packet 088e.
+Status: complete. Packets 088a, 088b and 088d are complete, with their visual checks. On 2026-11-03 the operator removed the gate of the distribution plan. Packet 088c is complete. Its check passed on the release run of `v0.1.0-rc.16`. The human test of that candidate found the defects of packet 088e. That packet is complete. The human test on macOS and on Windows did not run, because no installed system is available.
 
 ## Goal
 

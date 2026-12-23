@@ -1754,7 +1754,9 @@ test('artist groups fold names and keep a symbol separate from an empty name', (
     ['☆', 1, undefined], ['a and b', 2, 201], ['', 1, undefined],
   ]);
   assert.deepEqual(groupedNames(feeds, 'a and b')[0].rows.map((row) => row.id), [101, 102]);
-  assert.equal(groupedNames(feeds, '!!!').length, groups.length);
+  const owner = 'musicindex ADR 0117 R-CORE-1: a search text of symbols only finds the names that contain it. Fix nameMatches in crates/api/ui/shell.js.';
+  assert.deepEqual(groupedNames(feeds, '!!!'), [], owner);
+  assert.deepEqual(groupedNames(feeds, '☆').map((group) => group.key), ['☆'], owner);
 });
 
 test('artist groups offer writable artist pages only (ADR 0322 item 16)', () => {

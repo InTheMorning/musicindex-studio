@@ -1120,9 +1120,15 @@ export function nameMatchKey(name) {
   return key.includes('@') || key.startsWith('npub1') ? key : foldMatchText(key) || key;
 }
 
+// True when a text contains the text of a search field, as `name_contains` of
+// the core. A text of symbols only has no match form, and its identity key
+// replaces it. An empty search field matches each text.
 export function nameMatches(texts, query) {
-  const wanted = foldMatchText(String(query ?? ''));
-  return wanted === '' || texts.some((text) => foldMatchText(String(text ?? '')).includes(wanted));
+  const typed = String(query ?? '');
+  if (typed.trim() === '') return true;
+  const form = foldMatchText(typed) === '' ? sortKey : foldMatchText;
+  const wanted = form(typed);
+  return texts.some((text) => form(String(text ?? '')).includes(wanted));
 }
 
 // Group only the shown rows (ADR 0322 items 14 and 15, ADR 0344).

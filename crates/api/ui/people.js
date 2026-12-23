@@ -652,7 +652,9 @@ export const profileName = (npub, profiles) => ((profileOf(npub, profiles) || {}
 export function keyWarning(npub, profiles, name) {
   const found = profileName(npub, profiles);
   const wanted = nameMatchKey(name);
-  if (found === '' || wanted === '' || nameMatchKey(found).includes(wanted)) return null;
+  // A name of symbols only has an identity key and no match form, so the
+  // identity key of the profile name also counts.
+  if (found === '' || wanted === '' || [nameMatchKey(found), sortKey(found)].some((key) => key.includes(wanted))) return null;
   return `The profile name is not "${name}". Check this key.`;
 }
 

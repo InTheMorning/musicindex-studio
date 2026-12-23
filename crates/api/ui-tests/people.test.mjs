@@ -327,6 +327,7 @@ test('the result line leaves out a count of 0 and names one part', () => {
   assert.equal(addResultLine([]), '');
 });
 
+import { nameMatches } from '../ui/shell.js';
 import {
   initials, personMatches, filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, changeTitle, feedsToWrite,
   whereEntries, whereSummary, whereLine,
@@ -425,6 +426,23 @@ test('the search matches the name, an address and a key, with no regard to capit
   const payee = { name: 'BoostBot', address: '03d5', addresses: [{ address: 'bot@x.fm' }] };
   assert.equal(filterPayees([payee], 'bot@X').length, 1);
   assert.equal(filterPayees([payee], 'zzz').length, 0);
+});
+
+test('a search text of symbols only finds the rows that contain it', () => {
+  const owner = 'musicindex ADR 0117 R-CORE-1: a text with no match form uses the identity key, as name_contains of the core. Fix nameMatches in crates/api/ui/shell.js.';
+  for (const query of ['☆', ' ☆ ', '@']) {
+    const symbol = query.trim();
+    assert.equal(nameMatches(['Ann'], query), false, owner);
+    assert.equal(nameMatches(['Ann', `Mira ${symbol} Vale`], query), true, owner);
+  }
+  for (const query of ['', '  ', null, undefined]) assert.equal(nameMatches(['Ann'], query), true, owner);
+  const withAddress = { name: 'Ann', wallets: [{ key: { address: 'ann@fountain.fm' } }], keys: [] };
+  const star = { name: '☆ Bea', wallets: [], keys: [] };
+  assert.deepEqual(filterPeople([withAddress, star], '@'), [withAddress], owner);
+  assert.deepEqual(filterPeople([withAddress, star], '☆'), [star], owner);
+  const node = { name: 'Bot', address: '03d5' };
+  const wallet = { name: 'Ann', address: 'ann@fountain.fm' };
+  assert.deepEqual(filterPayees([node, wallet], '@'), [wallet], owner);
 });
 
 test('People search folds names and keeps literal addresses and Nostr keys', () => {
@@ -1002,6 +1020,8 @@ test('the warning of ADR 0203 item 58 shows for a different profile name only', 
   assert.equal(keyWarning(NPUB, null, 'Mary Kate'), null);
   assert.equal(keyWarning(NPUB, profilesOf({ name: 'O’Brien Official' }), "O'Brien"), null);
   assert.notEqual(keyWarning(NPUB, profilesOf({ name: 'Ann Fountain FM' }), 'ann@fountain.fm'), null);
+  assert.equal(keyWarning(NPUB, profilesOf({ name: '☆ Bea' }), '☆'), null, 'A name of symbols only uses its identity key. Fix keyWarning in people.js.');
+  assert.notEqual(keyWarning(NPUB, profilesOf({ name: 'Bea' }), '☆'), null);
 });
 
 test('Make a Person starts a key with a warning not selected', () => {

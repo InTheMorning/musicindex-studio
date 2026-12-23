@@ -2547,12 +2547,13 @@ impl Collection {
         )?;
         let id = FeedId(self.db.last_insert_rowid());
         // SQLite can give the ID of a removed feed again. The new feed does
-        // not get the upload package, the held announcement or the address
-        // move of that feed.
+        // not get the upload package, the held announcement, the address
+        // move or the waiting announcement of that feed.
         for key in [
             "folder_upload_",
             "folder_announcement_",
             "host_address_move_",
+            "hide_announce_",
         ] {
             self.db.execute(
                 "DELETE FROM settings WHERE key = ?1",
@@ -5993,10 +5994,15 @@ impl Collection {
         drop(statement);
 
         let mut list: Vec<KnownRecipient> = found.into_values().map(RecipientAgg::finish).collect();
-        list.sort_by(|a, b| {
-            let a_name = a.name.as_deref().unwrap_or_default().to_lowercase();
-            let b_name = b.name.as_deref().unwrap_or_default().to_lowercase();
-            a_name.cmp(&b_name).then_with(|| a.address.cmp(&b.address))
+        list.sort_by_cached_key(|recipient| {
+            let name = recipient.name.as_deref().unwrap_or_default();
+            (
+                crate::people::name_order_key(name),
+                name.to_lowercase(),
+                recipient.address.clone(),
+                recipient.custom_key.clone(),
+                recipient.custom_value.clone(),
+            )
         });
         Ok(list)
     }
@@ -6842,6 +6848,32 @@ mod tests {
     use super::*;
     use crate::vault::OpenVault;
     use crate::xml::Document;
+
+    #[test]
+    fn a_new_feed_with_the_id_of_a_removed_feed_gets_none_of_its_settings() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let old = collection.add_feed(None, None).unwrap();
+        let keys = [
+            "folder_upload_",
+            "folder_announcement_",
+            "host_address_move_",
+            "hide_announce_",
+        ]
+        .map(|key| format!("{key}{}", old.0));
+        for key in &keys {
+            collection
+                .set_setting(key, &serde_json::Value::Bool(true))
+                .unwrap();
+        }
+        collection
+            .db
+            .execute("DELETE FROM feeds WHERE id = ?1", [old.0])
+            .unwrap();
+        assert_eq!(collection.add_feed(None, None).unwrap(), old);
+        for key in &keys {
+            assert_eq!(collection.setting(key).unwrap(), None, "{key}");
+        }
+    }
 
     #[test]
     fn the_index_read_mark_applies_only_to_the_current_write_and_keeps_its_first_time() {

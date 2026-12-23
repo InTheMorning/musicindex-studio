@@ -117,20 +117,38 @@ fn sign_in_log_line(method: &str, code: &str, account: Option<i64>) -> String {
 }
 
 async fn log_sign_in_failure(method: &str, account: Option<i64>, response: Response) -> Response {
+    let (response, line) = sign_in_response_and_log(method, account, response).await;
+    if let Some(line) = line {
+        eprintln!("{line}");
+    }
+    response
+}
+
+async fn sign_in_response_and_log(
+    method: &str,
+    account: Option<i64>,
+    response: Response,
+) -> (Response, Option<String>) {
     if response.status().is_success() || response.status() == StatusCode::TOO_MANY_REQUESTS {
-        return response;
+        return (response, None);
     }
     let (parts, body) = response.into_parts();
     let Ok(bytes) = axum::body::to_bytes(body, usize::MAX).await else {
-        return internal("the server cannot read the sign-in response");
+        return (
+            internal("the server cannot read the sign-in response"),
+            None,
+        );
     };
-    if let Ok(body) = serde_json::from_slice::<serde_json::Value>(&bytes)
-        && let Some(code) = body["error"]["code"].as_str()
-        && code != "busy"
-    {
-        eprintln!("{}", sign_in_log_line(method, code, account));
-    }
-    Response::from_parts(parts, axum::body::Body::from(bytes))
+    let line = serde_json::from_slice::<serde_json::Value>(&bytes)
+        .ok()
+        .and_then(|body| {
+            let code = body["error"]["code"].as_str()?;
+            (code != "busy").then(|| sign_in_log_line(method, code, account))
+        });
+    (
+        Response::from_parts(parts, axum::body::Body::from(bytes)),
+        line,
+    )
 }
 
 fn sign_in_failed() -> Response {
@@ -1203,21 +1221,28 @@ struct Nip46Connect {
 /// Start a NIP-46 connection: a `nostrconnect://` address with no body
 /// field, or a `bunker://` address (ADR 0056 item 13).
 async fn nip46_connect(State(state): State<Shared>, request: Request) -> Response {
-    let address = limits::client_address(state.client_header.as_deref(), &request);
-    let body: Nip46Connect = match read_json(request).await {
-        Ok(body) => body,
-        Err(response) => return response,
-    };
-    let bunker = body
-        .bunker
-        .as_ref()
-        .map(|text| text.trim())
-        .filter(|text| !text.is_empty())
-        .map(str::to_owned);
-    match bunker {
-        None => nip46_start_nostrconnect(&state, &address).await,
-        Some(uri) => nip46_connect_bunker(&state, Zeroizing::new(uri)).await,
+    let (response, line) = nip46_connect_with_log(&state, request).await;
+    if let Some(line) = line {
+        eprintln!("{line}");
     }
+    response
+}
+
+pub(super) async fn nip46_connect_with_log(
+    state: &Shared,
+    request: Request,
+) -> (Response, Option<String>) {
+    let address = limits::client_address(state.client_header.as_deref(), &request);
+    let response = match read_json::<Nip46Connect>(request).await {
+        Ok(body) => match body.bunker.as_deref().map(|text| text.trim()) {
+            Some(uri) if !uri.is_empty() => {
+                nip46_connect_bunker(state, Zeroizing::new(uri.to_owned())).await
+            }
+            _ => nip46_start_nostrconnect(state, &address).await,
+        },
+        Err(response) => response,
+    };
+    sign_in_response_and_log("nip46", None, response).await
 }
 
 async fn nip46_start_nostrconnect(state: &Shared, address: &str) -> Response {
@@ -1228,7 +1253,8 @@ async fn nip46_start_nostrconnect(state: &Shared, address: &str) -> Response {
             Ok(made) => made,
             Err(response) => return response,
         };
-    let Some(connection) = state.nip46.insert_pending(pending.canceller(), address) else {
+    let cancel = pending.canceller();
+    let Some(connection) = state.nip46.insert_pending(Arc::clone(&cancel), address) else {
         return limits::too_many_attempts();
     };
     // The wait runs on a blocking thread, with no lock held. The user can
@@ -1245,6 +1271,11 @@ async fn nip46_start_nostrconnect(state: &Shared, address: &str) -> Response {
                 Ok((Arc::new(signer), pubkey))
             })
             .map_err(|error| nip46_code(&error));
+        if let Err(code) = result
+            && !cancel.load(std::sync::atomic::Ordering::SeqCst)
+        {
+            eprintln!("{}", sign_in_log_line("nip46", code, None));
+        }
         task_state.nip46.finish_pending(&task_connection, result);
     });
     axum::Json(json!({

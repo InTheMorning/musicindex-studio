@@ -69,12 +69,21 @@ impl Identity {
 /// A name with no spaces at its two ends, one space for each series of
 /// spaces, and lowercase letters. Two names are the same when their normal
 /// names are equal.
+///
+/// The key is `sort_key` of `musicindex-search`, the identity key of a name
+/// in the suite.
 #[must_use]
 pub fn normal_name(name: &str) -> String {
-    name.split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_lowercase()
+    musicindex_search::name_order::sort_key(name)
+}
+
+/// The key that sorts a name on the screen: `order_key` of
+/// `musicindex-search` (musicindex ADR 0053 R-LIST-12 item 1). It ignores
+/// the marks of a letter and reads a number in a name as a number. Each
+/// list of names that the core sorts uses this key.
+#[must_use]
+pub fn name_order_key(name: &str) -> String {
+    musicindex_search::name_order::order_key(name)
 }
 
 /// The proof of a link (ADR 0203 item 34): the statement of the user, the
@@ -640,6 +649,19 @@ fn read_person_lists(db: &Connection, id: PersonId) -> Result<PersonLists, Colle
 }
 
 fn read_person(db: &Connection, id: PersonId) -> Result<Person, CollectionError> {
+    let mut person = read_person_rows(db, id)?;
+    // musicindex ADR 0053 R-LIST-12 item 1. The stable sort keeps the
+    // sequence of the query for equal keys.
+    person
+        .credit_names
+        .sort_by_cached_key(|credit| name_order_key(&credit.name));
+    person
+        .pages
+        .sort_by_cached_key(|page| name_order_key(&page.title));
+    Ok(person)
+}
+
+fn read_person_rows(db: &Connection, id: PersonId) -> Result<Person, CollectionError> {
     let mut person = db
         .query_row(
             "SELECT name, usual_role, img, href, default_address, default_custom_key, default_custom_value, usual_group,
@@ -747,7 +769,8 @@ fn read_person(db: &Connection, id: PersonId) -> Result<Person, CollectionError>
     Ok(person)
 }
 
-/// Each person, A to Z by normal name and then by ID.
+/// Each person, A to Z by the order key of the name, then by normal name
+/// and by ID (musicindex ADR 0053 R-LIST-12 item 1).
 ///
 /// # Errors
 ///
@@ -763,10 +786,12 @@ pub fn people(collection: &Collection) -> Result<Vec<Person>, CollectionError> {
     for id in ids {
         list.push(read_person(db, PersonId(id))?);
     }
-    list.sort_by(|a, b| {
-        normal_name(&a.name)
-            .cmp(&normal_name(&b.name))
-            .then(a.id.0.cmp(&b.id.0))
+    list.sort_by_cached_key(|person| {
+        (
+            name_order_key(&person.name),
+            normal_name(&person.name),
+            person.id.0,
+        )
     });
     Ok(list)
 }
@@ -3406,13 +3431,19 @@ fn suggestion_list<S: BuildHasher>(
             person_id,
         });
     }
-    list.sort_by(|a, b| {
-        (b.credit_feeds + b.payee_feeds)
-            .cmp(&(a.credit_feeds + a.payee_feeds))
-            .then_with(|| normal_name(&a.name).cmp(&normal_name(&b.name)))
-            .then_with(|| a.identity.cmp(&b.identity))
-    });
+    list.sort_by_cached_key(suggestion_order);
     Ok(list)
+}
+
+/// The sequence of the suggestions: most feeds first, then A to Z by the
+/// order key of the name.
+fn suggestion_order(row: &Suggestion) -> (std::cmp::Reverse<usize>, String, String, String) {
+    (
+        std::cmp::Reverse(row.credit_feeds + row.payee_feeds),
+        name_order_key(&row.name),
+        normal_name(&row.name),
+        row.identity.clone(),
+    )
 }
 
 /// Keep a dismissal of a suggestion (ADR 0203 item 21). `items` are the
@@ -5507,6 +5538,45 @@ mod tests {
             name: name.into(),
             ..PersonFields::default()
         }
+    }
+
+    #[test]
+    fn the_people_list_sorts_by_the_order_key_of_musicindex_search() {
+        // musicindex ADR 0053 R-LIST-12 item 1. `musicindex-search` owns the
+        // key. Do not write a sort key in Studio.
+        let collection = Collection::open_in_memory().unwrap();
+        for name in [
+            "Zed", "track 10", "Østein", "Émile", "track 2", "Olaf", "emil",
+        ] {
+            add_person(&collection, &fields(name)).unwrap();
+        }
+        let names: Vec<String> = people(&collection)
+            .unwrap()
+            .into_iter()
+            .map(|person| person.name)
+            .collect();
+        let place = |name: &str| names.iter().position(|n| n == name).unwrap();
+        // A letter with a mark sorts with its plain letter.
+        assert!(place("emil") < place("Émile"));
+        assert!(place("Émile") < place("Olaf"));
+        assert!(place("Olaf") < place("Østein"));
+        assert!(place("Østein") < place("Zed"));
+        // A number in a name sorts as a number.
+        assert!(place("track 2") < place("track 10"));
+
+        // The credit names of a person have the same sequence.
+        let id = add_person(&collection, &fields("Ann")).unwrap();
+        for name in ["Zed", "Take 10", "Émile", "Take 2"] {
+            add_credit_name(&collection, id, name, "").unwrap();
+        }
+        let credits: Vec<String> = person(&collection, id)
+            .unwrap()
+            .credit_names
+            .into_iter()
+            .map(|credit| credit.name)
+            .filter(|name| name != "Ann")
+            .collect();
+        assert_eq!(credits, ["Émile", "Take 2", "Take 10", "Zed"]);
     }
 
     #[test]

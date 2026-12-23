@@ -116,3 +116,33 @@ test('release folder errors give a choice or a read step', () => {
     assert.equal(retryHelps({ code, status: 503 }), false);
   }
 });
+
+test('a failed write shows one step, and the raw text is only in the fold "Details"', async () => {
+  const { writeFailParts, errorStep } = await import('../ui/errors.js');
+  const rule = 'musicindex ADR 0085 R-MSG-1 item 4 and ADR 0222: writeFailParts in errors.js gives the step in `text` and the raw text in `details`.';
+  const unknown = writeFailParts({ code: 'unknown', message: 'disk I/O error' }, null);
+  assert.equal(unknown.text, `Studio did not finish the write of this feed. ${errorStep({ code: 'unknown' })}`, rule);
+  assert.equal(unknown.details, 'disk I/O error', rule);
+  // The detail of the server comes before the message, as in the error notice.
+  const host = writeFailParts({ code: 'host_unavailable', message: 'file host', details: { detail: 'Connection timed out' } }, null);
+  assert.equal(host.text, `Studio did not finish the write of this feed. ${ERROR_STEPS.host_unavailable.step}`, rule);
+  assert.equal(host.details, 'Connection timed out', rule);
+  // The message of `bad_address` is the step (ADR 0245 item 8), so no fold repeats it.
+  const address = writeFailParts({ code: 'bad_address', message: 'Correct the address of track 2.' }, null);
+  assert.equal(address.text, 'Studio did not finish the write of this feed. Correct the address of track 2.', rule);
+  assert.equal(address.details, null, rule);
+  // This step says that Studio wrote the files.
+  assert.equal(writeFailParts({ code: 'write_not_verified' }, null).text, ERROR_STEPS.write_not_verified.step, rule);
+  // The message of a taken path names the path (ADR 0360 item 11).
+  const path = writeFailParts({ code: 'host_path_of_feed', message: 'The feed "A" has the path a/feed.xml' }, null);
+  assert.equal(path.text, `The feed "A" has the path a/feed.xml. ${ERROR_STEPS.host_path_of_feed.step}`, rule);
+  assert.equal(path.details, null, rule);
+  assert.equal(writeFailParts({ code: 'host_path_of_feed' }, null).text, ERROR_STEPS.host_path_of_feed.step, rule);
+  // The step names "that address", so the text shows the address (ADR 0360 item 16).
+  const status = writeFailParts({ code: 'public_address_status', message: 'https://a.example/feed.xml: status 404' }, null);
+  assert.equal(status.text, `https://a.example/feed.xml: status 404. ${ERROR_STEPS.public_address_status.step}`, rule);
+  assert.equal(status.details, null, rule);
+  const sign = writeFailParts({ code: 'signature_required', message: 'raw sign error' }, 'Connect your Nostr signer.');
+  assert.deepEqual(sign, { text: 'Connect your Nostr signer.', details: 'raw sign error' }, rule);
+  assert.match(writeFailParts({ code: 'conflict' }, null).text, /^The hosted file changed/, rule);
+});

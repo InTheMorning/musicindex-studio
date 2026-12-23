@@ -77,7 +77,7 @@ export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role
   }
   const releaseRows = (indexFeeds || []).map((row) => ({
     ...row,
-    kindLabel: ({ release: 'Release', album: 'Album', ep: 'EP', single: 'Single' })[row.kind_shown] || 'Release',
+    kindLabel: ({ release: 'Release', album: 'Album', ep: 'EP', single: 'Single', playlist: 'Playlist' })[row.kind_shown] || 'Release',
   }));
   return [
     { id: 'collection', title: 'In your collection', rows: collectionPages },

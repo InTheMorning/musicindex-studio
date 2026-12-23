@@ -181,7 +181,7 @@ test('the write status after one failure keeps the next feed Waiting', () => {
   assert.equal(statusText(statuses[1]), 'Writing');
   assert.equal(statusText(statuses[2]), 'Waiting');
   statuses = finishWrite(statuses, 1, 'The hosted file changed.');
-  assert.equal(statusText(statuses[1]), 'Not written');
+  assert.equal(statusText(statuses[1]), 'Not finished');
   assert.equal(statusError(statuses[1]), 'The hosted file changed.');
   assert.equal(statusText(statuses[2]), 'Waiting');
   assert.equal(nextToWrite(statuses, [1, 2]), 2);
@@ -489,4 +489,27 @@ test('recipientRow warns for the first closed node of a wallet', () => {
 test('zero splits have their own cause text', () => {
   assert.equal(causeText({ cause: 'splits_zero' }), 'Each split of the value block is 0.');
   assert.equal(causeText({ cause: 'only_fees' }), 'Each split of the value block is a fee.');
+});
+
+test('split display accepts decimal text only, and a recipient with no split has no share', async () => {
+  const { shares, setPercent, partDetail } = await import('../ui/recipients.js');
+  const rule = 'ADR 0065: the UI reads a split as `parse_share` of musicindex-value does. Correct `splitNumber` or `shares` in recipients.js.';
+  for (const text of ['0x10', '0b11', 'Infinity', '1e999', '-1', 'abc']) assert.equal(shares({ split: text }), null, rule);
+  for (const [text, value] of [['16', 16], [' 16 ', 16], ['1.5', 1.5], ['1e2', 100], [' ', 0], [16, 16]]) assert.equal(shares({ split: text }), value, rule);
+  for (const recipient of [{}, { split: undefined }, { split: null }, { split: '' }]) assert.equal(shares(recipient), null, rule);
+  // An add to an empty block gives the split 100 also to a recipient with no `split` field (ADR 0289 item 1).
+  assert.deepEqual(startSplits([], [{ address: 'ann@example.com' }]), [{ address: 'ann@example.com', split: '100' }]);
+  // A split that is too large for an exact result gives no change, not the text "NaN".
+  assert.equal(setPercent([{ split: '50' }, { split: '1e308' }], 0, 25), null);
+  assert.equal(setPercent([{ split: '50' }, { split: '9007199254740991' }], 0, 25), null);
+  assert.deepEqual(setPercent([{ split: '50' }, { split: '30' }], 0, 25).map((r) => r.split), ['25', '75']);
+  assert.equal(setPercent([{ split: '0x10' }, { split: '50' }], 1, 25), null, rule);
+  for (const [first, other] of [['9007199254740992', '50'], ['50', '50000000000000']]) assert.deepEqual(setPercent([{ split: first }, { split: other }, { split: other }], 0, 20).map((r) => r.split), ['20', '40', '40'],
+    'ADR 0223 item 3. The share that the edit replaces does not limit the edit. Fix setPercent in crates/api/ui/recipients.js.');
+  // The only recipient of a block gets 100 % with each split. Its tooltip shows no share that does not exist.
+  const [only] = shareParts([{ name: 'Ann', split: 'abc' }]).all;
+  assert.equal(partDetail(only), 'Ann 100.0 %');
+  assert.equal(partDetail({ name: 'Ann', percent: 60, share: 3, fee: false }), 'Ann 60.0 % (share 3)');
+  assert.equal(partDetail({ name: 'Host', percent: 40, share: 2, fee: true }), 'Host 40.0 % (share 2, fee)');
+  assert.equal(partDetail({ name: 'Host', percent: 100, share: null, fee: true }), 'Host 100.0 % (fee)');
 });

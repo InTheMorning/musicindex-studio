@@ -1250,21 +1250,29 @@ fn write_feed_verified(
         .verified(path.clone(), live, approved_sha);
     hosts.insert(connector_id, Box::new(verified));
     let approved = pipeline::DiffId::new(diff_id.to_owned());
+    // The write removes the draft, so read the visibility change first.
+    let draft = pipeline::current_draft(collection, feed)?;
+    let model = Feed::read(&Document::parse_bytes(&draft.draft_xml).map_err(PipelineError::from)?)
+        .map_err(PipelineError::from)?;
+    let announces = pipeline::hide_change(collection, feed, &draft, &model)?.announces;
     pipeline::write_draft(collection, &hosts, library, web, reader, feed, &approved)?;
     collection.set_feed_location(feed, connector_id, &path, Some(address))?;
     collection.record_manual_feed_address(feed, address)?;
     if allow_new_address && before.as_deref().is_some_and(|before| before != address) {
         collection.record_written_feed_move(feed, before.as_deref(), unix_seconds())?;
     }
-    let settings = crate::announce::AnnounceSettings::load(collection)?;
-    let (planned, _) = crate::announce::plan(&settings, &[address.to_owned()]);
-    crate::announce::queue(
-        collection,
-        feed,
-        &planned,
-        &crate::announce::Timing::DEFAULT,
-        u64::try_from(unix_seconds()).unwrap_or(0),
-    )?;
+    // A write of a hidden feed sends no podping (ADR 0346 items 4, 6 and 8).
+    if announces {
+        let settings = crate::announce::AnnounceSettings::load(collection)?;
+        let (planned, _) = crate::announce::plan(&settings, &[address.to_owned()]);
+        crate::announce::queue(
+            collection,
+            feed,
+            &planned,
+            &crate::announce::Timing::DEFAULT,
+            u64::try_from(unix_seconds()).unwrap_or(0),
+        )?;
+    }
     // A link gets the address only when the host keeps it (items 31 and 32).
     let row = collection.feed(feed)?;
     if let (Some(guid), Some(_)) = (row.podcast_guid.as_deref(), link_url(collection, &row)?) {

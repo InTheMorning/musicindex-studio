@@ -2777,3 +2777,27 @@ Found on 2026-12-22 by the main session, in the full sheet walk of task 368. The
 The walk case `collections` showed it in each of three runs, on a computer with a high load. A probe that reloads the page and reads the list gave the error text. Inference, not measured: the start of a page makes many small writes. They keep the lock for longer than the default wait time of rusqlite (5 seconds).
 
 Opinion of the main session: correct it in the server code, with a test. A count that the route cannot read must not stop the list. This is a defect correction, and it needs no decision record.
+
+Status: corrected on 2026-12-22 with a test, in the server code and in the list. The count waits a maximum of 250 ms. A collection whose count Studio cannot read stays in the list with no count.
+
+### Finding 217: the head of a read-only page is cut off at the right edge at 761 px
+
+Found on 2026-12-22 by the main session, in the page walk of the audit corrections. The page is "Into The Doerfel-Verse", a podcast that Studio cannot write. The defect existed before that work.
+
+At 761 px, the head cuts off the end of the title, the address, the hint and the button **Read Again**. The grid of the head (`.hero` in `crates/api/ui/styles.css`) has the columns `auto 1fr`. The second column becomes as wide as the address, so the head is wider than the page. The head also has `overflow: hidden`, and the fit check does not examine a box that clips its content. Thus the page walk gives no finding.
+
+Opinion of the main session: correct it. The column `minmax(0, 1fr)` and a line break in the address keep each part in the head. This is a defect correction, and it needs no decision record. The gap in the fit check is in the shared file `tools/fit-check.mjs` of musicindex-lib, so it goes through the orchestrator.
+
+### Finding 218: "at" stands before a date in seven texts
+
+Found on 2026-12-22 by the main session, in the walk of the Inbox. The defect existed before the audit corrections.
+
+An Inbox row says "Studio read it at Dec 22, 2026, 8:09 PM." English uses "on" before a date and "at" before a time. Seven texts have the same form:
+
+- one in `inboxpage.js`
+- one in `outsidecheck.js`, for a moved feed
+- five in `announce.js`, for the announcements
+
+The text of the Inbox comes from ADR 0334, which has "at {time}". ADR 0357 has the same words in its proof line.
+
+Opinion of the main session: write "on" when the text starts with a date, and correct the words of the two records in the same change.

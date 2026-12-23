@@ -47,9 +47,9 @@ const settingsHistory = makeHistory();
 import { InboxPage } from './inboxpage.js';
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
-import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions } from './datetime.js';
+import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
 import { coverOf } from './cover.js';
 import { heldMap, imageSource } from './media.js';
@@ -58,7 +58,7 @@ import { dropHandlers, watchFileDrags, accountDropResult } from './filedrop.js';
 import { useDraft, clearHistories } from './draft.js';
 import { roleChoice, fromChoice, roleOptions, ROLE_PLACEHOLDER, OTHER_ROLE, OTHER_HINT, NO_ROLE_HINT } from './roles.js';
 import { RETRY_DELAYS, findUpload, missingParts, partCount, partRange, receivedBytes } from './upload.js';
-import { canTryAgain, errorStep, retryHelps } from './errors.js';
+import { canTryAgain, errorStep, retryHelps, writeFailParts } from './errors.js';
 import {
   exportView, exportTitle, EXPORT_DONE, RECOVERY_KEY_TEXT, importedNotice, showsImportNotice, sendingText, CHECKING_TEXT,
   importFacts, importOpenView, importErrorText, importSelectText, IMPORT_HINT, DESKTOP_IMPORT_HINT,
@@ -647,10 +647,23 @@ export function SubmitButton({ off = false, busy = false, className = 'button pr
     aria-disabled=${off && !busy ? 'true' : undefined} onClick=${press}>${children}</button>`;
 }
 
-// A search input with a search icon at its start, as on musicindex.org.
-// Each search input uses it, so that each search shows the same icon.
+// A search input with a search icon at its start and the button "Clear" at
+// its end, as on musicindex.org (musicindex ADR 0026 R-SEARCH-1 item 1).
+// Each search input uses it, so that each search shows the same parts.
+// The button shows only while the input has text. It sends an `input` event,
+// so the owner of the value gets the empty text as from a key.
 export function SearchInput(input) {
-  return html`<span class="search-input"><${Icon} name="search" /><input ...${input} type="search" /></span>`;
+  const ref = useRef(null);
+  const clear = () => {
+    const field = ref.current;
+    if (!field) return;
+    field.value = '';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.focus();
+  };
+  return html`<span class="search-input"><${Icon} name="search" /><input ...${input} ref=${ref} type="search" />
+    ${String(input.value ?? '') !== '' && html`<button type="button" class="search-clear" aria-label="Clear" title="Clear" onClick=${clear}>
+      <${Icon} name="x" /></button>`}</span>`;
 }
 
 // The search field of a list: one input with the label as its placeholder
@@ -2651,6 +2664,7 @@ const ICONS = {
   'lock-open': () => html`<rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" />`,
   copy: () => html`<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />`,
   check: () => html`<path d="M20 6 9 17l-5-5" />`,
+  x: () => html`<path d="M18 6 6 18" /><path d="m6 6 12 12" />`,
   plus: () => html`<path d="M5 12h14" /><path d="M12 5v14" />`,
   'undo-2': () => html`<path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />`,
   zap: () => html`<path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" />`,
@@ -2686,7 +2700,7 @@ const PageActionContext = createContext(() => {});
 // The drag of a Catalog row (ADR 0254 item 38). Without a provider, no row
 // can move.
 const CatalogDragContext = createContext({ narrow: true, busy: false, page: null, key: null, over: null, targets: [] });
-const OutsideContext = createContext({ feeds: [], results: {}, running: new Set(), check: () => {}, remember: () => {} });
+const OutsideContext = createContext({ feeds: [], results: {}, running: new Set(), check: () => {}, remember: () => {}, limited: (work) => work() });
 
 // The state mark of a row of the left panel, for the feeds that `ids` covers
 // (ADR 0259 items 14 to 17). `set` is a list of feeds. It gives nothing for a
@@ -3647,7 +3661,7 @@ function ConnectedAppsPanel() {
     setApps(list);
   };
   useEffect(() => { run(load); }, []);
-  const timeText = (seconds) => new Date(seconds * 1000).toLocaleString();
+  const timeText = (seconds) => displayDateTime(seconds * 1000);
   const clockText = (seconds) => new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   // While the app waits, read its state every 2 seconds. The app pairs when
   // its state is not `waiting`. A missing app (404) means that the code ended.
@@ -4119,7 +4133,7 @@ function HostBackupSheet({ connector, onClose, onSaved }) {
               value=${typed} placeholder="Type the full path of a folder" error=${folderError}
               onInput=${(event) => setTyped(event.target.value)} />`}
           </div>
-          ${plan?.last_backup && html`<p>Last backup ${plan.last_backup.date}: ${plan.last_backup.copied} ${plan.last_backup.copied === 1 ? 'file' : 'files'}</p>`}`}
+          ${plan?.last_backup && html`<p>Last backup ${displayDate(plan.last_backup.date) || plan.last_backup.date}: ${plan.last_backup.copied} ${plan.last_backup.copied === 1 ? 'file' : 'files'}</p>`}`}
       ${busy && html`<p role="status">Studio is working on the backup.</p>`}
       <${ErrorNotice} error=${folderError ? null : error} onRetry=${retry} />
     </div>
@@ -4730,14 +4744,6 @@ async function writeChangeSetFeed(feedId, confirmGuidChange) {
   }
 }
 
-// The text of a failed write of one feed.
-function writeFailText(e) {
-  if (e.code === 'conflict') return 'The hosted file changed after the draft started. Studio did not write this feed.';
-  // The message names the path, and the step tells how to make it free (ADR 0360 item 11).
-  if (e.code === 'host_path_has_other_file' || e.code === 'host_path_of_feed') return `${e.message}. ${errorStep(e)}`;
-  return signErrorText(e.code) || e.message || 'Studio did not write this feed.';
-}
-
 // The review of a change set and its write (ADR 0207 items 28 to 31).
 // The event after an unlock. A page that keeps a state from a locked vault
 // reads it again.
@@ -4897,10 +4903,10 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
         window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feedId } }));
         window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
       } catch (e) {
-        failure = e.message === 'Upload by hand was not completed.' ? e.message : writeFailText(e);
+        failure = e.message === 'Upload by hand was not completed.' ? { text: e.message, details: null } : writeFailParts(e, signErrorText(e.code));
         if (e.code === 'bad_address') setBadFeeds((before) => new Set(before).add(feedId));
       }
-      current = finishWrite(current, feedId, failure);
+      current = finishWrite(current, feedId, failure?.text || null, failure?.details || null);
       setStatuses(current);
     }
     setWriting(false);
@@ -4990,7 +4996,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
               ? html`<${DiffView} diff=${shown.diff} />`
               : html`<p class="hint">The draft is the same as the hosted file.</p>`)}
           </div>
-        </details>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
+        </details>`, status?.details && html`<details class="disclosure write-details" key=${`details-${feed.feed_id}`}><summary class="link-row"><span class="summary">Details</span></summary><p data-fit-allow-break>${status.details}</p></details>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
           <button class="button primary" type="button" disabled=${writing || busy || status?.state === 'written'
             || (feed.medium !== 'music' && set.feeds.some((item) => item.medium === 'music' && item.outcome?.outcome === 'changed' && statuses[item.feed_id]?.state !== 'written'))}
             onClick=${() => run(async () => openManualUpload(feed.feed_id))}>Upload by Hand…</button></div>`,
@@ -6211,8 +6217,8 @@ function Shell({ vault, onLock, version }) {
       setInboxError(null);
     } catch (error) { setInboxError(error); }
   };
-  const { results, takes, running, check, remember } = useOutsideChecks(feeds, releasesOpened.current.count, load, refreshInbox);
-  const outsideValue = { feeds: feeds || [], results, takes, running, check, remember, version };
+  const { results, takes, running, check, remember, limited } = useOutsideChecks(feeds, releasesOpened.current.count, load, refreshInbox);
+  const outsideValue = { feeds: feeds || [], results, takes, running, check, remember, limited, version };
   const catalogUndo = catalogUndoButtons(catalogHistory.current.canUndo, view.name, catalogSet?.operation?.kind === 'catalog');
   const panel = leftPanel({
     view, feeds: feeds || [], model: draft.model, vaultOpen: vault === 'open',
@@ -7088,7 +7094,7 @@ function PasskeyList() {
     <h3>Passkeys</h3>
     ${list && list.length > 0 && html`<ul class="passkey-list">
       ${list.map((item) => html`<li key=${item.credential_id}>
-        <span>${item.name}<span class="hint"> · added ${new Date(item.created_at * 1000).toLocaleDateString()}</span></span>
+        <span>${item.name}<span class="hint"> · added ${displayDate(item.created_at * 1000)}</span></span>
         <button class="button destructive" type="button" disabled=${busy} onClick=${() => remove(item)}>Remove</button>
       </li>`)}
     </ul>`}
@@ -7339,6 +7345,8 @@ function WindowPanel({ draft, draftState, changed, causes }) {
 // one time (ADR 0259 item 11). No worker runs. A failed request keeps the
 // result before it.
 function useOutsideChecks(feeds, key, onListChanged, onStartDone) {
+  const readLimiter = useRef(null);
+  if (!readLimiter.current) readLimiter.current = limiter(OUTSIDE_LIMIT);
   const startDone = useRef(false);
   const startRead = useRef(null);
   const [results, setResults] = useState({});
@@ -7352,7 +7360,7 @@ function useOutsideChecks(feeds, key, onListChanged, onStartDone) {
   // A feed with a done delete has no file, so the load check does not read it
   // (task 210 item 1).
   const signature = feeds === null ? null : feeds.filter((feed) => feed.host_deleted !== true).map((feed) => feed.id).join(',');
-  const read = async (ids, initial = false) => eachLimited(ids, OUTSIDE_LIMIT, async (id) => {
+  const read = async (ids, initial = false) => Promise.all(ids.map((id) => readLimiter.current.run(async () => {
     const check = await api(`/feeds/${id}/outside`);
     setResults((old) => ({ ...old, [id]: check }));
     if (startsNow(check, { initial, attempted: attemptedRef.current.has(id), waiting: waitingRef.current.has(id) })) {
@@ -7372,7 +7380,7 @@ function useOutsideChecks(feeds, key, onListChanged, onStartDone) {
         if (error.code === 'vault_locked') waitingRef.current.add(id);
       }
     }
-  });
+  }).catch(() => {})));
   useEffect(() => {
     if (signature === null) return undefined;
     const previous = startRead.current;
@@ -7417,7 +7425,10 @@ function useOutsideChecks(feeds, key, onListChanged, onStartDone) {
   // A feed page gives the answer of its own read, so that the panel does not
   // keep an earlier result. `null` removes the result.
   const remember = (id, answer) => setResults((old) => ({ ...old, [id]: answer }));
-  return { results, takes, running, check, remember };
+  // The read of a feed page uses the same limiter, before the reads that
+  // wait (ADR 0343 item 12).
+  const limited = (work) => readLimiter.current.run(work, true);
+  return { results, takes, running, check, remember, limited };
 }
 
 // For each podcast GUID, true when the last page read found the feed held by
@@ -7434,7 +7445,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
   const loadNumber = useRef(0);
   // False until the first read of this feed gives its answer.
   const [loaded, setLoaded] = useState(false);
-  const { results, remember, version } = useContext(OutsideContext);
+  const { results, remember, limited, version } = useContext(OutsideContext);
   const [reads, setReads] = useState(0);
   const confirmedHere = useRef(false);
   // The `written_at` of the write that the user dismissed. A new write shows
@@ -7462,7 +7473,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
     const start = local === true ? api(`/feeds/${id}/outside?local=true`).then((answer) => {
       if (shownFeed.current === id && loadNumber.current === number) setLocalWrite(answer.hidden ? null : answer.last_write);
     }, () => {}) : Promise.resolve();
-    return start.then(() => api(`/feeds/${id}/outside?index=true`)).then((answer) => {
+    return start.then(() => limited(() => api(`/feeds/${id}/outside?index=true`))).then((answer) => {
       remember(id, answer);
       // A lookup that did not answer (`held` is not true or false) leaves the
       // feed unknown, so the next visit keeps the empty line.
@@ -7811,7 +7822,7 @@ function CollectionsPanel() {
         const row = collectionRow(collection);
         const choose = (kind) => setAction({ kind, collection });
         return html`<div class="link-row static collection-row" key=${collection.folder}>
-          <span class="text"><span class="label">${row.name}${row.badge && html` <span class="default-tag"><${Icon} name="check" />${row.badge}</span>`}</span><span class="summary">${row.line}</span></span>
+          <span class="text"><span class="label">${row.name}${row.badge && html` <span class="default-tag"><${Icon} name="check" />${row.badge}</span>`}</span>${row.line && html`<span class="summary">${row.line}</span>`}</span>
           <${MenuControl} row=${true} Icon=${Icon} buttonLabel="Actions" accessibleName=${`Actions for ${collection.name}`}
             menuLabel=${`Actions for ${collection.name}`} items=${row.actions.map((entry) => ({
               ...entry,

@@ -3,7 +3,7 @@
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
 import { TextField, set, setAt, withCids, startOpen, openOnce, useSheet } from './editor.js';
 import { CONFIRMS } from './confirms.js';
-import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, CUSTOM_KEY_HINT, percentages, feeLine, isFee, shares, shareParts, splitOrder, recipientFields, recipientFromFields, setPercent, startSplits } from './recipients.js';
+import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, CUSTOM_KEY_HINT, percentages, feeLine, isFee, shares, shareParts, partDetail, splitOrder, recipientFields, recipientFromFields, setPercent, startSplits } from './recipients.js';
 import { recipientPickRows, recipientChoices, recipientIdentity, personKeys, memberText, addRecipientsLabel, trackHeading, recipientAddressMenu } from './people.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, SearchResults, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, TypePanel, UseTypeButton, useLookup } from './peoplepages.js';
@@ -27,10 +27,6 @@ function Meter({ percent }) {
 
 // A short name for the legend: a Lightning address shows its user part.
 const shortName = (name) => (name.includes('@') ? name.split('@')[0] : name);
-
-// The tooltip of one part has the name, the percentage and the raw share.
-// A fee part also has the word "fee".
-const partDetail = (p) => `${p.name} ${percentText(p.percent)} (share ${p.share}${p.fee ? ', fee' : ''})`;
 
 // The stacked bar and its legend. A segment takes the focus from the
 // keyboard, unless the bar is inside a button (`focusable` false).

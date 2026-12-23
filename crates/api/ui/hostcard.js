@@ -1,3 +1,4 @@
+import { displayDate } from './datetime.js';
 import { hostTree } from './picker.js';
 import { hostPickerGroups, isKeptTemporary } from './hostpicker.js';
 import { kindsText } from './outsidecheck.js';
@@ -26,7 +27,7 @@ export function layoutOptions(connector) {
 const testLevels = { pass: 'Pass', warning: 'Warning', fail: 'Fail' };
 const testControls = { edit: 'Edit', enter_key: 'Enter the Key', accept_host_key: 'Accept the New Key' };
 
-export function hostTestModel(test, formatDate = (date) => date.toLocaleDateString()) {
+export function hostTestModel(test, formatDate = (date) => displayDate(date)) {
   if (!test?.rows?.length) return null;
   const date = formatDate(new Date(test.tested_at * 1000));
   const summary = test.fixes === 0 ? 'each check passed'

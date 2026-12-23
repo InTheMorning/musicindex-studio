@@ -253,11 +253,13 @@ export function TakenTag({ text = 'Already in this list' }) {
 // A row of a list that fills the form. `after` is a control beside the row. A
 // row that the list has already keeps its content and has a tag.
 export function PickFillRow({ title, line, lead, after, taken, selected, onSelect }) {
+  const body = html`${lead}<span class="text"><span class="pick-name"><span class="label">${title}</span>${taken && html`<${TakenTag} />`}</span>
+        <span class="summary">${line}</span></span>`;
+  // A row with no selection is not a button: its action is in `after`.
   return html`<div class=${taken ? 'link-row static pick-fill pick-taken' : 'link-row static pick-fill'}>
-    <button class="link-row" type="button" aria-disabled=${taken ? 'true' : undefined} aria-current=${selected ? 'true' : undefined} onClick=${taken ? undefined : onSelect}>
-      ${lead}<span class="text"><span class="pick-name"><span class="label">${title}</span>${taken && html`<${TakenTag} />`}</span>
-        <span class="summary">${line}</span></span>
-    </button>${after}</div>`;
+    ${onSelect
+      ? html`<button class="link-row" type="button" aria-disabled=${taken ? 'true' : undefined} aria-current=${selected ? 'true' : undefined} onClick=${taken ? undefined : onSelect}>${body}</button>`
+      : html`<div class="link-row static">${body}</div>`}${after}</div>`;
 }
 
 // The results of the one search (ADR 0145 item 3): the artist and label feeds,

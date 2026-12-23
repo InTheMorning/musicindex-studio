@@ -417,6 +417,7 @@ impl From<ConnectorError> for PipelineError {
             ConnectorErrorKind::SignatureMissing => PipelineErrorKind::SignatureMissing,
             ConnectorErrorKind::VaultLocked => PipelineErrorKind::VaultLocked,
             ConnectorErrorKind::HostKeyMissing => PipelineErrorKind::HostKeyMissing,
+            ConnectorErrorKind::PublicAddressStatus => PipelineErrorKind::PublicAddressStatus,
             _ => PipelineErrorKind::Connector,
         };
         Self::new(kind, error.to_string())
@@ -887,14 +888,31 @@ pub fn refresh_public(
             format!("feed {} has no connector and no public address", id.0),
         )
     })?;
-    let read = crate::discover::read_public(web, url)
-        .map_err(|message| PipelineError::new(PipelineErrorKind::Network, message))?;
+    let read = read_public_feed(web, url)?;
     collection.record_state(id, &read.feed, &read.version)?;
     crate::outside::record_read(collection, id, &read.bytes)?;
     collection.set_address(id, AddressSource::Read, Some(&read.url))?;
     sync_public_folder(collection, id, &read.bytes)?;
     move_unedited_draft(collection, id, &read.bytes, &read.version)?;
     Ok(read.feed)
+}
+
+fn read_public_feed(
+    web: &crate::web::Web,
+    url: &str,
+) -> Result<crate::discover::PublicFeed, PipelineError> {
+    use crate::discover::FailKind;
+
+    crate::discover::read_feed(web, url).map_err(|failure| {
+        // ADR 0360 items 16 and 17: only a read with no answer is a network
+        // error.
+        let kind = match failure.kind {
+            FailKind::Gone | FailKind::ServerError => PipelineErrorKind::PublicAddressStatus,
+            FailKind::NotAFeed | FailKind::TooLarge => PipelineErrorKind::InvalidFeed,
+            _ => PipelineErrorKind::Network,
+        };
+        PipelineError::new(kind, failure.message)
+    })
 }
 
 /// Update a public release folder when no written copy or edited draft needs it.
@@ -1357,8 +1375,7 @@ pub fn resolve_folder_copy(
             "The feed has no public address.",
         )
     })?;
-    let read = crate::discover::read_public(web, url)
-        .map_err(|message| PipelineError::new(PipelineErrorKind::Network, message))?;
+    let read = read_public_feed(web, url)?;
     let draft_xml = match choice {
         FolderCopyChoice::KeepMyCopy => copy,
         FolderCopyChoice::UseHostedFile => {
@@ -2465,6 +2482,61 @@ pub fn edit_draft(
     }
     collection.save_draft(id, &draft)?;
     Ok(draft)
+}
+
+/// What a write does to the visibility of a feed.
+pub(crate) struct HideChange {
+    /// The write hides the feed. The first write of a feed counts, so that
+    /// a hidden feed has no active feed grant (ADR 0328 items 2 and 3,
+    /// ADR 0299 item 108).
+    pub(crate) hides_feed: bool,
+    /// The write can announce the feed (ADR 0346 items 4, 6 and 8). A feed
+    /// that was never written was not public, so its first hidden write
+    /// changes nothing for an app.
+    pub(crate) announces: bool,
+    /// The write changes the feed file, or the announcement of an earlier
+    /// write that hid the feed still waits.
+    feed_changed: bool,
+}
+
+/// The setting of a feed whose hidden file is on the host with no
+/// announcement, because a later step of that write failed.
+fn hide_announce_key(id: FeedId) -> String {
+    format!("hide_announce_{}", id.0)
+}
+
+/// The [`HideChange`] of a write of `draft`, whose draft model is `feed`.
+pub(crate) fn hide_change(
+    collection: &Collection,
+    id: FeedId,
+    draft: &DraftRow,
+    feed: &Feed,
+) -> Result<HideChange, PipelineError> {
+    let base_hidden = draft_base_model_from_xml(&draft.base_xml)?.map(|base| base.hidden());
+    let hidden = feed.hidden();
+    let waits = collection.setting(&hide_announce_key(id))? == Some(serde_json::Value::Bool(true));
+    Ok(HideChange {
+        hides_feed: hidden && base_hidden != Some(true),
+        announces: !hidden || base_hidden == Some(false) || waits,
+        feed_changed: waits || draft.base_xml != draft.draft_xml,
+    })
+}
+
+/// End each active feed grant of a feed that the user retired
+/// (ADR 0328 item 3).
+fn end_feed_grants(collection: &Collection, id: FeedId, now: u64) -> Result<(), PipelineError> {
+    for grant in grant::grants(collection, id)?
+        .into_iter()
+        .filter(|grant| grant.ended_at.is_none())
+    {
+        grant::end(
+            collection,
+            grant.id,
+            i64::try_from(now).unwrap_or(i64::MAX),
+            "feed_retired",
+        )?;
+    }
+    Ok(())
 }
 
 fn draft_base_model_from_xml(bytes: &[u8]) -> Result<Option<Feed>, PipelineError> {
@@ -3761,7 +3833,7 @@ fn diff_planned(
         &feed_row,
         feed_move.as_ref(),
         &operations,
-        draft.base_xml != draft.draft_xml,
+        &hide_change(collection, id, &draft, &feed)?,
         granted,
     )?;
     extra.extend(announce_bytes(&announcements, announce_skip));
@@ -4290,7 +4362,7 @@ fn plan_announcements(
     row: &FeedRow,
     feed_move: Option<&FeedMove>,
     operations: &[HostOperation],
-    feed_changed: bool,
+    change: &HideChange,
     granted: bool,
 ) -> Result<(Vec<PlannedAnnouncement>, Option<AnnounceSkip>), PipelineError> {
     // A delete of the feed file has its own skip cause (ADR 0131).
@@ -4299,7 +4371,7 @@ fn plan_announcements(
     }
     // A write of only deletions does not change the feed, so it announces
     // nothing (ADR 0198 item 16). A granted write obeys the same rule.
-    if !feed_changed
+    if !change.feed_changed
         && feed_move.is_none()
         && !operations.is_empty()
         && operations
@@ -4307,6 +4379,9 @@ fn plan_announcements(
             .all(|operation| operation.kind == OperationKind::Delete)
     {
         return Ok((Vec::new(), Some(AnnounceSkip::FeedUnchanged)));
+    }
+    if !change.announces {
+        return Ok((Vec::new(), Some(AnnounceSkip::FeedHidden)));
     }
     // A granted write always announces, because a live show needs it (ADR 0136
     // item 6).
@@ -6342,8 +6417,8 @@ fn write_draft_signed_inner(
         one_cover(draft)?
     };
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
-    let hidden_before =
-        draft_base_model_from_xml(&draft.base_xml)?.is_some_and(|base| base.hidden());
+    let hidden = feed.hidden();
+    let change = hide_change(collection, id, &draft, &feed)?;
     let guid_change = guid_change_of(
         row.known_guid.as_deref(),
         &feed,
@@ -6410,7 +6485,7 @@ fn write_draft_signed_inner(
         &row,
         feed_move.as_ref(),
         &operations,
-        draft.base_xml != draft.draft_xml,
+        &change,
         granted,
     )?;
     extra.extend(announce_bytes(&announcements, announce_skip));
@@ -6758,6 +6833,16 @@ fn write_draft_signed_inner(
     // (ADR 0050 item 7).
     finish_hosts(collection, hosts, &touched)?;
 
+    // The hidden file is on the host. A later step can fail, for
+    // example the confirmation or a deletion. Then the next write does not
+    // see the change to hidden. Thus the grants end here, and the announcement waits.
+    if change.hides_feed {
+        end_feed_grants(collection, id, now)?;
+    }
+    if hidden && change.announces {
+        collection.set_setting(&hide_announce_key(id), &serde_json::Value::Bool(true))?;
+    }
+
     // Step 4: the feed gets its new host and address, and the library
     // keeps the bytes of the file on the new host.
     if let Some(moved) = &feed_move {
@@ -6866,18 +6951,8 @@ fn write_draft_signed_inner(
         collection.remove_feed_host_delete(id)?;
     }
 
-    if deleting_feed || feed.hidden() {
-        for grant in grant::grants(collection, id)?
-            .into_iter()
-            .filter(|g| g.ended_at.is_none())
-        {
-            grant::end(
-                collection,
-                grant.id,
-                i64::try_from(now).unwrap_or(i64::MAX),
-                "feed_retired",
-            )?;
-        }
+    if deleting_feed {
+        end_feed_grants(collection, id, now)?;
     }
     // Keep each completed copy path before its operation goes.
     for operation in collection.draft_operations(id)? {
@@ -6926,7 +7001,7 @@ fn write_draft_signed_inner(
             .and_then(crate::datetime::parse_rfc2822)
             .map(|moment| moment.seconds),
     )?;
-    let hide_written_at = if feed.hidden() {
+    let hide_written_at = if hidden {
         Some(
             collection
                 .feed_write(id)?
@@ -6939,17 +7014,12 @@ fn write_draft_signed_inner(
     collection.set_hide_written_at(id, hide_written_at)?;
     collection.record_written_xml(id, &draft.draft_xml)?;
     if crate::manual_upload::folder_destination(collection, hosts, id)?.is_some() {
-        let planned = if !hidden_before || !feed.hidden() {
-            announcements.as_slice()
-        } else {
-            &[]
-        };
         let defer = || {
             crate::manual_upload::defer_folder_announcement(
                 collection,
                 id,
                 &draft.draft_xml,
-                planned,
+                &announcements,
             )
         };
         if let Some(files) = temporary_package {
@@ -6961,8 +7031,12 @@ fn write_draft_signed_inner(
         } else {
             defer()?;
         }
-    } else if !hidden_before || !feed.hidden() {
+    } else {
         announce::queue(collection, id, &announcements, &Timing::DEFAULT, now)?;
+    }
+    // The announcement is saved, so it does not wait for a later write.
+    if collection.setting(&hide_announce_key(id))?.is_some() {
+        collection.set_setting(&hide_announce_key(id), &serde_json::Value::Null)?;
     }
 
     // The feed is written, so each open change set row of the feed is done.
@@ -7967,8 +8041,7 @@ fn check_public_base(
             format!("feed {} has no public address", row.id.0),
         )
     })?;
-    let read = crate::discover::read_public(web, url)
-        .map_err(|message| PipelineError::new(PipelineErrorKind::Network, message))?;
+    let read = read_public_feed(web, url)?;
     if Some(&read.version) != draft.base_version.as_ref() {
         return Err(PipelineError::new(
             PipelineErrorKind::Conflict,

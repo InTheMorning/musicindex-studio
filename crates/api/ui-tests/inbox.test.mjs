@@ -122,10 +122,10 @@ test('outgoing rows have request dates and the confirmed fold count', () => {
     confirmed: [{ ...link(3), confirmed_at: 456 }] };
   const view = inboxView(data);
   assert.equal(view.showWaiting, true);
-  assert.equal(view.waiting[0].asked, `Asked by Email on ${new Date(123000).toLocaleString()}`);
+  assert.equal(view.waiting[0].asked, `Asked by Email on ${new Date(123000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`);
   assert.equal(view.waiting[1].asked, null);
   assert.equal(view.confirmedTitle, 'Confirmed: 1');
-  assert.equal(view.confirmed[0].confirmed, `Confirmed on ${new Date(456000).toLocaleString()}`);
+  assert.equal(view.confirmed[0].confirmed, `Confirmed on ${new Date(456000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`);
   assert.equal(view.waiting[0].sentence, data.waiting_for_them[0].sentence);
 });
 
@@ -134,7 +134,7 @@ test('the Nostr sheet permits the first send and waits seven days before another
   const way = { nostr: { requested_at: 100, can_send_at: 604900 } };
   const waiting = nostrSheet(way, 604899);
   assert.equal(waiting.button, null);
-  assert.equal(waiting.sent, `Sent on ${new Date(100000).toLocaleString()}. You can send again on ${new Date(604900000).toLocaleString()}.`);
+  assert.equal(waiting.sent, `Sent on ${new Date(100000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. You can send again on ${new Date(604900000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.`);
   assert.equal(nostrSheet(way, 604900).button, 'Send Again');
   assert.equal(nostrSheet(way, 604900).sent, null);
 });

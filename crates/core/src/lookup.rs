@@ -13,6 +13,7 @@
 use std::collections::HashMap;
 
 use musicindex_publisher::link_state::LinkState;
+use musicindex_publisher::names::{credit_match, publisher_names};
 use musicindex_publisher::roles::{KnownRole, agreed_values_label, known_roles};
 use serde::Serialize;
 
@@ -226,52 +227,23 @@ pub fn classify(hit: &PublisherHit) -> (Level, Kind) {
     }
 }
 
-/// The lowercase words of a name, with `&` as "and" and each run of other
-/// characters as one space (the `normName` rule of musicindex.org).
-#[must_use]
-pub fn norm_name(name: &str) -> String {
-    name.to_lowercase()
-        .replace('&', " and ")
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ")
-}
+/// The match form of a name: `norm_name` of `musicindex-publisher`
+/// (musicindex ADR 0067 items 79 and 80).
+pub use musicindex_publisher::names::norm_name;
 
-/// True when `credit` is one of `names`, or contains one of them as whole
-/// words (the `creditMatch` rule of musicindex.org). A part of a word does
-/// not match. The names are normalized here.
-#[must_use]
-pub fn name_match(credit: &str, names: &[String]) -> bool {
-    let credit = norm_name(credit);
-    if credit.is_empty() {
-        return false;
-    }
-    let padded = format!(" {credit} ");
-    names
-        .iter()
-        .map(|name| norm_name(name))
-        .filter(|name| !name.is_empty())
-        .any(|name| credit == name || padded.contains(&format!(" {name} ")))
-}
-
-/// The names of a publisher feed: its title, and its release artist when
-/// the release artist is not a placeholder.
-fn hit_names(hit: &PublisherHit) -> Vec<String> {
-    let mut names: Vec<String> = hit.title.iter().cloned().collect();
-    if hit.release_artist_source.as_deref() != Some("placeholder")
-        && let Some(artist) = &hit.release_artist
-    {
-        names.push(artist.clone());
-    }
-    names
-}
-
+/// True when a confirmed release artist of `hit` has a name of the feed, or
+/// contains one as whole words. `musicindex-publisher` owns the rule
+/// (musicindex ADR 0067 items 79 and 80). The names of the feed are its
+/// title, and its release artist when that is not a placeholder.
 fn names_match(hit: &PublisherHit) -> bool {
-    let names = hit_names(hit);
+    let names = publisher_names(
+        hit.title.as_deref().unwrap_or_default(),
+        hit.release_artist.as_deref(),
+        hit.release_artist_source.as_deref(),
+    );
     hit.confirmed_release_artists
         .iter()
-        .any(|credit| name_match(credit, &names))
+        .any(|credit| credit_match(credit, &names).is_some())
 }
 
 /// True for an address that starts with `http://` or `https://`, in any
@@ -775,15 +747,49 @@ mod tests {
     }
 
     #[test]
-    fn name_match_gives_equal_and_whole_word_names_only() {
-        let names = vec!["Ann Lee".to_owned()];
-        assert!(name_match("ann lee", &names));
-        assert!(name_match("Ann Lee & Bo", &names));
-        assert!(name_match("Bo and Ann-Lee", &names));
-        assert!(!name_match("Anne Lee", &names));
-        assert!(!name_match("Mann Lee", &names));
-        assert!(!name_match("", &names));
+    fn a_confirmed_release_artist_matches_equal_and_whole_word_names_only() {
+        // `musicindex-publisher` owns the rule (musicindex ADR 0067 items 79
+        // and 80). Do not write a name match in Studio.
+        let matches = |credit: &str| {
+            names_match(&PublisherHit {
+                title: Some("Ann Lee".into()),
+                confirmed_release_artists: vec![credit.into()],
+                ..hit("g7")
+            })
+        };
+        assert!(matches("ann lee"));
+        assert!(matches("Ann Lee & Bo"));
+        assert!(matches("Bo and Ann-Lee"));
+        assert!(!matches("Anne Lee"));
+        assert!(!matches("Mann Lee"));
+        assert!(!matches(""));
         assert_eq!(norm_name("Ann  &  Bo!"), "ann and bo");
+        // A release artist that is a placeholder is not a name of the feed.
+        let placeholder = PublisherHit {
+            title: Some("Ann Lee".into()),
+            release_artist: Some("Bo".into()),
+            release_artist_source: Some("placeholder".into()),
+            confirmed_release_artists: vec!["Bo".into()],
+            ..hit("g8")
+        };
+        assert!(!names_match(&placeholder));
+        // The title and the release artist are two separate names. A feed
+        // with no title has only its release artist.
+        let two_names = |title: Option<&str>, credit: &str| {
+            names_match(&PublisherHit {
+                title: title.map(Into::into),
+                release_artist: Some("Bo Ray".into()),
+                release_artist_source: Some("itunes_author".into()),
+                confirmed_release_artists: vec![credit.into()],
+                ..hit("g9")
+            })
+        };
+        assert!(two_names(Some("Ann Lee"), "Ann Lee"));
+        assert!(two_names(Some("Ann Lee"), "Bo Ray"));
+        assert!(two_names(None, "Bo Ray"));
+        assert!(!two_names(None, "Ann Lee"));
+        // A name with no letter and no digit matches no credit.
+        assert!(!two_names(Some("!!"), "Ann Lee"));
     }
 
     /// The search rows of the test server. Each feed has a route.

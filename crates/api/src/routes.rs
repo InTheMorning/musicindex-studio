@@ -11556,7 +11556,7 @@ fn group_wallets(
             .1
             .push(entry);
     }
-    let mut wallets: Vec<(String, String, Value)> = Vec::new();
+    let mut wallets: Vec<((String, String), KeyParts, Value)> = Vec::new();
     for (parts, (wallet, mut members)) in groups {
         // The key first, then A to Z by address.
         members.sort_by(|a, b| {
@@ -11620,10 +11620,11 @@ fn group_wallets(
                 })
             })
             .collect();
-        let sort_name = name.clone().unwrap_or_default().to_lowercase();
+        let sort_name = name_order(name.as_deref().unwrap_or_default());
         wallets.push((
             sort_name,
-            wallet.address.clone(),
+            // The full identity gives two wallets with one name one sequence.
+            parts,
             json!({
                 "name": name,
                 "recipient_type": recipient_type,
@@ -11639,6 +11640,15 @@ fn group_wallets(
     }
     wallets.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     wallets.into_iter().map(|(_, _, value)| value).collect()
+}
+
+/// The key that sorts a wallet by its name: the order key of the core, then
+/// the lowercase name (musicindex ADR 0053 R-LIST-12 item 1).
+fn name_order(name: &str) -> (String, String) {
+    (
+        studio_core::people::name_order_key(name),
+        name.to_lowercase(),
+    )
 }
 
 /// The time of the computer in seconds, for the keysend lookups.

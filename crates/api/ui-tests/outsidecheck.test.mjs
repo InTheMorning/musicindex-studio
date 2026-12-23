@@ -423,7 +423,7 @@ test('ADR 0229 item 7: the tag of a podping line has a short time', () => {
   const otherDay = new Date(2026, 10, 19, 10, 46, 4).getTime() / 1000;
   assert.equal(tagTime(sameDay, now), new Date(sameDay * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), 'ADR 0229 item 7: on the same day the tag gives only the hour and the minute. Correct tagTime in crates/api/ui/outsidecheck.js.');
   assert.ok(!tagTime(sameDay, now).includes('2026'), 'ADR 0229 item 7: on the same day the tag gives no date.');
-  assert.equal(tagTime(otherDay, now), new Date(otherDay * 1000).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }), 'ADR 0229 item 7: on a different day the tag gives a short date and time.');
+  assert.equal(tagTime(otherDay, now), new Date(otherDay * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), 'musicindex ADR 0085 R-DATE-1 item 1: on a different day the tag gives the date and the time.');
 });
 
 test('A feed with a done delete is not "not checked" (task 210 item 1)', () => {
@@ -566,4 +566,35 @@ test('A hidden feed has no write notice or notice polling', () => {
       }
     }
   }
+});
+
+test('one limiter shares four slots, continues after a failure and takes a first work before the queue', async () => {
+  const { limiter } = await import('../ui/outsidecheck.js');
+  const rule = 'ADR 0343 item 12: Studio reads a maximum of 4 feeds at one time. Send each read of the outside check through the one limiter of useOutsideChecks.';
+  const gate = limiter(4);
+  let active = 0; let maximum = 0; let finished = 0;
+  const order = [];
+  const work = (name, fail = false, first = false) => gate.run(async () => {
+    active += 1; maximum = Math.max(maximum, active);
+    order.push(name);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    active -= 1; finished += 1;
+    if (fail) throw new Error('failed');
+  }, first);
+  // Two list calls overlap, and the page read comes while they wait.
+  const groups = [Array.from({ length: 6 }, (_, i) => work(`a${i}`, i === 0)), Array.from({ length: 6 }, (_, i) => work(`b${i}`))];
+  const page = work('page', false, true);
+  await Promise.all([...groups.map((group) => Promise.allSettled(group)), page]);
+  assert.equal(maximum, 4, rule); assert.equal(finished, 13, rule);
+  assert.equal(order.indexOf('page'), 4, 'The read of the open page goes before the reads that wait. Use `run(work, true)` for it.');
+});
+
+test('each read of the outside check goes through the limiter', () => {
+  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const reads = source.match(/api\(`\/feeds\/\$\{id\}\/outside(?:\?index=true)?`\)/g) || [];
+  assert.equal(reads.length, 3, 'This test knows three reads of the outside check in app.js. Correct the test when a read is added or removed.');
+  assert.match(source, /limited\(\(\) => api\(`\/feeds\/\$\{id\}\/outside\?index=true`\)\)/,
+    'ADR 0343 item 12: the read of a feed page in OutsideNotices must use `limited` of OutsideContext, so that it counts in the maximum of 4 reads.');
+  assert.match(source, /ids\.map\(\(id\) => readLimiter\.current\.run\(async \(\) => \{\n\s+const check = await api\(`\/feeds\/\$\{id\}\/outside`\);/,
+    'ADR 0343 item 12: the list reads of useOutsideChecks must run in the limiter.');
 });

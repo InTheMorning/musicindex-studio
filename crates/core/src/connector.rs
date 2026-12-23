@@ -183,6 +183,10 @@ pub enum ConnectorErrorKind {
     NotPublic,
     /// The write needs an event that the user did not sign.
     SignatureMissing,
+    /// A public address gave an answer with an HTTP status that is not a
+    /// success (ADR 0360 item 16). The message names the address and the
+    /// status.
+    PublicAddressStatus,
 }
 
 /// An error from a connector.
@@ -526,11 +530,17 @@ impl PublicFeedReads {
 
     fn read(web: Option<&crate::web::Web>, address: &str) -> Result<FileRead, ConnectorError> {
         let web = web.ok_or_else(manual_unsupported)?;
-        let bytes = crate::outside::read_hosted(web, address).ok_or_else(|| {
-            ConnectorError::new(
-                ConnectorErrorKind::Unavailable,
-                format!("Studio could not read {address}"),
-            )
+        let bytes = crate::outside::read_hosted_file(web, address).map_err(|error| {
+            // ADR 0360 items 16 and 17: an answer with an HTTP status is not
+            // a host that does not answer.
+            if error.kind() == crate::web::WebErrorKind::Status {
+                ConnectorError::new(ConnectorErrorKind::PublicAddressStatus, error.to_string())
+            } else {
+                ConnectorError::new(
+                    ConnectorErrorKind::Unavailable,
+                    format!("Studio could not read {address}"),
+                )
+            }
         })?;
         Ok(FileRead {
             version: crate::digest::content_version(&bytes),

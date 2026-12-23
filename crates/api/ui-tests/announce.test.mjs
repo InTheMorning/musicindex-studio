@@ -30,6 +30,10 @@ test('the footer of the review sheet gives the label and the cause of no podping
     'ADR 0293 item 27: a feed on a manual file host announces the pasted address. Fix announceSkipLine in announce.js.');
   assert.equal(announceSkipLine({ announcements: [], announce_skip: 'feed_deleted' }), 'No podping: this write deletes the feed file.', fix);
   assert.equal(announceSkipLine({ announcements: [], announce_skip: 'feed_unchanged' }), 'No podping: this write does not change the feed.', fix);
+  for (const manual of [false, true]) {
+    assert.equal(announceSkipLine({ announcements: [], announce_skip: 'feed_hidden' }, manual), 'No podping: this feed is hidden.',
+      'ADR 0346 item 4. Fix announceSkipLine in crates/api/ui/announce.js.');
+  }
   for (const diff of [{ announcements: [], announce_skip: 'off' }, { announcements: [], announce_skip: null }, {}, null]) {
     assert.equal(announceSkipLine(diff), null, `The check box gives the choice, so no line repeats it. ${fix}`);
   }

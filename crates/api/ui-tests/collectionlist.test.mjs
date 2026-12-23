@@ -112,3 +112,9 @@ test('Move Studio shows only in a shell with no list of collections (ADR 0176 it
   assert.ok(bare.some((s) => s.id === 'move') && !bare.some((s) => s.id === 'collections'));
   assert.equal(tierError('studio-settings', bare), null);
 });
+
+test('a collection with no count has no count text', () => {
+  const collection = { ...main, feeds: null };
+  assert.equal(collectionRow(collection).line, null);
+  for (const kind of ['replace', 'delete']) assert.doesNotMatch(collectionAction(kind, collection).lines.join(' '), /(null|0|undefined) feeds/);
+});

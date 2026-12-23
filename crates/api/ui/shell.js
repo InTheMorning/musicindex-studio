@@ -1,8 +1,9 @@
-// The shell models (ADR 0042). This file imports only the live item model.
+// The shell models (ADR 0042). This file imports only model modules.
 // It holds the logic
 // of the left panel, of the Releases list and of the navigation. The
 // components in `app.js` and `editor.js` use these functions. The Node tests
 // in `crates/api/ui-tests/` examine them.
+import { displayDate } from './datetime.js';
 import { liveKey, isLiveItem, statusLabel } from './live.js';
 import { pageSequence } from './pages.js';
 import { coverOf } from './cover.js';
@@ -1328,10 +1329,10 @@ export function unlinkedPlaylists(feeds) {
   return (feeds || []).filter((feed) => isPlaylist(feed) && curatorPages(feed, byId).length === 0);
 }
 
-// The release date of a tile as a date text, such as "2026-10-29", from the
-// RFC 3339 text of the core. Studio does not change the zone of the date. A
-// value that is not a date gives null.
-const dateText = (value) => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null);
+// The release date of a tile as a date text, such as "Oct 29, 2026", from the
+// RFC 3339 text of the core (musicindex ADR 0085 R-DATE-1 item 1). Studio does
+// not change the zone of the date. A value that is not a date gives null.
+const dateText = (value) => displayDate(value);
 
 // The instant of a release date in milliseconds, or null (ADR 0264 item 4).
 function instantOf(feed) {

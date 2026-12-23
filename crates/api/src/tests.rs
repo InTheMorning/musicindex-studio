@@ -5816,7 +5816,10 @@ async fn a_read_only_feed_refreshes_from_its_address() {
     server.set("/b.xml", 500, Vec::new());
     let (status, body) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY);
-    assert_eq!(body["error"]["code"], "network");
+    assert_eq!(body["error"]["code"], "public_address_status");
+    let message = body["error"]["message"].as_str().unwrap();
+    assert!(message.contains(&server.url("/b.xml")), "{message}");
+    assert!(message.contains("status 500"), "{message}");
 }
 
 #[tokio::test]
@@ -8768,6 +8771,84 @@ fn draft_xml_of(app: &App, id: i64) -> String {
         )
         .unwrap();
     String::from_utf8(xml).unwrap()
+}
+
+/// ADR 0346 items 4, 6 and 8: the first write of a hidden feed to a `manual`
+/// file host announces nothing. The same write of a feed that is not hidden
+/// announces the pasted address.
+#[tokio::test]
+async fn a_manual_write_of_a_new_hidden_feed_queues_no_announcement() {
+    for (block, announcements) in [("", 1), ("<podcast:block>yes</podcast:block>", 0)] {
+        let (app, server, id) = outside_app().await;
+        set_library_root(&app);
+        let (_, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+        let feed_xml = format!(
+            "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Upload</title><podcast:guid>g-1</podcast:guid><podcast:medium>music</podcast:medium>{block}</channel></rss>"
+        );
+        let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+        db.execute(
+            "UPDATE connectors SET kind = 'manual', config =
+             '{\"keeps_address_on_replace\":false}' WHERE id =
+             (SELECT connector_id FROM feeds WHERE id = ?1)",
+            [id],
+        )
+        .unwrap();
+        db.execute("DELETE FROM feed_addresses WHERE feed_id = ?1", [id])
+            .unwrap();
+        db.execute(
+            "UPDATE feeds SET public_url = NULL, address_source = NULL WHERE id = ?1",
+            [id],
+        )
+        .unwrap();
+        db.execute(
+            "UPDATE drafts SET base_version = NULL, base_xml = X'', draft_xml = ?2 WHERE feed_id = ?1",
+            rusqlite::params![id, feed_xml.as_bytes()],
+        )
+        .unwrap();
+        let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+        assert_eq!(status, StatusCode::OK, "{diff}");
+        let (status, started) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{id}/upload-session"),
+            Some(json!({ "diff_id": diff["id"] })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{started}");
+        let (_, session) = call(
+            &app,
+            "GET",
+            &format!("/api/v1/feeds/{id}/upload-session"),
+            None,
+        )
+        .await;
+        let ticket = session["feed"]["ticket"].as_str().unwrap();
+        let (status, _, saved) = send_raw(&app, download_request(ticket)).await;
+        assert_eq!(status, StatusCode::OK);
+        server.set("/uploaded.xml", 200, saved);
+        let (status, written) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{id}/upload-session/feed/address"),
+            Some(json!({
+                "address": server.url("/uploaded.xml"),
+                "diff_id": diff["id"],
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{written}");
+        let queued = db
+            .query_row(
+                "SELECT COUNT(*) FROM announcements WHERE feed_id = ?1",
+                [id],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap();
+        assert_eq!(
+            queued, announcements,
+            "ADR 0346 item 4: a write of a hidden feed sends no podping. Fix write_feed_verified. block: {block:?}"
+        );
+    }
 }
 
 #[tokio::test]

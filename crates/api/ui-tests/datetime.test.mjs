@@ -80,3 +80,43 @@ test('only DateTimeField of app.js has a date input, and no file has a datetime-
       `ADR 0093 item 1, ADR 0310 item 1: ${name} makes a date field of its own. Use DateTimeField of app.js.`);
   }
 });
+
+test('a date shows the day, the short month name and the year, and a date text keeps its day', async () => {
+  const { displayDate, displayDateTime } = await import('../ui/datetime.js');
+  const rule = 'musicindex ADR 0085 R-DATE-1 item 1: displayDate and displayDateTime in datetime.js give the day, the short month name and the year.';
+  assert.equal(displayDate('2026-12-01', 'en-US'), 'Dec 1, 2026', rule);
+  assert.equal(displayDate('2026-12-01T23:30:00-08:00', 'en-US'), 'Dec 1, 2026', rule);
+  // The style "medium" gives "01.12.2026" in German, with no month name.
+  assert.equal(displayDate('2026-12-01', 'de-DE'), '1. Dez. 2026', rule);
+  assert.match(displayDateTime(new Date(2026, 11, 1, 12), 'de-DE'), /^1\. Dez\. 2026, 12:00$/, rule);
+  assert.match(displayDateTime(new Date(2026, 11, 1, 12), 'en-US'), /^Dec 1, 2026, 12:00\sPM$/, rule);
+  // A date text with no time has no time to show.
+  assert.equal(displayDateTime('2026-12-01', 'en-US'), 'Dec 1, 2026', rule);
+  // A value that is not a full date gives no text.
+  for (const bad of ['invalid', '2026', '2026-12', '2026-02-31', '2026-12-01Tgarbage', '', null, undefined, Number.NaN]) {
+    assert.equal(displayDate(bad, 'en-US'), null, `${rule} The value ${String(bad)} is not a date.`);
+    assert.equal(displayDateTime(bad, 'en-US'), null, `${rule} The value ${String(bad)} is not a date.`);
+  }
+  // A date text keeps its calendar day to the west and to the east of UTC.
+  const zone = process.env.TZ;
+  try {
+    for (const other of ['America/Toronto', 'Pacific/Kiritimati']) {
+      process.env.TZ = other;
+      assert.equal(displayDate('2026-12-01', 'en-US'), 'Dec 1, 2026', `${rule} The zone is ${other}.`);
+      assert.equal(displayDate('2026-12-01T00:00:00Z', 'en-US'), 'Dec 1, 2026', `${rule} The zone is ${other}.`);
+      assert.equal(displayDateTime('2026-12-01', 'en-US'), 'Dec 1, 2026', `${rule} The zone is ${other}.`);
+    }
+  } finally {
+    process.env.TZ = zone;
+  }
+});
+
+test('no module formats a date with a style that can give a month number', () => {
+  const folder = new URL('../ui/', import.meta.url);
+  for (const name of readdirSync(folder).filter((file) => file.endsWith('.js'))) {
+    const source = readFileSync(new URL(name, folder), 'utf8');
+    // `\)\.toLocaleString\(\)` is the text of a `Date` that a call made. A number has its own text.
+    assert.doesNotMatch(source, /dateStyle:|toLocaleDateString\(\)|\)\.toLocaleString\(\)/,
+      `musicindex ADR 0085 R-DATE-1 item 1: ${name} formats a date with no month name. Use displayDate or displayDateTime of datetime.js.`);
+  }
+});

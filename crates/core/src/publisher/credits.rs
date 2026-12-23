@@ -167,7 +167,13 @@ fn follows(
                 })
             })
             .collect();
-        publishers.sort_by_key(|page| (page.title.to_lowercase(), page.id.map(|id| id.0)));
+        publishers.sort_by_cached_key(|page| {
+            (
+                crate::people::name_order_key(&page.title),
+                page.title.to_lowercase(),
+                page.id.map(|id| id.0),
+            )
+        });
         publishers.into_iter().next()
     });
     Ok(inherited.or_else(|| above(artist)))

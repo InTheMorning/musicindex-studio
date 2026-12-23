@@ -107,6 +107,9 @@ pub enum AnnounceSkip {
     FeedDeleted,
     /// The write deletes files but does not change or move the feed.
     FeedUnchanged,
+    /// The feed is hidden, and the write does not change that
+    /// (ADR 0346 items 4 and 6).
+    FeedHidden,
 }
 
 impl AnnounceSkip {
@@ -118,6 +121,7 @@ impl AnnounceSkip {
             Self::NoAddress => "no_address",
             Self::FeedDeleted => "feed_deleted",
             Self::FeedUnchanged => "feed_unchanged",
+            Self::FeedHidden => "feed_hidden",
         }
     }
 }

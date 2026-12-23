@@ -78,7 +78,9 @@ const LIVE_LINE = /<podcast:liveItem\b/;
 export function localTime(text, zone) {
   const time = Date.parse(text);
   if (Number.isNaN(time)) return null;
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium', timeZone: zone }).format(time);
+  // The date has the day, the short month name and the year (musicindex ADR
+  // 0085 R-DATE-1 item 1). The style "medium" gives a month number in some languages.
+  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: zone }).format(time);
 }
 
 // The present parts of a live item that Review names when it is added or removed.

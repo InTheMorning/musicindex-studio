@@ -4603,6 +4603,36 @@ fn a_write_of_a_feed_with_a_public_address_queues_one_announcement() {
 }
 
 #[test]
+fn the_first_write_of_a_hidden_feed_queues_no_announcement() {
+    let mut s = setup_with_public_checks();
+    let connector_id = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    s.feed = pipeline::new_feed(
+        &mut s.collection,
+        s.connector.as_ref(),
+        connector_id,
+        "new.xml",
+        "New release",
+        "Artist",
+        "music",
+    )
+    .unwrap();
+    let draft = s.collection.draft(s.feed).unwrap().unwrap();
+    assert_eq!(draft.base_xml.as_slice(), b"");
+    pipeline::edit_draft(&s.collection, s.feed, |feed| feed.set_hidden(true)).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    // Review names the cause, and offers no podping (ADR 0346 item 4).
+    assert_eq!(diff.announce_skip, Some(AnnounceSkip::FeedHidden));
+    assert_eq!(announced(&diff), []);
+    write_s(&mut s, &diff.id).unwrap();
+    let row = s.collection.feed(s.feed).unwrap();
+    assert!(row.public_url.is_some());
+    let written = s.connector.read(&row.path.unwrap()).unwrap().unwrap();
+    let feed = Feed::read(&Document::parse_bytes(&written.bytes).unwrap()).unwrap();
+    assert!(feed.hidden());
+    assert_eq!(queued(&s.collection, s.feed), 0);
+}
+
+#[test]
 fn hidden_writes_announce_only_when_the_hidden_state_changes() {
     let mut s = setup_with_public_checks();
     for (hidden, title, expected) in [
@@ -4626,6 +4656,7 @@ fn hidden_writes_announce_only_when_the_hidden_state_changes() {
         write_s(&mut s, &diff.id).unwrap();
         let rows = announce::recent(&s.collection, s.feed).unwrap();
         assert_eq!(rows.len() - before, expected);
+        assert_eq!(announced(&diff).len(), expected);
         assert_eq!(
             rows.iter()
                 .filter(|row| row.state == AnnouncementState::Waiting && row.podping)
@@ -4786,6 +4817,72 @@ fn a_feed_and_a_host_with_no_public_address_give_no_address_and_the_write_succee
     )
     .unwrap();
     assert_eq!(queued(&collection, feed), 0);
+}
+
+#[test]
+fn a_public_feed_read_distinguishes_an_http_error_from_no_answer() {
+    let server = TestServer::start(vec![
+        ("/gone.xml", 404, Vec::new()),
+        (
+            "/page.xml",
+            200,
+            b"<html><body>No feed</body></html>".to_vec(),
+        ),
+    ]);
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let offline = format!("http://{}/album.xml", listener.local_addr().unwrap());
+    drop(listener);
+    let web = Web::new();
+    let mut collection = Collection::open_in_memory().unwrap();
+    for (url, kind) in [
+        (
+            server.url("/gone.xml"),
+            PipelineErrorKind::PublicAddressStatus,
+        ),
+        // An answer that is not a feed is not a network error (item 17).
+        (server.url("/page.xml"), PipelineErrorKind::InvalidFeed),
+        (offline, PipelineErrorKind::Network),
+    ] {
+        let feed = collection.add_feed(Some(&url), None).unwrap();
+        let error = pipeline::refresh_public(&mut collection, &web, feed).unwrap_err();
+        assert_eq!(error.kind(), kind, "{error}");
+        if kind == PipelineErrorKind::PublicAddressStatus {
+            assert!(error.to_string().contains(&url), "{error}");
+            assert!(error.to_string().contains("status 404"), "{error}");
+        }
+    }
+}
+
+#[test]
+fn a_connector_read_of_a_public_address_keeps_the_http_status() {
+    use studio_core::connector::{
+        ConnectorErrorKind, ManualHost, ManualHostConfig, PublicFeedRead, PublicFeedReads,
+    };
+    // ADR 0360 items 16 and 17.
+    let server = TestServer::start(vec![("/gone.xml", 404, Vec::new())]);
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let offline = format!("http://{}/album.xml", listener.local_addr().unwrap());
+    drop(listener);
+    let gone = server.url("/gone.xml");
+    let read = |path: &str, address: &str| PublicFeedRead {
+        path: path.into(),
+        address: address.into(),
+        guid: None,
+    };
+    let host = ManualHost::new(ManualHostConfig::default()).reading(PublicFeedReads {
+        web: Some(Web::new()),
+        feeds: vec![read("gone.xml", &gone), read("offline.xml", &offline)],
+    });
+    let error = host.read("gone.xml").unwrap_err();
+    assert_eq!(error.kind(), ConnectorErrorKind::PublicAddressStatus);
+    assert!(error.to_string().contains(&gone), "{error}");
+    assert!(error.to_string().contains("status 404"), "{error}");
+    assert_eq!(
+        pipeline::PipelineError::from(error).kind(),
+        PipelineErrorKind::PublicAddressStatus
+    );
+    let error = host.read("offline.xml").unwrap_err();
+    assert_eq!(error.kind(), ConnectorErrorKind::Unavailable);
 }
 
 #[test]
@@ -7732,6 +7829,159 @@ fn an_empty_draft_does_not_block_a_granted_write_after_an_outside_change() {
         Some("live")
     );
     assert!(s.collection.draft(s.feed).unwrap().is_none());
+}
+
+#[test]
+fn a_write_ends_feed_grants_only_when_it_hides_the_feed() {
+    let hidden = FEED.replace("</channel>", "<podcast:block>yes</podcast:block></channel>");
+    for (source, end_cause) in [(hidden.as_str(), None), (FEED, Some("feed_retired"))] {
+        let mut s = setup_with(source);
+        let was_hidden = hosted_feed(&s).hidden();
+        assert_eq!(was_hidden, end_cause.is_none());
+        let grant_id = grant::record(&s.collection, s.feed, new_app(&s), APP_ORIGIN, 1)
+            .unwrap()
+            .id;
+        pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+        pipeline::edit_draft(&s.collection, s.feed, |feed| {
+            feed.title = Some("Changed".into());
+            if !was_hidden {
+                feed.set_hidden(true);
+            }
+        })
+        .unwrap();
+        let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+        write_s(&mut s, &diff.id).unwrap();
+        assert!(hosted_feed(&s).hidden());
+        let grant = grant::grant(&s.collection, grant_id).unwrap().unwrap();
+        assert_eq!(grant.ended_at.is_some(), end_cause.is_some());
+        assert_eq!(grant.end_cause.as_deref(), end_cause);
+    }
+
+    // The first write of a feed that hides it also ends the grant, so that a
+    // hidden feed has no active feed grant (ADR 0328 items 2 and 3).
+    let mut s = setup();
+    let connector_id = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    s.feed = pipeline::new_feed(
+        &mut s.collection,
+        s.connector.as_ref(),
+        connector_id,
+        "new.xml",
+        "New release",
+        "Artist",
+        "music",
+    )
+    .unwrap();
+    let grant_id = grant::record(&s.collection, s.feed, new_app(&s), APP_ORIGIN, 1)
+        .unwrap()
+        .id;
+    pipeline::edit_draft(&s.collection, s.feed, |feed| feed.set_hidden(true)).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &diff.id).unwrap();
+    let grant = grant::grant(&s.collection, grant_id).unwrap().unwrap();
+    assert_eq!(grant.end_cause.as_deref(), Some("feed_retired"));
+
+    // A failed confirmation leaves the hidden file on the host, and the next
+    // write does not see the change. Thus the grant ends at the failure.
+    let mut s = setup_with_public_checks();
+    let grant_id = grant::record(&s.collection, s.feed, new_app(&s), APP_ORIGIN, 1)
+        .unwrap()
+        .id;
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| feed.set_hidden(true)).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let error = pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &FailOn {
+            failing: vec!["https://music.example/album.xml".to_owned()],
+        },
+        &ScriptedReader::empty(),
+        s.feed,
+        &diff.id,
+    )
+    .unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::NotReachable);
+    assert!(hosted_feed(&s).hidden());
+    let grant = grant::grant(&s.collection, grant_id).unwrap().unwrap();
+    assert_eq!(grant.end_cause.as_deref(), Some("feed_retired"));
+
+    // The next write sends the podping of the change to hidden (ADR 0346
+    // item 6), and each write after it sends none.
+    assert_eq!(queued(&s.collection, s.feed), 0);
+    // Also a write of only a deletion sends it.
+    let connector_id = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    s.connector
+        .write("stray.jpg", b"stray", &Expected::Absent)
+        .unwrap();
+    inventory::scan(&s.collection, &s.hosts, connector_id).unwrap();
+    s.collection
+        .add_draft_operation(
+            s.feed,
+            DraftOperationKind::Delete,
+            None,
+            connector_id,
+            "stray.jpg",
+        )
+        .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert_eq!(
+        announced(&diff),
+        [("https://music.example/album.xml".to_owned(), true)]
+    );
+    write_s(&mut s, &diff.id).unwrap();
+    assert_eq!(queued(&s.collection, s.feed), 1);
+    edit_title(&s);
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert_eq!(diff.announce_skip, Some(AnnounceSkip::FeedHidden));
+}
+
+#[test]
+fn a_deletion_that_fails_after_a_hide_ends_the_grant_and_keeps_the_announcement() {
+    let mut s = setup_with_public_checks();
+    let grant_id = grant::record(&s.collection, s.feed, new_app(&s), APP_ORIGIN, 1)
+        .unwrap()
+        .id;
+    let connector_id = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    let stamp = s
+        .connector
+        .write("stray.jpg", b"stray", &Expected::Absent)
+        .unwrap();
+    inventory::scan(&s.collection, &s.hosts, connector_id).unwrap();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| feed.set_hidden(true)).unwrap();
+    s.collection
+        .add_draft_operation(
+            s.feed,
+            DraftOperationKind::Delete,
+            None,
+            connector_id,
+            "stray.jpg",
+        )
+        .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    // The file changes after the scan, so its deletion fails.
+    s.connector
+        .write("stray.jpg", b"changed", &Expected::Version(stamp))
+        .unwrap();
+    let error = write_s(&mut s, &diff.id).unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::Conflict);
+    assert!(hosted_feed(&s).hidden());
+    let grant = grant::grant(&s.collection, grant_id).unwrap().unwrap();
+    assert_eq!(grant.end_cause.as_deref(), Some("feed_retired"));
+
+    // The user discards the draft. The next write sends the podping of the
+    // change to hidden.
+    pipeline::discard_draft(&s.collection, s.feed).unwrap();
+    s.collection.delete_draft(s.feed).unwrap();
+    edit_title(&s);
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert_eq!(
+        announced(&diff),
+        [("https://music.example/album.xml".to_owned(), true)]
+    );
+    write_s(&mut s, &diff.id).unwrap();
+    assert_eq!(queued(&s.collection, s.feed), 1);
 }
 
 #[test]

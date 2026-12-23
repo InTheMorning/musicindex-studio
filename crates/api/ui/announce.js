@@ -31,6 +31,7 @@ export function announceSkipLine(diff, manual = false) {
   if (skip === 'no_address' && manual) return 'Studio announces the address that you paste.';
   if (skip === 'no_address') return 'No podping: this feed has no public address.';
   if (skip === 'feed_deleted') return 'No podping: this write deletes the feed file.';
+  if (skip === 'feed_hidden') return 'No podping: this feed is hidden.';
   if (skip === 'feed_unchanged') return 'No podping: this write does not change the feed.';
   return null;
 }

@@ -654,6 +654,24 @@ async fn feed_grant_approval_requires_an_active_app_and_rejects_duplicates() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_hidden_feed_cannot_get_a_feed_grant() {
+    let live = live_app().await;
+    let id = set_up(&live.app).await;
+    let (_, app_id, _) = paired(&live, "Tool").await;
+    let hidden = FEED.replace("</channel>", "<podcast:block>yes</podcast:block></channel>");
+    std::fs::write(live.app.data.path().join("library/album/album.xml"), hidden).unwrap();
+    let (status, body) = call(
+        &live.app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/grants"),
+        Some(json!({ "app_id": app_id })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["error"]["code"], "feed_grant_not_allowed");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_granted_write_asks_the_time_with_the_lock_free_and_sets_the_build_date() {
     // ADR 0127 item 21. The servers say the time of the computer.
     let live = live_app().await;

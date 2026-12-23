@@ -92,3 +92,41 @@ export function minuteOptions() {
 export function unreadDateHint(text) {
   return `The feed has the date “${text}”. Studio cannot read it. Select a time to replace it.`;
 }
+
+const DATE_PARTS = { day: 'numeric', month: 'short', year: 'numeric' };
+const TIME_PARTS = { hour: 'numeric', minute: '2-digit' };
+const DAY_TEXT = /^(\d{4})-(\d{2})-(\d{2})(T.*)?$/;
+
+// The calendar day of a date text as a local `Date`, or null. The text is
+// `YYYY-MM-DD`, with or without a full time after it. A year alone and a
+// text with a bad time are not dates.
+function dayOf(text) {
+  const match = DAY_TEXT.exec(text);
+  if (!match || (match[4] && Number.isNaN(Date.parse(text)))) return null;
+  const [year, month, day] = match.slice(1, 4).map(Number);
+  const date = new Date(year, month - 1, day);
+  // `new Date` moves a day such as 31 February into the next month.
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+}
+
+// The text of a date: the day, the short month name and the year, in the
+// language of the browser (musicindex ADR 0085 R-DATE-1 item 1). `value` is a
+// `Date`, a time in milliseconds or a date text. A date text keeps its
+// calendar day in each zone. A value that is not a date gives null.
+export function displayDate(value, locale = []) {
+  if (value == null || value === '') return null;
+  const date = typeof value === 'string' ? dayOf(value) : new Date(value);
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(locale, DATE_PARTS) : null;
+}
+
+// The text of a date with its time, with the same date parts as
+// `displayDate`. The style "medium" is not sufficient: it gives a month
+// number in some languages. A date text with no time gives only its date.
+// Each other text needs a time of day, so a year alone is not a time.
+export function displayDateTime(value, locale = []) {
+  if (value == null || value === '') return null;
+  if (typeof value === 'string' && DAY_TEXT.test(value) && !value.includes('T')) return displayDate(value, locale);
+  if (typeof value === 'string' && !value.includes(':')) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale, { ...DATE_PARTS, ...TIME_PARTS });
+}

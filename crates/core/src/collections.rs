@@ -193,7 +193,11 @@ impl Collections {
     /// Gives `Io` when SQLite fails.
     pub fn feed_count(&self, folder: &str) -> Result<u64, CollectionsError> {
         let path = self.folder(folder).join(DATABASE);
-        if !path.exists() {
+        // An access error is not a collection with no database.
+        if !path
+            .try_exists()
+            .map_err(|e| CollectionsError::io(&path, &e))?
+        {
             return Ok(0);
         }
         let db = rusqlite::Connection::open_with_flags(
@@ -201,6 +205,8 @@ impl Collections {
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         )
         .map_err(|e| CollectionsError::io(&path, &e))?;
+        db.busy_timeout(std::time::Duration::from_millis(250))
+            .map_err(|e| CollectionsError::io(&path, &e))?;
         let count: i64 = db
             .query_row("SELECT COUNT(*) FROM feeds", [], |r| r.get(0))
             .map_err(|e| CollectionsError::io(&path, &e))?;
@@ -1323,6 +1329,22 @@ mod tests {
             CollectionsErrorKind::Refused
         );
         assert!(collections.folder(&other.folder).exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_feed_count_that_studio_cannot_read_is_an_error_and_not_zero() {
+        let (_dir, collections) = ready();
+        let other = collections.create("Other").unwrap();
+        let path = collections.folder(&other.folder).join(DATABASE);
+        std::fs::remove_file(&path).ok();
+        assert_eq!(collections.feed_count(&other.folder).unwrap(), 0);
+        // A link to itself gives an error for each read of the file.
+        std::os::unix::fs::symlink(&path, &path).unwrap();
+        assert_eq!(
+            collections.feed_count(&other.folder).unwrap_err().kind(),
+            CollectionsErrorKind::Io
+        );
     }
 
     #[test]

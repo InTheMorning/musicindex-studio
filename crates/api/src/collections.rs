@@ -95,10 +95,7 @@ async fn list(State(state): State<CollectionsState>) -> Result<Json<Value>, ApiE
         let entries = place.collections.list().map_err(|e| api_error(&e))?;
         let mut rows = Vec::with_capacity(entries.len());
         for entry in entries {
-            let feeds = place
-                .collections
-                .feed_count(&entry.folder)
-                .map_err(|e| api_error(&e))?;
+            let feeds = place.collections.feed_count(&entry.folder).ok();
             rows.push(json!({
                 "folder": entry.folder,
                 "name": entry.name,
@@ -431,10 +428,7 @@ async fn replace_finish(
             .replace(&body.folder, |target| fill_from(&staged.folder, target));
         store.finish(&upload);
         let entry = replaced.map_err(|e| api_error(&e))?;
-        let feeds = place
-            .collections
-            .feed_count(&entry.folder)
-            .map_err(|e| api_error(&e))?;
+        let feeds = place.collections.feed_count(&entry.folder).ok();
         Ok(Json(
             json!({ "folder": entry.folder, "name": entry.name, "feeds": feeds }),
         ))
@@ -572,6 +566,44 @@ mod tests {
         assert_eq!(list["collections"][0]["open"], json!(true));
         assert_eq!(list["collections"][1]["name"], json!("Test"));
         assert_eq!(list["collections"][1]["feeds"], json!(0));
+    }
+
+    #[tokio::test]
+    async fn the_list_includes_collections_with_unavailable_feed_counts() {
+        let fixture = fixture();
+        let (status, _) = call(
+            &fixture.router,
+            "POST",
+            "/api/v1/collections",
+            Some(json!({ "name": "Locked" })),
+            true,
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let main_db = fixture.root.join("collections/main/collection.sqlite");
+        let mut main = studio_core::collection::Collection::open(&main_db).unwrap();
+        main.add_feed(Some("https://music.example/album.xml"), None)
+            .unwrap();
+        let locked_db = fixture.root.join("collections/locked/collection.sqlite");
+        drop(studio_core::collection::Collection::open(&locked_db).unwrap());
+        let lock = rusqlite::Connection::open(&locked_db).unwrap();
+        lock.execute_batch("PRAGMA journal_mode = DELETE; BEGIN EXCLUSIVE")
+            .unwrap();
+
+        let (status, list) = call(&fixture.router, "GET", "/api/v1/collections", None, true).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        let rows = list["collections"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        let count = |folder: &str| {
+            rows.iter()
+                .find(|row| row["folder"] == folder)
+                .unwrap()
+                .get("feeds")
+                .unwrap()
+        };
+        assert_eq!(count("locked"), &Value::Null);
+        assert_eq!(count("main"), &json!(1));
+        lock.execute_batch("ROLLBACK").unwrap();
     }
 
     #[tokio::test]

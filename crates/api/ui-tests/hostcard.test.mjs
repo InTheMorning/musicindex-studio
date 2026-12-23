@@ -119,7 +119,7 @@ test('the card line uses the date and the number of fixes of the last test', () 
   const card = (fixes) => hostCardModel(connector('s3', {}, {
     last_test: { tested_at: 1770000000, fixes, rows },
   }));
-  const date = new Date(1770000000000).toLocaleDateString();
+  const date = new Date(1770000000000).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
   assert.equal(card(0).test.line, `Tested ${date}: each check passed`);
   assert.equal(card(1).test.line, `Tested ${date}: 1 check needs a fix`);
   assert.equal(card(2).test.line, `Tested ${date}: 2 checks need a fix`);

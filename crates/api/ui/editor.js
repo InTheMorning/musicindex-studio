@@ -1,3 +1,4 @@
+import { displayDateTime } from './datetime.js';
 import { missingFileFinding, addressLine } from './fileaddress.js';
 import { SaveNotice } from './savenoticeview.js';
 import { uploadSheetModel, folderUploadView } from './manualupload.js';
@@ -275,7 +276,7 @@ function CreditIndexFill({ person, onChange }) {
     line=${row.value} after=${html`<button class="button action" type="button" onClick=${() => {
       onChange({ ...person, [row.id]: creditFillValue(person, row) });
       setReplacements((current) => current.filter((item) => item.id !== row.id));
-    }}>Replace</button>`} onSelect=${() => {}} />`);
+    }}>Replace</button>`} />`);
   const select = (page) => {
     const rows = creditFillRows(person, page);
     const fill = rows.filter((row) => row.action === 'fill');
@@ -3160,7 +3161,7 @@ function VersionsSheet({ feedId, draft, open, onClose }) {
       ${loadError && html`<${LoadErrorNotice} list="the snapshots" onRetry=${load} />`}
       ${list && list.length === 0 && !loadError && html`<p class="hint">No earlier versions yet.</p>`}
       ${list && list.length > 0 && html`<div class="group"><ul class="snapshots">${list.map((s) => html`<li key=${s.id}>
-        <span><span class="when">${new Date(s.taken_at * 1000).toLocaleString()}</span>
+        <span><span class="when">${displayDateTime(s.taken_at * 1000)}</span>
           <span class="mono sub">${versionLabel(s.version)}</span></span>
         <button class="button" type="button" disabled=${busy} onClick=${() => restore(s)}>Put in the Draft</button>
       </li>`)}</ul></div>`}
@@ -3316,7 +3317,7 @@ function FeedFacts({ feed }) {
     return () => clearInterval(timer);
   }, [waiting, feed.id]);
   const announcementText = announcements
-    ? announceStatus(announcements, (seconds) => new Date(seconds * 1000).toLocaleString())
+    ? announceStatus(announcements, (seconds) => displayDateTime(seconds * 1000))
     : 'Not loaded yet.';
   const tag = newFeedAddress(feed);
   // Feed facts comes before the Retire block, so that it keeps its place in
@@ -4946,10 +4947,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
 
 // The start time of a live item in the language of the user, for the
 // summary line.
-const timeText = (text) => {
-  const time = new Date(text);
-  return text && !Number.isNaN(time.getTime()) ? time.toLocaleString() : '';
-};
+const timeText = (text) => displayDateTime(text) || '';
 
 // A small sheet that asks for the title and the start time of a new live
 // show (ADR 0303 item 37). `onAdd` gets the title and the start as RFC 3339 text.
@@ -5075,7 +5073,7 @@ function FeedConnectedApps({ feed, model, connectors, draft }) {
       window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
     });
   };
-  const stamp = (seconds) => new Date(seconds * 1000).toLocaleString();
+  const stamp = (seconds) => displayDateTime(seconds * 1000);
   const writes = grantHistory(data?.grants, model.live_items || [], stamp);
   return html`<section class="page-section"><h2>Connected apps</h2><div class="group settings-group">
     ${!data && !error && html`<p class="hint">Loading connected apps…</p>`}

@@ -128,7 +128,8 @@ impl Library {
             })
             .map(|name| name.to_string_lossy().into_owned())
             .collect::<Vec<_>>();
-        names.sort();
+        // musicindex ADR 0053 R-LIST-12 item 1.
+        names.sort_by_cached_key(|name| (crate::people::name_order_key(name), name.clone()));
         Ok(names)
     }
 
@@ -2036,6 +2037,13 @@ mod tests {
 
         assert_eq!(library.folders_under("").unwrap(), ["Artist", "Label"]);
         assert_eq!(library.folders_under("Artist").unwrap(), ["Album"]);
+        for name in ["Track 10", "Track 2", "zed", "Émile"] {
+            fs::create_dir_all(library.root().join("Order").join(name)).unwrap();
+        }
+        assert_eq!(
+            library.folders_under("Order").unwrap(),
+            ["Émile", "Track 2", "Track 10", "zed"]
+        );
         assert_eq!(
             library.create_folder("Artist", "New Album").unwrap(),
             "Artist/New Album"

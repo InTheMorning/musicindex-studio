@@ -1,4 +1,5 @@
 // Display aids for the Inbox. The core supplies each link and each feed rule.
+import { displayDateTime } from './datetime.js';
 import { linkRoleChoices } from './shell.js';
 
 export const INBOX_EMPTY = 'No link waits for your side.';
@@ -45,15 +46,15 @@ export function inboxView(data) {
     // The fold shows only when it has a row (ADR 0356 item 8).
     declinedTitle: declined.length > 0 ? `Declined: ${declined.length}` : null,
     waiting: (data?.waiting_for_them || []).map((link) => ({ ...link, line: claimLine(link),
-      asked: link.requested_at ? `Asked by ${link.requested_way} on ${new Date(link.requested_at * 1000).toLocaleString()}` : null,
+      asked: link.requested_at ? `Asked by ${link.requested_way} on ${displayDateTime(link.requested_at * 1000)}` : null,
     })),
     showWaiting: (data?.waiting_for_them || []).length > 0,
     confirmed: (data?.confirmed || []).map((link) => ({ ...link,
-      confirmed: `Confirmed on ${new Date(link.confirmed_at * 1000).toLocaleString()}`,
+      confirmed: `Confirmed on ${displayDateTime(link.confirmed_at * 1000)}`,
     })),
     confirmedTitle: `Confirmed: ${(data?.confirmed || []).length}`,
     empty: rows.length === 0 ? INBOX_EMPTY : null,
-    checkedAt: data?.checked_at ? new Date(data.checked_at * 1000).toLocaleString() : null,
+    checkedAt: data?.checked_at ? displayDateTime(data.checked_at * 1000) : null,
   };
 }
 
@@ -84,6 +85,6 @@ export function nostrSheet(way, now = Date.now() / 1000) {
   const waiting = data.can_send_at != null && now < data.can_send_at;
   return {
     button: waiting ? null : data.requested_at != null ? 'Send Again' : 'Send the Request',
-    sent: waiting ? `Sent on ${new Date(data.requested_at * 1000).toLocaleString()}. You can send again on ${new Date(data.can_send_at * 1000).toLocaleString()}.` : null,
+    sent: waiting ? `Sent on ${displayDateTime(data.requested_at * 1000)}. You can send again on ${displayDateTime(data.can_send_at * 1000)}.` : null,
   };
 }

@@ -2712,6 +2712,23 @@ async fn the_policy_public_refuses_a_loopback_relay_with_422() {
 }
 
 #[tokio::test]
+async fn a_failed_nip46_connect_gives_the_sign_in_log_line() {
+    let app = app(Signup::Open);
+    let request = Request::builder()
+        .method("POST")
+        .uri("/auth/v1/nip46/connect")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(r#"{"bunker":"invalid"}"#))
+        .unwrap();
+    let (response, line) = crate::auth::nip46_connect_with_log(&app.state, request).await;
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        line.as_deref(),
+        Some("studio-server: sign-in failed: method=nip46 code=bunker_invalid account=none")
+    );
+}
+
+#[tokio::test]
 async fn a_signer_that_does_not_answer_gives_504() {
     let remote = remote_app(Signup::Open, 700);
     let app = &remote.app;

@@ -389,7 +389,14 @@ pub(super) fn publisher_above(
         .iter()
         .filter_map(|id| feeds.iter().find(|(row, _)| row.id == *id))
         .filter(|(row, _)| row.publisher_roles.contains(&PublisherRole::Hosting))
-        .min_by_key(|(row, model)| (title(row, model.as_ref()).to_lowercase(), row.id.0))
+        .min_by_key(|(row, model)| {
+            let title = title(row, model.as_ref());
+            (
+                crate::people::name_order_key(&title),
+                title.to_lowercase(),
+                row.id.0,
+            )
+        })
         .map(|(row, _)| row.id)
 }
 
@@ -684,8 +691,9 @@ pub fn catalog_place_parts(
         }
         index += 1;
     }
-    labels.sort_by_key(|name| name.to_lowercase());
-    publishers.sort_by_key(|name| name.to_lowercase());
+    let order = |name: &String| (crate::people::name_order_key(name), name.to_lowercase());
+    labels.sort_by_cached_key(order);
+    publishers.sort_by_cached_key(order);
     // A label page or a publisher page is not on a label, so its place has
     // only its publishers.
     if is_label_page(feeds, page) {

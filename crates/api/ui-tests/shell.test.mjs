@@ -1158,8 +1158,8 @@ test('a row of the group Releases gives the release fields (ADR 0296 item 2)', (
   assert.equal(row.title, 'Album 1', message);
   assert.equal(row.typeLabel, 'Album', message);
   assert.equal(row.countText, '3 tracks', message);
-  assert.equal(row.date, '2026-10-29', message);
-  assert.equal(row.summary, 'Album · 3 tracks · 2026-10-29', message);
+  assert.equal(row.date, new Date(2026, 9, 29).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }), message);
+  assert.equal(row.summary, `Album · 3 tracks · ${row.date}`, message);
   assert.equal(row.draftLabel, 'Saved, not written', message);
   assert.ok(row.image, message);
   assert.deepEqual(row.view, { name: 'feed', id: 1, from: { group: 90, trail: [] } }, message);
@@ -1543,7 +1543,7 @@ test('the three list pages give the rows of item 7, the sequence of item 5 and n
   assert.deepEqual([list.sorts, list.sort, list.letters, list.reversed, list.view], [undefined, undefined, undefined, undefined, undefined], message);
   assert.equal(list.head.title, 'No curator yet', message);
   assert.deepEqual([list.rows[1].date, list.rows[1].typeLabel, list.rows[1].countText, list.rows[1].artistLine, list.rows[1].draftLabel],
-    ['2020-01-01', 'Playlist', '3 tracks', 'Curator: Host', 'No edits in Studio'], 'ADR 0263 item 7: a row has the type label, the track count, the date, the curator and the draft state.');
+    [new Date(2020, 0, 1).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }), 'Playlist', '3 tracks', 'Curator: Host', 'No edits in Studio'], 'ADR 0263 item 7: a row has the type label, the track count, the date, the curator and the draft state.');
   assert.equal(list.rows[2].date, null, message);
   const album = { id: 93, title: 'Solo', medium: 'music', no_artist: true, publisher_ids: [], author: 'Ann', release_date: '2024-02-03T00:00:00Z' };
   assert.equal(releasesList({ feeds: [album], connectors: [], group: 'none' }).rows[0].artistLine, 'Artist: Ann', 'ADR 0263 item 7: an album row has the artist.');

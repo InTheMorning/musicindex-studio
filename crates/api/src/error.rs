@@ -202,6 +202,10 @@ impl From<ConnectorError> for ApiError {
             ConnectorErrorKind::NoConditions => (StatusCode::UNPROCESSABLE_ENTITY, "no_conditions"),
             // ADR 0050 item 12: the user did not sign a planned event.
             ConnectorErrorKind::SignatureMissing => (StatusCode::CONFLICT, "signature_required"),
+            // ADR 0360 item 16: the message names the address and the status.
+            ConnectorErrorKind::PublicAddressStatus => {
+                (StatusCode::BAD_GATEWAY, "public_address_status")
+            }
             _ => (StatusCode::BAD_GATEWAY, "connector"),
         };
         Self::new(status, code, error.to_string())

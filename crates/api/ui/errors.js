@@ -59,3 +59,28 @@ export function retryHelps(error) {
 // item 11). Studio did not try to save, so no status says that a save failed.
 export const OPEN_ERRORS = new Set(['folder_copy_not_uploaded', 'folder_not_read', 'host_path_has_other_file']);
 export const cannotOpen = (draft) => OPEN_ERRORS.has(draft?.error?.code);
+
+// The codes whose step refers to the path or the address of the core message,
+// so the text shows the message before the step (ADR 0360 items 11 and 16).
+const NAMES_ITS_PLACE = new Set(['host_path_has_other_file', 'host_path_of_feed', 'public_address_status']);
+
+// The text of a failed write of one feed, and the raw text for the closed
+// fold "Details" (musicindex ADR 0085 R-MSG-1 item 4, ADR 0222). The text
+// says what failed and gives one step. `signText` is the text of a sign
+// error, or null. The raw text is the detail of the error, else its message,
+// as in the error notice.
+export function writeFailParts(error, signText) {
+  const step = errorStep(error);
+  const raw = error?.details?.detail || error?.message || null;
+  const namesPlace = NAMES_ITS_PLACE.has(error?.code);
+  let text;
+  if (error?.code === 'conflict') text = 'The hosted file changed after the draft started. Studio did not write this feed.';
+  else if (namesPlace) text = error.message ? `${error.message}. ${step}` : step;
+  else if (signText) text = signText;
+  // This step says that Studio wrote the files, so the first sentence is not true for it.
+  else if (error?.code === 'write_not_verified') text = step;
+  // A failed check after the write also comes here, and the files are then on the file host.
+  else text = `Studio did not finish the write of this feed. ${step}`;
+  const shown = raw === step || (namesPlace && raw === error.message);
+  return { text, details: raw && !shown ? raw : null };
+}

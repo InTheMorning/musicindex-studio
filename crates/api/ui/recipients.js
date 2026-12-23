@@ -30,10 +30,34 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // (musicindex ADR 0215 R-FEED-6, ADR 0244 item 1).
 const FEE_WORDS = new Set(['true', '1', 'yes']);
 export const isFee = (r) => FEE_WORDS.has((r.fee || '').trim().toLowerCase());
-export const shares = (r) => {
-  const n = Number(r.split);
-  return r.split !== null && r.split !== '' && Number.isFinite(n) && n >= 0 ? n : null;
+// The number of a split text for a display value. It reads a decimal number
+// only, as the core does (ADR 0065, ADR 0133). A text of spaces gives 0, and
+// each other text that is not a decimal number gives null.
+const splitNumber = (value) => {
+  const text = String(value ?? '').trim();
+  if (!text) return 0;
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text)) return null;
+  const number = Number(text);
+  return Number.isFinite(number) ? number : null;
 };
+// The share of a recipient, or null for no split and for a split that is not
+// valid. A recipient with no `split` has no share, as `parse_share` of
+// `musicindex-value` gives.
+export const shares = (r) => {
+  if (r.split === null || r.split === undefined || r.split === '') return null;
+  const n = splitNumber(r.split);
+  return n !== null && n >= 0 ? n : null;
+};
+
+// The tooltip text of one part of the share bar: the name, the percentage and
+// the raw share. A fee part also has the word "fee". A part with no valid
+// share, such as the only recipient of a block, shows no share.
+export function partDetail(part) {
+  const notes = [];
+  if (part.share !== null && part.share !== undefined) notes.push(`share ${part.share}`);
+  if (part.fee) notes.push('fee');
+  return `${part.name} ${percentText(part.percent)}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+}
 
 // The recipients of an add, with their start splits. An add to an empty block
 // of one recipient gives it the split 100 (ADR 0289 item 1). Each other added
@@ -71,15 +95,20 @@ export function scaleSplits(splits, total) {
 
 // Give the recipient at `index` the split `percent`, and scale each other
 // split, fees included, to `100 - percent` (ADR 0223 item 3). The total of
-// the block becomes 100. A split that is not a whole number gives null.
+// the block becomes 100. A split that is not a whole number gives null. A
+// split that is too large for an exact result also gives null.
 export function setPercent(recipients, index, percent) {
-  const splits = recipients.map((recipient) => {
+  const splits = recipients.map((recipient, i) => {
     if (recipient.split === '' || recipient.split === null || recipient.split === undefined) return null;
-    const value = Number(recipient.split);
-    return Number.isFinite(value) && Number.isInteger(value) && value >= 0 ? value : null;
+    const value = splitNumber(recipient.split);
+    // The edit replaces the split at `index`, so its size has no limit.
+    return (i === index ? Number.isInteger(value) : Number.isSafeInteger(value)) && value >= 0 ? value : null;
   });
   if (splits.some((split) => split === null) || !Number.isInteger(percent) || index < 0 || index >= recipients.length) return null;
   const other = splits.filter((_, i) => i !== index);
+  const sum = other.reduce((value, split) => value + split, 0);
+  const largest = other.reduce((value, split) => Math.max(value, split), 0);
+  if (!Number.isSafeInteger(sum) || !Number.isSafeInteger(largest * (100 - percent))) return null;
   const scaled = scaleSplits(other, 100 - percent);
   let nextIndex = 0;
   return recipients.map((recipient, i) => ({
@@ -445,8 +474,8 @@ export function startWrite(statuses, id) {
 
 // A failure sets the status of that feed only. The next feed stays `waiting`
 // and the write goes on with it.
-export function finishWrite(statuses, id, error) {
-  return { ...statuses, [id]: error ? { state: 'failed', error } : { state: 'written' } };
+export function finishWrite(statuses, id, error, details = null) {
+  return { ...statuses, [id]: error ? { state: 'failed', error, ...(details ? { details } : {}) } : { state: 'written' } };
 }
 
 export function statusText(status) {
@@ -455,7 +484,8 @@ export function statusText(status) {
     case 'waiting': return 'Waiting';
     case 'writing': return 'Writing';
     case 'written': return 'Written';
-    default: return 'Not written';
+    // A failed check after the write also comes here, and the file is then on the file host.
+    default: return 'Not finished';
   }
 }
 
@@ -676,8 +706,8 @@ export function walletBodyOf(entry) {
 // The core sorts the feed. `split` of a row can be any text while the user types.
 export function splitOrder(recipients) {
   const amount = (r) => {
-    const value = Number(String(r.split ?? '').trim());
-    return Number.isFinite(value) ? value : 0;
+    const value = splitNumber(r.split);
+    return value ?? 0;
   };
   return recipients.map((r, i) => [amount(r), i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(([, i]) => i);
 }

@@ -36,6 +36,44 @@ pub struct SearchHit {
     pub image_url: Option<String>,
     /// The feed address.
     pub feed_url: Option<String>,
+    /// The track count from Music Index.
+    pub track_count: Option<u64>,
+    /// The value for the release label in search results.
+    pub kind_shown: &'static str,
+}
+
+/// The kind word of a found release (ADR 0298 item 5, musicindex ADR 0080
+/// R-WORD-1). A feed with the medium `musicL` is a "playlist". A stated kind
+/// "album", "ep" or "single" wins. With no stated kind, the track count
+/// decides, and a result with no count is a "release".
+fn search_release_kind(
+    medium: Option<&str>,
+    stated: Option<&str>,
+    track_count: Option<u64>,
+) -> &'static str {
+    use musicindex_search::kind::ReleaseKind;
+    match medium.map(str::trim).filter(|medium| !medium.is_empty()) {
+        Some(medium) if medium.eq_ignore_ascii_case("musicL") => return "playlist",
+        // The kinds are only for music.
+        Some(medium) if !medium.eq_ignore_ascii_case("music") => return "release",
+        _ => {}
+    }
+    let kind = if let Some(count) = track_count {
+        ReleaseKind::resolve(stated, usize::try_from(count).unwrap_or(usize::MAX))
+    } else {
+        // Two counts that give different kinds: an equal result shows that
+        // the stated kind decided.
+        let kind = ReleaseKind::resolve(stated, 1);
+        if kind != ReleaseKind::resolve(stated, 2) {
+            return "release";
+        }
+        kind
+    };
+    match kind {
+        ReleaseKind::Album => "album",
+        ReleaseKind::Ep => "ep",
+        ReleaseKind::Single => "single",
+    }
 }
 
 /// A track that a feed lists, from musicindex.
@@ -622,6 +660,9 @@ struct SearchItem {
     release_artist: Option<String>,
     feed_image_url: Option<String>,
     feed_url: Option<String>,
+    episode_count: Option<u64>,
+    release_kind: Option<String>,
+    medium: Option<String>,
 }
 
 /// One `payment_routes` entry of a feed or a track response.
@@ -742,6 +783,8 @@ struct RemoteItemData {
     remote_feed_title: Option<String>,
     remote_feed_image_url: Option<String>,
     remote_release_artist: Option<String>,
+    remote_episode_count: Option<u64>,
+    medium: Option<String>,
 }
 
 impl From<PublisherFeedData> for PublisherValues {
@@ -1306,6 +1349,12 @@ impl MusicIndex {
                 artist: i.release_artist,
                 image_url: i.feed_image_url,
                 feed_url: i.feed_url,
+                track_count: i.episode_count,
+                kind_shown: search_release_kind(
+                    i.medium.as_deref(),
+                    i.release_kind.as_deref(),
+                    i.episode_count,
+                ),
             })
             .collect())
     }
@@ -1456,6 +1505,12 @@ impl MusicIndex {
                                     artist: item.remote_release_artist,
                                     image_url: item.remote_feed_image_url,
                                     feed_url: item.remote_feed_url,
+                                    track_count: item.remote_episode_count,
+                                    kind_shown: search_release_kind(
+                                        item.medium.as_deref(),
+                                        None,
+                                        item.remote_episode_count,
+                                    ),
                                 })
                             })
                             .collect()
@@ -1506,6 +1561,51 @@ mod tests {
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].feed_guid, "g1");
         assert_eq!(hits[0].artist.as_deref(), Some("Ann"));
+    }
+
+    #[test]
+    fn feed_search_gives_the_kind_word_of_r_word_1() {
+        let server = TestServer::start(vec![(
+            "/v1/search",
+            200,
+            br#"{"data":[
+                {"entity_type":"feed","entity_id":"g0","episode_count":0},
+                {"entity_type":"feed","entity_id":"g1","episode_count":1},
+                {"entity_type":"feed","entity_id":"g2","episode_count":2},
+                {"entity_type":"feed","entity_id":"g5","episode_count":5},
+                {"entity_type":"feed","entity_id":"g12","episode_count":12,"release_kind":" EP "},
+                {"entity_type":"feed","entity_id":"g3","episode_count":3,"release_kind":"unknown"},
+                {"entity_type":"feed","entity_id":"stated","release_kind":"single"},
+                {"entity_type":"feed","entity_id":"none"},
+                {"entity_type":"feed","entity_id":"m1","episode_count":1,"medium":"music"},
+                {"entity_type":"feed","entity_id":"ml","episode_count":0,"medium":"musicL"},
+                {"entity_type":"feed","entity_id":"pod","episode_count":9,"medium":"podcast"}
+            ]}"#
+            .to_vec(),
+        )]);
+        let index = MusicIndex::new(Web::new(), &server.url(""));
+        let hits = index.search(&IndexSearchRequest::words("ann")).unwrap();
+        let kinds: Vec<(&str, Option<u64>, &str)> = hits
+            .iter()
+            .map(|hit| (hit.feed_guid.as_str(), hit.track_count, hit.kind_shown))
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                ("g0", Some(0), "album"),
+                ("g1", Some(1), "single"),
+                ("g2", Some(2), "album"),
+                // A track count never gives "EP".
+                ("g5", Some(5), "album"),
+                ("g12", Some(12), "ep"),
+                ("g3", Some(3), "album"),
+                ("stated", None, "single"),
+                ("none", None, "release"),
+                ("m1", Some(1), "single"),
+                ("ml", Some(0), "playlist"),
+                ("pod", Some(9), "release"),
+            ]
+        );
     }
 
     #[test]
@@ -1862,11 +1962,11 @@ mod tests {
         let server = TestServer::start(vec![(
             "/v1/feeds/c0ffee-01",
             200,
-            br#"{"data":{"remote_items":[{"position":0,"remote_feed_guid":"release-1","remote_feed_url":"https://feed.example/a.xml","remote_feed_title":"Album A","remote_release_artist":"Ann"},{"position":1,"remote_feed_guid":"release-2","remote_feed_title":"Album B"}]}}"#.to_vec(),
+            br#"{"data":{"remote_items":[{"position":0,"remote_feed_guid":"release-1","remote_feed_url":"https://feed.example/a.xml","remote_feed_title":"Album A","remote_release_artist":"Ann","remote_episode_count":12},{"position":1,"remote_feed_guid":"release-2","remote_feed_title":"Album B"},{"position":2,"remote_feed_guid":"list-1","medium":"musicL","remote_episode_count":1}]}}"#.to_vec(),
         )]);
         let index = MusicIndex::new(Web::new(), &server.url(""));
         let hits = index.feed_remote_items("c0ffee-01").unwrap().unwrap();
-        assert_eq!(hits.len(), 2);
+        assert_eq!(hits.len(), 3);
         assert_eq!(hits[0].feed_guid, "release-1");
         assert_eq!(
             hits[0].feed_url.as_deref(),
@@ -1874,6 +1974,13 @@ mod tests {
         );
         assert_eq!(hits[0].artist.as_deref(), Some("Ann"));
         assert_eq!(hits[1].title.as_deref(), Some("Album B"));
+        assert_eq!(
+            (hits[0].track_count, hits[0].kind_shown),
+            (Some(12), "album")
+        );
+        assert_eq!((hits[1].track_count, hits[1].kind_shown), (None, "release"));
+        // musicindex ADR 0080 R-WORD-1 item 3.
+        assert_eq!(hits[2].kind_shown, "playlist");
     }
 
     fn sent_q(text: &str, plain: bool) -> Option<String> {

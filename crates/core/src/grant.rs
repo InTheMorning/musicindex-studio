@@ -529,6 +529,44 @@ mod tests {
     }
 
     #[test]
+    fn approval_requires_a_writable_visible_feed_that_supports_live_items() {
+        let mut c = Collection::open_in_memory().unwrap();
+        let connector = c.add_connector("local", "Folder", "{}", None).unwrap();
+        let id = c.add_feed(None, Some((connector, "album.xml"))).unwrap();
+        let row = c.feed(id).unwrap();
+        let host = c.connector(connector).unwrap();
+        let feed = Feed {
+            medium: Some("music".into()),
+            ..Feed::default()
+        };
+        assert!(approval_allowed(&row, &host, &feed));
+
+        let mut blocked = feed.clone();
+        blocked.medium = Some("publisher".into());
+        assert!(!approval_allowed(&row, &host, &blocked));
+        blocked = feed.clone();
+        blocked.set_hidden(true);
+        assert!(!approval_allowed(&row, &host, &blocked));
+
+        let mut blocked = row.clone();
+        blocked.path = None;
+        assert!(!approval_allowed(&blocked, &host, &feed));
+        blocked = row.clone();
+        blocked.connector_id = None;
+        assert!(!approval_allowed(&blocked, &host, &feed));
+        blocked = row.clone();
+        blocked.host_deleted = true;
+        assert!(!approval_allowed(&blocked, &host, &feed));
+
+        let mut blocked = host.clone();
+        blocked.kind = "manual".into();
+        assert!(!approval_allowed(&row, &blocked, &feed));
+        blocked = host.clone();
+        blocked.config = r#"{"signing":"signer"}"#.into();
+        assert!(!approval_allowed(&row, &blocked, &feed));
+    }
+
+    #[test]
     fn feed_grants_keep_their_app_and_origin_and_have_no_time_limit() {
         let mut c = Collection::open_in_memory().unwrap();
         let feed = c.add_feed(None, None).unwrap();

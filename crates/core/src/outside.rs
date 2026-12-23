@@ -507,8 +507,17 @@ pub fn follow_move_read(
 /// stays (ADR 0259 item 7).
 #[must_use]
 pub fn read_hosted(web: &Web, url: &str) -> Option<Vec<u8>> {
+    read_hosted_file(web, url).ok()
+}
+
+/// Read the hosted file, and keep the cause of a failed read.
+///
+/// # Errors
+///
+/// Gives the [`crate::web::WebError`] of the read.
+pub fn read_hosted_file(web: &Web, url: &str) -> Result<Vec<u8>, crate::web::WebError> {
     let limit = u64::try_from(MAX_FEED_BYTES).unwrap_or(u64::MAX);
-    web.get(url, limit).ok().map(|file| file.bytes)
+    web.get(url, limit).map(|file| file.bytes)
 }
 
 /// Record the bytes that Studio read from a host. The result of an earlier

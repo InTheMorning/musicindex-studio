@@ -199,6 +199,7 @@ test('page search groups collection pages, publisher feeds, and releases (ADR 02
     { feed_guid: 'album', title: 'Album', artist: 'Ann', track_count: 4, kind_shown: 'ep' },
     { feed_guid: 'single', title: 'Single', artist: 'Bea', kind_shown: 'single' },
     { feed_guid: 'unknown', title: 'Unknown', artist: 'Cy', track_count: 4 },
+    { feed_guid: 'list', title: 'List', kind_shown: 'playlist' },
   ], collectionFeeds, 'label', 'label');
   assert.deepEqual(groups.map((group) => group.id), ['collection', 'publishers', 'releases'], owner(1, 'Show three named groups and hide empty groups.'));
   assert.deepEqual(groups[0].rows.map((row) => [row.id, row.typeLabel]), [[1, 'Label'], [2, 'Label'], [4, 'Feed'], [6, 'Label']], owner(2, 'Show writable collection pages with the requested role or no role, including pages absent from Music Index.'));
@@ -209,6 +210,7 @@ test('page search groups collection pages, publisher feeds, and releases (ADR 02
   assert.equal(groups[2].rows[0].kindLabel, 'EP', owner(5, 'Use the word of kind_shown when it is present.'));
   assert.equal(groups[2].rows[1].kindLabel, 'Single', owner(5, 'Use kind_shown even when track_count is absent.'));
   assert.equal(groups[2].rows[2].kindLabel, 'Release', owner(5, 'Use Release when kind_shown is absent.'));
+  assert.equal(groups[2].rows[3].kindLabel, 'Playlist', owner(5, 'Use the word Playlist for a feed with the medium musicL.'));
   assert.ok(groups.every((group) => !group.rows.some((row) => row.kindLabel === 'Feed')), owner(5, 'Never call a release Feed.'));
 });
 

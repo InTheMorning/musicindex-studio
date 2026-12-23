@@ -20,8 +20,10 @@ export function switchCollectionRows(collections) {
   }));
 }
 
-// The count of feeds of a collection, such as "1 feed".
+// The count of feeds of a collection, such as "1 feed". A collection with no
+// count gives null: Studio could not read the count of a busy collection.
 function feedsText(collection) {
+  if (!Number.isFinite(collection.feeds)) return null;
   return collection.feeds === 1 ? '1 feed' : `${collection.feeds} feeds`;
 }
 
@@ -63,6 +65,7 @@ const GOES = 'the feeds, the drafts, the versions, the people and the vault';
 // name, the count of feeds and the parts that go, and they offer the export.
 export function collectionAction(kind, collection) {
   const name = collection.name;
+  const count = feedsText(collection);
   switch (kind) {
     case 'rename': return {
       title: 'Rename Collection',
@@ -78,7 +81,7 @@ export function collectionAction(kind, collection) {
       title: `Replace “${name}” with a File`,
       start: null,
       lines: [
-        `${name} holds ${feedsText(collection)} now. Studio reads the file first, and a file that is not good changes nothing.`,
+        `${count ? `${name} holds ${count} now. ` : ''}Studio reads the file first, and a file that is not good changes nothing.`,
         `After a good read, ${GOES} of the file take the place of the current ones. Nothing changes on a file host.`,
         'The vault of the file opens with a method of the file, not with the method of the vault that goes.',
       ],
@@ -92,7 +95,7 @@ export function collectionAction(kind, collection) {
       title: `Delete “${name}”?`,
       start: null,
       lines: [
-        `${name} holds ${feedsText(collection)}. Studio removes ${GOES} from this computer. You cannot get them back.`,
+        `${count ? `${name} holds ${count}. ` : ''}Studio removes ${GOES} from this computer. You cannot get them back.`,
         'Nothing changes on a file host.',
       ],
       primary: 'Delete Collection',

@@ -1,6 +1,7 @@
 // The conflict notice model (ADR 0186). The core gives Unix times.
+import { displayDateTime } from './datetime.js';
 
-const localTime = (seconds) => new Date(seconds * 1000).toLocaleString();
+const localTime = (seconds) => displayDateTime(seconds * 1000);
 
 export function conflictNotice(given) {
   const details = given || {};

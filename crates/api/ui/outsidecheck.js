@@ -1,3 +1,4 @@
+import { displayDateTime } from './datetime.js';
 import { unlinkedReleases, unlinkedPlaylists, otherFeeds, isPodcast } from './shell.js';
 import { INDEX_READ_AGAIN_MS, INDEX_READ_AGAIN_MAX } from './releasemove.js';
 import { musicindexFeedUrl } from './people.js';
@@ -29,8 +30,7 @@ function directionText(direction) {
     : direction === 'older' ? 'Public feed is older' : 'Public feed differs';
 }
 
-const buildTime = (seconds) => seconds == null ? 'no date'
-  : new Date(seconds * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const buildTime = (seconds) => seconds == null ? 'no date' : displayDateTime(seconds * 1000);
 
 // The notice of the hosted file on a feed page, or null. A draft with edits
 // keeps them: Read Again moves only a draft with no edits (ADR 0007 item 6).
@@ -73,8 +73,7 @@ export function outsideNotice(check) {
 // The writer line of an outside notice (ADR 0343 item 18).
 export function outsideWriterLine(writer) {
   if (!writer || !writer.text) return 'Written by an unknown app';
-  const date = writer.written_at == null ? null
-    : new Date(writer.written_at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  const date = writer.written_at == null ? null : displayDateTime(writer.written_at * 1000);
   return `Written by ${writer.text}${date ? ` on ${date}` : ''}`;
 }
 
@@ -169,16 +168,17 @@ export function releaseMusicIndexLink(feed, check) {
 
 // The local time of a Unix time in seconds. Review uses it too (ADR 0190
 // item 2).
-export const localTime = (seconds) => new Date(seconds * 1000).toLocaleString();
+export const localTime = (seconds) => displayDateTime(seconds * 1000);
 
 // The time in the tag of a podping line. On the day of `nowSeconds` it is the
-// hour and the minute. On a different day it is a short date and time. The
-// tag must leave space for the button on one row at 390 px (ADR 0229 item 7).
+// hour and the minute. On a different day it is the date and the time
+// (musicindex ADR 0085 R-DATE-1 item 1). The address of the line becomes
+// shorter to leave space for the tag and the button on one row at 390 px.
 export function tagTime(seconds, nowSeconds) {
   const date = new Date(seconds * 1000);
   const now = new Date(nowSeconds * 1000);
   if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return date.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+  return displayDateTime(date);
 }
 
 // The notice after a move by Studio (ADR 0184 items 3 to 7). A sent line can
@@ -413,4 +413,28 @@ export function addressDifferenceRows(differences) {
       : d.cause === 'read_failed' ? `Studio could not read ${d.address}. ${step}`
       : step,
   }));
+}
+
+// A limiter that all callers share: `run(work)` starts `work` when fewer than
+// `limit` calls run, and it gives the result or the failure of `work`. The
+// outside checks of one window use one limiter (ADR 0343 item 12). With
+// `first`, the work goes before the works that wait. The read of the page
+// that the user looks at uses it, so that it does not wait for the full list.
+export function limiter(limit) {
+  let active = 0;
+  const queue = [];
+  const next = () => {
+    while (active < limit && queue.length) {
+      const { work, resolve, reject } = queue.shift();
+      active += 1;
+      Promise.resolve().then(work).then(resolve, reject).finally(() => { active -= 1; next(); });
+    }
+  };
+  return {
+    run: (work, first = false) => new Promise((resolve, reject) => {
+      if (first) queue.unshift({ work, resolve, reject });
+      else queue.push({ work, resolve, reject });
+      next();
+    }),
+  };
 }

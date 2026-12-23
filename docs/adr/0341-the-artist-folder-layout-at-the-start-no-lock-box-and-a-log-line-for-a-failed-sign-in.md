@@ -11,7 +11,7 @@
 - Changes: [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 and 25, and its operator choice of 2026-12-13 about the start value. Items 1 to 5 of this ADR replace them.
 - Changes: [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 21, the line "Lock against import". Items 6 to 9 of this ADR replace it.
 - Changes: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md). Items 10 to 12 of this ADR add a log line. They do not change a response of ADR 0056 item 8.
-- Uses: [ADR 0375](0375-undo-and-changed-fields.md) (the Undo of a changed field), [ADR 0326](0326-feed-check.md) (a missing optional element is not a finding).
+- Uses: [ADR 0375](0375-undo-and-changed-fields.md) (the Undo of a changed field), [ADR 0388](0388-feed-check.md) (a missing optional element is not a finding).
 
 ## Context
 

@@ -66,12 +66,12 @@ A feed GUID identifies the feed when its address changes. Other music feeds use 
 
 ### A Change Outside Studio
 
-14. When a read gives a GUID that differs from the known GUID, "Feed Check" shows the Warning `guid_changed_outside`. See [ADR 0326](0326-feed-check.md) item 73.
+14. When a read gives a GUID that differs from the known GUID, "Feed Check" shows the Warning `guid_changed_outside`. See [ADR 0388](0388-feed-check.md) item 73.
     - Title is "The GUID changed outside Studio".
     - Reason is "Studio knows this feed as {known}. The hosted file now has {new}. Payments from other music feeds that name {known} stop. A second change has the same effect for feeds that name {new}."
     - The reason shows each GUID in full. A GUID in a button label shows its first 8 characters.
 
-15. **Put Back {known}** sets `podcast:guid` in the draft to the known GUID. The write then needs no GUID confirmation. **Keep the New GUID** sets the known GUID to the new GUID and clears the finding. [ADR 0326](0326-feed-check.md) item 22 gives the rule for buttons on read-only feeds.
+15. **Put Back {known}** sets `podcast:guid` in the draft to the known GUID. The write then needs no GUID confirmation. **Keep the New GUID** sets the known GUID to the new GUID and clears the finding. [ADR 0388](0388-feed-check.md) item 22 gives the rule for buttons on read-only feeds.
 
 16. Until the user selects a button, a write of the draft with the new GUID needs the confirmation of items 11 and 12.
 
@@ -87,16 +87,16 @@ A feed GUID identifies the feed when its address changes. Other music feeds use 
 
 ### Music Index And Old Links
 
-20. If `GET /v1/feeds/{guid}` gives 404 with `superseded_by`, "Feed Check" shows the Warning `index_guid_changed` in place of the index line. For a plain 404, [ADR 0326](0326-feed-check.md) item 28 gives "Music Index does not hold this feed yet." or the line for a hidden feed.
+20. If `GET /v1/feeds/{guid}` gives 404 with `superseded_by`, "Feed Check" shows the Warning `index_guid_changed` in place of the index line. For a plain 404, [ADR 0388](0388-feed-check.md) item 28 gives "Music Index does not hold this feed yet." or the line for a hidden feed.
     - Title is "Music Index changed the GUID of this feed".
     - Reason is "Music Index now holds this feed as {new}. This draft has {guid}."
     - The finding has no button.
 
-21. Studio does not give the findings `guid_changed` and `release_guids_changed`. Studio does not read `GET /v1/feeds/by-url` for these findings. A pending GUID change gives no finding. See [ADR 0326](0326-feed-check.md) item 35.
+21. Studio does not give the findings `guid_changed` and `release_guids_changed`. Studio does not read `GET /v1/feeds/by-url` for these findings. A pending GUID change gives no finding. See [ADR 0388](0388-feed-check.md) item 35.
 
-22. A link with an old GUID gets `link_guid_old`. A Catalog move corrects the link before it sets the roles. [ADR 0326](0326-feed-check.md) items 39 to 41 give the check and the repairs.
+22. A link with an old GUID gets `link_guid_old`. A Catalog move corrects the link before it sets the roles. [ADR 0388](0388-feed-check.md) items 39 to 41 give the check and the repairs.
 
-23. Studio does not change a GUID in the index. Music Index changes the GUID in place when the feed declares a new GUID at the same URL. See [ADR 0326](0326-feed-check.md) item 38 and Stophammer ADR 0106 sections 1 to 4.
+23. Studio does not change a GUID in the index. Music Index changes the GUID in place when the feed declares a new GUID at the same URL. See [ADR 0388](0388-feed-check.md) item 38 and Stophammer ADR 0106 sections 1 to 4.
 
 ## Rejected Options
 

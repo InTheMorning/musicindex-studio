@@ -1426,7 +1426,7 @@ The operator also said that the start notice of finding 119 has no way to close 
 
 Operator choice, 2026-12-05: hide **Show** when the sheet has nothing to show. Operator choice in the questionnaire, 2026-12-05: "Read at page open". The reads of the feed check run when the page opens, so that "No problem" gives the result of the full check.
 
-Recommendation: [ADR 0316](../adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) gives the change, and task 296 built it in 0bbdcb8. Status: done.
+Recommendation: [ADR 0316](../archive/adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) gives the change, and task 296 built it in 0bbdcb8. Status: done.
 
 ### Finding 121: the page menu opens past the left edge of the window
 
@@ -1930,7 +1930,7 @@ Observed on 2026-12-13 by the operator, in the case of finding 173. A draft of a
 From the code:
 
 - `setLocked` in `SettingsPage` (`crates/api/ui/editor.js`) sets the value `yes` or `no`. It never removes the element.
-- [ADR 0318](../adr/0318-the-shell-and-the-editor-pages.md) item 21 gives the box. The feed check does not need the tag: an absent `podcast:locked` is an absent optional element ([ADR 0326](../adr/0326-feed-check.md)).
+- [ADR 0318](../adr/0318-the-shell-and-the-editor-pages.md) item 21 gives the box. The feed check does not need the tag: an absent `podcast:locked` is an absent optional element ([ADR 0326](../archive/adr/0326-feed-check.md)).
 - Some feeds have the tag already. Mutton, Mead & Music has `yes` ([ADR 0324](../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)).
 
 Operator choice in the questionnaire with drawings, 2026-12-13: "No box; keep, can remove". The Feed settings page has no box **Lock against import**, so Studio adds the tag to no feed. A feed that has the tag keeps it. Its Feed settings page shows "This feed asks other platforms not to import it." with **Remove the Lock**, which removes the element in the draft. Studio does not remove the tag by itself. The work is queued. The task changes ADR 0318 item 21.
@@ -2400,7 +2400,7 @@ Reported on 2026-12-17 by the operator, after finding 197.
 
 From the code and the ADRs at `1bc115c`:
 
-- [ADR 0326](../adr/0326-feed-check.md) items 16 and 17 read an audio address only for an `http` address and for a missing size. No finding of the feed check names a file that the host does not have. The check after a write examines only the files of its own operations (finding 197).
+- [ADR 0326](../archive/adr/0326-feed-check.md) items 16 and 17 read an audio address only for an `http` address and for a missing size. No finding of the feed check names a file that the host does not have. The check after a write examines only the files of its own operations (finding 197).
 - No decision moves a file when the person changes its address in a field. ADR 0299 moves the files of a release to a different file host, and items 167 and 168 are open questions about moves.
 - [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) gives the File hosts page with the folder layout and the list of the files of a host. It gives no file action.
 - No current decision covers the three points. Each one crosses the core, the API and the UI. Thus they need a decision record and mockups first.

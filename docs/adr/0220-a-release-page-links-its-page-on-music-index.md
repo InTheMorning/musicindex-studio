@@ -7,7 +7,7 @@
 - Technical choices: the main session selected items 2, 4 and 5.
 - Orchestrator choice: 2026-12-23, for items 1 to 3. The text "Not in the index yet" follows musicindex ADR 0085 R-LINK-1 item 5. The operator can change it.
 - Bar: crosses repositories. The address form belongs to musicindex ADR 0085 R-LINK-1, and HitIt uses the same form. An agent can also make the opposite choice by mistake: a link that shows before Music Index holds the feed.
-- Uses: [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check of the release page. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 107 for a link to another origin. [ADR 0326](0326-feed-check.md) items 24 and 25 for the reads of Music Index.
+- Uses: [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check of the release page. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 107 for a link to another origin. [ADR 0388](0388-feed-check.md) items 24 and 25 for the reads of Music Index.
 - Source: [analysis of two journeys for a new independent artist](../research/2026-11-18-user-journeys/analysis.md), theme T1 and observation O8.
 
 ## Context

@@ -9,7 +9,7 @@
 - Changes: [ADR 0325](../archive/adr/0325-feed-types-and-feed-identity.md) item 1. A podcast is a feed type of Studio (item 1).
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 36. A live item can be in a podcast that Studio can write (item 8).
 - Changes: [ADR 0321](../archive/adr/0321-catalog-and-overview.md) items 32, 42, 43 and 64. The panel row "Podcasts", the part "Podcasts" of Overview and the text of a podcast that Studio cannot write (items 2 and 10).
-- Changes: [ADR 0326](0326-feed-check.md) items 58 and 62. The medium menu offers "Podcast (podcast)" (item 12).
+- Changes: [ADR 0326](../archive/adr/0326-feed-check.md) items 58 and 62. The medium menu offers "Podcast (podcast)" (item 12).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) for the move of a feed to a file host that Studio writes. [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) for the two live values. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) for the checks of a live item.
 - Bar: crosses repositories (Studio, Stophammer, Rainbrook, musicindex and musicindex-live-publisher). Without this record, an agent can make a podcast a release, and give its episodes the checks of a track.
 - Scope note: musicindex-research `research_notes/studio/podcast-feed-type-scope.md`, commit `7377b71`. The note is advisory.
@@ -69,7 +69,7 @@ Facts on 2026-12-07:
 
 ### The Consolidations
 
-14. ADR 0008, ADR 0302 and ADR 0303 had three "Changed by" lines. Before this ADR changes them, one consolidation ADR restates each of them with its changes. A consolidation makes no new decision. [ADR 0368](0368-feed-types-and-feed-identity.md) restates ADR 0008, [ADR 0326](0326-feed-check.md) restates ADR 0302 and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) restates ADR 0303. The code task of this ADR starts after the consolidations.
+14. ADR 0008, ADR 0302 and ADR 0303 had three "Changed by" lines. Before this ADR changes them, one consolidation ADR restates each of them with its changes. A consolidation makes no new decision. [ADR 0368](0368-feed-types-and-feed-identity.md) restates ADR 0008, [ADR 0326](../archive/adr/0326-feed-check.md) restates ADR 0302 and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) restates ADR 0303. The code task of this ADR starts after the consolidations.
 
 ### Other Repositories
 

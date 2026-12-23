@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0388](../../adr/0388-feed-check.md) on 2026-12-23. ADR 0388 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0316: The Feed Check Reads At Page Open, And Show Needs A Row
 
-- Status: Accepted
+- Status: Superseded by ADR 0388
 - Date: 2026-12-05
 - Owner: operator
-- Accepted: 2026-12-05 by the operator. The operator asked to hide **Show** when the sheet has nothing to show (finding 120 of the [UI findings](../reviews/2026-11-23-ui-findings.md)). In the questionnaire, the operator selected "Read at page open".
+- Accepted: 2026-12-05 by the operator. The operator asked to hide **Show** when the sheet has nothing to show (finding 120 of the [UI findings](../../reviews/2026-11-23-ui-findings.md)). In the questionnaire, the operator selected "Read at page open".
 - Technical choices: items 3 and 5 are choices of the main session. The operator can change each of them.
-- Changes: [ADR 0302](../archive/adr/0302-feed-check.md) items 18, 24, 70 and 72. The reads run when the page opens, and the row has **Show** only when the sheet has a row.
-- Uses: [ADR 0370](0370-changes-from-outside-and-merges.md) for the rule that Studio shows no information that the person cannot act on.
+- Changes: [ADR 0302](0302-feed-check.md) items 18, 24, 70 and 72. The reads run when the page opens, and the row has **Show** only when the sheet has a row.
+- Uses: [ADR 0370](../../adr/0370-changes-from-outside-and-merges.md) for the rule that Studio shows no information that the person cannot act on.
 - Bar: opposite choice by mistake. Without this record, an agent keeps **Show** on each condition of ADR 0326 item 70.
 
 ## Context

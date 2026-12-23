@@ -135,14 +135,12 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0312: The first tab of a release groups its fields by what they describe](adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md)
 - [ADR 0313: Hide from apps is in the Feed section, and a track groups its fields](adr/0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md)
 - [ADR 0314: Each group is its own block](adr/0314-each-group-is-its-own-block.md)
-- [ADR 0316: The feed check reads at page open, and Show needs a row](adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md)
 - [ADR 0317: Secondary feed buttons are icons in the narrow layout](adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md)
 - [ADR 0318: The shell and the editor pages](adr/0318-the-shell-and-the-editor-pages.md)
 - [ADR 0319: A menu holds the podping actions, and the tab row holds the page menu](adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md)
 - [ADR 0322: Deep folders, feeds with the same GUID, releases for an artist page and a closed node](adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md)
 - [ADR 0323: A live item has a Socket.IO and a Music Index live value](adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md)
 - [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)
-- [ADR 0326: Feed check](adr/0326-feed-check.md)
 - [ADR 0327: Publisher feeds, announcements and show grants](adr/0327-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0329: Each page fits the window, and a candidate needs a page walk](adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)
 - [ADR 0332: People](adr/0332-people.md)
@@ -178,6 +176,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0385: Collections And Account Transfer](adr/0385-collections-and-account-transfer.md)
 - [ADR 0386: The Inbox And Link Requests](adr/0386-the-inbox-and-link-requests.md)
 - [ADR 0387: Process, Packages And Releases](adr/0387-process-packages-and-releases.md)
+- [ADR 0388: Feed Check](adr/0388-feed-check.md)
 
 ## Plans
 
@@ -428,9 +427,11 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0307: The start notice names the changes from outside, and a sheet shows them](archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md), superseded by ADR 0315
 - [ADR 0311: The shell and the editor pages](archive/adr/0311-the-shell-and-the-editor-pages.md), superseded by ADR 0318
 - [ADR 0315: Only a conflict from outside gives a notice](archive/adr/0315-only-a-conflict-from-outside-gives-a-notice.md), superseded by ADR 0370
+- [ADR 0316: The feed check reads at page open, and Show needs a row](archive/adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md), superseded by ADR 0388
 - [ADR 0320: The undo of a delete is in the top row of the bar](archive/adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md), superseded by ADR 0375
 - [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
 - [ADR 0325: Feed types and feed identity](archive/adr/0325-feed-types-and-feed-identity.md), superseded by ADR 0368
+- [ADR 0326: Feed check](archive/adr/0326-feed-check.md), superseded by ADR 0388
 - [ADR 0328: A feed grant lets an app manage the live items of a feed](archive/adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md), superseded by ADR 0364
 - [ADR 0330: An inbox lists the links that wait for your side](archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), superseded by ADR 0356
 - [ADR 0331: A request to confirm a link uses the contact ways of the other feed](archive/adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md), superseded by ADR 0386

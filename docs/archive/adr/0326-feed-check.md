@@ -1,30 +1,32 @@
+> Archived: superseded by [ADR 0388](../../adr/0388-feed-check.md) on 2026-12-23. ADR 0388 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0326: Feed Check
 
-- Status: Accepted
+- Status: Superseded by ADR 0388
 - Date: 2026-12-07
 - Owner: operator
-- Accepted: 2026-12-07. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0302 had three "Changed by" lines, the limit of that decision, and [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) changes its items 58 and 62. The rule thus applies again to area 1, "Feed check and Issues", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of ADR 0302 with the changes of ADR 0304, ADR 0309 and ADR 0316.
-- Supersedes: [ADR 0302](../archive/adr/0302-feed-check.md), Feed Check. ADR 0302 names the ADRs that it superseded, and these ADRs are in `docs/archive/adr/`.
-- Changed by: [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 12, on 2026-12-07. Items 58 and 62: the medium menu offers "Podcast (podcast)".
-- Changed by: [ADR 0346](0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md) items 4 to 8, on 2026-12-15. Item 25: a write of a hidden feed sends no podping and shows no notice, except the write that hides the feed.
-- Uses: [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12 for the two date findings, [ADR 0309](0309-a-support-link-needs-an-address.md) item 2 for `no_support_address` and [ADR 0316](0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) items 1 to 6 for the reads at page open. Items 5, 7, 11, 18, 24, 70 and 72 restate their changes. These three ADRs stay current for their other items.
-- Changes: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
-- Changes: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
-- Changes: [ADR 0019](../archive/adr/0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).
-- Changes: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 18. The finding of a release shows in the row "Artist page", and the finding of each other feed shows in the sheet "Feed Check" (items 48 and 73).
-- Changes: [ADR 0228](../archive/adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 13. The tab label "Issues ({n})" is deleted (item 19).
-- Changes: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 5. The finding shows in the sheet "Feed Check", not on the tab **Issues**, and its button closes the sheet first (items 73 and 75).
-- Changes: [ADR 0249](../archive/adr/0249-studio-strongly-discourages-a-feed-guid-change.md) item 6. The finding shows in the sheet "Feed Check", not on the tab **Issues** (item 73).
-- Changes: [ADR 0271](0271-a-page-link-in-review.md) item 8. On a release, the row "Artist page" gives the finding with one button. On each other feed, the sheet "Feed Check" gives the finding with its lines and its buttons (items 48 and 73).
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for Review. [ADR 0368](0368-feed-types-and-feed-identity.md) for the feed types and the source bytes. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the unknown elements. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules in the core.
-- Uses: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 5 for the `HEAD` request. [ADR 0299](0299-feed-moves-and-retirement.md) items 28 to 55 for a bad move link and the chain reader. [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) for the build date. [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) for a locked fact.
-- Uses: [ADR 0332](0332-people.md) items 82 and 83 for the words of the two address types. [ADR 0372](0372-artwork-and-file-fields.md) for the artwork sheet. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 46 to 52 for the tabs of a page, and items 55 to 60 for the three levels. [ADR 0318](0318-the-shell-and-the-editor-pages.md) for the shell and the tabs.
-- Uses: [ADR 0037](0037-button-roles.md) for the button roles. [ADR 0214](0214-each-sheet-fits-the-window-and-the-walk-opens-it.md) for the fit of a sheet. [ADR 0372](0372-artwork-and-file-fields.md) item 59 for the plain address of a file. [ADR 0375](0375-undo-and-changed-fields.md) for Undo.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0375](0375-undo-and-changed-fields.md) items 42 to 45 (the notice after a write). [ADR 0299](0299-feed-moves-and-retirement.md) items 144 and 145 (the button of a podping line). [ADR 0244](0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 2 (`unknown_fee`).
-- Uses: these current ADRs also own a part of this area. [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 1 to 4 (`short_address`). [ADR 0368](0368-feed-types-and-feed-identity.md) items 14 and 15 (`guid_changed_outside`) and item 20 (`index_guid_changed`). [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 (the page rule and its finding). [ADR 0271](0271-a-page-link-in-review.md) items 1 and 8 (a link with no role and a read-only feed).
-- Uses: these current ADRs also give a finding of this area. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 and 6 (a page that does not list the release, and **Write {page}…**). [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 14 to 17 (`podroll_no_guid`).
-- Uses: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 6 and [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 1 to 6. Items 62 and 80 to 85 restate their changes of this area. These two ADRs stay current for their other areas.
-- Source: [research request on a feed check with repairs](../plans/research-feed-check-request.md), items F1 and F3. [Analysis of two journeys for a new independent artist](../research/2026-11-18-user-journeys/analysis.md), theme T7 and observation O2. [Observations of the user journeys](../research/2026-11-18-user-journeys/observations.md) O3 and O11. [The UI findings of 2026-11-23](../reviews/2026-11-23-ui-findings.md), findings 3, 10 and 59. [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md), problem 1 and the sections "Operator Choices Of 2026-11-29" and "Operator Choices Of Step 4".
+- Accepted: 2026-12-07. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0302 had three "Changed by" lines, the limit of that decision, and [ADR 0324](../../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) changes its items 58 and 62. The rule thus applies again to area 1, "Feed check and Issues", of the [ADR consolidation plan](../../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of ADR 0302 with the changes of ADR 0304, ADR 0309 and ADR 0316.
+- Supersedes: [ADR 0302](0302-feed-check.md), Feed Check. ADR 0302 names the ADRs that it superseded, and these ADRs are in `docs/archive/adr/`.
+- Changed by: [ADR 0324](../../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 12, on 2026-12-07. Items 58 and 62: the medium menu offers "Podcast (podcast)".
+- Changed by: [ADR 0346](../../adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md) items 4 to 8, on 2026-12-15. Item 25: a write of a hidden feed sends no podping and shows no notice, except the write that hides the feed.
+- Uses: [ADR 0304](../../adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12 for the two date findings, [ADR 0309](../../adr/0309-a-support-link-needs-an-address.md) item 2 for `no_support_address` and [ADR 0316](0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) items 1 to 6 for the reads at page open. Items 5, 7, 11, 18, 24, 70 and 72 restate their changes. These three ADRs stay current for their other items.
+- Changes: [ADR 0217](../../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
+- Changes: [ADR 0164](../../adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
+- Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).
+- Changes: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 18. The finding of a release shows in the row "Artist page", and the finding of each other feed shows in the sheet "Feed Check" (items 48 and 73).
+- Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 13. The tab label "Issues ({n})" is deleted (item 19).
+- Changes: [ADR 0234](../../adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 5. The finding shows in the sheet "Feed Check", not on the tab **Issues**, and its button closes the sheet first (items 73 and 75).
+- Changes: [ADR 0249](0249-studio-strongly-discourages-a-feed-guid-change.md) item 6. The finding shows in the sheet "Feed Check", not on the tab **Issues** (item 73).
+- Changes: [ADR 0271](../../adr/0271-a-page-link-in-review.md) item 8. On a release, the row "Artist page" gives the finding with one button. On each other feed, the sheet "Feed Check" gives the finding with its lines and its buttons (items 48 and 73).
+- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for Review. [ADR 0368](../../adr/0368-feed-types-and-feed-identity.md) for the feed types and the source bytes. [ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) for the unknown elements. [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the feed rules in the core.
+- Uses: [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 5 for the `HEAD` request. [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 28 to 55 for a bad move link and the chain reader. [ADR 0127](../../adr/0127-a-changed-feed-gets-a-new-build-date.md) for the build date. [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md) for a locked fact.
+- Uses: [ADR 0332](../../adr/0332-people.md) items 82 and 83 for the words of the two address types. [ADR 0372](../../adr/0372-artwork-and-file-fields.md) for the artwork sheet. [ADR 0277](0277-shell-and-navigation.md) items 46 to 52 for the tabs of a page, and items 55 to 60 for the three levels. [ADR 0318](../../adr/0318-the-shell-and-the-editor-pages.md) for the shell and the tabs.
+- Uses: [ADR 0037](../../adr/0037-button-roles.md) for the button roles. [ADR 0214](../../adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md) for the fit of a sheet. [ADR 0372](../../adr/0372-artwork-and-file-fields.md) item 59 for the plain address of a file. [ADR 0375](../../adr/0375-undo-and-changed-fields.md) for Undo.
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 42 to 45 (the notice after a write). [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 144 and 145 (the button of a podping line). [ADR 0244](../../adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 2 (`unknown_fee`).
+- Uses: these current ADRs also own a part of this area. [ADR 0245](../../adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 1 to 4 (`short_address`). [ADR 0368](../../adr/0368-feed-types-and-feed-identity.md) items 14 and 15 (`guid_changed_outside`) and item 20 (`index_guid_changed`). [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 (the page rule and its finding). [ADR 0271](../../adr/0271-a-page-link-in-review.md) items 1 and 8 (a link with no role and a read-only feed).
+- Uses: these current ADRs also give a finding of this area. [ADR 0234](../../adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 and 6 (a page that does not list the release, and **Write {page}…**). [ADR 0268](../../adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 14 to 17 (`podroll_no_guid`).
+- Uses: [ADR 0274](../../adr/0274-a-text-names-a-music-feed-a-release.md) item 6 and [ADR 0290](../../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 1 to 6. Items 62 and 80 to 85 restate their changes of this area. These two ADRs stay current for their other areas.
+- Source: [research request on a feed check with repairs](../../plans/research-feed-check-request.md), items F1 and F3. [Analysis of two journeys for a new independent artist](../../research/2026-11-18-user-journeys/analysis.md), theme T7 and observation O2. [Observations of the user journeys](../../research/2026-11-18-user-journeys/observations.md) O3 and O11. [The UI findings of 2026-11-23](../../reviews/2026-11-23-ui-findings.md), findings 3, 10 and 59. [UI load pilot](../../research/2026-11-29-ui-load-pilot/README.md), problem 1 and the sections "Operator Choices Of 2026-11-29" and "Operator Choices Of Step 4".
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
 
 ## Context
@@ -105,7 +107,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 19. The page of each feed that the editor opens has no tab **Issues**. The tab label "Issues ({n})" is deleted. The other tabs and their sequence do not change (ADR 0277 item 46).
 20. The count of the findings is the count of the local findings and of the last reads in this session of Studio. The API keeps the last read facts of each feed in memory until the feed changes or Studio stops. An address that a read did not reach does not count. The row "Feed check" shows this count (item 70). On a release page, item 51 gives the count.
 21. The lead text "Studio does not change the feed until you select a button. Each change goes to the draft, and you review it before the write." is deleted. The sheet "Feed Check" shows each finding as one row with its level, its title, its reason and its buttons (item 73). A read-only feed has no button (item 22).
-22. A read-only feed shows its findings with no button. A connected app can wait for a draft: a granted change stops while the feed has a draft with changes ([ADR 0364](0364-connected-apps-and-grants.md) item 49). When the feed has a grant, the sheet "Feed Check" says this above the rows (item 73).
+22. A read-only feed shows its findings with no button. A connected app can wait for a draft: a granted change stops while the feed has a draft with changes ([ADR 0364](../../adr/0364-connected-apps-and-grants.md) item 49). When the feed has a grant, the sheet "Feed Check" says this above the rows (item 73).
 23. When the sheet "Feed Check" has no row, it shows "Studio found no problem in this feed." Its footer has **Check Again** (item 74).
 
 ### What Music Index Holds
@@ -156,7 +158,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 
 ### The Release List
 
-47. The page of a release shows its list under its header and above its tabs at all times. Operator choice, 2026-12-22 ([finding 206](../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the list is one line with a mark, the title of the list and a chevron. When the row "Feed check" has **Show**, the line also shows "Feed check: " and the text of that row, in the muted color. Technical choice of the main session: this part moves to a second line when the two parts do not fit in one line. The line opens and closes the six rows in place, and it starts closed. The mark is the worst mark of the six rows: "×" when a row has that mark, else "–" when a row has that mark, else "✓".
+47. The page of a release shows its list under its header and above its tabs at all times. Operator choice, 2026-12-22 ([finding 206](../../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the list is one line with a mark, the title of the list and a chevron. When the row "Feed check" has **Show**, the line also shows "Feed check: " and the text of that row, in the muted color. Technical choice of the main session: this part moves to a second line when the two parts do not fit in one line. The line opens and closes the six rows in place, and it starts closed. The mark is the worst mark of the six rows: "×" when a row has that mark, else "–" when a row has that mark, else "✓".
 48. The list has six rows in this sequence: "Tracks", "Cover image", "Audio file of each track", "Payment recipient", "Artist page" and "Feed check". The first five rows show these marks and buttons:
     - A row with no finding shows a check mark.
     - A row with a finding shows a cross and the button of item 42.
@@ -223,7 +225,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 
 ### The Row Feed Check
 
-69. The page of each feed that the editor opens, other than a release, shows one row "Feed check" under its header and above its tabs. These are a publisher feed of each role (an artist, a label, a publisher or a curator) and a playlist. The row shows at all times. Operator choice, 2026-12-22 ([finding 206](../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the row is one line above the tabs, with no box. When the row has **Show** (item 70), the full line is the button and ends with "›". With no finding, the line reads "✓ Feed check" in the muted color.
+69. The page of each feed that the editor opens, other than a release, shows one row "Feed check" under its header and above its tabs. These are a publisher feed of each role (an artist, a label, a publisher or a curator) and a playlist. The row shows at all times. Operator choice, 2026-12-22 ([finding 206](../../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the row is one line above the tabs, with no box. When the row has **Show** (item 70), the full line is the button and ends with "›". With no finding, the line reads "✓ Feed check" in the muted color.
 70. The row has these conditions (ADR 0316 items 2 and 3):
     - While the reads run: the mark "–" and the text "Checking…". The row has no button.
     - With no finding and no address that a read did not reach: the mark "✓" and the text "No problem". The row has no button.
@@ -306,7 +308,7 @@ Visual (the agent session with screenshots). CI has no browser, so these checks 
 
 Tasks 109, 110, 177 to 179, 190, 237, 241, 247, 264 and 275 gave the visual checks of these items.
 
-Human, by the operator. The review files and the [operator human checks](../runbooks/operator-human-checks.md) give the state of each gate:
+Human, by the operator. The review files and the [operator human checks](../../runbooks/operator-human-checks.md) give the state of each gate:
 
 - The human gate of the archived ADR 0174 stays open until it runs. In the AppImage, a repair of a real feed goes to Review, and the write puts it on a real file host.
 - The human gate of the archived ADR 0175 stays open until it runs. In the AppImage, the check of a real feed shows what Music Index holds, and **Copy the Report** puts the report on the clipboard. **Copy the Report** is in the sheet of item 76.
@@ -315,7 +317,7 @@ Human, by the operator. The review files and the [operator human checks](../runb
 
 ### The Items Of ADR 0302
 
-Item N of this ADR is item N of ADR 0302. The archived [ADR 0302](../archive/adr/0302-feed-check.md) has the map for the ADRs that it replaced. The sections after this one keep that map, and "this ADR" in them names ADR 0302, with the same item numbers as this ADR.
+Item N of this ADR is item N of ADR 0302. The archived [ADR 0302](0302-feed-check.md) has the map for the ADRs that it replaced. The sections after this one keep that map, and "this ADR" in them names ADR 0302, with the same item numbers as this ADR.
 
 | Earlier item | New item |
 | --- | --- |
@@ -424,5 +426,5 @@ ADR 0273 superseded seven ADRs. This table keeps the map of ADR 0273 for them. E
 | ADR 0250 item 8 | 65 (changed: ADR 0263 item 2, Overview) |
 | ADR 0250 items 9 and 10 | 66 and 67 |
 | ADR 0252 item 1 | 68 |
-| ADR 0252 items 2 to 4 and 6 | [ADR 0271](0271-a-page-link-in-review.md) item 8 (changed: ADR 0256 item 18, the text "publisher page") |
-| ADR 0252 item 5 | [ADR 0271](0271-a-page-link-in-review.md) item 1 |
+| ADR 0252 items 2 to 4 and 6 | [ADR 0271](../../adr/0271-a-page-link-in-review.md) item 8 (changed: ADR 0256 item 18, the text "publisher page") |
+| ADR 0252 item 5 | [ADR 0271](../../adr/0271-a-page-link-in-review.md) item 1 |

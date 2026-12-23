@@ -6,7 +6,7 @@
 - Accepted: 2026-12-15 by the operator, through the questionnaire with drawings of findings 128, 188 and 192 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The operator selected the proposal of each finding.
 - Technical choices: items 2, 6, 7, 10 and 11 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) item 7. Item 1 of this record adds a fourth value to its list.
-- Changes: [ADR 0326](0326-feed-check.md) item 25. Items 4 to 7 of this record give the notice after a write of a hidden feed.
+- Changes: [ADR 0326](../archive/adr/0326-feed-check.md) item 25. Items 4 to 7 of this record give the notice after a write of a hidden feed.
 - Uses: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 9 and 10 for the check boxes of the copy form. [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) item 2 for a hidden feed. [ADR 0375](0375-undo-and-changed-fields.md) items 12 to 14 and [ADR 0375](0375-undo-and-changed-fields.md) items 15, 18 and 20 for the undo of a removal. [ADR 0385](0385-collections-and-account-transfer.md) items 26 to 30 for the export. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the split of the core and the UI.
 - Bar: crosses modules. The copy values, the announcement and the library are in `studio-core`, and the routes are in `studio-api`. The UI also changes.
 - Bar: opposite choice by mistake. An agent can make the opposite choice by mistake. Without this record, an agent keeps the fee of the source host and sends a podping for each hidden feed. It also keeps the folder of a removed feed.

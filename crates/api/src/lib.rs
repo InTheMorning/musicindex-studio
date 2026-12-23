@@ -545,6 +545,7 @@ fn workspace_router_with_shared(
         )
         .route("/musicindex/fields", get(people::field_rows))
         .route("/musicindex/artist-names", get(people::artist_names))
+        .route("/musicindex/release-titles", get(people::release_titles))
         .route("/musicindex/values/{guid}", get(people::index_values))
         .route(
             "/musicindex/feeds/{guid}/recipients",

@@ -34,8 +34,9 @@ use crate::routes::{
 };
 use crate::workspace::Workspace;
 use studio_core::musicindex::{
-    IndexEntity, field_list, name_insert, plan_publisher_search, plan_search,
+    IndexEntity, MusicIndex, field_list, name_insert, plan_publisher_search, plan_search,
 };
+use studio_core::web::WebError;
 
 /// The core refuses a value of a person with `Invalid`. This route family
 /// names that refusal `invalid_person`. The other errors keep the mapping
@@ -1063,9 +1064,9 @@ pub(crate) async fn field_rows(Query(query): Query<FieldsQuery>) -> ApiResult {
     Ok(Json(json!(field_list(&query.q, cursor, scope))))
 }
 
-/// The query of the artist names.
+/// The prefix for artist names or release titles.
 #[derive(Deserialize)]
-pub(crate) struct ArtistNamesQuery {
+pub(crate) struct NamePrefixQuery {
     #[serde(default)]
     from: String,
 }
@@ -1075,13 +1076,28 @@ pub(crate) struct ArtistNamesQuery {
 /// no lock of the workspace.
 pub(crate) async fn artist_names(
     State(shared): State<Shared>,
-    Query(query): Query<ArtistNamesQuery>,
+    Query(query): Query<NamePrefixQuery>,
+) -> ApiResult {
+    index_names(shared, query, MusicIndex::artist_names).await
+}
+
+/// The release titles that start with the typed prefix.
+pub(crate) async fn release_titles(
+    State(shared): State<Shared>,
+    Query(query): Query<NamePrefixQuery>,
+) -> ApiResult {
+    index_names(shared, query, MusicIndex::release_titles).await
+}
+
+async fn index_names(
+    shared: Shared,
+    query: NamePrefixQuery,
+    lookup: fn(&MusicIndex, &str) -> Result<Vec<String>, WebError>,
 ) -> ApiResult {
     let index = blocking(shared, move |w| Ok(w.index.clone())).await?;
     blocking_unlocked(move || {
         // Each name gives the text that puts it into the field.
-        let names: Vec<Value> = index
-            .artist_names(&query.from)?
+        let names: Vec<Value> = lookup(&index, &query.from)?
             .into_iter()
             .map(|name| json!({ "insert": name_insert(&name), "name": name }))
             .collect();

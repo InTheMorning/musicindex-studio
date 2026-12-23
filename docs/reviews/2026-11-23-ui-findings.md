@@ -2804,7 +2804,7 @@ Opinion of the main session: write "on" when the text starts with a date, and co
 
 ### Finding 219: the field list differs from two rules of musicindex ADR 0118
 
-Found on 2026-12-22 by an independent review of the citations, and examined by the main session. The two sides are current decisions, so no code changes before the operator decides.
+Found on 2026-12-22 by an independent review of the citations, and examined by the main session. The table gives the two sides at that time.
 
 | Point | musicindex ADR 0118 | Studio |
 | --- | --- | --- |
@@ -2813,7 +2813,7 @@ Found on 2026-12-22 by an independent review of the citations, and examined by t
 
 musicindex ADR 0118 replaced musicindex ADR 0052 and ADR 0058 after the date of the two Studio records.
 
-Opinion of the main session: Studio follows the shared rule in the two points, in the same change as finding 204.
+Corrected on 2026-12-22. Studio follows the shared rule in the two points, and ADR 0154 item 4 and ADR 0160 items 3 and 4 give the behavior. After `release:`, the list shows release titles of Music Index. A row of a text field puts the quoted placeholder into the text and selects it, and no search runs. The list keeps its last rows until the next answer, so it does not flicker on a slow connection.
 
 ### Finding 220: a selected credit adds its Nostr key also when the key is not selected
 

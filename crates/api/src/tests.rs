@@ -25036,6 +25036,7 @@ async fn the_field_and_name_routes_need_the_access_token() {
     for uri in [
         "/api/v1/musicindex/fields?q=ki",
         "/api/v1/musicindex/artist-names?from=bj",
+        "/api/v1/musicindex/release-titles?from=ab",
     ] {
         let request = Request::builder()
             .uri(uri)
@@ -25066,6 +25067,29 @@ async fn the_artist_names_route_gives_the_names_that_start_with_the_text() {
     assert!(seen.lock().unwrap()[0].contains("/v1/artist-names?from=BJ&limit=20"));
     let before = seen.lock().unwrap().len();
     let (_, body) = call(&app, "GET", "/api/v1/musicindex/artist-names?from=", None).await;
+    assert_eq!(body, json!({ "names": [] }));
+    assert_eq!(seen.lock().unwrap().len(), before);
+}
+
+#[tokio::test]
+async fn the_release_titles_route_gives_distinct_titles_that_start_with_the_text() {
+    let (url, seen) = recording_index(
+        br#"{"data":[{"title":"Abbey Road"},{},{"title":"Abbey Road"},{"title":"About Time"},{"title":null},{"title":"Acre"}]}"#,
+    );
+    let app = app_with_index(&url);
+    let path = "/api/v1/musicindex/release-titles?from=";
+    let (status, body) = call(&app, "GET", &format!("{path}AB"), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body,
+        json!({ "names": [
+            { "name": "Abbey Road", "insert": "\"Abbey Road\"" },
+            { "name": "About Time", "insert": "\"About Time\"" },
+        ] })
+    );
+    assert!(seen.lock().unwrap()[0].contains("/v1/feeds/by-name?from=AB&limit=20"));
+    let before = seen.lock().unwrap().len();
+    let (_, body) = call(&app, "GET", path, None).await;
     assert_eq!(body, json!({ "names": [] }));
     assert_eq!(seen.lock().unwrap().len(), before);
 }

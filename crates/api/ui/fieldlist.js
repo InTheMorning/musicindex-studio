@@ -4,51 +4,58 @@
 // of a JavaScript string. This module only puts the text of a row into the
 // range that the core gave. It holds no rule of the query text (ADR 0151).
 
-// Only `artist:` gets name rows. `release:` gets none until an API route
-// gives release titles (R-QUERY-7 item 2).
-export const NAME_FIELD = 'artist:';
+const NAME_FIELDS = new Map([
+  ['artist:', { route: '/musicindex/artist-names', source: 'Artist on Music Index' }],
+  ['release:', { route: '/musicindex/release-titles', source: 'Release on Music Index' }],
+]);
 
 // The time after the last key before Studio asks for names, in milliseconds.
 export const NAME_PAUSE = 300;
 
-// The source of a name row, in words (R-QUERY-7 item 2).
-export const NAME_SOURCE = 'Artist on Music Index';
-
-// The prefix of the name rows to ask for, or null. `answer` is the answer of
-// `GET /musicindex/fields`.
-export function namePrefix(answer) {
-  const names = answer && answer.names;
-  if (!names || names.field !== NAME_FIELD || names.prefix === '') return null;
-  return names.prefix;
+// The request and source for a name field with a typed prefix.
+export function nameRequest(answer) {
+  const names = answer?.names;
+  const field = NAME_FIELDS.get(names?.field);
+  if (!field || !names.prefix) return null;
+  return { path: `${field.route}?from=${encodeURIComponent(names.prefix)}`, source: field.source };
 }
 
 // The rows that the list shows: the rows of the core, then the name rows of
-// `GET /musicindex/artist-names`. Each row has a label, a line and the text
-// that it puts into the field. The row of a text field also has `placeholder`:
-// its example, which the list shows in the placeholder style after the line
-// (musicindex ADR 0118 R-QUERY-11 item 2). The row still puts only the token
-// into the field, as on the site.
+// Music Index. A text field row shows its example in the placeholder style.
+// Its selection range comes from the core (musicindex ADR 0118 R-QUERY-11).
 export function listRows(answer, names = []) {
   if (!answer) return [];
   const rows = (answer.rows || []).map((row) => {
     if (row.row !== 'field') return { label: row.value, line: row.description || '', insert: row.insert };
-    if (row.placeholder) return { label: row.token, line: row.values_text || '', placeholder: row.example, insert: row.insert };
+    if (row.placeholder) return { label: row.token, line: row.values_text || '', placeholder: row.example, insert: row.insert, select: row.select };
     return { label: row.token, line: [row.values_text, row.example].filter(Boolean).join(' · '), insert: row.insert };
   });
-  const named = namePrefix(answer) === null ? [] : (names || [])
-    .map((name) => ({ label: name.name, line: NAME_SOURCE, insert: name.insert }));
+  const request = nameRequest(answer);
+  const named = request ? names.map((name) => ({ label: name.name, line: request.source, insert: name.insert })) : [];
   return [...rows, ...named];
 }
 
-// The text and the cursor after a row goes into the range `edit` of `text`,
-// or null when the core gave no range.
-export function applyRow(text, edit, insert) {
+// The index of the marked row, or null when its place now has a different row.
+export function markedRow(rows, mark) {
+  return mark && rows[mark.index]?.insert === mark.insert ? mark.index : null;
+}
+
+// A row replaces the edit range. Its selection starts at an offset in the insert.
+export function applyRow(text, edit, { insert, select }) {
   if (!edit) return null;
   const value = String(text ?? '');
+  const cursor = edit.start + insert.length;
   return {
     text: value.slice(0, edit.start) + insert + value.slice(edit.end),
-    cursor: edit.start + insert.length,
+    selection: select
+      ? { start: edit.start + select.start, end: edit.start + select.end }
+      : { start: cursor, end: cursor },
   };
+}
+
+// Keep the query from before the insertion while the field contains the inserted text.
+export function searchQuery(text, placeholder) {
+  return placeholder?.text === text ? placeholder.query : text;
 }
 
 // The result of one key in the field (ADR 0154 items 7 and 8, HitIt ADR 0087

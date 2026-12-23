@@ -432,7 +432,6 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
 
   // ---- From musicindex ----
   const [query, setQuery] = useState('');
-  const search = useLookup(query, '/musicindex/search');
   const [view, setView] = useState('hits'); // 'hits', 'feed' or 'track'
   const [feedData, setFeedData] = useState(null);
   const [trackData, setTrackData] = useState(null);
@@ -461,6 +460,7 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
     setQuery(text);
     if (view !== 'hits') { setView('hits'); setMoved((n) => n + 1); }
   } });
+  const search = useLookup(fields.query, '/musicindex/search');
   const bodyRef = useRef(null);
   useEffect(() => {
     if (moved > 0 && bodyRef.current) bodyRef.current.scrollTop = 0;
@@ -517,7 +517,7 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
           ...${fields.input}>${fields.list}<//>
       </div></section>
       <${ErrorNotice} error=${indexLoad.error} />
-      ${view === 'hits' && html`<${SearchResults} query=${query} search=${search} listOpen=${fields.open} disabled=${indexLoad.busy} onPick=${(row) => openFeed(row.feed_guid)} />`}
+      ${view === 'hits' && html`<${SearchResults} query=${fields.query} search=${search} listOpen=${fields.open} disabled=${indexLoad.busy} onPick=${(row) => openFeed(row.feed_guid)} />`}
       ${view === 'feed' && feedData && html`<div class="group">
           <button class="link-row" type="button" onClick=${backToHits}>
             <span class="go" aria-hidden="true">‹</span><span class="title">Search results</span></button>

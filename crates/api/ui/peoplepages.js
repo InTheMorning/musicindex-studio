@@ -830,8 +830,8 @@ export function useLookup(query, path) {
 }
 
 function FindForm({ personId, name, feeds, person, values, mode, query, onQuery, onSearch, onCancel, onPick, onLink }) {
-  const { rows, note, searched, searchedFor, error } = useLookup(mode === 'search' ? query : '', `/people/${personId}/musicindex`);
   const fields = useFieldList({ id: 'find-query', value: query, setValue: onQuery, scope: 'publisher' });
+  const { rows, note, searched, searchedFor, error } = useLookup(mode === 'search' ? fields.query : '', `/people/${personId}/musicindex`);
   const pages = personPageLinkModel(person, feeds, values.members);
   const selectPage = async (page) => {
     if (personPageNeedsConfirmation(page, pages.matching)
@@ -860,7 +860,7 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
         </section>`)}
       ${rows === null && html`<p class="empty" role="status">${FIND_WAIT}</p>`}
       ${note && html`<p class="hint" role="status">${note.message}</p>`}
-      ${showFindEmpty({ rows, error, searched, query, searchedFor, listOpen: fields.open }) && html`<p class="empty">${FIND_EMPTY}</p>`}`}
+      ${showFindEmpty({ rows, error, searched, query: fields.query, searchedFor, listOpen: fields.open }) && html`<p class="empty">${FIND_EMPTY}</p>`}`}
     </div>
     <footer><button class="button" type="button" onClick=${onCancel}>Cancel</button></footer>`;
 }

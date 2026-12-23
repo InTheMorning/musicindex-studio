@@ -232,6 +232,12 @@ struct ArtistNameRow {
     name: String,
 }
 
+/// One row of `GET /v1/feeds/by-name`.
+#[derive(Deserialize)]
+struct ReleaseTitleRow {
+    title: Option<String>,
+}
+
 /// The most pages of copies that one read follows.
 pub const COPIES_PAGE_CAP: usize = 20;
 
@@ -370,8 +376,10 @@ pub enum FieldRow {
         placeholder: Option<&'static str>,
         /// What the field matches.
         description: &'static str,
-        /// The text that replaces the edit range: the token.
+        /// The token and its quoted placeholder, if any.
         insert: String,
+        /// The range of the placeholder in `insert`, without the quotes.
+        select: Option<Utf16Range>,
     },
     /// One fixed value of a field.
     Value {
@@ -472,14 +480,26 @@ pub fn field_list(text: &str, cursor_utf16: usize, scope: Option<IndexEntity>) -
         .rows
         .iter()
         .filter_map(|row| match *row {
-            FieldListRow::Field(info) => keep(info.name).then(|| FieldRow::Field {
-                token: info.token,
-                values: info.name.fixed_values().iter().map(|v| v.word).collect(),
-                values_text: info.values_text,
-                example: info.example,
-                placeholder: info.placeholder,
-                description: info.description,
-                insert: info.token.to_owned(),
+            FieldListRow::Field(info) => keep(info.name).then(|| {
+                let mut insert = info.token.to_owned();
+                let select = info.placeholder.map(|placeholder| {
+                    let start = insert.encode_utf16().count() + 1;
+                    insert.push_str(&quote_field_value(placeholder));
+                    Utf16Range {
+                        start,
+                        end: insert.encode_utf16().count() - 1,
+                    }
+                });
+                FieldRow::Field {
+                    token: info.token,
+                    values: info.name.fixed_values().iter().map(|v| v.word).collect(),
+                    values_text: info.values_text,
+                    example: info.example,
+                    placeholder: info.placeholder,
+                    description: info.description,
+                    insert,
+                    select,
+                }
             }),
             FieldListRow::Value { field, value } => keep(field).then(|| FieldRow::Value {
                 field: field.info().token,
@@ -1422,11 +1442,34 @@ impl MusicIndex {
     ///
     /// Gives a [`WebError`] when the request fails or its answer cannot decode.
     pub fn artist_names(&self, prefix: &str) -> Result<Vec<String>, WebError> {
+        self.names_by_prefix("/v1/artist-names", prefix, |row: ArtistNameRow| {
+            Some(row.name)
+        })
+    }
+
+    /// Gives up to 8 distinct release titles that start with the prefix.
+    /// The filter and order follow `artist_names`.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`WebError`] when the request fails or its answer cannot decode.
+    pub fn release_titles(&self, prefix: &str) -> Result<Vec<String>, WebError> {
+        self.names_by_prefix("/v1/feeds/by-name", prefix, |row: ReleaseTitleRow| {
+            row.title
+        })
+    }
+
+    fn names_by_prefix<Row: serde::de::DeserializeOwned>(
+        &self,
+        path: &str,
+        prefix: &str,
+        name_of: impl FnMut(Row) -> Option<String>,
+    ) -> Result<Vec<String>, WebError> {
         const MOST: usize = 8;
         if prefix.is_empty() {
             return Ok(Vec::new());
         }
-        let url = format!("{}/v1/artist-names", self.base);
+        let url = format!("{}{path}", self.base);
         let bytes = self
             .web
             .get_with_query(
@@ -1436,14 +1479,14 @@ impl MusicIndex {
             )
             .map_err(WebError::for_index)?
             .bytes;
-        let rows: Vec<ArtistNameRow> = decode_search(&bytes)?;
+        let rows: Vec<Row> = decode_search(&bytes)?;
         let wanted = musicindex_search::name_order::fold_marks(prefix);
         let mut names: Vec<String> = Vec::new();
-        for row in rows {
-            if musicindex_search::name_order::fold_marks(&row.name).starts_with(&wanted)
-                && !names.contains(&row.name)
+        for name in rows.into_iter().filter_map(name_of) {
+            if musicindex_search::name_order::fold_marks(&name).starts_with(&wanted)
+                && !names.contains(&name)
             {
-                names.push(row.name);
+                names.push(name);
                 if names.len() == MOST {
                     break;
                 }
@@ -2182,13 +2225,14 @@ mod tests {
     }
 
     #[test]
-    fn a_text_field_row_gives_its_placeholder_and_inserts_only_its_token() {
+    fn a_text_field_row_inserts_its_quoted_placeholder_and_selects_the_text() {
         let list = field_list("art", 3, None);
         assert_eq!(tokens(&list), vec!["artist:"]);
         let FieldRow::Field {
             example,
             placeholder,
             insert,
+            select,
             ..
         } = &list.rows[0]
         else {
@@ -2196,14 +2240,22 @@ mod tests {
         };
         assert_eq!(
             (*example, *placeholder, insert.as_str()),
-            ("artist:\"artist name\"", Some("artist name"), "artist:"),
-            "musicindex ADR 0118 R-QUERY-11: a text field row must give its placeholder, \
-             and the row must put only the token into the field."
+            (
+                "artist:\"artist name\"",
+                Some("artist name"),
+                "artist:\"artist name\""
+            )
         );
-        let FieldRow::Field { placeholder, .. } = &field_list("ki", 2, None).rows[0] else {
+        assert_eq!(*select, Some(Utf16Range { start: 8, end: 19 }));
+        let FieldRow::Field {
+            placeholder,
+            select,
+            ..
+        } = &field_list("ki", 2, None).rows[0]
+        else {
             panic!("a field row");
         };
-        assert_eq!(*placeholder, None, "kind: has an example that runs.");
+        assert_eq!((*placeholder, *select), (None, None));
     }
 
     #[test]
@@ -2294,6 +2346,19 @@ mod tests {
             "bj"
         );
         assert_eq!(field_list("kind:s", 6, None).names, None);
+    }
+
+    #[test]
+    fn a_quoted_release_prefix_gives_names_and_replaces_both_quotes() {
+        let text = "release:\"ab\"";
+        let list = field_list(text, 11, None);
+        let names = list.names.unwrap();
+        assert_eq!(names.field, "release:");
+        assert_eq!(names.prefix, "ab");
+        assert_eq!(list.edit, Some(Utf16Range { start: 8, end: 12 }));
+
+        let start = field_list(text, 9, None).names.unwrap();
+        assert_eq!(start.prefix, "");
     }
 
     #[test]

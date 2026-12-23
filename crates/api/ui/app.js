@@ -1845,8 +1845,8 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
   const [pages, setPages] = useState(null);
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
-  const search = useLookup(query, '/musicindex/search');
   const fields = useFieldList({ id: 'add-find-query', value: query, setValue: setQuery });
+  const search = useLookup(fields.query, '/musicindex/search');
   const address = /^https?:\/\//i.test(query.trim());
   useEffect(() => {
     if (open) { setArtist(null); setPages(null); setProblem(null); }
@@ -1932,14 +1932,14 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
     copy(row);
   };
   const shown = artist
-    ? { rows: [], feeds: artist.feeds, note: null, searched: true, searchedFor: query, error: null }
+    ? { rows: [], feeds: artist.feeds, note: null, searched: true, searchedFor: fields.query, error: null }
     : { ...search, rows: search.rows === null ? null : addSearchRows(search.rows, type, role) };
   const pageSearch = type === 'publisher' && role;
   const step = pages && pageSearch ? foundReleaseStep(role, pages.picked.found, pages.list, feeds) : null;
   // The Add sheet of a page has its own group "In your collection", so the
   // group of the collection pages does not show there (ADR 0298 item 14).
   const searchGroups = (pageSearch && !pages && search.rows !== null
-    ? addPageSearchGroups(search.rows, search.feeds, feeds, role, query) : [])
+    ? addPageSearchGroups(search.rows, search.feeds, feeds, role, fields.query) : [])
     .filter((group) => !(embedded && group.id === 'collection'));
   const content = html`
       ${step && html`<section class="page-section found-release-step"><button class="link-row" type="button" onClick=${() => { setPages(null); setProblem(null); }}>
@@ -1962,9 +1962,9 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
           ${address && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => addAddress(query.trim())}>Add This Address</button></div>`}</section>`}
       <${ErrorNotice} error=${problem} />
       ${busy && html`<p class="empty" role="status">Reading the feed…</p>`}
-      ${!pages && pageSearch && search.rows === null && html`<${SearchResults} query=${query} search=${shown} listOpen=${fields.open} disabled=${busy} markOf=${addResultMark} onPick=${pick} />`}
+      ${!pages && pageSearch && search.rows === null && html`<${SearchResults} query=${fields.query} search=${shown} listOpen=${fields.open} disabled=${busy} markOf=${addResultMark} onPick=${pick} />`}
       ${!pages && pageSearch && searchGroups.map((group) => html`<section class="page-section add-find-group" key=${group.id}><h2>${group.title}</h2>
-        <${SearchResults} query=${query} search=${{ rows: [], feeds: group.rows, note: null, error: null, searched: true, searchedFor: query }}
+        <${SearchResults} query=${fields.query} search=${{ rows: [], feeds: group.rows, note: null, error: null, searched: true, searchedFor: fields.query }}
           listOpen=${fields.open} disabled=${busy} markOf=${addResultMark}
           renderFeed=${group.id === 'collection' ? (row) => html`<button class="link-row" type="button" key=${row.id} disabled=${busy} onClick=${() => row.action === 'make-page-step' ? setStepFeed(row) : onOpen(Number(row.id))}>
             <span class="text"><span class="label">${row.title}</span><span class="summary">${row.stateLine || row.typeLabel}</span>
@@ -1977,7 +1977,7 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
                 <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} /><span class="text"><span class="label">${[row.kindLabel, row.artist].filter(Boolean).join(' · ')}</span>
                   <span class="summary">${row.title || row.feed_guid}</span></span><span class="go" aria-hidden="true">›</span></button>`} />
       </section>`)}
-      ${!pages && !pageSearch && html`<${SearchResults} query=${artist ? 'artist' : query} search=${shown} listOpen=${!artist && fields.open} disabled=${busy}
+      ${!pages && !pageSearch && html`<${SearchResults} query=${artist ? 'artist' : fields.query} search=${shown} listOpen=${!artist && fields.open} disabled=${busy}
         markOf=${addResultMark} onPick=${pick} />`}
       ${!embedded && !pages && html`<section class="page-section"><${RowList}>
         ${addSheetRows(connectors.length > 0).map((row) => html`<button key=${row.id} class="link-row" type="button"

@@ -6,7 +6,7 @@ import { useSheet } from './editor.js';
 import { api, ErrorNotice, Field, Icon } from './app.js';
 import { LookupRow, PersonArt, useLookup } from './peoplepages.js';
 import { foldStartsOpen, lookupGroups, feedWords, FIND_ONE_EMPTY, FIND_WAIT, FIND_ONE_HINT, showFindEmpty } from './people.js';
-import { listRows, namePrefix, applyRow, listKey, NAME_PAUSE } from './fieldlist.js';
+import { listRows, markedRow, nameRequest, applyRow, searchQuery, listKey, NAME_PAUSE } from './fieldlist.js';
 import { onPageListKey } from './listkeys.js';
 
 // A list of rows that open a page or select a value, with one Tab stop
@@ -45,53 +45,81 @@ export function RowList({ children, className = 'group', selector = ROWS, mode =
 // change the height of a sheet, and a sheet does not cut it.
 export function useFieldList({ id, value, setValue, scope = null }) {
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [mark, setMark] = useState(null);
   const [cursor, setCursor] = useState(null);
-  const [answer, setAnswer] = useState(null);
-  const [names, setNames] = useState([]);
+  const [fields, setFields] = useState(null);
+  const [names, setNames] = useState(null);
+  const [placeholder, setPlaceholder] = useState(null);
   const text = String(value ?? '');
   const at = cursor === null ? text.length : Math.min(cursor, text.length);
+  const scopePart = scope ? `&scope=${scope}` : '';
+  const fieldPath = open ? `/musicindex/fields?q=${encodeURIComponent(text)}&cursor=${at}${scopePart}` : null;
+  // The list keeps the last rows until the next answer, so it does not flicker.
+  // Their range is for the previous text, so `put` waits for the next answer.
+  const answer = fieldPath && fields ? fields.result : null;
+  const current = Boolean(answer) && fields.path === fieldPath;
+  const waiting = useRef(null);
+  const query = searchQuery(text, placeholder);
   // An Escape with no list lets a search field clear its text. That clear is
   // not a typed key, so it does not open the list.
   const escaped = useRef(false);
   useEffect(() => {
-    if (!open) return undefined;
+    if (!fieldPath) { waiting.current = null; setFields(null); return undefined; }
     let live = true;
-    const scopePart = scope ? `&scope=${scope}` : '';
-    api(`/musicindex/fields?q=${encodeURIComponent(text)}&cursor=${at}${scopePart}`).then(
-      (result) => { if (live) setAnswer(result); },
-      () => { if (live) setAnswer(null); },
+    api(fieldPath).then(
+      (result) => { if (live) setFields({ path: fieldPath, result }); },
+      () => { if (live) setFields(null); },
     );
     return () => { live = false; };
-  }, [open, text, at, scope]);
-  // The names come after the pause of the search (R-QUERY-7 item 2).
-  const prefix = open ? namePrefix(answer) : null;
+  }, [fieldPath]);
   useEffect(() => {
-    setNames([]);
-    if (prefix === null) return undefined;
+    if (placeholder && placeholder.text !== text) setPlaceholder(null);
+  }, [text, placeholder]);
+  // The names come after the pause of the search (R-QUERY-7 item 2).
+  const namePath = nameRequest(answer)?.path;
+  useEffect(() => {
+    if (!current || (names && names.path === namePath)) return undefined;
+    setNames(null);
+    if (!namePath) return undefined;
     let live = true;
-    const timer = setTimeout(() => api(`/musicindex/artist-names?from=${encodeURIComponent(prefix)}`).then(
-      (result) => { if (live) setNames(result.names || []); },
+    const timer = setTimeout(() => api(namePath).then(
+      (result) => { if (live) setNames({ path: namePath, rows: result.names || [] }); },
       () => {},
     ), NAME_PAUSE);
     return () => { live = false; clearTimeout(timer); };
-  }, [prefix]);
-  const rows = open ? listRows(answer, names) : [];
+  }, [namePath, current]);
+  const rows = listRows(answer, names && names.path === namePath ? names.rows : []);
+  // The selection stays on its row. It ends when a different row takes that place.
+  const selected = markedRow(rows, mark);
+  const setSelected = (index) => setMark(index === null ? null : { index, insert: rows[index].insert });
   const error = open && answer ? answer.error : null;
   const shows = rows.length > 0 || Boolean(error);
   const place = useListPlace(id, shows);
-  const readCursor = (e) => setCursor(e.target.selectionStart);
+  const readCursor = (e) => { waiting.current = null; setCursor(e.target.selectionStart); };
   const put = (row) => {
-    const next = applyRow(text, answer && answer.edit, row.insert);
+    waiting.current = current ? null : { path: fieldPath, insert: row.insert };
+    const next = current ? applyRow(text, answer.edit, row) : null;
     if (!next) return;
+    const { start, end } = next.selection;
+    setPlaceholder(row.select ? { text: next.text, query } : null);
     setValue(next.text);
     setSelected(null);
-    setCursor(next.cursor);
+    setCursor(start);
     requestAnimationFrame(() => {
       const field = document.getElementById(id);
-      if (field) { field.focus(); field.setSelectionRange(next.cursor, next.cursor); }
+      if (field?.value === next.text) { field.focus(); field.setSelectionRange(start, end); }
     });
   };
+  // A row that the person selected before the answer goes in with the answer.
+  useEffect(() => {
+    if (!current || !waiting.current) return;
+    const { path, insert } = waiting.current;
+    const row = path === fieldPath && rows.find((one) => one.insert === insert);
+    // A name row can still come with the names of the current text.
+    if (!row && namePath && names?.path !== namePath) return;
+    waiting.current = null;
+    if (row) put(row);
+  }, [current, fieldPath, names]);
   const listId = `${id}-list`;
   const input = {
     role: 'combobox',
@@ -131,7 +159,11 @@ export function useFieldList({ id, value, setValue, scope = null }) {
         setSelected(null);
         return;
       }
-      if (next.act === 'pass') return;
+      if (next.act === 'pass') {
+        // Enter runs the search, so rows that come later do not open the list.
+        if (e.key === 'Enter') setOpen(false);
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       if (next.act === 'insert') put(rows[selected]);
@@ -148,7 +180,9 @@ export function useFieldList({ id, value, setValue, scope = null }) {
         <span class="label">${row.label}</span>${(row.line || row.placeholder) && html`<span class="summary">${row.line}${row.line && row.placeholder && ' · '}${row.placeholder && html`<span class="field-placeholder">${row.placeholder}</span>`}</span>`}</li>`)}
     </ul>`}
   </div>`;
-  return { input, list, open: shows };
+  // A placeholder in the field also counts as open: Studio did not search for it,
+  // so no text can say that Music Index has no such feed.
+  return { input, list, open: shows || query !== text, query };
 }
 
 // The place of the floating field list of the input `id`, while `shows` is
@@ -303,8 +337,8 @@ export function FindOneSheet({ open, title, start, choices, empty, credits = fal
 
 function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }) {
   const [query, setQuery] = useState(start || '');
-  const search = useLookup(query, '/musicindex/search');
   const fields = useFieldList({ id: 'find-one-query', value: query, setValue: setQuery });
+  const search = useLookup(fields.query, '/musicindex/search');
   const [options, setOptions] = useState(null);
   const [problem, setProblem] = useState(null);
   const [none, setNone] = useState(false);
@@ -327,7 +361,7 @@ function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }
       <p class="hint">${FIND_ONE_HINT}</p></section>`}
       <${ErrorNotice} error=${problem} />
       ${none && html`<p class="hint" role="status">${empty}</p>`}
-      ${options === null && html`<${SearchResults} query=${query} search=${search} listOpen=${fields.open} onPick=${open} />`}
+      ${options === null && html`<${SearchResults} query=${fields.query} search=${search} listOpen=${fields.open} onPick=${open} />`}
       ${options !== null && html`<div class="group">${options.map((option) => html`<button class="link-row" type="button" key=${option.id} onClick=${() => onPick(option.values)}>
         <span class="text"><span class="label">${option.title}</span><span class="summary">${option.line}</span></span></button>`)}</div>`}
     </div>

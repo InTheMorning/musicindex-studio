@@ -1775,7 +1775,7 @@ function ParentCard({ card, onChange }) {
   return html`<section class="page-section"><div class=${missing ? 'group missing-card' : 'group'}><div class="link-row static parent-card">
     ${card && html`<${FeedArt} art=${card.art} glow=${card.glow} dot=${card.dot} />`}
     <span class="text"><span class="label">${card ? card.title : 'No artist page'}</span>
-      <span class="summary">${card ? card.typeLabel : 'A release needs an artist page.'}</span></span>
+      ${!card || card.typeLabel ? html`<span class="summary">${card ? card.typeLabel : 'A release needs an artist page.'}</span>` : null}</span>
     <button id="release-parent-select" class="button" type="button" aria-invalid=${missing ? 'true' : undefined}
       aria-describedby=${missing ? 'release-parent-error' : undefined} onClick=${onChange}>${card ? 'Change…' : 'Select…'}</button>
   </div></div>
@@ -1967,18 +1967,18 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
         <${SearchResults} query=${fields.query} search=${{ rows: [], feeds: group.rows, note: null, error: null, searched: true, searchedFor: fields.query }}
           listOpen=${fields.open} disabled=${busy} markOf=${addResultMark}
           renderFeed=${group.id === 'collection' ? (row) => html`<button class="link-row" type="button" key=${row.id} disabled=${busy} onClick=${() => row.action === 'make-page-step' ? setStepFeed(row) : onOpen(Number(row.id))}>
-            <span class="text"><span class="label">${row.title}</span><span class="summary">${row.stateLine || row.typeLabel}</span>
+            <span class="text"><span class="label">${row.title}</span>${(row.stateLine || row.typeLabel) && html`<span class="summary">${row.stateLine || row.typeLabel}</span>`}
               ${row.button && html`<span class="summary">${row.button}</span>`}</span><span class="go" aria-hidden="true">›</span></button>`
             : group.id === 'publishers' ? (row) => html`<button class="link-row" type="button" key=${row.feed_guid} disabled=${busy} onClick=${() => pick(row, true, group.id)}>
               <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} /><span class="text"><span class="label">${row.title || row.feed_guid}</span>
                 <span class="summary">${[row.roleLabel, addResultMark(row)].filter(Boolean).join(' · ')}</span>
                 ${row.line && html`<span class="summary">${row.line}</span>`}</span><span class="go" aria-hidden="true">›</span></button>`
               : (row) => html`<button class="link-row" type="button" key=${row.feed_guid} disabled=${busy} onClick=${() => pick(row, true)}>
-                <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} /><span class="text"><span class="label">${[row.kindLabel, row.artist].filter(Boolean).join(' · ')}</span>
-                  <span class="summary">${row.title || row.feed_guid}</span></span><span class="go" aria-hidden="true">›</span></button>`} />
+                <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} /><span class="text"><span class="label">${row.label}</span>
+                  ${row.summary && html`<span class="summary">${row.summary}</span>`}</span><span class="go" aria-hidden="true">›</span></button>`} />
       </section>`)}
       ${!pages && !pageSearch && html`<${SearchResults} query=${artist ? 'artist' : fields.query} search=${shown} listOpen=${!artist && fields.open} disabled=${busy}
-        markOf=${addResultMark} onPick=${pick} />`}
+        noun=${type === 'album' ? 'Release' : 'Feed'} markOf=${addResultMark} onPick=${pick} />`}
       ${!embedded && !pages && html`<section class="page-section"><${RowList}>
         ${addSheetRows(connectors.length > 0).map((row) => html`<button key=${row.id} class="link-row" type="button"
           onClick=${() => { onImport(row.id); close(); }}><span class="text"><span class="label">${row.title}</span></span><span class="go" aria-hidden="true">›</span></button>`)}
@@ -2241,7 +2241,7 @@ function AddFeedForm({ connectors, onAdded }) {
           onChange=${(e) => setSelected(e.target.value)}>
           <option value="">Choose a feed file</option>
           ${found.feeds.map((f) => html`<option value=${f.path} disabled=${f.in_collection}>
-            ${f.title || f.path} · ${feedKind(f).label}${f.blocked ? ' · blocked' : ''} · ${f.path}${f.in_collection ? ' · in your collection' : ''}</option>`)}
+            ${[f.title || f.path, feedKind(f).label, f.blocked && 'blocked', f.path, f.in_collection && 'in your collection'].filter(Boolean).join(' · ')}</option>`)}
         </select>`}
         ${found && found.truncated && html`<p class="hint">The folder has more files than Studio lists. Type the path of a feed that is not in the list.</p>`}
         ${feedError.field && html`<span class="field-error" id="feed-choice-error">${feedError.field}</span>`}
@@ -2345,12 +2345,13 @@ function FoundFeeds({ found, onAdded, onNothingToAdd }) {
       <p class="hint">${hostLabel(g)}</p>
       ${g.feeds.map((f) => {
         const kind = feedKind(f);
+        const summary = [kind.label, f.medium_problem && mediumProblemCause(f.medium_problem), f.in_collection && 'in your collection'].filter(Boolean).join(' · ');
         return html`<label class=${`choice${f.in_collection ? ' taken' : ''}`}>
           <input type="checkbox" disabled=${f.in_collection} checked=${f.in_collection || chosen.includes(f.url)}
             onChange=${() => toggle(f.url)} />
           <span class=${`dot ${kind.dot}`}></span>
           <span class="text"><span class="title">${f.title || f.url}</span>
-            <span class="sub">${kind.label}${f.medium_problem ? ` · ${mediumProblemCause(f.medium_problem)}` : ''}${f.in_collection ? ' · in your collection' : ''}</span>
+            ${summary && html`<span class="sub">${summary}</span>`}
             ${f.guid_notice && html`<span class="sub" role="status">${f.guid_notice}</span>`}</span></label>`;
       })}
     </fieldset>`)}
@@ -2848,6 +2849,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
   });
   const readOnlyStatus = pageStateView(feed);
   const headStatus = readOnlyStatus.head || (feed.connector_id ? null : 'read-only');
+  const eyebrow = [kind.label, !feed.connector_id && 'read-only'].filter(Boolean).join(' · ');
   return html`<div>
     <${Bar}><span class="bar-title">${feed.title || 'Untitled feed'}</span><//>
     ${narrow && html`<div class="feed-head"><${NarrowFeedHead} feed=${feed} kind=${kind}
@@ -2856,7 +2858,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
     <section class=${narrow ? 'section' : 'hero'} style=${{ '--glow': glow }}>
       ${!narrow && html`<${ImageThumb} url=${feedCover(feed)} glow=${glow} className="hero-cover" always />`}
       <div>
-        ${!narrow && html`<span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${kind.label}${feed.connector_id ? '' : ' · read-only'}</span>
+        ${!narrow && html`${eyebrow && html`<span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${eyebrow}</span>`}
         <h1>${feed.title || 'Untitled feed'}</h1>
         <p class="summary" data-fit-allow-break=${feed.public_url ? true : undefined}>${feed.public_url || 'This feed has no public address yet.'}</p>`}
         ${mediumView
@@ -3157,7 +3159,7 @@ function NarrowFeedHead({ feed, text, kind, art, menu, onSelect, outside }) {
   return html`<header class="head narrow-feed-head">
     ${art}
     <div class="text">
-      <span class="eyebrow"><span class=${`dot ${kind.dot}`}></span><span>${text.small}</span></span>
+      ${text.small && html`<span class="eyebrow"><span class=${`dot ${kind.dot}`}></span><span>${text.small}</span></span>`}
       <div class="feed-head-title">
         <h1>${name}</h1>
         ${menu.length > 0 && html`<${MenuControl} buttonLabel="More" buttonContent=${html`<${Icon} name=${copied ? 'check' : 'ellipsis'} />`}
@@ -3233,6 +3235,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const findingAction = useAction();
   const release = !isPublisher(feed) && !isPlaylist(feed) && !isPodcast(feed);
   const pageStatus = pageStateView(feed, draft);
+  const eyebrow = [kind.label, pageStatus.head].filter(Boolean).join(' · ');
   const checklist = release ? releaseChecklist(check.check, { failed: check.failed, reading: check.reading, deleted: pageStatus.checklist === 'deleted' }) : null;
   const feedRow = release ? checklist.feed : pageStatus.checklist === 'deleted'
     ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
@@ -3382,7 +3385,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
       <header class="head">
         ${cover}
         <div class="text">
-          <span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${kind.label}${pageStatus.head ? ` · ${pageStatus.head}` : ''}</span>
+          ${eyebrow && html`<span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${eyebrow}</span>`}
           <h1>${feed.title || 'Untitled feed'}</h1>
           ${place && html`<p class="sub page-place">${place}</p>`}
           ${publisher && html`<p class="sub page-state">${draftLabel(feed)}${stateMarkOfFeed && html` · <span class=${`outside-mark ${stateMarkOfFeed.tone}`}><${Icon} name="alert" />${stateMarkOfFeed.text}</span>`}</p>`}
@@ -3499,11 +3502,12 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
     <fieldset class="choices"><legend class="visually-hidden">Feeds to add</legend>
       ${found.map((f) => {
         const kind = feedKind(f);
+        const summary = [kind.label, f.medium_problem && mediumProblemCause(f.medium_problem), f.blocked && 'blocked: directories do not show it'].filter(Boolean).join(' · ');
         return html`<label class="choice">
           <input type="checkbox" checked=${chosen.includes(f.path)} onChange=${() => toggle(f.path)} />
           <span class=${`dot ${kind.dot}`}></span>
           <span class="text"><span class="title">${f.title || f.path}${f.same_guid_group != null && html` <span class="default-tag">Same GUID</span>`}</span>
-            <span class="sub">${kind.label}${f.medium_problem ? ` · ${mediumProblemCause(f.medium_problem)}` : ''}${f.blocked ? ' · blocked: directories do not show it' : ''} · <span class="mono">${f.path}</span></span>
+            <span class="sub">${summary && `${summary} · `}<span class="mono">${f.path}</span></span>
             ${f.same_guid_group != null && html`<span class="sub">An app uses only one of these files.</span>`}</span>
         </label>`;
       })}
@@ -5258,7 +5262,7 @@ function Outline({ panel, draft, changedFeeds, go, showReleases, onAdding, onImp
       <${ArtWithDot} dot=${feed.dot}><${ImageThumb} url=${feed.image} glow=${feed.glow} className="outline-cover" always /><//>
       <div class="text">
         <span class="title">${feed.title}${changedFeeds.has(feed.id) && html`<span class="change-mark"></span>`}</span>
-        <span class="sub">${feed.typeLabel}</span>
+        ${feed.typeLabel && html`<span class="sub">${feed.typeLabel}</span>`}
       </div>
       <${StateMark} mark=${feedMark} />
     </button>
@@ -5481,18 +5485,22 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
           </div>`}
           ${group === 'none' && actionKey === artistGroup.key && html`<${ErrorNotice} error=${action.error} action="Studio could not add the releases." />`}
           <${RowList} as="ul" className="releases-list rows" mode="list" selector=":scope > li > button">
-            ${artistGroup.rows.map((row) => html`<li id=${`release-${row.id}`} data-marked=${row.marked ? 'true' : 'false'}>
+            ${artistGroup.rows.map((row) => {
+              const pageRow = pageRows.has(row.id);
+              const summary = [pageRow ? null : row.typeLabel, row.countText, row.date, row.hidden ? 'Hidden from apps' : null, row.host].filter(Boolean).join(' · ');
+              return html`<li id=${`release-${row.id}`} data-marked=${row.marked ? 'true' : 'false'}>
               <button class="releases-row" type="button" onClick=${() => onOpen(row.id)}>
                 <${ArtWithDot} dot=${row.dot}><${ImageThumb} url=${row.image} glow=${row.glow} className="releases-cover" always /><//>
                 <span class="releases-text">
-                  <span class="title">${row.title}${pageRows.has(row.id) ? ` · ${row.typeLabel}` : ''}${changedFeeds.has(row.id) && html`<span class="change-mark"><span class="visually-hidden"> Changes in the library folder</span></span>`}</span>
-                  ${!pageRows.has(row.id) && row.artistLine && html`<span class="sub">${row.artistLine}</span>`}
-                  <span class="sub">${[pageRows.has(row.id) ? null : row.typeLabel, row.countText, row.date, row.hidden ? 'Hidden from apps' : null, row.host].filter(Boolean).join(' · ')}</span>
+                  <span class="title">${row.title}${pageRow && row.typeLabel ? ` · ${row.typeLabel}` : ''}${changedFeeds.has(row.id) && html`<span class="change-mark"><span class="visually-hidden"> Changes in the library folder</span></span>`}</span>
+                  ${!pageRow && row.artistLine && html`<span class="sub">${row.artistLine}</span>`}
+                  ${summary && html`<span class="sub">${summary}</span>`}
                   ${outsideMark(outside[row.id]) && html`<span class=${`sub outside-mark ${outsideMark(outside[row.id]).tone}`}><${Icon} name="alert" />${outsideMark(outside[row.id]).text}</span>`}
                   <span class="sub">${row.draftLabel}</span>
                 </span>
               </button>
-            </li>`)}
+            </li>`;
+            })}
           <//></section>`)
         : query.trim()
         ? html`<p class="hint">No release has “${query.trim()}”.</p>`

@@ -4,7 +4,7 @@ use serde_json::json;
 use studio_core::address::AddressSource;
 use studio_core::collection::{Collection, ConnectorId, FeedId, PublisherRole};
 use studio_core::connector::{LocalFolder, Version};
-use studio_core::feed::{Entry, Feed, Publisher, RemoteItem};
+use studio_core::feed::{Entry, Feed, Item, Publisher, RemoteItem};
 use studio_core::guid::podcast_guid_for_url;
 use studio_core::inbox::{self, Acceptance, LinkKind, Relation};
 use studio_core::library::Library;
@@ -324,7 +324,10 @@ fn inbox_finds_both_kinds_from_outside() {
         result.to_confirm[0].roles,
         [PublisherRole::Artist, PublisherRole::Label]
     );
-    assert_eq!(result.to_confirm[0].summary, "Release");
+    assert_eq!(
+        result.to_confirm[0].summary, "Album",
+        "musicindex ADR 0080 R-WORD-1. Use the zero track count in verify_candidate."
+    );
     assert_eq!(result.to_confirm[0].link.row_text, "Artist · Label · claim");
     assert_eq!(result.to_confirm[1].summary, "Page");
     assert_eq!(result.to_confirm[1].link.row_text, "Artist · claim");
@@ -357,6 +360,64 @@ fn inbox_finds_both_kinds_from_outside() {
     assert!(result.checked_at.is_some());
 }
 
+#[test]
+fn inbox_candidate_uses_public_tracks_and_kept_kind() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    let release = s.feed("release.xml", "music");
+    let guid = s.guid(release);
+    s.candidate(page, &guid, "/other", "artist");
+    for (count, kept, expected) in [
+        (1, None, "Single"),
+        (3, None, "Album"),
+        (1, Some("ep"), "EP"),
+    ] {
+        s.collection.set_release_kind(release, kept).unwrap();
+        let page_guid = s.guid(page);
+        let items = "<item><title>Track</title></item>".repeat(count);
+        let xml = format!(
+            "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>{guid}</podcast:guid><podcast:medium>music</podcast:medium><podcast:publisher><podcast:remoteItem feedGuid=\"{page_guid}\" rel=\"artist\"/></podcast:publisher>{items}</channel></rss>"
+        );
+        s.server.set("/other", 200, xml.into_bytes());
+        let snapshot = s.snapshot();
+        assert_eq!(
+            snapshot.links.first().map(|link| link.summary.as_str()),
+            Some(expected),
+            "musicindex ADR 0080 R-WORD-1. Use the public count and the kept kind in verify_candidate."
+        );
+    }
+}
+
+#[test]
+fn inbox_reads_the_copy_at_the_address_of_an_inside_link() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    let release = s.feed("release.xml", "music");
+    s.add_side(release, &s.guid(page), "Page");
+    let copy = s.feed("copy.xml", "music");
+    let (page_guid, guid) = (s.guid(page), s.guid(release));
+    s.add_side(copy, &page_guid, "Page");
+    pipeline::edit_draft(&s.collection, copy, |feed| {
+        feed.podcast_guid = Some(guid.clone());
+        feed.items.push(Entry::new(Item::default()));
+    })
+    .unwrap();
+    s.collection
+        .set_address(copy, AddressSource::Read, Some(&s.server.url("/inside")))
+        .unwrap();
+    s.collection.set_release_kind(release, Some("ep")).unwrap();
+    s.candidate(page, &guid, "/inside", "artist");
+    let snapshot = s.snapshot();
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(result.to_confirm.len(), 1);
+    let link = &result.to_confirm[0];
+    assert_eq!(
+        (link.release.id, link.summary.as_str()),
+        (Some(copy.0), "Single"),
+        "ADR 0356 item 8. Select the feed at the address of the link first in inbox::view."
+    );
+}
+
 /// ADR 0356 item 2: a link between two feeds of the collection is a waiting
 /// link while one side is missing and Studio has no pending change of it.
 #[test]
@@ -378,6 +439,16 @@ fn inbox_shows_an_inside_half_link_with_no_pending_change() {
     assert_eq!(link.release.guid, s.guid(release));
     assert!(link.can_accept);
     assert!(link.cause.is_none());
+
+    // The row shows a kind that the user keeps after the last read.
+    let summary = |kind: Option<&str>| {
+        s.collection.set_release_kind(release, kind).unwrap();
+        let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+        result.to_confirm[0].summary.clone()
+    };
+    let fix = "musicindex ADR 0080 R-WORD-1. Read the kept kind again in inbox::view.";
+    assert_eq!(summary(Some("ep")), "EP", "{fix}");
+    assert_eq!(summary(None), "Album", "{fix}");
 
     // A pending change removes the side of the release: no row.
     let saved = s.collection.draft(release).unwrap().unwrap();
@@ -1102,6 +1173,59 @@ fn outgoing_reads_written_sides_and_excludes_collection_feeds() {
         let view = inbox::view(&s.collection, None, &snapshot).unwrap();
         assert!(view.waiting_for_them.is_empty());
     }
+}
+
+#[test]
+fn inbox_outgoing_kind_uses_only_collection_data() {
+    let mut s = Setup::new();
+    s.outgoing("publisher");
+    let snapshot = s.snapshot();
+    let fix = "musicindex ADR 0080 R-WORD-1. Use only the collection data for the outgoing type.";
+    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(view.waiting_for_them[0].summary, "", "{fix}");
+
+    let release = s.feed("other.xml", "music");
+    pipeline::edit_draft(&s.collection, release, |feed| {
+        feed.podcast_guid = Some("outside".into());
+        feed.items.push(Entry::new(Item::default()));
+    })
+    .unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(view.waiting_for_them[0].summary, "Single", "{fix}");
+    s.collection.set_release_kind(release, Some("ep")).unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(view.waiting_for_them[0].summary, "EP", "{fix}");
+
+    // A second copy at the address of the link gives its own kind and tracks.
+    let copy = s.feed("copy.xml", "music");
+    pipeline::edit_draft(&s.collection, copy, |feed| {
+        feed.podcast_guid = Some("outside".into());
+        feed.items.push(Entry::new(Item::default()));
+        feed.items.push(Entry::new(Item::default()));
+    })
+    .unwrap();
+    s.collection
+        .set_address(copy, AddressSource::Read, Some(&s.server.url("/outside")))
+        .unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(view.waiting_for_them[0].summary, "Album", "{fix}");
+}
+
+#[test]
+fn inbox_outgoing_link_with_no_medium_has_no_type() {
+    let mut s = Setup::new();
+    let page = s.outgoing("publisher");
+    let xml = String::from_utf8(s.collection.draft(page).unwrap().unwrap().draft_xml).unwrap();
+    assert_eq!(xml.matches(" medium=\"music\"").count(), 1, "{xml}");
+    s.collection
+        .record_written_xml(page, xml.replace(" medium=\"music\"", "").as_bytes())
+        .unwrap();
+    let snapshot = s.snapshot();
+    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(
+        view.waiting_for_them[0].summary, "",
+        "musicindex ADR 0080 R-WORD-1 item 7. Give no word for an unknown medium in kind_word."
+    );
 }
 
 #[test]

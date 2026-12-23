@@ -926,6 +926,9 @@ struct FeedMark {
     writable: bool,
     addresses: Vec<String>,
     guid: Option<String>,
+    /// The kind that the user keeps for a release. It wins over the kind of
+    /// Music Index (musicindex ADR 0080 R-WORD-1).
+    kept_kind: Option<&'static str>,
 }
 
 #[derive(Debug, Clone)]
@@ -940,15 +943,6 @@ fn feed_marks(collection: &Collection) -> Result<FeedMarks, ApiError> {
         .feeds()?
         .into_iter()
         .map(|row| {
-            let mut addresses = Vec::new();
-            if let Some(address) = studio_core::outside::address_of(&row) {
-                addresses.push(address);
-            }
-            addresses.extend(
-                row.address_differences
-                    .into_iter()
-                    .map(|address| address.url),
-            );
             let bytes = if let Some(draft) = collection.draft(row.id)? {
                 Some(draft.draft_xml)
             } else {
@@ -959,18 +953,32 @@ fn feed_marks(collection: &Collection) -> Result<FeedMarks, ApiError> {
                     .transpose()?
             };
             // A collection feed can have no draft or snapshot (ADR 0350 item 11).
-            let guid = match bytes {
-                Some(bytes) => Document::parse_bytes(&bytes)
-                    .ok()
-                    .and_then(|doc| Feed::read(&doc).ok())
-                    .and_then(|feed| feed.podcast_guid),
-                None => row.podcast_guid,
+            let has_copy = bytes.is_some();
+            let feed = bytes
+                .and_then(|bytes| Document::parse_bytes(&bytes).ok())
+                .and_then(|doc| Feed::read(&doc).ok());
+            let medium = crate::routes::medium_shown(&row, feed.as_ref());
+            let kept_kind = crate::routes::row_kind_shown(&row, medium, None);
+            let mut addresses = Vec::new();
+            if let Some(address) = studio_core::outside::address_of(&row) {
+                addresses.push(address);
+            }
+            addresses.extend(
+                row.address_differences
+                    .into_iter()
+                    .map(|address| address.url),
+            );
+            let guid = if has_copy {
+                feed.and_then(|feed| feed.podcast_guid)
+            } else {
+                row.podcast_guid
             };
             Ok(FeedMark {
                 id: row.id.0,
                 writable: row.connector_id.is_some(),
                 addresses,
                 guid,
+                kept_kind,
             })
         })
         .collect::<Result<Vec<_>, ApiError>>()?;
@@ -983,17 +991,21 @@ fn mark_feed_hits(
 ) -> Result<Vec<Value>, ApiError> {
     hits.into_iter()
         .map(|hit| {
-            let matched = marks.feeds.iter().find(|feed| {
-                let address_match = hit.feed_url.as_deref().is_some_and(|url| {
+            // Two feeds of the collection can have one GUID. The feed at the
+            // address of the result comes first.
+            let at_address = marks.feeds.iter().find(|feed| {
+                hit.feed_url.as_deref().is_some_and(|url| {
                     feed.addresses
                         .iter()
                         .any(|known| url.trim_end_matches('/') == known.trim_end_matches('/'))
-                });
-                address_match
-                    || feed
-                        .guid
+                })
+            });
+            let matched = at_address.or_else(|| {
+                marks.feeds.iter().find(|feed| {
+                    feed.guid
                         .as_deref()
                         .is_some_and(|guid| guid.eq_ignore_ascii_case(&hit.feed_guid))
+                })
             });
             let id = matched.map(|feed| feed.id);
             let yours = hit.feed_url.as_deref().is_some_and(|url| {
@@ -1005,6 +1017,9 @@ fn mark_feed_hits(
             value["in_studio_id"] = id.map_or(Value::Null, |id| json!(id));
             if let Some(feed) = matched {
                 value["writable"] = json!(feed.writable);
+                if let Some(kind) = feed.kept_kind {
+                    value["kind_shown"] = json!(kind);
+                }
             }
             Ok(value)
         })

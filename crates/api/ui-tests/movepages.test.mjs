@@ -377,19 +377,20 @@ test('ADR 0254 item 36: the Catalog count uses API values', () => {
 
 test('ADR 0290 items 17 to 19: What changes groups releases below artist rows and names each type', () => {
   const message = 'ADR 0290 items 17 to 19: group releases under their listed artist and name each row type. Fix catalogReview.';
+  const kindMessage = 'musicindex ADR 0080 R-WORD-1. Use the type when available in catalogReview.';
   const view = catalogReview({ operation: { kind: 'catalog' }, catalog_changes: [
     { feed_id: 1, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], role_kind: roleKinds.artist, now: 'On Old, self-published', after: 'On New, published by Publisher', place_changes: [{ part: 'label', now: ['Old'], after: ['New'] }, { part: 'publisher', now: [], after: ['Publisher'] }] },
-    { feed_id: 2, title: 'Release', medium: 'music', artist_page_id: 1, now: 'On Old, self-published', after: 'On New, published by Publisher', place_changes: [{ part: 'publisher', now: [], after: ['Publisher'] }] },
+    { feed_id: 2, title: 'Release', medium: 'music', kind_shown: 'single', artist_page_id: 1, now: 'On Old, self-published', after: 'On New, published by Publisher', place_changes: [{ part: 'publisher', now: [], after: ['Publisher'] }] },
     { feed_id: 3, title: 'Publisher', medium: 'publisher', publisher_roles: ['hosting'], role_kind: roleKinds.hosting, now: null, after: null, place_changes: [] },
     { feed_id: 4, title: 'Other Release', medium: 'music', artist_page_id: null, now: 'Independent, self-published', after: 'Independent, self-published' },
   ] });
   assert.equal(view.title, 'What changes');
   assert.equal(view.feedsTitle, 'Feeds that Studio writes');
   assert.deepEqual(view.rows.map((row) => [row.id, row.title]), [
-    [1, 'Artist · Artist'], [3, 'Publisher · Publisher'], [4, 'Other Release · Release'],
-  ], message);
+    [1, 'Artist · Artist'], [3, 'Publisher · Publisher'], [4, 'Other Release'],
+  ], kindMessage);
   assert.equal(view.rows[0].foldTitle, '1 release of Artist', message);
-  assert.equal(view.rows[0].releases[0].title, 'Release · Release', message);
+  assert.equal(view.rows[0].releases[0].title, 'Release · Single', kindMessage);
   assert.deepEqual(view.rows[0].placeChanges, ['Label: Old → New', 'Publisher: self-published → Publisher'], message);
   assert.deepEqual(view.rows[0].releases[0].placeChanges, ['Publisher: self-published → Publisher'], message);
   assert.deepEqual(view.rows[1].placeChanges, [], message);

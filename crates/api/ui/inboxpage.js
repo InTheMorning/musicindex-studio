@@ -11,8 +11,9 @@ import { inboxView, claimLine, acceptSheet, acceptanceBody, reviewFeedCount, rev
 // gives the kind of the other feed only.
 function typeLine(link) {
   const line = claimLine(link);
-  if (!line) return html`<span class="summary">${link.summary}</span>`;
-  return html`<span class="summary" title=${line.help} aria-description=${line.help}><span class=${`dot ${line.dot}`} aria-hidden="true"></span>${line.lead}${line.state && html` · <span class="state-word">${line.state}</span>`}</span>`;
+  if (!line) return link.summary ? html`<span class="summary">${link.summary}</span>` : null;
+  if (!line.lead && !line.state) return null;
+  return html`<span class="summary" title=${line.help} aria-description=${line.help}><span class=${`dot ${line.dot}`} aria-hidden="true"></span>${line.lead}${line.separator}${line.state && html`<span class="state-word">${line.state}</span>`}</span>`;
 }
 
 export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, onChanged, go }) {

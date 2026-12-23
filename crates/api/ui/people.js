@@ -5,7 +5,7 @@
 
 import { shortKey } from './nostrkey.js';
 import { titleCase } from './casing.js';
-import { feedKind, isPublisher, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches } from './shell.js';
+import { feedKind, isPublisher, isPodcast, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches } from './shell.js';
 import { sortKey } from './name-keys.mjs';
 import { placesText, recipientTitle, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
 
@@ -627,7 +627,7 @@ export function memberChoices(feeds) {
 }
 
 // The first role of a feed, as the label of its type.
-const firstRole = (feed) => feedKind(feed).label.split(' · ')[0];
+const firstRole = (feed) => feedKind(feed).label?.split(' · ')[0] || '';
 
 // ---- The profiles of Nostr keys (ADR 0203 items 38, 57 and 58) ----
 
@@ -1004,7 +1004,8 @@ export function feedRows(places, feeds) {
   const titles = new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']));
   return sheetFeeds(places, titles).map((row) => {
     const feed = byId.get(row.id);
-    return feed ? { ...row, lines: [feedKind(feed).label, ...row.lines] } : row;
+    const type = feed && feedKind(feed).label;
+    return type ? { ...row, lines: [type, ...row.lines] } : row;
   });
 }
 
@@ -1016,7 +1017,8 @@ export function levelRows(ids, feeds) {
   // artist or label feeds (ADR 0203 item 26).
   return (ids || []).filter((id) => !(byId.has(id) && isPublisher(byId.get(id)))).map((id) => {
     const feed = byId.get(id);
-    return { id, title: feed ? feed.title || 'Untitled feed' : `Feed ${id}`, lines: feed ? [feedKind(feed).label] : [], checked: true };
+    const type = feed && feedKind(feed).label;
+    return { id, title: feed ? feed.title || 'Untitled feed' : `Feed ${id}`, lines: type ? [type] : [], checked: true };
   });
 }
 
@@ -1661,7 +1663,7 @@ export const REMOVE_CREDIT_OPERATION = { kind: 'remove', payee: false, credit: t
 // The word of a feed in the note of its members: the first role in lowercase,
 // or "feed" with no role (ADR 0118 item 10).
 export const feedWord = (feed) => ((feed.publisher_roles || []).length > 0
-  ? feedKind(feed).label.split(' · ')[0].toLowerCase()
+  ? firstRole(feed).toLowerCase() || 'feed'
   : 'feed');
 
 // The note of the section "People" of a publisher feed (ADR 0132 item 10).
@@ -1796,11 +1798,12 @@ export const CHECK_TITLE = 'Check your feeds';
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-// The word for a feed in a sentence: "release", "playlist", "artist page" or
+// The word for a feed in a sentence: "release", "playlist", "podcast", "artist page" or
 // "label page" (ADR 0203 item 69, ADR 0274). A feed with no known type is a
 // release.
 export function releaseWord(feed) {
   if (feedKind(feed || {}).label === 'Playlist') return 'playlist';
+  if (isPodcast(feed || {})) return 'podcast';
   if (!isPublisher(feed || {})) return 'release';
   return (feed.publisher_roles || []).includes('label') ? 'label page' : 'artist page';
 }
@@ -1821,9 +1824,10 @@ export function checkSummary(entry, feed) {
   // One difference takes the singular verb, and more than one takes the plural.
   const verb = counted.length === 1 && credits + payments === 1 ? 'differs' : 'differ';
   const differ = counted.length > 0 ? `${joinList(counted)} ${verb}` : '';
-  // The type part is a property: the type label of a release (ADR 0274 item 3).
+  // The type part is a property: the type label of a release, when the core
+  // gives `kind_shown` (ADR 0274 item 3).
   const word = releaseWord(feed);
-  const type = word === 'release' ? feedKind({ ...(feed || {}), medium: 'music' }).label : capital(word);
+  const type = word === 'release' ? feedKind({ ...feed, medium: 'music' }).label : capital(word);
   return [type, differ].filter(Boolean).join(' · ');
 }
 
@@ -2862,7 +2866,6 @@ export const musicindexFeedUrl = (guid) => `https://musicindex.org/#feed=${encod
 export function feedWords(noun = 'Feed') {
   return {
     group: `${noun}s`,
-    row: (artist) => (artist ? `${noun} · ${artist}` : noun),
   };
 }
 

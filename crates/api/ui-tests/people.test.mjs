@@ -746,7 +746,7 @@ test('the operation menu labels each feed with its first role (ADR 0203 item 46)
 });
 
 test('the feed rows give the type first, each selected', () => {
-  const feeds = [{ id: 2, title: 'Neon Diner', medium: 'music' }];
+  const feeds = [{ id: 2, title: 'Neon Diner', medium: 'music', kind_shown: 'album' }];
   const rows = feedRows([{ feed_id: 2, pays: [KEY('02ab')], roles: ['Vocals'] }], feeds);
   assert.equal(rows[0].lines[0], 'Album');
   assert.deepEqual(rows[0].lines.slice(1), ['Pays Node address 02ab', 'Credited as Vocals']);
@@ -1689,9 +1689,11 @@ test('the word of a release and the summary of an entry (ADR 0203 items 67 and 6
   assert.equal(releaseWord({ medium: 'music', kind_shown: 'single' }), 'release',
     'ADR 0274 item 2: a sentence names a music feed "release". Fix releaseWord in crates/api/ui/people.js.');
   assert.equal(releaseWord({ medium: 'musicl' }), 'playlist');
+  assert.equal(releaseWord({ medium: 'podcast' }), 'podcast');
+  assert.equal(checkSummary({ findings: [{ kind: 'credit_role' }] }, { medium: 'podcast' }), 'Podcast · 1 credit differs');
   assert.equal(releaseWord({ medium: 'publisher', publisher_roles: ['artist'] }), 'artist page');
   assert.equal(releaseWord({ medium: 'publisher', publisher_roles: ['label'] }), 'label page');
-  const album = { medium: 'music' };
+  const album = { medium: 'music', kind_shown: 'album' };
   const two = { findings: [{ kind: 'credit_details' }, { kind: 'credit_key' }] };
   assert.equal(checkSummary(two, album), 'Album · 2 credits differ');
   assert.equal(checkSummary({ findings: [{ kind: 'credit_role' }] }, { medium: 'musicl' }), 'Playlist · 1 credit differs');
@@ -1701,7 +1703,9 @@ test('the word of a release and the summary of an entry (ADR 0203 items 67 and 6
   assert.equal(openLabel({ medium: 'music', kind_shown: 'single' }), 'Open the Release',
     'ADR 0274 item 2: a button names a music feed "release". Fix releaseWord in crates/api/ui/people.js.');
   assert.equal(checkSummary(two, { medium: 'music', kind_shown: 'single' }), 'Single · 2 credits differ',
-    'ADR 0274 item 3: the summary line shows the type label. Fix checkSummary in crates/api/ui/people.js.');
+    'musicindex ADR 0080 R-WORD-1. Use kind_shown in checkSummary.');
+  assert.equal(checkSummary(two, { medium: 'music' }), '2 credits differ',
+    'musicindex ADR 0080 R-WORD-1. Hide the type when kind_shown is missing in checkSummary.');
   assert.equal(openLabel({ medium: 'publisher', publisher_roles: ['label'] }), 'Open the Label Page');
   assert.equal(useValuesLabel('DuhLaurien'), "Use DuhLaurien's Values");
 });
@@ -2535,17 +2539,16 @@ test('ADR 0228 item 18: the find button is in the role line for a person with a 
 
 test('the add forms use their own Music Index search sheet', async () => {
   const fix = 'Fix AddFindSheet in crates/api/ui/app.js.';
-  assert.deepEqual([feedWords('Release').group, feedWords('Release').row('Ann'), feedWords('Release').row('')],
-    ['Releases', 'Release · Ann', 'Release'], `ADR 0231 item 3: the words of a release. ${fix}`);
-  assert.deepEqual([feedWords().group, feedWords().row('Ann'), feedWords().row(undefined)],
-    ['Feeds', 'Feed · Ann', 'Feed'], `ADR 0231 item 3: the default stays Feeds and Feed. ${fix}`);
+  assert.equal(feedWords('Release').group, 'Releases', `ADR 0231 item 3. ${fix}`);
+  assert.equal(feedWords().group, 'Feeds', `ADR 0231 item 3. ${fix}`);
   const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
   assert.match(app, /function AddFindSheet/, fix);
   assert.match(app, /findLabel\(type, role, isRelease\)/, fix);
+  assert.match(app, /noun=\$\{type === 'album' \? 'Release' : 'Feed'\}/, `ADR 0287 item 99: the sheet of a new release has the group title "Releases". ${fix}`);
   assert.doesNotMatch(app, /Select a release\. This row is not a release\./, fix);
   for (const name of ['values.js', 'peoplepages.js', 'editor.js']) {
     const source = await readFile(new URL(`../ui/${name}`, import.meta.url), 'utf8');
-    assert.doesNotMatch(source, /FindOneSheet[^>]*noun=/, `ADR 0231 item 3: ${name} keeps the words Feeds and Feed. ${fix}`);
+    assert.doesNotMatch(source, /FindOneSheet[^>]*noun=/, `ADR 0231 item 3: ${name} keeps the group name Feeds. ${fix}`);
   }
 });
 

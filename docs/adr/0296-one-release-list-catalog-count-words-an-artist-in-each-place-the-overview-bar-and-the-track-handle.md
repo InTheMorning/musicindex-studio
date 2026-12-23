@@ -42,7 +42,7 @@ The operator check of rc.35 and of rc.33 on 2026-12-03 found five problems in th
 ### The Count Of A Catalog Row (Finding 75)
 
 10. The count of a Catalog row is a second line below the title, in the size and color of a summary line. It has words. The row has no number with no words. This changes ADR 0295 item 48.
-11. A count of releases follows musicindex ADR 0085 R-WORD-9: the kinds in the sequence albums, EPs, singles, playlists, two kinds at most, then "· {n} more". Examples are "1 album · 5 singles" and "21 singles".
+11. A count of releases follows musicindex ADR 0085 R-WORD-9: the kinds in the sequence albums, EPs, singles, playlists, two kinds at most, then "· {n} more". Examples are "1 album · 5 singles" and "21 singles". When one release has no known kind, the text gives the total, for example "2 releases" (R-WORD-9 item 5).
 12. A count of pages names each type with the screen word of its role (ADR 0345 items 5 to 26), in the rank of ADR 0345 item 17. Examples are "2 artists" and "1 label · 2 artists".
 13. A row with the two counts gives the pages first, then the releases: "1 artist · 1 album".
 14. A count of zero does not show. A row with no page and no release below it says "no pages" for the role `hosting`, "no playlists" for a curator, and "no releases" for each other role.

@@ -496,6 +496,27 @@ pub fn release_kind_shown(kept_kind: Option<&str>, track_count: usize) -> &'stat
     release_kind_word(ReleaseKind::resolve(kept_kind, track_count))
 }
 
+/// Give the release kind when a stated or kept kind or a track count is known.
+#[must_use]
+pub fn known_release_kind(
+    kept_kind: Option<&str>,
+    track_count: Option<usize>,
+) -> Option<&'static str> {
+    resolve_known_release_kind(kept_kind, track_count).map(release_kind_word)
+}
+
+pub(crate) fn resolve_known_release_kind(
+    kept_kind: Option<&str>,
+    track_count: Option<usize>,
+) -> Option<ReleaseKind> {
+    if let Some(count) = track_count {
+        return Some(ReleaseKind::resolve(kept_kind, count));
+    }
+    // A stated or kept kind gives the same result for different inferred kinds.
+    let kind = ReleaseKind::resolve(kept_kind, 1);
+    (kind == ReleaseKind::resolve(kept_kind, 2)).then_some(kind)
+}
+
 /// The word of a release kind in the collection and in the API.
 pub(crate) const fn release_kind_word(kind: ReleaseKind) -> &'static str {
     match kind {

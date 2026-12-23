@@ -13,9 +13,9 @@ import { stateMark } from '../ui/outsidecheck.js';
 import { makeHistory } from '../ui/undohistory.js';
 import { narrowHeadText, pageStateView, tabEdgeFades } from '../ui/shell.js';
 
-const album = { id: 1, title: 'Night Songs', medium: 'music', no_artist: true, connector_id: 'c1', path: 'night', added_at: 100, draft_state: 'none', image: null };
+const album = { id: 1, title: 'Night Songs', medium: 'music', kind_shown: 'album', no_artist: true, connector_id: 'c1', path: 'night', added_at: 100, draft_state: 'none', image: null };
 const publisher = { id: 2, title: 'Label', medium: 'publisher', connector_id: 'c1', path: 'label', added_at: 200, draft_state: 'none' };
-const readOnly = { id: 3, title: 'Blocked', medium: 'music', no_artist: true, connector_id: null, path: 'b.xml', added_at: 50, draft_state: 'none' };
+const readOnly = { id: 3, title: 'Blocked', medium: 'music', kind_shown: 'album', no_artist: true, connector_id: null, path: 'b.xml', added_at: 50, draft_state: 'none' };
 const model = {
   items: [
     { guid: 'g-1', title: 'First' },
@@ -84,7 +84,7 @@ test('link role choices allow no selected role and no page roles', () => {
 
 test('the medium kind gives the dot and the label', () => {
   assert.deepEqual(mediumKind('publisher'), { dot: 'feed hollow', label: 'Feed' });
-  assert.deepEqual(mediumKind('MUSIC'), { dot: 'feed', label: 'Album' });
+  assert.deepEqual(mediumKind('MUSIC'), { dot: 'feed', label: null });
   assert.deepEqual(mediumKind('musicL'), { dot: 'playlist', label: 'Playlist' });
   assert.deepEqual(mediumKind(undefined), { dot: 'feed', label: 'Feed' });
 });
@@ -102,12 +102,13 @@ test('feedKind uses the core label and dot for other roles', () => {
   assert.equal(roleHint(feed), 'Studio found this role in the feed: Studio. Select the roles to confirm them.');
 });
 
-test('feedKind gives the release kind and defaults to Album', () => {
+test('feedKind shows a type only when the API gives a kind', () => {
   const owner = 'ADR 0256 item 14: feedKind shows kind_shown. Fix feedKind in crates/api/ui/shell.js.';
   assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'album' }).label, 'Album', owner);
   assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'ep' }).label, 'EP', owner);
   assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'single' }).label, 'Single', owner);
-  assert.equal(feedKind({ medium: 'music', no_artist: true }).label, 'Album', owner);
+  assert.equal(feedKind({ medium: 'music', no_artist: true }).label, null,
+    'musicindex ADR 0080 R-WORD-1. Omit the label for an unknown kind in feedKind.');
 });
 
 test('a feed with no role has a hollow dot in each state', () => {
@@ -734,8 +735,8 @@ const labelA = { id: 41, title: 'Label A', medium: 'publisher', publisher_roles:
 const labelB = { id: 42, title: 'Label B', medium: 'publisher', publisher_roles: ['label'], roles_confirmed: true, release_ids: [52], child_ids: [], parent_ids: [40] };
 const artistX = { role_kind: { label: 'Artist', dot: 'artist' }, id: 43, title: 'Artist X', medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true, release_ids: [51], child_ids: [], parent_ids: [41] };
 const beatLab = { id: 44, title: 'Beat Lab', medium: 'publisher', publisher_roles: ['producer'], roles_confirmed: true, release_ids: [51], child_ids: [], parent_ids: [41] };
-const album1 = { id: 51, title: 'Album 1', medium: 'music', no_artist: true, publisher_ids: [40, 41, 43, 44], added_at: 1, draft_state: 'none' };
-const album2 = { id: 52, title: 'Album 2', medium: 'music', no_artist: true, publisher_ids: [40, 42], added_at: 2, draft_state: 'none' };
+const album1 = { id: 51, title: 'Album 1', medium: 'music', kind_shown: 'album', no_artist: true, publisher_ids: [40, 41, 43, 44], added_at: 1, draft_state: 'none' };
+const album2 = { id: 52, title: 'Album 2', medium: 'music', kind_shown: 'album', no_artist: true, publisher_ids: [40, 42], added_at: 2, draft_state: 'none' };
 const tree = [host, labelA, labelB, artistX, beatLab, album1, album2];
 
 const rows = (panel) => panel.top.filter((row) => row.depth !== undefined);
@@ -755,6 +756,12 @@ test('Catalog release count words follow release kinds (ADR 0296 item 11)', () =
   const byId = new Map(releases.map((item) => [item.id, item]));
   assert.equal(releaseCountText([70, 71, 72, 73], byId), '1 album · 1 EP · 2 more', message);
   assert.equal(releaseCountText([70, 74, 75, 76], byId), '1 album · 3 singles', message);
+  byId.set(77, { id: 77, medium: 'music' });
+  byId.set(78, { id: 78, medium: 'music', kind_shown: null });
+  const unknown = 'musicindex ADR 0085 R-WORD-9 item 5: give the total when one release has no known kind. Fix releaseCountText in crates/api/ui/shell.js.';
+  assert.equal(releaseCountText([77, 71, 70, 73], byId), '4 releases', unknown);
+  assert.equal(releaseCountText([77], byId), '1 release', unknown);
+  assert.equal(releaseCountText([77, 78], byId), '2 releases', unknown);
   // UI finding 108: a release with no tracks is in the count.
   const empty = new Map([[80, { id: 80, medium: 'music', no_artist: true, kind_shown: 'album', track_count: 0 }], [81, { id: 81, medium: 'music', no_artist: true, kind_shown: 'album', track_count: 0 }]]);
   assert.equal(releaseCountText([80], empty), '1 album',
@@ -770,7 +777,7 @@ test('Catalog page counts use first roles, publisher plurals, and the release wo
   const labelPage = { id: 62, title: 'Label', medium: 'publisher', publisher_roles: ['label'], release_ids: [], parent_ids: [60] };
   const publisherPage = { id: 63, title: 'Publisher', medium: 'publisher', publisher_roles: ['hosting'], release_ids: [], parent_ids: [60] };
   const secondPublisher = { id: 64, title: 'Second publisher', medium: 'publisher', publisher_roles: ['hosting'], release_ids: [], parent_ids: [60] };
-  const album = { id: 70, title: 'Album', medium: 'music', no_artist: true };
+  const album = { id: 70, title: 'Album', medium: 'music', kind_shown: 'album', no_artist: true };
   const pageRow = groupDestinations([parent, artistPage, labelPage, publisherPage, secondPublisher, album], { name: 'overview' }, ['60'])[0];
   assert.equal(pageRow.countText, '2 publishers · 2 labels · 1 album', message);
   assert.equal(pageRow.countLabel, pageRow.countText, 'ADR 0296 item 16: give assistive technology the title, then the count line. Set countLabel in groupDestinations of crates/api/ui/shell.js.');
@@ -784,7 +791,7 @@ test('Catalog empty counts and release-only rows use the role words (ADR 0296 it
   const artist = empty(62, 'artist');
   assert.deepEqual(groupDestinations([host, curator, artist], { name: 'overview' }).map((row) => row.countText),
     ['no pages', 'no playlists', 'no releases'], message);
-  const album = { id: 70, title: 'Album', medium: 'music', no_artist: true };
+  const album = { id: 70, title: 'Album', medium: 'music', kind_shown: 'album', no_artist: true };
   const hostWithRelease = { ...host, publisher_roles: ['hosting', 'artist'], release_ids: [70] };
   const row = groupDestinations([hostWithRelease, album], { name: 'overview' })[0];
   assert.equal(row.countText, '1 album', message);
@@ -796,8 +803,8 @@ test('Catalog tree rows use top and parent release lists in both places (ADR 029
   const message = 'ADR 0296 items 17 to 19: show an artist with top releases in both places, count each row from its own list, and select both rows. Fix groupDestinations in crates/api/ui/shell.js.';
   const host = { id: 60, title: 'Label', medium: 'publisher', publisher_roles: ['label'], release_ids: [], child_ids: [61], parent_ids: [] };
   const artist = { id: 61, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], release_ids: [70, 71], child_ids: [], parent_ids: [60], top_release_ids: [70], release_ids_by_parent: { 60: [71] } };
-  const first = { id: 70, title: 'Top album', medium: 'music', no_artist: true };
-  const second = { id: 71, title: 'Label album', medium: 'music', no_artist: true, publisher_ids: [60] };
+  const first = { id: 70, title: 'Top album', medium: 'music', kind_shown: 'album', no_artist: true };
+  const second = { id: 71, title: 'Label album', medium: 'music', kind_shown: 'album', no_artist: true, publisher_ids: [60] };
   const feeds = [host, artist, first, second];
   const view = { name: 'feed', id: 61, from: { group: 60 } };
   const rows = catalogOf(feeds, ['top-61', '60'], view).filter((row) => row.group === 61);
@@ -869,7 +876,7 @@ test('a feed below two feeds shows below each one, with its second line (ADR 025
 test('a row gives the releases, the pages below, or the two counts (ADR 0254 item 6)', () => {
   const message = 'ADR 0345 item 48 and ADR 0296 items 12 to 14: a hosting row gives the pages below it, a row of another level role gives its releases, a feed with both gives both, pages first, and no zero count. Fix groupDestinations in crates/api/ui/shell.js.';
   const both = { ...host, id: 61, title: 'Both', publisher_roles: ['artist', 'hosting'], release_ids: [51], child_ids: [42], parent_ids: [] };
-  const feeds = [host, both, labelA, labelB, artistX, { id: 51, title: 'Album', medium: 'music', no_artist: true }, { id: 52, title: 'Album two', medium: 'music', no_artist: true }];
+  const feeds = [host, both, labelA, labelB, artistX, { id: 51, title: 'Album', medium: 'music', kind_shown: 'album', no_artist: true }, { id: 52, title: 'Album two', medium: 'music', kind_shown: 'album', no_artist: true }];
   const byKey = new Map(catalogOf(feeds).map((r) => [r.key, r]));
   assert.deepEqual(byKey.get('40').counts, { releases: null, pages: 2 }, message);
   assert.equal(byKey.get('40').countText, '2 labels', message);
@@ -1138,7 +1145,7 @@ test('an empty group says its text (ADR 0254 item 14)', () => {
 // ---- The release list of a page (ADR 0296 items 1 to 9) ----
 
 const entryOf = (id, extra = {}) => ({ medium: 'music', no_artist: true, feed_guid: `g-${id}`, feed_url: `https://x.test/${id}.xml`, title: `Entry ${id}`, ...extra });
-const releaseFeed = (id, extra = {}) => ({ id, title: `Album ${id}`, medium: 'music', no_artist: true, podcast_guid: `g-${id}`, public_url: `https://x.test/${id}.xml`, track_count: 3, draft_state: 'none', ...extra });
+const releaseFeed = (id, extra = {}) => ({ id, title: `Album ${id}`, medium: 'music', kind_shown: 'album', no_artist: true, podcast_guid: `g-${id}`, public_url: `https://x.test/${id}.xml`, track_count: 3, draft_state: 'none', ...extra });
 const pageOwner = (ids, extra = {}) => ({ id: 90, title: 'Owner', medium: 'publisher', connector_id: 'c1', publisher_roles: ['artist'], release_ids: ids, child_ids: [], parent_ids: [], ...extra });
 const releaseGroup = (owner, feeds, items) => publisherGroups(owner, [owner, ...feeds], { items }).find((g) => g.id === 'releases');
 
@@ -1500,7 +1507,7 @@ const curator = { id: 60, title: 'Mix Curator', medium: 'publisher', publisher_r
 const curator2 = { id: 61, title: 'Other Curator', medium: 'publisher', publisher_roles: ['curator'], release_ids: [71], added_at: 2 };
 const listA = { id: 71, title: 'List A', medium: 'musicL', publisher_ids: [60, 61], publisher_link_roles: [['curator'], ['curator']], added_at: 3, draft_state: 'none', author: 'DJ A' };
 const listB = { id: 72, title: 'List B', medium: 'musicL', publisher_ids: [60], publisher_link_roles: [['curator']], added_at: 4, draft_state: 'none' };
-const album3 = { id: 73, title: 'Curated Album', medium: 'music', no_artist: true, publisher_ids: [60], added_at: 5, draft_state: 'none' };
+const album3 = { id: 73, title: 'Curated Album', medium: 'music', kind_shown: 'album', no_artist: true, publisher_ids: [60], added_at: 5, draft_state: 'none' };
 const listC = { id: 74, title: 'List C', medium: 'musicL', publisher_ids: [], publisher_link_roles: [], added_at: 6, draft_state: 'none' };
 const onlyArtist = { id: 62, title: 'Some Artist', medium: 'publisher', publisher_roles: ['artist'], release_ids: [75], added_at: 7 };
 const listD = { id: 75, title: 'List D', medium: 'musicL', publisher_ids: [62], publisher_link_roles: [['artist']], added_at: 8, draft_state: 'none' };

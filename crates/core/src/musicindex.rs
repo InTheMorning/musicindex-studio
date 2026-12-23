@@ -38,38 +38,29 @@ pub struct SearchHit {
     pub feed_url: Option<String>,
     /// The track count from Music Index.
     pub track_count: Option<u64>,
-    /// The value for the release label in search results.
-    pub kind_shown: &'static str,
+    /// The value for the type label of a search result. `None` gives no type label.
+    pub kind_shown: Option<&'static str>,
 }
 
-/// The kind word of a found release (ADR 0298 item 5, musicindex ADR 0080
-/// R-WORD-1). A feed with the medium `musicL` is a "playlist". A stated kind
-/// "album", "ep" or "single" wins. With no stated kind, the track count
-/// decides, and a result with no count is a "release".
+/// The value for the type label of a search result (ADR 0298 item 5, musicindex
+/// ADR 0080 R-WORD-1). A feed with the medium `musicL` is a "playlist". A stated
+/// kind "album", "ep" or "single" wins. With no stated kind, the track count
+/// decides, and a result with no count has no type label. A feed with no medium
+/// follows the same rule. Each other medium has no type label.
 fn search_release_kind(
     medium: Option<&str>,
     stated: Option<&str>,
     track_count: Option<u64>,
-) -> &'static str {
-    use musicindex_search::kind::ReleaseKind;
+) -> Option<&'static str> {
     match medium.map(str::trim).filter(|medium| !medium.is_empty()) {
-        Some(medium) if medium.eq_ignore_ascii_case("musicL") => return "playlist",
-        // The kinds are only for music.
-        Some(medium) if !medium.eq_ignore_ascii_case("music") => return "release",
+        Some(medium) if medium.eq_ignore_ascii_case("musicL") => return Some("playlist"),
+        Some(medium) if !medium.eq_ignore_ascii_case("music") => return None,
         _ => {}
     }
-    let kind = if let Some(count) = track_count {
-        ReleaseKind::resolve(stated, usize::try_from(count).unwrap_or(usize::MAX))
-    } else {
-        // Two counts that give different kinds: an equal result shows that
-        // the stated kind decided.
-        let kind = ReleaseKind::resolve(stated, 1);
-        if kind != ReleaseKind::resolve(stated, 2) {
-            return "release";
-        }
-        kind
-    };
-    crate::feed::release_kind_word(kind)
+    crate::feed::known_release_kind(
+        stated,
+        track_count.map(|count| usize::try_from(count).unwrap_or(usize::MAX)),
+    )
 }
 
 /// A track that a feed lists, from musicindex.
@@ -1665,6 +1656,7 @@ mod tests {
                 {"entity_type":"feed","entity_id":"g3","episode_count":3,"release_kind":"unknown"},
                 {"entity_type":"feed","entity_id":"stated","release_kind":"single"},
                 {"entity_type":"feed","entity_id":"none"},
+                {"entity_type":"feed","entity_id":"unknown","medium":"music","release_kind":"unknown"},
                 {"entity_type":"feed","entity_id":"m1","episode_count":1,"medium":"music"},
                 {"entity_type":"feed","entity_id":"ml","episode_count":0,"medium":"musicL"},
                 {"entity_type":"feed","entity_id":"pod","episode_count":9,"medium":"podcast"}
@@ -1673,26 +1665,28 @@ mod tests {
         )]);
         let index = MusicIndex::new(Web::new(), &server.url(""));
         let hits = index.search(&IndexSearchRequest::words("ann")).unwrap();
-        let kinds: Vec<(&str, Option<u64>, &str)> = hits
+        let kinds: Vec<_> = hits
             .iter()
             .map(|hit| (hit.feed_guid.as_str(), hit.track_count, hit.kind_shown))
             .collect();
         assert_eq!(
             kinds,
             [
-                ("g0", Some(0), "album"),
-                ("g1", Some(1), "single"),
-                ("g2", Some(2), "album"),
+                ("g0", Some(0), Some("album")),
+                ("g1", Some(1), Some("single")),
+                ("g2", Some(2), Some("album")),
                 // A track count never gives "EP".
-                ("g5", Some(5), "album"),
-                ("g12", Some(12), "ep"),
-                ("g3", Some(3), "album"),
-                ("stated", None, "single"),
-                ("none", None, "release"),
-                ("m1", Some(1), "single"),
-                ("ml", Some(0), "playlist"),
-                ("pod", Some(9), "release"),
-            ]
+                ("g5", Some(5), Some("album")),
+                ("g12", Some(12), Some("ep")),
+                ("g3", Some(3), Some("album")),
+                ("stated", None, Some("single")),
+                ("none", None, None),
+                ("unknown", None, None),
+                ("m1", Some(1), Some("single")),
+                ("ml", Some(0), Some("playlist")),
+                ("pod", Some(9), None),
+            ],
+            "musicindex ADR 0080 R-WORD-1. Use the feed data to set the type in search_release_kind."
         );
     }
 
@@ -2062,13 +2056,18 @@ mod tests {
         );
         assert_eq!(hits[0].artist.as_deref(), Some("Ann"));
         assert_eq!(hits[1].title.as_deref(), Some("Album B"));
+        let message = "musicindex ADR 0080 R-WORD-1. Use the feed data to set the type in search_release_kind.";
         assert_eq!(
             (hits[0].track_count, hits[0].kind_shown),
-            (Some(12), "album")
+            (Some(12), Some("album")),
+            "{message}"
         );
-        assert_eq!((hits[1].track_count, hits[1].kind_shown), (None, "release"));
-        // musicindex ADR 0080 R-WORD-1 item 3.
-        assert_eq!(hits[2].kind_shown, "playlist");
+        assert_eq!(
+            (hits[1].track_count, hits[1].kind_shown),
+            (None, None),
+            "{message}"
+        );
+        assert_eq!(hits[2].kind_shown, Some("playlist"), "{message}");
     }
 
     fn sent_q(text: &str, plain: bool) -> Option<String> {

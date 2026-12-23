@@ -354,14 +354,13 @@ export function catalogChangeCount(set) {
 // The group "What changes" of the Catalog Review (ADR 0290 items 15 to 20).
 // The core gives each row with its place, its type fields and its artist
 // page. A release row goes into the fold of its artist row when that row is
-// in the list. A music feed has the type word "Release" (ADR 0274).
+// in the list. A music feed shows its type only when the core gives `kind_shown`.
 export function catalogReview(set) {
   if (set?.operation?.kind !== 'catalog') return null;
   const source = set.catalog_changes || [];
-  const typeWord = (row) => ((row.medium || '').toLowerCase() === 'music' ? 'Release' : feedKind(row).label);
   const rows = source.map((row) => ({
     id: row.feed_id,
-    title: `${row.title || 'Untitled feed'} · ${typeWord(row)}`,
+    title: [row.title || 'Untitled feed', feedKind(row).label].filter(Boolean).join(' · '),
     artistTitle: row.title || 'Untitled feed',
     placeChanges: (row.place_changes || []).map((change) => {
       return `${placePartWord(change.part)}: ${placeNames(change.now, change.part)} → ${placeNames(change.after, change.part)}`;

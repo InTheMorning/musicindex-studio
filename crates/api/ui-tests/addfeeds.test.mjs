@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, searchFeedWords, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 
@@ -199,8 +199,11 @@ test('page search groups collection pages, publisher feeds, and releases (ADR 02
   const groups = addPageSearchGroups(rows, [
     { feed_guid: 'album', title: 'Album', artist: 'Ann', track_count: 4, kind_shown: 'ep' },
     { feed_guid: 'single', title: 'Single', artist: 'Bea', kind_shown: 'single' },
-    { feed_guid: 'unknown', title: 'Unknown', artist: 'Cy', track_count: 4 },
+    { feed_guid: 'unknown', title: 'Unknown', artist: 'Cy' },
     { feed_guid: 'list', title: 'List', kind_shown: 'playlist' },
+    { feed_guid: 'title-only', title: 'Title only', kind_shown: null },
+    { feed_guid: 'guid-only', kind_shown: 'unknown' },
+    { feed_guid: 'old-kind', title: 'Old kind', kind_shown: 'release' },
   ], collectionFeeds, 'label', 'label');
   assert.deepEqual(groups.map((group) => group.id), ['collection', 'publishers', 'releases'], owner(1, 'Show three named groups and hide empty groups.'));
   assert.deepEqual(groups[0].rows.map((row) => [row.id, row.typeLabel]), [[1, 'Label'], [2, 'Label'], [4, 'Feed'], [6, 'Label']], owner(2, 'Show writable collection pages with the requested role or no role, including pages absent from Music Index.'));
@@ -208,11 +211,15 @@ test('page search groups collection pages, publisher feeds, and releases (ADR 02
   assert.deepEqual(groups[1].rows.map((row) => [row.action, row.line]), [
     ['make-page', 'Makes a new label page from it'], ['add', null],
   ], owner(3, 'Give other rows a make-page line and Yours rows the add action.'));
-  assert.equal(groups[2].rows[0].kindLabel, 'EP', owner(5, 'Use the word of kind_shown when it is present.'));
-  assert.equal(groups[2].rows[1].kindLabel, 'Single', owner(5, 'Use kind_shown even when track_count is absent.'));
-  assert.equal(groups[2].rows[2].kindLabel, 'Release', owner(5, 'Use Release when kind_shown is absent.'));
-  assert.equal(groups[2].rows[3].kindLabel, 'Playlist', owner(5, 'Use the word Playlist for a feed with the medium musicL.'));
-  assert.ok(groups.every((group) => !group.rows.some((row) => row.kindLabel === 'Feed')), owner(5, 'Never call a release Feed.'));
+  assert.deepEqual(groups[2].rows.map(({ kindLabel, label, summary }) => [kindLabel, label, summary]), [
+    ['EP', 'EP · Ann', 'Album'],
+    ['Single', 'Single · Bea', 'Single'],
+    [null, 'Cy', 'Unknown'],
+    ['Playlist', 'Playlist', 'List'],
+    [null, 'Title only', null],
+    [null, 'guid-only', null],
+    [null, 'Old kind', null],
+  ], 'musicindex ADR 0080 R-WORD-1. Use the type when available in addPageSearchGroups.');
 });
 
 test('page search uses the match form of a collection title', () => {
@@ -449,4 +456,13 @@ test('the collection search includes pages that need a step (ADR 0350)', () => {
   const pending = { ...feed, has_host: true, publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' } };
   assert.equal(makePageStep(pending, 'artist').hostPicker, false);
   assert.equal(addPageSearchGroups([], [], [pending], 'artist')[0].rows[0].action, 'open');
+});
+
+test('the search line uses the kind and artist when available', () => {
+  const fix = 'musicindex ADR 0080 R-WORD-1. Use the supplied kind and artist in searchFeedWords.';
+  const artist = 'Ann Walker';
+  assert.equal(searchFeedWords({ kind_shown: 'single', artist }).line, 'Single · Ann Walker', fix);
+  assert.equal(searchFeedWords({ kind_shown: null, artist }).line, 'Ann Walker', fix);
+  assert.equal(searchFeedWords({ kind_shown: 'playlist', artist }).line, 'Playlist · Ann Walker', fix);
+  assert.equal(searchFeedWords({ kind_shown: null }).line, '', fix);
 });

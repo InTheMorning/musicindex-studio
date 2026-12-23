@@ -10,9 +10,11 @@ export const INBOX_EMPTY = 'No link waits for your side.';
 export function claimLine(link) {
   const words = link.link;
   if (!words) return null;
+  const lead = [link.summary, words.role_text].filter(Boolean).join(' · ');
   return {
     dot: `${(link.roles || [])[0] || 'feed'} hollow`,
-    lead: [link.summary, words.role_text].filter(Boolean).join(' · '),
+    lead,
+    separator: lead && words.state_text ? ' · ' : '',
     state: words.state_text,
     label: words.label,
     rowText: words.row_text,

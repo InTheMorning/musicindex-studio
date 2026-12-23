@@ -6,7 +6,7 @@ import { leftPanel } from '../ui/shell.js';
 const link = (id, can_accept = true) => ({
   key: { kind: 'page_lists_release', page_guid: `page-${id}`, release_guid: `release-${id}` },
   page: { id, title: 'Artist' }, release: { id: null, title: 'Album' },
-  roles: ['artist', 'hosting'], sentence: 'Album names Artist.', summary: 'Release',
+  roles: ['artist', 'hosting'], sentence: 'Album names Artist.', summary: 'Album',
   link: { label: 'Claim', help_text: 'Only one feed names the other. The link waits for the other feed.', marker: 'hollow_with_claim',
     role_text: 'Artist · Publisher', state_text: 'claim', row_text: 'Artist · Publisher · claim' },
   relation: 'own', facts: [], proof: 'Its hosted file names your page.',
@@ -87,9 +87,14 @@ test('a claim row of the label role gives the label Claim and the row text of th
     assert.equal(line.label, 'Claim', 'ADR 0333 item 7: a claim row has the label "Claim" in its view model.');
     assert.equal(line.rowText, 'Label · claim', 'ADR 0333 item 7: the row text comes from the core.');
     assert.equal(line.dot, 'label hollow', 'ADR 0333 item 7: the dot is hollow, in the color of the role.');
-    assert.equal(line.lead, 'Release · Label');
+    assert.equal(line.lead, 'Album · Label');
     assert.equal(line.state, 'claim');
     assert.equal(line.help, words.help_text);
+  }
+  const fix = 'musicindex ADR 0080 R-WORD-1. Join only the words present in claimLine.';
+  for (const [role, expected] of [['Label', 'Label · claim'], ['', 'claim']]) {
+    const line = claimLine({ ...row, summary: '', link: { ...words, role_text: role } });
+    assert.equal(line.lead + line.separator + line.state, expected, fix);
   }
   assert.equal(claimLine({ ...row, link: null }), null);
 });

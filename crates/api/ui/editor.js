@@ -19,7 +19,7 @@ import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
+import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isMusic, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
@@ -5476,6 +5476,7 @@ function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRem
       ${group.rows.length === 0 && html`<p class="hint">${group.empty}</p>`}
       ${group.rows.map((row) => {
         const isRelease = row.summary !== undefined;
+        const summary = isRelease ? row.summary : [row.typeLabel, row.countText].filter(Boolean).join(' · ');
         const moves = row.moves || [];
         const position = row.position;
         return html`<div class=${`panel-row-with-menu page-group-row${rowDrag.drag && rowDrag.drag.from === position ? ' dragging' : ''}${position === null || position === undefined ? '' : rowDrag.markOf(position)}`} key=${row.entry?._cid || row.id} ...${position === null || position === undefined ? {} : rowDrag.dropTargets(position)}>
@@ -5486,7 +5487,7 @@ function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRem
               ? row.outside ? html`<span class="releases-cover"></span>` : html`<${ArtWithDot} dot=${row.dot}><${ImageThumb} url=${row.image} glow=${row.glow} className="releases-cover" always /><//>`
               : html`<span class=${`dot ${row.dot}`} aria-hidden="true"></span>`}
             <span class="text"><span class="label">${row.title}</span>
-              <span class="summary">${isRelease ? row.summary : [row.typeLabel, row.countText].filter(Boolean).join(' · ')}</span>
+              ${summary && html`<span class="summary">${summary}</span>`}
               ${isRelease && row.note && html`<span class="summary">${row.note}</span>`}
               ${isRelease && row.unlistedLine && html`<span class="summary">${row.unlistedLine}</span>`}
               ${isRelease && html`<span class="summary">${row.draftLabel}</span>`}</span>
@@ -6899,11 +6900,10 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     body = html`<${PodcastPage} feed=${feed} model=${model} update=${update} bad=${draft.bad} draft=${draft}
       onArtwork=${onArtwork} onRemoved=${onRemoved} onListChanged=${onListChanged} />`;
   } else {
-    // The API gives `kind_shown` only for a feed with the medium `music`
-    // (ADR 0256 items 13 and 15).
+    // The release fields apply to each feed with the medium `music` (ADR 0256).
     body = html`<${AlbumPage} feed=${feed} feeds=${feeds} model=${model} update=${update} bad=${draft.bad} draft=${draft} go=${go}
       onAdding=${onAdding} onImporting=${onImporting} onRemoved=${onRemoved} onListChanged=${onListChanged} onArtwork=${onArtwork}
-      release=${!!feed.kind_shown} />`;
+      release=${isMusic(feed)} />`;
   }
   const onAdd = (item) => {
     const [added] = withCids([item]);

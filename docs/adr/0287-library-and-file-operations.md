@@ -266,7 +266,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### The Words Of The Search Sheet
 
-99. The sheet **Find a release to copy** of a new release has the group title "Releases". Each result row has the text "Release · {artist}", or "Release" when Music Index gives no artist.
+99. The sheet **Find a release to copy** of a new release has the group title "Releases". Each result row has the type label of musicindex ADR 0080 R-WORD-1 and the artist, for example "Single · Ann Walker". A result with no stated kind and no track count has no type label, and its row shows only the artist.
 
     Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 
@@ -375,7 +375,7 @@ Mechanical. Each test below comes from the check section of an archived ADR. Its
 - Node and API tests: the plan texts of items 89 and 90 (`releasemove.test.mjs`, and `the_plan_does_not_download_a_file_that_is_gone_from_its_file_host` and `the_plan_sends_a_file_with_no_copy_on_a_file_host_from_the_library` in `crates/api/src/tests.rs`).
 - A Node test: the confirmation of **Restore the Hosted Copy** exists and is destructive. In `editor.js`, the text `CONFIRMS.restoreHostedCopy` comes before the restore action. The test does not examine the call of `askConfirm` (`restore the hosted copy is destructive and asks first (ADR 0195)` in `crates/api/ui-tests/confirms.test.mjs`, items 92 to 96). The scan tests of ADR 0193 examine the place of the button.
 - A Node test: a feed with a done delete gives the notice with only **Put the File Back**. A feed with no delete gives no notice, and `app.js` calls `deletedNotice(feed)`. The test does not examine the position of the call (`ADR 0284 items 8 and 9: a deleted feed notice offers only restore` in `crates/api/ui-tests/feeddelete.test.mjs`, item 97).
-- A Node test: `feedWords('Release')` gives the words "Releases" and "Release · {artist}", and `app.js` has the sheet `AddFindSheet`. The test does not examine that the sheet of a new release uses these words (`the add forms use their own Music Index search sheet` in `crates/api/ui-tests/people.test.mjs`, item 99).
+- Node tests: `feedWords('Release')` gives the group title "Releases", and `app.js` has the sheet `AddFindSheet` (`the add forms use their own Music Index search sheet` in `crates/api/ui-tests/people.test.mjs`). `searchFeedWords` gives the type label and the artist of a result row (`the search line uses the kind and artist when available` in `crates/api/ui-tests/addfeeds.test.mjs`). The first test also examines that the sheet of a new release has the group title "Releases" (item 99).
 - A Node test: the parent choices of a new release have artist pages only (`ADR 0231 item 6: the parent choices of a new release have artist pages only` in `crates/api/ui-tests/welcome.test.mjs`, item 102).
 - An API test: the create of a release with an artist page that has no draft makes the link and gives no `no_draft` (`a_new_release_starts_the_draft_of_a_written_artist_page`, item 106).
 - An API test: the diff of a new release names its artist page, and the two writes leave no change (`the_diff_of_a_new_release_names_its_artist_page_and_two_writes_leave_no_change`, item 103).

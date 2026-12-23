@@ -121,7 +121,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     - A publisher feed (an artist, a label or a publisher, [ADR 0345](0345-catalog-and-overview.md)): its type word, Value Routes, Credits, Files and Settings.
     - A playlist: Playlist, Tracks, Value Routes, Files and Settings.
 47. The first tab of a feed with the medium `music` is "Release" for each kind. The first tab of an artist, a label and a playlist does not change.
-48. The heading of the first section of that tab is the kind that Studio shows: "Release", "Album", "EP" or "Single" (`feedKind` in `shell.js`).
+48. The page head gives the kind that Studio shows: "Album", "EP" or "Single" (`feedKind` in `shell.js`). A release with no known kind has no type label (musicindex ADR 0080 R-WORD-1). The first tab has no heading for the kind (ADR 0314 item 2).
 49. The tab Live Shows has one row for each show and the button that adds a show. The page of one show keeps this tab. A track page has the tabs of ADR 0281 items 1 to 5.
 50. The tabs are a segmented control with the selected look of musicindex ADR 0051 R-SELECT-1 (ADR 0157 items 1 and 2). When a segment cannot hold its longest label on one line, the tabs are one select menu. Then no tab starts outside the column (ADR 0197 items 1 to 4). Operator choice, 2026-12-22 ([finding 206](../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the tabs of a feed page and of a track page are one row of segments. The row moves sideways, and these pages have no select menu (ADR 0197 item 1).
 51. The first page of a feed has no row for Value Routes, Credits or Settings. It keeps the Feed facts.

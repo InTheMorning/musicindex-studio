@@ -1,6 +1,6 @@
 // The model of the add forms (ADR 0297, ADR 0042). These functions have no
 // Preact and no browser state. `app.js` shows their rows and forms.
-import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole, nameMatches, nameMatchKey } from './shell.js';
+import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole, nameMatches, nameMatchKey, releaseKindLabel } from './shell.js';
 import { foldMarks } from './name-keys.mjs';
 
 // The entries of the add menu of Releases and of a page head (ADR 0261 items
@@ -74,15 +74,22 @@ export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role
       line: row.yours === true ? null : `Makes a new ${roleWord(role).toLocaleLowerCase()} page from it`,
     });
   }
-  const releaseRows = (indexFeeds || []).map((row) => ({
-    ...row,
-    kindLabel: ({ release: 'Release', album: 'Album', ep: 'EP', single: 'Single', playlist: 'Playlist' })[row.kind_shown] || 'Release',
-  }));
+  const releaseRows = (indexFeeds || []).map((row) => {
+    const { kindLabel, line } = searchFeedWords(row);
+    const title = row.title || row.feed_guid;
+    return { ...row, kindLabel, label: line || title, summary: line ? title : null };
+  });
   return [
     { id: 'collection', title: 'In your collection', rows: collectionPages },
     { id: 'publishers', title: 'Publisher feeds on Music Index', rows: publisherFeeds },
     { id: 'releases', title: 'Releases on Music Index', rows: releaseRows },
   ].filter((group) => group.rows.length > 0);
+}
+
+// The type and artist of a feed in the search results (musicindex ADR 0080 R-WORD-1).
+export function searchFeedWords(row) {
+  const kindLabel = row.kind_shown === 'playlist' ? 'Playlist' : releaseKindLabel(row.kind_shown);
+  return { kindLabel, line: [kindLabel, row.artist].filter(Boolean).join(' · ') };
 }
 
 export function pageStepButton(role) {
@@ -290,8 +297,9 @@ export const RELEASE_KINDS = [
 // `kindFromTracks` has no kind that the user selected. With no track, the
 // option says so (ADR 0256 item 12).
 export function releaseKindOptions(kindFromTracks, trackCount) {
-  const label = feedKind({ medium: 'music', kind_shown: kindFromTracks }).label;
-  const first = trackCount ? `From the tracks (${label})` : 'From the tracks (no tracks yet)';
+  const label = releaseKindLabel(kindFromTracks);
+  const first = trackCount === 0 ? 'From the tracks (no tracks yet)'
+    : trackCount && label ? `From the tracks (${label})` : 'From the tracks';
   return [['', first], ...RELEASE_KINDS.slice(1)];
 }
 

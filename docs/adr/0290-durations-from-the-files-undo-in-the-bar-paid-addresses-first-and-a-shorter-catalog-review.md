@@ -54,7 +54,7 @@ The walks of the White Triangles and TJ tutorials of 2026-12-02 found four probl
 16. Each feed that the change set writes stays in the group "Feeds that Studio writes".
 17. A release row goes below the row of its artist page when that page is also in "What changes". The release rows of one artist page go into one closed fold with the title "{n} releases of {artist}", or "1 release of {artist}".
 18. A release with no artist page in "What changes" stays a row of its own.
-19. Each row of a page names its type after the title, for example "The Doerfels · Artist". The type words are the screen words of the role ([ADR 0345](0345-catalog-and-overview.md) items 5 to 26).
+19. Each row of a page names its type after the title, for example "The Doerfels · Artist". The type words are the screen words of the role ([ADR 0345](0345-catalog-and-overview.md) items 5 to 26). The row of a release names its type label from `kind_shown`, for example "Neon Diner · Single" (musicindex ADR 0080 R-WORD-1). A release with no `kind_shown` shows only its title.
 20. The core gives each row of `catalog_changes` its type and the ID of its artist page. The UI makes the groups from these fields and adds no feed rule.
 
 ## Alternatives Considered

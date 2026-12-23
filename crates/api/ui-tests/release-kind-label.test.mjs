@@ -9,6 +9,7 @@ test('the option From the tracks names the kind that the tracks give', () => {
   assert.equal(releaseKindOptions('single', 1)[0][1], 'From the tracks (Single)', owner);
   assert.equal(releaseKindOptions('album', 0)[0][1], 'From the tracks (no tracks yet)', owner);
   assert.equal(releaseKindOptions('album', 2)[0][1], 'From the tracks (Album)', owner);
+  assert.equal(releaseKindOptions(null, null)[0][1], 'From the tracks', owner);
   assert.deepEqual(releaseKindOptions('single', 1).slice(1).map((o) => o[0]), ['album', 'ep', 'single'], owner);
   // The option names the kind of the tracks, also when the user selected a kind.
   const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');

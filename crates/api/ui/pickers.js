@@ -8,6 +8,7 @@ import { LookupRow, PersonArt, useLookup } from './peoplepages.js';
 import { foldStartsOpen, lookupGroups, feedWords, FIND_ONE_EMPTY, FIND_WAIT, FIND_ONE_HINT, showFindEmpty } from './people.js';
 import { listRows, markedRow, nameRequest, applyRow, searchQuery, listKey, NAME_PAUSE } from './fieldlist.js';
 import { onPageListKey } from './listkeys.js';
+import { searchFeedWords } from './addfeeds.js';
 
 // A list of rows that open a page or select a value, with one Tab stop
 // (ADR 0172 item 2). A row is a `button.link-row`, or the button of a
@@ -301,8 +302,8 @@ export function PickFillRow({ title, line, lead, after, taken, selected, onSelec
 // it gets `true` as its second argument. `listOpen` is true while the field
 // list of the search field is open. `markOf` gives the mark of a feed row, or
 // null (ADR 0297 items 6 and 7).
-export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, renderFeed = null }) {
-  const words = feedWords();
+export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, renderFeed = null, noun = 'Feed' }) {
+  const words = feedWords(noun);
   const { rows, feeds, note, error } = search;
   const searching = query.trim() !== '';
   return html`<${ErrorNotice} error=${error} />
@@ -314,13 +315,17 @@ export function SearchResults({ query, search, listOpen, disabled, onPick, markO
       <${RowList}>${group.rows.map((row) => html`<${LookupRow} key=${row.feed_guid} row=${row} onClick=${() => onPick(row, false)} />`)}<//>
     </section>`)}
     ${feeds.length > 0 && html`<section class="page-section"><h2>${words.group}</h2>
-      <${RowList} selector=${renderFeed ? ':scope > div > button.link-row' : undefined}>${feeds.map((h) => renderFeed ? renderFeed(h) : html`<button class="link-row" type="button" key=${h.feed_guid} aria-disabled=${disabled ? 'true' : undefined}
+      <${RowList} selector=${renderFeed ? ':scope > div > button.link-row' : undefined}>${feeds.map((h) => {
+        if (renderFeed) return renderFeed(h);
+        const summary = [searchFeedWords(h).line, markOf(h)].filter(Boolean).join(' · ');
+        return html`<button class="link-row" type="button" key=${h.feed_guid} aria-disabled=${disabled ? 'true' : undefined}
         onClick=${disabled ? undefined : () => onPick(h, true)}>
         <${PersonArt} person=${{ img: h.image_url, name: h.title || '' }} />
         <span class="text"><span class="label">${h.title || h.feed_guid}</span>
-          <span class="summary"><span class="dot feed" aria-hidden="true"></span>${[words.row(h.artist), markOf(h)].filter(Boolean).join(' · ')}</span></span>
+          ${summary && html`<span class="summary"><span class="dot feed" aria-hidden="true"></span>${summary}</span>`}</span>
         <span class="go" aria-hidden="true">›</span>
-      </button>`) }<//></section>`}`;
+      </button>`;
+      })}<//></section>`}`;
 }
 
 // The sheet "Find on musicindex": one selection fills the form (ADR 0145 item 3).

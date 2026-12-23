@@ -57,7 +57,7 @@ export function mediumKind(medium) {
   switch ((medium || '').toLowerCase()) {
     case 'publisher': return { dot: 'feed hollow', label: 'Feed' };
     case 'musicl': return { dot: 'playlist', label: 'Playlist' };
-    case 'music': return { dot: 'feed', label: 'Album' };
+    case 'music': return { dot: 'feed', label: null };
     case 'podcast': return { dot: 'feed hollow', label: 'Podcast' };
     default: return { dot: 'feed', label: 'Feed' };
   }
@@ -84,10 +84,15 @@ export function feedKind(feed) {
     return { dot: confirmed ? dot : `${dot} hollow`, label };
   }
   const kind = mediumKind(feed.medium);
-  if ((feed.medium || '').toLowerCase() !== 'music') return kind;
-  const labels = { album: 'Album', ep: 'EP', single: 'Single' };
-  return { ...kind, label: labels[feed.kind_shown] || 'Album' };
+  return isMusic(feed) ? { ...kind, label: releaseKindLabel(feed.kind_shown) } : kind;
 }
+
+const RELEASE_KIND_LABELS = { album: 'Album', ep: 'EP', single: 'Single' };
+
+export const releaseKindLabel = (kind) =>
+  Object.hasOwn(RELEASE_KIND_LABELS, kind) ? RELEASE_KIND_LABELS[kind] : null;
+
+export const isMusic = (feed) => (feed.medium || '').toLowerCase() === 'music';
 
 export function trackCountText(count) {
   if (typeof count !== 'number') return null;
@@ -159,13 +164,13 @@ export function podcastEpisodes(model) {
 // (ADR 0324 item 2, ADR 0067 item 1).
 export function isEditable(feed) {
   if (isPodcast(feed)) return Boolean(feed.connector_id);
-  return mediumKind(feed.medium).label === 'Album' || isPublisher(feed) || isPlaylist(feed);
+  return isMusic(feed) || isPublisher(feed) || isPlaylist(feed);
 }
 
 // Is this feed a release: an album or a playlist (ADR 0085 item 6, ADR 0086
 // item 1)?
 export function isRelease(feed) {
-  return mediumKind(feed.medium).label === 'Album' || isPlaylist(feed);
+  return isMusic(feed) || isPlaylist(feed);
 }
 
 // The hint of a feed that the editor does not open (ADR 0090 item 1).
@@ -317,7 +322,7 @@ export function pageTabs(feed, view) {
   if (page === 'track') return [];
   // The first tab of a release is "Release". Its first section names the
   // kind (ADR 0225 item 1).
-  const release = (feed.medium || '').toLowerCase() === 'music';
+  const release = isMusic(feed);
   const first = { page: 'album', label: release ? 'Release' : feedKind(feed).label };
   const routes = { page: 'recipients', label: 'Payments' };
   const credits = { page: 'credits', label: 'Credits' };
@@ -430,21 +435,22 @@ export function leftPanel({ view, feeds, model, vaultOpen, vaultLocked = false, 
       bottom,
     };
   }
+  const { dot, label: typeLabel } = feedKind(feed);
   return {
     kind: 'outline',
     feed: {
       id: feed.id,
       title: displayTitle(feed),
       image: feedCover(feed),
-      glow: kindGlow(feedKind(feed)),
-      typeLabel: feedKind(feed).label,
-      dot: feedKind(feed).dot,
+      glow: kindGlow({ dot }),
+      typeLabel,
+      dot,
       // The head opens the first page (ADR 0069). It stays selected on each
       // tab of the feed (ADR 0239 item 3).
       page: 'album',
       first: isCurrentPage(view, 'album'),
       current: view.name === 'feed' && view.page !== 'track',
-      label: `${displayTitle(feed)}, ${feedKind(feed).label}`,
+      label: [displayTitle(feed), typeLabel].filter(Boolean).join(', '),
     },
     items: outlineItems(feed, view, model, narrow),
     bottom,
@@ -904,13 +910,13 @@ export function newFeedView(id, from) {
 
 // The words of a release count (ADR 0296 item 11, musicindex ADR 0085 R-WORD-9).
 // A release with no tracks counts as an album (R-WORD-9 item 1, UI finding
-// 108).
+// 108). When one release has no known kind, the text gives the total (item 5).
 export function releaseCountText(ids, byId) {
   const kinds = ['Album', 'EP', 'Single', 'Playlist'];
   const counts = new Map(kinds.map((kind) => [kind, 0]));
-  for (const id of ids || []) {
-    const item = byId.get(id);
-    if (!item) continue;
+  const known = (ids || []).map((id) => byId.get(id)).filter(Boolean);
+  if (known.some((item) => isMusic(item) && !feedKind(item).label)) return countWords(known.length, 'release', 'releases');
+  for (const item of known) {
     const kind = feedKind(item).label;
     if (counts.has(kind)) counts.set(kind, counts.get(kind) + 1);
   }

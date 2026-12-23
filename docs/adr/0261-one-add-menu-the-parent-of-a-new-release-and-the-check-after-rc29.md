@@ -46,7 +46,7 @@
 
     Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 
-    The group title is "Releases". A result says "Release · {artist}", or "Release" with no artist (ADR 0287 item 99). ADR 0297 items 3 to 12 give the folder and backup rows, address input, import and copy.
+    The group title is "Releases". ADR 0287 item 99 gives the words of a result. ADR 0297 items 3 to 12 give the folder and backup rows, address input, import and copy.
 
 12. The fields follow the row: "Title", "Kind", "Artist name", "File host" and "Feed file". "Artist name" is the name that podcast apps show. Its start value is the name of the parent.
 13. The form has no "Start from". The copy of a release of the collection goes, with its route field `from` and its core code.

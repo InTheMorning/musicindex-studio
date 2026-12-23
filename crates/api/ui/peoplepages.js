@@ -1556,9 +1556,10 @@ function MergeForm({ person, onCancel, onMerged }) {
 // One feed of the check with a difference. The entry opens in the list and
 // shows each difference, then the buttons (ADR 0203 items 67 to 69).
 function CheckEntry({ entry, feed, title, person, profiles, open, onToggle, onCorrect, go }) {
+  const summary = checkSummary(entry, feed);
   return html`<details class="disclosure" open=${open} onToggle=${(e) => onToggle(e.currentTarget.open)}>
     <summary class="link-row"><span class="text"><span class="label">${title}</span>
-      <span class="summary">${checkSummary(entry, feed)}</span></span></summary>
+      ${summary && html`<span class="summary">${summary}</span>`}</span></summary>
     <div class="change-diff">
       ${differenceBlocks(entry, person.name, feed, profiles, person).map((block, i) => html`<${DifferenceBlock} key=${i} block=${block} />`)}
     </div>
@@ -1793,12 +1794,16 @@ export function ReviewPanels({ findings, feeds, busy, onRepair, onUse, proposals
     ${people && html`<div class="notice" role="status"><strong>${people.title}</strong>
       ${people.groups.map((group) => html`<div key=${group.personId}><div class="notice-label">${group.name}</div>
         <div class="actions"><button class="button action" type="button" disabled=${busy || acting} onClick=${() => onUse(group)}>${group.button}</button></div>
-        <div class="group">${group.entries.map((entry) => html`<details class="disclosure" key=${entry.feedId}>
+        <div class="group">${group.entries.map((entry) => {
+          const feed = feedOf(entry.feedId);
+          const summary = checkSummary(entry.entry, feed);
+          return html`<details class="disclosure" key=${entry.feedId}>
           <summary class="link-row"><span class="text"><span class="label">${entry.title}</span>
-            <span class="summary">${checkSummary(entry.entry, feedOf(entry.feedId))}</span></span></summary>
-          <div class="change-diff">${differenceBlocks(entry.entry, group.name, feedOf(entry.feedId), null, persons.get(group.personId) || {})
+            ${summary && html`<span class="summary">${summary}</span>`}</span></summary>
+          <div class="change-diff">${differenceBlocks(entry.entry, group.name, feed, null, persons.get(group.personId) || {})
             .map((block, i) => html`<${DifferenceBlock} key=${i} block=${block} />`)}</div>
-        </details>`)}</div></div>`)}</div>`}
+        </details>`;
+        })}</div></div>`)}</div>`}
     ${fromPeople && html`<section class="page-section"><h2>${fromPeople.title}</h2><div class="group">
       ${fromPeople.groups.map((group) => html`<div class="link-row static" key=${group.personId}>
         <span class="text"><span class="label">${group.name}</span><span class="summary">${group.summary}</span></span>

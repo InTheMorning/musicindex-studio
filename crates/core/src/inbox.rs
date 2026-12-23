@@ -9,13 +9,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use std::{collections::HashSet, fmt};
 
 use musicindex_publisher::link_state::LinkState;
+use musicindex_search::kind::ReleaseKind;
 use serde::{Deserialize, Serialize};
 
 use crate::collection::{
     Collection, CollectionError, FeedId, FeedRow, PublisherRole, roles_from_rel,
 };
 use crate::discover;
-use crate::feed::{Feed, RemoteItem};
+use crate::feed::{Feed, RemoteItem, resolve_known_release_kind};
 use crate::feed_check::same_but_spelling;
 use crate::guid::podcast_guid_for_url;
 use crate::library::Library;
@@ -578,6 +579,7 @@ fn verify_candidate(
     };
     relation_facts(link, &feed, feeds, people);
     link.roles = roles;
+    let track_count = feed.items.len();
     let other = link.other_mut();
     other.title = feed.title.unwrap_or_else(|| other.title.clone());
     other.medium = feed.medium;
@@ -587,7 +589,7 @@ fn verify_candidate(
     } else {
         format!(" as {roles}")
     };
-    kind_word(link.other()).clone_into(&mut link.summary);
+    kind_word(link.other(), feeds, Some(track_count)).clone_into(&mut link.summary);
     link.link = claim_words(&link.roles);
     link.your_side = match link.key.kind {
         LinkKind::PageListsRelease => format!(
@@ -857,6 +859,27 @@ fn verify_side(
     Ok(Some((read.feed, roles)))
 }
 
+/// The feed of the collection that is the side `side` of a link.
+///
+/// Two feeds of the collection can have one GUID. The feed at the address of
+/// the side comes first.
+fn feed_of_side<'a>(
+    feeds: &'a [(FeedRow, Option<Feed>)],
+    side: &LinkFeed,
+) -> Option<&'a (FeedRow, Option<Feed>)> {
+    let mut same_guid = feeds.iter().filter(|(row, model)| {
+        link_feed(row, model.as_ref()).is_some_and(|feed| feed.guid == side.guid)
+    });
+    let first = same_guid.next()?;
+    let at_address = std::iter::once(first).chain(same_guid).find(|(row, _)| {
+        row.public_url
+            .as_deref()
+            .zip(side.url.as_deref())
+            .is_some_and(|(own, url)| same_feed_address(own, url))
+    });
+    at_address.or(Some(first))
+}
+
 /// Apply declined states and current draft rules to the last read.
 ///
 /// # Errors
@@ -887,9 +910,7 @@ pub fn view(
         // ADR 0356 item 2: an inside link shows only while the model of the
         // other feed still has its side. With no side there, Studio has a
         // pending change that removes the link.
-        if let Some((other_row, other_model)) = feeds.iter().find(|(row, model)| {
-            link_feed(row, model.as_ref()).is_some_and(|feed| feed.guid == link.other().guid)
-        }) {
+        if let Some((other_row, other_model)) = feed_of_side(&feeds, link.other()) {
             let has_side = other_model.as_ref().is_some_and(|feed| {
                 side_items(feed, other_kind(link.key.kind))
                     .iter()
@@ -899,6 +920,11 @@ pub fn view(
                 continue;
             }
             link.other_mut().id = Some(other_row.id.0);
+            // The user can change the kind after the last read.
+            let word = kind_word(link.other(), &feeds, None);
+            if !word.is_empty() {
+                word.clone_into(&mut link.summary);
+            }
         }
         if let Some(feed) = model
             && side_items(feed, link.key.kind)
@@ -931,7 +957,7 @@ pub fn view(
         }
     }
     for mut link in collection.outgoing_links()? {
-        kind_word(link.sides().1).clone_into(&mut link.summary);
+        kind_word(link.sides().1, &feeds, None).clone_into(&mut link.summary);
         if link.confirmed_at.is_some() {
             result.confirmed.push(link);
         } else {
@@ -1130,12 +1156,12 @@ fn refresh_outgoing(
     index: &MusicIndex,
     web: &Web,
 ) -> Result<(), InboxError> {
-    let feeds = collection.feeds()?;
-    let mut owned = collection_feeds(collection, library)?
+    let feeds = collection_feeds(collection, library)?;
+    let mut owned = feeds
         .iter()
         .filter_map(|(row, model)| link_feed(row, model.as_ref()).map(|feed| feed.guid))
         .collect::<std::collections::HashSet<_>>();
-    owned.extend(feeds.iter().filter_map(|row| row.podcast_guid.clone()));
+    owned.extend(feeds.iter().filter_map(|(row, _)| row.podcast_guid.clone()));
     let (mut candidates, read_feeds) = outgoing_candidates(collection, library, &feeds, &owned);
     let mut lookup_failed = Vec::new();
     for link in &mut candidates {
@@ -1234,12 +1260,12 @@ fn refresh_outgoing(
 fn outgoing_candidates(
     collection: &Collection,
     library: Option<&Library>,
-    feeds: &[FeedRow],
+    feeds: &[(FeedRow, Option<Feed>)],
     owned: &std::collections::HashSet<String>,
 ) -> (Vec<OutgoingLink>, std::collections::HashSet<String>) {
     let mut candidates: Vec<OutgoingLink> = Vec::new();
     let mut read_feeds = std::collections::HashSet::new();
-    for row in feeds {
+    for (row, _) in feeds {
         let Some(model) = crate::pipeline::written_copy(collection, library, row) else {
             continue;
         };
@@ -1303,7 +1329,8 @@ fn outgoing_candidates(
             } else {
                 format!("{} names {}{phrase}.", own.title, page_feed.title)
             };
-            let summary = kind_word(if page { &release } else { &page_feed }).to_owned();
+            let summary =
+                kind_word(if page { &release } else { &page_feed }, feeds, None).to_owned();
             candidates.push(OutgoingLink {
                 key,
                 page: page_feed,
@@ -1322,14 +1349,56 @@ fn outgoing_candidates(
     (candidates, read_feeds)
 }
 
-/// The kind word of the other feed of a link (ADR 0356 item 8).
-fn kind_word(other: &LinkFeed) -> &'static str {
-    match other.medium.as_deref() {
-        Some("music") => "Release",
-        Some("musicL") => "Playlist",
-        Some("publisher") => "Page",
-        Some("podcast") => "Podcast",
-        _ => "Feed",
+/// The kind word of the other feed of a link (ADR 0356 item 8). An empty text
+/// says that Studio does not know the kind.
+fn kind_word(
+    other: &LinkFeed,
+    feeds: &[(FeedRow, Option<Feed>)],
+    track_count: Option<usize>,
+) -> &'static str {
+    let guid = Some(other.guid.as_str());
+    let matching: Vec<_> = feeds
+        .iter()
+        .filter_map(|(row, model)| {
+            let model = model
+                .as_ref()
+                .filter(|feed| feed.podcast_guid.as_deref() == guid);
+            (model.is_some() || row.podcast_guid.as_deref() == guid).then_some((row, model))
+        })
+        .collect();
+    // Two feeds of the collection can have one GUID. The kind and the tracks
+    // come from the same feed: the feed of the link, else the feed at its address.
+    let found = matching
+        .iter()
+        .find(|(row, _)| other.id == Some(row.id.0))
+        .or_else(|| {
+            let url = other.url.as_deref()?;
+            matching.iter().find(|(row, _)| {
+                row.public_url
+                    .as_deref()
+                    .is_some_and(|own| same_feed_address(own, url))
+            })
+        })
+        .or(matching.first());
+    let model = found.and_then(|(_, model)| *model);
+    let medium = other
+        .medium
+        .as_deref()
+        .or_else(|| model.and_then(|feed| feed.medium.as_deref()))
+        .or_else(|| found.and_then(|(row, _)| row.medium.as_deref()));
+    match medium {
+        None => "",
+        Some(medium) => match crate::medium_problem::edited_medium(medium) {
+            Some("music") => resolve_known_release_kind(
+                found.and_then(|(row, _)| row.release_kind.as_deref()),
+                track_count.or_else(|| model.map(|feed| feed.items.len())),
+            )
+            .map_or("", ReleaseKind::label),
+            Some("musicL") => "Playlist",
+            Some("publisher") => "Page",
+            Some("podcast") => "Podcast",
+            _ => "Feed",
+        },
     }
 }
 

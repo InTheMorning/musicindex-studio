@@ -2620,20 +2620,17 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
             // has one (ADR 0263 item 6). `files_feed` picks the source.
             value["release_date"] = json!(feed.as_ref().and_then(Feed::release_date));
             if medium == Some("music") {
-                let track_count = feed.as_ref().map_or(0, |model| model.items.len());
+                let track_count = feed.as_ref().map(|model| model.items.len());
                 value["track_count"] = json!(track_count);
                 value["release_kind"] = json!(row.release_kind);
-                value["kind_shown"] = json!(studio_core::feed::release_kind_shown(
-                    row.release_kind.as_deref(),
-                    track_count,
-                ));
+                value["kind_shown"] = json!(row_kind_shown(row, medium, track_count));
                 // The menu "Kind" names the kind that the tracks give, also
                 // when the user selected a different kind (ADR 0256 item 12).
                 value["kind_from_tracks"] =
-                    json!(studio_core::feed::release_kind_shown(None, track_count));
+                    json!(studio_core::feed::known_release_kind(None, track_count));
             } else {
                 value["track_count"] = if medium == Some("musicL") {
-                    json!(feed.as_ref().map_or(0, |model| model.remote_items.len()))
+                    json!(feed.as_ref().map(|model| model.remote_items.len()))
                 } else {
                     Value::Null
                 };
@@ -3717,13 +3714,26 @@ pub(crate) struct UpdateReleaseKind {
 
 /// The medium of a feed row. A draft that repairs a bad medium gives its value
 /// before the write (ADR 0250 item 7).
-fn medium_shown<'a>(row: &'a FeedRow, feed: Option<&'a Feed>) -> Option<&'a str> {
+pub(crate) fn medium_shown<'a>(row: &'a FeedRow, feed: Option<&'a Feed>) -> Option<&'a str> {
     let known = |medium: &&str| studio_core::medium_problem::edited_medium(medium).is_some();
     let stored = row.medium.as_deref();
     stored
         .filter(known)
         .or_else(|| feed.and_then(|feed| feed.medium.as_deref()).filter(known))
         .or(stored)
+}
+
+/// The kind that a feed row shows: the kept kind, else the kind of a known
+/// track count. Only the medium `music` has a kind (musicindex ADR 0080 R-WORD-1).
+pub(crate) fn row_kind_shown(
+    row: &FeedRow,
+    medium: Option<&str>,
+    track_count: Option<usize>,
+) -> Option<&'static str> {
+    if medium.and_then(studio_core::medium_problem::edited_medium) != Some("music") {
+        return None;
+    }
+    studio_core::feed::known_release_kind(row.release_kind.as_deref(), track_count)
 }
 
 /// Keep the release kind without changing its draft (ADR 0256 item 13).
@@ -11900,6 +11910,8 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
             || (!publisher::has_catalog_place(row)
                 && set.feeds.iter().any(|feed| feed.feed_id == row.id))
     }).map(|(index, (row, model))| {
+        let medium = medium_shown(row, model.as_ref());
+        let kind_shown = row_kind_shown(row, medium, model.as_ref().map(|feed| feed.items.len()));
         let place_changes = if publisher::has_catalog_place(row) {
             before_parts[index].changes_to(&after_parts[index])
         } else {
@@ -11908,7 +11920,8 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
         json!({
         "feed_id": row.id.0,
         "title": model.as_ref().and_then(|feed| feed.title.clone()).or_else(|| row.title.clone()),
-        "medium": row.medium,
+        "medium": medium,
+        "kind_shown": kind_shown,
         "publisher_roles": row.publisher_roles,
         "role_kind": role_kind_json(row),
         "now": now[index],

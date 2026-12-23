@@ -13609,6 +13609,54 @@ async fn the_musicindex_search_marks_connected_and_collected_feeds() {
 }
 
 #[tokio::test]
+async fn a_search_result_of_the_collection_shows_the_kept_kind() {
+    let server = web_feeds();
+    let app = app_with_index(&server.url(""));
+    let (_, feed) = call(&app, "POST", "/api/v1/feeds", Some(json!({}))).await;
+    let id = feed["id"].as_i64().unwrap();
+    let database = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    server.set("/v1/search", 200, br#"{"data":[
+        {"entity_type":"feed","entity_id":"kept-guid","title":"Kept","feed_url":"https://music.example/kept.xml","medium":"music","episode_count":1}
+    ]}"#.to_vec());
+    for (medium, kept, expected) in [
+        ("music", None, "single"),
+        ("music", Some("ep"), "ep"),
+        ("podcast", Some("ep"), "single"),
+    ] {
+        database
+            .execute(
+                "UPDATE feeds SET podcast_guid = 'kept-guid', medium = ?1, release_kind = ?2 WHERE id = ?3",
+                rusqlite::params![medium, kept, id],
+            )
+            .unwrap();
+        let (status, body) = call(&app, "GET", "/api/v1/musicindex/search?q=kept", None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            body["feeds"][0]["kind_shown"], expected,
+            "musicindex ADR 0080 R-WORD-1. Use the kept kind of the collection feed in mark_feed_hits. {body}"
+        );
+    }
+
+    // A second copy at the address of the result comes before the first copy.
+    let (_, copy) = call(&app, "POST", "/api/v1/feeds", Some(json!({}))).await;
+    database
+        .execute_batch(&format!(
+            "UPDATE feeds SET medium = 'music', release_kind = 'ep' WHERE id = {id};
+             UPDATE feeds SET podcast_guid = 'kept-guid', medium = 'music',
+                public_url = 'https://music.example/kept.xml' WHERE id = {};",
+            copy["id"]
+        ))
+        .unwrap();
+    let (_, body) = call(&app, "GET", "/api/v1/musicindex/search?q=kept", None).await;
+    let hit = &body["feeds"][0];
+    assert_eq!(
+        (&hit["in_studio_id"], &hit["kind_shown"]),
+        (&copy["id"], &json!("single")),
+        "Select the feed at the address of the result first in mark_feed_hits. {body}"
+    );
+}
+
+#[tokio::test]
 async fn musicindex_marks_a_collection_guid_without_a_draft_or_snapshot() {
     let server = web_feeds();
     let app = app_with_index(&server.url(""));
@@ -25565,6 +25613,7 @@ async fn catalog_review_gives_saved_and_current_places_after_two_changes() {
             "ADR 0267 item 1: use self-published. Change catalog_place. {review}"
         );
         assert_eq!(row["after"], after, "{review}");
+        assert_catalog_kind(row, (id == release).then_some("album"));
         if id == artist {
             assert_catalog_place_change(row, 0, "label", &json!([]), &json!(["Label"]), &review);
             assert_catalog_place_change(
@@ -25614,6 +25663,92 @@ async fn catalog_review_gives_saved_and_current_places_after_two_changes() {
         .unwrap();
     assert_eq!(row["now"], "Independent, self-published");
     assert_eq!(row["after"], "On Label, self-published");
+}
+
+fn assert_catalog_kind(row: &Value, kind: Option<&str>) {
+    assert_eq!(
+        row.get("kind_shown"),
+        Some(&json!(kind)),
+        "musicindex ADR 0080 R-WORD-1. Set the type for music only in catalog_review_json. {row}"
+    );
+}
+
+#[tokio::test]
+async fn catalog_and_feed_list_use_the_same_release_kind() {
+    use studio_core::collection::FeedId;
+    use studio_core::feed::{Entry, Item};
+
+    let (app, connector) = publisher_app().await;
+    let [artist, _, label, _, release] = move_pages(&app, connector).await;
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/links"),
+        Some(json!({ "release": release })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    for id in [artist, label, release] {
+        let (status, body) = write_with_own_diff(&app, id).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    let collection = &workspace.collection;
+    let release_id = FeedId(release);
+    let (status, body) = call(&app, "GET", &format!("/api/v1/feeds/{release}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    studio_core::pipeline::edit_draft(collection, release_id, |feed| {
+        feed.items.push(Entry::new(Item {
+            title: Some("Track".into()),
+            guid: Some("track".into()),
+            ..Item::default()
+        }));
+    })
+    .unwrap();
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/page-change"),
+        Some(json!({ "action": "sign_to_label", "page": label, "releases": [release] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let route = format!("/api/v1/change-sets/{}", body["change_set_id"]);
+    let fix = "musicindex ADR 0080 R-WORD-1. Use the kept kind or known count in row_kind_shown.";
+    for (kept, has_model, expected) in [
+        (None, true, Some("single")),
+        (Some("ep"), true, Some("ep")),
+        (Some("ep"), false, Some("ep")),
+        (None, false, None),
+    ] {
+        if !has_model {
+            collection.delete_draft(release_id).unwrap();
+            collection.set_feed_folder(release_id, "missing").unwrap();
+            collection.record_written_xml(release_id, b"").unwrap();
+        }
+        collection.set_release_kind(release_id, kept).unwrap();
+        let row = listed(&app, release).await;
+        assert_eq!(row.get("kind_shown"), Some(&json!(expected)), "{fix} {row}");
+        assert_eq!(
+            row.get("track_count"),
+            Some(&json!(has_model.then_some(1))),
+            "{fix} {row}"
+        );
+        assert_eq!(
+            row.get("kind_from_tracks"),
+            Some(&json!(has_model.then_some("single"))),
+            "{fix} {row}"
+        );
+        let (status, review) = call(&app, "GET", &route, None).await;
+        assert_eq!(status, StatusCode::OK, "{fix} {review}");
+        let row = review["catalog_changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["feed_id"] == release)
+            .unwrap_or_else(|| panic!("{fix} {review}"));
+        assert_catalog_kind(row, expected);
+    }
 }
 
 fn assert_catalog_place_change(

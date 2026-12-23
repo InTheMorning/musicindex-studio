@@ -1,11 +1,11 @@
-> Archived: superseded by [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md) on 2026-12-22. Items 1, 5, 6 and 27 and the invariants of ADR 0056 restate each live rule.
+> Archived: superseded by [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) on 2026-12-22. Items 1, 5, 6 and 27 and the invariants of ADR 0056 restate each live rule.
 
 # ADR 0004: Server Sign-In With A Nostr Signer Or Email And Passphrase
 
 - Status: Superseded by ADR 0056
 - Date: 2026-10-22
 - Owner: operator
-- Changed by: [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 1 replaces the list of item 1 with four methods, and item 27 supersedes the passkey alternative.
+- Changed by: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 1 replaces the list of item 1 with four methods, and item 27 supersedes the passkey alternative.
 
 ## Context
 

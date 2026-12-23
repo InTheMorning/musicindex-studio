@@ -27,8 +27,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0040: Replace the audio of a track](adr/0040-replace-the-audio-of-a-track.md)
 - [ADR 0042: UI models with Node tests](adr/0042-ui-models-with-node-tests.md)
 - [ADR 0053: Playlists are musicL feeds with remote items](adr/0053-playlists-are-musicl-feeds-with-remote-items.md)
-- [ADR 0056: Server sign-in methods and vault wrappers](adr/0056-server-sign-in-methods-and-vault-wrappers.md)
-- [ADR 0057: The private-network guard of the server](adr/0057-the-private-network-guard-of-the-server.md)
 - [ADR 0059: Uploads in parts and the home screen app](adr/0059-uploads-in-parts-and-the-home-screen-app.md)
 - [ADR 0061: A text value has no space at its ends](adr/0061-a-text-value-has-no-space-at-its-ends.md)
 - [ADR 0063: One switch hides a feed from apps](adr/0063-one-switch-hides-a-feed-from-apps.md)
@@ -40,7 +38,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0093: Dates and times use a picker in local time](adr/0093-dates-and-times-use-a-picker-in-local-time.md)
 - [ADR 0094: A duration is edited as minutes and seconds](adr/0094-a-duration-is-edited-as-minutes-and-seconds.md)
 - [ADR 0097: Studio suggests the Lightning address of a wallet](adr/0097-studio-suggests-the-lightning-address-of-a-wallet.md)
-- [ADR 0106: A sensitive account change needs a recent unlock](adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md)
 - [ADR 0108: People data at rest stays plain](adr/0108-people-data-at-rest-stays-plain.md)
 - [ADR 0113: The page of a person suggests a picture and an information address](adr/0113-the-page-of-a-person-suggests-a-picture-and-an-information-address.md)
 - [ADR 0114: The review shows the changes in words and marks the changed part of a line](adr/0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md)
@@ -91,7 +88,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0197: The tabs and the field rows follow the width of the editor column](adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md)
 - [ADR 0199: A linked page row names its host, and Add a Person keeps the source of its values](adr/0199-a-linked-page-row-names-its-host-and-add-a-person-keeps-the-source-of-its-values.md)
 - [ADR 0201: People opens before the Lightning address lookups](adr/0201-people-opens-before-the-lightning-address-lookups.md)
-- [ADR 0204: Feed files, feed moves and the server shell](adr/0204-feed-files-moves-and-the-server.md)
 - [ADR 0207: Recipients, change sets and wallets](adr/0207-recipients-change-sets-and-wallets.md)
 - [ADR 0212: The add pages](adr/0212-the-add-pages.md)
 - [ADR 0214: Each sheet fits the window, and the walk opens it](adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)
@@ -148,12 +144,10 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0336: A read-only feed keeps link changes in its draft](adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md). Its status is Proposed. Its items 15 and 19 to 21 are accepted.
 - [ADR 0337: One file host dropdown in the start sheet and arrow keys in each menu](adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md)
 - [ADR 0338: The Welcome page and the first steps](adr/0338-the-welcome-page-and-the-first-steps.md)
-- [ADR 0341: The artist folder layout at the start, no lock box, and a log line for a failed sign-in](adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md)
 - [ADR 0342: The feed file is in the release folder, and an imported file gets a short name](adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md)
 - [ADR 0344: One menu adds a group of releases to an artist page](adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md)
 - [ADR 0345: Catalog and Overview](adr/0345-catalog-and-overview.md)
 - [ADR 0346: A copy finds the fee of the source host, a hidden feed waits for no read, and a removed feed leaves no folder](adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md)
-- [ADR 0347: Each sign-in opens the vault, and a failed sign-in names the other methods](adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md)
 - [ADR 0348: A file host edit moves the folder or the public address of its feeds](adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md)
 - [ADR 0349: "Retire and remove" is the last section of Settings, and the row menu opens it](adr/0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md)
 - [ADR 0350: One found list in the card, and a feed that needs a step in the page search and the menu](adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md)
@@ -166,6 +160,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
 - [ADR 0362: Vault And Keys](adr/0362-vault-and-keys.md)
+- [ADR 0363: The Server, Sign-In And Sessions](adr/0363-the-server-sign-in-and-sessions.md)
 - [ADR 0364: Connected Apps And Grants](adr/0364-connected-apps-and-grants.md)
 - [ADR 0365: File Host Connectors](adr/0365-file-host-connectors.md)
 - [ADR 0368: Feed Types And Feed Identity](adr/0368-feed-types-and-feed-identity.md)
@@ -278,6 +273,8 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0052: Announcements through the Podcast Index hub](archive/adr/0052-announcements-through-the-podcast-index-hub.md), superseded by ADR 0255
 - [ADR 0054: Live items, connected apps and show grants](archive/adr/0054-live-items-connected-apps-and-show-grants.md), superseded by ADR 0255
 - [ADR 0055: The server shell: user folders, accounts, sessions and the vault window](archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), superseded by ADR 0204
+- [ADR 0056: Server sign-in methods and vault wrappers](archive/adr/0056-server-sign-in-methods-and-vault-wrappers.md), superseded by ADR 0363
+- [ADR 0057: The private-network guard of the server](archive/adr/0057-the-private-network-guard-of-the-server.md), superseded by ADR 0363
 - [ADR 0058: Grant vaults and connected apps on the server](archive/adr/0058-grant-vaults-and-connected-apps-on-the-server.md), superseded by ADR 0364
 - [ADR 0060: The album cover keeps the form of its feed](archive/adr/0060-the-album-cover-keeps-the-form-of-its-feed.md), superseded by ADR 0372
 - [ADR 0062: A file picker for each file field](archive/adr/0062-a-file-picker-for-each-file-field.md), superseded by ADR 0372
@@ -315,6 +312,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0103: One person collects the items of many suggestions](archive/adr/0103-one-person-collects-the-items-of-many-suggestions.md), superseded by ADR 0203
 - [ADR 0104: Key material stays off the disk](archive/adr/0104-key-material-stays-off-the-disk.md), superseded by ADR 0362
 - [ADR 0105: A public server holds no assets](archive/adr/0105-a-public-server-holds-no-assets.md), superseded by ADR 0287
+- [ADR 0106: A sensitive account change needs a recent unlock](archive/adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md), superseded by ADR 0363
 - [ADR 0107: A user can export and import an account](archive/adr/0107-a-user-can-export-and-import-an-account.md), superseded by ADR 0262
 - [ADR 0109: Images and audio load from their hosts](archive/adr/0109-images-and-audio-load-from-their-hosts.md), superseded by ADR 0372
 - [ADR 0110: A connected app signs each request with its own key](archive/adr/0110-a-connected-app-signs-each-request-with-its-own-key.md), superseded by ADR 0364
@@ -362,6 +360,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0200: Studio deletes a feed file only after Music Index removes the entry](archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md), superseded by ADR 0283
 - [ADR 0202: An http image shows from its https address](archive/adr/0202-an-http-image-shows-from-its-https-address.md), superseded by ADR 0372
 - [ADR 0203: People](archive/adr/0203-people.md), superseded by ADR 0270
+- [ADR 0204: Feed files, feed moves and the server shell](archive/adr/0204-feed-files-moves-and-the-server.md), superseded by ADR 0363
 - [ADR 0205: Publisher feeds, announcements and show grants](archive/adr/0205-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0255
 - [ADR 0206: The shell and the editor pages](archive/adr/0206-the-shell-and-the-editor-pages.md), superseded by ADR 0258
 - [ADR 0211: Studio follows a move that a different Studio made](archive/adr/0211-studio-follows-a-move-that-a-different-studio-made.md), superseded by ADR 0370
@@ -439,7 +438,9 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0334: An Inbox row tells who sent the claim, and People rows show their pages](archive/adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md), superseded by ADR 0386
 - [ADR 0339: One file host picker, Upload it yourself, and the File hosts page](archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), superseded by ADR 0359
 - [ADR 0340: The desktop keyring is enough, and a lost passphrase has a way forward](archive/adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md), superseded by ADR 0362
+- [ADR 0341: The artist folder layout at the start, no lock box, and a log line for a failed sign-in](archive/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md), superseded by ADR 0363
 - [ADR 0343: Studio checks each feed, compares the public feed by date, and names its writer](archive/adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md), superseded by ADR 0370
+- [ADR 0347: Each sign-in opens the vault, and a failed sign-in names the other methods](archive/adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md), superseded by ADR 0363
 - [ADR 0355: Studio signs and notarizes each macOS file, and fails closed](archive/adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md), superseded by ADR 0387
 - [ADR 0356: The Inbox](archive/adr/0356-the-inbox.md), superseded by ADR 0386
 - [ADR 0361: The working rules of a task](archive/adr/0361-the-working-rules-of-a-task.md), superseded by ADR 0387

@@ -10,7 +10,7 @@
 - Changes: [ADR 0016](../../adr/0016-ui-without-a-build-step.md) item 4 (the UI loads nothing from a third-party server).
 - Changes: [ADR 0062](0062-a-file-picker-for-each-file-field.md) items 26 to 29 (the audio route and the media tickets). The image route of [ADR 0025](0025-studio-serves-cover-art.md).
 - Changes: [ADR 0025](0025-studio-serves-cover-art.md), Studio Serves Cover Art To The UI. ADR 0025 names the changed items.
-- Uses: [ADR 0057](../../adr/0057-the-private-network-guard-of-the-server.md) (the network guard) and [ADR 0287](../../adr/0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets).
+- Uses: [ADR 0057](0057-the-private-network-guard-of-the-server.md) (the network guard) and [ADR 0287](../../adr/0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets).
 
 ## Context
 

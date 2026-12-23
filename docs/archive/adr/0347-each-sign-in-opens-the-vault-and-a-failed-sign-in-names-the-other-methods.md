@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) on 2026-12-23. ADR 0363 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0347: Each Sign-In Opens The Vault, And A Failed Sign-In Names The Other Methods
 
-- Status: Accepted
+- Status: Superseded by ADR 0363
 - Date: 2026-12-15
 - Owner: operator
-- Accepted: 2026-12-13 and 2026-12-15 by the operator. Items 2, 4 and 6 come from the operator choices 1 to 4 of finding 177 (2026-12-13). Item 1 comes from the choice of finding 174, and items 10 and 11 come from the choice of finding 195 (2026-12-15). The choices are in [the UI findings](../reviews/2026-11-23-ui-findings.md).
+- Accepted: 2026-12-13 and 2026-12-15 by the operator. Items 2, 4 and 6 come from the operator choices 1 to 4 of finding 177 (2026-12-13). Item 1 comes from the choice of finding 174, and items 10 and 11 come from the choice of finding 195 (2026-12-15). The choices are in [the UI findings](../../reviews/2026-11-23-ui-findings.md).
 - Technical choices: items 3, 5, 7, 8, 9 and 12 are choices of the main session. They come from the investigation that finding 177 asks for. The operator can change each of them.
 - Changes: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 9. Items 2 to 4 of this record replace it.
-- Uses: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) items 7, 8, 11, 24 and 29 for the methods, the general failure, the Nostr wrapper, the passkey and the recovery sign-in. [ADR 0362](0362-vault-and-keys.md) for the desktop unlock screen. [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2 for the recent unlock.
+- Uses: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) items 7, 8, 11, 24 and 29 for the methods, the general failure, the Nostr wrapper, the passkey and the recovery sign-in. [ADR 0362](../../adr/0362-vault-and-keys.md) for the desktop unlock screen. [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2 for the recent unlock.
 - Bar: crosses modules (the auth routes and the vault in `studio-server` and `studio-core`, and the sign-in, sign-up and account UI). It is also difficult to change later, because an account with a vault that no method opens keeps its secrets out of reach.
 
 ## Context
@@ -39,7 +41,7 @@
 
 ### A lost passphrase (finding 195)
 
-10. The desktop unlock screen ([ADR 0362](0362-vault-and-keys.md)) has the link **Open a Different Collection** below its methods. It opens Collections.
+10. The desktop unlock screen ([ADR 0362](../../adr/0362-vault-and-keys.md)) has the link **Open a Different Collection** below its methods. It opens Collections.
 11. The server Account panel has **Change the Passphrase** in the row of the passphrase. It opens the sheet of the desktop, which sends `POST /api/v1/vault/passphrase`. The recent unlock of ADR 0106 item 2 applies.
 12. An account with no passphrase wrapper does not show the button of item 11.
 

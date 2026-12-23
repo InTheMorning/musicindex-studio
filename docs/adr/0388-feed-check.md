@@ -19,7 +19,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 2. Each finding has a kind, a level, a title, a reason and the entry that it is about. It has a repair when one exists.
 
-3. The core gathers the local and network facts in a different step from the check. It gets the local facts from the draft and the collection. It gets the network facts separately, through reads with `NetPolicy::Public` (items 15 and 16). See [ADR 0057](0057-the-private-network-guard-of-the-server.md) items 1 to 4 for the server network guard.
+3. The core gathers the local and network facts in a different step from the check. It gets the local facts from the draft and the collection. It gets the network facts separately, through reads with `NetPolicy::Public` (items 15 and 16). See [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 60 to 63 for the server network guard.
 
 4. The check changes no feed. A repair changes only the draft, after the user selects its button. The user reviews the diff before the write. See [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 3.
 

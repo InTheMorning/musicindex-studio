@@ -1,6 +1,6 @@
 # Studio v1 Task 318: A Relay That Does Not Answer Does Not Hold A NIP-46 Wait
 
-Decision: no ADR. This task is a defect correction. Operator choice, 2026-12-12, through the orchestrator: write this defect as a task. It is the next task after task 317 part a. [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) items 12 to 16 own the NIP-46 sign-in. This task changes none of their rules.
+Decision: no ADR. This task is a defect correction. Operator choice, 2026-12-12, through the orchestrator: write this defect as a task. It is the next task after task 317 part a. [ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md) items 24 to 27, 60 and 63 own the NIP-46 sign-in. This task changes none of their rules.
 
 Status: built. The operator check after the deploy is open.
 

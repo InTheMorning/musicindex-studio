@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) on 2026-12-23. ADR 0363 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0106: A Sensitive Account Change Needs A Recent Unlock
 
-- Status: Accepted
+- Status: Superseded by ADR 0363
 - Date: 2026-11-01
 - Owner: operator
 - Accepted: 2026-11-01 by the operator, from the security audit of the user data on the same day.
-- Changed by: [ADR 0362](0362-vault-and-keys.md) item 42, on 2026-12-23. It restates the change of the archived [ADR 0340](../archive/adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) item 6, on 2026-12-15. On the desktop with the keyring key of the computer, only a new passphrase and the removal of an unlock method need a recent unlock. This changes items 2 and 7 there.
-- Uses: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) items 14 to 17 and 23 (sessions, the vault window and the limits), [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) items 3, 5, 10 and 11 (methods, challenges and the vault key for a signer) and [ADR 0364](0364-connected-apps-and-grants.md) item 3 (connect an app).
+- Changed by: [ADR 0362](../../adr/0362-vault-and-keys.md) item 42, on 2026-12-23. It restates the change of the archived [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) item 6, on 2026-12-15. On the desktop with the keyring key of the computer, only a new passphrase and the removal of an unlock method need a recent unlock. This changes items 2 and 7 there.
+- Uses: [ADR 0055](0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) items 14 to 17 and 23 (sessions, the vault window and the limits), [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) items 3, 5, 10 and 11 (methods, challenges and the vault key for a signer) and [ADR 0364](../../adr/0364-connected-apps-and-grants.md) item 3 (connect an app).
 - Changes: ADR 0055 item 23 (the limits of failed sign-ins).
 
 ## Context

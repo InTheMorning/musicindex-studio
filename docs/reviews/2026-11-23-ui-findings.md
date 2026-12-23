@@ -1903,7 +1903,7 @@ The cause in this case came from read-only queries of `server.sqlite` and of the
 
 Proposal, with no decision: each failed sign-in writes one line with the method, the error code and the account ID when the account is known. The line has no email, no key, no passphrase and no code.
 
-Operator choice, 2026-12-15: the proposal, before 0.1.0-rc.41. [ADR 0341](../adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 10 to 12 give it.
+Operator choice, 2026-12-15: the proposal, before 0.1.0-rc.41. [ADR 0341](../archive/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 10 to 12 give it.
 
 ### Finding 174: a person with an account makes a second account and is not told
 
@@ -1935,7 +1935,7 @@ From the code:
 
 Operator choice in the questionnaire with drawings, 2026-12-13: "No box; keep, can remove". The Feed settings page has no box **Lock against import**, so Studio adds the tag to no feed. A feed that has the tag keeps it. Its Feed settings page shows "This feed asks other platforms not to import it." with **Remove the Lock**, which removes the element in the draft. Studio does not remove the tag by itself. The work is queued. The task changes ADR 0318 item 21.
 
-[ADR 0341](../adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 6 to 9 give it, on 2026-12-15, before 0.1.0-rc.41.
+[ADR 0341](../archive/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 6 to 9 give it, on 2026-12-15, before 0.1.0-rc.41.
 
 ### Finding 176: the Sign in screen puts the email form first and wraps four buttons of different widths
 
@@ -1961,7 +1961,7 @@ Operator choice (2026-12-15): the sign-up screen gets the same layout as the sig
 
 Observed on 2026-12-13 by the operator, on the hosted server. The operator signed in with a signer extension. A step in Studio then opened the sheet "Unlock Studio". The sheet has only **Unlock with a Signer Extension**. That button gives "The vault has no key for this signer." The sheet gives no other method, so the user cannot open the vault.
 
-- **177**. A Nostr sign-in works, but the vault of the account has no Nostr wrapper. The Nostr wrapper is the copy of the vault key that the signer encrypts to its own key ([ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 11). Without it, a signer cannot open the vault. The account has no email, so it has no passphrase.
+- **177**. A Nostr sign-in works, but the vault of the account has no Nostr wrapper. The Nostr wrapper is the copy of the vault key that the signer encrypts to its own key ([ADR 0056](../archive/adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 11). Without it, a signer cannot open the vault. The account has no email, so it has no passphrase.
 
 From the code:
 
@@ -2310,7 +2310,7 @@ Operator choice, 2026-12-14: remove the value "Label, artist and release folders
 
 Open for that record: the value at the start of a host with no feed. The agent proposes "A folder for each artist", the next value in the list. A migration changes each stored `label_artist_release` value of an empty host to the new start value.
 
-Operator choice, 2026-12-15: "A folder for each artist". [ADR 0341](../adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 1 to 5 give it. Studio reads a stored `label_artist_release` as "A folder for each artist", so no migration is necessary.
+Operator choice, 2026-12-15: "A folder for each artist". [ADR 0341](../archive/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 1 to 5 give it. Studio reads a stored `label_artist_release` as "A folder for each artist", so no migration is necessary.
 
 ### Finding 194: the desktop app asks for the passphrase too often
 
@@ -2318,7 +2318,7 @@ Reported on 2026-12-15 by the operator. The operator wants the desktop app to as
 
 - **194**. The desktop app asks at each start with the start value "Ask for the passphrase", after each lock, before an export, an import, a connected app, a passkey or a recovery key, and for each collection. Finding 187 is one example.
 
-From the code and the ADRs: [ADR 0235](../archive/adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) items 1, 11 and 13, [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2 and [ADR 0262](../archive/adr/0262-a-user-can-export-and-import-an-account.md) item 3 give these questions. Each collection has its own keyring entry, and a copy does not take it (ADR 0235 item 9).
+From the code and the ADRs: [ADR 0235](../archive/adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) items 1, 11 and 13, [ADR 0106](../archive/adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2 and [ADR 0262](../archive/adr/0262-a-user-can-export-and-import-an-account.md) item 3 give these questions. Each collection has its own keyring entry, and a copy does not take it (ADR 0235 item 9).
 
 Operator choice, 2026-12-15: "Keyring is enough", "On" for a new vault and "One key per computer". [ADR 0340](../archive/adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 1 to 8 give them. Finding 187 follows from the same items.
 
@@ -2337,7 +2337,7 @@ Reported on 2026-12-15 by the operator: a user of an older desktop build on Linu
 
 Operator choice, 2026-12-15: "New vault, old kept", "Enter the key again" and "Settings > Lock". [ADR 0340](../archive/adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 9 to 22 give them.
 
-Also found by the audit, on the server, and not in ADR 0340: a recovery session cannot ask for a second unlock after its unlock is older than 5 minutes, and the page "Add a way to sign in" after a recovery has no row for a remote signer (NIP-46). [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) items 1 and 2 and [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 29 already decide the correct behavior. These are defect corrections.
+Also found by the audit, on the server, and not in ADR 0340: a recovery session cannot ask for a second unlock after its unlock is older than 5 minutes, and the page "Add a way to sign in" after a recovery has no row for a remote signer (NIP-46). [ADR 0106](../archive/adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) items 1 and 2 and [ADR 0056](../archive/adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 29 already decide the correct behavior. These are defect corrections.
 
 Open, with no decision: a link from the unlock screen to Collections, and **Change the Passphrase** on the server Account panel.
 

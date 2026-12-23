@@ -18,7 +18,7 @@ This review records the agent checks of two open human checks, and one try that 
 
 ## Limits
 
-- The check of task 308 used the desktop shell. The server shell refuses a file host on the computer ([ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md)), so a local test host cannot operate there. The two shells use the same UI code and the same API error for a locked vault.
+- The check of task 308 used the desktop shell. The server shell refuses a file host on the computer ([ADR 0057](../archive/adr/0057-the-private-network-guard-of-the-server.md)), so a local test host cannot operate there. The two shells use the same UI code and the same API error for a locked vault.
 - The write to a relay host stays open for the operator, with a real gateway.
 
 ## The Try With The iOS Simulator

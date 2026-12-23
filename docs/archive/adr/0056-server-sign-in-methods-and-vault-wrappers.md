@@ -1,20 +1,22 @@
+> Archived: superseded by [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) on 2026-12-23. ADR 0363 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0056: Server Sign-In Methods And Vault Wrappers
 
-- Status: Accepted
+- Status: Superseded by ADR 0363
 - Date: 2026-10-26
 - Owner: operator
 - Revised: 2026-10-26 by operator decision, after packet 035b. Item 21 uses one fixed PRF salt for each passkey of the server, not a random salt for each credential. A discoverable sign-in does not know the credential before the assertion, so the browser can send only one salt.
-- Supersedes: [ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md), Server Sign-In With A Nostr Signer Or Email And Passphrase. Items 1, 5, 6 and 27 and the invariants of this ADR restate its live rules.
-- Changes: [ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md), Vault Format And Cryptography. ADR 0013 names the changed items.
-- Changes: [ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md), The nsite And Blossom Signer, Host Environment And Signing Plan. ADR 0050 names the changed items.
+- Supersedes: [ADR 0004](0004-server-sign-in-with-nostr-or-email.md), Server Sign-In With A Nostr Signer Or Email And Passphrase. Items 1, 5, 6 and 27 and the invariants of this ADR restate its live rules.
+- Changes: [ADR 0013](0013-vault-format-and-cryptography.md), Vault Format And Cryptography. ADR 0013 names the changed items.
+- Changes: [ADR 0050](0050-nsite-and-blossom-signer-environment-and-plan.md), The nsite And Blossom Signer, Host Environment And Signing Plan. ADR 0050 names the changed items.
 - Changed by: [ADR 0341](0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 10 to 12, on 2026-12-15. Each sign-in that fails writes one log line with the method, the error code and the account ID.
 - Changed by: [ADR 0347](0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md) items 2 to 9, on 2026-12-15. Item 9: each sign-in also opens the vault, and the server gives no session when the vault does not open.
 
 ## Context
 
-[ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md) gives two sign-in methods: a Nostr signer through NIP-07 or NIP-46, and an email address with a passphrase. It rejects a passkey, because "a passkey does not give a stable vault key on each device". [ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md) gives the vault wrappers. Its item 19 says that the Rust code does not use NIP-44. [ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md) item 1 limits "My signer" to NIP-07.
+[ADR 0004](0004-server-sign-in-with-nostr-or-email.md) gives two sign-in methods: a Nostr signer through NIP-07 or NIP-46, and an email address with a passphrase. It rejects a passkey, because "a passkey does not give a stable vault key on each device". [ADR 0013](0013-vault-format-and-cryptography.md) gives the vault wrappers. Its item 19 says that the Rust code does not use NIP-44. [ADR 0050](0050-nsite-and-blossom-signer-environment-and-plan.md) item 1 limits "My signer" to NIP-07.
 
-The goal of the operator for Phase 12 is a change of a feed from a phone. The [Phase 12 authentication research](../research/2026-10-26-phase-12-auth-research.md) of 2026-10-26 gives these observations:
+The goal of the operator for Phase 12 is a change of a feed from a phone. The [Phase 12 authentication research](../../research/2026-10-26-phase-12-auth-research.md) of 2026-10-26 gives these observations:
 
 - Phone browsers almost never have a NIP-07 extension.
 - Amber on Android is a NIP-46 signer. The research found no reliable source for a NIP-46 signer on iOS in 2026.
@@ -45,7 +47,7 @@ On 2026-10-26 the operator selected the decisions below.
 
 ### Email And Passphrase
 
-7. The passphrase opens the vault, and that is the proof of the sign-in (ADR 0013 item 16). The sign-in thus also opens the vault window of [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md).
+7. The passphrase opens the vault, and that is the proof of the sign-in (ADR 0013 item 16). The sign-in thus also opens the vault window of [ADR 0055](0055-the-server-shell-user-folders-sessions-and-the-vault-window.md).
 8. For an unknown email address, the server does an Argon2id derivation on a fixed wrapper with the same parameters. It gives the same error (ADR 0013 item 17).
 
 ### NIP-07
@@ -67,7 +69,7 @@ On 2026-10-26 the operator selected the decisions below.
 ### "My Signer" Through NIP-46
 
 17. "My signer" can sign the planned events of a write through the NIP-46 connection of the session. This supersedes ADR 0050 item 1, which limits "My signer" to NIP-07. The signing plan of ADR 0050 items 10 to 13 does not change.
-18. The review sheet asks the NIP-07 signer when the browser has one, or else the NIP-46 signer of the session. Before the write, Studio still makes sure that the public key of each signed event is the public key of the host ([ADR 0365](0365-file-host-connectors.md) item 50).
+18. The review sheet asks the NIP-07 signer when the browser has one, or else the NIP-46 signer of the session. Before the write, Studio still makes sure that the public key of each signed event is the public key of the host ([ADR 0365](../../adr/0365-file-host-connectors.md) item 50).
 19. The NIP-46 signing works in both shells, because the client is in the core.
 
 ### Passkeys With PRF
@@ -78,7 +80,7 @@ On 2026-10-26 the operator selected the decisions below.
 23. The server refuses a passkey that gives no PRF output, with 422 `passkey_no_prf`. The UI tells the user that this passkey manager cannot open the vault.
 24. A passkey sign-in makes a session and opens the vault in one step. The server checks the signature over the authenticator data and the hash of the client data. It also checks the challenge, the origin, the hash of the relying party ID and the user verification flag. A signature counter that is not zero must increase.
 25. The server keeps the credential ID, the public key, the signature counter, the salt and a name in `server.sqlite`. These are not secrets.
-26. The server verifies ES256 with the `p256` crate, and derives keys with the `hkdf` crate. Both are RustCrypto crates with the MIT or Apache-2.0 license ([ADR 0011](0011-agpl-license.md)). The browser gives the public key through `getPublicKey()`, so the server needs no CBOR parser.
+26. The server verifies ES256 with the `p256` crate, and derives keys with the `hkdf` crate. Both are RustCrypto crates with the MIT or Apache-2.0 license ([ADR 0011](../../adr/0011-agpl-license.md)). The browser gives the public key through `getPublicKey()`, so the server needs no CBOR parser.
 27. This supersedes the passkey alternative of ADR 0004. The PRF extension gives a stable vault key on each synced device.
 
 ### The Recovery Key
@@ -89,7 +91,7 @@ On 2026-10-26 the operator selected the decisions below.
 ## Alternatives Considered
 
 - NIP-07 now and NIP-46 later. Not chosen by the operator. Nostr users then cannot sign in from a phone.
-- A NIP-46 client in the browser. Not chosen by the operator. The UI then needs NIP-44 code and connections to relays, which [ADR 0016](0016-ui-without-a-build-step.md) does not permit.
+- A NIP-46 client in the browser. Not chosen by the operator. The UI then needs NIP-44 code and connections to relays, which [ADR 0016](../../adr/0016-ui-without-a-build-step.md) does not permit.
 - A passkey as the only method, or a passkey with no PRF. Not chosen. A passkey manager with no PRF cannot open the vault.
 - The `webauthn-rs` crate. Not chosen: Studio needs one algorithm and one assertion check. Its own verifier with `p256` is small and adds no OpenSSL path.
 - Argon2id for the recovery key. Not chosen by the operator. It costs 64 MiB for each recovery and adds no protection to 128 random bits.

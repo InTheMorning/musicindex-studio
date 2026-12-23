@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0204](../../adr/0204-feed-files-moves-and-the-server.md) on 2026-11-14. ADR 0204 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0204](0204-feed-files-moves-and-the-server.md) on 2026-11-14. ADR 0204 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0038: Published Feeds, Downloads, The Folder Scan And Feed Moves
 

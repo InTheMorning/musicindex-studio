@@ -44,7 +44,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
    The host card and the picker get the type name from `hostPickerGroups`. A `local` file host and a `manual` file host show "Upload it yourself".
 9. `from_row_in(row, env)` makes a connector from its row and a `HostEnv`. The environment gives the open vault, the kept blobs of its Blossom host and the write's `Signing`. `from_row` uses an environment with empty blob records and default signing. `Workspace::hosts` makes connectors for the request with the kept blobs of each Blossom host.
 
-   The write route adds `Signing`. The match route gives `apply_folder_address` the host environment of the workspace, with the root folder of the temporary area. The connector has no collection access. See [ADR 0057](0057-the-private-network-guard-of-the-server.md) for the network policy.
+   The write route adds `Signing`. The match route gives `apply_folder_address` the host environment of the workspace, with the root folder of the temporary area. The connector has no collection access. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) for the network policy.
 10. `finish` publishes the changes of a write step. Its default does nothing. `plan_events` gives the unsigned Nostr events for a write and defaults to none. `planned_url` gives the public address of a planned file from its path and SHA-256. Its default gives `public_url`. `kept_blobs` gives the host's blob records and defaults to `None`.
 11. `LocalFolder` uses the SHA-256 of the content and writes to a temporary file before it renames it. A different writer can change the file in the short interval between the check and rename. A host with a conditional write such as S3 `If-Match` can apply the condition at the write. The local folder cannot give an HTTP 301 redirect.
 
@@ -128,11 +128,11 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 
     A file larger than the gateway limit cannot play through that gateway. The default limit is 128 MB. The Blossom address is `<first server>/<sha256>.<extension>`. Neither kind gives redirects.
 42. Each form offers "Key in the vault" and "My signer". For the vault method, the user pastes an `nsec` or 64 hexadecimal characters. Studio derives the public key and does not make a key. The vault holds `{"secret_key": "<hex>"}`. A server breach can expose the key while the vault is open. [ADR 0362](0362-vault-and-keys.md) items 1 to 5.
-43. "My signer" uses `window.nostr.getPublicKey` and `window.nostr.signEvent` for NIP-07, or the NIP-46 signer of the session. Review prefers the browser extension when available. NIP-46 works in each shell. [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) items 17 to 19.
+43. "My signer" uses `window.nostr.getPublicKey` and `window.nostr.signEvent` for NIP-07, or the NIP-46 signer of the session. Review prefers the browser extension when available. NIP-46 works in each shell. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 28.
 44. Review for one feed or a change set shows **Connect a Signer** when a write needs a signer and none is connected. A different signer key gives **Connect a Different Signer** and the `signer_key_differs` message. **Write** stays off while the required signer is unavailable.
 
     A change set uses the events that need the user's signature from loaded diffs for feeds that still need a write. Without `window.nostr`, Review reads `GET /api/v1/signer` and reads it again after connection. When there are events to sign and the signer state is loading, **Write** stays off and the connection button stays hidden. With no event to sign, no signer row shows. The connection row gives the event count.
-45. The core uses `nostr` 0.45 for events, `tungstenite` for relays and `ureq` for Blossom. `nostr` uses its default features and the additional features `nip44` and `nip46`. See [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 12 and Consequences. The core enables no other `nostr` feature. The `rand` and `os-rng` features of `nostr` stay off.
+45. The core uses `nostr` 0.45 for events, `tungstenite` for relays and `ureq` for Blossom. `nostr` uses its default features and the additional features `nip44` and `nip46`. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 24. The core enables no other `nostr` feature. The `rand` and `os-rng` features of `nostr` stay off.
 46. The core uses `secp256k1` 0.30 with default features off and `std` on. The version and features match those that `nostr` uses, so the direct dependency adds no compiled code. An update of the `secp256k1` version in `nostr` also updates the direct dependency. `secp256k1` and `secp256k1-sys` use CC0-1.0.
 47. `nostr_events::sign_with_keys` is the only core function that signs a Nostr event with a key. It uses `Secp256k1::signing_only()` and gets 32 bytes of BIP-340 auxiliary random data from `getrandom::fill`. It signs the event ID with `Keys::sign_schnorr_with_aux_rand` and attaches the signature with `UnsignedEvent::add_signature`. The vault and this function use `getrandom`. The WebSocket masks in `tungstenite` use `rand` 0.10.
 
@@ -210,8 +210,8 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 - On a change set with a relay host and no signer, connect through **Connect a Signer**. Check that **Write** writes each feed.
 - Real R2 bucket: play a track of a new release from its public address.
 - Desktop folder add: use `/tmp` with "Upload it yourself". Check the unreadable folder report and one host card. [Operator human checks](../runbooks/operator-human-checks.md).
-- Check whether the installed desktop app can use a NIP-07 extension. See [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 19 for NIP-46 support in both shells.
-- For the Amber nsite write check, see [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md#verification). For real provider setup and test rows, see [ADR 0354](0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 2 to 12 and the [operator human checks](../runbooks/operator-human-checks.md).
+- Check whether the installed desktop app can use a NIP-07 extension. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 28 for NIP-46 support in both shells.
+- For the Amber nsite write check, see [ADR 0363](0363-the-server-sign-in-and-sessions.md). For real provider setup and test rows, see [ADR 0354](0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 2 to 12 and the [operator human checks](../runbooks/operator-human-checks.md).
 
 ## How This Decision Is Checked
 

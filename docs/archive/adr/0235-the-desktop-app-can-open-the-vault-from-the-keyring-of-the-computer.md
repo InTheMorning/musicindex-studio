@@ -12,7 +12,7 @@
 - Bar: crosses modules. It adds a wrapper kind to the vault file in `studio-core`, a route and a setting in `studio-api`, and the keyring in `studio-desktop`. Without this record, an agent can keep ADR 0003 item 2 and refuse a keyring, or keep the passphrase itself in the keyring.
 - Changes: [ADR 0003](0003-user-unlocked-secret-vault.md) item 2, the passphrase as the only unlock method of the desktop vault.
 - Changes: [ADR 0104](0104-key-material-stays-off-the-disk.md) item 1, the desktop process is not dumpable from its start.
-- Uses: [ADR 0142](0142-a-user-selects-the-time-before-the-vault-locks.md), the section "Lock" of Settings. [ADR 0106](../../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md), the recent unlock. [ADR 0385](../../adr/0385-collections-and-account-transfer.md), one vault for each collection.
+- Uses: [ADR 0142](0142-a-user-selects-the-time-before-the-vault-locks.md), the section "Lock" of Settings. [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md), the recent unlock. [ADR 0385](../../adr/0385-collections-and-account-transfer.md), one vault for each collection.
 - Source: [research note of 2026-11-15](../../research/2026-11-15-vault-unlock-at-the-start-of-the-desktop-app.md), option 1.
 
 ## Context

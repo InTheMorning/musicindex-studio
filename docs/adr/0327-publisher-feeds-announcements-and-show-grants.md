@@ -73,7 +73,7 @@
 15. Studio announces a feed with one request: `GET <hub>?url=<feed address>&podping=1`. A request always has `podping=1` (ADR 0136 item 3). The hub is `https://hub.podcastindex.org/pubnotify`. A shell can select a different hub, for example a local test server.
 16. The request uses no key, no Hive account and no secret.
 17. A response with the status 200 is a success. A response with the JSON `status` `false` or `"false"` is a refusal. Each other status, each refusal and each network failure is a failure.
-18. Studio does not send a separate notice to the musicindex API. Stophammer reads the podping and crawls the feed. This changes the archived ADR 0035 item 21: "the musicindex API" is reached through the podping. With this change, ADR 0287 item 62 is in force, and [ADR 0204](0204-feed-files-moves-and-the-server.md) item 21 gives the announcement of a move.
+18. Studio does not send a separate notice to the musicindex API. Stophammer reads the podping and crawls the feed. This changes the archived ADR 0035 item 21: "the musicindex API" is reached through the podping. With this change, ADR 0287 item 62 is in force, and [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 89 gives the announcement of a move.
 
 ### The Announcement Choice
 

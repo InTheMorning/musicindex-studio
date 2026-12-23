@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0204](../../adr/0204-feed-files-moves-and-the-server.md) on 2026-11-14. ADR 0204 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0204](0204-feed-files-moves-and-the-server.md) on 2026-11-14. ADR 0204 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0055: The Server Shell: User Folders, Accounts, Sessions And The Vault Window
 
@@ -11,7 +11,7 @@
 - Changes: [ADR 0013](0013-vault-format-and-cryptography.md), Vault Format And Cryptography. ADR 0013 names the changed items.
 - Changes: [ADR 0014](0014-collection-in-sqlite.md), The Collection Is In SQLite. ADR 0014 names the changed items.
 - Changes: [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md), A Release Library Is The Master Of Each Feed. ADR 0035 names the changed items.
-- Changed by: [ADR 0106](../../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 5. Item 23: the limits of failed sign-ins.
+- Changed by: [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 5. Item 23: the limits of failed sign-ins.
 
 ## Context
 
@@ -59,7 +59,7 @@ On 2026-10-26 the operator selected the decisions below.
 ### The Vault Window
 
 14. A session and an open vault are two different states. With a session and a locked vault, a user can read the collection and edit a draft. The user can also see a diff that needs no secret of a host.
-15. The vault opens only through an unlock of the user: a sign-in with a passphrase, or an unlock with a method of [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md).
+15. The vault opens only through an unlock of the user: a sign-in with a passphrase, or an unlock with a method of [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md).
 16. Changed by [ADR 0142](0142-a-user-selects-the-time-before-the-vault-locks.md). The server locks the vault of a user after the time of the user, with a start of 10 minutes, with no use of a vault secret. It also locks the vault at "Lock Studio", at sign-out, at the end of the last session of the user, and when the process stops. The operator can change the limit of 10 minutes. A lock removes the vault key from memory ([ADR 0003](0003-user-unlocked-secret-vault.md), ADR 0013 item 15).
 17. A route that needs a secret while the vault is locked gives 423 `vault_locked`, as on the desktop. The UI then asks for an unlock and sends the request again.
 
@@ -73,7 +73,7 @@ On 2026-10-26 the operator selected the decisions below.
 
 21. Each user has a storage limit for the user folder. The default is 10 GiB, and the operator can change it. An upload or a download that goes over the limit stops with 507 `storage_full`.
 22. The server runs a maximum of 2 Argon2id derivations at the same time. The operator can change the number. A sign-in that must wait more than 10 seconds gets 503 `busy`.
-23. Changed by [ADR 0106](../../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 5. The server permits 10 failed sign-ins for each pair of account and client address in each hour, 100 for each account from all addresses, and 30 for each client address. After that, it gives 429 `too_many_attempts`. The client address comes from the header that the operator names for the reverse proxy.
+23. Changed by [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 5. The server permits 10 failed sign-ins for each pair of account and client address in each hour, 100 for each account from all addresses, and 30 for each client address. After that, it gives 429 `too_many_attempts`. The client address comes from the header that the operator names for the reverse proxy.
 
 ### Functions Of The Desktop Only
 

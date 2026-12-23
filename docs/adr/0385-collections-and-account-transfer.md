@@ -27,7 +27,7 @@ An account archive moves the collection, library and host secrets between server
 4. Each collection uses one `collection.sqlite` database in each shell. The database holds feeds, connectors, drafts and snapshots. The core uses `rusqlite` with bundled SQLite, so the desktop app needs no system SQLite.
 5. The collection schema has a version number. Each schema change has a numbered migration. A migration keeps data that can be necessary for the user. A snapshot row stays the same after Studio makes it.
 6. The collection keeps no secret. A connector row records the ID of its vault record. The two shells use the same vault format. See [ADR 0362](0362-vault-and-keys.md) items 1, 2, 12.
-7. Each server user folder holds the parts of the account that can move. `server.sqlite` holds the parts that stay on the server. See [ADR 0204](0204-feed-files-moves-and-the-server.md) items 24, 25 and 28 and [ADR 0364](0364-connected-apps-and-grants.md) item 19.
+7. Each server user folder holds the parts of the account that can move. `server.sqlite` holds the parts that stay on the server. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 4, 5, 8 and [ADR 0364](0364-connected-apps-and-grants.md) item 19.
 8. The core stores the library path and migrates it. The path is relative to the data folder when the library is in that folder. The desktop stores an absolute path for a library in an external folder. See [ADR 0287](0287-library-and-file-operations.md) item 4 for library setup.
 
 ### Desktop Folders And Start
@@ -66,7 +66,7 @@ An account archive moves the collection, library and host secrets between server
 ### Export An Account
 
 26. On the server, Settings has **Export Account** in the Account panel. The desktop app puts **Export…** in the collection menus and has no "Move Studio" section. A desktop shell with no collection list has "Move Studio" with **Export Studio**.
-27. An export needs an unlock in the last 5 minutes. See [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2. On the desktop, export needs no recent unlock when the open vault has the device wrapper of the computer key. See [ADR 0362](0362-vault-and-keys.md) item 42.
+27. An export needs an unlock in the last 5 minutes. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 53. On the desktop, export needs no recent unlock when the open vault has the device wrapper of the computer key. See [ADR 0362](0362-vault-and-keys.md) item 42.
 28. The export sheet checks for a passphrase, recovery or Nostr wrapper. An archive needs one of these methods so the vault can open in a different Studio. If the vault has none, the sheet warns the user and requires a recovery key first. The server warning starts with the text "Your vault cannot open on a different server."
 
     The desktop warning starts with the text "Your vault cannot open in a different Studio." Its second part says "Make a recovery key first. Keep it in a safe place." The desktop warning has no text about passkeys.
@@ -83,23 +83,23 @@ An account archive moves the collection, library and host secrets between server
     - Studio makes the copy of `collection.sqlite` with SQLite `Connection::backup`. A write during export does not corrupt the copy.
     - `library/` holds each feed XML. It includes library files only for feeds of this collection. The desktop and `--hold-assets on` offer "Include the audio and images", selected at the start. With `--hold-assets off`, the archive includes only the library files the server keeps. See [ADR 0287](0287-library-and-file-operations.md) items 73 and 77 and the [UI record, item 188](../reviews/2026-11-23-ui-findings.md#finding-188-the-library-keeps-the-folders-of-removed-feeds-and-the-export-takes-them).
 
-31. The server streams the archive and writes no archive copy to disk. The export itself changes nothing. The account, its sessions and its feeds stay. The user deletes the account in a different step. See [ADR 0204](0204-feed-files-moves-and-the-server.md) item 31.
+31. The server streams the archive and writes no archive copy to disk. The export itself changes nothing. The account, its sessions and its feeds stay. The user deletes the account in a different step. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 11.
 
     The API supplies the export stream. The UI supplies the export and import sheets.
 
 ### Import An Account
 
-32. The server sign-up page offers **Import an Account**. The server handles the import at sign-up. If sign-up needs an invite code, so does the import. See [ADR 0204](0204-feed-files-moves-and-the-server.md) item 29.
+32. The server sign-up page offers **Import an Account**. The server handles the import at sign-up. If sign-up needs an invite code, so does the import. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 9.
 33. **Import an Account File…** makes and opens a new desktop collection for the import. **Replace with a File…** is the only account import that can replace a collection with feeds.
 
     On the desktop, Welcome or Overview offers **Import an Account** only when the collection has no feeds. This includes a new collection that **Import an Account File…** made. In a desktop shell without a collection list, a user with feeds uses a new folder with `--data-dir`. See [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) item 3 and [ADR 0345](0345-catalog-and-overview.md) item 28.
-34. The browser sends the archive through the upload routes of [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md). The server storage limit applies to each archive on export and on import. See [ADR 0204](0204-feed-files-moves-and-the-server.md) item 43.
+34. The browser sends the archive through the upload routes of [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md). The server storage limit applies to each archive on export and on import. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 59.
 35. The API applies the import checks. Studio refuses an archive with 422 `archive_invalid` and gives the cause in these conditions.
 
     - The format version is unknown or the collection schema is newer than this Studio.
     - An entry has an absolute path or a `..` segment, or is a link or device file.
     - The list in item 30 does not include an entry in the archive.
-    - The vault has only a passkey wrapper. A passkey works only at the server origin for which Studio registered it. See [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 20.
+    - The vault has only a passkey wrapper. A passkey works only at the server origin for which Studio registered it. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 29.
 
 36. The user opens the imported vault with its passphrase, recovery key or Nostr signer. A replacement vault stays locked until the user opens it. A new server makes the account with the method that opens the vault. An email account uses the email in the manifest. A vault that opens proves the sign-in. See [ADR 0362](0362-vault-and-keys.md) item 4.
 37. The import keeps the vault, collection and library as they are, subject to this item and item 38. Studio migrates an older collection schema. The import changes no feed and writes nothing to a file host.

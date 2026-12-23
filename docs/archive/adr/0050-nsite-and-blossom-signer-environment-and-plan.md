@@ -5,7 +5,7 @@
 - Status: Superseded by ADR 0365
 - Date: 2026-10-25
 - Owner: operator, with the technical choices of the planning model
-- Changed by: [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 17 supersedes item 1: "My signer" can also sign through NIP-46.
+- Changed by: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 17 supersedes item 1: "My signer" can also sign through NIP-46.
 
 ## Context
 

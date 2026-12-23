@@ -2,7 +2,7 @@
 
 - Date: 2026-10-26
 - Owner: operator
-- Decisions: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md), [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md), [ADR 0364](../adr/0364-connected-apps-and-grants.md) and [ADR 0059](../adr/0059-uploads-in-parts-and-the-home-screen-app.md)
+- Decisions: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), [ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md), [ADR 0364](../adr/0364-connected-apps-and-grants.md) and [ADR 0059](../adr/0059-uploads-in-parts-and-the-home-screen-app.md)
 - Task: task 037
 
 This runbook tells an operator how to run `studio-server` behind a reverse proxy. The decisions above own each rule. This runbook only restates them. The planning model wrote it from the code of commit `485dd2e`.
@@ -160,7 +160,7 @@ A user has five sign-in methods: email with a passphrase, NIP-07, NIP-46, a pass
 
 The server has these limits:
 
-- 10 failed sign-ins for one pair of account and client address, 100 for one account from all addresses, or 30 for one client address, in one hour. After that, a sign-in gets 429 `too_many_attempts`. A third party at one address thus blocks only its own address for that account ([ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md)).
+- 10 failed sign-ins for one pair of account and client address, 100 for one account from all addresses, or 30 for one client address, in one hour. After that, a sign-in gets 429 `too_many_attempts`. A third party at one address thus blocks only its own address for that account ([ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md)).
 - 30 challenges for each client address in 5 minutes, for the Nostr and passkey sign-in. After that, the route gets 429 `too_many_attempts`.
 - A sensitive account change needs an unlock in the last 5 minutes. The server gives 401 `unlock_required` after that time, and the UI asks the user to unlock. A new passphrase and the removal of a sign-in method end each other session of the account.
 - A wait of 10 seconds for an Argon2id permit. After that, a request gets 503 `busy`.
@@ -279,7 +279,7 @@ Do not enable swap to an unencrypted disk on this computer.
 
 ## 8. The Private-Network Guard
 
-The server uses the network policy `Public` (ADR 0057). Studio refuses a connection to a private, loopback, link-local or reserved address that a user gives. This applies to a feed, an image, a redirect, a relay, an S3 endpoint, an SFTP host and a Blossom server. The check uses the resolved address, so a DNS answer cannot go around it. With `Public`, no client uses a proxy from the environment.
+The server uses the network policy `Public` ([ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md)). Studio refuses a connection to a private, loopback, link-local or reserved address that a user gives. This applies to a feed, an image, a redirect, a relay, an S3 endpoint, an SFTP host and a Blossom server. The check uses the resolved address, so a DNS answer cannot go around it. With `Public`, no client uses a proxy from the environment.
 
 A user sees the error `address_not_public` with status 422 and this text: "Studio on a server cannot connect to <host>, because it is not a public address."
 

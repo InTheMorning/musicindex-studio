@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) on 2026-12-23. ADR 0363 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0204: Feed Files, Feed Moves And The Server Shell
 
-- Status: Accepted
+- Status: Superseded by ADR 0363
 - Date: 2026-11-14
 - Owner: operator
 - Accepted: 2026-11-14. The operator accepted the consolidation of each changed decision (musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
 - Technical choice: 2026-12-17, for item 1, from UI finding 197 and task 349. Each `podcast:transcript` address of a feed is also a library file, as an image is. A write thus puts an imported transcript on the file host.
-- Supersedes: [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), Published Feeds, Downloads, The Folder Scan And Feed Moves.
-- Supersedes: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), The Server Shell: User Folders, Accounts, Sessions And The Vault Window.
-- Uses: [ADR 0287](0287-library-and-file-operations.md) items 1 to 17 for the library and its records. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) for the announcement of a move. [ADR 0362](0362-vault-and-keys.md), [ADR 0385](0385-collections-and-account-transfer.md), [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 1 to 13 and [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) for the vault, the collection, the local access and the sign-in methods.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0287](0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets), [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) (the limits of failed sign-ins), [ADR 0385](0385-collections-and-account-transfer.md) (the export and the import of an account), [ADR 0364](0364-connected-apps-and-grants.md) (the index of the apps), [ADR 0299](0299-feed-moves-and-retirement.md) (the check of a move link, items 28 to 55, and the tag of a moved feed, items 64 to 75), [ADR 0362](0362-vault-and-keys.md) (the lock time), [ADR 0287](0287-library-and-file-operations.md) items 84 to 88 (one record for each file), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) (the address that a move announces). [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) and [ADR 0364](0364-connected-apps-and-grants.md) give the exceptions for a granted write.
+- Supersedes: [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md), Published Feeds, Downloads, The Folder Scan And Feed Moves.
+- Supersedes: [ADR 0055](0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), The Server Shell: User Folders, Accounts, Sessions And The Vault Window.
+- Uses: [ADR 0287](../../adr/0287-library-and-file-operations.md) items 1 to 17 for the library and its records. [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) for the announcement of a move. [ADR 0362](../../adr/0362-vault-and-keys.md), [ADR 0385](../../adr/0385-collections-and-account-transfer.md), [ADR 0277](0277-shell-and-navigation.md) items 1 to 13 and [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) for the vault, the collection, the local access and the sign-in methods.
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0287](../../adr/0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets), [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) (the limits of failed sign-ins), [ADR 0385](../../adr/0385-collections-and-account-transfer.md) (the export and the import of an account), [ADR 0364](../../adr/0364-connected-apps-and-grants.md) (the index of the apps), [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) (the check of a move link, items 28 to 55, and the tag of a moved feed, items 64 to 75), [ADR 0362](../../adr/0362-vault-and-keys.md) (the lock time), [ADR 0287](../../adr/0287-library-and-file-operations.md) items 84 to 88 (one record for each file), [ADR 0189](../../adr/0189-a-move-sends-one-podping-of-the-old-address.md) (the address that a move announces). [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) and [ADR 0364](../../adr/0364-connected-apps-and-grants.md) give the exceptions for a granted write.
 
 ## Context
 
@@ -69,7 +71,7 @@
 
 ### Announcement
 
-21. The write of a move announces the feed as [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) gives. ADR 0327 item 18 puts ADR 0287 item 62 in force: Stophammer reads the podping, so Studio sends no separate notice to the musicindex API. A write with a move announces one address: the address before the move. A move with no address before the move announces the new address (ADR 0327 item 22, from [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) items 1 and 2).
+21. The write of a move announces the feed as [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) gives. ADR 0327 item 18 puts ADR 0287 item 62 in force: Stophammer reads the podping, so Studio sends no separate notice to the musicindex API. A write with a move announces one address: the address before the move. A move with no address before the move announces the new address (ADR 0327 item 22, from [ADR 0189](../../adr/0189-a-move-sends-one-podping-of-the-old-address.md) items 1 and 2).
 
 ### A Server That Holds No Assets
 
@@ -80,7 +82,7 @@
 23. The server keeps one data folder for each user: `<data>/users/<user folder>/`. The folder name is 16 random bytes as hexadecimal. It is not the email address or the public key.
 24. Each user folder has the files of a desktop data folder: `collection.sqlite`, `vault.json`, `incoming/` and the library folder `library/`. A user folder holds each part of an account that can move to a different server (ADR 0262 item 2). The server keeps no collection of a user in a shared database. Each user has one vault file.
 25. The library of a user is `library/` in the user folder (ADR 0035 item 4). The server sets it when it makes the user folder. The collection keeps the library as a path relative to the data folder (ADR 0262 item 1). The user cannot set a different library folder.
-26. Each user has one `Workspace` with its own lock, its own download queue and its own announcement worker. The server opens a workspace at the first request of its user. At the start, it also opens each workspace with a waiting announcement or a queued download (item 9, [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 27 to 32).
+26. Each user has one `Workspace` with its own lock, its own download queue and its own announcement worker. The server opens a workspace at the first request of its user. At the start, it also opens each workspace with a waiting announcement or a queued download (item 9, [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) items 27 to 32).
 27. The `/api/v1/` routes and their handlers are the same in the two shells. The API crate gives a router for one workspace with no access layer. The desktop adds the layer of ADR 0277 items 1 to 13. The server adds the session layer, finds the workspace of the session, and sends the request to the router of that workspace.
 
 ### The Accounts
@@ -101,14 +103,14 @@
 
 36. A session and an open vault are two different states. With a session and a locked vault, a user can read the collection and edit a draft. The user can also see a diff that needs no secret of a host.
 37. The vault opens only through an unlock of the user: a sign-in with a passphrase, or an unlock with a method of ADR 0056.
-38. The server locks the vault of a user after the lock time of the user with no use of a vault secret. The time starts at `--vault-idle-minutes`, with the default 10 minutes, and `--vault-idle-max-minutes` limits it ([ADR 0362](0362-vault-and-keys.md) items 26 to 29). The server also locks the vault at "Lock Studio", at sign-out, at the end of the last session of the user, and when the process stops. A lock removes the vault key from memory ([ADR 0362](0362-vault-and-keys.md) item 29).
-39. A route that needs a secret while the vault is locked gives 423 `vault_locked`, as on the desktop. The UI then asks for an unlock and sends the request again. A granted write uses the grant vault while the user vault is locked ([ADR 0364](0364-connected-apps-and-grants.md) items 45, 46 and 49).
+38. The server locks the vault of a user after the lock time of the user with no use of a vault secret. The time starts at `--vault-idle-minutes`, with the default 10 minutes, and `--vault-idle-max-minutes` limits it ([ADR 0362](../../adr/0362-vault-and-keys.md) items 26 to 29). The server also locks the vault at "Lock Studio", at sign-out, at the end of the last session of the user, and when the process stops. A lock removes the vault key from memory ([ADR 0362](../../adr/0362-vault-and-keys.md) item 29).
+39. A route that needs a secret while the vault is locked gives 423 `vault_locked`, as on the desktop. The UI then asks for an unlock and sends the request again. A granted write uses the grant vault while the user vault is locked ([ADR 0364](../../adr/0364-connected-apps-and-grants.md) items 45, 46 and 49).
 
 ### Server Access
 
 40. The server listens on an address that the operator gives. The default is `127.0.0.1:8080`, behind a reverse proxy with TLS. The operator gives the public origin, such as `https://studio.musicindex.org`. The origin must use `https`. Only a loopback origin can use `http`, for development and checks.
 41. The server refuses each request with a `Host` that is not the host of the public origin, with 403. A request that changes data must also have an `Origin` header equal to the public origin.
-42. The UI and its security headers are the same in the two shells ([ADR 0016](0016-ui-without-a-build-step.md)). The UI asks `GET /auth/v1/session` first. The desktop answers `{"mode": "local"}`. The server answers with the mode `server` and the state of the session. The UI shows the sign-in page when the server has no session.
+42. The UI and its security headers are the same in the two shells ([ADR 0016](../../adr/0016-ui-without-a-build-step.md)). The UI asks `GET /auth/v1/session` first. The desktop answers `{"mode": "local"}`. The server answers with the mode `server` and the state of the session. The UI shows the sign-in page when the server has no session.
 
 ### Limits
 
@@ -124,7 +126,7 @@
 ## Alternatives Considered
 
 - Keep ADR 0038 and ADR 0055 current, each with its "Changed by" lines. Not chosen: the global decision of 2026-11-14 permits three changes at most, and each of the two ADRs had four.
-- Put this area into one ADR with the ADRs that ADR 0135 or ADR 0071 also change. Not chosen: those ADRs have different subjects. The [ADR consolidation plan](../plans/adr-consolidation-plan.md) gives the areas.
+- Put this area into one ADR with the ADRs that ADR 0135 or ADR 0071 also change. Not chosen: those ADRs have different subjects. The [ADR consolidation plan](../../plans/adr-consolidation-plan.md) gives the areas.
 
 The superseded ADRs give the alternatives of each original decision.
 
@@ -145,7 +147,7 @@ The superseded ADRs give the alternatives of each original decision.
 - The write refuses a draft with an operation that waits for a download.
 - Studio does not delete a pointer file.
 - The scan reads only a file whose stamp changed.
-- No upload, copy, redirect, pointer file or deletion occurs without a diff that the user saw. A change that a feed grant of the user covers is the exception ([ADR 0364](0364-connected-apps-and-grants.md) item 48).
+- No upload, copy, redirect, pointer file or deletion occurs without a diff that the user saw. A change that a feed grant of the user covers is the exception ([ADR 0364](../../adr/0364-connected-apps-and-grants.md) item 48).
 - A session can read and write only the folder of its own user.
 - The server keeps no vault key after a lock, a sign-out or the lock time.
 - No session token or vault key is in a log, a database row or an API response. The one exception is the vault key for a signer, after a recent unlock ([ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2).

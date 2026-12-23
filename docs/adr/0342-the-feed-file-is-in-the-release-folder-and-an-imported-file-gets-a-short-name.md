@@ -11,7 +11,7 @@
 - Changes: [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 25, the place of the feed file in the fixed values. Items 1 to 4 of this ADR replace it. Item 23, the files that the detection reads. Items 5 to 7 of this ADR replace it.
 - Changes: [ADR 0287](0287-library-and-file-operations.md) item 32, the sentence "The first upload of a file keeps its name". Items 8 to 11 of this ADR replace it.
 - Changes: [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 7. Item 8 of this ADR applies them also to an import.
-- Uses: [ADR 0287](0287-library-and-file-operations.md) item 9 (the feed file of a release folder in the library), [ADR 0341](0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 1 to 5 (the values of the select).
+- Uses: [ADR 0287](0287-library-and-file-operations.md) item 9 (the feed file of a release folder in the library), [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 91 (the values of the select).
 
 ## Context
 

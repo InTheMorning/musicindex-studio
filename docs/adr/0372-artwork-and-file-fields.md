@@ -123,7 +123,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
     ```
 
 54. Each response has `Referrer-Policy: no-referrer`. A media host sees the browser's address and request time, including for a Nostr profile picture. It does not receive the Studio address in a referrer.
-55. The core reads the host for operations such as audio facts, moves and lossless conversion. These reads follow the network guard of [ADR 0057](0057-the-private-network-guard-of-the-server.md) for requests and redirects. The core web image reader accepts HTTP or HTTPS. It follows redirects and requires an `image/` media type. Its limit is 10 MiB. See [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 13.
+55. The core reads the host for operations such as audio facts, moves and lossless conversion. These reads follow the network guard of [ADR 0363](0363-the-server-sign-in-and-sessions.md) for requests and redirects. The core web image reader accepts HTTP or HTTPS. It follows redirects and requires an `image/` media type. Its limit is 10 MiB. See [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 13.
 56. The reverse proxy access log omits the query, which can contain a media ticket. See the [server runbook](../runbooks/studio-server.md#the-access-log).
 
 ### OP3 Statistics

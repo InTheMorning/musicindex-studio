@@ -58,7 +58,7 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 
 ### Nostr Profile Lookup
 
-24. `GET /api/v1/nostr/profiles?q=TEXT&feed=ID` gives matching profiles. The feed ID is optional. An empty query gives HTTP 422 and `invalid_query`. The UI sends profile queries only to Studio. The core follows the network policy when it connects to other servers. See [ADR 0057](0057-the-private-network-guard-of-the-server.md) items 1 to 3.
+24. `GET /api/v1/nostr/profiles?q=TEXT&feed=ID` gives matching profiles. The feed ID is optional. An empty query gives HTTP 422 and `invalid_query`. The UI sends profile queries only to Studio. The core follows the network policy when it connects to other servers. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 60 to 62.
 25. The core reads the query in this sequence. First it tries the key forms of item 4. Then it tries a web address with an `npub` or `nprofile`, such as `https://njump.me/npub1…`. Then it tries a NIP-05 address `name@domain`, or a domain for `_@domain`. It treats other text as a name.
 26. A key or a NIP-05 address identifies one profile when it resolves. For a name, the core takes keys from credits and feeds in the collection with names that contain the text. It also reads the first five feed results of Music Index `/v1/search` through `/v1/feeds/{guid}?include=source_ids,source_contributors`. It keeps a key from these feeds when its name contains the text. The third source is a NIP-50 request for kind 0 to the search relay. The name search sends the text to Music Index and the search relay.
 

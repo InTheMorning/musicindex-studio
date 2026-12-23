@@ -1,16 +1,18 @@
+> Archived: superseded by [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) on 2026-12-23. ADR 0363 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0057: The Private-Network Guard Of The Server
 
-- Status: Accepted
+- Status: Superseded by ADR 0363
 - Date: 2026-10-26
 - Owner: operator
-- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) item 34, on 2026-12-03. It restates the change of the archived [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 34 of 2026-12-01, which restates the archived [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md) item 7 of 2026-11-04. The read of a named feed URL uses `Public` on the desktop too.
+- Changed by: [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 34, on 2026-12-03. It restates the change of the archived [ADR 0283](0283-feed-moves-and-retirement.md) item 34 of 2026-12-01, which restates the archived [ADR 0126](0126-studio-refuses-a-bad-move-link.md) item 7 of 2026-11-04. The read of a named feed URL uses `Public` on the desktop too.
 
 ## Context
 
 Studio reads many addresses that a user gives:
 
-- Feed addresses in discovery, image addresses ([ADR 0372](0372-artwork-and-file-fields.md)) and audio addresses ([ADR 0023](0023-web-addresses-and-audio-file-facts.md)).
-- Downloads ([ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md)).
+- Feed addresses in discovery, image addresses ([ADR 0372](../../adr/0372-artwork-and-file-fields.md)) and audio addresses ([ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md)).
+- Downloads ([ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md)).
 - Relays, Blossom servers, S3 endpoints and SFTP hosts.
 
 On a server, a user could thus make the server read an address in its own network. Examples are a cloud metadata address and an internal service. Earlier ADRs leave the refusal of these addresses to the Server Shell phase.

@@ -143,7 +143,7 @@ Durable rules:
 
 Situational rules. An agent can make the opposite choice by mistake for each one:
 
-- The network guard: with the network policy `Public`, no connection goes to a private, loopback or reserved address ([ADR 0057](docs/adr/0057-the-private-network-guard-of-the-server.md)).
+- The network guard: with the network policy `Public`, no connection goes to a private, loopback or reserved address ([ADR 0363](docs/adr/0363-the-server-sign-in-and-sessions.md)).
 - No test sends a request to a host outside the computer ([ADR 0365](docs/adr/0365-file-host-connectors.md)).
 - A `manual` file host writes nothing. The person uploads, and Studio verifies the bytes at each address ([ADR 0293](docs/adr/0293-a-file-host-for-an-upload-by-hand.md)).
 - Studio deletes nothing on a host before each new file passes the confirmation ([ADR 0365](docs/adr/0365-file-host-connectors.md)). A move keeps each old copy until the user reviews its deletion ([ADR 0299](docs/adr/0299-feed-moves-and-retirement.md) items 76 to 94).
@@ -162,8 +162,8 @@ Read the owners of an area before a change in it:
 
 | Area | Owners |
 | --- | --- |
-| Vault, unlock and keys | [ADR 0362](docs/adr/0362-vault-and-keys.md), [ADR 0106](docs/adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) |
-| Server, sign-in and accounts | [ADR 0056](docs/adr/0056-server-sign-in-methods-and-vault-wrappers.md), [ADR 0057](docs/adr/0057-the-private-network-guard-of-the-server.md), [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0204](docs/adr/0204-feed-files-moves-and-the-server.md), [ADR 0385](docs/adr/0385-collections-and-account-transfer.md), [ADR 0341](docs/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md), [ADR 0347](docs/adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md) |
+| Vault, unlock and keys | [ADR 0362](docs/adr/0362-vault-and-keys.md), [ADR 0363](docs/adr/0363-the-server-sign-in-and-sessions.md) |
+| Server, sign-in and accounts | [ADR 0363](docs/adr/0363-the-server-sign-in-and-sessions.md), [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0385](docs/adr/0385-collections-and-account-transfer.md) |
 | Connected apps and grants | [ADR 0364](docs/adr/0364-connected-apps-and-grants.md), [ADR 0327](docs/adr/0327-publisher-feeds-announcements-and-show-grants.md) |
 | File hosts and connectors | [ADR 0365](docs/adr/0365-file-host-connectors.md), [ADR 0293](docs/adr/0293-a-file-host-for-an-upload-by-hand.md), [ADR 0348](docs/adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md), [ADR 0352](docs/adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md), [ADR 0354](docs/adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md), [ADR 0359](docs/adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), [ADR 0360](docs/adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) |
 | Library, files and imports | [ADR 0026](docs/adr/0026-import-music-files-through-the-draft.md), [ADR 0287](docs/adr/0287-library-and-file-operations.md), [ADR 0342](docs/adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md), [ADR 0351](docs/adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md) |

@@ -41,7 +41,7 @@ ADR 0029 item 16 puts each label of a sheet above its field at 760 px or less. A
 
 ### Access To The Local API
 
-Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md)).
+Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([ADR 0363](0363-the-server-sign-in-and-sessions.md)).
 
 1. In local mode, the API listens only on a loopback address.
 2. At each start, the API makes a random access token of 32 bytes.

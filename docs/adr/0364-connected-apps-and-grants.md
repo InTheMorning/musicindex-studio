@@ -18,7 +18,7 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 
 1. Each connected app makes its own secp256k1 key pair and keeps its private key. The app selects its key storage, such as a file with mode 0600 or the operating system key store. Studio does not make, receive, show or keep the private key of an app.
 2. Studio keeps the public key as 64 lowercase hexadecimal characters. On a server, each app public key can be active in only one account. It refuses a Nostr sign-in key of any account on that server with 400 `app_key_is_sign_in_key`.
-3. **Connect an App** asks only for **Name of the app**. The recent unlock rule for `POST /api/v1/apps` is in [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) items 2 and 7.
+3. **Connect an App** asks only for **Name of the app**. The recent unlock rule for `POST /api/v1/apps` is in [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 52 and 53.
 4. Studio makes a waiting app and gives its pairing text one time. The text contains the public origin of Studio and a code, for example `https://studio.musicindex.org#pair=K7M2-Q9XD`. The code has 8 random Crockford base32 characters. Studio keeps only the SHA-256 of the normalized code.
 5. Studio and the client accept the code without regard to case. They ignore spaces and hyphens, read `O` as `0`, and read `I` and `L` as `1`.
 6. The pairing text uses the secret control of [ADR 0362](0362-vault-and-keys.md) items 21 to 25. **Copy** works while the text is hidden, and then shows **Copied**. Studio writes to the clipboard only on selection of **Copy**. The address bar, the page title, the waiting row, notifications and errors omit the text.
@@ -32,7 +32,7 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 
 ### Signed requests and the server index
 
-12. The server serves `/app/v1/` on its configured public origin and applies the `Host` rule of [ADR 0204](0204-feed-files-moves-and-the-server.md) item 41. The desktop needs a loopback `Host`. The server accepts app requests without a browser `Origin`. See [ADR 0305](0305-shell-and-navigation.md) items 1 to 13 for access to the local API.
+12. The server serves `/app/v1/` on its configured public origin and applies the `Host` rule of [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 2. The desktop needs a loopback `Host`. The server accepts app requests without a browser `Origin`. See [ADR 0305](0305-shell-and-navigation.md) items 1 to 13 for access to the local API.
 
     Only the app credential opens `/app/v1/`. A session cookie gives no access to these routes. `/api/` and `/auth/` refuse this credential.
 13. Each app request has `Authorization: Nostr <base64 event>`. The NIP-98 event has kind 27235 and these tags.
@@ -77,7 +77,7 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 30. A feed grant on a host with a secret has one grant vault. Its file is `grants/<grant ID>.json` in the user's data folder. The file has mode 0600 on Unix. For file access on Windows, see [ADR 0362](0362-vault-and-keys.md) item 45.
 
     The grant vault uses the format of [ADR 0362](0362-vault-and-keys.md) items 6 to 12 and has its own random key. The grant vault holds only the secrets of the host of the feed XML. For nsite with “Key in the vault”, these include the site key.
-31. Studio keeps the grant vault key only as a record in the user vault. The grant vault holds one encrypted wrapper for the app that the grant names. The core uses its existing secp256k1 and NIP-44 version 2 code to encrypt the key for that app. See [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 12. A new app gets no wrapper for an existing grant.
+31. Studio keeps the grant vault key only as a record in the user vault. The grant vault holds one encrypted wrapper for the app that the grant names. The core uses its existing secp256k1 and NIP-44 version 2 code to encrypt the key for that app. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 24. A new app gets no wrapper for an existing grant.
 32. If the XML host needs a secret, Studio makes the grant vault before it activates the feed grant. For approval on that host, the user vault must be open. If it is locked, Studio refuses approval with 423 `vault_locked` and makes no grant.
 33. A user write keeps the grant vault key. Studio replaces a complete and usable grant vault only when the XML host secret changes or the feed XML moves to a different host. The user vault must be open. Studio also repairs an incomplete grant vault at unlock.
 

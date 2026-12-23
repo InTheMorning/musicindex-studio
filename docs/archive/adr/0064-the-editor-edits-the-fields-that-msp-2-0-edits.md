@@ -6,9 +6,9 @@
 - Date: 2026-10-27
 - Owner: operator
 - Changed by: [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) item 4 puts "Language" on the page "Feed settings", with the fields of item 7.
-- Changed by: [ADR 0070](../../adr/0070-a-cover-opens-the-artwork-sheet.md) puts the "More artwork" lists of item 10 in the Artwork sheet.
+- Changed by: [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) puts the "More artwork" lists of item 10 in the Artwork sheet.
 - Changed by: [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) item 26 keeps the Nostr key of each person in the copy of item 8.
-- Changed by: [ADR 0076](../../adr/0076-an-op3-switch-on-feed-settings.md) adds the switch "OP3 statistics" to the page "Feed settings" of item 7.
+- Changed by: [ADR 0076](0076-an-op3-switch-on-feed-settings.md) adds the switch "OP3 statistics" to the page "Feed settings" of item 7.
 - Changed by: [ADR 0080](../../adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md) shows the "Season" fields of item 8 as an experimental "Disc" entry.
 - Changed by: [ADR 0112](0112-a-credit-role-comes-from-a-list.md). The role of a credit is a select menu from the role list, then "Other role…".
 
@@ -70,7 +70,7 @@ The corpus is `crates/core/tests/corpus`. A count gives the number of feeds with
 8. The track page gets these fields:
    - "Explicit": one switch for the item `itunes:explicit`.
    - "Credits": a selection between "Use the album credits" and "Credits for this track". The second selection shows the People control of the album. When the user selects it, the list starts with a copy of the album credits, because the item list replaces the channel list. A change back to "Use the album credits" removes each item `podcast:person`, after a confirmation.
-   - "Lyrics": a list of `podcast:transcript` entries. Each entry has the address, the type, the language and a "Captions" check box for `rel="captions"`. The address field uses the file picker ([ADR 0062](../../adr/0062-a-file-picker-for-each-file-field.md)).
+   - "Lyrics": a list of `podcast:transcript` entries. Each entry has the address, the type, the language and a "Captions" check box for `rel="captions"`. The address field uses the file picker ([ADR 0062](0062-a-file-picker-for-each-file-field.md)).
    - "Season": a number field and a name field, in the "Identity" row.
 9. The file picker gets a third kind of file: a lyrics file. The extensions are `.srt`, `.vtt`, `.txt`, `.json` and `.html`. The three sources of ADR 0062 item 2 and the drop of ADR 0062 item 20 accept this kind in the lyrics field. An upload of a lyrics file goes to the release folder, as an image does. This extends ADR 0062 items 1 and 3.
 

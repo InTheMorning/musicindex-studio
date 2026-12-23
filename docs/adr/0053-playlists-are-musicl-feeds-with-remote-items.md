@@ -4,7 +4,7 @@
 - Date: 2026-10-26
 - Owner: operator
 - Changed by: [ADR 0068](../archive/adr/0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) item 4 puts "Language" of item 3 on the page "Feed settings".
-- Changed by: [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) puts the image of item 3 in the Artwork sheet.
+- Changed by: [ADR 0372](0372-artwork-and-file-fields.md), on 2026-12-23. It restates the change of the archived [ADR 0070](../archive/adr/0070-a-cover-opens-the-artwork-sheet.md) puts the image of item 3 in the Artwork sheet.
 
 ## Context
 

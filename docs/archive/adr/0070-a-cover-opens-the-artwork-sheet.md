@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0372](../../adr/0372-artwork-and-file-fields.md) on 2026-12-23. ADR 0372 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0070: A Cover Opens The Artwork Sheet
 
-- Status: Accepted
+- Status: Superseded by ADR 0372
 - Date: 2026-10-27
-- Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Item 6: the text and the button say "release": "Uses the release cover" and **Use the Release Cover**.
+- Changed by: [ADR 0274](../../adr/0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Item 6: the text and the button say "release": "Uses the release cover" and **Use the Release Cover**.
 - Owner: operator
 - Accepted: 2026-10-27 by the operator.
-- Changes: [ADR 0064](../archive/adr/0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) item 10, for the position of the list.
-- Changes: [ADR 0053](0053-playlists-are-musicl-feeds-with-remote-items.md), Playlists Are musicL Feeds With Remote Items. ADR 0053 names the changed items.
+- Changes: [ADR 0064](0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) item 10, for the position of the list.
+- Changes: [ADR 0053](../../adr/0053-playlists-are-musicl-feeds-with-remote-items.md), Playlists Are musicL Feeds With Remote Items. ADR 0053 names the changed items.
 
 ## Context
 
@@ -26,7 +28,7 @@ On 2026-10-27 the operator said that a click on a cover must give the artwork se
 1. Each cover in the header of an editor page is a button. A click, Enter or Space opens the Artwork sheet of the item of that cover. On the track page, the album cover opens the sheet of the album, and the track cover opens the sheet of the track.
 2. The accessible name of the button is "Artwork of" and the title of the item. Its tooltip is "Change the artwork".
 3. The cover shows the hover style and the focus style that each other button has, and a pointer cursor. It gets no badge and no new marker.
-4. The cover in the outline head does not open the sheet. It opens the first page of the feed ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 40).
+4. The cover in the outline head does not open the sheet. It opens the first page of the feed ([ADR 0277](0277-shell-and-navigation.md) item 40).
 
 ### The Artwork Sheet
 
@@ -41,8 +43,8 @@ On 2026-10-27 the operator said that a click on a cover must give the artwork se
 ### The Artwork Row
 
 8. The fields of item 5 are only in the sheet. The cover field, the track image field and the two "More artwork" lists leave their pages.
-9. In their position, each page has one summary row "Artwork" ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). The row opens the same sheet. Its summary gives the image and the number of other images, for example "Cover · 2 more images" or "Uses the album cover".
-10. [ADR 0068](../archive/adr/0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) gives the position of the row on each page.
+9. In their position, each page has one summary row "Artwork" ([ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md)). The row opens the same sheet. Its summary gives the image and the number of other images, for example "Cover · 2 more images" or "Uses the album cover".
+10. [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) gives the position of the row on each page.
 
 ## Alternatives Considered
 
@@ -60,7 +62,7 @@ On 2026-10-27 the operator said that a click on a cover must give the artwork se
 ## Invariants
 
 - Each artwork field of an item is only in the Artwork sheet of that item.
-- A change in the sheet goes only into the draft. No write occurs without a diff that the user saw ([ADR 0007](0007-draft-diff-write-and-announce.md)).
+- A change in the sheet goes only into the draft. No write occurs without a diff that the user saw ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)).
 
 ## Verification
 

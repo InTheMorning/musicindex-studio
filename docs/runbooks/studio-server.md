@@ -118,7 +118,7 @@ log_format studio '$remote_addr - [$time_local] "$request_method $uri" '
 access_log /var/log/nginx/studio.access.log studio;
 ```
 
-Add these lines to the server block of `studio.musicindex.org`. A player plays a file on its host from the host, so only a file that the server holds gives such a request ([ADR 0109](../adr/0109-images-and-audio-load-from-their-hosts.md)).
+Add these lines to the server block of `studio.musicindex.org`. A player plays a file on its host from the host, so only a file that the server holds gives such a request ([ADR 0372](../adr/0372-artwork-and-file-fields.md)).
 
 ## 4. The Options
 

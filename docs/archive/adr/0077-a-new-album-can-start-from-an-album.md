@@ -41,7 +41,7 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
    - Each `podcast:publisher` and each publisher link goes. The user links the new album from the publisher page.
    - Each live item goes.
    - `itunes:new-feed-url` goes.
-   - An OP3 prefix with the GUID of the source gets the GUID of the copy ([ADR 0076](../../adr/0076-an-op3-switch-on-feed-settings.md)).
+   - An OP3 prefix with the GUID of the source gets the GUID of the copy ([ADR 0076](0076-an-op3-switch-on-feed-settings.md)).
 7. Each track keeps its audio address and its publication date. The user changes them on the track page.
 8. The copy makes no copy of a file. ADR 0035 item 17 keeps each file of the source while the copy refers to its address.
 9. Studio then opens the new album. The first write shows the full feed in the diff.

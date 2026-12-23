@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0372](../../adr/0372-artwork-and-file-fields.md) on 2026-12-23. ADR 0372 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0202: An http Image Shows From Its https Address
 
-- Status: Accepted
+- Status: Superseded by ADR 0372
 - Date: 2026-11-14
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-14 by the operator. The operator selected "Show via https": the UI shows the `https` form of each `http` image address, and the saved address does not change.

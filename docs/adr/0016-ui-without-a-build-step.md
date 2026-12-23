@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-22
 - Owner: operator. The operator gave this choice to the agent on 2026-10-22.
-- Changed by: [ADR 0109](0109-images-and-audio-load-from-their-hosts.md). Item 4: images and audio load from their `https` addresses. Scripts, styles, fonts and frames load only from Studio.
+- Changed by: [ADR 0372](0372-artwork-and-file-fields.md), on 2026-12-23. It restates the change of the archived [ADR 0109](../archive/adr/0109-images-and-audio-load-from-their-hosts.md). Item 4: images and audio load from their `https` addresses. Scripts, styles, fonts and frames load only from Studio.
 - Scope: musicindex ADR 0148 R-UICHECK-3 item 2. `tools/vendor/axe-core/axe.min.js` is not a UI file. Only the walk script `tools/drive-ui.mjs` injects it into a page, and the API crate does not include it. Items 1 to 4 and the invariant apply only to the files in `crates/api/ui/`.
 
 ## Context

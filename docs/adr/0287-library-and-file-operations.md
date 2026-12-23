@@ -224,7 +224,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### A Server That Holds No Assets: Downloads And The Interface
 
-79. Each file of the Files page has "Download to This Device". The UI gets a media ticket ([ADR 0062](0062-a-file-picker-for-each-file-field.md) item 29) for the file, and the browser saves the response. The server reads the local bytes or the copy on its host, and it sends them with no copy on the disk. ADR 0204 item 22 gives the downloads and the folder scan that a server with `off` does not have.
+79. Each file of the Files page has "Download to This Device". The UI gets a media ticket ([ADR 0372](0372-artwork-and-file-fields.md) item 51) for the file, and the browser saves the response. The server reads the local bytes or the copy on its host, and it sends them with no copy on the disk. ADR 0204 item 22 gives the downloads and the folder scan that a server with `off` does not have.
 80. To keep a full local library, the user uses Studio desktop with "Download All". The user guide says this.
 81. With `off`, the Files page starts with the notice "This server keeps no audio and no images." Settings has the section "Files on this server", in the tier `limits` (ADR 0277 item 61). It gives the rule for audio and images, the rule for the feed XML, drafts and versions, and the space in use. ADR 0204 item 43 gives the storage limit.
 82. At 760 px or less, the status of a file is on a second line of its row, below the name. The status is the most important information of the row.

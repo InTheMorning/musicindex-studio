@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0372](../../adr/0372-artwork-and-file-fields.md) on 2026-12-23. ADR 0372 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0025: Studio Serves Cover Art To The UI
 
-- Status: Accepted
+- Status: Superseded by ADR 0372
 - Date: 2026-10-22
 - Owner: operator
 - Changed by: [ADR 0060](0060-the-album-cover-keeps-the-form-of-its-feed.md) items 2 and 7 replace item 1 for the cover of the album. The cover comes from `itunes:image` or from the RSS `<image>`, and an item with no art shows that cover.
@@ -10,7 +12,7 @@
 
 On 2026-10-22 the operator asked that the album editor show the art of the album and of each track. The art is on the host of the artist: `itunes:image` gives its address.
 
-The UI loads nothing from other servers, and a test enforces this ([ADR 0016](0016-ui-without-a-build-step.md)). The page policy permits images only from the Studio address and from `data:` addresses.
+The UI loads nothing from other servers, and a test enforces this ([ADR 0016](../../adr/0016-ui-without-a-build-step.md)). The page policy permits images only from the Studio address and from `data:` addresses.
 
 ## Decision
 

@@ -189,7 +189,7 @@ The earlier context stays correct. ADR 0282 superseded ten ADRs, and the item ma
     "This feed has the type “podcast”. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed."
 
     For a feed with a medium problem, the notice of ADR 0326 items 58 to 66 replaces this text. With no file host, that notice has no menu (ADR 0326 item 66).
-65. The hero of that page shows the cover of the feed. The browser loads the cover from its `https` address ([ADR 0109](../../adr/0109-images-and-audio-load-from-their-hosts.md)).
+65. The hero of that page shows the cover of the feed. The browser loads the cover from its `https` address ([ADR 0109](0109-images-and-audio-load-from-their-hosts.md)).
 
 ### The Page Of A Publisher Feed
 

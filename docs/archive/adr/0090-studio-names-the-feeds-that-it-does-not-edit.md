@@ -11,7 +11,7 @@
 - Changed by: [ADR 0250](0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) items 3 and 4, on 2026-11-23. Item 1: a feed with a bad or missing medium tag gets the notice and the menu of ADR 0250. Item 1 stays for a feed with a known type that Studio does not edit.
 - Changed by: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 2 and 3, on 2026-11-24. Item 2: "No artist yet" replaces "Not linked". A publisher feed with no role is in the heading "No role" of the top rows of the Catalog.
 - Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 2, on 2026-11-25. Overview, not Releases, lists each album and each playlist. "No curator yet" follows "No artist yet" (items 9 to 11).
-- Uses: [ADR 0008](0008-feed-types-and-feed-identity.md) (the feed types), [ADR 0025](../../adr/0025-studio-serves-cover-art.md) (the image limit of 10 MB).
+- Uses: [ADR 0008](0008-feed-types-and-feed-identity.md) (the feed types), [ADR 0025](0025-studio-serves-cover-art.md) (the image limit of 10 MB).
 
 ## Context
 
@@ -23,7 +23,7 @@
 
 1. The page of a feed that the editor does not open gives its type and the cause: "This feed has the type “podcast”. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed."
 2. Releases and "Not linked" list only albums and playlists. After "Not linked", the destination "Other feeds" lists each other feed that is not a publisher feed. It shows only when such a feed exists. A publisher feed with no role is in the heading "No role" of its level.
-3. The hero of that page shows the cover of the feed. Changed by [ADR 0109](../../adr/0109-images-and-audio-load-from-their-hosts.md): the browser loads the cover from its `https` address, so the `/images` address does not refuse it. The text about a cover larger than 10 MB does not apply.
+3. The hero of that page shows the cover of the feed. Changed by [ADR 0109](0109-images-and-audio-load-from-their-hosts.md): the browser loads the cover from its `https` address, so the `/images` address does not refuse it. The text about a cover larger than 10 MB does not apply.
 
 ## Alternatives Considered
 

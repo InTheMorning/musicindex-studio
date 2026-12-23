@@ -9,7 +9,7 @@
 - Changes: [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 97, after [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 15 to 20. A row of "What changes" shows only the parts of the place that change (items 12 to 15).
 - Changes: [ADR 0265](0265-a-changed-feed-names-studio-as-its-generator.md) item 12. Review names the generator of a different tool before Studio replaces it (items 16 to 18).
 - Changes: [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 12. Studio reads a feed at the two addresses when only `www.` is different (items 19 to 22).
-- Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0076](0076-an-op3-switch-on-feed-settings.md), [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), [ADR 0287](0287-library-and-file-operations.md) items 26 to 28, [ADR 0365](0365-file-host-connectors.md) (no deletion before each new file passes the confirmation).
+- Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0372](0372-artwork-and-file-fields.md), [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), [ADR 0287](0287-library-and-file-operations.md) items 26 to 28, [ADR 0365](0365-file-host-connectors.md) (no deletion before each new file passes the confirmation).
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 45, 46, 55, 57 and 58.
 - Bar: crosses modules (the copy in the core, the downloads, the file operations, the Catalog Review, the diff of a feed and the outside check). An agent can also follow ADR 0233 item 11 or ADR 0282 item 97 by mistake without this record.
 - Changed by: [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 10, on 2026-12-03. Item 2: brought files get names from their tracks. Item 15 and the open question: the line "After:" of a Catalog sheet names only the parts that change.
@@ -39,7 +39,7 @@ The tutorial walks of 2026-12-02 found five problems:
 ### The Values Of The Source Host (Finding 46)
 
 7. The core finds each value of the found feed that points to the host of the source:
-   - An OP3 prefix with the GUID of the source feed ([ADR 0076](0076-an-op3-switch-on-feed-settings.md)).
+   - An OP3 prefix with the GUID of the source feed ([ADR 0372](0372-artwork-and-file-fields.md)).
    - A website whose host name is the host name of the source feed address.
    - A recipient that has the same address and the same `customKey` in each track, with a different `customValue` in each track. A host that holds one account for each track gives this pattern. An account of the artist has one `customValue` in each track, and it is not in this group.
 8. The copy always puts the GUID of the new feed in each OP3 prefix. The form shows the line "Play counter: OP3 counts the plays of the new release."

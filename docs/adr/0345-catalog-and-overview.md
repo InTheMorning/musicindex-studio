@@ -188,7 +188,7 @@ The earlier context of the archived [ADR 0321](../archive/adr/0321-catalog-and-o
     Studio edits a podcast only on a file host that Studio can write, as a release (ADR 0299). A podcast on another host shows this page. Its text is: "This podcast is not on a file host that Studio can write. Move it to a file host in Studio to edit it." (ADR 0324 item 2).
 
     For a feed with a medium problem, the notice of ADR 0326 items 58 to 66 replaces this text. With no file host, that notice has no menu (ADR 0326 item 66).
-65. The hero of that page shows the cover of the feed. The browser loads the cover from its `https` address ([ADR 0109](0109-images-and-audio-load-from-their-hosts.md)).
+65. The hero of that page shows the cover of the feed. The browser loads the cover from its `https` address ([ADR 0372](0372-artwork-and-file-fields.md)).
 
 ### The Page Of A Publisher Feed
 

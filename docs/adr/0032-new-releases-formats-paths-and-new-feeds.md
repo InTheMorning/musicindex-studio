@@ -9,7 +9,7 @@
 
 ## Context
 
-Phase 6 of the [Studio v1 phase plan](../plans/studio-v1-phase-plan.md) makes new releases. [ADR 0025](0025-studio-serves-cover-art.md) leaves the size limit and the cache time of an image to its task. [ADR 0026](0026-import-music-files-through-the-draft.md) leaves the audio formats and the tag library to its task. No ADR says how Studio makes a new feed file.
+Phase 6 of the [Studio v1 phase plan](../plans/studio-v1-phase-plan.md) makes new releases. [ADR 0372](0372-artwork-and-file-fields.md) leaves the size limit and the cache time of an image to its task. [ADR 0026](0026-import-music-files-through-the-draft.md) leaves the audio formats and the tag library to its task. No ADR says how Studio makes a new feed file.
 
 On 2026-10-23 the operator answered three questions about the formats, the file paths and the fields of a new feed. The planning model added the technical choices below. Each of these follows an existing rule.
 

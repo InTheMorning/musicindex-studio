@@ -38,7 +38,7 @@ Studio can see a different file at the public address of a feed. It can also fin
 
 12. The folder address is the address that the file host gives for the feed path. A pointer file at the folder address gives `moved`, also when the public address is the destination. Its `itunes:new-feed-url` names an address different from the folder address.
 
-    The public file also gives `moved` when `itunes:new-feed-url` differs from the public address. The last read must give no `itunes:new-feed-url` or a different value. Use plain addresses. See [ADR 0076](0076-an-op3-switch-on-feed-settings.md) items 1 and 2.
+    The public file also gives `moved` when `itunes:new-feed-url` differs from the public address. The last read must give no `itunes:new-feed-url` or a different value. Use plain addresses. See [ADR 0372](0372-artwork-and-file-fields.md) items 57 and 58.
 13. The core gives the move result and the new address. The move takes precedence over `changed`. Studio shows one Warning with the triangle icon. It suppresses "Other sources give a different address." for the same address. The warning says "A different Studio moved this feed." This text also covers moves by other tools.
 
     It gives "New address", the address, the connected file host name if known, and "The old address has a pointer file."

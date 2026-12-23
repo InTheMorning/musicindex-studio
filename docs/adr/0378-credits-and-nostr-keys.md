@@ -71,12 +71,12 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
     This decision excludes Nostr Music events of kinds 36787 and 34139. It excludes a proposal to add the `npub` attribute to the podcast namespace.
 29. The core checks each NIP-05 address with its domain. When the check succeeds and the NIP-05 domain matches the feed `link` domain, the result has `domain_match`.
 
-    The UI loads a profile picture directly from its host through HTTPS. For an HTTP address, it tries the HTTPS form and keeps the saved address. A file that Studio holds loads through Studio. See [ADR 0109](0109-images-and-audio-load-from-their-hosts.md) items 1 and 5 and [ADR 0202](0202-an-http-image-shows-from-its-https-address.md) items 1 to 4.
+    The UI loads a profile picture directly from its host through HTTPS. For an HTTP address, it tries the HTTPS form and keeps the saved address. A file that Studio holds loads through Studio. See [ADR 0372](0372-artwork-and-file-fields.md) items 46 to 48 and 50.
 30. Settings has the field "Nostr search relay" in the tier `setup`. The collection setting `nostr_search_relay` starts at `wss://search.nos.today`. An empty setting stops only relay searches. The other sources and the key forms still work. See [ADR 0305](0305-shell-and-navigation.md) items 77, 78 and 85 for the save.
 
 ### The Nostr Picker
 
-31. A credit has the row "Nostr". Its summary shows a name and the short key, or "Not set" when it has no key. The feed row is "Nostr profile". See [ADR 0147](0147-the-nostr-and-artwork-rows-show-a-preview.md) items 1 and 3 to 5 for the name and preview. A row with a key reserves 32 px for the picture while it loads.
+31. A credit has the row "Nostr". Its summary shows a name and the short key, or "Not set" when it has no key. The feed row is "Nostr profile". See [ADR 0372](0372-artwork-and-file-fields.md) items 16 to 18 for the name and preview. A row with a key reserves 32 px for the picture while it loads.
 32. On a publisher page, a playlist or an album that is not a release, "Nostr profile" follows the artist or author field in the first section. On a release it starts the section "Feed". See [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) items 2 and 3. The release key belongs to its feed. See [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 6.
 33. Both rows open "Find a Nostr profile". Its one search field is "Name, npub or NIP-05 address", with the button **Search**. When the session has a Nostr key, it offers **Use My Key**. See [ADR 0123](0123-one-type-of-value-has-one-picker.md) items 4 and 5 for use in People.
 34. The sheet shows "Your people" below the field before the first search. The field text filters the list. `nostrPickRows` in `crates/api/ui/people.js` gives one row for each key of each person and omits the current key. **Search** adds "Search results" below the list.

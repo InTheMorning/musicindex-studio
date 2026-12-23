@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0372](../../adr/0372-artwork-and-file-fields.md) on 2026-12-23. ADR 0372 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0060: The Album Cover Keeps The Form Of Its Feed
 
-- Status: Accepted
+- Status: Superseded by ADR 0372
 - Date: 2026-10-27
 - Owner: operator
-- Changed by: [ADR 0065](0065-the-core-applies-each-feed-rule.md) item 6 makes items 3 to 5 a step of the draft save in the core. The UI sends the new address in `image`, or an empty text to clear the cover.
-- Changes: [ADR 0023](0023-web-addresses-and-audio-file-facts.md), Web Addresses And The Facts Of An Audio File. ADR 0023 names the changed items.
+- Changed by: [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) item 6 makes items 3 to 5 a step of the draft save in the core. The UI sends the new address in `image`, or an empty text to clear the cover.
+- Changes: [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md), Web Addresses And The Facts Of An Audio File. ADR 0023 names the changed items.
 - Changes: [ADR 0025](0025-studio-serves-cover-art.md), Studio Serves Cover Art To The UI. ADR 0025 names the changed items.
 
 ## Context
 
-On 2026-10-27 the operator opened the feed `https://files.heycitizen.xyz/Songs/Albums/TestAlbum/test.xml` in the album editor. The field "Cover image address" was empty. The channel has an RSS `<image>` with a `<url>`, but no `itunes:image`. The same feed showed blank space in its description. [ADR 0061](0061-a-text-value-has-no-space-at-its-ends.md) decides that defect.
+On 2026-10-27 the operator opened the feed `https://files.heycitizen.xyz/Songs/Albums/TestAlbum/test.xml` in the album editor. The field "Cover image address" was empty. The channel has an RSS `<image>` with a `<url>`, but no `itunes:image`. The same feed showed blank space in its description. [ADR 0061](../../adr/0061-a-text-value-has-no-space-at-its-ends.md) decides that defect.
 
-[ADR 0025](0025-studio-serves-cover-art.md) item 1 shows the `itunes:image` of the album. It does not name the RSS `<image>`. The core does not model `<image>`, so the tree keeps it and the editor does not show it ([ADR 0012](0012-lossless-tree-with-a-typed-model.md) item 4).
+[ADR 0025](0025-studio-serves-cover-art.md) item 1 shows the `itunes:image` of the album. It does not name the RSS `<image>`. The core does not model `<image>`, so the tree keeps it and the editor does not show it ([ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) item 4).
 
 The DeMu feed template is the base form of a self-hosted music feed (`de-mu/demu-feed-template`, commit `4e2a1dc` of 2025-08-27). In its channel, the album cover is an RSS `<image>` with four children: `url`, `title`, `link` and `description`. The channel has no `itunes:image`. Each item has an `itunes:image` for the art of its track. The comment of that tag says: "If the tag below is not present, the channel level's image will be displayed instead".
 
@@ -25,7 +27,7 @@ On 2026-10-27, a human test of task 039 found a draft from before task 038. It h
 
 ### The Cover Of A Channel
 
-1. The core models the channel RSS `<image>` with its four children `url`, `title`, `link` and `description`. The editor changes only `url`. The writer keeps the other children as the source has them. The `url` is an address field of [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 1. The host operations of [ADR 0287](0287-library-and-file-operations.md) item 17 change it as they change `itunes:image`.
+1. The core models the channel RSS `<image>` with its four children `url`, `title`, `link` and `description`. The editor changes only `url`. The writer keeps the other children as the source has them. The `url` is an address field of [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 1. The host operations of [ADR 0287](../../adr/0287-library-and-file-operations.md) item 17 change it as they change `itunes:image`.
 2. The editor has one cover field for each channel. The field shows the `href` of the channel `itunes:image`. When the channel has no `itunes:image`, the field shows the `<url>` of the channel `<image>`.
 3. An edit of the cover field keeps the form of the feed. The writer changes each of the two tags that the feed has:
    - A feed with only `<image>` keeps only `<image>`. The writer changes its `<url>` and adds no `itunes:image`. This is the DeMu form.
@@ -42,7 +44,7 @@ On 2026-10-27, a human test of task 039 found a draft from before task 038. It h
 
 ### A Write Has One Cover
 
-8. Studio writes no feed with two different channel cover addresses. When the channel `itunes:image` and `<image><url>` have two different addresses, the diff and the write put the address of `itunes:image` in `<image><url>`. This is the address that the cover field shows (item 2). The draft keeps the two addresses, so that the editor can show the note of item 4. The diff shows the change before the write. The rule applies to each write, also a granted write of [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md).
+8. Studio writes no feed with two different channel cover addresses. When the channel `itunes:image` and `<image><url>` have two different addresses, the diff and the write put the address of `itunes:image` in `<image><url>`. This is the address that the cover field shows (item 2). The draft keeps the two addresses, so that the editor can show the note of item 4. The diff shows the change before the write. The rule applies to each write, also a granted write of [ADR 0054](0054-live-items-connected-apps-and-show-grants.md).
 
 ## Alternatives Considered
 

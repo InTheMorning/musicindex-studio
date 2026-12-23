@@ -34,7 +34,7 @@ The Studio journeys in `../musicindex-research` (`research_notes/ui-design/journ
 ### The Album Page
 
 2. The album page has these sections in this sequence:
-   1. "Album": Title, Artist, Artwork, Description, Website, Hide from apps, Explicit. "Artwork" is the row of [ADR 0070](../../adr/0070-a-cover-opens-the-artwork-sheet.md) item 9.
+   1. "Album": Title, Artist, Artwork, Description, Website, Hide from apps, Explicit. "Artwork" is the row of [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) item 9.
    2. "Tracks": each track, then "Add tracks" ([ADR 0073](0073-the-add-pages-ask-one-question-at-a-time.md) item 11).
    3. "Album details": the rows Value routes, then Credits and links.
    4. "Artists and labels".

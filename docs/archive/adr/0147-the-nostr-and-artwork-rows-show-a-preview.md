@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0372](../../adr/0372-artwork-and-file-fields.md) on 2026-12-23. ADR 0372 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0147: The Nostr And Artwork Rows Show A Preview
 
-- Status: Accepted
+- Status: Superseded by ADR 0372
 - Date: 2026-11-06
 - Owner: operator
 - Accepted: 2026-11-06 by the operator, from a mockup and a questionnaire.
 - Technical choices: items 4 and 5 are choices of the planning model.
-- Source: [findings of local use, finding 8](../reviews/2026-11-06-local-use-findings.md)
+- Source: [findings of local use, finding 8](../../reviews/2026-11-06-local-use-findings.md)
 
 ## Context
 

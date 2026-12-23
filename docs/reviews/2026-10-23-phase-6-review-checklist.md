@@ -1,6 +1,6 @@
 # Phase 6 Review Checklist
 
-Reviewed work: the diff of each task and packet of Phase 6 (tasks 016, 017 and 018), against [ADR 0025](../adr/0025-studio-serves-cover-art.md), [ADR 0026](../adr/0026-import-music-files-through-the-draft.md) and [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md).
+Reviewed work: the diff of each task and packet of Phase 6 (tasks 016, 017 and 018), against [ADR 0025](../archive/adr/0025-studio-serves-cover-art.md), [ADR 0026](../adr/0026-import-music-files-through-the-draft.md) and [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md).
 The planning model uses this list after each task or packet, before its commit.
 
 ## Each Task Or Packet

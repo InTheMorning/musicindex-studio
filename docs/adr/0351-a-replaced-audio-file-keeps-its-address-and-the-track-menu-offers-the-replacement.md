@@ -6,7 +6,7 @@
 - Accepted: 2026-12-17 by the operator, through the questionnaire with drawings. The operator selected "Add a menu item" and "Same address".
 - Technical choices: items 4 to 6 and 9 to 13 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0040](0040-replace-the-audio-of-a-track.md) item 3, item 6, the alternative "Write the new bytes over the file from before" and the invariant "A replacement does not write over a file in the release folder or on a host". Items 3 to 13 of this record give the new rules.
-- Uses: [ADR 0062](0062-a-file-picker-for-each-file-field.md) for the file sheet. [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) for a lossless file. [ADR 0287](0287-library-and-file-operations.md) items 31 and 32 for a deletion and a hash name. [ADR 0365](0365-file-host-connectors.md) for the confirmation of a new file. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) for a `manual` file host.
+- Uses: [ADR 0372](0372-artwork-and-file-fields.md) for the file sheet. [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) for a lossless file. [ADR 0287](0287-library-and-file-operations.md) items 31 and 32 for a deletion and a hash name. [ADR 0365](0365-file-host-connectors.md) for the confirmation of a new file. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) for a `manual` file host.
 - Bar: difficult to change later, and opposite choice by mistake. ADR 0040 forbids a write over a file on a host. Without this record, an agent keeps that rule and gives a new address to each replaced file.
 
 ## Context
@@ -22,7 +22,7 @@ The local folder and the SFTP connector write a temporary file and then rename i
 ### The Track Menu
 
 1. The menu **More** of each track row of a release has the first item "Replace the Audio File…". A separator follows it, and then the moves of [ADR 0081](0081-a-position-menu-sets-the-sequence-of-a-list.md).
-2. "Replace the Audio File…" opens the file sheet of the field "Audio file address" of that track ([ADR 0062](0062-a-file-picker-for-each-file-field.md)). The result is the same as **Choose…** on the track page. The track page keeps **Choose…** and the drop.
+2. "Replace the Audio File…" opens the file sheet of the field "Audio file address" of that track ([ADR 0372](0372-artwork-and-file-fields.md)). The result is the same as **Choose…** on the track page. The track page keeps **Choose…** and the drop.
 3. A live item has no "Replace the Audio File…" ([ADR 0308](0308-a-live-show-has-no-recording.md)).
 
 ### The Same Address

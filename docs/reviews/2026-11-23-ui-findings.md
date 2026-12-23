@@ -1019,7 +1019,7 @@ Observed on 2026-12-03 in the operator check of rc.34 step 5. A search for "tj" 
 
 Cause, read in the code: `SearchHit` in `crates/core/src/musicindex.rs` gives `artist` and `image_url`. `PlaylistPickerSheet` in `crates/api/ui/editor.js` gives `feedRow` only the GUID, the address and the title of each hit.
 
-Recommendation: defect. Each result row shows the cover and the artist, as the other search rows of Studio do. The cover loads from its host ([ADR 0109](../adr/0109-images-and-audio-load-from-their-hosts.md)).
+Recommendation: defect. Each result row shows the cover and the artist, as the other search rows of Studio do. The cover loads from its host ([ADR 0109](../archive/adr/0109-images-and-audio-load-from-their-hosts.md)).
 
 Status: built. Task 279 corrects it.
 

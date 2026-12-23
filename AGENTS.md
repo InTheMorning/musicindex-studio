@@ -117,6 +117,7 @@ Keep development and check data in `.studio-dev/` at the repository root. Git ig
 ## Working Rules
 
 Each rule below names its owner, and this file makes no rule. Read the owner before a change in its area.
+This file does not give a rule that a test enforces.
 
 Durable rules:
 
@@ -124,23 +125,21 @@ Durable rules:
 - The UI has no copy of a feed rule. An edit aid gives only a start value or a display value ([ADR 0065](docs/adr/0065-the-core-applies-each-feed-rule.md)). No test can tell a feed rule from an edit aid. Thus each UI task packet has the constraint "No feed rule in the UI (ADR 0065)". Its review examines each new UI function that changes the model.
 - A connector gets its secrets from the vault only. No secret goes into a log, an API answer or the collection database ([ADR 0003](docs/adr/0003-user-unlocked-secret-vault.md), [ADR 0006](docs/adr/0006-connectors-and-the-v1-set.md)).
 - A write to a host goes only through `pipeline::write_draft`. It needs the ID of an approved diff, or of a diff that a feed grant covers ([ADR 0007](docs/adr/0007-draft-diff-write-and-announce.md), [ADR 0015](docs/adr/0015-connector-interface-and-write-pipeline.md), [ADR 0328](docs/adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md)).
-- A read and a write with no edit give the same bytes, and the writer changes only the elements that the user changed ([ADR 0325](docs/adr/0325-feed-types-and-feed-identity.md), [ADR 0012](docs/adr/0012-lossless-tree-with-a-typed-model.md), [ADR 0127](docs/adr/0127-a-changed-feed-gets-a-new-build-date.md), [ADR 0265](docs/adr/0265-a-changed-feed-names-studio-as-its-generator.md)).
-- The UI has no build step and loads no script, style, font or frame from another server ([ADR 0016](docs/adr/0016-ui-without-a-build-step.md), [ADR 0109](docs/adr/0109-images-and-audio-load-from-their-hosts.md)).
+- The writer changes only the elements that the user changed ([ADR 0325](docs/adr/0325-feed-types-and-feed-identity.md), [ADR 0012](docs/adr/0012-lossless-tree-with-a-typed-model.md), [ADR 0127](docs/adr/0127-a-changed-feed-gets-a-new-build-date.md), [ADR 0265](docs/adr/0265-a-changed-feed-names-studio-as-its-generator.md)).
+- The UI has no build step ([ADR 0016](docs/adr/0016-ui-without-a-build-step.md)).
 - UI logic that a test examines is in a model module with no Preact and no browser state ([ADR 0042](docs/adr/0042-ui-models-with-node-tests.md)).
 - Each local `/api/` request needs the access token and a loopback `Host`. Only `/app/v1/` takes the signed event of a connected app ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 1 to 13, [ADR 0110](docs/adr/0110-a-connected-app-signs-each-request-with-its-own-key.md)).
 - A secret value stays hidden until the user selects its eye button ([ADR 0078](docs/adr/0078-a-secret-value-stays-hidden-until-the-user-shows-it.md)).
 - Each place that edits one type of value uses the picker of that type ([ADR 0123](docs/adr/0123-one-type-of-value-has-one-picker.md)).
 - Each function works from the keyboard ([ADR 0010](docs/adr/0010-studio-uses-the-afterglow-direction.md)).
 - An error uses the `--error` token, not an entity color ([ADR 0018](docs/adr/0018-passphrase-strength-and-error-color.md)).
-- Each control size and each text size is a token of the shared rules (musicindex ADR 0068 R-SCALE-4, R-TARGET-1 and R-TYPE-1).
+- Each control size is a token of the shared rules (musicindex ADR 0068 R-SCALE-4 and R-TARGET-1).
 - The type dot and the entity colors follow musicindex ADR 0032 R-DOT-1. `crates/api/ui/assets/tokens.json` changes only as a copy from `../musicindex-assets` (R-DOT-2).
-- A confirmation is a sheet of Studio, never the browser box `confirm()` (musicindex ADR 0085 R-CONFIRM-1).
-- A destructive button is the first button of its row (musicindex ADR 0064 R-ACT-8 to R-ACT-12, [ADR 0193](docs/adr/0193-a-destructive-button-is-the-first-button-of-its-row.md)).
-- A button label uses title case, and each other text uses sentence case (musicindex ADR 0085 R-CASE-1).
+- A text that is not a button label uses sentence case (musicindex ADR 0085 R-CASE-1).
 - Each labeled button has one of the roles of [ADR 0037](docs/adr/0037-button-roles.md).
 - A list shows each entry as one summary line, and one entry is open at a time ([ADR 0028](docs/adr/0028-summary-lines-and-one-open-entry.md)).
 - The editor has a maximum of three background levels ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 55 to 60). CI has no browser. Thus the visual check of each UI packet runs `$edges()` of `tools/drive-ui.mjs` before the commit.
-- Each section of a page has a tier, and `crates/api/ui/pages.js` gives the sections in the sequence of their tiers ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 61 to 70).
+- `crates/api/ui/pages.js` gives the sections of each page and their tiers ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 61 to 70).
 
 Situational rules. An agent can make the opposite choice by mistake for each one:
 
@@ -156,7 +155,7 @@ Situational rules. An agent can make the opposite choice by mistake for each one
 - Studio writes a Nostr key only in the two forms of [ADR 0074](docs/adr/0074-nostr-keys-for-artists-labels-and-contributors.md), after a selection by the user.
 - Undo covers the edits before Write or Save. A write, a podping and a Nostr publish have no undo ([ADR 0227](docs/adr/0227-undo-and-redo.md)).
 - The desktop app gives the page no Tauri command ([ADR 0305](docs/adr/0305-shell-and-navigation.md) item 134).
-- A text says "release" for a music feed ([ADR 0274](docs/adr/0274-a-text-names-a-music-feed-a-release.md)), "file host" for a connector ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 22 to 25), "Publisher" for the role `hosting` ([ADR 0345](docs/adr/0345-catalog-and-overview.md)) and "Music Index" for the product ([ADR 0152](docs/adr/0152-text-names-the-product-music-index.md)).
+- A text says "release" for a music feed ([ADR 0274](docs/adr/0274-a-text-names-a-music-feed-a-release.md)), "Publisher" for the role `hosting` ([ADR 0345](docs/adr/0345-catalog-and-overview.md)) and "Music Index" for the product ([ADR 0152](docs/adr/0152-text-names-the-product-music-index.md)).
 - A copy of `../mi-studio` code is not permitted ([ADR 0001](docs/adr/0001-one-core-with-desktop-and-server-shells.md)).
 
 Read the owners of an area before a change in it:

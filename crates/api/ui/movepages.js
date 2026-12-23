@@ -115,7 +115,8 @@ export function narrowHeadMenuItems(feed, headMenu, musicIndexLink) {
   const items = tabRowMenuItems(feed, headMenu);
   const addressItems = [];
   if (feed.public_url) addressItems.push({ id: 'copy-address', label: 'Copy the Feed Address' });
-  if (musicIndexLink) addressItems.push({ id: 'music-index', label: musicIndexLink.text, href: musicIndexLink.href });
+  if (musicIndexLink) addressItems.push({ id: 'music-index', label: musicIndexLink.text,
+    ...(musicIndexLink.href ? { href: musicIndexLink.href } : { disabled: true }) });
   // The separator shows only between the two groups of items.
   return [...items, ...addressItems.map((entry, index) => ({ ...entry, separatorBefore: index === 0 && items.length > 0 }))];
 }

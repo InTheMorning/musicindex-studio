@@ -160,10 +160,26 @@ export function indexNotice(check) {
   };
 }
 
-// The release page link to Music Index (ADR 0220 items 1 to 3).
+// False for a feed that does not come into the index: a feed with no GUID, a
+// feed that is hidden from apps and a feed whose file is deleted on its host.
+function musicIndexCanHold(feed) {
+  return Boolean(feed && feed.podcast_guid && !feed.hidden && !feed.host_deleted);
+}
+
+// True when the header keeps an empty line for the link or the text: no answer
+// exists, and one can come (ADR 0220 item 2).
+export function musicIndexLineEmpty(feed, link) {
+  return !link && musicIndexCanHold(feed) && Boolean(feed.public_url);
+}
+
+// The link of a feed page to Music Index, or the text in its place when Music
+// Index does not hold the feed. The text has no `href`. Null means that no
+// answer exists (ADR 0220 items 1 to 3).
 export function releaseMusicIndexLink(feed, check) {
-  if (!feed || !feed.podcast_guid || !check || check.held !== true) return null;
-  return { href: musicindexFeedUrl(feed.podcast_guid), text: 'Open on musicindex.org' };
+  if (!musicIndexCanHold(feed) || !check) return null;
+  if (check.held === true) return { href: musicindexFeedUrl(feed.podcast_guid), text: 'Open on musicindex.org' };
+  if (check.held === false) return { href: null, text: 'Not in the index yet' };
+  return null;
 }
 
 // The local time of a Unix time in seconds. Review uses it too (ADR 0190

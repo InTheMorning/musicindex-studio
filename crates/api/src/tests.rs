@@ -24295,6 +24295,16 @@ async fn the_outside_check_compares_the_address_of_musicindex_only_on_request() 
     assert_eq!(none["index_url"], Value::Null, "ADR 0259 item 5");
     assert_eq!(none["held"], json!(false), "ADR 0220 item 2");
 
+    // The index holds the feed with a new GUID.
+    let replaced = json!({ "error": "not found", "superseded_by": "g-new" });
+    server.set(route, 404, serde_json::to_vec(&replaced).unwrap());
+    let (_, replaced) = call(&app, "GET", &format!("{path}?index=true"), None).await;
+    assert_eq!(
+        replaced["held"],
+        Value::Null,
+        "ADR 0220 item 2: a replaced GUID is not \"not in the index yet\". Fix outside_check_reads."
+    );
+
     // The same address gives nothing.
     server.set(route, 200, answer(&own));
     let (_, same) = call(&app, "GET", &format!("{path}?index=true"), None).await;

@@ -47,7 +47,7 @@ const settingsHistory = makeHistory();
 import { InboxPage } from './inboxpage.js';
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -3195,10 +3195,9 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const narrow = useNarrow();
   const { takes = {} } = useContext(OutsideContext);
   const { busy, error, run } = useAction();
+  // The answer of the outside check, with the ID of its feed.
   const [outsideCheck, setOutsideCheck] = useState(null);
-  // The ID of the feed whose page read ended, or null while it runs.
-  const [indexDone, setIndexDone] = useState(null);
-  const onOutsideCheck = (answer, done) => { setOutsideCheck(answer); setIndexDone(done ? feed.id : null); };
+  const onOutsideCheck = (answer) => setOutsideCheck({ id: feed.id, answer });
   const kind = feedKind(feed);
   // The core moves a draft with no edits to the file that it reads, so the
   // edits of the user go first, and the draft loads again (ADR 0007 item 6).
@@ -3246,13 +3245,10 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
       setCheckOpen(true);
     }
   }, [view.page, feed.id]);
-  // The link comes only from the read of this visit. While the read runs, an
-  // empty line keeps the space of the link, so that the link does not move the
-  // page down when it comes. A feed that the last read found not held gets no
-  // empty line.
-  const musicIndexLink = releaseMusicIndexLink(feed, outsideCheck);
-  const heldBefore = feed.podcast_guid ? knownIndexHeld.get(feed.podcast_guid) : false;
-  const musicIndexPending = !musicIndexLink && indexDone !== feed.id && heldBefore !== false;
+  // The link, or the text in its place, comes only from a read of this feed on
+  // this visit. An empty line keeps the space, so that no answer moves the page.
+  const indexFeed = { ...feed, hidden: draft && draft.model ? draft.hidden : feed.hidden };
+  const musicIndexLink = releaseMusicIndexLink(indexFeed, outsideCheck && outsideCheck.id === feed.id ? outsideCheck.answer : null);
   // The action of each finding button, for the release list and for the
   // sheet (ADR 0302 items 50 and 75). A repair keeps the sheet open. A button
   // that opens a field, a tab or a page closes the sheet first.
@@ -3393,8 +3389,10 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
           ${feed.public_url
             ? html`<${FeedAddress} url=${feed.public_url} />`
             : html`<p class="sub mono">This feed has no public address yet.</p>`}
-          ${musicIndexLink && html`<a class="button link index-link" href=${musicIndexLink.href} target="_blank" rel="noopener">${musicIndexLink.text}</a>`}
-          ${musicIndexPending && html`<span class="button link index-link index-link-space" aria-hidden="true">Open on musicindex.org</span>`}
+          ${musicIndexLink && (musicIndexLink.href
+            ? html`<a class="button link index-link" href=${musicIndexLink.href} target="_blank" rel="noopener">${musicIndexLink.text}</a>`
+            : html`<span class="button link index-link index-link-none">${musicIndexLink.text}</span>`)}
+          ${musicIndexLineEmpty(indexFeed, musicIndexLink) && html`<span class="button link index-link index-link-space" aria-hidden="true">Open on musicindex.org</span>`}
         </div>
         ${headMenu.length > 0 && html`<div class="head-actions">
           <${MenuControl} buttonLabel="More" buttonContent=${html`<${Icon} name="ellipsis" />`} buttonClassName="icon-button" accessibleName=${menuName}
@@ -7431,11 +7429,6 @@ function useOutsideChecks(feeds, key, onListChanged, onStartDone) {
   return { results, takes, running, check, remember, limited };
 }
 
-// For each podcast GUID, true when the last page read found the feed held by
-// Music Index (ADR 0220 items 1 to 3), for the life of the page. It sets only
-// the empty line of the link, never the link itself.
-const knownIndexHeld = new Map();
-
 // The notices of the check on a feed page (ADR 0343 items 2 to 5 and 14 to 18). Each new
 // read of the feed checks again.
 
@@ -7475,20 +7468,15 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
     }, () => {}) : Promise.resolve();
     return start.then(() => limited(() => api(`/feeds/${id}/outside?index=true`))).then((answer) => {
       remember(id, answer);
-      // A lookup that did not answer (`held` is not true or false) leaves the
-      // feed unknown, so the next visit keeps the empty line.
-      const held = answer ? answer.held : undefined;
-      if (feed.podcast_guid && typeof held === 'boolean') knownIndexHeld.set(feed.podcast_guid, held);
-      else if (feed.podcast_guid && answer && answer.enabled !== false) knownIndexHeld.delete(feed.podcast_guid);
       if (shownFeed.current !== id || loadNumber.current !== number) return;
       setCheck(answer);
       setLoaded(true);
-      if (onCheck) onCheck(answer, true);
+      if (onCheck) onCheck(answer);
     }, () => {
       if (shownFeed.current !== id || loadNumber.current !== number) return;
       setCheck(null);
       setLoaded(true);
-      if (onCheck) onCheck(null, true);
+      if (onCheck) onCheck(null);
     });
   };
   useEffect(() => {

@@ -4028,9 +4028,13 @@ fn outside_check_reads(
         Some(Ok(presence)) => Some(presence),
         _ => None,
     };
-    let held = presence
-        .as_ref()
-        .map(|presence| matches!(presence, studio_core::musicindex::IndexPresence::Held(_)));
+    // None for a replaced GUID: the index holds the feed with its new GUID, and
+    // the page of the old GUID is empty (ADR 0220 item 2).
+    let held = presence.as_ref().and_then(|presence| match presence {
+        studio_core::musicindex::IndexPresence::Held(_) => Some(true),
+        studio_core::musicindex::IndexPresence::Absent => Some(false),
+        studio_core::musicindex::IndexPresence::Superseded(_) => None,
+    });
     let found = presence.and_then(|presence| match presence {
         studio_core::musicindex::IndexPresence::Held(found) => Some(found),
         studio_core::musicindex::IndexPresence::Absent

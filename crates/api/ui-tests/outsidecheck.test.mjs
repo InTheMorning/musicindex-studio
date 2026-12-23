@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeNoticeMenu, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
+import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, tagTime, writeNotice, writeNoticeMenu, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
 
@@ -106,15 +106,30 @@ test('The index notice gives both addresses (ADR 0259 item 5)', () => {
   assert.equal(indexNotice({ index_url: null }), null);
 });
 
-test('The release page links to Music Index only when it holds the feed (ADR 0220 items 1 to 3)', () => {
+test('A feed page links to Music Index, or says that the index does not hold the feed (ADR 0220 items 1 to 3)', () => {
   const feed = { podcast_guid: 'a b' };
   assert.deepEqual(releaseMusicIndexLink(feed, { held: true }), {
     href: 'https://musicindex.org/#feed=a%20b',
     text: 'Open on musicindex.org',
   });
-  assert.equal(releaseMusicIndexLink(feed, { held: false }), null);
+  const owner = 'musicindex ADR 0085 R-LINK-1 item 5: the text shows in place of the link. Fix releaseMusicIndexLink in crates/api/ui/outsidecheck.js.';
+  assert.deepEqual(releaseMusicIndexLink(feed, { held: false }), { href: null, text: 'Not in the index yet' }, owner);
+  for (const state of [{ host_deleted: true }, { hidden: true }, { podcast_guid: null }]) {
+    for (const held of [true, false]) assert.equal(releaseMusicIndexLink({ ...feed, ...state }, { held }), null,
+      `ADR 0220 item 2: ${JSON.stringify(state)} shows no link and no text. Fix musicIndexCanHold in crates/api/ui/outsidecheck.js.`);
+  }
+  assert.equal(releaseMusicIndexLink(feed, null), null);
   assert.equal(releaseMusicIndexLink(feed, { held: null }), null);
   assert.equal(releaseMusicIndexLink({ podcast_guid: null }, { held: true }), null);
+});
+
+test('The header keeps an empty line until Music Index gives an answer (ADR 0220 item 2)', () => {
+  const feed = { podcast_guid: 'a', public_url: 'https://a.example/a.xml' };
+  assert.equal(musicIndexLineEmpty(feed, null), true);
+  assert.equal(musicIndexLineEmpty(feed, { href: null, text: 'Not in the index yet' }), false);
+  for (const state of [{ podcast_guid: null }, { public_url: null }, { hidden: true }, { host_deleted: true }]) {
+    assert.equal(musicIndexLineEmpty({ ...feed, ...state }, null), false, JSON.stringify(state));
+  }
 });
 
 test('The Studio move notice gives each podping state and its action (ADR 0184 items 3 to 7)', () => {

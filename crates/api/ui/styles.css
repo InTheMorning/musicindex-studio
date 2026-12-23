@@ -2102,6 +2102,9 @@ select.position:focus { background: var(--fill); }
    text above it. */
 .index-link { justify-self: start; align-self: start; margin-inline-start: -4px; font-size: var(--text-callout); }
 .index-link-space { visibility: hidden; pointer-events: none; }
+/* The text in the place of the link keeps the height of the link. It is not
+   a control (ADR 0220 item 1). */
+.button.link.index-link-none { color: var(--muted); text-decoration: none; cursor: default; pointer-events: none; }
 .feed-address a:hover { color: var(--text); text-decoration: underline; }
 .feed-address .icon-button { flex: none; color: var(--muted); }
 .feed-address .icon { display: block; width: 16px; height: 16px; }
@@ -2364,6 +2367,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
   cursor: pointer;
 }
 .sort-menu button:hover { background: var(--fill-soft); }
+.sort-menu button:disabled { background: none; color: var(--muted); cursor: default; }
 .sort-menu .sort-mark { width: 1.2em; color: var(--accent); }
 .sort-menu .menu-separator { height: 1px; margin: 4px 6px; background: var(--sep); }
 .sort-menu button.menu-destructive { color: var(--error); }

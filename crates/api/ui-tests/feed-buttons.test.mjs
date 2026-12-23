@@ -73,6 +73,9 @@ test('ADR 0319: the narrow head menu gives the outline, the address and the Musi
   assert.deepEqual(narrowHeadMenuItems(release, [refresh], null).map((entry) => entry.id), ['outline', 'refresh'], fix);
   assert.deepEqual(narrowHeadMenuItems(release, [], link).at(-1),
     { id: 'music-index', label: link.text, href: link.href, separatorBefore: true }, fix);
+  assert.deepEqual(narrowHeadMenuItems(release, [], { href: null, text: 'Not in the index yet' }).at(-1),
+    { id: 'music-index', label: 'Not in the index yet', disabled: true, separatorBefore: true },
+    'ADR 0220 item 1: the text in place of the link is a menu item that does nothing. Fix narrowHeadMenuItems in crates/api/ui/movepages.js.');
   const addressed = { ...release, public_url: 'https://artist.example/feed.xml' };
   assert.deepEqual(narrowHeadMenuItems(addressed, [], null).at(-1),
     { id: 'copy-address', label: 'Copy the Feed Address', separatorBefore: true }, fix);

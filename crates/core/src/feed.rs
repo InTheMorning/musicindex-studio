@@ -30,6 +30,7 @@ pub use sync::{Entry, KeyError};
 pub use value::{FeeReading, RecipientPlace, ValueBlock, ValueTimeSplit};
 
 use crate::xml::{Document, Element, Node, Ns};
+use musicindex_search::kind::ReleaseKind;
 
 fn has_credit_identity(person: &Person) -> bool {
     !person.name.trim().is_empty()
@@ -488,26 +489,19 @@ impl Feed {
     }
 }
 
-/// Give the kind to show for a release (ADR 0256 item 11).
+/// Give the kind to show for a release (ADR 0256 item 11, musicindex ADR 0080
+/// R-WORD-1). A kept kind wins. `None` gives the kind of the tracks.
 #[must_use]
-pub fn release_kind_shown(
-    kept_kind: Option<&str>,
-    track_count: usize,
-    live_item_count: usize,
-) -> &'static str {
-    match kept_kind {
-        Some("album") => return "album",
-        Some("ep") => return "ep",
-        Some("single") => return "single",
-        _ => {}
-    }
-    if track_count == 0 && live_item_count == 0 {
-        return "release";
-    }
-    match track_count {
-        1..=3 => "single",
-        4..=6 => "ep",
-        _ => "album",
+pub fn release_kind_shown(kept_kind: Option<&str>, track_count: usize) -> &'static str {
+    release_kind_word(ReleaseKind::resolve(kept_kind, track_count))
+}
+
+/// The word of a release kind in the collection and in the API.
+pub(crate) const fn release_kind_word(kind: ReleaseKind) -> &'static str {
+    match kind {
+        ReleaseKind::Album => "album",
+        ReleaseKind::Ep => "ep",
+        ReleaseKind::Single => "single",
     }
 }
 
@@ -962,23 +956,22 @@ mod tests {
     #[test]
     fn release_kind_comes_from_kept_value_or_track_count() {
         for (count, expected) in [
-            (0, "release"),
+            (0, "album"),
             (1, "single"),
-            (3, "single"),
-            (4, "ep"),
-            (6, "ep"),
-            (7, "album"),
+            (2, "album"),
+            (5, "album"),
+            (12, "album"),
         ] {
             assert_eq!(
-                release_kind_shown(None, count, 0),
+                release_kind_shown(None, count),
                 expected,
-                "{count} tracks"
+                "musicindex ADR 0080 R-WORD-1 item 1: one track gives a single, and each \
+                 other count gives an album ({count} tracks). Fix `release_kind_shown`."
             );
         }
-        assert_eq!(release_kind_shown(Some("single"), 4, 0), "single");
-        assert_eq!(release_kind_shown(Some("ep"), 1, 0), "ep");
-        assert_eq!(release_kind_shown(Some("album"), 3, 0), "album");
-        assert_eq!(release_kind_shown(None, 0, 1), "album");
+        assert_eq!(release_kind_shown(Some("single"), 4), "single");
+        assert_eq!(release_kind_shown(Some("ep"), 1), "ep");
+        assert_eq!(release_kind_shown(Some("album"), 1), "album");
     }
 
     fn dated(medium: &str, channel_date: Option<&str>, item_dates: &[&str]) -> Feed {

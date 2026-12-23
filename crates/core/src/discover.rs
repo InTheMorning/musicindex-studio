@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::collection::{PublisherRole, inferred_roles};
 use crate::connector::{Connector, ConnectorError, Version};
 use crate::digest::content_version;
-use crate::feed::{Feed, RemoteItem};
+use crate::feed::{Feed, RemoteItem, release_kind_shown};
 use crate::medium_problem::MediumProblem;
 use crate::musicindex::{IndexFeed, MusicIndex};
 use crate::web::{Web, WebErrorKind, host_of};
@@ -27,6 +27,9 @@ pub struct Candidate {
     pub medium: Option<String>,
     /// A correctable bad or missing medium (ADR 0250 item 10).
     pub medium_problem: Option<MediumProblem>,
+    /// The kind that the tracks give, for the medium `music` only
+    /// (ADR 0256 item 11).
+    pub kind_shown: Option<&'static str>,
     /// `podcast:guid`.
     pub podcast_guid: Option<String>,
     /// True when the feed asks each platform not to show it: an
@@ -48,6 +51,15 @@ pub fn is_blocked(doc: &Document) -> bool {
         (e.is(Ns::Itunes, "block") && yes)
             || (e.is(Ns::Podcast, "block") && yes && e.attribute("id").is_none())
     })
+}
+
+/// The kind that the tracks of a found feed give. The collection does not have
+/// the feed, so no kept kind exists.
+fn kind_from_tracks(feed: &Feed) -> Option<&'static str> {
+    feed.medium
+        .as_deref()
+        .is_some_and(|medium| medium.eq_ignore_ascii_case("music"))
+        .then(|| release_kind_shown(None, feed.items.len()))
 }
 
 /// The feed files on a host.
@@ -95,6 +107,7 @@ pub fn feed_candidates(connector: &dyn Connector) -> Result<Candidates, Connecto
             let feed = Feed::read(&doc).ok()?;
             Some(Candidate {
                 path: path.clone(),
+                kind_shown: kind_from_tracks(&feed),
                 title: feed.title,
                 medium: feed.medium,
                 medium_problem: crate::medium_problem::medium_problem_in_bytes(&file.bytes),
@@ -160,6 +173,9 @@ pub struct Found {
     pub medium: Option<String>,
     /// A correctable bad or missing medium (ADR 0250 item 10).
     pub medium_problem: Option<MediumProblem>,
+    /// The kind that the tracks give, for the medium `music` only
+    /// (ADR 0256 item 11).
+    pub kind_shown: Option<&'static str>,
     /// The roles that the links of a publisher feed give. Studio infers
     /// them, so nothing confirms them (ADR 0082 item 4).
     pub publisher_roles: Vec<PublisherRole>,
@@ -490,6 +506,7 @@ pub fn from_sources(
             title: feed.title.clone(),
             medium: feed.medium.clone(),
             medium_problem,
+            kind_shown: kind_from_tracks(&feed),
             publisher_roles: if feed.medium.as_deref() == Some("publisher") {
                 inferred_roles(&feed)
             } else {
@@ -771,6 +788,35 @@ mod tests {
         assert_eq!(candidates.feeds.len(), 1);
         assert_eq!(candidates.feeds[0].path, "music/cream.xml");
         assert_eq!(candidates.feeds[0].title.as_deref(), Some("Cream"));
+        assert_eq!(candidates.feeds[0].kind_shown, None);
         assert!(!candidates.truncated);
+    }
+
+    #[test]
+    fn a_found_release_has_the_kind_of_its_tracks() {
+        let owner = "ADR 0256 item 11: one track gives a single, and each other count an album. \
+                     Fix kind_from_tracks in crates/core/src/discover.rs.";
+        let server = server();
+        let dir = tempfile::tempdir().unwrap();
+        let folder = LocalFolder::new(dir.path(), None);
+        let index = MusicIndex::new(Web::new(), &server.url(""));
+        let item = "<item><title>T</title></item>";
+        for (name, medium, items, kind) in [
+            ("none", "music", 0, Some("album")),
+            ("one", "music", 1, Some("single")),
+            ("two", "music", 2, Some("album")),
+            ("list", "musicL", 1, None),
+        ] {
+            let path = format!("{name}.xml");
+            let feed = rss(medium, name, name, &item.repeat(items));
+            folder.write(&path, &feed, &Expected::Absent).unwrap();
+            let address = server.url(&format!("/{path}"));
+            server.set(&format!("/{path}"), 200, feed);
+            let found = from_sources(&Web::new(), &index, &[address], &[]);
+            assert_eq!(found.feeds[0].kind_shown, kind, "{name}: {owner}");
+            let on_host = feed_candidates(&folder).unwrap();
+            let row = on_host.feeds.iter().find(|f| f.path == path).unwrap();
+            assert_eq!(row.kind_shown, kind, "{name}: {owner}");
+        }
     }
 }

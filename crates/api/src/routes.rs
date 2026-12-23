@@ -2589,20 +2589,10 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
                 .and_then(|rss_image| rss_image.url.clone());
             let mut value =
                 serde_json::to_value(row).map_err(|e| ApiError::internal(e.to_string()))?;
-            if row
-                .medium
-                .as_deref()
-                .and_then(studio_core::medium_problem::edited_medium)
-                .is_none()
-                && let Some(feed) = feed.as_ref()
-                && feed
-                    .medium
-                    .as_deref()
-                    .and_then(studio_core::medium_problem::edited_medium)
-                    .is_some()
-            {
-                value["medium"] = json!(feed.medium);
-            }
+            let medium = medium_shown(row, feed.as_ref());
+            value["medium"] = json!(medium);
+            // The letter case of the stored value has no effect on the kind.
+            let medium = medium.and_then(studio_core::medium_problem::edited_medium);
             value["no_artist"] = json!(no_artist.contains(&row.id));
             value["same_guid_group"] = json!(same_guid_by_id.get(&row.id));
             value["draft_state"] = json!(state);
@@ -2629,19 +2619,20 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
             // The core gives the release date, from the draft when the feed
             // has one (ADR 0263 item 6). `files_feed` picks the source.
             value["release_date"] = json!(feed.as_ref().and_then(Feed::release_date));
-            if row.medium.as_deref() == Some("music") {
+            if medium == Some("music") {
                 let track_count = feed.as_ref().map_or(0, |model| model.items.len());
                 value["track_count"] = json!(track_count);
                 value["release_kind"] = json!(row.release_kind);
-                let live_item_count = feed.as_ref().map_or(0, |model| model.live_items.len());
-                value["live_item_count"] = json!(live_item_count);
                 value["kind_shown"] = json!(studio_core::feed::release_kind_shown(
                     row.release_kind.as_deref(),
                     track_count,
-                    live_item_count,
                 ));
+                // The menu "Kind" names the kind that the tracks give, also
+                // when the user selected a different kind (ADR 0256 item 12).
+                value["kind_from_tracks"] =
+                    json!(studio_core::feed::release_kind_shown(None, track_count));
             } else {
-                value["track_count"] = if row.medium.as_deref() == Some("musicL") {
+                value["track_count"] = if medium == Some("musicL") {
                     json!(feed.as_ref().map_or(0, |model| model.remote_items.len()))
                 } else {
                     Value::Null
@@ -3724,6 +3715,17 @@ pub(crate) struct UpdateReleaseKind {
     kind: Option<String>,
 }
 
+/// The medium of a feed row. A draft that repairs a bad medium gives its value
+/// before the write (ADR 0250 item 7).
+fn medium_shown<'a>(row: &'a FeedRow, feed: Option<&'a Feed>) -> Option<&'a str> {
+    let known = |medium: &&str| studio_core::medium_problem::edited_medium(medium).is_some();
+    let stored = row.medium.as_deref();
+    stored
+        .filter(known)
+        .or_else(|| feed.and_then(|feed| feed.medium.as_deref()).filter(known))
+        .or(stored)
+}
+
 /// Keep the release kind without changing its draft (ADR 0256 item 13).
 pub(crate) async fn set_release_kind(
     State(shared): State<Shared>,
@@ -3732,7 +3734,9 @@ pub(crate) async fn set_release_kind(
 ) -> ApiResult {
     blocking(shared, move |w| {
         let row = w.collection.feed(FeedId(id))?;
-        if row.medium.as_deref() != Some("music") {
+        let feed = files_feed(w, row.id).ok().flatten();
+        let medium = medium_shown(&row, feed.as_ref());
+        if medium.and_then(studio_core::medium_problem::edited_medium) != Some("music") {
             return Err(ApiError::new(
                 StatusCode::BAD_REQUEST,
                 "invalid_feed",

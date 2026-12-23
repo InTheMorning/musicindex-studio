@@ -7,6 +7,8 @@
 // fields `feed_guid`, `item_guid`, `feed_url` and `title`. Each function
 // keeps the other fields of each entry, such as `_cid`.
 
+import { mediumKind } from './shell.js';
+
 // The key of a track: the feed GUID and the item GUID. It works for a remote
 // item and for a pick.
 export function pickKey(track) {
@@ -98,9 +100,12 @@ export function removeRecommended(remoteItems, index) {
   return next.length ? next : null;
 }
 
+// The feed gives no track count of a recommended release, so the row has no
+// type label for it (musicindex ADR 0080 R-WORD-1 item 7).
 export function recommendedRow(item) {
+  const release = (item.medium || '').toLowerCase() === 'music';
   return {
     title: item.title || item.feed_url || item.feed_guid,
-    medium: item.medium || null,
+    typeLabel: item.medium && !release ? mediumKind(item.medium).label : null,
   };
 }

@@ -85,7 +85,7 @@ export function feedKind(feed) {
   }
   const kind = mediumKind(feed.medium);
   if ((feed.medium || '').toLowerCase() !== 'music') return kind;
-  const labels = { release: 'Release', album: 'Album', ep: 'EP', single: 'Single' };
+  const labels = { album: 'Album', ep: 'EP', single: 'Single' };
   return { ...kind, label: labels[feed.kind_shown] || 'Album' };
 }
 
@@ -904,15 +904,14 @@ export function newFeedView(id, from) {
 
 // The words of a release count (ADR 0296 item 11, musicindex ADR 0085 R-WORD-9).
 // A release with no tracks counts as an album (R-WORD-9 item 1, UI finding
-// 108), also when its row says "Release".
+// 108).
 export function releaseCountText(ids, byId) {
   const kinds = ['Album', 'EP', 'Single', 'Playlist'];
   const counts = new Map(kinds.map((kind) => [kind, 0]));
   for (const id of ids || []) {
     const item = byId.get(id);
     if (!item) continue;
-    const label = feedKind(item).label;
-    const kind = label === 'Release' ? 'Album' : label;
+    const kind = feedKind(item).label;
     if (counts.has(kind)) counts.set(kind, counts.get(kind) + 1);
   }
   const present = kinds.filter((kind) => counts.get(kind) > 0);

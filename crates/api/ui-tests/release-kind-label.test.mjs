@@ -1,22 +1,19 @@
-// ADR 0223 items 10 to 12: the label of a new release, the option "From the
-// tracks" and the button "Choose Folder…" of the first-run library sheet.
+// ADR 0223 items 10 and 12: the option "From the tracks" and the button "Choose Folder…" of the first-run library sheet.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { feedKind } from '../ui/shell.js';
 import { releaseKindOptions } from '../ui/addfeeds.js';
-
-test('feedKind gives Release for the kind release', () => {
-  const owner = 'ADR 0223 item 11: a release with no track and no live item has the label Release. Fix feedKind in crates/api/ui/shell.js.';
-  assert.equal(feedKind({ medium: 'music', kind_shown: 'release' }).label, 'Release', owner);
-});
 
 test('the option From the tracks names the kind that the tracks give', () => {
   const owner = 'ADR 0223 item 12: the option shows its kind. Fix releaseKindOptions in crates/api/ui/addfeeds.js.';
-  assert.equal(releaseKindOptions('single', 2, 0)[0][1], 'From the tracks (Single)', owner);
-  assert.equal(releaseKindOptions('release', 0, 0)[0][1], 'From the tracks (no tracks yet)', owner);
-  assert.equal(releaseKindOptions('album', 0, 1)[0][1], 'From the tracks (Album)', owner);
-  assert.deepEqual(releaseKindOptions('single', 2, 0).slice(1).map((o) => o[0]), ['album', 'ep', 'single'], owner);
+  assert.equal(releaseKindOptions('single', 1)[0][1], 'From the tracks (Single)', owner);
+  assert.equal(releaseKindOptions('album', 0)[0][1], 'From the tracks (no tracks yet)', owner);
+  assert.equal(releaseKindOptions('album', 2)[0][1], 'From the tracks (Album)', owner);
+  assert.deepEqual(releaseKindOptions('single', 1).slice(1).map((o) => o[0]), ['album', 'ep', 'single'], owner);
+  // The option names the kind of the tracks, also when the user selected a kind.
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  assert.ok(editor.includes('options=${releaseKindOptions(feed.kind_from_tracks, feed.track_count)}'),
+    'ADR 0256 item 12: the menu "Kind" reads kind_from_tracks, not kind_shown. Fix ReleaseKind in crates/api/ui/editor.js.');
 });
 
 test('the library sheet has the button Choose Folder and its route', () => {

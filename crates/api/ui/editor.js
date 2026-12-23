@@ -19,7 +19,7 @@ import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
+import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
@@ -4042,7 +4042,7 @@ function ExplicitField({ id, model, update, path = 'explicit' }) {
 // The change is one step of the history of the feed editor (ADR 0228 item 2).
 function ReleaseKindField({ feed, draft, onListChanged }) {
   const action = useAction();
-  // The core gives the kind of the tracks in the feed list (`kind_shown`).
+  // The core gives the kind of the tracks in the feed list (`kind_from_tracks`).
   // After a save that changes the count of the tracks, the list loads again,
   // so that the first option names the current tracks (UI finding 7 of
   // 2026-11-23). `asked` keeps one load for each count.
@@ -4066,7 +4066,7 @@ function ReleaseKindField({ feed, draft, onListChanged }) {
   });
   // No wrapper: the menu is a direct row of the group, as each other field.
   return html`<${ChoiceSelect} id="release-kind" label="Kind" value=${feed.release_kind || ''}
-      options=${releaseKindOptions(feed.kind_shown, feed.track_count, feed.live_item_count)} hint="Saves at once. The feed file has no tag for the kind." onChange=${save} />
+      options=${releaseKindOptions(feed.kind_from_tracks, feed.track_count)} hint="Saves at once. The feed file has no tag for the kind." onChange=${save} />
     <${ErrorNotice} error=${action.error} />`;
 }
 
@@ -4703,7 +4703,7 @@ function RecommendedMusic({ model, update, feedId, feedGuid }) {
       return html`<div class="release-row" key=${entry._cid || entry.feed_guid}>
         <div class="order-line"><${PositionSelect} id=${`podroll-position-${i}`} index=${i} count=${entries.length} name=${row.title}
           onMove=${(to) => change(moveTo(entries, i, to))} /><span class="title">${row.title}</span></div>
-        ${row.medium && html`<span class="sub">${mediumKind(row.medium).label}</span>`}
+        ${row.typeLabel && html`<span class="sub">${row.typeLabel}</span>`}
         <div class="actions"><button class="button destructive" type="button" aria-label=${`Remove ${row.title}`}
           onClick=${() => change(removeRecommended(entries, i))}>Remove</button></div>
       </div>`;

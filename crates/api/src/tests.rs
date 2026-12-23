@@ -1145,6 +1145,16 @@ async fn a_feed_with_a_bad_medium_shows_a_cause_and_the_draft_repair() {
     let (status, rows) = call(&app, "GET", "/api/v1/feeds", None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(rows[0]["medium"], "music");
+    let owner = "ADR 0256 item 11: a draft with a repaired medium has a kind. Fix medium_shown in crates/api/src/routes.rs.";
+    assert_eq!(rows[0]["kind_shown"], "single", "{owner}");
+    let (status, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/feeds/{id}/kind"),
+        Some(json!({ "kind": "ep" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{owner}");
     let (status, refused) = call(
         &app,
         "POST",
@@ -2806,7 +2816,12 @@ async fn release_kind_updates_at_once_without_changing_the_draft() {
     .await;
     assert_eq!(status, StatusCode::OK, "{response}");
     assert_eq!(response["release_kind"], "ep");
-    assert_eq!(listed(&app, id).await["kind_shown"], "ep");
+    let row = listed(&app, id).await;
+    assert_eq!(row["kind_shown"], "ep");
+    assert_eq!(
+        row["kind_from_tracks"], "album",
+        "ADR 0256 item 12: the menu names the kind of the tracks, not the kept kind. {row}"
+    );
     assert_eq!(draft_model(&app, id).await, before);
 
     let (status, response) = call(

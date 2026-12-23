@@ -287,12 +287,11 @@ export const RELEASE_KINDS = [
 ];
 
 // The menu "Kind": the first option names the kind that the tracks give now.
-// The label comes from feedKind, as the tag of the release does. With no track
-// and no live item, the tracks give no kind yet.
-export function releaseKindOptions(kindShown, trackCount, liveItemCount = 0) {
-  const noTracks = !trackCount && !liveItemCount;
-  const label = feedKind({ medium: 'music', kind_shown: kindShown }).label;
-  const first = noTracks ? 'From the tracks (no tracks yet)' : `From the tracks (${label})`;
+// `kindFromTracks` has no kind that the user selected. With no track, the
+// option says so (ADR 0256 item 12).
+export function releaseKindOptions(kindFromTracks, trackCount) {
+  const label = feedKind({ medium: 'music', kind_shown: kindFromTracks }).label;
+  const first = trackCount ? `From the tracks (${label})` : 'From the tracks (no tracks yet)';
   return [['', first], ...RELEASE_KINDS.slice(1)];
 }
 

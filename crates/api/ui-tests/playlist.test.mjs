@@ -72,7 +72,9 @@ test('podroll list rejects duplicate GUIDs and removes the last entry as null', 
   assert.equal(hasRecommended(list, { feed_guid: 'g' }), true);
   assert.equal(addRecommended(list, { feed_guid: 'g' }), list);
   assert.equal(removeRecommended(list, 0), null);
-  assert.deepEqual(recommendedRow({ feed_guid: 'g', medium: 'music' }), { title: 'g', medium: 'music' });
+  const owner = 'musicindex ADR 0080 R-WORD-1 item 7: a release with no known track count has no type label. Fix recommendedRow in crates/api/ui/playlist.js.';
+  assert.deepEqual(recommendedRow({ feed_guid: 'g', medium: 'music' }), { title: 'g', typeLabel: null }, owner);
+  assert.deepEqual(recommendedRow({ feed_guid: 'g', medium: 'musicL' }), { title: 'g', typeLabel: 'Playlist' }, owner);
 });
 
 test('a collection feed gives a pick with its GUID, address and medium (ADR 0268 items 8 and 9)', () => {

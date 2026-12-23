@@ -69,11 +69,7 @@ fn search_release_kind(
         }
         kind
     };
-    match kind {
-        ReleaseKind::Album => "album",
-        ReleaseKind::Ep => "ep",
-        ReleaseKind::Single => "single",
-    }
+    crate::feed::release_kind_word(kind)
 }
 
 /// A track that a feed lists, from musicindex.

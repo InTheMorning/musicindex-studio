@@ -105,7 +105,6 @@ test('feedKind uses the core label and dot for other roles', () => {
 test('feedKind gives the release kind and defaults to Album', () => {
   const owner = 'ADR 0256 item 14: feedKind shows kind_shown. Fix feedKind in crates/api/ui/shell.js.';
   assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'album' }).label, 'Album', owner);
-  assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'release' }).label, 'Release', owner);
   assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'ep' }).label, 'EP', owner);
   assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'single' }).label, 'Single', owner);
   assert.equal(feedKind({ medium: 'music', no_artist: true }).label, 'Album', owner);
@@ -757,7 +756,7 @@ test('Catalog release count words follow release kinds (ADR 0296 item 11)', () =
   assert.equal(releaseCountText([70, 71, 72, 73], byId), '1 album · 1 EP · 2 more', message);
   assert.equal(releaseCountText([70, 74, 75, 76], byId), '1 album · 3 singles', message);
   // UI finding 108: a release with no tracks is in the count.
-  const empty = new Map([[80, { id: 80, medium: 'music', no_artist: true, kind_shown: 'release' }], [81, { id: 81, medium: 'music', no_artist: true, kind_shown: 'album' }]]);
+  const empty = new Map([[80, { id: 80, medium: 'music', no_artist: true, kind_shown: 'album', track_count: 0 }], [81, { id: 81, medium: 'music', no_artist: true, kind_shown: 'album', track_count: 0 }]]);
   assert.equal(releaseCountText([80], empty), '1 album',
     'musicindex ADR 0085 R-WORD-9 item 1: a release with no tracks counts as an album. Fix releaseCountText in crates/api/ui/shell.js.');
   assert.equal(releaseCountText([80, 81], empty), '2 albums',

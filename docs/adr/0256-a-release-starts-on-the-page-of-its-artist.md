@@ -6,6 +6,7 @@
 - Accepted: 2026-11-24 by the operator. The operator accepted the consolidation of each changed decision (musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of ADR 0213 with each later change applied.
 - Accepted in ADR 0213: 2026-11-14 by the operator, through the questionnaire. The operator rejected a block that shows the levels as a tree. The operator selected "Remove the row" for the row "Album" and "Studio keeps it and shows it" for the release kind. For a release with no artist page, the operator selected "A finding on the tab Check" and also a stop in Review.
 - Technical choices from ADR 0213: the planning model selected items 3 to 6, 8, 10 to 16, 19 to 22 and 24 to 27.
+- Correction: 2026-12-23, technical choice, for item 11. The old counts for a single and an EP, and the label "Release" for a release with no track, did not agree with musicindex ADR 0080 R-WORD-1.
 - Supersedes: [ADR 0213](../archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md), A Release Starts On The Page Of Its Artist.
 - Revised: 2026-11-15 by operator decision, from the [walk notes of 2026-11-15](../reviews/2026-11-15-walk-notes.md). Item 13 moves the menu "Kind" from the tab **Settings** to the first tab. Item 16 gives the hint of that menu.
 - Uses: [ADR 0014](0014-collection-in-sqlite.md) for the collection. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules. [ADR 0326](0326-feed-check.md) for the findings of the tab **Check**. [ADR 0205](../archive/adr/0205-publisher-feeds-announcements-and-show-grants.md) items 5 to 8 for the links of a publisher feed. [ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md) item 8 for the first-step rows. [ADR 0007](0007-draft-diff-write-and-announce.md) for the review.
@@ -45,8 +46,8 @@ The form has no release kind. The operator wants a select menu with album, EP an
 ### The Release Kind
 
 10. A release has a kind: album, EP or single. Studio keeps the kind in the collection. The feed file does not hold it, and no app gets it.
-11. A release with no kept kind, no track and no live item has the kind "release" and the label "Release". For each other release with no kept kind, the count of its tracks gives the kind: 1 to 3 tracks give a single, 4 to 6 give an EP, and each other count gives an album. The core gives this rule.
-12. The menu "Kind" has four values: "From the tracks", "Album", "EP" and "Single". The form starts with "From the tracks". That value adds the kind that it gives, for example "From the tracks (Single)". With no track, it is "From the tracks (no tracks yet)" (ADR 0223 item 12).
+11. A kept kind wins. For a release with no kept kind, one track gives a single. Each other count, also zero, gives an album. A count never gives an EP. This is the rule of musicindex ADR 0080 R-WORD-1 item 1. The core gives this rule with the shared code of musicindex-lib.
+12. The menu "Kind" has four values: "From the tracks", "Album", "EP" and "Single". The form starts with "From the tracks". That value adds the kind that the tracks give, for example "From the tracks (Single)". It does so also when the user selected a different kind. With no track, it is "From the tracks (no tracks yet)" (ADR 0223 item 12).
 13. The first tab of a release has the same menu, between "Title" and "Artist". The tab **Settings** has no menu "Kind". A change saves at once. It is not a part of the draft, and it needs no write.
 14. The type label of a release shows the kind, in each place that showed "Album": the tile, the row, the head of the feed page and the left panel.
 15. A playlist and a publisher feed have no kind. A feed with live shows and no track keeps the label "Album" from item 11.
@@ -92,14 +93,14 @@ Each item in this ADR restates the item with the same number in ADR 0213.
 
 - A block "Where it goes" that shows a hosting page, a label and an artist as a tree with select menus. Rejected by the operator.
 - The row "Album" stays and asks for the artist first. Not chosen by the operator: a release then has two start points.
-- The kind comes only from the count of the tracks, with no menu. Not chosen: a single with four versions then shows as an EP.
+- The kind comes only from the count of the tracks, with no menu. Not chosen: a single with four versions then shows as an album.
 - Wait for a tag of the namespace for the kind. Not chosen: no date exists for it.
 - Only a finding, with no stop in Review. Not chosen by the operator.
 - A show feed and a playlist also need an artist page. Not chosen by the operator: a playlist can have the tracks of many artists.
 
 ## Consequences
 
-- A release with no kept kind can change its label when the user adds or removes tracks. A release in the collection with 1 to 6 tracks shows "Single" or "EP" after this change.
+- A release with no kept kind can change its label when the user adds or removes tracks. A release shows "EP" only when the user selected that kind.
 - The user cannot write a release with no artist page from Review, also for a small correction. The repair is one link.
 - A different Studio does not get the kind from the feed.
 - A label makes a release through the page of an artist.

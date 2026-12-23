@@ -8,10 +8,11 @@
 - Bar: opposite choice by mistake. Items 1 to 4 change the recipient form of ADR 0144, and items 7 and 8 change the narrow stack of ADR 0206.
 - Changes: [ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) item 1. The split has the label "Split" and a mode menu (items 1 to 4).
 - Changes: [ADR 0206](../archive/adr/0206-the-shell-and-the-editor-pages.md) items 13 and 14. The fixed destinations come first on the root page, and a release opens in one tap (items 7 and 8).
-- Changes: [ADR 0213](../archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md) item 11. A release with no track and no live item has the kind "Release" (item 11).
+- Changes: [ADR 0213](../archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md) item 12. The option "From the tracks" adds its kind (item 12).
 - Changes: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md) item 8. The folder dialog also opens from the first-run library sheet (item 10).
 - Uses: musicindex ADR 0075 R-VALUE-5 for the percentage of a recipient. [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 13 and the core function `scale` for the scale of the other splits. [ADR 0222](0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) item 7 for the split hint. [ADR 0287](0287-library-and-file-operations.md) item 4 for the library folder.
 - Source: [observations of the user journeys](../research/2026-11-18-user-journeys/observations.md) O10, O12, O13, O14, O15 and O16.
+- Correction: 2026-12-23, technical choice, for item 11. The label "Release" for a release with no track did not agree with musicindex ADR 0080 R-WORD-1. ADR 0256 item 11 gives the rule.
 - Changed by: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 1 to 4, 7 and 8, on 2026-11-19. Item 7: People, File hosts and Settings are at the bottom in both layouts. Item 10: the folder dialog starts at the typed folder.
 - Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 11 and 12, on 2026-11-20. Item 8: the button is "‹ Overview", at the left of the select menu of the tabs.
 - Changed by: [ADR 0345](0345-catalog-and-overview.md) item 30, on 2026-12-15. It restates the change of the archived [ADR 0321](../archive/adr/0321-catalog-and-overview.md) item 30 of 2026-12-06, which restates the archived [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 30 of 2026-12-03, which restates the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 30 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 5, 6 and 8 of 2026-11-25. The search is on Overview, with the text of item 4. The narrow stack starts on Overview.
@@ -53,7 +54,7 @@
 
 ### The Kind Of A New Release
 
-11. A release with no kept kind, no track and no live item has the kind "release" and the label "Release". Each other count keeps the rule of ADR 0213 item 11.
+11. The kind of a release follows [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 11. A release with no track has the label "Album".
 12. The option "From the tracks" of the menu "Kind" adds the kind that it gives, for example "From the tracks (Single)". With no track, it is "From the tracks (no tracks yet)".
 
 ## Alternatives Considered
@@ -68,7 +69,7 @@
 
 - Percent mode changes the shares of the other recipients of the block. Review shows each changed split.
 - A phone user reaches the release page in one tap and the outline in two.
-- A new release shows "RELEASE" until it has a track.
+- A new release shows "Album" until it has one track. Then it shows "Single". With the second track, it shows "Album" again.
 
 ## How This Decision Is Checked
 
@@ -78,7 +79,7 @@ Mechanical:
 - UI tests: the percent function gives the typed percentage to the recipient and a total of 100 (item 3). Its results agree with the core function `scale` for the cases of the task file.
 - UI tests: the release filter by title and by the title of an artist page, the letter case, and the empty result (items 5 and 6). People and Releases use the shared search component (item 9).
 - UI tests: the sequence of the root page model (item 7). `openFeedView` gives the feed page at a narrow width, and the outline view keeps its back entry (item 8).
-- Core test: `release_kind_shown` gives "release" for no track and no live item (item 11). UI test: the option text of "From the tracks" (item 12).
+- Core test: `release_kind_shown` gives "album" for no track and "single" for one track (item 11). UI test: the option text of "From the tracks" (item 12).
 - API test: `/choose-folder` with no library folder set calls the picker with the home folder (item 10).
 - `bash tools/gate.sh` and `cargo test -p studio-api` pass.
 

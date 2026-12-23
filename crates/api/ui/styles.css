@@ -223,6 +223,10 @@
   /* The error label is 4.21:1 on a tint of .16 over the raised surface
      #26262a. A tint of .1 gives 4.62:1 there (musicindex ADR 0131 R-ACT-14). */
   --error-tint: rgba(255, 105, 97, .1);
+  /* A stronger tint has no margin here, so hover and press have a weaker tint
+     (ADR 0037 item 3). */
+  --error-tint-hover: rgba(255, 105, 97, .08);
+  --error-tint-pressed: rgba(255, 105, 97, .07);
 }
 :root[data-theme="light"] {
   --accent-tint: rgba(10, 91, 214, .12);
@@ -230,9 +234,11 @@
   --accent-tint-pressed: rgba(10, 91, 214, .15);
   --accent-on-tint: #0954c6;
   /* The error label is 4.47:1 on a tint of .1 over the page background
-     #f2f2f7. A tint of .06 gives 4.76:1 there, and 4.51:1 over the fill of
-     a group (musicindex ADR 0131 R-ACT-14). */
+     #f2f2f7. A tint of .06 gives 4.76:1 there, and a tint of .08 gives 4.61:1
+     (musicindex ADR 0131 R-ACT-14). */
   --error-tint: rgba(196, 30, 58, .06);
+  --error-tint-hover: rgba(196, 30, 58, .07);
+  --error-tint-pressed: rgba(196, 30, 58, .08);
 }
 
 /* Share tokens: one hue and a pale track of the same hue. They are not
@@ -381,17 +387,16 @@ code, .mono {
 /* The glow of the page header shows through a notice. An opaque plate of the
    page background below the tint keeps the label contrast of the
    background (musicindex ADR 0131 R-ACT-14 item 1). */
-.hero { --tint-plate: var(--bg); }
+.hero, .hero .notice { --tint-plate: var(--bg); }
 /* The fill of a highlighted row adds to a tint above it. A row gives its
    buttons and tags a plate in the opaque color of the surface that holds the
    row, so the label keeps its contrast (musicindex ADR 0131 R-ACT-14 item 4).
-   The plate stays at rest, where it does not show (item 5). */
-.link-row, .choice, .recipient > summary, .entry-row > summary, .drop-target { --tint-plate: var(--row-surface); }
-/* A changed row has a teal tint at rest. A plate would hide it (item 5). */
-.person-page .pending:not(:hover), .settings-content .pending:not(:hover), .changed-field .link-row:not(:hover, [aria-current="true"]) { --tint-plate: transparent; }
-.button.destructive { background: linear-gradient(var(--error-tint), var(--error-tint)), var(--tint-plate); border-color: transparent; color: var(--error); }
-.button.destructive:hover { filter: brightness(1.1); }
-.button.destructive:active { filter: brightness(.92); }
+   The plate stays at rest, where it does not show on a plain row (item 5). A
+   changed row and a notice have a fill at all times. */
+.link-row, .choice, .recipient > summary, .entry-row > summary, .drop-target, .notice { --tint-plate: var(--row-surface); }
+.button.destructive { --tint: var(--error-tint); background: linear-gradient(var(--tint), var(--tint)), var(--tint-plate); border-color: transparent; color: var(--error); }
+.button.destructive:not(:disabled):not([aria-disabled="true"]):hover { --tint: var(--error-tint-hover); background: linear-gradient(var(--tint), var(--tint)), var(--tint-plate); }
+.button.destructive:not(:disabled):not([aria-disabled="true"]):active { --tint: var(--error-tint-pressed); background: linear-gradient(var(--tint), var(--tint)), var(--tint-plate); }
 .button.destructive:first-of-type:not(:last-of-type),
 .button.discard:first-of-type:not(:last-of-type) { margin-inline-end: 12px; }
 .sheet footer .button.destructive:first-of-type:not(:last-of-type),
@@ -468,12 +473,14 @@ code, .mono {
 .hint > .changed-label.button { margin-left: 8px; }
 .change-count { white-space: nowrap; }
 .link-row .changed-label { flex: none; }
-.field.changed-field input:not(:where([type="checkbox"])), .field.changed-field textarea, .field.changed-field select { background: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
+/* The sheet of a picker is inside its field. Its rows and controls are not
+   changed values, so they have no tint of the field. */
+.field.changed-field input:not(:where([type="checkbox"])):not(:where(.changed-field dialog *)), .field.changed-field textarea:not(:where(.changed-field dialog *)), .field.changed-field select:not(:where(.changed-field dialog *)) { background: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
 .field input[aria-invalid="true"], .field textarea[aria-invalid="true"], .field select[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--error); }
 /* A missing field that is also a changed field shows only the red edge, with
    no teal tint and no teal edge (musicindex ADR 0111 R-REQUIRED-6 item 8). */
 .field.changed-field input:not(:where([type="checkbox"]))[aria-invalid="true"], .field.changed-field textarea[aria-invalid="true"], .field.changed-field select[aria-invalid="true"] { background: var(--fill-soft); box-shadow: inset 0 0 0 2px var(--error); }
-.changed-field .link-row { background-color: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
+.changed-field .link-row:not(:where(.changed-field dialog *)) { background-color: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
 /* A secret value and its eye button (ADR 0078). The value takes the free
    width. The button stays at the top line of a text area. */
 .secret { display: flex; gap: 8px; align-items: center; }
@@ -583,7 +590,8 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
   overflow: auto;
   margin-inline: auto;
   z-index: 100;
-  background: var(--level-2);
+  --row-surface: var(--level-2);
+  background: var(--row-surface);
   border-radius: 10px;
   overflow-wrap: anywhere;
 }

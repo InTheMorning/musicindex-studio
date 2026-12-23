@@ -2875,7 +2875,7 @@ The label color and the tint are shared tokens. musicindex ADR 0131 R-ACT-14 giv
 
 Opinion of the main session: the cause is in the shared rule, thus a correction in Studio only is not correct. A tint plate below the button, as in a page header, is one solution. The orchestrator gets this finding.
 
-Corrected on 2026-12-23. The operator selected the plate below the button, and musicindex ADR 0131 R-ACT-14 items 4 to 6 give the rule. A tinted button or tag on a row or in a drop area has an opaque plate in the color of the surface of the row. The plate has the color of the surface, so nothing changes on a row at rest. A changed row gets the plate only when it is highlighted, because the plate would hide its teal tint. A Node test examines the plate, each type of row and each surface. The lowest contrast of the accent label is 4.61:1 in the dark theme and 4.88:1 in the light theme.
+Corrected on 2026-12-23. The operator selected the plate below the button, and musicindex ADR 0131 R-ACT-14 items 4 to 6 give the rule. A tinted button or tag on a row or in a drop area has an opaque plate in the color of the surface of the row. The plate has the color of the surface, so nothing changes on a row at rest. Finding 226 gives the plate of a changed row at rest. A Node test examines the plate, each type of row and each surface. The lowest contrast of the accent label is 4.61:1 in the dark theme and 4.88:1 in the light theme.
 
 Operator choice (made by the main session, open for a reversal): a destructive button has the same plate, because it had the same fault. Its label had 4.00:1 to 4.37:1 on a highlighted row at rest, and it now has 4.64:1 or more. In a page header with a glow, it has the plate of an accent button.
 
@@ -2910,13 +2910,31 @@ The text needs 4.5:1. musicindex ADR 0131 R-ACT-14 item 4 gives a tint plate onl
 | A changed row at rest in a sheet | Red | 3.71:1 | 4.23:1 |
 | A destructive button in a sheet during a press. A filter makes the full button darker | Red | 4.19:1 | 4.54:1 |
 
-Opinion of the main session: the plate is also correct for a notice. For a changed row, the plate can have the color of the changed tint over the surface. A press of a destructive button can change its tint, as a press of an accent button does. The shared rule must name the three cases, so the orchestrator gets this finding. No code is built.
+Opinion of the main session: the plate is also correct for a notice. For a changed row, the plate can have the color of the changed tint over the surface. A press of a destructive button can change its tint, as a press of an accent button does. The shared rule must name the three cases, so the orchestrator gets this finding.
+
+Corrected on 2026-12-23. The orchestrator made the choice, and the operator can reverse it. The term "highlighted row" of musicindex ADR 0131 now includes a notice with a fill and a changed row, also at rest. Thus their tinted buttons and tags have a plate in the plain color of the surface. At rest, the row keeps its teal tint and its edge around the button. Finding 228 gives the row below the pointer.
+
+Operator choice (made by the orchestrator, open for a reversal): a destructive button changes only the alpha of its red tint below the pointer and during a press ([ADR 0037](../adr/0037-button-roles.md) item 3). The two filters are gone. In the dark theme, the alpha is .10 at rest, .08 below the pointer and .07 during a press. In the light theme, it is .06, .07 and .08.
+
+The main session measured the three states in the two themes. It used a page, a card, a sheet and a group of a sheet. The lowest ratio is 4.61:1. It is the accent label during a press in the dark theme, and the red label during a press in the light theme. A Node test examines the plates, the tints and the ratios.
 
 ### Finding 227: two small older defects
 
 Found on 2026-12-23 during the walk and the review of finding 224. The defects existed before that work.
 
 1. In a window of 390 px, the label "This Computer" in the sheet "Choose an image" goes past the right edge of its segment.
-2. A changed field gives its teal tint to each link row inside it. When the picker of the field opens, its sheet is inside the field, so each row of the picker has the tint. An example is the Nostr key of a feed. The review found this in the code. The main session did not see it on a screen.
+2. A changed field gives its teal tint to each link row inside it. When the picker of the field opens, its sheet is inside the field, so each row of the picker has the tint. An example is the Nostr key of a feed. The review found this in the code.
 
-No code is built.
+Item 2 is corrected on 2026-12-23, together with finding 226. The teal tint does not go into a sheet that is inside a changed field. The main session examined the Nostr key of a feed in the two themes. A Node test examines each selector of the tint. Item 1 stays open.
+
+### Finding 228: a changed value loses its teal tint below the pointer and with the focus
+
+Found on 2026-12-23 by the independent review of finding 226, and examined in the code by the main session. The defects existed before that work. The main session did not examine them on a screen.
+
+musicindex ADR 0105 R-CHANGED-2 item 1 gives a changed field a teal fill, and it gives no exception for a state.
+
+1. Below the pointer, a changed row gets the usual hover fill, or no fill when the row is not a button. An example is a new website of a person. The edge stays.
+2. With the focus, a changed text field gets the usual focus fill. The edge stays or the focus ring covers it.
+3. The bar at the top of a page has a part transparent fill with a blur. **Discard** in the bar has no plate, so the content below the bar can change the contrast of its label. No rule asks for a plate there, and the main session did not measure it.
+
+Opinion of the main session: correct items 1 and 2 with a hover fill and a focus fill above the teal tint. The shared rule must give the look of the two states, so the orchestrator gets this finding. For item 3, measure first. No code is built.

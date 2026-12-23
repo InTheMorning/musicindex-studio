@@ -122,7 +122,7 @@ test('a tinted button and a tinted tag have a tint plate in a glow header and on
   const setters = (name) => rules.filter((one) => new RegExp(`(?<![\\w-])${name}\\s*:`).test(one.body));
 
   // 1. Each background of a tinted item has the plate below its tint.
-  for (const [item, tint] of [['.button.action', 'var(--tint)'], ['.button.destructive', 'var(--error-tint)'], ['.taken-tag', 'var(--accent-tint)'], ['.default-tag', 'var(--accent-tint)']]) {
+  for (const [item, tint] of [['.button.action', 'var(--tint)'], ['.button.destructive', 'var(--tint)'], ['.taken-tag', 'var(--accent-tint)'], ['.default-tag', 'var(--accent-tint)']]) {
     const own = rules.filter((one) => one.names.some((name) => name.replace(/:.*$/, '').endsWith(item)) && /(?<![\w-])background\s*:/.test(one.body));
     assert.ok(own.length > 0, `${plates}: styles.css has no background for ${item}.`);
     for (const { names, body } of own) {
@@ -130,35 +130,58 @@ test('a tinted button and a tinted tag have a tint plate in a glow header and on
         `${plates} items 1 and 4: "${names.join(', ')}" must draw ${tint} over var(--tint-plate).`);
     }
   }
-  assert.ok(setters('--tint-plate').some((one) => one.names.includes('.hero') && /--tint-plate:\s*var\(--bg\)/.test(one.body)),
-    `${plates} item 1: the glow header .hero must set --tint-plate to var(--bg), the background token.`);
+  assert.ok(setters('--tint-plate').some((one) => ['.hero', '.hero .notice'].every((name) => one.names.includes(name)) && /--tint-plate:\s*var\(--bg\)/.test(one.body)),
+    `${plates} item 1: the glow header .hero and its notice must set --tint-plate to var(--bg), the background token.`);
 
-  // A rule that takes the plate away is one of these. A changed row shows its own
-  // tint at rest (item 5), and a sheet starts again on its own surface.
+  // A rule that takes the plate away is one of these. A sheet starts again on its
+  // own surface.
   const bare = setters('--tint-plate').filter((one) => !/--tint-plate:\s*var\(--(bg|row-surface)\)/.test(one.body)).flatMap((one) => one.names);
-  assert.deepEqual(bare.sort(), ['.changed-field .link-row:not(:hover, [aria-current="true"])', '.person-page .pending:not(:hover)', '.settings-content .pending:not(:hover)', ':root', 'dialog.sheet[open]'],
+  assert.deepEqual(bare.sort(), [':root', 'dialog.sheet[open]'],
     `${plates} item 4: only these rules can set --tint-plate to a value with no surface color.`);
   for (const { names, body } of setters('--tint-plate')) {
     assert.match(body, /--tint-plate:\s*(transparent|var\(--(bg|row-surface)\));/, `${plates}: "${names.join(', ')}" must set --tint-plate to transparent, var(--bg) or var(--row-surface).`);
   }
   for (const { names, body } of setters('--tint')) {
-    assert.match(body, /--tint:\s*var\(--accent-tint(-hover|-pressed)?\);/, `${plates} item 4: "${names.join(', ')}" must set --tint to a value of --accent-tint.`);
+    const color = names[0].startsWith('.button.destructive') ? 'error' : 'accent';
+    const state = names[0].match(/:(hover|active)$/)?.[1];
+    assert.ok(body.includes(`--tint: var(--${color}-tint${{ hover: '-hover', active: '-pressed' }[state] ?? ''});`),
+      `${plates} item 4: "${names.join(', ')}" must set --tint to the value of --${color}-tint for its state.`);
+  }
+  for (const state of ['hover', 'active']) {
+    assert.ok(setters('--tint').some((one) => one.names.includes(`.button.destructive:not(:disabled):not([aria-disabled="true"]):${state}`)),
+      `ADR 0037 item 3: a destructive button that is not off needs a :${state} rule that sets --tint.`);
+  }
+  // ADR 0037 item 3: a filter also changes the label of the button.
+  assert.ok(!rules.some((one) => one.names.some((name) => name.includes('.button.destructive')) && /filter\s*:/.test(one.body)),
+    'ADR 0037 item 3: a state of a destructive button changes only the alpha of --error-tint. Remove the filter.');
+
+  // A picker sheet is inside its field, and its rows are not changed values
+  // (finding 227).
+  const changed = rules.filter((one) => /background(-color)?:\s*var\(--changed-tint\)/.test(one.body));
+  assert.equal(changed.flatMap((one) => one.names).filter((name) => name.includes('.changed-field')).length, 4,
+    'musicindex ADR 0105 R-CHANGED-2: a changed input, textarea, select and link row each have the changed tint.');
+  for (const { names, body } of changed) {
+    for (const name of names.filter((one) => one.includes('.changed-field'))) {
+      assert.ok(name.endsWith(':not(:where(.changed-field dialog *))'), `musicindex ADR 0105 R-CHANGED-2: "${name}" also gives the changed tint to the picker sheet of the field. Add :not(:where(.changed-field dialog *)).`);
+    }
   }
 
   // 2. Each row with a highlight fill gives the plate of its surface. An entry of
   // noTint is one control or a menu row, so it has no button inside it, and it
-  // shows no tinted tag. A pick row and a welcome row also have the class link-row.
+  // shows no tinted tag. A pick row, a welcome row and a pending row also have the
+  // class link-row. A changed row and a notice have their fill in each state.
   const plateRows = setters('--tint-plate').filter((one) => /--tint-plate:\s*var\(--row-surface\)/.test(one.body)).flatMap((one) => one.names);
-  const linkRows = ['.host-folder-tree .link-row', '.pick-row', '.welcome-row'];
+  const linkRows = ['.host-folder-tree .link-row', '.pick-row', '.welcome-row', '.changed-field .link-row', '.person-page .pending', '.settings-content .pending'];
   const noTint = ['.row', '.node', '.segment', 'button.tree-toggle', '.theme-toggle', '.bar-home', '.bar-title-button', '.field-list li', 'button.check-line',
-    'button.outline-feed', '.sort-menu button', '.host-pick-wrap .sort-menu button', '.releases-row', '.releases-tile', '.button.quiet'];
-  const fills = /background:\s*(var\(--(fill-soft|fill|select|accent-tint)\)|linear-gradient\([^)]*var\(--gloss-top\))/;
+    'button.outline-feed', '.sort-menu button', '.host-pick-wrap .sort-menu button', '.releases-row', '.releases-tile', '.button.quiet', '.changed-label.button'];
+  const always = ['.notice', '.changed-field .link-row', '.person-page .pending', '.settings-content .pending'];
+  const fills = /background(?:-color)?:\s*(var\(--(fill-soft|fill|select|accent-tint|changed-tint)\)|linear-gradient\([^)]*var\(--gloss-top\))/;
   const states = /:(hover|active|has\(input:checked\))|\[aria-(selected|current|checked|pressed)[^\]]*\]|\.(selected|drop-over)/g;
   let rows = 0;
   for (const { names, body } of rules) {
     if (!fills.test(body)) continue;
-    for (const name of names.filter((one) => one.search(states) >= 0)) {
-      const base = name.replace(states, '').replace(/^:root\[data-file-drag\] /, '').replace(/:not\([^)]*\)/g, '');
+    for (const name of names.filter((one) => one.search(states) >= 0 || always.includes(one.replace(/:not\(.*\)$/, '')))) {
+      const base = name.replace(states, '').replace(/^:root\[data-file-drag\] /, '').replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '');
       if (noTint.includes(base)) continue;
       const row = linkRows.includes(base) ? '.link-row' : base;
       rows += 1;
@@ -166,11 +189,11 @@ test('a tinted button and a tinted tag have a tint plate in a glow header and on
         `${plates} item 4: "${name}" has a highlight fill and no tint plate. Add "${row}" to the rule that sets --tint-plate to var(--row-surface). If the row can hold no tinted button and no tinted tag, add it to noTint in this test.`);
     }
   }
-  assert.ok(rows >= 6, `${plates} item 4: the test found only ${rows} highlighted rows.`);
+  assert.ok(rows >= 10, `${plates} item 4: the test found only ${rows} highlighted rows.`);
 
   // 3. The surface color of a row is the background of the element that sets it.
   const surfaces = setters('--row-surface');
-  assert.deepEqual(surfaces.flatMap((one) => one.names).sort(), ['.card', '.entry-row > .form', '.group', '.host-setup-disclosure', '.host-setup-panel', '.panel', '.recipient > .form', '.sheet .group', ':root', 'dialog.sheet[open]'],
+  assert.deepEqual(surfaces.flatMap((one) => one.names).sort(), ['.card', '.entry-row > .form', '.group', '.host-setup-disclosure', '.host-setup-panel', '.panel', '.recipient > .form', '.saved-download-notice', '.sheet .group', ':root', 'dialog.sheet[open]'],
     `${plates} item 4: each surface that holds rows sets --row-surface. Correct this list only together with the surfaces of styles.css.`);
   // A surface with rows has no second background with a level color.
   const last = (name) => name.split(/[\s>+~]+/).pop();
@@ -201,7 +224,7 @@ test('a tinted button and a tinted tag have a tint plate in a glow header and on
   const ratio = (a, b) => { const [high, low] = [light(a), light(b)].sort((x, y) => y - x); return (high + 0.05) / (low + 0.05); };
   for (const theme of ['dark', 'light']) {
     for (const plate of ['--bg', '--level-1', '--level-2', '--level-3']) {
-      for (const [label, tint] of [['--accent-on-tint', '--accent-tint'], ['--accent-on-tint', '--accent-tint-hover'], ['--accent-on-tint', '--accent-tint-pressed'], ['--error', '--error-tint']]) {
+      for (const [label, tint] of [['--accent-on-tint', '--accent-tint'], ['--accent-on-tint', '--accent-tint-hover'], ['--accent-on-tint', '--accent-tint-pressed'], ['--error', '--error-tint'], ['--error', '--error-tint-hover'], ['--error', '--error-tint-pressed']]) {
         const value = ratio(color(token(theme, label)), blend(color(token(theme, tint)), color(token(theme, plate))));
         assert.ok(value >= 4.5, `${plates} item 2: ${label} on ${tint} over the plate ${plate} gives ${value.toFixed(2)}:1 in the ${theme} theme. It needs 4.5:1.`);
       }

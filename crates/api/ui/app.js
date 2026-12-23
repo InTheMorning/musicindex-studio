@@ -815,7 +815,7 @@ export function SecretText({ id, name, value, className, label }) {
 // (musicindex ADR 0085 R-MSG-1).
 function FailedLine({ failed }) {
   const line = failedLine(failed);
-  return html`<li><strong>${line.name}</strong>${line.site && html` · <span class="mono">${line.site}</span>`}
+  return html`<li><strong>${line.name}</strong>${line.site && html` · <span class="mono" data-fit-allow-break>${line.site}</span>`}
     <br />${line.text}</li>`;
 }
 
@@ -1465,7 +1465,7 @@ function SigningStep({ nk, idPrefix, keyError }) {
     ${nk.mode === 'vault' && html`<${HostSecretFields} kind="nostr" idPrefix=${idPrefix}
       values=${{ secret_key: nk.secret }} set=${() => (e) => nk.typeSecret(e.target.value)} keyError=${keyError}
       onKeyChange=${(e) => { if (isNsec(e.target.value)) nk.lookup(e.target.value.trim()); }} />`}
-    ${nk.key && html`<p class="mono" aria-label="Public key">${nk.key.npub}</p>`}
+    ${nk.key && html`<p class="mono" data-fit-allow-break aria-label="Public key">${nk.key.npub}</p>`}
     ${nk.noLists && html`<p class="hint" role="status">The key has no list. Type the addresses.</p>`}
     <${ErrorNotice} error=${nk.lists.error} />`;
 }
@@ -2424,7 +2424,7 @@ function MspImport({ onAdded }) {
       <input id="msp-files" class="visually-hidden" type="file" accept=".json,application/json" multiple aria-describedby="msp-files-hint"
         aria-invalid=${fileError ? 'true' : undefined} onChange=${(e) => read(Array.from(e.target.files))} />
       <label for="msp-files" class="button action">Choose Backup Files</label>
-      ${names.length > 0 && html`<p class="hint mono">${names.join(', ')}</p>`}
+      ${names.length > 0 && html`<p class="hint mono" data-fit-allow-break>${names.join(', ')}</p>`}
       ${fileError && html`<span class="field-error">${fileError}</span>`}
     </div>
     <${ErrorNotice} error=${error} />
@@ -2887,8 +2887,8 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
       <h2>Facts</h2>
       <dl class="facts">
         <dt>Address source</dt><dd>${feed.public_url ? addressSource(feed.address_source) : '—'}</dd>
-        <dt>Feed GUID</dt><dd class="mono">${feed.podcast_guid || '—'}</dd>
-        <dt>File</dt><dd class="mono">${feed.path || 'Read-only. Connect the folder that holds this file in File hosts.'}</dd>
+        <dt>Feed GUID</dt><dd class="mono" data-fit-allow-break>${feed.podcast_guid || '—'}</dd>
+        <dt>File</dt><dd class="mono" data-fit-allow-break=${feed.path ? true : undefined}>${feed.path || 'Read-only. Connect the folder that holds this file in File hosts.'}</dd>
         <dt>Version</dt><dd class="mono" data-fit-allow-break>${feed.last_version || 'Not read yet'}</dd>
       </dl>
       ${feed.connector_id && html`<p class="hint">The editor for this feed type comes in a later phase.</p>`}
@@ -3509,7 +3509,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
           <input type="checkbox" checked=${chosen.includes(f.path)} onChange=${() => toggle(f.path)} />
           <span class=${`dot ${kind.dot}`}></span>
           <span class="text"><span class="title">${f.title || f.path}${f.same_guid_group != null && html` <span class="default-tag">Same GUID</span>`}</span>
-            <span class="sub">${summary && `${summary} · `}<span class="mono">${f.path}</span></span>
+            <span class="sub">${summary && `${summary} · `}<span class="mono" data-fit-allow-break>${f.path}</span></span>
             ${f.same_guid_group != null && html`<span class="sub">An app uses only one of these files.</span>`}</span>
         </label>`;
       })}
@@ -3752,7 +3752,7 @@ function ConnectedAppsPanel() {
           <span class="app-name">${a.name}
             <span class="hint">Key <span class="mono">${lines.key}</span></span>
             <span class="hint">${lines.status}</span>
-            ${lines.address && html`<span class="hint">Live value address <span class="mono">${lines.address}</span></span>`}</span>
+            ${lines.address && html`<span class="hint">Live value address <span class="mono" data-fit-allow-break>${lines.address}</span></span>`}</span>
           <span class="app-buttons">
             <button class="button destructive" type="button" disabled=${busy}
               aria-label=${`Remove the app ${a.name}`} onClick=${() => remove(a)}>Remove</button>
@@ -4400,17 +4400,17 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
           ${isManual && html`<p class="hint">${HOST_STEP.manual}</p>`}
           <dl class="facts">
             ${isS3
-              ? html`<dt>Endpoint</dt><dd class="mono">${config.endpoint}</dd>
-                <dt>Bucket</dt><dd class="mono">${config.bucket}</dd>
-                <dt>Folder in the bucket</dt><dd class="mono">${config.prefix || '—'}</dd>`
+              ? html`<dt>Endpoint</dt><dd class="mono" data-fit-allow-break>${config.endpoint}</dd>
+                <dt>Bucket</dt><dd class="mono" data-fit-allow-break>${config.bucket}</dd>
+                <dt>Folder in the bucket</dt><dd class="mono" data-fit-allow-break>${config.prefix || '—'}</dd>`
               : isSftp
                 ? html`<dt>Server</dt><dd class="mono" data-fit-allow-break>${`${config.user}@${config.host}:${config.port}`}</dd>
                   <dt>Folder</dt><dd class="mono" data-fit-allow-break>${config.root}</dd>
                   <dt>Login</dt><dd>${{ key: 'Private key', password: 'Password', agent: 'ssh-agent' }[config.login] || config.login}</dd>
                   <dt>Host key</dt><dd class="mono" data-fit-allow-break>${config.host_key}</dd>`
                 : isNostr
-                  ? html`<dt>Public key</dt><dd class="mono">${npubOf(config.public_key) || config.public_key}</dd>
-                    ${isNsite && html`<dt>Site name</dt><dd class="mono">${config.d}</dd>
+                  ? html`<dt>Public key</dt><dd class="mono" data-fit-allow-break>${npubOf(config.public_key) || config.public_key}</dd>
+                    ${isNsite && html`<dt>Site name</dt><dd class="mono" data-fit-allow-break>${config.d}</dd>
                       <dt>Address</dt><dd class="mono" data-fit-allow-break>${siteAddress(config) || '—'}</dd>
                       <dt>Relays</dt><dd><ul class="address-list">${(config.relays || []).map((r) => html`<li class="mono" data-fit-allow-break>${r}</li>`)}</ul></dd>`}
                     <dt>Blossom servers</dt><dd><ul class="address-list">${(config.servers || []).map((r) => html`<li class="mono" data-fit-allow-break>${r}</li>`)}</ul></dd>
@@ -4442,7 +4442,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                 <strong>The relays do not agree yet. Studio shows the site as inconsistent until each relay has the newest manifest.</strong>
                 <ul class="address-list">${siteState.relays
                   .filter((r) => r.error || r.id !== newestManifest(siteState))
-                  .map((r) => html`<li><span class="mono">${r.url}</span>: ${r.error || (r.id ? `older manifest ${r.id.slice(0, 8)}` : 'no manifest')}</li>`)}</ul>
+                  .map((r) => html`<li><span class="mono" data-fit-allow-break>${r.url}</span>: ${r.error || (r.id ? `older manifest ${r.id.slice(0, 8)}` : 'no manifest')}</li>`)}</ul>
               </div>`)}
           ${isNsite && html`<${ErrorNotice} error=${site.error} />`}
           <${ChoiceSelect} id=${`host-layout-${connector.id}`} label="Folder layout" value=${layoutKind}
@@ -4549,7 +4549,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
       ${linked && linked.report && linked.report.truncated && html`<div class="notice" role="status">${linked.report.truncatedText}</div>`}
       ${linked && linked.folder && linked.folder.state === 'inferred' && linked.folder.new && html`<div class="notice" role="status">
         <strong>Studio found the public address of “${linked.connector.name}” from its feeds.</strong>
-        <span class="mono">${linked.folder.url}</span>
+        <span class="mono" data-fit-allow-break>${linked.folder.url}</span>
       </div>`}
       ${linked && linked.folder && linked.folder.state === 'different' && html`<div class="notice" role="status">
         <strong>The feeds in “${linked.connector.name}” give different public addresses.</strong>
@@ -7143,7 +7143,7 @@ function AccountPanel() {
   };
   return html`<section class="page-section settings-section">
     <h2>Account</h2><div class="group settings-group">
-    <dl class="facts"><dt>${byEmail ? 'Email address' : 'Nostr key'}</dt><dd class="mono">${accountName(session)}</dd></dl>
+    <dl class="facts"><dt>${byEmail ? 'Email address' : 'Nostr key'}</dt><dd class="mono" data-fit-allow-break>${accountName(session)}</dd></dl>
     ${passphraseRow && html`<div class="link-row static"><span class="text"><span class="label">${passphraseRow.label}</span></span>
       <button class="button" type="button" onClick=${() => setChangingPassphrase(true)}>${passphraseRow.button}</button></div>`}
     ${changingPassphrase && html`<${ChangePassphraseSheet} onClose=${() => setChangingPassphrase(false)} />`}
@@ -7632,7 +7632,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
     ${deleted && html`<div class="notice" role="status">${deleted.text}<div class="actions">
       ${deleted.actions.map((key) => html`<button class="button action" type="button" key=${key} disabled=${busy || sending} onClick=${() => run(() => restoreDeletedFile(feed.id, onListChanged))}>Put the File Back</button>`)}
       </div><${ErrorNotice} error=${error} /></div>`}
-    ${index && html`<div class="notice" role="status"><strong>${index.strong}</strong> <span class="mono">${index.index}</span>. Your feed is at <span class="mono">${index.own}</span>. ${index.after}</div>`}
+    ${index && html`<div class="notice" role="status"><strong>${index.strong}</strong> <span class="mono" data-fit-allow-break>${index.index}</span>. Your feed is at <span class="mono" data-fit-allow-break>${index.own}</span>. ${index.after}</div>`}
     ${move && html`<div class="notice" role="status"><strong>${move.strong}</strong>
       <${PodpingLines} lines=${move.lines} disabled=${busy || sending} send=${sendPodping} />
       <${ErrorNotice} error=${error} />

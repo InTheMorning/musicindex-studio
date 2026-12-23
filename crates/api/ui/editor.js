@@ -400,7 +400,7 @@ function Fundings({ fundings, onChange, bad, path = 'fundings', changedPath = pa
       const change = (name) => (value, undoField) => onChange(setAt(fundings, i, set(f, name, value)), undoField);
       const id = `funding-${f._cid}`;
       const summary = html`<span class="title">${f.label || 'New support link'}</span>
-        <span class="sub mono">${f.url || 'No address'}</span>`;
+        <span class="sub mono" data-fit-allow-break=${f.url ? true : undefined}>${f.url || 'No address'}</span>`;
       const currentIndex = Math.min(current, Math.max(0, fundings.length - 1));
       return html`<${EntryRow} key=${f._cid} group="fundings" cid=${f._cid} summary=${summary} changedPath=${`${changedPath}/${f._cid}`} changedLabel="Support link"
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
@@ -853,7 +853,7 @@ export function NostrSheet({ open, value, feedId, person, startQuery, offerPeopl
       ${showCard && html`<div class="group rows">
         ${card && card.profile
           ? html`<div class="link-row"><${ProfileBody} profile=${card.profile} /></div>`
-          : html`<div class="link-row"><span class="text"><span class="summary mono">${value}</span>
+          : html`<div class="link-row"><span class="text"><span class="summary mono" data-fit-allow-break>${value}</span>
               ${card && html`<span class="summary">Studio found no profile for this key</span>`}</span></div>`}
         <div class="actions">
           <button class="button destructive" type="button" onClick=${() => choose(null, null)}>Remove</button>
@@ -1991,7 +1991,7 @@ function HostOperationRow({ op, connectors, onRemove, busy }) {
     <span class="kind">${operationKindLabel(op.kind)}</span>
     <span class="text">
       <span class="review-value">${connectorName(connectors, op.connector_id)}</span>
-      <span class="review-value mono">${op.path}</span>
+      <span class="review-value mono" data-fit-allow-break>${op.path}</span>
       <span class="review-note">${operationNote(op)}</span>
       ${op.waiting && html`<span class="review-note waiting">Waiting for the download. Studio writes it after the download.</span>`}
     </span>
@@ -2034,8 +2034,8 @@ function LinkRefusal({ refusal, busy, onRepair }) {
   return html`<div class="notice error" role="alert"><strong>${view.title}</strong>
     <p>${view.source} ${view.text} ${view.danger}</p>
     ${view.hops.length > 0 && html`<ol class="hops">${view.hops.map((hop, i) => html`<li key=${i}>
-      <span class="mono">${hop.url}</span>
-      ${hop.finalUrl && html`<span class="why">Redirects to <span class="mono">${hop.finalUrl}</span></span>`}
+      <span class="mono" data-fit-allow-break>${hop.url}</span>
+      ${hop.finalUrl && html`<span class="why">Redirects to <span class="mono" data-fit-allow-break>${hop.finalUrl}</span></span>`}
       <span class="why">${hop.why}</span></li>`)}</ol>`}
     <p>${view.state}</p>
     <p>${view.next}</p>
@@ -2047,7 +2047,7 @@ function LinkRefusal({ refusal, busy, onRepair }) {
 // The notice of a self link that differs from the address of the feed
 // (ADR 0126 item 6). The write stays possible.
 function LinkNotices({ report, busy, onRepair }) {
-  return noticeViews(report).map((view) => html`<div class="notice" role="status"><strong>${view.title}</strong>The feed names${' '}<span class="mono">${view.selfUrl}</span>. Its address is <span class="mono">${view.draftUrl}</span>. ${view.why} ${view.end}
+  return noticeViews(report).map((view) => html`<div class="notice" role="status"><strong>${view.title}</strong>The feed names${' '}<span class="mono" data-fit-allow-break>${view.selfUrl}</span>. Its address is <span class="mono" data-fit-allow-break>${view.draftUrl}</span>. ${view.why} ${view.end}
     ${view.repairs.length > 0 && html`<div class="actions">${view.repairs.map((r) => html`<button class="button" type="button"
       disabled=${busy} onClick=${() => onRepair(r.id)}>${r.label}</button>`)}</div>`}
   </div>`);
@@ -2096,7 +2096,7 @@ function ReplaceWarning({ move }) {
 // each state, and no notice stops a write.
 function BuildDateNotices({ state }) {
   return buildDateNotices(state).map((view) => html`<div class="notice" role="status"><strong>${view.title}</strong>${view.text}
-    ${view.value && html`${' '}<span class="mono">${view.value}</span>`}</div>`);
+    ${view.value && html`${' '}<span class="mono" data-fit-allow-break>${view.value}</span>`}</div>`);
 }
 
 // A refused deletion uses the Warning color and kind (ADR 0036 item 13).
@@ -2106,7 +2106,7 @@ function BlockedDeleteRow({ blocked, connectors, onRemove, busy }) {
     <span class="kind"><${Icon} name="alert" />${view.kind}</span>
     <span class="text">
       <span class="review-value">${connectorName(connectors, blocked.connector_id)}</span>
-      <span class="review-value mono">${blocked.path}</span>
+      <span class="review-value mono" data-fit-allow-break>${blocked.path}</span>
       <span class="review-note">${view.text}</span>
     </span>
     <button class="button" type="button" disabled=${busy}
@@ -2786,7 +2786,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
       ${addressesBlocked && html`<div class="notice error" role="alert">
         <strong>Studio cannot write while an address is not correct.</strong>
         Correct the fields with red text. Each address starts with https:// or http://.
-        <ul class="address-list">${otherBad.map((b) => html`<li><span class="mono">${b.field}</span>: <span class="mono">${b.value}</span></li>`)}</ul>
+        <ul class="address-list">${otherBad.map((b) => html`<li><span class="mono">${b.field}</span>: <span class="mono" data-fit-allow-break>${b.value}</span></li>`)}</ul>
       </div>`}
       ${refusal && html`<${LinkRefusal} refusal=${refusal} busy=${busy} onRepair=${repair} />`}
       ${diff && html`<${IndexWarning} reason=${diff.index_warning} title=${draft.model?.title || thisFeed.title} />`}
@@ -3338,12 +3338,12 @@ function FeedFacts({ feed }) {
       <dl class="facts">
         <dt>Feed address</dt><dd class="mono" data-fit-allow-break>${feed.public_url || '—'}</dd>
         <dt>Address source</dt><dd>${feed.public_url ? addressSource(feed.address_source) : '—'}</dd>
-        ${tag && html`<dt>New feed address</dt><dd class="mono">${tag.url}</dd>`}
+        ${tag && html`<dt>New feed address</dt><dd class="mono" data-fit-allow-break>${tag.url}</dd>`}
         ${tag && tag.note && html`<dd class="facts-note">${tag.note}</dd>`}
-        <dt>Feed GUID</dt><dd class="mono">${feed.podcast_guid || '—'}</dd>
+        <dt>Feed GUID</dt><dd class="mono" data-fit-allow-break>${feed.podcast_guid || '—'}</dd>
         ${feed.placeholder_guid && html`<dd class="facts-note">${HOST_STEP.placeholderGuid}</dd>`}
         <dt>File</dt><dd class="mono" data-fit-allow-break>${feed.path || 'Read-only. Connect the folder that holds this file in File hosts.'}</dd>
-        <dt>Version</dt><dd class="mono">${feed.last_version ? versionLabel(feed.last_version) : 'Not read yet'}</dd>
+        <dt>Version</dt><dd class="mono" data-fit-allow-break=${feed.last_version ? true : undefined}>${feed.last_version ? versionLabel(feed.last_version) : 'Not read yet'}</dd>
         <dt>Announcement</dt><dd data-fit-allow-break>${announcementText.split('\n').map((line, i) => html`${i > 0 && html`<br />`}${line}`)}</dd>
       </dl>
     </div>
@@ -3544,7 +3544,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
     <dialog ref=${finalRef} class="sheet small" aria-labelledby="delete-feed-title" onClose=${discardDelete}>
       <header><h2 id="delete-feed-title">Delete the Feed</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => finalRef.current.close()}>✕</button></header>
       <div class="body">
-        ${preview && html`<div class="group rows"><div class="facts delete-facts"><span class="label">File host</span><span>${preview.names.host_name}</span><span class="label">Path</span><span class="mono">${preview.names.path}</span></div></div>`}
+        ${preview && html`<div class="group rows"><div class="facts delete-facts"><span class="label">File host</span><span>${preview.names.host_name}</span><span class="label">Path</span><span class="mono" data-fit-allow-break>${preview.names.path}</span></div></div>`}
         <ul class="delete-points">${deletePoints(!preview && Boolean(action.error)).map((point) => html`<li key=${point.text}><span class="mark" aria-hidden="true">${point.mark}</span><span>${point.text}${point.button && html` <strong>${point.button}</strong> ${point.after}`}</span></li>`)}</ul>
         <${DomainLine} domain=${feed.address_host} />
         ${manualDelete && html`<p class="notice" role="status">${manualDelete.text}</p>
@@ -3858,7 +3858,7 @@ function CoverField({ id, model, update, bad }) {
   return html`<${PickedImageField} field="cover" subject=${model} apply=${change} id=${id} label="Cover image address"
           address=${['image', 'rss_image/url']} bad=${bad} value=${coverOf(model)} onChange=${change}>
           ${conflict && html`<div class="field-note">
-            <span>The RSS image tag has a different address: <span class="mono">${conflict}</span>. A write gives it the address of this field.</span>
+            <span>The RSS image tag has a different address: <span class="mono" data-fit-allow-break>${conflict}</span>. A write gives it the address of this field.</span>
             <button class="button action" type="button" onClick=${() => change(conflict)}>Use This Address</button>
           </div>`}
         <//>`;
@@ -4192,7 +4192,7 @@ function ListingField({ id, feedId, draft, model }) {
         ${platforms.map((row) => html`<label class="check" key=${row.block._cid}>
           <input type="checkbox" checked=${row.hidden} disabled=${action.busy}
             onChange=${(e) => change(`/${encodeURIComponent(row.id)}`, e.target.checked)} />
-          <span>Hide from <span class="mono">${row.id}</span></span></label>`)}
+          <span>Hide from <span class="mono" data-fit-allow-break>${row.id}</span></span></label>`)}
       </div>
     </details>`}`;
 }
@@ -4387,7 +4387,7 @@ function PlaylistTracksPage({ feed, model, update }) {
                 onMove=${(to) => change((list) => moveTo(list, i, to))} />
               <span class="title">${row.title}</span>
             </div>
-            <span class="sub mono">${row.sub}</span>
+            <span class="sub mono" data-fit-allow-break>${row.sub}</span>
             <div class="actions">
               <button class="button destructive" type="button"
                 aria-label=${`Remove ${row.title}`} onClick=${() => change((list) => removeTrack(list, i))}>Remove</button>
@@ -4915,7 +4915,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
           <div class="form">
             <dl class="facts">
               <dt>Track number</dt><dd>${item.episode || item.itunes_episode || '—'}</dd>
-              <dt>Track GUID</dt><dd class="mono">${item.guid || 'Studio gives one when it saves'}</dd>
+              <dt>Track GUID</dt><dd class="mono" data-fit-allow-break=${item.guid ? true : undefined}>${item.guid || 'Studio gives one when it saves'}</dd>
             </dl>
             <details class="disclosure">
               <summary class="link-row"><span class="label">Disc <span class="badge-experimental">Experimental</span></span>
@@ -5010,7 +5010,7 @@ function ContentLinks({ id, links, onChange, changedPath }) {
       const change = (name) => (value, undoField) => onChange(setAt(links, i, set(link, name, value)), undoField);
       const rowId = `${id}-link-${link._cid}`;
       const summary = html`<span class="title">${link.label || 'New content link'}</span>
-        <span class="sub mono">${link.href || 'No address'}</span>`;
+        <span class="sub mono" data-fit-allow-break=${link.href ? true : undefined}>${link.href || 'No address'}</span>`;
       return html`<${EntryRow} key=${link._cid} group=${`${id}-links`} cid=${link._cid} summary=${summary} changedPath=${`${changedPath}/${link._cid}`}>
         <${TextField} id=${`${rowId}-href`} label="Link address" path=${`${changedPath}/${link._cid}/href`} type="url" value=${link.href} onChange=${change('href')} />
         <${TextField} id=${`${rowId}-label`} label="Link text" path=${`${changedPath}/${link._cid}/label`} value=${link.label} onChange=${change('label')} />
@@ -5337,7 +5337,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
             <span class="summary">${live.item.guid ? 'Has a GUID' : 'No GUID yet'}</span></summary>
           <div class="form">
             <dl class="facts">
-              <dt>Live item GUID</dt><dd class="mono">${live.item.guid || 'Studio gives one when it saves'}</dd>
+              <dt>Live item GUID</dt><dd class="mono" data-fit-allow-break=${live.item.guid ? true : undefined}>${live.item.guid || 'Studio gives one when it saves'}</dd>
             </dl>
           </div>
         </details>
@@ -5878,7 +5878,7 @@ function CopyRow({ copy, connectors, busy, onReference, onDelete, onUndo }) {
     const text = PENDING_TEXT[copy.pending.kind] || 'Copy pending';
     return html`<div class="copy-row">
       <span class="title">${name}</span>
-      <span class="sub mono">${copy.path}</span>
+      <span class="sub mono" data-fit-allow-break>${copy.path}</span>
       <span class="sub">${text}</span>
       <div class="actions">
         <button class="button" type="button" disabled=${busy} onClick=${() => onUndo(copy.pending.operation_id)}>Undo</button>
@@ -5888,15 +5888,15 @@ function CopyRow({ copy, connectors, busy, onReference, onDelete, onUndo }) {
   if (copy.in_use) {
     return html`<div class="copy-row">
       <span class="title">${name}</span>
-      <span class="sub mono">${copy.path}</span>
-      ${copy.url && html`<span class="sub mono">${copy.url}</span>`}
+      <span class="sub mono" data-fit-allow-break>${copy.path}</span>
+      ${copy.url && html`<span class="sub mono" data-fit-allow-break>${copy.url}</span>`}
       <span class="sub">Used by the feed</span>
     </div>`;
   }
   return html`<div class="copy-row">
     <span class="title">${name}</span>
-    <span class="sub mono">${copy.path}</span>
-    ${copy.url && html`<span class="sub mono">${copy.url}</span>`}
+    <span class="sub mono" data-fit-allow-break>${copy.path}</span>
+    ${copy.url && html`<span class="sub mono" data-fit-allow-break>${copy.url}</span>`}
     <div class="actions">
       <button class="button destructive" type="button" disabled=${busy} onClick=${() => onDelete(copy.connector_id, copy.path)}>Delete</button>
       <button class="button action" type="button" disabled=${busy} onClick=${() => onReference(copy.connector_id)}>Use This Copy</button>
@@ -5960,7 +5960,7 @@ function FileEntry({ file, defaultHost, connectors, busy, download, onDownload, 
         connectors=${connectors} busy=${busy} onReference=${reference} onDelete=${del} onUndo=${onUndo} />`)}
       ${file.pending_copies.map((pending) => html`<div class="copy-row" key=${`pending-${pending.operation_id}`}>
         <span class="title">Copy to ${connectorName(connectors, pending.connector_id)} pending</span>
-        <span class="sub mono">${pending.path}</span>
+        <span class="sub mono" data-fit-allow-break>${pending.path}</span>
         <div class="actions">
           <button class="button destructive" type="button" disabled=${busy} onClick=${() => onUndo(pending.operation_id)}>Delete</button>
           <button class="button action" type="button" disabled=${busy} onClick=${() => reference(pending.connector_id)}>Use This Copy</button>
@@ -6045,7 +6045,7 @@ function ChangeRow({ difference, file, busy, onAct }) {
   const row = useAction();
   const act = (body) => row.run(() => onAct(body));
   const off = busy || row.busy;
-  const name = html`<span class="mono">${difference.path}</span>`;
+  const name = html`<span class="mono" data-fit-allow-break>${difference.path}</span>`;
   let text;
   let buttons;
   if (difference.kind === 'new') {
@@ -6562,11 +6562,11 @@ function FilesPage({ feed, connectors, onOpsChanged, reloadKey, differences, onR
       <div class="group">
         ${hostRows.map((row) => html`<div class="link-row static" key=${row.label}><span class="text">
           <span class="label">${row.label}</span><span class="summary">${row.host}</span>
-          ${row.address && html`<span class="summary mono">${row.address}</span>`}</span></div>`)}
+          ${row.address && html`<span class="summary mono" data-fit-allow-break>${row.address}</span>`}</span></div>`)}
       </div>
-      ${data.feed_move && html`<p class="hint">The feed moves to ${connectorName(connectors, data.feed_move.connector_id)} when you write${moveInfo && moveInfo.url ? html`, at <span class="mono">${moveInfo.url}</span>` : ''}.
-        The address from before${moveInfo && moveInfo.from_url ? html`, <span class="mono">${moveInfo.from_url}</span>,` : ''} gets ${moveMethod === 'redirect' ? 'a redirect' : 'a pointer file'}.</p>`}
-      ${newAddress && html`<p class="hint">The feed file names the new feed address <span class="mono">${newAddress}</span>.</p>`}
+      ${data.feed_move && html`<p class="hint">The feed moves to ${connectorName(connectors, data.feed_move.connector_id)} when you write${moveInfo && moveInfo.url ? html`, at <span class="mono" data-fit-allow-break>${moveInfo.url}</span>` : ''}.
+        The address from before${moveInfo && moveInfo.from_url ? html`, <span class="mono" data-fit-allow-break>${moveInfo.from_url}</span>,` : ''} gets ${moveMethod === 'redirect' ? 'a redirect' : 'a pointer file'}.</p>`}
+      ${newAddress && html`<p class="hint">The feed file names the new feed address <span class="mono" data-fit-allow-break>${newAddress}</span>.</p>`}
       <div class="actions">
         ${connectors.length > 1 && html`<button class="button action" type="button" disabled=${busy}
           onClick=${() => setMoving({ start: null })}>Move This Release…</button>`}
@@ -6580,7 +6580,7 @@ function FilesPage({ feed, connectors, onOpsChanged, reloadKey, differences, onR
     ${libraryRow && html`<section class="page-section"><h2>On this computer</h2>
       <div class="group">
         <div class="link-row static"><span class="text"><span class="label">Release folder</span>
-          <span class="summary mono">${libraryRow.path}</span></span>
+          <span class="summary mono" data-fit-allow-break>${libraryRow.path}</span></span>
           <div class="actions">
             <button class="button" type="button" disabled=${busy} onClick=${() => setLibraryFolderOpen(true)}>Change…</button>
           </div>
@@ -6734,7 +6734,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
   </dialog>`;
   if (nested && nested.action === 'show-ways') return html`<dialog ref=${sheetRef} key=${nested.key} class="sheet small index-sheet" aria-labelledby="index-ways-title" onClose=${closeSheet}>
     <header><h2 id="index-ways-title">${WAYS_SHEET_TEXT.title}</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${closeSheet}>✕</button></header>
-    <div class="body"><p>${WAYS_SHEET_TEXT.lead} <code class="mono">${nested.indexAddress}</code>. ${WAYS_SHEET_TEXT.noPointer}</p>
+    <div class="body"><p>${WAYS_SHEET_TEXT.lead} <code class="mono" data-fit-allow-break>${nested.indexAddress}</code>. ${WAYS_SHEET_TEXT.noPointer}</p>
       <div class="group rows"><div class="way"><span class="way-title">${WAYS_SHEET_TEXT.ways[0].title}</span><span class="way-text">${WAYS_SHEET_TEXT.ways[0].text} ${feed.public_url}.</span></div>
         <div class="way"><span class="way-title">${WAYS_SHEET_TEXT.ways[1].title}</span><span class="way-text">${WAYS_SHEET_TEXT.ways[1].text}</span></div></div></div>
     <footer><button class="button" type="button" onClick=${() => setNested(null)}>‹ Feed Check</button><button class="button" type="button" onClick=${closeSheet}>Close</button></footer>

@@ -2858,7 +2858,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
       <div>
         ${!narrow && html`<span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${kind.label}${feed.connector_id ? '' : ' · read-only'}</span>
         <h1>${feed.title || 'Untitled feed'}</h1>
-        <p class="summary">${feed.public_url || 'This feed has no public address yet.'}</p>`}
+        <p class="summary" data-fit-allow-break=${feed.public_url ? true : undefined}>${feed.public_url || 'This feed has no public address yet.'}</p>`}
         ${mediumView
           ? html`<div class="notice" role="status"><strong>${mediumView.title}</strong><p>${mediumView.text}</p>
             ${mediumView.menu

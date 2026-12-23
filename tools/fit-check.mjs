@@ -25,7 +25,8 @@
 // Each finding is an object { fault, text, detail }. The fault is 'edge-cut',
 // 'overflow', 'overlap', 'word-break', 'unsized-icon', 'unnamed-control', 'forbidden-label',
 // 'unlisted-label', 'label-two-jobs', 'term-list-format', 'low-contrast', 'axe', 'baseline-gone' or
-// 'baseline-format'. An overflow finding also has `box`: 'window' or 'control'. A finding with
+// 'baseline-format'. An overflow finding also has `box` with the value 'window', 'control' or 'clip'.
+// A 'clip' finding identifies a box that cuts text or a control at its right edge. A finding with
 // `report: true` is a report line and not a fault (ADR 0148 R-UICHECK-2 item 5 and R-UICHECK-3 item 3).
 // fitMessage runs in the walk script and gives the failure message of R-FIT-3 item 4, R-FIT-7 item 6 or
 // ADR 0148 R-UICHECK-1 item 3, or the message of a baseline finding of ADR 0148 R-UICHECK-4.
@@ -105,15 +106,23 @@ export function edgeCuts({ groups = '.group', inset = 12, openDetails = true } =
 }
 
 // Gives each visible element that goes further than the right edge of the window.
-// An element in a box that clips or scrolls its content is not in the list. A visually hidden
-// element, as edgeCuts finds it, is not in the list.
+// An element in a box that clips or scrolls its content is not in this part of the list. A visually
+// hidden element, as edgeCuts finds it, is not in the list.
 // The list holds only the outermost element of each fault, not its descendants.
 // When the page scrolls to the side and no element is in the list, the list holds
 // the page.
 // The list also holds each visible control with content that is wider than the
 // control, when the control does not clip its content. Then the content goes into
 // the next control, for example a count in a segment.
-export function overflows({ controls = 'button, [role=button], [role=radio], [role=tab], .segment' } = {}) {
+//
+// The list also holds each box with overflow-x `hidden` or `clip` that cuts a text or a control at its
+// right edge (box: 'clip'). These cuts are not in the list: an ellipsis that a person can see, a line
+// clamp, content in a scroll area, content in a closed box, and content that matches the selector
+// `allowCut`. The helper does not find a cut at the left, top or bottom edge.
+export function overflows({
+  controls = 'button, [role=button], [role=radio], [role=tab], .segment',
+  allowCut = '',
+} = {}) {
   const shown = (e) => (e.checkVisibility ? e.checkVisibility() : !!e.offsetParent);
   const label = (e) => (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60) || e.outerHTML.slice(0, 70);
   const hidden = (e) => {
@@ -142,13 +151,121 @@ export function overflows({ controls = 'button, [role=button], [role=radio], [ro
     found.push({ fault: 'overflow', box: 'window', text: e.outerHTML.slice(0, 70), detail: `${Math.round(r.right - width)} px` });
   }
   const scroll = document.documentElement.scrollWidth;
-  if (found.length === 0 && scroll > width) {
+  const pageOverflow = found.length === 0 && scroll > width;
+  if (pageOverflow) {
     found.push({ fault: 'overflow', box: 'window', text: 'the page', detail: `${scroll - width} px` });
   }
   for (const c of document.querySelectorAll(controls)) {
     if (!shown(c) || getComputedStyle(c).overflowX !== 'visible') continue;
     if (c.scrollWidth <= c.clientWidth + 1) continue;
     found.push({ fault: 'overflow', box: 'control', text: label(c), detail: `content ${c.scrollWidth} px in a box of ${c.clientWidth} px` });
+  }
+
+  const styles = new Map();
+  const style = (e) => {
+    if (!styles.has(e)) styles.set(e, getComputedStyle(e));
+    return styles.get(e);
+  };
+  const inline = (s) => s.display.startsWith('inline') || s.display === 'contents';
+  const outOfFlow = (s) => s.display !== 'contents' && (s.position === 'absolute' || s.position === 'fixed')
+    ? s.position : '';
+  const containsPositioned = (s, position) => s.display !== 'contents'
+    && ((position === 'absolute' && s.position !== 'static')
+      || s.transform !== 'none' || s.translate !== 'none' || s.rotate !== 'none' || s.scale !== 'none'
+      || s.filter !== 'none' || s.perspective !== 'none'
+      || /\b(paint|layout|strict|content)\b/.test(s.contain));
+  const visibility = { visibilityProperty: true, opacityProperty: true, checkVisibilityCSS: true, checkOpacity: true };
+  const visibleContent = (e) => {
+    if (style(e).visibility !== 'visible') return false;
+    // A text node can have a rectangle in a `display: contents` element.
+    let box = e;
+    while (style(box).display === 'contents') box = box.parentElement;
+    return box.checkVisibility
+      ? box.checkVisibility(box === e ? visibility : { opacityProperty: true, checkOpacity: true })
+      : shown(box);
+  };
+  const paddingBox = (e, s) => {
+    const r = e.getBoundingClientRect();
+    return {
+      left: r.left + parseFloat(s.borderLeftWidth),
+      right: r.right - parseFloat(s.borderRightWidth),
+      top: r.top + parseFloat(s.borderTopWidth),
+      bottom: r.bottom - parseFloat(s.borderBottomWidth),
+    };
+  };
+  const clips = new Map();
+  const record = (box, node, text, size) => {
+    if (!clips.has(box)) clips.set(box, { text, size: 0, items: new Set() });
+    const cut = clips.get(box);
+    cut.size = Math.max(cut.size, size);
+    // Count the label of a cut control with its control.
+    if (node.nodeType === Node.TEXT_NODE) {
+      for (let e = node.parentElement; e && e !== box; e = e.parentElement) {
+        if (cut.items.has(e)) return;
+      }
+    }
+    cut.items.add(node);
+  };
+  const inspect = (node, text, rect, start, escaping, inLine) => {
+    let { left, right, top, bottom } = rect;
+    if (left >= right || top >= bottom) return;
+    const cuts = [];
+    for (let a = start; a && a !== document.documentElement; a = a.parentElement) {
+      const s = style(a);
+      if (escaping) {
+        inLine = false;
+        if (!containsPositioned(s, escaping)) continue;
+      }
+      const clipX = s.overflowX === 'hidden' || s.overflowX === 'clip';
+      if (s.display !== 'inline' && s.display !== 'contents'
+          && (s.overflowX !== 'visible' || s.overflowY !== 'visible')) {
+        const b = paddingBox(a, s);
+        if (clipX && (b.right - b.left <= 1 || b.bottom - b.top <= 1)) return;
+        if (s.overflowY !== 'visible') {
+          top = Math.max(top, b.top);
+          bottom = Math.min(bottom, b.bottom);
+          if (top >= bottom) return;
+        }
+        if (clipX && left < right && right > b.right + 1) {
+          const ellipsis = inLine && s.textOverflow !== 'clip' && !/flex|grid/.test(s.display);
+          const clamp = [s.webkitLineClamp, s.lineClamp].some((value) => value && value !== 'none');
+          if (!ellipsis && !clamp) cuts.push([a, right - b.right]);
+        }
+        if (s.overflowX !== 'visible' && left < right) {
+          left = Math.max(left, b.left);
+          right = Math.min(right, b.right);
+          if (!clipX && left >= right) return;
+        }
+      }
+      escaping = outOfFlow(s);
+      inLine &&= inline(s);
+    }
+    if (pageOverflow && left < right && right > width + 0.5) return;
+    for (const [box, size] of cuts) record(box, node, text, size);
+  };
+  const selector = ['button, input, select, textarea, a[href]', controls].filter(Boolean).join(', ');
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const isText = node.nodeType === Node.TEXT_NODE;
+    const e = isText ? node.parentElement : node;
+    if (!isText && !node.matches(selector)) continue;
+    const text = isText ? node.textContent.trim().replace(/\s+/g, ' ') : label(e);
+    if (!text || (allowCut && e.closest(allowCut)) || outer.some((o) => o.contains(e))
+        || !visibleContent(e) || hidden(e)) continue;
+    if (isText) range.selectNodeContents(node);
+    const rects = isText ? range.getClientRects() : e.getClientRects();
+    for (const rect of rects) {
+      inspect(node, text.slice(0, 60), rect, isText ? e : e.parentElement,
+        isText ? '' : outOfFlow(style(e)), isText || inline(style(e)));
+    }
+  }
+  for (const [e, { text, size, items }] of clips) {
+    const tag = e.tagName.toLowerCase();
+    const box = e.id ? `${tag}#${e.id}` : [tag, ...e.classList].join('.');
+    const other = items.size - 1;
+    const extra = other ? ` and ${other} more` : '';
+    found.push({ fault: 'overflow', box: 'clip', text, detail: `${Math.round(size)} px at ${box}${extra}` });
   }
   return found;
 }
@@ -369,6 +486,11 @@ export function fitMessage(finding, width, page = 'the page') {
       return `${head} "${finding.text}" is too near an edge of its group (${finding.detail}).\n`
         + 'Give the row its inner space, make the content narrower, or let the row wrap (musicindex ADR 0080 R-FIT-1 item 2).';
     case 'overflow':
+      if (finding.box === 'clip') {
+        return `${head} a box cuts off "${finding.text}" (${finding.detail}).\n`
+          + 'Use minmax(0, 1fr) or min-width: 0 to let the grid column shrink. '
+          + 'You can also let the text wrap or give it an ellipsis.';
+      }
       if (finding.box === 'control') {
         return `${head} the content of the control "${finding.text}" is wider than the control (${finding.detail}).\n`
           + 'Give the control more width, make the text shorter, or let the row wrap between the controls (musicindex ADR 0080 R-FIT-1 item 2).';

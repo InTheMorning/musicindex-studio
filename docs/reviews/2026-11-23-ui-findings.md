@@ -2786,7 +2786,7 @@ Found on 2026-12-22 by the main session, in the page walk of the audit correctio
 
 At 761 px, the head cuts off the end of the title, the address, the hint and the button **Read Again**. The grid of the head (`.hero` in `crates/api/ui/styles.css`) has the columns `auto 1fr`. The second column becomes as wide as the address, so the head is wider than the page. The head also has `overflow: hidden`, and the fit check does not examine a box that clips its content. Thus the page walk gives no finding.
 
-Opinion of the main session: correct it. The column `minmax(0, 1fr)` and a line break in the address keep each part in the head. This is a defect correction, and it needs no decision record. The gap in the fit check is in the shared file `tools/fit-check.mjs` of musicindex-lib, so it goes through the orchestrator.
+Corrected on 2026-12-22. The text column is `minmax(0, 1fr)`, and a long word breaks at the edge. The text of a link row has the same column, because a long name of an account file had the same defect. The fit check of musicindex-lib now examines the right edge of a box that clips its content. It found this cut and no other cut on the pages.
 
 ### Finding 218: "at" stands before a date in seven texts
 
@@ -2814,3 +2814,21 @@ Found on 2026-12-22 by an independent review of the citations, and examined by t
 musicindex ADR 0118 replaced musicindex ADR 0052 and ADR 0058 after the date of the two Studio records.
 
 Opinion of the main session: Studio follows the shared rule in the two points, in the same change as finding 204.
+
+### Finding 220: a selected credit adds its Nostr key also when the key is not selected
+
+Found on 2026-12-22 by an independent review, and examined by the main session. The defect existed before that work.
+
+The sheet "Check: {name}" shows each Nostr key as its own row. A key whose profile has a different name starts not selected, with the text "Check this key." (ADR 0332 item 41). But [ADR 0332](../adr/0332-people.md) item 30 puts each key of a selected credit into the key list of the person. Thus **Add 1 Item** adds a key that the user did not select.
+
+Example: a credit "Ann" has the key of Bob. The user leaves the key not selected and adds the credit. The person Ann then has the key of Bob.
+
+Opinion of the main session: the check box of the key decides. The core adds only the selected keys, and the credit adds its name. This changes item 30.
+
+### Finding 221: the search of People does not find a nickname
+
+Found on 2026-12-22 by an independent review, and examined by the main session. The defect existed before that work.
+
+The People list shows the nickname of a person as the name of the row. The search field reads only the full name, the main address of each wallet and the Nostr keys. Thus a search for the shown nickname finds nothing. The search also does not read the other addresses of a wallet, such as the Lightning address of a wallet with a node key.
+
+Opinion of the main session: correct it. The search reads each name and each address that the row can show. This is a defect correction, and it needs no decision record.

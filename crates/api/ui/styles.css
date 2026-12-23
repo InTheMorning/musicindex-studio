@@ -1198,9 +1198,10 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
   overflow: hidden;
   padding: 48px 32px 36px;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 28px;
   align-items: end;
+  overflow-wrap: break-word;
 }
 .hero > * { position: relative; z-index: 1; }
 /* The cover of a feed that the editor does not open (ADR 0090 item 3). With
@@ -1321,7 +1322,6 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
   .icon-text-button .button-text { display: none; }
   .bar .draft-status.in-head:not(.error) { display: none; }
   .bar .draft-status { margin-right: auto; min-width: 0; white-space: normal; line-height: 1.2; }
-  .hero { grid-template-columns: 1fr; padding: 32px 16px 24px; }
   .section { padding: 8px 16px 24px; }
   .card { padding: 24px 18px; }
 }
@@ -1761,7 +1761,7 @@ select option { background: var(--level-3); color: var(--text); }
 .link-row .count { color: var(--muted); font-size: var(--text-callout); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* A row with its title above its text. The text wraps, so that a narrow
    window shows all of it (ADR 0212 item 2). */
-.link-row .text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.link-row .text { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; overflow-wrap: break-word; }
 .copy-value-row .label { min-width: 0; overflow-wrap: anywhere; }
 .link-row .text .summary { white-space: normal; overflow: visible; }
 /* A folder name can be one long word (ADR 0180 item 9). */

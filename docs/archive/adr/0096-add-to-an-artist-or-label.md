@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) on 2026-12-22. Items 16 to 22 restate items 3 and 4. ADR 0332 items 26 and 77 give the name and the menu.
+
 # ADR 0096: Add To An Artist Or Label
 
-- Status: Accepted
+- Status: Superseded by ADR 0207
 - Date: 2026-10-31
 - Owner: operator
 - Accepted: 2026-10-31 by the operator.
-- Changed by: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md). Item 18: the operation is "Add to All Releases".
-- Changes: [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) items 4 and 9, and [ADR 0095](../archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md) items 10 and 14, for the name of the operation "Add to a level".
+- Changed by: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md). Item 18: the operation is "Add to All Releases".
+- Changes: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md) items 4 and 9, and [ADR 0095](0095-a-lightning-address-and-its-node-key-are-one-recipient.md) items 10 and 14, for the name of the operation "Add to a level".
 - Uses: musicindex ADR 0085 R-CASE-1 (title case on a button) and musicindex ADR 0102 R-WORD-3 (the role words).
 
 ## Context
 
 - ADR 0091 item 9 gives the operation "Add to a level". It adds a recipient to each value block of a publisher feed and of each feed below it.
-- "Level" is a word of the left panel of [ADR 0088](../archive/adr/0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md). The UI does not show it as a name. On 2026-10-31 the operator asked what "Add to a level" means.
+- "Level" is a word of the left panel of [ADR 0088](0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md). The UI does not show it as a name. On 2026-10-31 the operator asked what "Add to a level" means.
 - The sheet has the placeholder "Select an artist or label", and the hint "Studio found no artist or label feed in your collection". Its menu has the label "Level".
 - The menu lists each publisher feed. A hosting feed is also in it.
 - The operator selected this name from a questionnaire on 2026-10-31. The other name was "Add to Feeds".

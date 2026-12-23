@@ -64,7 +64,7 @@ A feed address and the links in a feed tell most of this situation.
 - This decision replaces ADR 0005 item 2 (the three wizard methods) and item 3 (a connector after each feed).
 - The core needs an HTTP client to read public feeds and the musicindex API.
 - The list of known services is data in the core. A new entry needs no ADR.
-- The server shell has no vault step, because its sign-in opens the vault ([ADR 0004](0004-server-sign-in-with-nostr-or-email.md)).
+- The server shell has no vault step, because its sign-in opens the vault ([ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md)).
 
 ## Invariants
 

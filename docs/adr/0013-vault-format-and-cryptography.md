@@ -10,7 +10,7 @@
 
 [ADR 0003](0003-user-unlocked-secret-vault.md) puts each connector secret in a vault that only its user can open.
 It leaves three items open: the key derivation function, the encryption algorithm and a recovery method.
-[ADR 0004](0004-server-sign-in-with-nostr-or-email.md) lets one user sign in with a Nostr signer, with an email and a passphrase, or with both. Each method must open the same vault.
+[ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md) lets one user sign in with a Nostr signer, with an email and a passphrase, or with both. Each method must open the same vault.
 
 ## Decision
 

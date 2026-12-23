@@ -1,6 +1,6 @@
 # Studio v1 Task 034e: NIP-07 Sign-In And The Nostr Wrapper
 
-Parent: [task 034](studio-v1-task-034-server-core.md). Decisions: [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) items 1, 2, 5, 6 and 9 to 11, [ADR 0004](../adr/0004-server-sign-in-with-nostr-or-email.md) item 2, and [ADR 0013](../adr/0013-vault-format-and-cryptography.md) item 8.
+Parent: [task 034](studio-v1-task-034-server-core.md). Decisions: [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) items 1, 2, 5, 6 and 9 to 11, [ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md) item 2, and [ADR 0013](../adr/0013-vault-format-and-cryptography.md) item 8.
 Sequence: the fifth packet of task 034. It depends on 034c.
 
 ## Goal

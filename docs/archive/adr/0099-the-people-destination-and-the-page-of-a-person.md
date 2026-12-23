@@ -9,7 +9,7 @@
 - Changes: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md) items 1 to 4 and 21.
 - Changes: [ADR 0092](0092-file-hosts-and-the-destination-icons.md), the name and the icon of the first destination of the bottom group.
 - Changes: [ADR 0095](0095-a-lightning-address-and-its-node-key-are-one-recipient.md) items 6 to 8, 10 to 12, 14 and 15.
-- Changes: [ADR 0096](../../adr/0096-add-to-an-artist-or-label.md), the name of the operation.
+- Changes: [ADR 0096](0096-add-to-an-artist-or-label.md), the name of the operation.
 - Changes: [ADR 0027](0027-the-recipient-picker.md) items 1 to 3 and 7, for the rows of the picker.
 - Changed by: [ADR 0103](0103-one-person-collects-the-items-of-many-suggestions.md). Items 3 and 4: "Add to a Person", "More from your feeds", "Merge With a Person", and the profile of each key.
 - Changed by: [ADR 0102](0102-delete-a-person-changes-no-feed.md). Items 4 and 11: the page of a person gets "Delete Person", and "Remove" reads "Remove From Feeds".
@@ -20,7 +20,7 @@
 - Changed by: [ADR 0123](../../adr/0123-one-type-of-value-has-one-picker.md), One Type Of Value Has One Picker.
 - Changed by: [ADR 0139](../../adr/0139-the-default-address-is-on-its-row.md), The Default Address Is On Its Row.
 - Changed by: [ADR 0145](../../adr/0145-each-sheet-that-adds-a-value-has-one-layout.md), Each Sheet That Adds A Value Has One Layout.
-- Changed by: [ADR 0138](../../adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), The Names Of A Wallet Address And The Correction Of A Wrong Key.
+- Changed by: [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), The Names Of A Wallet Address And The Correction Of A Wrong Key.
 - Changed by: [ADR 0140](../../adr/0140-a-credit-name-shows-where-it-is-used.md), A Credit Name Shows Where It Is Used.
 
 ## Context

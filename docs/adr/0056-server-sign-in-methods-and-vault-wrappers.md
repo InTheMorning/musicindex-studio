@@ -4,7 +4,7 @@
 - Date: 2026-10-26
 - Owner: operator
 - Revised: 2026-10-26 by operator decision, after packet 035b. Item 21 uses one fixed PRF salt for each passkey of the server, not a random salt for each credential. A discoverable sign-in does not know the credential before the assertion, so the browser can send only one salt.
-- Changes: [ADR 0004](0004-server-sign-in-with-nostr-or-email.md), Server Sign-In With A Nostr Signer Or Email And Passphrase. ADR 0004 names the changed items.
+- Supersedes: [ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md), Server Sign-In With A Nostr Signer Or Email And Passphrase. Items 1, 5, 6 and 27 and the invariants of this ADR restate its live rules.
 - Changes: [ADR 0013](0013-vault-format-and-cryptography.md), Vault Format And Cryptography. ADR 0013 names the changed items.
 - Changes: [ADR 0050](0050-nsite-and-blossom-signer-environment-and-plan.md), The nsite And Blossom Signer, Host Environment And Signing Plan. ADR 0050 names the changed items.
 - Changed by: [ADR 0341](0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 10 to 12, on 2026-12-15. Each sign-in that fails writes one log line with the method, the error code and the account ID.
@@ -12,7 +12,7 @@
 
 ## Context
 
-[ADR 0004](0004-server-sign-in-with-nostr-or-email.md) gives two sign-in methods: a Nostr signer through NIP-07 or NIP-46, and an email address with a passphrase. It rejects a passkey, because "a passkey does not give a stable vault key on each device". [ADR 0013](0013-vault-format-and-cryptography.md) gives the vault wrappers. Its item 19 says that the Rust code does not use NIP-44. [ADR 0050](0050-nsite-and-blossom-signer-environment-and-plan.md) item 1 limits "My signer" to NIP-07.
+[ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md) gives two sign-in methods: a Nostr signer through NIP-07 or NIP-46, and an email address with a passphrase. It rejects a passkey, because "a passkey does not give a stable vault key on each device". [ADR 0013](0013-vault-format-and-cryptography.md) gives the vault wrappers. Its item 19 says that the Rust code does not use NIP-44. [ADR 0050](0050-nsite-and-blossom-signer-environment-and-plan.md) item 1 limits "My signer" to NIP-07.
 
 The goal of the operator for Phase 12 is a change of a feed from a phone. The [Phase 12 authentication research](../research/2026-10-26-phase-12-auth-research.md) of 2026-10-26 gives these observations:
 
@@ -129,4 +129,6 @@ Human test:
 
 - A signed sign-in event or a passkey assertion works one time only.
 - The server keeps no PRF output, no NIP-46 client key and no vault key after the session or the vault window ends.
+- The desktop shell has no sign-in. The vault passphrase or the computer key opens its vault (ADR 0340 items 1 to 7).
+- A session writes only to the feeds of its own user (ADR 0204).
 - Each vault wrapper encrypts the same vault key. A wrapper that does not decrypt gives an error, not partial data.

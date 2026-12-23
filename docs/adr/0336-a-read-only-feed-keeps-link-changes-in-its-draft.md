@@ -10,7 +10,7 @@
 - Operator decision: 2026-12-16. Items 19 to 21 are accepted, because [ADR 0348](0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md) item 7 uses them. Item 15 is accepted with them, because items 19 and 20 use its path. The other items stay Proposed.
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 5 (a feed of a link can be read-only).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 15 to 21 for the draft, the Review choices and the connection of a read-only feed. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows "Also write" and the write order. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 to 6 for the fields of a release. [ADR 0345](0345-catalog-and-overview.md) items 8 and 13 for the roles of a page. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 30 for a link to a feed on a `manual` file host.
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) item 5 and [ADR 0136](0136-one-announcement-choice-at-the-write.md) for the announcement after a write.
+- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) item 5 and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 19 and 20 for the announcement after a write.
 - Uses: [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) items 15 and 16 for **Use This File Host**.
 - Bar: crosses modules (the core link checks, the API routes, the release editor, the page editor, Catalog and Review). An agent can put back a connector check by mistake without this record, because ADR 0327 item 5 had one.
 
@@ -64,7 +64,7 @@
 18. A new file of a feed, for example a new track or a new image, gets its path from the existing rules (ADR 0299 item 21, ADR 0032). Review shows the path of each new file in the folder, and the user can change it before the write.
 19. After the connection, the panel of item 8 shows "Studio writes {count} feeds to a folder". Each feed is one row, "Upload 1" to "Upload {count}", in the write sequence (ADR 0251 item 7), with its path in the folder. The button is **Write to the Folder**.
 20. After the write, the sheet "Upload {count} files to {host name}" opens. Each file shows its path in the folder, its public address and one of these texts: "✓ Uploaded" when the file at the public address is the written file, or "Old file at this address". The buttons are **Show the Folder** and **Check the Addresses**. **Check the Addresses** reads each public address again.
-21. A write to a folder with a public address sends no announcement at the write. When **Check the Addresses** finds the written file of a feed at its public address, it announces that feed. It uses the announcement choice of the write (ADR 0136). A feed with "Old file at this address" gets no announcement. ADR 0007 item 5 stays, because the announcement comes after the write.
+21. A write to a folder with a public address sends no announcement at the write. When **Check the Addresses** finds the written file of a feed at its public address, it announces that feed. It uses the announcement choice of the write (ADR 0327 item 19). A feed with "Old file at this address" gets no announcement. ADR 0007 item 5 stays, because the announcement comes after the write.
 
 ## Acceptance Criteria
 

@@ -10,7 +10,7 @@
 - Changed by: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) item 7, on 2026-11-19. Item 2: the result panel tells a page that a link in Review changed.
 - Changed by: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) items 11 to 13, on 2026-11-19. Items 7 and 11: the menu "Type" selects the fields that show, and each type has its own address field.
 - Changed by: [ADR 0326](0326-feed-check.md) items 53 to 55, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) items 53 to 55 of 2026-12-04, which restates the change of the archived [ADR 0273](../archive/adr/0273-feed-check-and-issues.md) items 53 to 55 of 2026-11-29, which restates the archived ADR 0219. Items 7 and 11: the menu "Type" selects the fields that show, and each type has its own address field.
-- Uses: [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) item 3 for the type words. [ADR 0332](0332-people.md) items 31 and 32 for the merge. [ADR 0326](0326-feed-check.md) item 25 for the notice of Music Index after a write. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning title. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
+- Uses: [ADR 0332](0332-people.md) items 82 and 83 for the type words. [ADR 0332](0332-people.md) items 31 and 32 for the merge. [ADR 0326](0326-feed-check.md) item 25 for the notice of Music Index after a write. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning title. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
 - Source: [analysis of two journeys for a new independent artist](../research/2026-11-18-user-journeys/analysis.md), themes T1, T2 and T3, and its section "Operator choices".
 
 ## Context
@@ -42,7 +42,7 @@ Two independent evaluations examined two journeys for a new independent artist. 
    | "LNURL Address" | `at-sign` | "Looks like an email address. Most wallet apps give you one. Some apps call it a Lightning address." | `name@getalby.com` | "In your wallet app, under Receive." |
    | "Node Address" | `zap` | "A code of 66 letters and numbers. You have one when you run a Lightning node, or when a node service gives you one." | `031ce2f1…1d9dc0d5` | "In the settings of your node." |
 
-9. The words of ADR 0138 item 3 stay: "LNURL Address" and "Node Address" in a menu, and "LNURL address" and "Node address" in a line. "LNURL Address" is the first item of each type menu.
+9. The type words are the words of ADR 0332 items 82 and 83: "LNURL Address" and "Node Address" in a menu, and "LNURL address" and "Node address" in a line. "LNURL Address" is the first item of each type menu.
 10. A new recipient in the form "Add a Recipient" starts with "LNURL Address". A recipient that exists keeps its type. The sheets of a change set keep their start type (ADR 0207 items 43 and 47).
 11. The form refuses an address that does not match its type. A node address is 66 hexadecimal characters. An LNURL address has the form that `keysend::lookup_url` accepts. The field tells the reason. When the address matches the other type, the field also has the button **Use LNURL Address** or **Use Node Address**.
 

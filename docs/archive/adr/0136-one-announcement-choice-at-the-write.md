@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) on 2026-12-22. Item 1 is in item 19, item 2 in item 20, item 3 in item 15, item 4 in item 26, item 5 in item 25, item 6 in item 50 and item 7 in item 19.
+
 # ADR 0136: One Announcement Choice At The Write
 
-- Status: Accepted
+- Status: Superseded by ADR 0327
 - Date: 2026-11-06
 - Owner: operator
-- Changes: [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md) items 5, 6, 11 and 12, and [ADR 0071](../archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) item 14
-- Changes: [ADR 0071](../archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md), Settings Is A Destination, And Each Page Orders Its Sections By Tier. ADR 0071 names the changed items.
-- Revised: 2026-11-15 by operator decision. Item 1 does not give the position or the label of the check box. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 19 owns them, so that only one record states them.
-- Source: [findings of local use, finding 7](../reviews/2026-11-06-local-use-findings.md)
+- Changes: [ADR 0052](0052-announcements-through-the-podcast-index-hub.md) items 5, 6, 11 and 12, and [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) item 14
+- Changes: [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md), Settings Is A Destination, And Each Page Orders Its Sections By Tier. ADR 0071 names the changed items.
+- Revised: 2026-11-15 by operator decision. Item 1 does not give the position or the label of the check box. [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) item 19 owns them, so that only one record states them.
+- Source: [findings of local use, finding 7](../../reviews/2026-11-06-local-use-findings.md)
 
 ## Context
 

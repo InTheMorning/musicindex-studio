@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0332](../../adr/0332-people.md) on 2026-12-22. Items 1 and 2 are in item 55, item 3 in items 82 and 83, item 4 in item 83 and item 5 in item 85.
+
 # ADR 0138: The Names Of A Wallet Address And The Correction Of A Wrong Key
 
-- Status: Accepted
+- Status: Superseded by ADR 0332
 - Date: 2026-11-06
 - Owner: operator
 - Accepted: 2026-11-06 by the operator, through the questionnaire, from drawings of the rows. The operator selected "Correct the Feeds" with "Add Anyway". The operator also selected the names "LNURL address" and "Node address".
-- Changes: the words of [ADR 0095](../archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md) in the UI.
-- Changes: the words of [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) item 15 in the UI.
-- Changes: the button of [ADR 0103](../archive/adr/0103-one-person-collects-the-items-of-many-suggestions.md) item 18 for a key with a warning.
-- Uses: [ADR 0111](../archive/adr/0111-the-page-of-a-person-checks-the-feeds.md) for the correction of a key.
-- Used by: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 to 11. The words of item 3 stay. "LNURL Address" is the first item of a type menu.
-- Source: [findings of local use, findings 19 and 20](../reviews/2026-11-06-local-use-findings.md)
+- Changes: the words of [ADR 0095](0095-a-lightning-address-and-its-node-key-are-one-recipient.md) in the UI.
+- Changes: the words of [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md) item 15 in the UI.
+- Changes: the button of [ADR 0103](0103-one-person-collects-the-items-of-many-suggestions.md) item 18 for a key with a warning.
+- Uses: [ADR 0111](0111-the-page-of-a-person-checks-the-feeds.md) for the correction of a key.
+- Used by: [ADR 0217](../../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 to 11. The words of item 3 stay. "LNURL Address" is the first item of a type menu.
+- Source: [findings of local use, findings 19 and 20](../../reviews/2026-11-06-local-use-findings.md)
 
 ## Context
 

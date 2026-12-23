@@ -18,7 +18,7 @@
 
 The operator asked for these changes, and the agent made them before the check continued:
 
-- [ADR 0030](../adr/0030-an-added-recipient-gets-no-split.md): an added recipient gets no split. A recipient from musicindex keeps its fee mark. This changes ADR 0027 item 7.
+- [ADR 0030](../archive/adr/0030-an-added-recipient-gets-no-split.md): an added recipient gets no split. A recipient from musicindex keeps its fee mark. This changes ADR 0027 item 7.
 - The musicindex search is above the list of the user's recipients, which can be long.
 - The musicindex part shows the name of the open feed, or of the open track and its feed.
 - After each move between the hits, a feed and a track, the sheet scrolls to the top of the musicindex results.

@@ -2,7 +2,7 @@
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 61, and the walk of task 276.
-Decisions: [ADR 0292](../adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md). It changes [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 2 and 15.
+Decisions: [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md). It changes [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 2 and 15.
 
 Status: done.
 

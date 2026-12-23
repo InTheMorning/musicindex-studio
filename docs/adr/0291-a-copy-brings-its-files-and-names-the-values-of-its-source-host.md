@@ -12,7 +12,7 @@
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0076](0076-an-op3-switch-on-feed-settings.md), [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), [ADR 0287](0287-library-and-file-operations.md) items 26 to 28, [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) (no deletion before each new file passes the confirmation).
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 45, 46, 55, 57 and 58.
 - Bar: crosses modules (the copy in the core, the downloads, the file operations, the Catalog Review, the diff of a feed and the outside check). An agent can also follow ADR 0233 item 11 or ADR 0282 item 97 by mistake without this record.
-- Changed by: [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 10, on 2026-12-03. Item 2: brought files get names from their tracks. Item 15 and the open question: the line "After:" of a Catalog sheet names only the parts that change.
+- Changed by: [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 10, on 2026-12-03. Item 2: brought files get names from their tracks. Item 15 and the open question: the line "After:" of a Catalog sheet names only the parts that change.
 - Changed by: [ADR 0346](0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md) items 1 to 3, on 2026-12-15. Item 7 also finds a recipient with an address on the domain of the source host.
 
 ## Context

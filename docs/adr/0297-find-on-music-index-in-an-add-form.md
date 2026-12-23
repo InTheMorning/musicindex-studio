@@ -6,11 +6,12 @@
 - Accepted: 2026-12-03. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `d6836ee`). ADR 0233 had three "Changed by" lines, and ADR 0298 changes ADR 0233 and ADR 0238. Thus the rule applies to a part of area 5, "Add and release fields", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of the ADRs that it supersedes, with their changes.
 - Supersedes: [ADR 0233](../archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md), Each Add Form Finds On Music Index And Copies The Found Feed.
 - Supersedes: [ADR 0238](../archive/adr/0238-a-found-release-gives-the-page-of-each-role.md), A Found Release Gives The Page Of Each Role.
+- Supersedes: [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 1 to 7, A Copy Names A Missing Recipient, Brought Files Get Track Names, And The Sheet Line Names The Change. Items 9 and 11 restate them. ADR 0345 items 87 and 97 restate its items 8 to 10.
 - Changed by: [ADR 0298](0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 1 to 14, on 2026-12-03. Items 2, 17, 18 and 20: a page form shows three groups, and a found release opens a step with a line, a card and one button. Item 25: the Publisher form shows publisher feeds.
 - Changes: [ADR 0212](0212-the-add-pages.md) item 1. The page with the rows "By address or name", "From a file host folder" and "From MSP 2.0 backups" goes. Its three ways to add are in the sheet "Find on Music Index" (items 1 and 3 to 6).
 - Uses: [ADR 0227](0227-undo-and-redo.md), the undo of a remove. [ADR 0287](0287-library-and-file-operations.md) items 26, 103 and 106, the download into the release folder and the link of a new release to its artist page. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 9 to 15, the parent card, the row "Find on Music Index" and the values of Music Index after a failed read.
 - Uses: [ADR 0345](0345-catalog-and-overview.md) item 108 for the values of the menu **＋ Add**, and item 14 for the screen word "Publisher" of the role `hosting`. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6 to 8 for the two sides of a link. [ADR 0285](0285-a-release-that-was-never-written-is-discarded.md) item 3 for the label of the remove of a release that was never written. [ADR 0271](0271-a-page-link-in-review.md) item 6 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) item 13 for the form that makes an artist page from Review.
-- Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 11, [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 1 to 11 and [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 1 to 7. Items 9, 11 and 15 restate their changes of the copy and of the remove. These three ADRs stay current for their other areas.
+- Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 11, [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 1 to 11. Items 9, 11 and 15 restate their changes of the copy and of the remove. These two ADRs stay current for their other areas.
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rules that the core applies, and for no feed rule in the UI. [ADR 0076](0076-an-op3-switch-on-feed-settings.md) for the OP3 prefix. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 6 for the GUID of a copy on a `manual` file host.
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule. The source of ADR 0233 is the desktop check of rc.30 (`docs/reviews/2026-11-20-rc29-human-check.md`, findings 1, 2, 4 and 5). The source of ADR 0238 is the import of 2026-11-21, which made a release in the Artist form.
 
@@ -26,7 +27,7 @@ ADR 0233 then had three "Changed by" lines, the limit of the global decision of 
 
 Items 1 to 15 of this ADR are items 1 to 15 of ADR 0233, with each change in them. A citation "ADR 0233 item N" in an earlier record thus finds its rule at item N of this ADR. Items 16 to 24 restate ADR 0238 items 1 to 9. A citation "ADR 0238 item N" finds its rule at item N + 15 of this ADR.
 
-ADR 0234, ADR 0291 and ADR 0292 stay current, because they have items in other areas. Item 15 restates ADR 0234 item 11. Items 9 and 11 restate ADR 0291 items 1 to 11. ADR 0292 items 1 to 7 changed ADR 0291 item 2 and added a hint line to the copy form. Items 9 and 11 also restate these changes.
+ADR 0234 and ADR 0291 stay current, because they have items in other areas. Item 15 restates ADR 0234 item 11. Items 9 and 11 restate ADR 0291 items 1 to 11. ADR 0292 items 1 to 7 changed ADR 0291 item 2 and added a hint line to the copy form. Items 9 and 11 also restate these changes.
 
 Three subsequent ADRs changed a rule of ADR 0233 or ADR 0238 with no "Changed by" line:
 
@@ -71,7 +72,7 @@ This ADR keeps the "Changes" line of ADR 0233 that names a current ADR, ADR 0212
    - The form shows the group "{n} values point to {host}" with one checkbox for each website and each recipient of the group. Each checkbox says "Leave out …" and is selected at the start. `{host}` is the host name of the source feed address, with no `www.` (ADR 0291 item 9).
    - The UI sends the selection only. The core leaves out each selected value when it makes the feed (ADR 0065). The splits of the other recipients do not change (ADR 0291 item 10).
    - A value that the user keeps shows in Review as each other copied value (ADR 0291 item 11).
-   - The selection can leave no payment recipient in the channel and in each track. Then the form shows one hint line below the group: "The release then has no payment recipient. Add your address on Value Routes after the make." (ADR 0292 item 1).
+   - The selection can leave no payment recipient in the channel and in each track. Then the form shows one hint line below the group: "The release then has no payment recipient. Add your address on the tab Payments after the make." (ADR 0292 item 1).
    - The copy preview gives the number of recipients that are not in the group. The UI shows the hint line when that number is 0 and each recipient of the group is selected (ADR 0292 item 2).
    - The hint line does not stop the make. The release checklist asks for a recipient after the make, as before (ADR 0292 item 3).
 10. The parent of the form stays the parent of the new release (ADR 0261 item 9). The artist name of the found feed fills "Artist name".
@@ -226,8 +227,8 @@ The map gives the item of this ADR for each item of ADR 0233 and ADR 0238. It al
 | ADR 0234 item 11 | 15. ADR 0234 stays current and owns its item 11. |
 | ADR 0291 items 1 to 6 | 11. ADR 0291 stays current and owns these items. |
 | ADR 0291 items 7 to 11 | 9. ADR 0291 stays current and owns these items. |
-| ADR 0292 items 1 to 3 | 9. ADR 0292 stays current and owns these items. |
-| ADR 0292 items 4 to 7 | 11. ADR 0292 stays current and owns these items. |
+| ADR 0292 items 1 to 3 | 9 |
+| ADR 0292 items 4 to 7 | 11 |
 | ADR 0230 item 1 | 1. ADR 0261 item 1 restates the menu of ADR 0230. |
 | ADR 0230 item 4 | 3 and 4 |
 | ADR 0230 item 11 | 2 and 13. ADR 0261 item 11 restates the row. |

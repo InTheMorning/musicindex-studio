@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0297](../../adr/0297-find-on-music-index-in-an-add-form.md) and [ADR 0345](../../adr/0345-catalog-and-overview.md) on 2026-12-22. ADR 0297 items 9 and 11 restate items 1 to 7. ADR 0345 items 87 and 97 restate items 8 to 10.
+
 # ADR 0292: A Copy Names A Missing Recipient, Brought Files Get Track Names, And The Sheet Line Names The Change
 
-- Status: Accepted
+- Status: Superseded by ADR 0297 and ADR 0345
 - Date: 2026-12-03
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-03 by the operator, in the conversation. The operator selected the recommended drawing of finding 61, of the names of brought files and of the line "After:" of a Catalog sheet.
 - Technical choices: items 2, 5 and 9 are choices of the main session.
-- Changes: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 2 and 15, and its open question. Brought files get names from their tracks (items 4 to 7). The line "After:" of a Catalog sheet names only the parts that change (items 8 to 10).
-- Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0287](0287-library-and-file-operations.md) items 6 to 9 and 32.
-- Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 61, and the walk of task 276 on 2026-12-03.
+- Changes: [ADR 0291](../../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 2 and 15, and its open question. Brought files get names from their tracks (items 4 to 7). The line "After:" of a Catalog sheet names only the parts that change (items 8 to 10).
+- Uses: [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md), [ADR 0287](../../adr/0287-library-and-file-operations.md) items 6 to 9 and 32.
+- Source: [UI findings](../../reviews/2026-11-23-ui-findings.md), finding 61, and the walk of task 276 on 2026-12-03.
 - Bar: opposite choice by mistake. Without this record, an agent keeps the file name of the source host or the place sentence of ADR 0254 item 25 in the sheet.
-- Changed by: [ADR 0342](0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8, on 2026-12-15. Items 4 to 7 also apply to a file that the person imports.
+- Changed by: [ADR 0342](../../adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8, on 2026-12-15. Items 4 to 7 also apply to a file that the person imports.
 
 ## Context
 

@@ -4,7 +4,7 @@
 
 - Status: Superseded by ADR 0277
 - Date: 2026-10-28
-- Changed by: [ADR 0136](../../adr/0136-one-announcement-choice-at-the-write.md). Item 14 ends: the Settings page has no announcement section.
+- Changed by: [ADR 0136](0136-one-announcement-choice-at-the-write.md). Item 14 ends: the Settings page has no announcement section.
 - Changed by: [ADR 0166](0166-settings-has-tabs-and-one-save-bar.md), Settings Has Tabs And One Save Bar.
 - Owner: operator
 - Accepted: 2026-10-28 by the operator.

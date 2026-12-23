@@ -1,6 +1,6 @@
 # Studio v1 Task 173: The Panel Of A Payment Type
 
-Decision: [ADR 0217](../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 to 11. [ADR 0138](../adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) item 3 gives the words.
+Decision: [ADR 0217](../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 to 11. [ADR 0138](../archive/adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) item 3 gives the words.
 
 Status: Complete. The screenshot check passed on 2026-11-18.
 

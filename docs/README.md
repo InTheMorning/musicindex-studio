@@ -7,7 +7,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0001: One core with a desktop shell and a server shell](adr/0001-one-core-with-desktop-and-server-shells.md)
 - [ADR 0002: Rust core, JSON API and one browser UI](adr/0002-rust-core-json-api-browser-ui.md)
 - [ADR 0003: Each user unlocks a secret vault](adr/0003-user-unlocked-secret-vault.md)
-- [ADR 0004: Server sign-in with a Nostr signer or email and passphrase](adr/0004-server-sign-in-with-nostr-or-email.md)
 - [ADR 0005: The collection and first-run discovery](adr/0005-collection-and-first-run-discovery.md)
 - [ADR 0006: Connectors and the v1 set](adr/0006-connectors-and-the-v1-set.md)
 - [ADR 0007: Draft, diff, write and announce](adr/0007-draft-diff-write-and-announce.md)
@@ -27,7 +26,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0025: Studio serves cover art to the UI](adr/0025-studio-serves-cover-art.md)
 - [ADR 0026: Import music files through the draft](adr/0026-import-music-files-through-the-draft.md)
 - [ADR 0028: Summary lines and one open entry](adr/0028-summary-lines-and-one-open-entry.md)
-- [ADR 0030: An added recipient gets no split](adr/0030-an-added-recipient-gets-no-split.md)
 - [ADR 0031: A new element takes its hosted position](adr/0031-a-new-element-takes-its-hosted-position.md)
 - [ADR 0032: New releases: formats, file paths and new feeds](adr/0032-new-releases-formats-paths-and-new-feeds.md)
 - [ADR 0033: A lossless import gives an MP3 enclosure](adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)
@@ -66,7 +64,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0081: A position menu sets the sequence of a list](adr/0081-a-position-menu-sets-the-sequence-of-a-list.md)
 - [ADR 0093: Dates and times use a picker in local time](adr/0093-dates-and-times-use-a-picker-in-local-time.md)
 - [ADR 0094: A duration is edited as minutes and seconds](adr/0094-a-duration-is-edited-as-minutes-and-seconds.md)
-- [ADR 0096: Add to an artist or label](adr/0096-add-to-an-artist-or-label.md)
 - [ADR 0097: Studio suggests the Lightning address of a wallet](adr/0097-studio-suggests-the-lightning-address-of-a-wallet.md)
 - [ADR 0100: Each release candidate has a notes file](adr/0100-each-release-candidate-has-a-notes-file.md)
 - [ADR 0104: Key material stays off the disk](adr/0104-key-material-stays-off-the-disk.md)
@@ -90,9 +87,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0132: A person can be part of many artists and labels](adr/0132-a-person-can-be-part-of-many-artists-and-labels.md)
 - [ADR 0133: The share bar shows the divisions of a payment](adr/0133-the-share-bar-shows-the-divisions-of-a-payment.md)
 - [ADR 0134: A UI scale and larger release tiles](adr/0134-a-ui-scale-and-larger-release-tiles.md)
-- [ADR 0136: One announcement choice at the write](adr/0136-one-announcement-choice-at-the-write.md)
 - [ADR 0137: The people list fills Nostr keys and open entries](adr/0137-the-people-list-fills-nostr-keys-and-open-entries.md)
-- [ADR 0138: The names of a wallet address and the correction of a wrong key](adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md)
 - [ADR 0139: The default address is on its row](adr/0139-the-default-address-is-on-its-row.md)
 - [ADR 0140: A credit name shows where it is used](adr/0140-a-credit-name-shows-where-it-is-used.md)
 - [ADR 0141: The form of Add a Wallet comes first](adr/0141-the-form-of-add-a-wallet-comes-first.md)
@@ -239,7 +234,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0289: The only recipient of a block starts with the split 100](adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md)
 - [ADR 0290: Durations from the files, Undo in the bar, paid addresses first, and a shorter Catalog Review](adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md)
 - [ADR 0291: A copy brings its files and names the values of its source host, Review names the changed parts and the old generator, and Studio checks a www difference](adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md)
-- [ADR 0292: A copy names a missing recipient, brought files get track names, and the sheet line names the change](adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md)
 - [ADR 0293: A file host for an upload by hand](adr/0293-a-file-host-for-an-upload-by-hand.md)
 - [ADR 0294: The profile rows, the page link, the role menu, the key search and the correction sheet of a person](adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md)
 - [ADR 0296: One release list, Catalog count words, an artist in each place, the Overview bar and the track handle](adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md)
@@ -920,6 +914,12 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 Superseded decisions. Read them for research only. They bind no change.
 
+- [ADR 0004: Server sign-in with a Nostr signer or email and passphrase](archive/adr/0004-server-sign-in-with-nostr-or-email.md), superseded by ADR 0056
+- [ADR 0030: An added recipient gets no split](archive/adr/0030-an-added-recipient-gets-no-split.md), superseded by ADR 0207
+- [ADR 0096: Add to an artist or label](archive/adr/0096-add-to-an-artist-or-label.md), superseded by ADR 0207
+- [ADR 0136: One announcement choice at the write](archive/adr/0136-one-announcement-choice-at-the-write.md), superseded by ADR 0327
+- [ADR 0138: The names of a wallet address and the correction of a wrong key](archive/adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), superseded by ADR 0332
+- [ADR 0292: A copy names a missing recipient, brought files get track names, and the sheet line names the change](archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md), superseded by ADR 0297 and ADR 0345
 - [ADR 0233: Each add form finds on Music Index and copies the found feed](archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md), superseded by ADR 0297
 - [ADR 0238: A found release gives the page of each role](archive/adr/0238-a-found-release-gives-the-page-of-each-role.md), superseded by ADR 0297
 - [ADR 0035: A release library is the master of each feed](archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), superseded by ADR 0287

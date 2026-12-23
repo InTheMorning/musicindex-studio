@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md) on 2026-12-22. Items 1, 5, 6 and 27 and the invariants of ADR 0056 restate each live rule.
+
 # ADR 0004: Server Sign-In With A Nostr Signer Or Email And Passphrase
 
-- Status: Accepted
+- Status: Superseded by ADR 0056
 - Date: 2026-10-22
 - Owner: operator
-- Changed by: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 1 replaces the list of item 1 with four methods, and item 27 supersedes the passkey alternative.
+- Changed by: [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 1 replaces the list of item 1 with four methods, and item 27 supersedes the passkey alternative.
 
 ## Context
 
-The server shell has many users. The sign-in also opens the user's vault ([ADR 0003](0003-user-unlocked-secret-vault.md)).
+The server shell has many users. The sign-in also opens the user's vault ([ADR 0003](../../adr/0003-user-unlocked-secret-vault.md)).
 Many V4V artists use a Nostr signer. Other artists use only email.
 MSP 2.0 accepts NIP-98 without a URL binding, a method binding or a nonce. That is a known defect.
 

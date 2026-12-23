@@ -10,9 +10,9 @@
 - Changed by: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md). Items 1 to 4 and 21: People replaces the Recipients page, each sheet lists the feeds, and the review has its buttons at the top.
 - Changed by: [ADR 0098](0098-the-people-module.md) item 20 adds the operations of a person.
 - Changes: [ADR 0039](0039-the-shell-releases-and-the-outline.md) items 1, 5 and 11, for the destinations at the bottom of the left panel.
-- Changes: [ADR 0030](../../adr/0030-an-added-recipient-gets-no-split.md), for a recipient that a change set adds.
+- Changes: [ADR 0030](0030-an-added-recipient-gets-no-split.md), for a recipient that a change set adds.
 - Changed by: [ADR 0092](0092-file-hosts-and-the-destination-icons.md), File Hosts And The Destination Icons.
-- Changed by: [ADR 0096](../../adr/0096-add-to-an-artist-or-label.md), Add To An Artist Or Label.
+- Changed by: [ADR 0096](0096-add-to-an-artist-or-label.md), Add To An Artist Or Label.
 - Uses: [ADR 0027](0027-the-recipient-picker.md) for the identity of a recipient, [ADR 0088](0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md) for the levels, and [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for the review and the write.
 - Changed by: [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), A Move Keeps The Old Files Until The User Reviews The Deletion.
 

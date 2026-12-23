@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0379](../../adr/0379-the-page-of-a-person.md) on 2026-12-23. ADR 0379 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0116: The Page Of A Person Has Save And Discard
 
-- Status: Accepted
+- Status: Superseded by ADR 0379
 - Date: 2026-11-02
 - Owner: operator
 - Accepted: 2026-11-02 by the operator, from screens 1, 5 and 6 of the mockups in `.studio-dev/mockup-lookup/site/`.
-- Changes: [ADR 0111](../archive/adr/0111-the-page-of-a-person-checks-the-feeds.md) item 2, the save of each field when the user leaves it.
+- Changes: [ADR 0111](0111-the-page-of-a-person-checks-the-feeds.md) item 2, the save of each field when the user leaves it.
 - Changes: [ADR 0113](0113-the-page-of-a-person-suggests-a-picture-and-an-information-address.md) item 8, the save of "Use".
-- Uses: [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md) and [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 33 to 37 for the toolbar, [ADR 0374](0374-interface-components.md) for the button roles, and musicindex ADR 0085 R-CONFIRM-1 for the confirmation sheet.
-- Changed by: [ADR 0374](0374-interface-components.md), on 2026-12-23. It restates the change of the archived [ADR 0193](../archive/adr/0193-a-destructive-button-is-the-first-button-of-its-row.md). Item 8: "Discard Changes" is the first button of the sheet, and "Keep Editing" is the last button, with the first focus.
+- Uses: [ADR 0039](0039-the-shell-releases-and-the-outline.md) and [ADR 0277](0277-shell-and-navigation.md) items 33 to 37 for the toolbar, [ADR 0374](../../adr/0374-interface-components.md) for the button roles, and musicindex ADR 0085 R-CONFIRM-1 for the confirmation sheet.
+- Changed by: [ADR 0374](../../adr/0374-interface-components.md), on 2026-12-23. It restates the change of the archived [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md). Item 8: "Discard Changes" is the first button of the sheet, and "Keep Editing" is the last button, with the first focus.
 - Changed by: [ADR 0194](0194-the-nickname-saves-at-once-and-the-update-sheet-selects-each-value.md). Item 1: the nickname is not a pending change. It saves at once.
-- Changed by: [ADR 0375](0375-undo-and-changed-fields.md) item 40, on 2026-12-23. It restates the change of the archived [ADR 0301](../archive/adr/0301-a-changed-field-has-an-undo-button.md) item 9, on 2026-12-03. Item 4: a control with a pending change also has the Undo button, which puts back the saved value and sends no request.
+- Changed by: [ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 40, on 2026-12-23. It restates the change of the archived [ADR 0301](0301-a-changed-field-has-an-undo-button.md) item 9, on 2026-12-03. Item 4: a control with a pending change also has the Undo button, which puts back the saved value and sends no request.
 
 ## Context
 

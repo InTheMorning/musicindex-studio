@@ -8,7 +8,7 @@
 - Accepted: 2026-11-14 by the operator. The operator selected "Check after": People opens with the last known results, and the lookups run after that.
 - Technical choices: the planning model selected items 3 to 9.
 - Changes: [ADR 0095](0095-a-lightning-address-and-its-node-key-are-one-recipient.md) item 3.
-- Uses: [ADR 0365](../../adr/0365-file-host-connectors.md) for the requests with no lock of the workspace. [ADR 0113](../../adr/0113-the-page-of-a-person-suggests-a-picture-and-an-information-address.md) item 5 and [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 106 use the same pattern.
+- Uses: [ADR 0365](../../adr/0365-file-host-connectors.md) for the requests with no lock of the workspace. [ADR 0113](0113-the-page-of-a-person-suggests-a-picture-and-an-information-address.md) item 5 and [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 106 use the same pattern.
 
 ## Context
 

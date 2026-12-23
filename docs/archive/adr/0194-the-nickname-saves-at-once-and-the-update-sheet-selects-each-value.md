@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0379](../../adr/0379-the-page-of-a-person.md) on 2026-12-23. ADR 0379 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0194: The Nickname Saves At Once, And The Update Sheet Selects Each Value
 
-- Status: Accepted
+- Status: Superseded by ADR 0379
 - Date: 2026-11-12
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-12 by the operator, in the human checks of task 118 and task 128. The operator gave items 1, 3 and 5 in the chat. The operator selected **Use** in item 6 through the questionnaire, from a drawing.
 - Technical choices: items 2, 4 and 7 are choices of the planning model.
-- Changes: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md) items 1 and 3, the button of the picture and the website. ADR 0182 item 13, the save of the nickname.
+- Changes: [ADR 0182](0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md) items 1 and 3, the button of the picture and the website. ADR 0182 item 13, the save of the nickname.
 - Changes: [ADR 0170](0170-update-people-from-their-linked-pages.md) item 5, the check boxes of the review sheet.
 - Changes: [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) item 1, for the nickname only.
 - Source: the human checks of task 118 and task 128 on 2026-11-12.

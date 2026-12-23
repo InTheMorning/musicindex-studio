@@ -149,7 +149,7 @@ What the code does:
 
 - A person keeps a key in two tables. **Add a Credit Name** has its own key field and writes only `person_credit_names` (`crates/core/src/people.rs`, `add_credit_name`). **Add a Nostr Key** writes only `person_keys` (`people.rs`, `add_key`).
 - These functions read only `person_keys`: the profile in the head of the page ([ADR 0203](../archive/adr/0203-people.md) item 45), the Lightning address of the profile (item 23), the key of the "Add a Credit" picker (`crates/api/ui/people.js`, `firstKey`), the people list of "Find a Nostr profile" (`nostrPickRows`), the key of "Correct the Feeds" (`firstNpub`) and the key match of "More from your feeds" (`people.rs`, `more_items`).
-- The fold "Credited as" shows a credit name and a key with the same `npub` as one row ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md) item 4). Thus the second entry of the key looks like a merge of two rows.
+- The fold "Credited as" shows a credit name and a key with the same `npub` as one row ([ADR 0140](../archive/adr/0140-a-credit-name-shows-where-it-is-used.md) item 4). Thus the second entry of the key looks like a merge of two rows.
 - The sheet "Check: {name}" of a suggestion writes both tables (`people.js`, the body of the sheet). Only the manual path writes one table.
 
 Recommendation: defect. A person has one list of Nostr keys. A key from each form is a key of the person, and a credit name refers to that key. This changes ADR 0203 and ADR 0140. The mockups are in `.studio-dev/mockup-one-person/shots` at 1100 px and 390 px. An ADR is open.
@@ -162,7 +162,7 @@ Decision: [ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md)
 
 What the code does:
 
-- The identity of a credit name with a key is `npub:{npub}` (`people.rs`, `Identity::of`). The credits in the feed have the name and no key, so their identity is `name:marykateultra`. The two identities are different, so "Used in" reads "No feed yet" ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md), Consequences, gives this case).
+- The identity of a credit name with a key is `npub:{npub}` (`people.rs`, `Identity::of`). The credits in the feed have the name and no key, so their identity is `name:marykateultra`. The two identities are different, so "Used in" reads "No feed yet" ([ADR 0140](../archive/adr/0140-a-credit-name-shows-where-it-is-used.md), Consequences, gives this case).
 - "Where this person is" has a feed when a linked wallet pays the person or a linked credit name credits the person ([ADR 0203](../archive/adr/0203-people.md) item 59). Only the wallet is linked, so the entry reads "Paid on 2 tracks" and gives no role.
 - "More from your feeds" shows the same two tracks again, as a credit that matches by name (item 53). No text tells the user that the two sections show the same tracks.
 
@@ -225,9 +225,9 @@ Operator choice (2026-12-01): the operator put this finding aside. Status: open,
 
 ## Finding 19: "Add" and "Remove" do not name the person
 
-The credit row of "More from your feeds" has **Add** (ADR 0203 item 55). The label does not tell if Studio adds the credit to the feed or to the person. Each row of the fold "Credited as" has a red **Remove** ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md) item 5). It looks like a removal from the feed, but it changes no feed.
+The credit row of "More from your feeds" has **Add** (ADR 0203 item 55). The label does not tell if Studio adds the credit to the feed or to the person. Each row of the fold "Credited as" has a red **Remove** ([ADR 0140](../archive/adr/0140-a-credit-name-shows-where-it-is-used.md) item 5). It looks like a removal from the feed, but it changes no feed.
 
-The operator asked if "Link" and "Unlink" are better words. "Link" has a different meaning in Studio already: the link of a person or a release to an artist or label page ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md) item 1, [ADR 0251](../archive/adr/0251-review-writes-the-two-sides-of-a-changed-link.md)). Studio writes some of those links into feeds. The page of a person also has "Support links".
+The operator asked if "Link" and "Unlink" are better words. "Link" has a different meaning in Studio already: the link of a person or a release to an artist or label page ([ADR 0146](../archive/adr/0146-link-words-already-marks-and-credit-edits.md) item 1, [ADR 0251](../archive/adr/0251-review-writes-the-two-sides-of-a-changed-link.md)). Studio writes some of those links into feeds. The page of a person also has "Support links".
 
 Recommendation: improvement. Use **Add to {name}** and **Remove from {name}**, with the nickname or the name of the person. **Remove from {name}** uses the normal button style. The label can go to a second line on a narrow screen. The words agree with "Add to a Person" of ADR 0203 item 80. This changes ADR 0203 item 55 and ADR 0140 item 5. The mockups are in `.studio-dev/mockup-one-person/shots` at 1100 px and 390 px. An ADR is open, with findings 12 and 14.
 
@@ -279,7 +279,7 @@ Operator choice (2026-11-29): Studio puts the keys and the websites of a person 
 
 In the human check of task 265, the page of MaryKateUltra showed `homegrownhits.xyz` in two places, and her Nostr profile holds the same address. The places have different jobs:
 
-- "Websites" holds the values of the person. Studio puts the default into a new credit ([ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 1).
+- "Websites" holds the values of the person. Studio puts the default into a new credit ([ADR 0196](../archive/adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 1).
 - "Credited as" holds the values that find the current credits of the person in the feeds ([ADR 0270](../archive/adr/0270-people.md) item 9, [ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md)). A website there makes the match narrower (finding 24).
 - The Nostr profile of a key gives suggestions. The profile website becomes a suggestion for "Websites" when it is not in the list (ADR 0196 items 6 and 8, the core test `a_profile_with_a_picture_and_a_website_gives_profile_sources_and_a_silent_relay_keeps_the_others`). Here it was in the list, so no suggestion showed. Studio applies no profile value without a button of the user ([ADR 0245](../archive/adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 14).
 
@@ -397,7 +397,7 @@ Recommendation: decision needed, because it changes ADR 0277 item 95 and ADR 027
 
 ## Finding 38: a website or a picture of a person cannot be edited
 
-In the human check of task 267 on 2026-11-29, a row of "Websites" on the page of DuhLaurien had only **Remove** and **Make Default**. To correct a website, the user must remove it and add the corrected text. Then the value loses its source line, and a default must be set again. "Pictures" has the same rows. This is as decided: [ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 10 says "A row has no **Edit**."
+In the human check of task 267 on 2026-11-29, a row of "Websites" on the page of DuhLaurien had only **Remove** and **Make Default**. To correct a website, the user must remove it and add the corrected text. Then the value loses its source line, and a default must be set again. "Pictures" has the same rows. This is as decided: [ADR 0196](../archive/adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 10 says "A row has no **Edit**."
 
 Recommendation: improvement. Each row gets **Edit**, which opens the sheet "Add a Website" or "Add a Picture Address" with the value, as "Edit a Credit Name" does. An edited value keeps its default mark. The address field of [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 13 applies. This needs a decision, because it changes ADR 0196 item 10, and it must give the source line of an edited value. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../archive/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 20 to 22.
 
@@ -719,7 +719,7 @@ Operator choice (2026-12-03, drawing): the tab **Profile** keeps "Check your fee
 
 Operator choice (2026-12-03, drawing): one list, the group **Releases**. A listed row keeps its drag handle. Its **⋯** menu has the four moves, **Change Roles…** and **Remove from This Page**. A row with "does not list it yet" has **Add to the List** in its menu. A link to a release that is not in the collection has its own row with its address and "Not in your collection". **Add a Release** is the last row. The section "Linked releases" is removed.
 
-Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../archive/adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 67: "Link to an Artist or Label Page" does not say which page, and a person links to an unrelated page with one click
 
@@ -741,7 +741,7 @@ Operator choice (2026-12-03) for the text: "Link to Their Artist or Label Page".
 
 Operator choice (2026-12-03, drawing): the sheet "Link {name} to a page" has the group "Pages with this name" open and the fold "Other pages in your collection (N)" closed, then **Find on Music Index**. A page with a different name opens the confirmation "Link to a page with another name?" with the two names and **Cancel** and **Link Anyway**.
 
-Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../archive/adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 68: the menu "Usual role" does not put the roles of the person first
 
@@ -751,7 +751,7 @@ Recommendation: improvement. The menu shows first the roles that the feeds give 
 
 Operator choice (2026-12-03, drawing): the menu starts with the group "In your feeds": the roles that the feeds give the person. Then the group Music and the other groups follow as now.
 
-Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../archive/adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 69: the sheet "Find a Nostr profile" starts with an empty field
 
@@ -761,7 +761,7 @@ Recommendation: improvement. The field starts with the name of the person.
 
 Operator choice (2026-12-03, drawing): the field starts with the name of the person, and Studio searches at once.
 
-Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../archive/adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 70: a search for the name of a Nostr profile does not find it
 
@@ -807,7 +807,7 @@ Recommendation: show a drawing with an action line for each change and an action
 
 Operator choice (2026-12-03, drawing): action lines with no count, for example "Put their Nostr key into each credit". Each feed row names each track and its action, for example 'Track 4 "Lies": put their Nostr key'.
 
-Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../archive/adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 73: the sheet "Correct the Feeds" shows changes that change nothing
 
@@ -821,7 +821,7 @@ Operator choice (2026-12-03): the recommendation. A row shows only when the core
 
 Operator choice (2026-12-03, drawing): a sheet with no row "Role" when each credit has a role, and no row "Picture" when the person has no picture.
 
-Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../archive/adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 74: a removed website of a person has no mark in its group, and one remove counts as 2 changes
 
@@ -2706,7 +2706,7 @@ Opinion of the main session: correct it. A row of a linked feed shows the same W
 
 Found on 2026-12-22 by the main session, in the search for other folds after task 367. The defect existed before task 367. No screenshot confirms it: it comes from the code.
 
-The sheet "Link to Their Artist or Label Page" of a person has the fold "Other pages in your collection (N)" ([ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) item 6). `crates/api/ui/peoplepages.js` shows the fold also when N is 0. The title has the count in parentheses, and the fold component `PickFold` adds the same count at the right edge of the line.
+The sheet "Link to Their Artist or Label Page" of a person has the fold "Other pages in your collection (N)" ([ADR 0294](../archive/adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) item 6). `crates/api/ui/peoplepages.js` shows the fold also when N is 0. The title has the count in parentheses, and the fold component `PickFold` adds the same count at the right edge of the line.
 
 Opinion of the main session: correct it. The fold does not show with no row, and the title gives the count one time. This is a defect correction with a Node test and a walk of the sheet, and it needs no decision record.
 

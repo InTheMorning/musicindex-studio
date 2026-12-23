@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0379](../../adr/0379-the-page-of-a-person.md) on 2026-12-23. ADR 0379 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0143: A Feed Row Names The Tracks Of A Person
 
-- Status: Accepted
+- Status: Superseded by ADR 0379
 - Date: 2026-11-06
 - Owner: operator
 - Accepted: 2026-11-06 by the operator, who asked that the row names the track. The form of the line is a choice of the planning model.
-- Uses: [ADR 0120](../archive/adr/0120-the-check-of-a-person-shows-each-difference.md) items 1 and 2 for the places and their text.
-- Source: [findings of local use, finding 26](../reviews/2026-11-06-local-use-findings.md)
+- Uses: [ADR 0120](0120-the-check-of-a-person-shows-each-difference.md) items 1 and 2 for the places and their text.
+- Source: [findings of local use, finding 26](../../reviews/2026-11-06-local-use-findings.md)
 
 ## Context
 

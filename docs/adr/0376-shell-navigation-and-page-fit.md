@@ -213,7 +213,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 79. The bar shows the draft status, **Discard** and **Save**, with the texts of the page of a person: "No changes", "1 change not saved", "N changes not saved". After a save, it shows "Saved".
 80. A changed row of Settings has the Undo button of [ADR 0375](0375-undo-and-changed-fields.md) item 40 (musicindex ADR 0113 R-UNDO-1). The button puts back the saved setting and sends no request. A tab with a pending change shows the count of musicindex ADR 0113 R-UNDO-2, for example "General (2)". Its accessible name is "General, 2 changes not saved" ([ADR 0301](../archive/adr/0301-a-changed-field-has-an-undo-button.md) item 7).
 81. The draft stays when the user goes to a different tab. A change of the tab does not ask the leave question.
-82. When the user leaves Settings with a pending change, Studio opens the sheet "Leave without saving?" ([ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) item 8). A close or a load of the page asks through `beforeunload` ([ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) item 10).
+82. When the user leaves Settings with a pending change, Studio opens the sheet "Leave without saving?". A close or a load of the page asks through `beforeunload` ([ADR 0379](0379-the-page-of-a-person.md) item 13).
 83. Save sends each pending setting to its current route. When a route refuses a value, that setting stays pending, and its row shows the cause. The other settings keep their save.
 84. The UI scale shows immediately when the user selects it (musicindex ADR 0059 R-SET-4). Save stores it on this computer. Discard, or a leave with no save, puts back the saved scale.
 85. The Nostr section and the Library section have no Save button of their own.
@@ -232,7 +232,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 ### The Person Tabs
 
-93. The person page has four tabs in this sequence. See [ADR 0332](0332-people.md) item 44, [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11, [ADR 0373](0373-editor-pages-and-fields.md) item 65 and [ADR 0294](0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) item 1 for its sections:
+93. The person page has four tabs in this sequence. See [ADR 0332](0332-people.md) item 44, [ADR 0379](0379-the-page-of-a-person.md) items 6 and 32 and [ADR 0373](0373-editor-pages-and-fields.md) item 65 for its sections:
 
     - **Profile**: "Profile" ("Pictures", "Websites" and "Nostr keys"), "Check your feeds", then "Linked artist and label pages". There is no "Credits" or "Payment addresses" row.
     - **Credits** (ID `feeds`): "Credits", "Where this person is" and "More from your feeds". "Credits" has the field "Name", the usual role, the credit names fold and **Add a Credit Name**. See [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) items 1 and 10 for "Person feed" and "New credits to add · N" above "Credits".

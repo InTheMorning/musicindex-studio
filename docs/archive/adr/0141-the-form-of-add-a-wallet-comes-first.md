@@ -1,10 +1,12 @@
+> Archived: superseded by [ADR 0379](../../adr/0379-the-page-of-a-person.md) on 2026-12-23. ADR 0379 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0141: The Form Of Add a Wallet Comes First
 
-- Status: Accepted
+- Status: Superseded by ADR 0379
 - Date: 2026-11-06
 - Owner: operator
-- Changes: [ADR 0111](../archive/adr/0111-the-page-of-a-person-checks-the-feeds.md) item 8, the payees first in the sheet "Add a Wallet" and the row that adds a wallet.
-- Source: [findings of local use, finding 24](../reviews/2026-11-06-local-use-findings.md)
+- Changes: [ADR 0111](0111-the-page-of-a-person-checks-the-feeds.md) item 8, the payees first in the sheet "Add a Wallet" and the row that adds a wallet.
+- Source: [findings of local use, finding 24](../../reviews/2026-11-06-local-use-findings.md)
 
 ## Context
 

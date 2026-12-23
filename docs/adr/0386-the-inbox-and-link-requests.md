@@ -104,7 +104,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 ### Shared Link States And Search
 
 36. The states are Confirmed, Role from the release, Claim and Name. The core supplies the label, help text, marker and row text from `musicindex_publisher::LinkState` for each row with a state. The UI uses these values without calculating a state or duplicating its words. Studio pins a published revision of musicindex-lib with `link_state`. Musicindex ADR 0143 R-LINKSTATE-1 to R-LINKSTATE-4.
-37. The core gives the search rows their link states from the three levels. A name match follows [ADR 0117](0117-the-page-of-a-person-finds-values-on-musicindex.md) item 5. A row is a feed, so no row has the state Name.
+37. The core gives the search rows their link states from the three levels. A name match follows [ADR 0379](0379-the-page-of-a-person.md) item 54. A row is a feed, so no row has the state Name.
 
     | Level | Link state | Heading | Note |
     | --- | --- | --- | --- |
@@ -112,7 +112,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
     | 2 | Role from the release for a match, with the role "Artist". Otherwise no state. | "Two-way links" | "The feed and its releases name each other. The role comes from the release, or they give no role." |
     | 3 | Claim when `two_way_link_count` is 0 | "Claims" | "No release names this feed back. Only the name matches." |
 
-38. The sheet keeps the level sequence. The type line uses the shared row text and the release count where applicable. [ADR 0117](0117-the-page-of-a-person-finds-values-on-musicindex.md) item 4.
+38. The sheet keeps the level sequence. The type line uses the shared row text and the release count where applicable. [ADR 0379](0379-the-page-of-a-person.md) item 53.
     - A filled dot identifies a Confirmed row. Examples are "Artist · N releases" and "Label · N releases". Musicindex ADR 0158 R-AGREED-2 gives the agreed roles.
     - An inferred artist has "Artist · role from the release · N releases" and a hollow artist dot.
     - A level 2 row without a match has "Feed · two-way links, no role". A claim has "Claim" and a hollow feed dot.
@@ -126,7 +126,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
     - "Artist page: {title}" or "Label page: {title}" for each linked publisher feed, with its role dot. [ADR 0345](0345-catalog-and-overview.md) item 11.
     - "{title} has an artist page. Link It" or "{title} has a label page. Link It" as an action button for an unlinked collection publisher feed. Its normal title must match the normal nickname or name of the person.
     - "No page" in outline when the person has no linked page and no **Link It**.
-43. **Link It** opens **Profile** with the same pending change as an add in "Linked artist and label pages". **Save** uses the same credit offers as the other link actions. Each feed write goes through Review. The user is the evidence of each link. [ADR 0332](0332-people.md) items 19 and 44, [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md).
+43. **Link It** opens **Profile** with the same pending change as an add in "Linked artist and label pages". **Save** uses the same credit offers as the other link actions. Each feed write goes through Review. The user is the evidence of each link. [ADR 0332](0332-people.md) items 19 and 44, [ADR 0379](0379-the-page-of-a-person.md).
 44. The hint below the People list starts with "An artist or label page is a feed of releases." When Studio can make a person feed, the list also shows "Person feed" or "No person feed" where applicable. The hint then has two more sentences. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) items 15 to 17 and 19.
 
 ## Rejected Options

@@ -14,10 +14,10 @@
 - Review: gpt-6-astra on 2026-11-30 found 9 gaps in the first text. This text corrects each one.
 - Changes: [ADR 0277](0277-shell-and-navigation.md) item 49 (a track page has tabs), item 52 (`pages.js` gives the tabs of a track page), item 93 (the sections of the tabs **Profile** and **Credits**) and item 94 (the head does not list the Nostr keys).
 - Changes: [ADR 0278](0278-people.md) item 30 (the transaction adds the selected websites), item 44 (the sequence of the sections), item 45 (the head does not list the Nostr keys) and item 46 (the contents of "Credits").
-- Changes: [ADR 0196](../../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 9 (the source line of a website from a credit) and item 10 (a row has **Edit**).
+- Changes: [ADR 0196](0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 9 (the source line of a website from a credit) and item 10 (a row has **Edit**).
 - Source: [UI findings](../../reviews/2026-11-23-ui-findings.md), findings 33, 36, 37 and 38.
 - Bar: crosses modules (the core, `pages.js`, the editor and the person page). Without this record, an agent can keep the rule "A track page has no tabs" of ADR 0277 item 49, or the rule "A row has no **Edit**" of ADR 0196 item 10.
-- Changed by: [ADR 0294](../../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md), on 2026-12-03. Item 15: the tab **Profile** has no rows "Credits" and "Payment addresses".
+- Changed by: [ADR 0294](0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md), on 2026-12-03. Item 15: the tab **Profile** has no rows "Credits" and "Payment addresses".
 
 ## Context
 

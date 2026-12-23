@@ -12,7 +12,7 @@
 - Uses:
   - [ADR 0022](0022-the-editor-sends-the-model-with-entry-keys.md) item 9: the automatic save of the draft.
   - [ADR 0277](0277-shell-and-navigation.md) items 33 to 35: the toolbar of the editor.
-  - [ADR 0116](../../adr/0116-the-page-of-a-person-has-save-and-discard.md): Save and Discard of the person page.
+  - [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md): Save and Discard of the person page.
   - [ADR 0277](0277-shell-and-navigation.md) items 78 to 84: the draft and the bar of Settings.
   - [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 14 to 17: the undo of a merge.
   - [ADR 0332](../../adr/0332-people.md) item 51 and musicindex ADR 0085 R-CONFIRM-1: the confirmation sheets.

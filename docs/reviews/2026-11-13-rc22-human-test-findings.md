@@ -72,7 +72,7 @@ The code confirmed both observations on 2026-11-14. ADR 0198 items 5 to 8 give t
 
 ### 7. Two Linked Page Rows Look The Same
 
-The page of Prosperous Soul has two linked page rows. Each row shows only "Prosperous Soul" and "Read only". The user cannot see which row is the page on wavlake.com and which is the page on feeds.fountain.fm. [ADR 0199](../adr/0199-a-linked-page-row-names-its-host-and-add-a-person-keeps-the-source-of-its-values.md) items 1 to 4 give each row its host, and task 138 does it.
+The page of Prosperous Soul has two linked page rows. Each row shows only "Prosperous Soul" and "Read only". The user cannot see which row is the page on wavlake.com and which is the page on feeds.fountain.fm. [ADR 0199](../archive/adr/0199-a-linked-page-row-names-its-host-and-add-a-person-keeps-the-source-of-its-values.md) items 1 to 4 give each row its host, and task 138 does it.
 
 ### 8. A Person From A Page Shows "Added In Studio"
 

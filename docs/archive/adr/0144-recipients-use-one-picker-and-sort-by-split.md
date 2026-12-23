@@ -12,7 +12,7 @@
 - Changed by: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 1 to 4, on 2026-11-19. Item 1: the split has the label "Split" and the menu "Shares" or "Percent".
 - Changed: 2026-11-15 by the operator, through musicindex ADR 0075 (musicindex `bf58554`). Item 1 has the check box "Fee", one split label and the fee line.
 - Changed: 2026-11-15 by the operator, through musicindex ADR 0076 (musicindex `a08dc01`). Item 8 gives the address of a row the short form of R-ADDRESS-1.
-- Uses: [ADR 0374](../../adr/0374-interface-components.md) and [ADR 0141](../../adr/0141-the-form-of-add-a-wallet-comes-first.md) for the layout of the sheet. [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) items 15 and 25 for the sort at the draft save and for a block that does not change.
+- Uses: [ADR 0374](../../adr/0374-interface-components.md) and [ADR 0141](0141-the-form-of-add-a-wallet-comes-first.md) for the layout of the sheet. [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) items 15 and 25 for the sort at the draft save and for a block that does not change.
 - Source: [findings of local use, finding 27](../../reviews/2026-11-06-local-use-findings.md)
 
 ## Context

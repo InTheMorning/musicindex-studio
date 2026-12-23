@@ -1,8 +1,10 @@
+> Archived: superseded by [ADR 0379](../../adr/0379-the-page-of-a-person.md) on 2026-12-23. ADR 0379 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0272: Add To A Person, Write The Key, And Start With What Studio Found
 
-- Status: Accepted
+- Status: Superseded by ADR 0379
 - Date: 2026-11-29
-- Changed by: [ADR 0374](0374-interface-components.md) item 71, on 2026-12-23. It restates the change of the archived [ADR 0274](../archive/adr/0274-a-text-names-a-music-feed-a-release.md) item 4, on 2026-11-29. Item 10: the row "Credits" says "the release" for one feed with a channel credit, and "N releases" for more than one.
+- Changed by: [ADR 0374](../../adr/0374-interface-components.md) item 71, on 2026-12-23. It restates the change of the archived [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 4, on 2026-11-29. Item 10: the row "Credits" says "the release" for one feed with a channel credit, and "N releases" for more than one.
 - Owner: operator
 - Accepted: 2026-11-29 by the operator, through the questionnaire with mockups. The operator selected these fixes:
   - Finding 14: the button **Write the Key in N Credits…** in "Where this person is".
@@ -11,12 +13,12 @@
   - Problem 3: a tab Profile that shows what Studio found.
 - Technical choices: the main session selected items 4, 9 and 10. The operator did not receive them as a question.
 - Bar: crosses modules (the view models of the UI and the sheet "Correct the Feeds" of the core), and an agent can make the opposite choice by mistake. Without this record, an agent can put the key button on the row of "More from your feeds", which goes away after **Add**.
-- Changes: [ADR 0270](../archive/adr/0270-people.md) items 38, 39, 44, 55, 59, 61, 96 and 97.
+- Changes: [ADR 0270](0270-people.md) items 38, 39, 44, 55, 59, 61, 96 and 97.
 - Changes: [ADR 0140](0140-a-credit-name-shows-where-it-is-used.md) item 5, for the label and the style of the button.
-- Changes: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 9, for the tab Profile.
+- Changes: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 9, for the tab Profile.
 - Changes: [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) items 2 and 3, for a person with no linked page.
-- Uses: [ADR 0332](0332-people.md) items 64 to 73 for "Correct the Feeds". [ADR 0373](0373-editor-pages-and-fields.md) for the entries.
-- Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 14 and 19. [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md), problems 2 and 3.
+- Uses: [ADR 0332](../../adr/0332-people.md) items 64 to 73 for "Correct the Feeds". [ADR 0373](../../adr/0373-editor-pages-and-fields.md) for the entries.
+- Source: [UI findings](../../reviews/2026-11-23-ui-findings.md), findings 14 and 19. [UI load pilot](../../research/2026-11-29-ui-load-pilot/README.md), problems 2 and 3.
 
 ## Context
 

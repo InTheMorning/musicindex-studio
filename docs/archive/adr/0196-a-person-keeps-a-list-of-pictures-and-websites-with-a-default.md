@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0379](../../adr/0379-the-page-of-a-person.md) on 2026-12-23. ADR 0379 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0196: A Person Keeps A List Of Pictures And Websites, With A Default
 
-- Status: Accepted
+- Status: Superseded by ADR 0379
 - Date: 2026-11-12
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-12 by the operator. The operator found the defect in the human check of ADR 0194. The operator asked for competing values with a default, as the wallets have. The operator selected "List, default stays" through the questionnaire, from a drawing.
 - Operator choice, 2026-11-29: a value that the user adds from a suggestion of a Nostr profile keeps that source. Its row says "From the Nostr profile of {name}", not "Added in Studio" (item 9). Source: the human check of task 265. Task 266 builds it.
-- Changed by: [ADR 0373](0373-editor-pages-and-fields.md) items 64 and 66, on 2026-12-23. It restates the change of the archived [ADR 0281](../archive/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 12 and 22, on 2026-11-30. Item 9: a website from a credit has the source line of a page value. Item 10: a row has **Edit**.
+- Changed by: [ADR 0373](../../adr/0373-editor-pages-and-fields.md) items 64 and 66, on 2026-12-23. It restates the change of the archived [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 12 and 22, on 2026-11-30. Item 9: a website from a credit has the source line of a page value. Item 10: a row has **Edit**.
 - Technical choices: items 2, 3, 6, 9, 10, 12, 13 and 14 are choices of the planning model.
 - Changes: [ADR 0194](0194-the-nickname-saves-at-once-and-the-update-sheet-selects-each-value.md) items 6 and 7, the button **Use**.
-- Changes: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md) items 1 and 3, the page suggestion of the picture and the website.
+- Changes: [ADR 0182](0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md) items 1 and 3, the page suggestion of the picture and the website.
 - Changes: [ADR 0170](0170-update-people-from-their-linked-pages.md) items 2 and 3, the first page gives the picture and the website.
 - Changes: [ADR 0159](0159-a-person-can-link-to-a-page-on-music-index.md), a value that differs shows with "Use" as a pending change.
 - Source: the human check of ADR 0194 on 2026-11-12.

@@ -1,18 +1,20 @@
+> Archived: superseded by [ADR 0379](../../adr/0379-the-page-of-a-person.md) on 2026-12-23. ADR 0379 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0294: The Profile Rows, The Page Link, The Role Menu, The Key Search And The Correction Sheet Of A Person
 
-- Status: Accepted
+- Status: Superseded by ADR 0379
 - Date: 2026-12-03
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-03 by the operator, through the questionnaire. The operator selected the recommended drawing of four questions: the link sheet of a person, the menu "Usual role", the sheet "Correct the Feeds" and the sheet "Find a Nostr profile" with the tab **Profile**.
-- Source: findings 66 to 69, 72 and 73 of the [UI findings](../reviews/2026-11-23-ui-findings.md), with their operator choices.
+- Source: findings 66 to 69, 72 and 73 of the [UI findings](../../reviews/2026-11-23-ui-findings.md), with their operator choices.
 - Technical choices: each item that the drawings do not give is a choice of the main session.
 - Bar: crosses modules (the core of People, the correction of a change set, the API and the UI). It also prevents an opposite choice by mistake: without this record, an agent keeps the rows of ADR 0281 item 15 and the link with one click of ADR 0163 item 3.
-- Changes: [ADR 0281](../archive/adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 15. The tab **Profile** has no rows "Credits" and "Payment addresses" (items 1 and 2).
+- Changes: [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 15. The tab **Profile** has no rows "Credits" and "Payment addresses" (items 1 and 2).
 - Changes: [ADR 0163](0163-one-sheet-finds-and-links-a-page-on-music-index.md) items 1 to 3. The link row has a new label, and the sheet puts the pages with the name of the person first. A page with a different name asks first (items 3 to 9).
-- Changes: [ADR 0112](../archive/adr/0112-a-credit-role-comes-from-a-list.md) item 7. The menu "Usual role" starts with the roles of the person (items 10 to 12).
-- Changes: [ADR 0137](../archive/adr/0137-the-people-list-fills-nostr-keys-and-open-entries.md) item 1. From the page of a person, the sheet "Find a Nostr profile" starts with the name and searches (items 13 and 14).
-- Changes: [ADR 0278](../archive/adr/0278-people.md) items 71 and 72. The sheet "Correct the Feeds" shows only the changes that a selected feed needs, in action lines (items 15 to 21).
-- Uses: [ADR 0373](0373-editor-pages-and-fields.md) for the fold, [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0374](0374-interface-components.md) for the sheet layout, musicindex ADR 0085 R-CONFIRM-1 and R-CASE-1.
+- Changes: [ADR 0112](0112-a-credit-role-comes-from-a-list.md) item 7. The menu "Usual role" starts with the roles of the person (items 10 to 12).
+- Changes: [ADR 0137](0137-the-people-list-fills-nostr-keys-and-open-entries.md) item 1. From the page of a person, the sheet "Find a Nostr profile" starts with the name and searches (items 13 and 14).
+- Changes: [ADR 0278](0278-people.md) items 71 and 72. The sheet "Correct the Feeds" shows only the changes that a selected feed needs, in action lines (items 15 to 21).
+- Uses: [ADR 0373](../../adr/0373-editor-pages-and-fields.md) for the fold, [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0374](../../adr/0374-interface-components.md) for the sheet layout, musicindex ADR 0085 R-CONFIRM-1 and R-CASE-1.
 
 ## Context
 

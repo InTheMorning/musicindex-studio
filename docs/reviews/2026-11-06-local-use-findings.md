@@ -190,7 +190,7 @@ Corrected ([ADR 0138](../archive/adr/0138-the-names-of-a-wallet-address-and-the-
 
 ### 21. The Selector Of The Default Address
 
-Corrected ([ADR 0139](../adr/0139-the-default-address-is-on-its-row.md)). The select menu "Default address" on the page of a person repeated the rows below it. The operator asked for inspiration from other products, and selected a button on each row from the [examples](../research/2026-11-06-default-address-examples.md).
+Corrected ([ADR 0139](../archive/adr/0139-the-default-address-is-on-its-row.md)). The select menu "Default address" on the page of a person repeated the rows below it. The operator asked for inspiration from other products, and selected a button on each row from the [examples](../research/2026-11-06-default-address-examples.md).
 
 ### 22. A Change Set Can Write With No Diff On The Page
 
@@ -200,19 +200,19 @@ The same test showed one line for each role in a row of "Check your feeds". The 
 
 ### 23. A Credit Name Row Does Not Tell What It Does
 
-Corrected ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md)). A row "Credit name" showed the values of a match, with no words for what the match does, and the same Nostr key showed in a second row. The rows are now in a fold, and each row gives its feeds and roles.
+Corrected ([ADR 0140](../archive/adr/0140-a-credit-name-shows-where-it-is-used.md)). A row "Credit name" showed the values of a match, with no words for what the match does, and the same Nostr key showed in a second row. The rows are now in a fold, and each row gives its feeds and roles.
 
 ### 24. The Sheet Add a Wallet And The Remove Buttons
 
-Corrected ([ADR 0141](../adr/0141-the-form-of-add-a-wallet-comes-first.md)). The form was below a long list of payees, and a select of a payee added it at once and closed the sheet. The form is now first, and a payee fills it. The buttons that remove a link of a person did not have the destructive role of ADR 0037, and they have it now. The default address is now always first (ADR 0139 item 7).
+Corrected ([ADR 0141](../archive/adr/0141-the-form-of-add-a-wallet-comes-first.md)). The form was below a long list of payees, and a select of a payee added it at once and closed the sheet. The form is now first, and a payee fills it. The buttons that remove a link of a person did not have the destructive role of ADR 0037, and they have it now. The default address is now always first (ADR 0139 item 7).
 
 ### 25. The Addresses Of A Wallet Cannot Be Edited
 
-Corrected ([ADR 0141](../adr/0141-the-form-of-add-a-wallet-comes-first.md) items 6 to 8). The page of a person showed the addresses of a wallet with no way to change them. "Edit" now reuses the sheet "Add a Wallet", as the operator asked (ADR 0123).
+Corrected ([ADR 0141](../archive/adr/0141-the-form-of-add-a-wallet-comes-first.md) items 6 to 8). The page of a person showed the addresses of a wallet with no way to change them. "Edit" now reuses the sheet "Add a Wallet", as the operator asked (ADR 0123).
 
 ### 26. A Row Of "Check Your Feeds" Does Not Name The Track
 
-Corrected ([ADR 0143](../adr/0143-a-feed-row-names-the-tracks-of-a-person.md)). A row in the group "Correct" gave the feed, the address and the role. It did not name the track that has them, so the row was not very useful for a feed with many tracks.
+Corrected ([ADR 0143](../archive/adr/0143-a-feed-row-names-the-tracks-of-a-person.md)). A row in the group "Correct" gave the feed, the address and the role. It did not name the track that has them, so the row was not very useful for a feed with many tracks.
 
 ### 27. An Open Recipient Has Too Many Controls
 
@@ -240,25 +240,25 @@ Corrected ([ADR 0145](../archive/adr/0145-each-sheet-that-adds-a-value-has-one-l
 
 ### 33. The Words Of An Artist Or Label Link
 
-Corrected ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md)). The section "Artists and labels" did not tell that it makes a link to a page. The controls now say "Link to an artist or label page".
+Corrected ([ADR 0146](../archive/adr/0146-link-words-already-marks-and-credit-edits.md)). The section "Artists and labels" did not tell that it makes a link to a page. The controls now say "Link to an artist or label page".
 
 ### 34. A Value That Is Already There Lost Its Content
 
-Corrected ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md)). A row that a list had already showed only a text in the place of its line. A Nostr result in the feeds could have no picture. Each row now keeps its content, in gray, with a tag.
+Corrected ([ADR 0146](../archive/adr/0146-link-words-already-marks-and-credit-edits.md)). A row that a list had already showed only a text in the place of its line. A Nostr result in the feeds could have no picture. Each row now keeps its content, in gray, with a tag.
 
 ### 35. A Credit Name Has No Edit
 
-Corrected ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md) item 6). Only a wallet of a person had "Edit" (ADR 0141). A credit name and a support link had only "Remove".
+Corrected ([ADR 0146](../archive/adr/0146-link-words-already-marks-and-credit-edits.md) item 6). Only a wallet of a person had "Edit" (ADR 0141). A credit name and a support link had only "Remove".
 
 The drive of this correction also found that "Add a Credit Name" with no Nostr key gave an error, because the form sends a null key and the route refused it. The route now takes it.
 
 ### 36. The Credit Picker Takes Only The Author Of A Feed
 
-Corrected ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md) item 8). A selected feed filled the whole release artist text as one name. It now lists the credits of the feed and its tracks. The change needs no new search. A search by the name of a contributor waits for the new search of Stophammer.
+Corrected ([ADR 0146](../archive/adr/0146-link-words-already-marks-and-credit-edits.md) item 8). A selected feed filled the whole release artist text as one name. It now lists the credits of the feed and its tracks. The change needs no new search. A search by the name of a contributor waits for the new search of Stophammer.
 
 ### 37. The Lists Of The People Page Do Not Fold
 
-Corrected ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md) item 10). A long list of suggestions moved the payees far down the page. Each list now folds. The tag of a value that is already there also has the accent tint now.
+Corrected ([ADR 0146](../archive/adr/0146-link-words-already-marks-and-credit-edits.md) item 10). A long list of suggestions moved the payees far down the page. Each list now folds. The tag of a value that is already there also has the accent tint now.
 
 ### 38. Studio Does Not Tell The User About A Change From Outside
 

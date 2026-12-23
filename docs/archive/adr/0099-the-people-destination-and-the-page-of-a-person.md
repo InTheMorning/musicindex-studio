@@ -18,10 +18,10 @@
 - Changed by: [ADR 0182](0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md). Item 4: the head shows the nickname of the person.
 - Changed by: [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md). In a row of buttons, the destructive action of a recipient is the first button.
 - Changed by: [ADR 0123](0123-one-type-of-value-has-one-picker.md), One Type Of Value Has One Picker.
-- Changed by: [ADR 0139](../../adr/0139-the-default-address-is-on-its-row.md), The Default Address Is On Its Row.
+- Changed by: [ADR 0139](0139-the-default-address-is-on-its-row.md), The Default Address Is On Its Row.
 - Changed by: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md), Each Sheet That Adds A Value Has One Layout.
 - Changed by: [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), The Names Of A Wallet Address And The Correction Of A Wrong Key.
-- Changed by: [ADR 0140](../../adr/0140-a-credit-name-shows-where-it-is-used.md), A Credit Name Shows Where It Is Used.
+- Changed by: [ADR 0140](0140-a-credit-name-shows-where-it-is-used.md), A Credit Name Shows Where It Is Used.
 
 ## Context
 
@@ -55,7 +55,7 @@
     - Identity: the picture, the name, the usual role, "Member of" with a link to each publisher feed, and the Nostr key with the result of its check.
     - The buttons "Use This Address", "Rename" and "Add to All Releases" (action), then "Remove" (destructive).
     - One navigation row "Where used", with "Pays in N feeds · Credited in N feeds" and the number of feeds.
-    - Content: "Payment", with the default address on its own row ([ADR 0139](../../adr/0139-the-default-address-is-on-its-row.md)), one group for each wallet, a `lud16` suggestion with its lookup result, and "Add a Wallet".
+    - Content: "Payment", with the default address on its own row ([ADR 0139](0139-the-default-address-is-on-its-row.md)), one group for each wallet, a `lud16` suggestion with its lookup result, and "Add a Wallet".
     - Details: "Credits", with the fields "Usual role", "Picture address" and "Information address".
     - Details: "Support links", with each link and "Add a Support Link".
 5. The page "Where used" lists each feed of the person. A row shows the type and the places, the line "Pays {address}", and the line "Credited as {role}". A row opens the feed in the editor.

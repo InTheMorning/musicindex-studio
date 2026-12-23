@@ -259,7 +259,7 @@ The server tries the removal of the folder three times. When the folder stays, t
 Each `collection.sqlite` holds personal data about people who are not users of Studio.
 The People module of a user keeps their names, credit names, wallets, Nostr keys and support links.
 It also keeps the links that the user made between the identities of one person.
-Studio does not encrypt these data at rest, and the operator can read them ([ADR 0108](../adr/0108-people-data-at-rest-stays-plain.md)).
+Studio does not encrypt these data at rest, and the operator can read them ([ADR 0379](../adr/0379-the-page-of-a-person.md)).
 The People page of a user tells the user this.
 
 The backups of the data folder hold the same data. Keep each backup as safe as the server.

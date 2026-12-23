@@ -1,16 +1,18 @@
+> Archived: superseded by [ADR 0379](../../adr/0379-the-page-of-a-person.md) on 2026-12-23. ADR 0379 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0159: A Person Can Link To A Page On Music Index
 
-- Status: Accepted
+- Status: Superseded by ADR 0379
 - Date: 2026-11-08
 - Owner: operator
 - Accepted: 2026-11-08 by the operator, from the mockups of the questionnaire.
 - Revised: 2026-11-08 by the operator, through the orchestrator session. Item 12 adds the pages to the export of the people.
 - Amended: 2026-11-10 by the operator, through the questionnaire, after the human check of rc.21 step 11. The page of Matt Finlay gave the wallets of Podcast Index and of a different person as suggestions. Items 13 to 15 select the wallets. The test of a match in item 13 is a choice of the planning model.
 - Changed by: [ADR 0163](0163-one-sheet-finds-and-links-a-page-on-music-index.md). Items 4 and 5: "Link to an Artist or Label Page" opens the sheet of **Find on Music Index**, and a result makes the link in the sheet "From Music Index".
-- Uses: [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md), [ADR 0374](0374-interface-components.md), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md), [ADR 0372](0372-artwork-and-file-fields.md).
+- Uses: [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md), [ADR 0374](../../adr/0374-interface-components.md), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md), [ADR 0372](../../adr/0372-artwork-and-file-fields.md).
 - Changes: [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) items 5 and 6, the select menu of a link.
 - Changes: [ADR 0108](0108-people-data-at-rest-stays-plain.md) item 6, which this record examines.
-- Changed by: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md). Items 8 and 15: the button of a page suggestion is **Add**.
+- Changed by: [ADR 0182](0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md). Items 8 and 15: the button of a page suggestion is **Add**.
 - Changed by: [ADR 0196](0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md). A page value that is not in the list of the person shows with **Add**, and the default does not change.
 
 ## Context
@@ -72,4 +74,4 @@ Visual, by the agent, at 1280 px and at 390 px with touch:
 
 Human: the operator links a person to the page of a collaborator. After the collaborator changes a picture, the operator opens the person again.
 
-Visual result: passed on 2026-11-08 ([visual checks of 2026-11-08](../reviews/2026-11-08-visual-checks.md)). The human test is open.
+Visual result: passed on 2026-11-08 ([visual checks of 2026-11-08](../../reviews/2026-11-08-visual-checks.md)). The human test is open.

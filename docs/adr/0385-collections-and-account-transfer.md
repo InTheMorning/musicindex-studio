@@ -75,7 +75,7 @@ An account archive moves the collection, library and host secrets between server
 
     The user must open a closed collection to make its recovery key. If the open collection has no vault, **Make the Vault and Export** asks for a passphrase to make the vault first. A closed collection with no vault shows "Open this collection to make its vault, then export it." See [ADR 0362](0362-vault-and-keys.md) item 51 and the [UI record, item 186](../reviews/2026-11-23-ui-findings.md#finding-186-the-export-of-a-collection-with-no-vault-shows-the-passkey-warning-and-its-button-fails).
 
-29. The archive holds the collection with no encryption. The vault and grant vaults stay encrypted. The user is responsible for where the archive goes. The sheet says "A person who has this file can read your feeds, drafts, versions and People list." It also says "Your passwords and keys stay locked in your vault. Keep this file private." See [ADR 0108](0108-people-data-at-rest-stays-plain.md) item 1.
+29. The archive holds the collection with no encryption. The vault and grant vaults stay encrypted. The user is responsible for where the archive goes. The sheet says "A person who has this file can read your feeds, drafts, versions and People list." It also says "Your passwords and keys stay locked in your vault. Keep this file private." See [ADR 0379](0379-the-page-of-a-person.md) item 1.
 30. The archive is one `tar` file. It holds these entries.
 
     - `manifest.json` gives the archive format version, Studio version, collection schema version and export time. It also gives the account email and each Nostr method's public key. It holds no secret or wrapper.

@@ -184,7 +184,7 @@ On the **Credits** page, the ring on the first credit row had four edges, but it
 
 Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
-Owner: [ADR 0159](../adr/0159-a-person-can-link-to-a-page-on-music-index.md) items 8 and 13 to 15, and [ADR 0170](../adr/0170-update-people-from-their-linked-pages.md) items 1 and 2.
+Owner: [ADR 0159](../archive/adr/0159-a-person-can-link-to-a-page-on-music-index.md) items 8 and 13 to 15, and [ADR 0170](../archive/adr/0170-update-people-from-their-linked-pages.md) items 1 and 2.
 
 On the page of Matt Finlay, the operator clicked **Use** on the wallet `mattfinlay@phafe.com`. The wallet then showed in the payment section with "Not used". The button adds the wallet to the person. It does not put the wallet in a feed. Thus the words "Use" and "Not used" tell the user two different things.
 
@@ -199,7 +199,7 @@ The same row of `peoplepages.js` shows each page suggestion: a picture, a websit
 
 Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
-Owner: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) and [ADR 0163](../adr/0163-one-sheet-finds-and-links-a-page-on-music-index.md).
+Owner: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) and [ADR 0163](../archive/adr/0163-one-sheet-finds-and-links-a-page-on-music-index.md).
 
 The sheet "Add a Person" has only the field "Name" and **Add the Person**. To link a page, the user adds the person, opens the page of the person and selects **Find on Music Index**. The sheet does not show a person that is in People already, so the user can add a second person with the same name.
 
@@ -216,7 +216,7 @@ A mockup of the real sheet comes before the ADR.
 
 Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
-Owner: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) and [ADR 0159](../adr/0159-a-person-can-link-to-a-page-on-music-index.md).
+Owner: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) and [ADR 0159](../archive/adr/0159-a-person-can-link-to-a-page-on-music-index.md).
 
 The section "Linked artist and label pages" is below the sections "Payment", "Credits" and "Support links". The linked page gives the suggestions in these sections, but the user sees the link last. **Use All Suggestions** is also below the suggestions that it adds.
 
@@ -231,7 +231,7 @@ After the update of task 102, the operator also asked for these changes:
 
 Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
-Owner: [ADR 0170](../adr/0170-update-people-from-their-linked-pages.md) item 5.
+Owner: [ADR 0170](../archive/adr/0170-update-people-from-their-linked-pages.md) item 5.
 
 The sheet "Update from Linked Pages" showed the rows "Picture" and "Website" with no value. The row of the wallet showed its address. Thus the user cannot see the new website `https://phafe.com/mattfinlay` or the picture before **Update**. ADR 0170 item 5 gives "the values that change", so each row must show its value: the address of the website, and a small picture or its address.
 

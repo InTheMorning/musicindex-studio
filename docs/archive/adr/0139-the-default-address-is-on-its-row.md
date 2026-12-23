@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0379](../../adr/0379-the-page-of-a-person.md) on 2026-12-23. ADR 0379 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0139: The Default Address Is On Its Row
 
-- Status: Accepted
+- Status: Superseded by ADR 0379
 - Date: 2026-11-06
 - Owner: operator
 - Accepted: 2026-11-06 by the operator, through the questionnaire, from drawings of the rows. The operator selected the button on each row.
-- Changes: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) item 4, the select menu "Default address", and [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) for that menu.
-- Source: [examples of a default among many addresses](../research/2026-11-06-default-address-examples.md), and [findings of local use, finding 21](../reviews/2026-11-06-local-use-findings.md)
+- Changes: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md) item 4, the select menu "Default address", and [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) for that menu.
+- Source: [examples of a default among many addresses](../../research/2026-11-06-default-address-examples.md), and [findings of local use, finding 21](../../reviews/2026-11-06-local-use-findings.md)
 
 ## Context
 

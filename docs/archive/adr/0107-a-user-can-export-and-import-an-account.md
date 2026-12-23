@@ -69,7 +69,7 @@
 
 - A user can move between two servers, or between the desktop and a server. The user keeps the drafts, the versions, the people, the host secrets and the grants.
 - With `--hold-assets off`, an archive is small, because it has almost no audio.
-- An archive holds personal data with no encryption. The user is responsible for where the file goes. [ADR 0108](../../adr/0108-people-data-at-rest-stays-plain.md) gives the reasons for plain data at rest.
+- An archive holds personal data with no encryption. The user is responsible for where the file goes. [ADR 0108](0108-people-data-at-rest-stays-plain.md) gives the reasons for plain data at rest.
 - The core gets the relative library path and its migration. The API gets the export stream and the import checks. The server gets the import at sign-up. The UI gets the two sheets.
 - Mockups of the export sheet and the import page come before the task, because they are new screens.
 

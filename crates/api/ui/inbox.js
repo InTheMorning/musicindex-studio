@@ -26,7 +26,7 @@ export function inboxView(data) {
   const rows = (data?.to_confirm || []).map((link) => ({ ...link, accept: link.can_accept === true, line: claimLine(link) }));
   const groups = [
     { relation: 'stranger', title: 'From feeds you do not know',
-      lead: 'Someone you do not know says that a feed of yours is part of their feed.',
+      lead: 'Someone you do not know says that their feed and a feed of yours belong together.',
       warning: 'Check each fact before you accept.' },
     { relation: 'known', title: 'From feeds you know',
       lead: 'These feeds share a host, a person or a payee with you.' },
@@ -71,8 +71,9 @@ export function acceptanceBody(links) {
   return { links: links.map((link) => ({ key: link.key, roles: link.choices.filter((choice) => choice.checked).map((choice) => choice.role) })) };
 }
 
+// Accept changes the feed of the missing side, and the kind names that side.
 export function reviewFeedCount(links) {
-  return new Set(links.map((link) => link.page.id ?? link.release.id)).size;
+  return new Set(links.map((link) => (link.key.kind === 'release_names_page' ? link.release.id : link.page.id))).size;
 }
 
 // The primary button of the sheet (ADR 0356 item 12).

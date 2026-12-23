@@ -117,6 +117,10 @@ test('the sheet keeps selected roles and counts each changed feed once', () => {
   one.links[0].choices[0].checked = false;
   assert.deepEqual(acceptanceBody(one.links).links[0].roles, []);
   assert.equal(reviewFeedCount([link(1), link(1), link(2)]), 2);
+  // One own page lists two own releases: Accept changes the two releases.
+  const listed = [11, 12].map((id) => ({ ...link(1), release: { id, title: 'Album' },
+    key: { ...link(1).key, kind: 'release_names_page', release_guid: `release-${id}` } }));
+  assert.equal(reviewFeedCount(listed), 2);
   assert.equal(reviewLabel(1), 'Review in 1 Feed');
   assert.equal(reviewLabel(2), 'Review in 2 Feeds');
 });

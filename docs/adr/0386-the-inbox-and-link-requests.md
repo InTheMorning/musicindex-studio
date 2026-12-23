@@ -51,7 +51,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
     - "Credits {name} from your People list" or "No website, no Nostr key, no person in common with you".
     - "Its value block pays {names}" or "Its value block pays N addresses that are not yours". Show this line only if the feed has a value block.
 13. "To confirm" shows one row per waiting link and hides empty groups. The groups have these headings and lead texts, in this order:
-    - "From feeds you do not know · N": "Someone you do not know says that a feed of yours is part of their feed. **Check each fact before you accept.**"
+    - "From feeds you do not know · N": "Someone you do not know says that their feed and a feed of yours belong together. **Check each fact before you accept.**"
     - "From feeds you know · N": "These feeds share a host, a person or a payee with you."
     - "Between your own feeds · N": "One of your feeds lists another of your feeds, but the second feed does not link back. **Accept** writes the link back after Review. **Decline** writes nothing. No payment changes."
 14. **Accept All N…** shows only in the heading of "Between your own feeds" when that group has two rows or more. The sheet includes only eligible rows from that group. This keeps external claims out of a batch.
@@ -59,7 +59,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 16. The proof line of a claim from a release says "Its hosted file names your page." The proof line of a claim from a page says "Its hosted file lists your release." Then each proof line says "Studio read it at {time}." **Open Their Feed** opens the feed URL in the browser. The proof icon is a check in the success color for `own` and `known`. It is a warning in the warning color for `stranger`.
 17. The fold "What Accept and Decline do" starts open for `stranger` and closed for `known` and `own`. The core gives the two texts from the role and direction of the link. For example, an artist claim on a release by Middle Season can have these texts.
     - Accept: "Middle Season lists this release, and apps show Middle Season as its artist. Accept only if Middle Season made it. No payment changes."
-    - Decline: "Studio writes nothing. The release still names Middle Season, but apps show it only as a claim."
+    - Decline: "Studio writes nothing. Middle Season still lists the release, but apps show it only as a claim."
 18. The fold shows the two texts side by side, or in one column below 760 px. Below 520 px, put **Decline** and **Accept** on their own line below the summary, at the right.
 
 ### Accept A Link

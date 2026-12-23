@@ -571,7 +571,7 @@ pub fn list_on_page(
     Ok(())
 }
 
-/// Add only the page side to a release draft.
+/// Add only the release side of the link to a release draft.
 ///
 /// # Errors
 ///

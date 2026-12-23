@@ -2026,14 +2026,14 @@ fn inbox_stranger_facts_proof_and_artist_fold_survive_the_snapshot() {
             "Its value block pays 1 addresses that are not yours",
         ]
     );
-    assert_eq!(link.proof, "Its hosted file names your page.");
+    assert_eq!(link.proof, "Its hosted file lists your release.");
     assert_eq!(
         link.accept_text,
         "Middle Season lists this release, and apps show Middle Season as its artist. Accept only if Middle Season made it. No payment changes."
     );
     assert_eq!(
         link.decline_text,
-        "Studio writes nothing. The release still names Middle Season, but apps show it only as a claim."
+        "Studio writes nothing. Middle Season still lists the release, but apps show it only as a claim."
     );
     let json = serde_json::to_value(link).unwrap();
     assert_eq!(json["relation"], "stranger");
@@ -2185,12 +2185,17 @@ fn inbox_fold_texts_cover_both_kinds_and_the_four_catalog_roles() {
             assert!(link.accept_text.contains(condition));
             assert!(link.accept_text.ends_with("No payment changes."));
             assert!(link.decline_text.starts_with("Studio writes nothing."));
+            assert!(link.decline_text.contains(if medium == "publisher" {
+                "The release still names "
+            } else {
+                " still lists the release"
+            }));
             assert_eq!(
                 link.proof,
                 if medium == "publisher" {
-                    "Its hosted file lists your release."
-                } else {
                     "Its hosted file names your page."
+                } else {
+                    "Its hosted file lists your release."
                 }
             );
         }

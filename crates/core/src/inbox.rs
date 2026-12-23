@@ -153,8 +153,9 @@ impl WaitingLink {
             relation: Relation::Stranger,
             facts: Vec::new(),
             proof: match kind {
-                LinkKind::ReleaseNamesPage => "Its hosted file names your page.",
-                LinkKind::PageListsRelease => "Its hosted file lists your release.",
+                // The kind is the missing side. The proof is the other side.
+                LinkKind::PageListsRelease => "Its hosted file names your page.",
+                LinkKind::ReleaseNamesPage => "Its hosted file lists your release.",
             }
             .into(),
             accept_text: String::new(),
@@ -740,11 +741,12 @@ fn fold_texts(link: &WaitingLink) -> (String, String) {
         });
     }
     accept.push("No payment changes.".into());
+    // Decline leaves the side that exists, not the missing side of the kind.
     let decline = match link.key.kind {
-        LinkKind::ReleaseNamesPage => format!(
+        LinkKind::PageListsRelease => format!(
             "Studio writes nothing. The release still names {page}, but apps show it only as a claim."
         ),
-        LinkKind::PageListsRelease => format!(
+        LinkKind::ReleaseNamesPage => format!(
             "Studio writes nothing. {page} still lists the release, but apps show it only as a claim."
         ),
     };

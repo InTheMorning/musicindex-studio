@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0387](../../adr/0387-process-packages-and-releases.md) on 2026-12-23. ADR 0387 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0100: Each Release Candidate Has A Notes File
 
-- Status: Accepted
+- Status: Superseded by ADR 0387
 - Date: 2026-11-01
 - Owner: operator
 - Accepted: 2026-11-01 by the operator.

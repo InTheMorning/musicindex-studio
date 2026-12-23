@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0387](../../adr/0387-process-packages-and-releases.md) on 2026-12-23. ADR 0387 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0355: Studio Signs And Notarizes Each macOS File, And Fails Closed
 
-- Status: Accepted
+- Status: Superseded by ADR 0387
 - Date: 2026-12-20
 - Owner: operator
 - Accepted: 2026-12-20. The operator asked, through the orchestrator session, that each Apple build is signed and notarized. The orchestrator gave items 1 to 4 and the limits.
 - Technical choices: the items marked "Technical choice" are choices of the main session. The operator can change each choice.
-- Uses: [ADR 0066](0066-the-server-ships-as-a-container-image.md) for the release candidate script. [ADR 0100](0100-each-release-candidate-has-a-notes-file.md) for the text of a draft. The archived [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) for the DMG and the desktop archives.
+- Uses: [ADR 0066](0066-the-server-ships-as-a-container-image.md) for the release candidate script. [ADR 0100](0100-each-release-candidate-has-a-notes-file.md) for the text of a draft. The archived [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) for the DMG and the desktop archives.
 - Bar: difficult to change later, because macOS keys the permissions of an app on its identifier and its signature. An agent can make the opposite choice by mistake: the Tauri configuration had the ad hoc identity `-`, and Tauri skips notarization with only a warning when a credential is missing.
 
 ## Context

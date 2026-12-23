@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0387](../../adr/0387-process-packages-and-releases.md) on 2026-12-23. ADR 0387 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0236: The Release Notes Are For Testers, And The Operator Checks Are In A Review File
 
-- Status: Accepted
+- Status: Superseded by ADR 0387
 - Date: 2026-11-21
 - Owner: operator
 - Accepted: 2026-11-21 by the operator, who selected "Notes public, checks in a review file" and "rc.30 now" from drawings in the questionnaire. The choices were two files, one file with a part for the maintainer at the end, and one list with no names.

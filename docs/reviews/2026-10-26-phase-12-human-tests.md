@@ -11,7 +11,7 @@ The operator does each test. The planning model records the device, the browser,
 Each step is done on 2026-10-27:
 
 - The server block of `studio.musicindex.org` has `client_max_body_size 9m;` (commit `3af81a2` of `musicindex`). `pushsite.sh` installed it, and `nginx -t` passed.
-- The image `ghcr.io/inthemorning/studio-server:0.1.0-rc.2` runs on the VPS, through `tools/deploy-server.sh` ([ADR 0066](../adr/0066-the-server-ships-as-a-container-image.md)). The revision label is `af83e56`, and the log has the start line of `0.1.0-rc.2`.
+- The image `ghcr.io/inthemorning/studio-server:0.1.0-rc.2` runs on the VPS, through `tools/deploy-server.sh` ([ADR 0066](../archive/adr/0066-the-server-ships-as-a-container-image.md)). The revision label is `af83e56`, and the log has the start line of `0.1.0-rc.2`.
 - 2026-10-28: the operator deployed `0.1.0-rc.3` with `tools/deploy-server.sh`. The file `/ui/app.js` that `studio.musicindex.org` gives is the same as at `9e0eb5f`, the commit of the tag `v0.1.0-rc.3`. The human tests of tasks 046 and 047 use this version.
 - 2026-10-28: the operator deployed `0.1.0-rc.4` with `tools/deploy-server.sh`. The file `/ui/app.js` that `studio.musicindex.org` gives is the same as at `3767bd2`, the commit of the tag `v0.1.0-rc.4`. The human tests of tasks 048 to 053 use this version.
 - 2026-10-30: the operator made a backup of the rc.4 data folder, and deployed `0.1.0-rc.5` with `tools/deploy-server.sh`. The file `/ui/app.js` that `studio.musicindex.org` gives is the same as at `c9580b7`, the commit of the tag `v0.1.0-rc.5`. The human tests of tasks 054, 055 and 056, and test 3 of task 028, use this version.

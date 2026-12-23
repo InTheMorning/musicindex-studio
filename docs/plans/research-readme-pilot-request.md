@@ -2,7 +2,7 @@
 
 ## Status
 
-Open - 2026-11-12. [ADR 0188](../adr/0188-the-readme-is-a-landing-page-for-an-artist.md) proposes P1. Received - 2026-11-12.
+Open - 2026-11-12. [ADR 0387](../adr/0387-process-packages-and-releases.md) proposes P1. Received - 2026-11-12.
 
 This request comes from the research repository at
 `../musicindex-research`, commit `ae359aa`. That repository has no Git remote,
@@ -11,7 +11,7 @@ and it is private. The request is
 `research_notes/user-docs/readme-contract.md` in the same folder.
 
 This document binds nothing in Studio. Studio records its decision in
-[ADR 0188](../adr/0188-the-readme-is-a-landing-page-for-an-artist.md).
+[ADR 0387](../adr/0387-process-packages-and-releases.md).
 
 The research examined Studio at commit `75472d4`.
 

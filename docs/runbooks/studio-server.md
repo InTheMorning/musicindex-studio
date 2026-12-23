@@ -20,12 +20,12 @@ There are two uses:
 
 ### With Docker
 
-The image is `ghcr.io/inthemorning/studio-server:VERSION`. The compose file is `deploy/compose.yml` ([ADR 0066](../adr/0066-the-server-ships-as-a-container-image.md)). The container listens on port 8080. The host publishes it only on `127.0.0.1:8080`, so each request goes through nginx.
+The image is `ghcr.io/inthemorning/studio-server:VERSION`. The compose file is `deploy/compose.yml` ([ADR 0387](../adr/0387-process-packages-and-releases.md)). The container listens on port 8080. The host publishes it only on `127.0.0.1:8080`, so each request goes through nginx.
 
 GHCR makes a new package private. After the first push of the image, the operator sets the package `studio-server` to public. Or the operator logs in on the VPS with `docker login ghcr.io`.
 
 1. On the VPS, make the folder of the deployment, and copy `deploy/env.example` to `.env` in it. Set `STUDIO_PUBLIC_ORIGIN` in `.env`.
-2. On this computer, commit the notes file `docs/releases/VERSION.md` ([ADR 0100](../adr/0100-each-release-candidate-has-a-notes-file.md)). Then run `tools/release-candidate.sh VERSION`. It makes the candidate and the image, then it runs `tools/deploy-server.sh --release VERSION`. VERSION has a hyphen, for example `0.1.0-rc.1`. The release script makes the tag if necessary. The deploy script requires the local tag `vVERSION`.
+2. On this computer, commit the notes file `docs/releases/VERSION.md` ([ADR 0387](../adr/0387-process-packages-and-releases.md)). Then run `tools/release-candidate.sh VERSION`. It makes the candidate and the image, then it runs `tools/deploy-server.sh --release VERSION`. VERSION has a hyphen, for example `0.1.0-rc.1`. The release script makes the tag if necessary. The deploy script requires the local tag `vVERSION`.
 
    The deploy script copies `compose.yml`, pulls the image, pins it in `.env` and starts the container. Then it waits at most 60 seconds for two facts. The revision label of the container is the commit of the tag, and the log has the line `Music Index Studio server VERSION (REVISION, DATE)`. REVISION is the first 7 characters of the commit of the tag (musicindex ADR 0083 R-VERSION-2).
 3. On the VPS, in the folder of the deployment, make the first invite code:

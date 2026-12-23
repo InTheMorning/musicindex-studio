@@ -56,8 +56,8 @@ These documents give the open work:
 | `crates/app-client` | `studio-app-client`: the client of a connected app (ADR 0110). It signs each request with the key of the app. It does not depend on `studio-core`. |
 | `crates/desktop` | `studio-desktop`: the desktop shell. It runs the local API and prints the UI address. Its default data folder is the local data folder of the operating system. Its library has the start of the shell, which the app also uses. |
 | `crates/desktop-app` | `studio-desktop-app`: the Tauri app "Music Index Studio" ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 103 to 131). It opens one window on the local API, and it has a tray. |
-| `.github/workflows` | `ci.yml` runs the four checks. `server-image.yml` builds the image of `studio-server` from a candidate tag after a passed CI run ([ADR 0066](docs/adr/0066-the-server-ships-as-a-container-image.md)). `desktop-release.yml` builds the desktop archives and installers, and makes a draft GitHub Release from a `v*` tag. Its macOS jobs sign and notarize each macOS file with `tools/macos_release.sh`, and stop before the build when an Apple secret is missing ([ADR 0355](docs/adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md)). |
-| `packaging/arch` | The PKGBUILD of the desktop app and its desktop file ([ADR 0216](docs/adr/0216-the-linux-packages-of-the-desktop-app.md), [Arch package runbook](docs/runbooks/arch-package.md)). |
+| `.github/workflows` | `ci.yml` runs the four checks. `server-image.yml` builds the image of `studio-server` from a candidate tag after a passed CI run ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). `desktop-release.yml` builds the desktop archives and installers, and makes a draft GitHub Release from a `v*` tag. Its macOS jobs sign and notarize each macOS file with `tools/macos_release.sh`, and stop before the build when an Apple secret is missing ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). |
+| `packaging/arch` | The PKGBUILD of the desktop app and its desktop file ([ADR 0387](docs/adr/0387-process-packages-and-releases.md), [Arch package runbook](docs/runbooks/arch-package.md)). |
 | `docs/` | ADRs, plans, tasks, reviews, runbooks, release notes (`docs/releases/`) and research. The index is `docs/README.md`. |
 | `tools/drive-ui.mjs` | Drives the UI in headless Chromium for a check. Its header gives the usage. |
 | `tools/fit-check.mjs` | The fit check helpers of musicindex ADR 0065 R-FIT-5 and the UI checks of musicindex ADR 0148. It is a copy from musicindex-lib. Do not change it in this repository. |
@@ -65,13 +65,13 @@ These documents give the open work:
 | `tools/control-labels.json` | The term list of the control labels (musicindex ADR 0148 R-UICHECK-2). The walk fails on a control name that the list forbids, and it reports each name that the list does not have. |
 | `tools/ui-baseline.json` | The baseline list of the UI checks (musicindex ADR 0148 R-UICHECK-4 items 4 to 7). The walk fails on a critical or serious axe finding, a control with no name or a low-contrast finding that the list does not have. A fix removes its entry in the same commit. A new entry gives its cause. |
 | `tools/ui-gate-merge.mjs` | Compares the gate findings of many walk cases with the baseline list (musicindex ADR 0148 R-UICHECK-4). It reads `ui-gate.json` from each output folder. It fails on a new gate finding, and it names each entry that no case found. |
-| `tools/macos_release.sh` | Signs, notarizes and verifies the macOS files of a desktop release on a macOS runner ([ADR 0355](docs/adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md)). |
+| `tools/macos_release.sh` | Signs, notarizes and verifies the macOS files of a desktop release on a macOS runner ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). |
 | `tools/release_desktop.py` | Gives the version, packages a desktop archive, runs its smoke test and writes `SHA256SUMS.txt`. The release workflow uses it ([desktop release runbook](docs/runbooks/desktop-release.md)). |
 | `tools/release-candidate.sh` | Sets the version, pushes `main`, waits for CI, pushes the tag, waits for the server image and runs `tools/deploy-server.sh`. Its header gives the steps. A second run continues after the last completed step. |
 | `tools/check-fit-walk.sh` | Examines the line "Fit walk: pass at SHA" of the notes file of a candidate. `tools/release-candidate.sh` runs it ([ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)). |
 | `tools/gate.sh` | The commit gate: the four checks of CI, the ADR link guard and `tools/check-doc-links.py`. |
 | `tools/check-doc-links.py` | Examines each relative Markdown link in `docs/` and `AGENTS.md`. It fails on a link to a file that does not exist. |
-| `tools/deploy-server.sh` | Deploys a release candidate of `studio-server` to the VPS ([ADR 0066](docs/adr/0066-the-server-ships-as-a-container-image.md)). It reads the host and the folder from the environment or from `.studio-dev/deploy.env`. |
+| `tools/deploy-server.sh` | Deploys a release candidate of `studio-server` to the VPS ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). It reads the host and the folder from the environment or from `.studio-dev/deploy.env`. |
 | `tools/pages.json`, `tools/sheets.json` | The list of each page and the list of each sheet, dialog and popover. `tools/drive-ui.mjs` opens each entry for the fit walk ([ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md), [ADR 0214](docs/adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)). |
 | `tools/tutorial-walk` | The scripts of the tutorial walks. Its `README.md` gives the usage. |
 | `tools/node` | Runs a pinned Node.js from `.studio-dev/tools/` ([ADR 0042](docs/adr/0042-ui-models-with-node-tests.md)). |
@@ -85,7 +85,7 @@ These documents give the open work:
 - The ADR link guard of the `project-baseline` skill, which is not in this repository
 - `tools/check-doc-links.py`
 
-CI runs only the first four checks. `rust-toolchain.toml` pins the Rust version, and CI uses the same version ([ADR 0049](docs/adr/0049-the-rust-toolchain-is-pinned.md)).
+CI runs only the first four checks. `rust-toolchain.toml` pins the Rust version, and CI uses the same version ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)).
 
 ```sh
 tools/gate.sh
@@ -163,7 +163,7 @@ Read the owners of an area before a change in it:
 | Area | Owners |
 | --- | --- |
 | Vault, unlock and keys | [ADR 0013](docs/adr/0013-vault-format-and-cryptography.md), [ADR 0018](docs/adr/0018-passphrase-strength-and-error-color.md), [ADR 0104](docs/adr/0104-key-material-stays-off-the-disk.md), [ADR 0106](docs/adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md), [ADR 0142](docs/adr/0142-a-user-selects-the-time-before-the-vault-locks.md), [ADR 0235](docs/adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md), [ADR 0340](docs/adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) |
-| Server, sign-in and accounts | [ADR 0056](docs/adr/0056-server-sign-in-methods-and-vault-wrappers.md), [ADR 0057](docs/adr/0057-the-private-network-guard-of-the-server.md), [ADR 0066](docs/adr/0066-the-server-ships-as-a-container-image.md), [ADR 0204](docs/adr/0204-feed-files-moves-and-the-server.md), [ADR 0385](docs/adr/0385-collections-and-account-transfer.md), [ADR 0341](docs/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md), [ADR 0347](docs/adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md) |
+| Server, sign-in and accounts | [ADR 0056](docs/adr/0056-server-sign-in-methods-and-vault-wrappers.md), [ADR 0057](docs/adr/0057-the-private-network-guard-of-the-server.md), [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0204](docs/adr/0204-feed-files-moves-and-the-server.md), [ADR 0385](docs/adr/0385-collections-and-account-transfer.md), [ADR 0341](docs/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md), [ADR 0347](docs/adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md) |
 | Connected apps and grants | [ADR 0058](docs/adr/0058-grant-vaults-and-connected-apps-on-the-server.md), [ADR 0110](docs/adr/0110-a-connected-app-signs-each-request-with-its-own-key.md), [ADR 0327](docs/adr/0327-publisher-feeds-announcements-and-show-grants.md), [ADR 0328](docs/adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) |
 | File hosts and connectors | [ADR 0006](docs/adr/0006-connectors-and-the-v1-set.md), [ADR 0043](docs/adr/0043-phase-9-connectors-and-the-interface-change.md), [ADR 0045](docs/adr/0045-phase-9-crates-test-servers-and-host-forms.md), [ADR 0293](docs/adr/0293-a-file-host-for-an-upload-by-hand.md), [ADR 0348](docs/adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md), [ADR 0352](docs/adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md), [ADR 0354](docs/adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md), [ADR 0359](docs/adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), [ADR 0360](docs/adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) |
 | Library, files and imports | [ADR 0026](docs/adr/0026-import-music-files-through-the-draft.md), [ADR 0287](docs/adr/0287-library-and-file-operations.md), [ADR 0342](docs/adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md), [ADR 0351](docs/adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md) |
@@ -188,11 +188,11 @@ Read the owners of an area before a change in it:
 | Artwork, file drops and UI scale | [ADR 0070](docs/adr/0070-a-cover-opens-the-artwork-sheet.md), [ADR 0125](docs/adr/0125-each-file-target-shows-that-it-takes-a-drop.md), [ADR 0134](docs/adr/0134-a-ui-scale-and-larger-release-tiles.md) |
 | Live shows and podcasts | [ADR 0308](docs/adr/0308-a-live-show-has-no-recording.md), [ADR 0323](docs/adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md), [ADR 0324](docs/adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md), [ADR 0353](docs/adr/0353-a-live-item-has-an-alternate-enclosure-for-its-stream.md) |
 | Words and links to Music Index | [ADR 0152](docs/adr/0152-text-names-the-product-music-index.md), [ADR 0155](docs/adr/0155-the-sort-menu-names-both-directions.md), [ADR 0220](docs/adr/0220-a-release-page-links-its-page-on-music-index.md), [ADR 0274](docs/adr/0274-a-text-names-a-music-feed-a-release.md) |
-| Desktop app and its packages | [ADR 0385](docs/adr/0385-collections-and-account-transfer.md), [ADR 0216](docs/adr/0216-the-linux-packages-of-the-desktop-app.md), [ADR 0305](docs/adr/0305-shell-and-navigation.md), [ADR 0355](docs/adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md) |
-| Release candidate and its notes | [ADR 0100](docs/adr/0100-each-release-candidate-has-a-notes-file.md), [ADR 0236](docs/adr/0236-the-release-notes-are-for-testers-and-the-operator-checks-are-in-a-review-file.md), [ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) |
-| README and user guide | [ADR 0188](docs/adr/0188-the-readme-is-a-landing-page-for-an-artist.md), [ADR 0237](docs/adr/0237-the-readme-shows-a-few-screenshots-in-the-dark-theme.md) |
+| Desktop app and its packages | [ADR 0385](docs/adr/0385-collections-and-account-transfer.md), [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0305](docs/adr/0305-shell-and-navigation.md) |
+| Release candidate and its notes | [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) |
+| README and user guide | [ADR 0387](docs/adr/0387-process-packages-and-releases.md) |
 
-Work on a task ([ADR 0361](docs/adr/0361-the-working-rules-of-a-task.md)):
+Work on a task ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)):
 
 - A UI task is built only after the agent walks each changed screen with `tools/drive-ui.mjs`, reads each screenshot and corrects each defect.
 - Before a finding closes, the agent searches for the same defect on the other screens, sheets and menus, and corrects each occurrence.
@@ -206,7 +206,7 @@ Work on a task ([ADR 0361](docs/adr/0361-the-working-rules-of-a-task.md)):
 
 Documentation:
 
-- `README.md` is a landing page for an artist ([ADR 0188](docs/adr/0188-the-readme-is-a-landing-page-for-an-artist.md), [ADR 0237](docs/adr/0237-the-readme-shows-a-few-screenshots-in-the-dark-theme.md)). Only `docs/user-guide/README.md` lists the guide pages.
+- `README.md` is a landing page for an artist ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). Only `docs/user-guide/README.md` lists the guide pages.
 - `docs/README.md` is the index of the current decisions and the open work. Add each new ADR, open task and open review to it in the same change. Remove a task or a review when its work is complete.
 
 ## Reference Material

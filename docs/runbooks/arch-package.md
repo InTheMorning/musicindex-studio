@@ -1,6 +1,6 @@
 # The Arch Package Of The Desktop App
 
-This runbook tells how to build and install `musicindex-studio-git` on Arch Linux. [ADR 0216](../adr/0216-the-linux-packages-of-the-desktop-app.md) owns the package. No release workflow builds it (ADR 0216 item 6).
+This runbook tells how to build and install `musicindex-studio-git` on Arch Linux. [ADR 0387](../adr/0387-process-packages-and-releases.md) owns the package. No release workflow builds it ([ADR 0387](../adr/0387-process-packages-and-releases.md) item 35).
 
 ## Before You Start
 

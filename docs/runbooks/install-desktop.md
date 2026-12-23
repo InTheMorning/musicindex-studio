@@ -9,7 +9,7 @@ It does not open a desktop window. The GitHub Release also has installers for th
 4. Open the printed address in a browser on the same computer. Studio uses port 42069, else a free port.
 5. Keep Studio running while you use the browser.
 
-The GitHub Release has an installer for each system. These are an AppImage, a DEB and an RPM on Linux, a DMG on macOS and an MSI on Windows. The Windows and Linux installers have no code signature. The macOS files of 0.1.0-rc.43 and of each earlier release also have no signature. Each subsequent release has macOS files only when they are signed and notarized ([ADR 0355](../adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md)).
+The GitHub Release has an installer for each system. These are an AppImage, a DEB and an RPM on Linux, a DMG on macOS and an MSI on Windows. The Windows and Linux installers have no code signature. The macOS files of 0.1.0-rc.43 and of each earlier release also have no signature. Each subsequent release has macOS files only when they are signed and notarized ([ADR 0387](../adr/0387-process-packages-and-releases.md)).
 
 On macOS, open the DMG and move Music Index Studio to Applications. macOS stops an app with no signature at its first start. If this occurs, open System Settings, then Privacy & Security, and select **Open Anyway**.
 

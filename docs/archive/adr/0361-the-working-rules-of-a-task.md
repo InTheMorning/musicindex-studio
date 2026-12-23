@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0387](../../adr/0387-process-packages-and-releases.md) on 2026-12-23. ADR 0387 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0361: The Working Rules Of A Task
 
-- Status: Accepted
+- Status: Superseded by ADR 0387
 - Date: 2026-12-22
 - Owner: operator
 - Accepted: 2026-12-22. The operator gave rules 1 to 9, through the orchestrator session.

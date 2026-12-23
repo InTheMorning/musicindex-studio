@@ -1,6 +1,6 @@
 # Task 043 Review Checklist, 2026-10-27
 
-This record holds the orchestration of task 043. It records each packet and each review result. It states no rule. [ADR 0066](../adr/0066-the-server-ships-as-a-container-image.md) owns the rules.
+This record holds the orchestration of task 043. It records each packet and each review result. It states no rule. [ADR 0066](../archive/adr/0066-the-server-ships-as-a-container-image.md) owns the rules.
 
 ## Sequence
 

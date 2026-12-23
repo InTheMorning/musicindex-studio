@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0387](../../adr/0387-process-packages-and-releases.md) on 2026-12-23. ADR 0387 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0049: The Rust Toolchain Is Pinned
 
-- Status: Accepted
+- Status: Superseded by ADR 0387
 - Date: 2026-10-25
 - Owner: operator
 

@@ -7,7 +7,7 @@
 - Revised: 2026-12-08, through the orchestrator session, with the same operator choice of 2026-12-08. Item 11 adds the test of the list of the sheets.
 - Revised: 2026-12-08, through the orchestrator session, with the same operator choice of 2026-12-08. The line of item 7 attests the page walk and the full sheet walk of item 15. Items 13 and 14 let the sheet walk open the sheets of the left panel and of many collections.
 - Changes: [ADR 0214](0214-each-sheet-fits-the-window-and-the-walk-opens-it.md) items 5 to 10. The pages get a list and a walk step, as the sheets have. The list of the pages and the list of the sheets each have a test for completeness. A candidate needs a pass of each walk.
-- Uses: musicindex ADR 0065 R-FIT-2 (the widths 390 px and 761 px) and R-FIT-3 (the faults). [ADR 0100](0100-each-release-candidate-has-a-notes-file.md) for the notes file of a candidate. [ADR 0066](0066-the-server-ships-as-a-container-image.md) for the release script.
+- Uses: musicindex ADR 0065 R-FIT-2 (the widths 390 px and 761 px) and R-FIT-3 (the faults). [ADR 0387](0387-process-packages-and-releases.md) for the notes file of a candidate. [ADR 0387](0387-process-packages-and-releases.md) for the release script.
 - Bar: difficult to change later. The release script and each candidate notes file depend on the line of item 7. Without this record, an agent can add a page with no entry in the list, or make a candidate with no walk.
 
 ## Context

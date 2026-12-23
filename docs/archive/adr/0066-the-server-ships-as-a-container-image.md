@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0387](../../adr/0387-process-packages-and-releases.md) on 2026-12-23. ADR 0387 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0066: The Server Ships As A Container Image
 
-- Status: Accepted
+- Status: Superseded by ADR 0387
 - Date: 2026-10-27
 - Owner: operator
 - Accepted: 2026-10-27 by the operator.
 
 ## Context
 
-Task 037 deploys `studio-server` on `studio.musicindex.org`. The [runbook](../runbooks/studio-server.md) builds the binary from source on the server and runs it with a systemd unit. The release workflow `desktop-release.yml` builds only the desktop archives. No ADR records a release decision of Studio.
+Task 037 deploys `studio-server` on `studio.musicindex.org`. The [runbook](../../runbooks/studio-server.md) builds the binary from source on the server and runs it with a systemd unit. The release workflow `desktop-release.yml` builds only the desktop archives. No ADR records a release decision of Studio.
 
 The host of musicindex.org also runs stophammer. stophammer builds its images on GitHub from a candidate tag, and pushes them to `ghcr.io/inthemorning` (stophammer ADR 0063 and ADR 0065). On the VPS, `deploy.sh --release VERSION` pulls the images and pins the version. The operator decided on 2026-10-27 that Studio uses the same method.
 

@@ -31,7 +31,7 @@ On 2026-10-25 the operator selected the items below. The operator named no real 
 
 - No `ssh2`, so no C code. Not chosen by the operator: no blocking SFTP client in pure Rust exists, and an own SSH transport is a large risk.
 - `s3s-fs` as a different process. Not chosen by the operator: it needs a second toolchain, and it ignores `If-Match` on DeleteObject.
-- A change of the Studio toolchain to Rust 1.96 or later for `s3s-fs`. Not chosen by the operator. [ADR 0049](0049-the-rust-toolchain-is-pinned.md) later pinned Rust 1.99.1 for a different reason, and the choice of the fake S3 server stays.
+- A change of the Studio toolchain to Rust 1.96 or later for `s3s-fs`. Not chosen by the operator. [ADR 0387](0387-process-packages-and-releases.md) later pinned Rust 1.99.1 for a different reason, and the choice of the fake S3 server stays.
 - A Docker SFTP server. Not chosen by the operator: it needs Docker on each computer and in CI.
 - One UI task at the end of Phase 9 for all the host forms. Not chosen by the operator: no connector can then be used before the end of the phase.
 

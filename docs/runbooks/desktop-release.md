@@ -11,7 +11,7 @@ The desktop release has no server binary. The server image is published separate
 
 1. Make sure the four checks in `AGENTS.md` pass.
 2. Set the workspace version in `Cargo.toml` and commit it with `Cargo.lock`.
-3. Write the notes of the version in `docs/releases/VERSION.md` and commit them ([ADR 0100](../adr/0100-each-release-candidate-has-a-notes-file.md)). Use the open human tests of the Studio phase plan for "What to test".
+3. Write the notes of the version in `docs/releases/VERSION.md` and commit them ([ADR 0387](../adr/0387-process-packages-and-releases.md)). Use the open human tests of the Studio phase plan for "Try this".
 4. Run the `Desktop release` workflow by hand to check all five runners.
 
 A manual run uploads archives and installers as workflow artifacts. It does not create a GitHub Release.
@@ -50,7 +50,7 @@ Keep the data folders during replacement and removal.
 
 ## Sign and notarize the macOS files
 
-[ADR 0355](../adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md) gives the rules. Each macOS job signs and notarizes the app, the DMG and the `studio-desktop` binary of the archive. When a secret is missing, the job stops before the build. The job never publishes an unsigned macOS file.
+[ADR 0387](../adr/0387-process-packages-and-releases.md) gives the rules. Each macOS job signs and notarizes the app, the DMG and the `studio-desktop` binary of the archive. When a secret is missing, the job stops before the build. The job never publishes an unsigned macOS file.
 
 The workflow needs five repository secrets. Add each one at the page below, with **New repository secret**:
 

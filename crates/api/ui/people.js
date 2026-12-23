@@ -508,7 +508,7 @@ export function payeesWithNoPerson(recipients) {
 const PEOPLE_SORTS = ['az', 'newest'];
 
 // The People list in the order of `sort`, reversed when `reversed` is true
-// (musicindex ADR 0043 R-LIST-7). "A to Z" gives the letter groups of its
+// (musicindex ADR 0054 R-LIST-13). "A to Z" gives the letter groups of its
 // rows, and the letters follow the rows. The sort and the letters use the
 // shown name of ADR 0182 item 14. "Newest" gives the person that the
 // user added last first.

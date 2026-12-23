@@ -1198,7 +1198,7 @@ pub struct ConnectorRow {
 }
 
 /// A role of a publisher feed (ADR 0082 item 1). The variants are in the
-/// sequence of musicindex ADR 0036 R-ROLE-1, so a sort gives that sequence
+/// sequence of musicindex ADR 0097 R-ROLE-1, so a sort gives that sequence
 /// (ADR 0083 item 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]

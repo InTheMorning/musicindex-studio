@@ -71,7 +71,7 @@ TMPDIR=$PWD/.studio-dev/walk/tmp .studio-dev/walk/build.sh
 
 ### The Full Sheet Walk
 
-15. The full sheet walk runs the sheet step of ADR 0214 once for each data condition of `tools/sheets.json`, with the setup of that condition. It passes when each entry opens and no step gives a fault of R-FIT-3 or of musicindex ADR 0230 R-SHEET-1. The command is:
+15. The full sheet walk runs the sheet step of ADR 0214 once for each data condition of `tools/sheets.json`, with the setup of that condition. It passes when each entry opens and no step gives a fault of R-FIT-3 or of musicindex ADR 0077 R-SHEET-1. The command is:
 
 ```sh
 .studio-dev/walk/sheets-all.sh

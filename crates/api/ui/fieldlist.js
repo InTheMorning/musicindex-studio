@@ -1,5 +1,5 @@
 // The model of the field list of a search field (ADR 0154, musicindex ADR
-// 0052 R-QUERY-7). This module has no Preact and no browser state. The core
+// 0118 R-QUERY-7). This module has no Preact and no browser state. The core
 // gives the rows and each range in UTF-16 code units, which are the indexes
 // of a JavaScript string. This module only puts the text of a row into the
 // range that the core gave. It holds no rule of the query text (ADR 0151).
@@ -26,7 +26,7 @@ export function namePrefix(answer) {
 // `GET /musicindex/artist-names`. Each row has a label, a line and the text
 // that it puts into the field. The row of a text field also has `placeholder`:
 // its example, which the list shows in the placeholder style after the line
-// (musicindex ADR 0058 R-QUERY-11 item 2). The row still puts only the token
+// (musicindex ADR 0118 R-QUERY-11 item 2). The row still puts only the token
 // into the field, as on the site.
 export function listRows(answer, names = []) {
   if (!answer) return [];

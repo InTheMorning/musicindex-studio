@@ -168,7 +168,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0236: The release notes are for testers, and the operator checks are in a review file](adr/0236-the-release-notes-are-for-testers-and-the-operator-checks-are-in-a-review-file.md)
 - [ADR 0237: The README shows a few screenshots in the dark theme](adr/0237-the-readme-shows-a-few-screenshots-in-the-dark-theme.md)
 - [ADR 0242: The collection row of the footer opens Switch Collection](adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md)
-- [ADR 0244: Studio reads the fee value of musicindex ADR 0093](adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md)
+- [ADR 0244: Studio reads the fee value of musicindex ADR 0101](adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md)
 - [ADR 0245: Review repairs short addresses and offers the People values](adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md)
 - [ADR 0246: A link with no medium, equal changes in review and the People button](adr/0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md)
 - [ADR 0248: Music Index changes a feed GUID in place, and Studio restores no GUID](adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md)

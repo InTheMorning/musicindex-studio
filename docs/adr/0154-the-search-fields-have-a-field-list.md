@@ -4,11 +4,11 @@
 - Date: 2026-11-07
 - Owner: operator
 - Accepted: 2026-11-07 by the operator, through the orchestrator session.
-- Uses: musicindex ADR 0052 R-QUERY-7 and R-QUERY-8, musicindex ADR 0049, [ADR 0151](0151-the-search-fields-read-the-shared-query-text.md), [ADR 0016](0016-ui-without-a-build-step.md).
+- Uses: musicindex ADR 0118 R-QUERY-7 and R-QUERY-8, musicindex ADR 0049, [ADR 0151](0151-the-search-fields-read-the-shared-query-text.md), [ADR 0016](0016-ui-without-a-build-step.md).
 
 ## Context
 
-Studio has five search fields that read the query text of musicindex ADR 0049 (ADR 0151). None of them shows the fields that a person can type. musicindex ADR 0052 R-QUERY-7 gives a field list, and the crate `musicindex-search` gives its rows.
+Studio has five search fields that read the query text of musicindex ADR 0049 (ADR 0151). None of them shows the fields that a person can type. musicindex ADR 0118 R-QUERY-7 gives a field list, and the crate `musicindex-search` gives its rows.
 
 ## Decision
 

@@ -447,14 +447,14 @@ export function ImageThumb({ url, glow = 'var(--c-feed)', className, always = fa
   return html`<button type="button" class="cover-button" aria-label=${label} title="Change the artwork" onClick=${onOpen}>${box}</button>`;
 }
 
-// Art with its type dot on the bottom right corner (musicindex ADR 0204
+// Art with its type dot on the bottom right corner (musicindex ADR 0038
 // R-DOT-3 and R-DOT-4). The art is the child.
 export function ArtWithDot({ dot, children }) {
   return html`<span class="art-dot">${children}<span class=${`dot ${dot}`} aria-hidden="true"></span></span>`;
 }
 
 // The art of a publisher feed in the left panel (musicindex ADR 0021 R-ART-3
-// item 2, musicindex ADR 0204 R-DOT-3). One image shows as it is. More
+// item 2, musicindex ADR 0038 R-DOT-3). One image shows as it is. More
 // images show as a mosaic in the logo shape. No image shows the logo shape
 // in `glow`. `dot` puts the type dot on the bottom right corner.
 function FeedArt({ art, glow, dot, className = 'panel-art' }) {
@@ -568,7 +568,7 @@ function title(error) {
     case 'not_found': return 'Studio did not find the file.';
     case 'invalid_feed': return 'That file is not a feed that Studio can read.';
     case 'offline': return 'No connection to Studio.';
-    // The title of the crate for a field error (musicindex ADR 0255 R-QUERY-8).
+    // The title of the crate for a field error (musicindex ADR 0118 R-QUERY-8).
     case 'query_field': return 'This search cannot run.';
     case 'index_answer': return 'Music Index gave a bad answer.';
     case 'index_unreachable': return 'Music Index did not answer.';
@@ -2622,12 +2622,12 @@ export const NavContext = createContext(null);
 // title or a breadcrumb, after the back control. The root page has no back
 // control (ADR 0318 item 13), so `back` is false there. The kind of pointer
 // sets the back control: `‹ ›` with a mouse, and one circular `‹` named
-// "Back" by touch (musicindex ADR 0080 R-NAV-2 and R-NAV-3,
+// "Back" by touch (musicindex ADR 0080 R-NAV-2 and R-NAV-3, ADR 0068
 // R-PROFILE-1).
 // A chevron icon of the back control, of the forward control and of the tab
 // menu, with the path of the Lucide icons "chevron-left", "chevron-right" and
 // "chevron-down" (musicindex ADR 0022). Its size is the line height of its
-// text (musicindex ADR 0206 R-ICON-1).
+// text (musicindex ADR 0068 R-ICON-1).
 const CHEVRON_PATHS = { back: 'm15 18-6-6 6-6', forward: 'm9 18 6-6-6-6', down: 'm6 9 6 6 6-6' };
 function Chevron({ direction }) {
   return html`<svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -5042,7 +5042,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
 // so that the brand and the footer stay in view (visual check of task 022).
 // At 760 px or less the left panel is not shown: its content is the root
 // page and the outline page of the stack (ADR 0318 item 13, musicindex ADR
-// 0030 R-SHELL-2).
+// 0080 R-SHELL-2).
 function LeftPanel({ panel, draft, changedFeeds, go, showReleases, onAdding, onImporting, onAddFeedRow, onLock, collections }) {
   if (panel.kind === 'destinations') {
     return html`<header><${Brand} /><${ThemeToggle} /></header>
@@ -5405,7 +5405,7 @@ function OutlinePage({ feed, panel, draft, changedFeeds, feeds, go, onAdding, on
 
 // The sort menu of a list (musicindex ADR 0080 R-LIST-1, ADR 0043 R-LIST-6).
 // Each sort has two entries: its usual direction, then its reversed direction
-// (musicindex ADR 0255 R-LIST-13, ADR 0155). `onSort` gets the sort and direction.
+// (musicindex ADR 0054 R-LIST-13, ADR 0155). `onSort` gets the sort and direction.
 export function SortMenu({ sorts, sort, reversed, onSort }) {
   const items = sortEntries(sorts).map((entry) => ({
     ...entry,

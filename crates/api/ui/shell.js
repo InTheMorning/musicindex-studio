@@ -17,7 +17,7 @@ import { cannotOpen } from './errors.js';
 export const ROLES = ['artist', 'label', 'hosting', 'curator', 'producer', 'host', 'author', 'network', 'sponsor'];
 
 // The first-class roles, which the Role menu and the form of a new
-// publisher feed offer (musicindex ADR 0036 R-ROLE-2, ADR 0083 items 2
+// publisher feed offer (musicindex ADR 0097 R-ROLE-2, ADR 0083 items 2
 // and 3).
 export const FIRST_CLASS_ROLES = ['artist', 'label', 'hosting'];
 
@@ -1260,7 +1260,7 @@ export function letterGroups(rows) {
 }
 
 // The names of each sort (ADR 0155 item 1, ADR 0085 item 4). A reversed list
-// names its reversed order (musicindex ADR 0043 R-LIST-7 item 5).
+// names its reversed order (musicindex ADR 0054 R-LIST-13 item 2).
 const SORT_LABELS = { newest: 'Newest', az: 'A to Z' };
 const REVERSED_SORT_LABELS = { newest: 'Oldest', az: 'Z to A' };
 
@@ -1286,7 +1286,7 @@ export function segmentKey(index, count, key) {
 }
 
 // The entries of a sort menu: each sort, then its reversed direction, as
-// words (musicindex ADR 0255 R-LIST-13 item 2, ADR 0155).
+// words (musicindex ADR 0054 R-LIST-13 item 2, ADR 0155).
 export function sortEntries(sorts) {
   return sorts.flatMap((sort) => [false, true].map((reversed) => ({ sort, reversed, label: sortLabel(sort, reversed) })));
 }

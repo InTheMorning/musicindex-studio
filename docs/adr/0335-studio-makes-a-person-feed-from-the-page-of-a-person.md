@@ -7,7 +7,7 @@
 - Proposed: 2026-12-12 by the main agent session, from UI finding 161 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockups are in `.studio-dev/mockup-inbox-claims/` (not in Git), views `p`, `q`, `s`, `r` and `t`. The review page of the mockups is the private artifact "Inbox claim mockups", version 3.
 - Operator decision: 2026-12-12, through the orchestrator session. The suite uses person feeds now, before namespace discussion #800 has a pull request. Musicindex ADR 0144 owns the format.
 - Operator choice: 2026-12-12, through the orchestrator session, from the mockups. The People marker "No person feed" shows only for a person with no artist page and no label page (item 15).
-- Operator choice: 2026-12-12, through the orchestrator session. A person gets its own entity color token (item 17). The token is in musicindex-assets `429f7b2`, and musicindex ADR 0132 item 39 owns it.
+- Operator choice: 2026-12-12, through the orchestrator session. A person gets its own entity color token (item 17). The token is in musicindex-assets `429f7b2`, and musicindex ADR 0156 item 39 owns it.
 - Operator choice: 2026-12-12, through the orchestrator session. Studio can make the person feed of a person who asked the user, with a confirmation box (item 4). Musicindex ADR 0144 R-PEOPLE-10 items 2 and 3 give the same rule (commit `0c509d5` in `../musicindex`).
 - Operator choice: 2026-12-12, through the orchestrator session, for open question 1 of the draft. The index can know a person feed with the same Nostr key or website. Then the sheet warns and offers to link that feed in place of a new one (item 20).
 - Orchestrator choice: 2026-12-12. The person feed writes each Nostr key as `<podcast:txt purpose="npub">` with the npub form, and the default website as the channel `<link>` (item 5). Musicindex ADR 0144 R-PEOPLE-9 gets the same rule.
@@ -77,7 +77,7 @@ Terms:
 
 ### The Color Of A Person Feed
 
-17. A person feed uses the entity color token of a person: `entity.dark.person` and `entity.light.person` in musicindex-assets `429f7b2`, owned by musicindex ADR 0132 item 39. Studio makes no person color of its own. The task copies `tokens.json` from musicindex-assets to `crates/api/ui/assets/`, and adds `--c-person` and the dot class `person`, as `crates/api/ui-tests/type-dot.test.mjs` asks.
+17. A person feed uses the entity color token of a person: `entity.dark.person` and `entity.light.person` in musicindex-assets `429f7b2`, owned by musicindex ADR 0156 item 39. Studio makes no person color of its own. The task copies `tokens.json` from musicindex-assets to `crates/api/ui/assets/`, and adds `--c-person` and the dot class `person`, as `crates/api/ui-tests/type-dot.test.mjs` asks.
 
 ### The Key Of A Person Feed
 

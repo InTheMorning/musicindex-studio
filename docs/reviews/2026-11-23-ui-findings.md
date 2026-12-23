@@ -1649,7 +1649,7 @@ The [screenshot of the iPhone](assets/2026-12-11-finding-157-live-shows-iphone.p
 
 Recommendation: a defect. Find the part that is wider than the screen with the real live show values in Safari or WebKitGTK, and correct it. Then add the cause to the page walk if the test data did not show it.
 
-Cause: in the narrow layout, the title of the bar is the button `.bar-title-button`. It holds the title and the hidden label ", Destinations" (`.visually-hidden`, `position: absolute`). The button had no position, so the containing block of the label was the bar, and the button did not clip the label. With the Touch text sizes of musicindex ADR 0206 R-TYPE-1, the long title put the label at 425 px. The scroll width of the bar was then 426 px in a window of 390 px. iOS let the page scroll by that width, and WebKitGTK did not.
+Cause: in the narrow layout, the title of the bar is the button `.bar-title-button`. It holds the title and the hidden label ", Destinations" (`.visually-hidden`, `position: absolute`). The button had no position, so the containing block of the label was the bar, and the button did not clip the label. With the Touch text sizes of musicindex ADR 0068 R-TYPE-1, the long title put the label at 425 px. The scroll width of the bar was then 426 px in a window of 390 px. iOS let the page scroll by that width, and WebKitGTK did not.
 
 The page walk did not find the fault for two reasons. It uses a fine pointer, so the title had the macOS text sizes and fit. Also, the fit check of `tools/fit-check.mjs` does not examine an element with the class `visually-hidden`.
 
@@ -2560,7 +2560,7 @@ The faults for the user:
 - **204b**. On a phone with the keyboard open, the list covers most of the sheet, and the last row is cut.
 - **204c**. Each row gives the same field three times: the label `artist:`, the summary "an artist name" and the example `artist:"artist name"`.
 
-The owner of the open rule is shared: musicindex ADR 0052 R-QUERY-7 item 4 opens the list on a click in the field or a typed key, and [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md) item 6 restates it. A change of that rule needs a record in `../musicindex`, through the orchestrator. Not examined: how the same list looks at phone width in musicindex.org and HitIt.
+The owner of the open rule is shared: musicindex ADR 0118 R-QUERY-7 item 4 opens the list on a click in the field or a typed key, and [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md) item 6 restates it. A change of that rule needs a record in `../musicindex`, through the orchestrator. Not examined: how the same list looks at phone width in musicindex.org and HitIt.
 
 Proposal, with no decision:
 
@@ -2568,7 +2568,7 @@ Proposal, with no decision:
 2. At narrow width, each row is one line: the label and a short summary, with no example.
 3. At narrow width, the list has a maximum of three rows of height and does not cover the title of its sheet.
 
-Operator choice, 2026-12-22: the list stays closed on a tap. It opens only when the typed text can be a field name, with one line for each row that matches. This changes musicindex ADR 0052 R-QUERY-7 item 4 and needs a record in `../musicindex`, through the orchestrator. No code is built.
+Operator choice, 2026-12-22: the list stays closed on a tap. It opens only when the typed text can be a field name, with one line for each row that matches. This changes musicindex ADR 0118 R-QUERY-7 item 4 and needs a record in `../musicindex`, through the orchestrator. No code is built.
 
 ### Finding 205: the found list of "Add from Music Index" has no way to select all rows
 
@@ -2801,3 +2801,16 @@ An Inbox row says "Studio read it at Dec 22, 2026, 8:09 PM." English uses "on" b
 The text of the Inbox comes from ADR 0334, which has "at {time}". ADR 0357 has the same words in its proof line.
 
 Opinion of the main session: write "on" when the text starts with a date, and correct the words of the two records in the same change.
+
+### Finding 219: the field list differs from two rules of musicindex ADR 0118
+
+Found on 2026-12-22 by an independent review of the citations, and examined by the main session. The two sides are current decisions, so no code changes before the operator decides.
+
+| Point | musicindex ADR 0118 | Studio |
+| --- | --- | --- |
+| After `release:` | R-QUERY-7 item 2: the list shows release titles from `/v1/feeds/by-name?from=`. | [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md) item 4: `release:` gets no name rows. |
+| A click on a text field row | R-QUERY-11 item 3: the click puts the field and the placeholder into the search field and selects the placeholder. | [ADR 0160](../adr/0160-the-field-list-shows-the-placeholder-of-a-text-field.md) items 3 and 4: the click puts in only the token. |
+
+musicindex ADR 0118 replaced musicindex ADR 0052 and ADR 0058 after the date of the two Studio records.
+
+Opinion of the main session: Studio follows the shared rule in the two points, in the same change as finding 204.

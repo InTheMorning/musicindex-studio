@@ -434,7 +434,7 @@ test('the payees with no person sort by name, then by the address that a row sho
     ['Anna', 'Track 2', 'Track 15', 'zoe', '00ff', 'aaa@x.example']);
 });
 
-// musicindex ADR 0053 R-LIST-9 and ADR 0043 R-LIST-7, ADR 0153: People has
+// musicindex ADR 0053 R-LIST-9 and ADR 0054 R-LIST-13, ADR 0153: People has
 // "A to Z", the default, and "Newest", and each one reverses.
 test('the People list sorts A to Z or Newest, and reverses', () => {
   const people = [

@@ -84,7 +84,7 @@ test('a publisher feed shows the label from the core', () => {
 });
 
 test('a feed with no cover shows the logo shape in the color of its kind', () => {
-  // musicindex ADR 0021 R-ART-2 and ADR 0033 R-WORD-3 item 1.
+  // musicindex ADR 0021 R-ART-2 and ADR 0102 R-WORD-3 item 2.
   const glow = (feed) => kindGlow(feedKind(feed));
   const base = { id: 1, title: 'A', connector_id: 'c1', path: 'a', added_at: 1, draft_state: 'none', image: null };
   assert.equal(glow({ ...base, medium: 'publisher', publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' }, roles_confirmed: true }), 'var(--c-artist)');

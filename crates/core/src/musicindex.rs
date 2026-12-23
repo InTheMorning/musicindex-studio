@@ -311,7 +311,7 @@ pub fn plan_publisher_search(text: &str, plain: bool) -> SearchPlan {
 }
 
 /// The plan of `text`. The words of each note come from the crate (musicindex
-/// ADR 0255 R-QUERY-8). Studio has no Library in the sense of musicindex ADR
+/// ADR 0118 R-QUERY-8). Studio has no Library in the sense of musicindex ADR
 /// 0049. A `scope` gives the note of the crate when that entity gets no
 /// request, after the general note.
 fn plan_for(text: &str, plain: bool, scope: Option<IndexEntity>) -> SearchPlan {
@@ -329,7 +329,7 @@ fn plan_for(text: &str, plain: bool, scope: Option<IndexEntity>) -> SearchPlan {
             return SearchPlan::Send(IndexSearchRequest::words(text.trim()));
         }
     }
-    // The first field error in text order (musicindex ADR 0255 R-QUERY-8).
+    // The first field error in text order (musicindex ADR 0118 R-QUERY-8).
     if let Some((_, error)) = query.field_errors().first() {
         return SearchPlan::FieldError(error.message());
     }
@@ -363,7 +363,7 @@ pub enum FieldRow {
         values_text: &'static str,
         /// One example of the field, with its token. For a text field it is
         /// the token and the quoted placeholder, which runs no search
-        /// (musicindex ADR 0058 R-QUERY-11).
+        /// (musicindex ADR 0118 R-QUERY-11).
         example: &'static str,
         /// The placeholder text of a text field, which the UI selects after
         /// the example goes into the field. `None` when the example runs.
@@ -405,7 +405,7 @@ pub struct NameQuery {
     pub prefix: String,
 }
 
-/// The field list for one query text and one cursor (musicindex ADR 0255
+/// The field list for one query text and one cursor (musicindex ADR 0118
 /// R-QUERY-7). The core gives each range, and the UI has no parser (ADR 0151).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FieldList {
@@ -2011,7 +2011,7 @@ mod tests {
         ));
         assert_eq!(sent_q("\"in:flux\"", false).as_deref(), Some("\"in:flux\""));
         // The `kind:` values of a text such as `kind:ep` send no request, and
-        // the crate gives the note (musicindex ADR 0255 R-QUERY-8).
+        // the crate gives the note (musicindex ADR 0118 R-QUERY-8).
         assert_eq!(
             plan_search("kind:ep", false),
             SearchPlan::Skip(Some(SearchNote {
@@ -2089,7 +2089,7 @@ mod tests {
             note("able kind:single after:2026-01 release:x after:2026-02"),
             "kind:, after: and release: do not apply to artists and labels. Remove the fields to search artists and labels."
         );
-        // The general note of the crate comes first (musicindex ADR 0255
+        // The general note of the crate comes first (musicindex ADR 0118
         // R-QUERY-8).
         assert_eq!(
             note("able kind:ep"),
@@ -2195,7 +2195,7 @@ mod tests {
         assert_eq!(
             (*example, *placeholder, insert.as_str()),
             ("artist:\"artist name\"", Some("artist name"), "artist:"),
-            "musicindex ADR 0058 R-QUERY-11: a text field row must give its placeholder, \
+            "musicindex ADR 0118 R-QUERY-11: a text field row must give its placeholder, \
              and the row must put only the token into the field."
         );
         let FieldRow::Field { placeholder, .. } = &field_list("ki", 2, None).rows[0] else {

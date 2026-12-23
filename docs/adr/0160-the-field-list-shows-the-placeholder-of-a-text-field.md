@@ -4,7 +4,7 @@
 - Date: 2026-11-08
 - Owner: operator
 - Accepted: 2026-11-08 by the operator, through the orchestrator session.
-- Uses: musicindex ADR 0058 R-QUERY-11 and R-QUERY-12, musicindex ADR 0052 R-QUERY-7, [ADR 0154](0154-the-search-fields-have-a-field-list.md), [ADR 0151](0151-the-search-fields-read-the-shared-query-text.md).
+- Uses: musicindex ADR 0118 R-QUERY-7 and R-QUERY-11, [ADR 0154](0154-the-search-fields-have-a-field-list.md), [ADR 0151](0151-the-search-fields-read-the-shared-query-text.md).
 
 ## Context
 

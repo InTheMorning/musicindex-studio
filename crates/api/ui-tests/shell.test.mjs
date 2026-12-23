@@ -336,7 +336,7 @@ test('a feed with no title sorts by its path', () => {
   assert.deepEqual(list.rows.map((r) => r.title), ['aa.xml', 'zz.xml']);
 });
 
-test('each sort has its reversed name (musicindex ADR 0043 R-LIST-7 item 5)', () => {
+test('each sort has its reversed name (musicindex ADR 0054 R-LIST-13 item 2)', () => {
   assert.equal(sortLabel('newest', false), 'Newest');
   assert.equal(sortLabel('newest', true), 'Oldest');
   assert.equal(sortLabel('az', false), 'A to Z');
@@ -998,7 +998,7 @@ test('a publisher feed shows its cover, then the mosaic of its releases, then th
   assert.deepEqual(mosaicCells(['1', '2', '3']), ['1', '2', '3', '1']);
   assert.deepEqual(mosaicCells(['1', '2', '3', '4', '5']), ['1', '2', '3', '4']);
   const panel = leftPanel({ view: { name: 'overview' }, feeds, model: null, vaultOpen: false });
-  assert.deepEqual(panel.top.find((e) => e.group === 70).art, ['https://e.x/a.jpg', 'https://e.x/b.jpg'], 'musicindex ADR 0204 R-DOT-3 item 6: a destination row has the art of its feed.');
+  assert.deepEqual(panel.top.find((e) => e.group === 70).art, ['https://e.x/a.jpg', 'https://e.x/b.jpg'], 'musicindex ADR 0038 R-DOT-3 item 6: a destination row has the art of its feed.');
 });
 
 test('a feed that the editor does not open is only in Other feeds', () => {
@@ -1024,7 +1024,7 @@ test('a publisher feed with no role is in the heading No role', () => {
 });
 
 test('each head and row with art and a type word gives its dot', () => {
-  const message = 'musicindex ADR 0204 R-DOT-4: art with a type word shows its type dot. Fix: give `dot` from feedKind in shell.js.';
+  const message = 'musicindex ADR 0038 R-DOT-4: art with a type word shows its type dot. Fix: give `dot` from feedKind in shell.js.';
   const feeds = [
     { id: 20, title: 'Zed', medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true, release_ids: [1] },
     { id: 1, title: 'One', medium: 'music', no_artist: true },
@@ -1047,7 +1047,7 @@ test('a name order reads numbers as numbers', () => {
   assert.deepEqual(list.rows.map((r) => r.title), ['Volume 9', 'Volume 10']);
 });
 
-// musicindex ADR 0255 R-LIST-13 item 2, ADR 0155: each sort has two entries
+// musicindex ADR 0054 R-LIST-13 item 2, ADR 0155: each sort has two entries
 // in words, and the reversed entry follows its usual entry.
 test('the sort menu names both directions of each sort', () => {
   const labels = (sorts) => sortEntries(sorts).map((e) => e.label);

@@ -1,4 +1,4 @@
-// The model of the field list (ADR 0154, musicindex ADR 0255 R-QUERY-7).
+// The model of the field list (ADR 0154, musicindex ADR 0118 R-QUERY-7).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,7 +67,7 @@ test('Enter closes the field list, and the list then acts as a closed list', () 
   assert.deepEqual(listKey({ open: true, selected: 1 }, 'Enter', 3).act, 'insert');
 });
 
-test('a text field shows its example as a placeholder, and puts in only its token (musicindex ADR 0058 R-QUERY-11)', () => {
+test('a text field shows its example as a placeholder, and puts in only its token (musicindex ADR 0118 R-QUERY-11)', () => {
   const answer = { rows: [{ row: 'field', token: 'artist:', values: [], values_text: 'A name', example: 'artist:"artist name"', placeholder: 'artist name', description: 'The artist', insert: 'artist:' }],
     edit: { start: 0, end: 0 }, names: null, error: null };
   assert.deepEqual(listRows(answer), [{ label: 'artist:', line: 'A name', placeholder: 'artist:"artist name"', insert: 'artist:' }]);

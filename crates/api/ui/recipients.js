@@ -27,7 +27,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // A fee is `true`, `1` or `yes`, with no regard to the letter case or the
 // spaces at the two ends. `FeeReading` in the core has the same rule
-// (musicindex ADR 0215 R-FEED-6, ADR 0244 item 1).
+// (musicindex ADR 0101 R-FEED-6, ADR 0244 item 1).
 const FEE_WORDS = new Set(['true', '1', 'yes']);
 export const isFee = (r) => FEE_WORDS.has((r.fee || '').trim().toLowerCase());
 // The number of a split text for a display value. It reads a decimal number

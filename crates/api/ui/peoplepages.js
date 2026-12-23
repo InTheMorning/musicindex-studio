@@ -65,7 +65,7 @@ function PersonUndo({ label, target, onUndo }) {
 
 // The note of "Edit a Wallet" names the other addresses of the wallet. A node
 // address has no break point, so only each address can break inside a word
-// (musicindex ADR 0065 R-FIT-3 item 3, ADR 0230 R-SHEET-1).
+// (musicindex ADR 0065 R-FIT-3 item 3, ADR 0077 R-SHEET-1).
 const noteWithAddresses = (text, addresses) => {
   const found = addresses.filter(Boolean);
   if (found.length === 0) return text;

@@ -228,12 +228,12 @@ pub fn classify(hit: &PublisherHit) -> (Level, Kind) {
 }
 
 /// The match form of a name: `norm_name` of `musicindex-publisher`
-/// (musicindex ADR 0067 items 79 and 80).
+/// (musicindex ADR 0156 items 79 and 80).
 pub use musicindex_publisher::names::norm_name;
 
 /// True when a confirmed release artist of `hit` has a name of the feed, or
 /// contains one as whole words. `musicindex-publisher` owns the rule
-/// (musicindex ADR 0067 items 79 and 80). The names of the feed are its
+/// (musicindex ADR 0156 items 79 and 80). The names of the feed are its
 /// title, and its release artist when that is not a placeholder.
 fn names_match(hit: &PublisherHit) -> bool {
     let names = publisher_names(
@@ -748,7 +748,7 @@ mod tests {
 
     #[test]
     fn a_confirmed_release_artist_matches_equal_and_whole_word_names_only() {
-        // `musicindex-publisher` owns the rule (musicindex ADR 0067 items 79
+        // `musicindex-publisher` owns the rule (musicindex ADR 0156 items 79
         // and 80). Do not write a name match in Studio.
         let matches = |credit: &str| {
             names_match(&PublisherHit {

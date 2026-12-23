@@ -1,6 +1,6 @@
 /* Music Index Studio. Afterglow visual direction (ADR 0010).
    The font faces and the tokens are a copy of musicindex.org search.html
-   (musicindex ADR 0067 items 19 to 49). Keep them the same as that file. */
+   (musicindex ADR 0156 items 19 to 49). Keep them the same as that file. */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -52,7 +52,7 @@
   --code-value: #a5d6ff;
   --focus:    #2d7bff;
   /* The gap of the focus ring on a control with the accent fill
-     (musicindex ADR 0212 R-FOCUS-2 item 6, focus-ring.studio.filled-offset). */
+     (musicindex ADR 0073 R-FOCUS-2 item 6, focus-ring.studio.filled-offset). */
   --focus-filled-offset: 2px;
   /* --check-border waits for a shared token of musicindex ADR 0063 R-CHECK-5.
      --on-accent is the label and the mark on the accent (tokens.json). */
@@ -68,7 +68,7 @@
   --grain-opacity: .22;
   --brand-filter: none;
   --bar-h: 56px;
-  /* musicindex ADR 0206 R-SCALE-4 and R-TARGET-1: the macOS targets. */
+  /* musicindex ADR 0068 R-SCALE-4 and R-TARGET-1: the macOS targets. */
   --target: 28px;
   --target-min: 20px;
   /* A group row, and the line height of the body text of R-TYPE-1. */
@@ -81,7 +81,7 @@
   --window-height: calc(100dvh / var(--window-unit-zoom));
   --window-width: calc(100vw / var(--window-unit-zoom));
   --leading: 1.23;
-  /* musicindex ADR 0206 R-SCALE-4 and R-TYPE-1: the macOS text styles.
+  /* musicindex ADR 0068 R-SCALE-4 and R-TYPE-1: the macOS text styles.
      With Touch, the block below gives the iOS sizes of R-TYPE-1. */
   --text-large-title: 26px;
   --text-title-1: 22px;
@@ -128,12 +128,12 @@
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* musicindex ADR 0206 R-PROFILE-1 and R-TARGET-1: a coarse pointer selects Touch. */
+/* musicindex ADR 0068 R-PROFILE-1 and R-TARGET-1: a coarse pointer selects Touch. */
 @media (pointer: coarse) {
   :root { --target: 44px; --target-min: 28px; --row: 52px; --leading: 1.45; }
 }
 
-/* musicindex ADR 0206 R-SCALE-4 item 2: with Touch, the iOS text sizes of R-TYPE-1. */
+/* musicindex ADR 0068 R-SCALE-4 item 2: with Touch, the iOS text sizes of R-TYPE-1. */
 @media (pointer: coarse) {
   :root { --text-large-title: 34px; --text-title-1: 28px; --text-title-2: 22px; --text-title-3: 20px; --text-headline: 17px; --text-body: 17px; --text-callout: 16px; --text-subheadline: 15px; --text-footnote: 13px; --text-caption-1: 12px; --text-caption-2: 11px; }
 }
@@ -197,7 +197,7 @@
    "live now" (ADR 0018). Contrast is 4.5:1 or more on each surface. */
 :root { --error: #ff6961; }
 :root[data-theme="light"] { --error: #c41e3a; }
-/* The Warning text color of musicindex ADR 0206 R-STATUS-1. The
+/* The Warning text color of musicindex ADR 0068 R-STATUS-1. The
    Experimental badge uses it (musicindex ADR 0034 R-EXPERIMENT-1). */
 :root { --warning: #ff9f0a; }
 :root[data-theme="light"] { --warning: #a05a00; }
@@ -317,7 +317,7 @@ code, .mono {
 /* A line of muted help text, in a field or on its own. */
 .hint { color: var(--muted); font-size: var(--text-callout); }
 
-/* musicindex ADR 0206 R-SCALE-4 item 6: the ring of the macOS scale. */
+/* musicindex ADR 0073 R-FOCUS-2 item 1: the ring of the macOS scale. */
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 0;
@@ -356,7 +356,7 @@ code, .mono {
 .button.primary:hover { filter: brightness(1.08); }
 /* A control with the accent fill has its focus ring 2 px outside it, with the
    page background in the gap. Without the gap, the ring has the color of the
-   fill and does not show (musicindex ADR 0212 R-FOCUS-2 item 6). Each other
+   fill and does not show (musicindex ADR 0073 R-FOCUS-2 item 6). Each other
    control keeps the ring with no gap. */
 .button.primary:focus-visible { outline-offset: var(--focus-filled-offset); }
 .button:disabled { opacity: .5; cursor: default; }
@@ -444,7 +444,7 @@ code, .mono {
 .type-panel code { color: var(--text); }
 /* The button that changes the type of an address (ADR 0217 item 11). */
 .field-body > .use-type { justify-self: start; }
-/* A warning uses the Warning color (musicindex ADR 0206 R-STATUS-1, ADR 0161). */
+/* A warning uses the Warning color (musicindex ADR 0068 R-STATUS-1, ADR 0161). */
 .field-warning { color: var(--warning); font-size: var(--text-callout); font-weight: 500; }
 /* A control with a pending change has the tint and the edge of a changed
    value (ADR 0116 item 6, musicindex ADR 0105 R-CHANGED-2). */
@@ -585,7 +585,7 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 }
 /* A notice has a fill and no border (ADR 0029). The border shows the
    error only. A warning has no border: its title has the triangle icon
-   and the Warning color (ADR 0191 item 1, musicindex ADR 0206 R-STATUS-1
+   and the Warning color (ADR 0191 item 1, musicindex ADR 0068 R-STATUS-1
    item 4 and R-ELEVATION-1 item 1). */
 .notice.error { border: 1px solid var(--error); }
 .notice.warning > strong { display: flex; align-items: center; gap: 6px; color: var(--warning); }
@@ -847,7 +847,7 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .state-mark.changed .icon { color: var(--changed); }
 .state-mark.muted .icon { color: var(--muted); }
 /* The art of a publisher feed in the left panel, with the type dot on its
-   bottom right corner (musicindex ADR 0204 R-DOT-3). The dot has a 2 px
+   bottom right corner (musicindex ADR 0038 R-DOT-3). The dot has a 2 px
    ring in the color of the surface behind the art, so the ring extends
    2 px out of the art box. A hollow dot has that color in its ring. */
 .panel-art { position: relative; width: 28px; height: 28px; flex: none; --art-surface: var(--sidebar); }
@@ -894,7 +894,7 @@ button.tree-toggle:hover { background: var(--fill-soft); }
   .catalog-drop-top { display: none; }
 }
 /* With Touch, the open button and the button "More" have the height of a
-   touch target, and "More" is a circle (musicindex ADR 0206 R-TARGET-1). */
+   touch target, and "More" is a circle (musicindex ADR 0068 R-TARGET-1). */
 @media (pointer: coarse) {
   .tree-toggle { width: 32px; height: var(--target); }
   .tree-row.panel-row-with-menu .row-menu { width: var(--target); height: var(--target); }
@@ -1041,7 +1041,7 @@ button.tree-toggle:hover { background: var(--fill-soft); }
   mask: var(--mark-mask) center / contain no-repeat;
 }
 /* The chevron of the back and forward controls has the line height of the
-   text as its size (musicindex ADR 0206 R-ICON-1). */
+   text as its size (musicindex ADR 0068 R-ICON-1). */
 .bar .chevron { display: block; width: 1.45em; height: 1.45em; margin: auto; }
 
 /* The draft toolbar: the short status, then "Versions" and "Review" (ADR
@@ -1076,9 +1076,9 @@ dialog {
   max-height: none;
 }
 dialog::backdrop { background: var(--scrim); }
-/* A sheet fits the window (musicindex ADR 0230 R-SHEET-1). Its width is the
+/* A sheet fits the window (musicindex ADR 0077 R-SHEET-1). Its width is the
    smaller of its design width and the window less the window margin on each
-   side (musicindex ADR 0206 R-SPACE-1 item 2). Each child can shrink, and the
+   side (musicindex ADR 0068 R-SPACE-1 item 2). Each child can shrink, and the
    sheet scrolls only vertically. */
 dialog.sheet[open] {
   --window-margin: 20px;
@@ -1180,7 +1180,7 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
 
 /* In a narrow window, a sheet is a bottom sheet that spans the window. Its
    content keeps the window margin of 16 px as its inner padding (musicindex
-   ADR 0230 R-SHEET-1 item 1). */
+   ADR 0077 R-SHEET-1 item 1). */
 @media (max-width: 760px) {
   dialog.sheet[open],
   dialog.sheet.small[open] {
@@ -1302,7 +1302,7 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
   }
   .stack-page { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px 24px; min-height: calc(var(--window-height) - var(--bar-h)); }
   /* Only the header and the footer of the page match, not those of a sheet
-     in the page, such as "Switch Collection" (musicindex ADR 0230
+     in the page, such as "Switch Collection" (musicindex ADR 0077
      R-SHEET-1). */
   .stack-page > header { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px; }
   .stack-page > footer { margin-top: auto; display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--sep); }
@@ -1446,7 +1446,7 @@ textarea:focus { background: var(--fill); }
 .address-list { list-style: none; display: grid; gap: 4px; margin: 6px 0; }
 .address-list .mono { overflow-wrap: anywhere; }
 /* The note of "Edit a Wallet" names each other address of the wallet. A node
-   address has no break point, so it wraps at any place (musicindex ADR 0230
+   address has no break point, so it wraps at any place (musicindex ADR 0077
    R-SHEET-1). The UI marks each address with data-fit-allow-break. */
 .wallet-note { overflow-wrap: anywhere; }
 .address-list .feed-line { display: grid; gap: 2px; }
@@ -2264,7 +2264,7 @@ button.outline-feed {
 .field-list .label { font-weight: 600; }
 .field-list .summary { color: var(--muted); font-size: var(--text-callout); }
 /* The example of a text field has the color of the placeholder of a search
-   field (musicindex ADR 0058 R-QUERY-11 item 2). */
+   field (musicindex ADR 0118 R-QUERY-11 item 2). */
 .field-list .field-placeholder, input[type="search"]::placeholder { color: var(--muted); }
 /* A search input has a search icon at its start, as on musicindex.org. The
    icon does not receive a click, so a click on it puts the cursor in the input. */
@@ -2310,7 +2310,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
    (musicindex ADR 0053 R-LIST-11). */
 .people-order { margin-left: auto; }
 /* The sort of People is at the right edge, so its menu opens to the left
-   (musicindex ADR 0230 R-SHEET-1 item 1). */
+   (musicindex ADR 0077 R-SHEET-1 item 1). */
 .releases-tools.people-order .sort-menu { left: auto; right: 0; }
 /* The section "Where this person is" (ADR 0203). An entry has a summary line,
    and an open entry has one line for each place, with its split and roles.
@@ -2338,7 +2338,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
      from a small button gets the width of its longest word, and its items wrap. */
   width: max-content;
   /* A menu is not wider than the window less the window margin on each side
-     (musicindex ADR 0230 R-SHEET-1 item 1, ADR 0206 R-SPACE-1 item 2). */
+     (musicindex ADR 0077 R-SHEET-1 item 1, ADR 0068 R-SPACE-1 item 2). */
   max-width: calc(var(--window-width) - 32px);
   list-style: none;
   display: grid;
@@ -2781,7 +2781,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 }
 .player-bar:disabled { opacity: .5; }
 /* The waiting mark of the play button, with the size of its icon. With Reduce
-   Motion it is a still ring (musicindex ADR 0206 R-A11Y-1). */
+   Motion it is a still ring (musicindex ADR 0068 R-A11Y-1). */
 .player-wait { display: block; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid var(--fill); border-top-color: currentColor; border-radius: 50%; animation: player-wait 0.8s linear infinite; }
 @keyframes player-wait { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .player-wait { animation: none; } }
@@ -3022,7 +3022,7 @@ span.row-preview .mark {
 .attribute dd { position: relative; margin: 0; overflow-wrap: anywhere; padding-right: 32px; }
 .attribute dd .copy-button { position: absolute; top: -4px; right: 0; }
 .attribute-sub { display: block; color: var(--muted); }
-/* The tag of the default address (ADR 0139 item 2). It has the radius of a badge (musicindex ADR 0206 R-RADIUS-1). */
+/* The tag of the default address (ADR 0139 item 2). It has the radius of a badge (musicindex ADR 0068 R-RADIUS-1). */
 .default-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--accent-tint); color: var(--accent-on-tint); font-size: var(--text-footnote); font-weight: 600; vertical-align: 1px; }
 .default-tag .icon { display: block; width: 12px; height: 12px; stroke-width: 3; }
 /* The default value of a list: the tag is in the place of Make Default
@@ -3212,7 +3212,7 @@ span.row-preview .mark {
 .host-pick-wrap .sort-menu .menu-heading { color: var(--muted); font-size: var(--text-callout); padding: 10px 12px; }
 .host-pick-wrap .sort-menu button { width: 100%; white-space: normal; }
 
-/* musicindex ADR 0206 R-TYPE-1: with Touch, a field has the Body size of 17 px.
+/* musicindex ADR 0068 R-TYPE-1: with Touch, a field has the Body size of 17 px.
    iOS Safari zooms the page when a field with text under 16 px gets the focus.
    This rule is the last rule of the file, and its selector is as specific as
    `.field input`, so that it replaces the size of each earlier rule. */

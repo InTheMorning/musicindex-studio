@@ -1093,7 +1093,7 @@ pub fn scale(splits: &[u64], total: u64) -> Vec<u64> {
 }
 
 /// True when the recipient is a fee: its `fee` attribute is `true`, `1` or
-/// `yes` (musicindex ADR 0215 R-FEED-6, ADR 0244 item 1).
+/// `yes` (musicindex ADR 0101 R-FEED-6, ADR 0244 item 1).
 #[must_use]
 pub fn is_fee(recipient: &Recipient) -> bool {
     FeeReading::of(recipient.fee.as_deref()) == FeeReading::Fee

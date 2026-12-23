@@ -1193,7 +1193,7 @@ fn rel_of_writes_the_roles_in_their_sequence() {
         roles_from_rel("producer,artist"),
         [PublisherRole::Artist, PublisherRole::Producer]
     );
-    // Hosting comes third (musicindex ADR 0036 R-ROLE-1, ADR 0083).
+    // Hosting comes third (musicindex ADR 0097 R-ROLE-1, ADR 0083).
     assert_eq!(
         rel_of(&[
             PublisherRole::Host,

@@ -1,16 +1,18 @@
+> Archived: superseded by [ADR 0375](../../adr/0375-undo-and-changed-fields.md) on 2026-12-23. ADR 0375 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0301: A Changed Field Has An Undo Button
 
-- Status: Accepted
+- Status: Superseded by ADR 0375
 - Date: 2026-12-03
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-03. The operator selected the drawing B, the return arrow, for finding 71. The shared record is musicindex ADR 0113 (musicindex commit `4088199`). This record gives the places of Studio and the saved value of each place.
-- Source: finding 71 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
+- Source: finding 71 of the [UI findings](../../reviews/2026-11-23-ui-findings.md).
 - Technical choices: items 4 to 6, 9 and 10 are choices of the main session. The operator can change each of them.
 - Bar: crosses modules: the core draft, the API, the editor, the person page and Settings. It also prevents an opposite choice by mistake. Without this record, an agent can put an Undo button on a list or an entry. There it removes a new entry or brings back a removed entry with no confirmation.
 - Changes: [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) items 12, 13 and 15. The pencil of a changed field, entry, list and tab goes (items 1 to 8).
-- Changes: [ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 80. A changed tab gives a count, not a pencil (item 7).
-- Changes: [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) item 4. A control with a pending change also has the Undo button (item 9).
-- Uses: musicindex ADR 0113 R-UNDO-1 to R-UNDO-3, musicindex ADR 0105 R-CHANGED-2 and R-CHANGED-3, [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0227](0227-undo-and-redo.md) and [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
+- Changes: [ADR 0277](0277-shell-and-navigation.md) item 80. A changed tab gives a count, not a pencil (item 7).
+- Changes: [ADR 0116](../../adr/0116-the-page-of-a-person-has-save-and-discard.md) item 4. A control with a pending change also has the Undo button (item 9).
+- Uses: musicindex ADR 0113 R-UNDO-1 to R-UNDO-3, musicindex ADR 0105 R-CHANGED-2 and R-CHANGED-3, [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md), [ADR 0227](0227-undo-and-redo.md) and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
 
 ## Context
 

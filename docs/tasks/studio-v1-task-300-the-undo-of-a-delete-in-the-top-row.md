@@ -1,6 +1,6 @@
 # Studio v1 Task 300: The Undo Of A Delete In The Top Row
 
-Decision: [ADR 0320](../adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md), The Undo Of A Delete Is In The Top Row Of The Bar. UI finding 126 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
+Decision: [ADR 0375](../adr/0375-undo-and-changed-fields.md) items 15 to 22. UI finding 126 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
 Status: done on 2026-12-05, with the screenshot visual check of the main session. The visual gate for the operator is open.
 

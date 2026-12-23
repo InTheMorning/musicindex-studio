@@ -33,9 +33,9 @@
 - Changes: [ADR 0172](../../adr/0172-a-list-is-one-tab-stop.md) item 3. Overview has no tiles view (item 5).
 - Changes: [ADR 0250](0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) item 8. A feed with a corrected type shows in Overview (item 2).
 - Changes: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 9. The type label shows in the list of Overview (item 7).
-- Changes: [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 5 and 11. Studio opens Overview after Remove from Collection (item 2). The button that opens the outline page has the name "‹ Sections" (item 18).
+- Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 5 and 11. Studio opens Overview after Remove from Collection (item 2). The button that opens the outline page has the name "‹ Sections" (item 18).
 - Changes: [ADR 0157](../../adr/0157-the-page-tabs-are-a-segmented-control.md) item 4. Releases has no view icons now. The filters of Overview are a segmented control (item 3).
-- Uses: musicindex ADR 0080 R-LIST-2 and R-LIST-3 for the drag handle and the insertion line of item 12. musicindex ADR 0098 R-LIST-15, R-LIST-16 and R-LIST-17 for the lists with no sort and the filters with no count. [ADR 0227](../../adr/0227-undo-and-redo.md) for Undo. [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) for a change set.
+- Uses: musicindex ADR 0080 R-LIST-2 and R-LIST-3 for the drag handle and the insertion line of item 12. musicindex ADR 0098 R-LIST-15, R-LIST-16 and R-LIST-17 for the lists with no sort and the filters with no count. [ADR 0227](0227-undo-and-redo.md) for Undo. [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) for a change set.
 
 ## Context
 

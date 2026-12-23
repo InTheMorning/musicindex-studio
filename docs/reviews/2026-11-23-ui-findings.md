@@ -249,7 +249,7 @@ The sheet "Edit a Credit Name" labels the `href` of a credit "Information addres
 
 Recommendation: defect. Use one word for the `href` of a credit in each place. A change of the glossary word needs a record in `../musicindex`. A change of only the fold text needs no record there.
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 22: the information address gets no help with `https://`
 
@@ -257,7 +257,7 @@ The field "Information address" of the sheet "Edit a Credit Name" takes a web ad
 
 Recommendation: improvement. Give the credit name sheet the same repair, or a button **Add https://** next to a short address before the save. Studio must not add `https://` without a button of the user (ADR 0245 item 14).
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 23: a name row with a website shows the wrong initials
 
@@ -273,7 +273,7 @@ In the human check of task 265, the credit name "MaryKateUltra" had no website a
 
 Recommendation: defect. The rule of the match does not change. Before the save, the sheet tells the user how many credits the change removes from the person, for example "2 credits have this name and a different website. They stop counting as this person." This needs a decision, because the core must give the count (ADR 0270 item 70).
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 25: one website shows in three places, for three jobs
 
@@ -287,7 +287,7 @@ The operator asked to fill the address from the Nostr profile when the user adds
 
 Recommendation: improvement, with findings 21 and 24. Make mockups of one design that shows the difference between "the values that Studio writes" and "the values that find the credits", or that removes the website from a credit name. Mockups come before a decision.
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 26: the addresses of "Linked releases" break inside a word
 
@@ -301,7 +301,7 @@ Recommendation: defect. Add `data-fit-allow-break` to the address text of each r
 
 In the human check of task 267 on 2026-11-29, the user made one edit on the HeyCitizen publisher feed and opened Review. The panel "Added from People" showed "HeyCitizen: 1 website in 1 feed" ([ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 10). The hosted file had changed outside Studio. The notice of [ADR 0269](../archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) showed "Link `https://musicindex.org`" below "Your edits stay". The user did not edit Link. The fill wrote it into the draft, and the notice counted it as an edit of the user.
 
-Recommendation: defect of task 267c. The fill writes into the draft before the check for a change from outside, so the merge counts the filled value as an edit. Find the cause before a decision on the correction. Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
+Recommendation: defect of task 267c. The fill writes into the draft before the check for a change from outside, so the merge counts the filled value as an edit. Find the cause before a decision on the correction. Status: decided. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
 ## Finding 28: the panel "Added from People" names a value that the diff does not change
 
@@ -309,7 +309,7 @@ In the same Review, the Detailed diff showed only the `lastBuildDate` line. It s
 
 A first inference was that the newer hosted file already had `<link>https://musicindex.org</link>`. A second Review after **Take the File** disproved it. The Simplified view showed "Link none → https://musicindex.org" with the line "Added from People". Thus the hosted file has no Link, and the fill is correct when the draft has no change from outside. The defect occurs only while the notice "Changed outside Studio" shows.
 
-Recommendation: defect of task 267c, with finding 27. Repeat the case in the harness: a draft with an edit and an empty Link, a hosted file that changed outside, and a person who is the only member of the publisher feed. Compare the diff route with the fill in that state. Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
+Recommendation: defect of task 267c, with finding 27. Repeat the case in the harness: a draft with an edit and an empty Link, a hosted file that changed outside, and a person who is the only member of the publisher feed. Compare the diff route with the fill in that state. Status: decided. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
 ## Finding 29: the notice "Music Index has not read your write" comes late
 
@@ -337,7 +337,7 @@ Cause: `DiffView` (`crates/api/ui/editor.js` line 1627) puts the mark in the XML
 
 Also: the core puts the new `<link>` at the end of the channel, after the credits. The XML is correct, but other feeds put `<link>` near `<title>`.
 
-Recommendation: defect of task 267c. Show the mark on its own line below the XML line, as the note "Local time" does. Examine the place of a new `<link>` with the writer rule of [ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md). Status: corrected on 2026-11-29 for the mark. The mark and the note "Local time" have the class `line-note` and their own line in the muted color. The diff also has `data-fit-allow-break`, because an XML line must break at 390 px. Before this change, the fit check gave 122 findings for the Detailed view at 390 px. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 7 removes the mark in task 268.
+Recommendation: defect of task 267c. Show the mark on its own line below the XML line, as the note "Local time" does. Examine the place of a new `<link>` with the writer rule of [ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md). Status: corrected on 2026-11-29 for the mark. The mark and the note "Local time" have the class `line-note` and their own line in the muted color. The diff also has `data-fit-allow-break`, because an XML line must break at 390 px. Before this change, the fit check gave 122 findings for the Detailed view at 390 px. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 7 removes the mark in task 268.
 
 The position of a new `<link>` is as decided. When the hosted file has no `link`, the channel `link` has no hosted position. Then [ADR 0031](../adr/0031-a-new-element-takes-its-hosted-position.md) item 3 puts it at the end of the channel, before the first `item`. A position near `<title>` needs a decision that changes ADR 0031 item 3. Status of the position: open, not a defect.
 
@@ -371,7 +371,7 @@ In the human check of task 267 on 2026-11-29, the user removed the information a
 
 The same mechanism can explain finding 28: a filled value that is the same as the hosted file gives a count in the panel and no line in the diff. This is an inference.
 
-Recommendation: decision needed. Option 1: the fill leaves out a place that has a value in the hosted file and is empty in the draft, because the user removed it. Option 2: the panel counts only the values that change the hosted file, and names the others ("put back from People"). Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
+Recommendation: decision needed. Option 1: the fill leaves out a place that has a value in the hosted file and is empty in the draft, because the user removed it. Option 2: the panel counts only the values that change the hosted file, and names the others ("put back from People"). Status: decided. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
 ## Finding 35: a credit row of the Simplified view names the role, not the person
 
@@ -407,7 +407,7 @@ In the human check of task 267 on 2026-11-29, the top bar of a release showed "N
 
 This is as decided: [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 5 fills the drafts only in Review. The operator did not choose a fill at the save of a person (ADR 0279, Alternatives Considered).
 
-Recommendation: decision needed. Option 1: the core gives a count of the fill without a change of the draft. The top bar then shows "No changes · 2 values from People", and the feed check row names them. Option 2: Review opens with a first line that says that the changes come from People and that the user made no edit. Mockups come first. Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
+Recommendation: decision needed. Option 1: the core gives a count of the fill without a change of the draft. The top bar then shows "No changes · 2 values from People", and the feed check row names them. Option 2: Review opens with a first line that says that the changes come from People and that the user made no edit. Mockups come first. Status: decided. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
 ## Finding 40: the menu "Kind" has no compilation
 
@@ -785,7 +785,7 @@ Status: built. Task 279 corrects it, and the other options stay open.
 
 ### Finding 71: one pencil icon has two meanings
 
-Observed on 2026-12-03 in the operator check of rc.35. The head of a person shows a pencil that edits the nickname. A changed field shows a pencil as the mark of a change that is not saved ([ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)).
+Observed on 2026-12-03 in the operator check of rc.35. The head of a person shows a pencil that edits the nickname. A changed field shows a pencil as the mark of a change that is not saved ([ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)).
 
 Recommendation: decision. Select a different icon for one of the two. Show drawings first. The change mark is a shared rule (musicindex ADR 0105), so a change of that mark needs a record in `../musicindex`.
 
@@ -795,7 +795,7 @@ Orchestrator note (2026-12-03): in musicindex ADR 0105 R-CHANGED-2 item 4, the p
 
 Research (orchestrator, 2026-12-03, `../musicindex-research` commit 1f08ef1): no design system gives a standard icon for one changed field. The pattern with the most examples is a bar at the left of the field (VS Code Settings, Sanity Studio, Unity Inspector). A return arrow (Unreal, Godot) is also the action that removes the change. A text "Not saved" takes space in each row. The orchestrator recommends a teal bar of 3 px at the left of the field in the token `changed`, with the accessible name "Not saved". A changed tab can show a count, for example "General (2)". After the rc.35 check, the main session makes one drawing with the bar, the return arrow and the text, in the two themes, with a changed tab, for the operator.
 
-Status: built. Task 283 builds it, with [ADR 0301](../adr/0301-a-changed-field-has-an-undo-button.md).
+Status: built. Task 283 builds it, with [ADR 0301](../archive/adr/0301-a-changed-field-has-an-undo-button.md).
 
 ### Finding 72: the lines of the sheet "Correct the Feeds" state a result, not an action
 
@@ -827,7 +827,7 @@ Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-
 
 Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The person had one website, `https://homegrownhits.xyz`, the default. After **Remove**, the group "Websites" said "No website yet." with no mark of the change. Only the tab **Profile** had the pencil. The top bar said "2 changes not saved" after one action of the operator.
 
-[ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 13 gives the pencil to the summary line of a list with a removed entry. [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 19 gives the pencil to the tab **Profile**.
+[ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 13 gives the pencil to the summary line of a list with a removed entry. [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 19 gives the pencil to the tab **Profile**.
 
 Inference, not examined in the code: the remove of the default website also changes the default, and the top bar counts the two.
 
@@ -867,7 +867,7 @@ Observed on 2026-12-03 in the operator check of rc.35, in the credit "MaryKateUl
 
 Operator proposal: name the field "Website", if possible. The field "Picture address" helps to find a picture, in this example from the Nostr profile.
 
-Recommendation: improvement. The glossary of `../musicindex` gives "Information address" for the `href` of `podcast:person`, with Studio as owner. Thus a new word also changes that glossary row, through the orchestrator. The people of Studio already use "Websites" for these values. For the picture, the field offers the picture of the Nostr profile of the key of the credit, as a proposal with **Use** ([ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)). Show a drawing first.
+Recommendation: improvement. The glossary of `../musicindex` gives "Information address" for the `href` of `podcast:person`, with Studio as owner. Thus a new word also changes that glossary row, through the orchestrator. The people of Studio already use "Websites" for these values. For the picture, the field offers the picture of the Nostr profile of the key of the credit, as a proposal with **Use** ([ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)). Show a drawing first.
 
 Shared record: the glossary row "Website (of a person)" for the `href` of `podcast:person`, with Studio as owner (`../musicindex` commit 8591fb2, not pushed). The field label is "Website".
 
@@ -1474,7 +1474,7 @@ Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. After a
 
 Recommendation: improvement. Show drawings before a decision. The owners are ADR 0228 items 1 to 5 and ADR 0290 item 8.
 
-Operator choice in the questionnaire with drawings, 2026-12-05: "Undo icon in top row". The status text then broke musicindex ADR 0026 R-NOTICE-1 item 3, and the operator selected "Line on the page". [ADR 0320](../adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) gives the change, and [task 300](../tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md) builds it. Status: done in task 300 on 2026-12-05. The visual gate for the operator is open.
+Operator choice in the questionnaire with drawings, 2026-12-05: "Undo icon in top row". The status text then broke musicindex ADR 0026 R-NOTICE-1 item 3, and the operator selected "Line on the page". [ADR 0320](../archive/adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) gives the change, and [task 300](../tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md) builds it. Status: done in task 300 on 2026-12-05. The visual gate for the operator is open.
 
 ### Finding 127: Versions and Review move to the left on the artist page
 

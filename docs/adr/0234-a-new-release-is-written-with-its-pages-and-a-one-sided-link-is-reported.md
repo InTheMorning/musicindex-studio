@@ -11,7 +11,7 @@
 - Changed by: [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 4 and 6, on 2026-11-23. Item 3: the check box is on and locked for each linked feed, and the text under the rows changes.
 - Changed by: [ADR 0326](0326-feed-check.md) items 73 and 75, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) items 73 and 75 of 2026-12-04, which restates the change of the archived [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 8 and 11 of 2026-11-29. Item 5: the finding shows in the sheet "Feed Check", and its button closes the sheet first.
 - Changed by: [ADR 0285](0285-a-release-that-was-never-written-is-discarded.md) item 3, on 2026-12-01. Item 1: Review of a release that was never written shows **Discard the Release…**, with its own confirmation.
-- Uses: [ADR 0227](0227-undo-and-redo.md), the undo of a remove. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 20 and 21, the media host of a move. [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft.
+- Uses: [ADR 0375](0375-undo-and-changed-fields.md), the undo of a remove. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 20 and 21, the media host of a move. [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft.
 
 ## Context
 

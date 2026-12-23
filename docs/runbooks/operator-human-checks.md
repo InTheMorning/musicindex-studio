@@ -85,9 +85,9 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md), "Visual Checks".
 8. ADR 0319 (task 299, after the deploy): on the iPhone, open a release. The page head has **⋯** at the end of the name (task 368). Touch **⋯**, then "Tracks and Sections": the outline page shows. After a write that Music Index has not read, the notice shows **Dismiss** and **⋯**. Touch **⋯**: **Check Again** and **Send the Podping Again** show.
    - Owner: [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md), and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md).
-9. ADR 0320 (task 300, after the deploy): on the iPhone, discard a release that was never written. The list page shows **Undo** in the top row of the bar, and the line "{title} is removed from your collection." is the first line of the page.
+9. [ADR 0375](../adr/0375-undo-and-changed-fields.md) (task 300, after the deploy): on the iPhone, discard a release that was never written. The list page shows **Undo** in the top row of the bar, and the line "{title} is removed from your collection." is the first line of the page.
    - Open a different page and go back: only **Undo** shows. Touch **Undo**: the release comes back, and **Redo** shows adjacent to **Undo**.
-   - Owner: [ADR 0320](../adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md), and [task 300](../tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md).
+   - Owner: [ADR 0375](../adr/0375-undo-and-changed-fields.md), and [task 300](../tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md).
 
 10. Task 313: pair HitIt with Studio on the server, and allow HitIt on a feed. Lock the user vault. HitIt makes a show, starts it, ends it and deletes it.
     - Owner: [task 313](../tasks/studio-v1-task-313-a-feed-grant-for-the-live-items-of-a-feed.md), "Acceptance Criteria".

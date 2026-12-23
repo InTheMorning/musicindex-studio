@@ -62,4 +62,4 @@ The operator ended the check after step 14. Step 15 of the notes stays open: `do
 
 ## Decisions
 
-The operator selected a drawing for each of findings 2 to 9 and 11 on 2026-11-20. [ADR 0228](../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) gives them. Tasks 198 to 201 build it. Finding 3 needed no drawing: the operator gave the indent in the chat.
+The operator selected a drawing for each of findings 2 to 9 and 11 on 2026-11-20. [ADR 0228](../archive/adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) gives them. Tasks 198 to 201 build it. Finding 3 needed no drawing: the operator gave the indent in the chat.

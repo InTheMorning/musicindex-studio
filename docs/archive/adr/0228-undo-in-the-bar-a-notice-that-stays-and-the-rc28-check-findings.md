@@ -1,23 +1,25 @@
+> Archived: superseded by [ADR 0375](../../adr/0375-undo-and-changed-fields.md) on 2026-12-23. ADR 0375 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0228: Undo In The Bar, A Notice That Stays, And The rc.28 Check Findings
 
-- Status: Accepted
+- Status: Superseded by ADR 0375
 - Date: 2026-11-20
 - Owner: operator
 - Accepted: 2026-11-20 by the operator, in the human check of rc.28 (`docs/reviews/2026-11-20-rc28-human-check.md`, findings 2 to 9 and 11). The operator selected each part from drawings in the questionnaire. The operator gave the direction of items 1 to 7 and item 9 in the chat.
 - Technical choices: the main session selected items 4, 5, 7, 12, 19 and 21. The operator did not receive them as a question.
 - Bar: crosses modules (the UI pages, the notices and the core delete rule). An agent can also keep a delete blocked or put back the bottom notice by mistake.
 - Changes: [ADR 0227](0227-undo-and-redo.md) items 13 to 19. The notice with **Undo** is replaced by steps in the bar (items 1 to 7).
-- Changes: [ADR 0175](../archive/adr/0175-the-check-shows-what-music-index-holds.md) item 1, the notice after a write with a podping. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 4, for the confirmation only (items 8 to 10).
-- Changes: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 8, the button "Sections" (item 11).
-- Changes: [ADR 0174](../archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) item 17, the tab label (item 13).
-- Changes: [ADR 0205](../archive/adr/0205-publisher-feeds-announcements-and-show-grants.md) item 19, the order of the Review sheet (items 14 to 16).
-- Changes: [ADR 0117](0117-the-page-of-a-person-finds-values-on-musicindex.md) item 1, for a linked person (item 18).
-- Changes: [ADR 0200](../archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md) items 4 and 6, for a leftover copy (items 19 to 21).
+- Changes: [ADR 0175](0175-the-check-shows-what-music-index-holds.md) item 1, the notice after a write with a podping. [ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 4, for the confirmation only (items 8 to 10).
+- Changes: [ADR 0223](../../adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 8, the button "Sections" (item 11).
+- Changes: [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) item 17, the tab label (item 13).
+- Changes: [ADR 0205](0205-publisher-feeds-announcements-and-show-grants.md) item 19, the order of the Review sheet (items 14 to 16).
+- Changes: [ADR 0117](../../adr/0117-the-page-of-a-person-finds-values-on-musicindex.md) item 1, for a linked person (item 18).
+- Changes: [ADR 0200](0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md) items 4 and 6, for a leftover copy (items 19 to 21).
 - Uses: [ADR 0227](0227-undo-and-redo.md) items 1 to 12 and 20 to 22: the history of a page and the operations with no undo.
-- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) items 144 and 145, on 2026-12-03. It restates the change of the archived [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 144 and 145 of 2026-12-01, which restates the archived [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 4 and 5 of 2026-11-20. Item 9: a waiting line has no **Send the Podping Again**.
-- Changed by: [ADR 0345](0345-catalog-and-overview.md) items 28 and 112, on 2026-12-15. It restates the change of the archived [ADR 0321](../archive/adr/0321-catalog-and-overview.md) items 28 and 112 of 2026-12-06, which restates the archived [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 28 and 112 of 2026-12-03, which restates the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 28 and 112 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 5 and 11 of 2026-11-25. Studio opens Overview after Remove from Collection (item 2). No button or menu item that opens the outline page has the name "‹ Overview" (item 18, now ADR 0345 item 112).
-- Changed by: [ADR 0326](0326-feed-check.md) item 19, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) item 19 of 2026-12-04, which restates the change of the archived [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1 of 2026-11-29. Item 13 is deleted: the page has no tab **Issues**.
-- Restated by: [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 14, on 2026-12-05. ADR 0318 owns items 11 and 12. A change of the button that opens the outline page changes ADR 0318.
+- Changed by: [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 144 and 145, on 2026-12-03. It restates the change of the archived [ADR 0283](0283-feed-moves-and-retirement.md) items 144 and 145 of 2026-12-01, which restates the archived [ADR 0229](0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 4 and 5 of 2026-11-20. Item 9: a waiting line has no **Send the Podping Again**.
+- Changed by: [ADR 0345](../../adr/0345-catalog-and-overview.md) items 28 and 112, on 2026-12-15. It restates the change of the archived [ADR 0321](0321-catalog-and-overview.md) items 28 and 112 of 2026-12-06, which restates the archived [ADR 0295](0295-catalog-and-overview.md) items 28 and 112 of 2026-12-03, which restates the archived [ADR 0282](0282-catalog-and-overview.md) items 28 and 112 of 2026-11-30, which restates the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 5 and 11 of 2026-11-25. Studio opens Overview after Remove from Collection (item 2). No button or menu item that opens the outline page has the name "‹ Overview" (item 18, now ADR 0345 item 112).
+- Changed by: [ADR 0326](../../adr/0326-feed-check.md) item 19, on 2026-12-07. It restates the change of the archived [ADR 0302](0302-feed-check.md) item 19 of 2026-12-04, which restates the change of the archived [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1 of 2026-11-29. Item 13 is deleted: the page has no tab **Issues**.
+- Restated by: [ADR 0318](../../adr/0318-the-shell-and-the-editor-pages.md) item 14, on 2026-12-05. ADR 0318 owns items 11 and 12. A change of the button that opens the outline page changes ADR 0318.
 - Restated by: [ADR 0320](0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) items 1 to 3 and 5 to 11, on 2026-12-05. ADR 0320 owns items 3 to 5. A change of the bar controls of a delete changes ADR 0320.
 
 ## Context

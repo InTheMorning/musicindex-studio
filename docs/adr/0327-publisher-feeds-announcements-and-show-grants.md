@@ -19,7 +19,7 @@
 
 ## Context
 
-- ADR 0205 consolidated three ADRs. ADR 0041 gave the publisher feeds and their links. ADR 0052 gave the announcements through the Podcast Index hub. ADR 0054 gave the live items, the connected apps and the show grants. ADR 0255 restated ADR 0205 on 2026-11-24. It also restated ADR 0228 items 14 to 16, the archived ADR 0231 items 7 to 11 and ADR 0246 items 1 to 3.
+- ADR 0205 consolidated three ADRs. ADR 0041 gave the publisher feeds and their links. ADR 0052 gave the announcements through the Podcast Index hub. ADR 0054 gave the live items, the connected apps and the show grants. ADR 0255 restated ADR 0205 on 2026-11-24. It also restated the archived [ADR 0228](../archive/adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 14 to 16, the archived ADR 0231 items 7 to 11 and ADR 0246 items 1 to 3.
 - Then three subsequent ADRs changed ADR 0255:
     - ADR 0257 items 3, 9 and 12 changed items 9 and 14. A release has one link for each of the roles `artist`, `label` and `hosting`. A field change also writes `itunes:author`, and Studio writes `podcast:publisher` in the sequence publisher, label, artist.
     - ADR 0295 item 75 changed item 10. A new link goes first in the channel of the page, not last.
@@ -165,7 +165,7 @@
 ### Points That Stay Open
 
 59. Closed. ADR 0257 items 1, 12 and 20 replaced the display sentence of ADR 0255 item 9, and item 9 restates the rule of ADR 0257.
-60. Item 35 keeps the text of ADR 0255 item 35: "with one exception. The notice of a move by Studio". ADR 0299 items 144 to 147 also give **Send the Podping Again** to a line of the notice after a write. ADR 0228 item 9 and the archived ADR 0229 item 5 gave that button before ADR 0255, and ADR 0255 did not restate it. This consolidation keeps the two texts. A subsequent decision can state the exceptions of item 35 in one sentence.
+60. Item 35 keeps the text of ADR 0255 item 35: "with one exception. The notice of a move by Studio". ADR 0299 items 144 to 147 also give **Send the Podping Again** to a line of the notice after a write. The archived [ADR 0228](../archive/adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 9 and the archived ADR 0229 item 5 gave that button before ADR 0255, and ADR 0255 did not restate it. This consolidation keeps the two texts. A subsequent decision can state the exceptions of item 35 in one sentence.
 
 ## Alternatives Considered
 

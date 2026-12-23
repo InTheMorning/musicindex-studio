@@ -42,7 +42,7 @@ Phase 5 is complete. [ADR 0022](../adr/0022-the-editor-sends-the-model-with-entr
 
 ## Status Of Each Area
 
-This section came from `AGENTS.md` on 2026-11-14. It records the state of each area, task and human check. Its last status lines are from 2026-11-28. `AGENTS.md` section "Where The Work Stands" gives each subsequent state.
+This section came from `AGENTS.md` on 2026-11-14. It records the state of each area, task and human check. Its last status lines are from 2026-11-28. Each task file gives its subsequent state, and the [operator human checks](../runbooks/operator-human-checks.md) give each open check.
 
 - On 2026-10-26, Phase 0 to Phase 11 were complete. The human tests of Phase 9 and milestone 11b were open.
 - Plan: [Studio v1 phase plan](studio-v1-phase-plan.md). Phase 5 (album editor), Phase 6 (new releases) and Phase 7 (the release library of [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) and [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md)) are complete, with their visual checks. Phase 8 (publisher feeds, [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md)) is complete, with its visual check, and task 026 built the shell of ADR 0039. Phase 9 (remaining connectors, [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) and [ADR 0044](../adr/0044-the-nsite-signer.md)) is complete. The plan and the visual checks of milestone 7a, task 022, milestone 7b and Phase 8 list the open items.

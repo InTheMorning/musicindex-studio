@@ -20,9 +20,9 @@ A feed GUID identifies the feed when its address changes. Other music feeds use 
    - Music releases, which are albums, EPs and singles with `podcast:medium` `music`.
    - Publisher feeds with `podcast:medium` `publisher` and `remoteItem` with the `rel` role set from Podcast Namespace PR #793.
    - Playlists with `podcast:medium` `musicL`.
-   - Podcasts with `podcast:medium` `podcast` in uppercase or lowercase letters. [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) items 1 to 5 give the rules of this type.
+   - Podcasts with `podcast:medium` `podcast` in uppercase or lowercase letters. [ADR 0380](0380-live-shows-playlists-and-podcasts.md) items 10 to 14 give the rules of this type.
 
-2. Studio edits live items (`podcast:liveItem`) in the feed types that [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 36 and [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 8 give.
+2. Studio edits live items (`podcast:liveItem`) in the feed types that [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 36 and [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 21 give.
 
 3. The core models `podcast:value` at channel and item level. It models `customKey`, `customValue` and `fee` on each recipient. It also models `podcast:valueTimeSplit`.
 

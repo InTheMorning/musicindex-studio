@@ -136,7 +136,7 @@ The earlier context stays correct:
 33. On the playlist page and the publisher page, the first section has the field sequence of the "Album" section of item 31. The second field has the name "Author" or "Name".
 34. "Language" is on the page "Feed settings", not on the first page. This applies to the album, the playlist and the publisher feed.
 35. The start values of the publisher page were the first section, "Releases", "Role", then a section with the rows Feed settings and Feed facts.
-36. The start values of the playlist page were the first section, then a section with the rows Feed settings and Feed facts. Its tracks stay on their own tab ([ADR 0053](../../adr/0053-playlists-are-musicl-feeds-with-remote-items.md) item 4, ADR 0305 item 46).
+36. The start values of the playlist page were the first section, then a section with the rows Feed settings and Feed facts. Its tracks stay on their own tab ([ADR 0053](0053-playlists-are-musicl-feeds-with-remote-items.md) item 4, ADR 0305 item 46).
 37. The start values of the page "Feed settings" were these sections in this sequence: "Language", "Keywords", "Owner", "Lock against import", "Editors".
 38. The start values of the track page were these sections in this sequence:
     1. "Track": Title, the audio file with its duration and its alternative enclosures, Artwork, Description.

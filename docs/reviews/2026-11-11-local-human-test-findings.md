@@ -265,9 +265,9 @@ The operator selected this design in the questionnaire, as a drawing: a line bel
 
 ### Finding 18: A Write With A Stream Type That The Server Does Not Send
 
-Decision: [ADR 0187](../adr/0187-review-checks-the-stream-type-of-a-live-show.md).
+Decision: [ADR 0187](../archive/adr/0187-review-checks-the-stream-type-of-a-live-show.md).
 
-Owner: [ADR 0162](../adr/0162-studio-fills-and-checks-the-stream-of-a-live-show.md) items 8 and 9.
+Owner: [ADR 0162](../archive/adr/0162-studio-fills-and-checks-the-stream-of-a-live-show.md) items 8 and 9.
 
 The warning of ADR 0162 item 9 shows only at the field of the live show. It does not stop a write, and Review does not show it. Thus a user can write a feed with a stream type that the apps cannot play.
 

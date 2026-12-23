@@ -58,8 +58,8 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 
 20. The file picker needs the release folder of a feed. A location without that folder keeps its own field. See [ADR 0123](0123-one-type-of-value-has-one-picker.md) item 3.
     - Each field that uses the picker keeps its text field for typing or pasting. The adjacent **Choose…** action button opens the picker. See [ADR 0037](0037-button-roles.md) item 1.
-    - Image fields include the release, publisher and playlist covers, the track and live show images, and the "More artwork" addresses. The music podcast channel also has the cover field. Its episodes have no edit controls in phase 1. See [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) items 3 and 6.
-    - The audio field is "Audio file address" on a track. See [ADR 0308](0308-a-live-show-has-no-recording.md) item 6 for live shows.
+    - Image fields include the release, publisher and playlist covers, the track and live show images, and the "More artwork" addresses. The music podcast channel also has the cover field. Its episodes have no edit controls in phase 1. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) items 12 and 15.
+    - The audio field is "Audio file address" on a track. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 24 for live shows.
     - Lyrics fields use this picker under [ADR 0318](0318-the-shell-and-the-editor-pages.md) items 23 and 24.
     - When a missing file has an applicable picker and no library bytes, **Choose a File…** opens that picker. See [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 5 and 6.
     - For the move question and **Undo**, the old address is the value when the field gets focus. See [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 8 and 11.

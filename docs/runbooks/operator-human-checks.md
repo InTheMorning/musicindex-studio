@@ -203,7 +203,7 @@ This check needs an account that the operator does not have:
 
 This check needs a write path that the owners of two feeds must give:
 
-- ADR 0324, phase 1: change a live show of Homegrown Hits and of Mutton, Mead & Music through Studio. The two Apache servers need a connector, for example SFTP. Owner: [ADR 0324](../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md), "Open Item Of The Acceptance Check".
+- [ADR 0380](../adr/0380-live-shows-playlists-and-podcasts.md), phase 1: change a live show of Homegrown Hits and of Mutton, Mead & Music through Studio. The two Apache servers need a connector, for example SFTP. Owner: [ADR 0380](../adr/0380-live-shows-playlists-and-podcasts.md), "Open Points".
 
 ## What Only The Operator Can Supply
 

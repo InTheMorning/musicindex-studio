@@ -11,7 +11,7 @@ and it is private. The note is
 evidence is in `sources/captures/2026-11-09-live-item-stream/`.
 
 This document binds nothing in Studio. Studio records its decision in
-[ADR 0161](../adr/0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md).
+[ADR 0380](../adr/0380-live-shows-playlists-and-podcasts.md).
 
 The research examined Studio at commit `915cd5e`.
 

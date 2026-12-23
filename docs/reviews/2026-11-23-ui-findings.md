@@ -1188,7 +1188,7 @@ Also asked on 2026-12-04: an ended show has no way to start again, by design (AD
 
 Operator choice (2026-12-04): option A. A live show has no recording. An ended show keeps its stream, its start and end times and its status. A recording is a normal track that the person adds to a release, as each other track. Evidence: the live item specification (`podcast-namespace/docs/tags/live-item.md`) gives no recording for an ended live item. Boostmebitch (`docs/downloads.md`) and Podverse refuse to download an ended live item, and a publisher puts a recording in a normal `<item>`. Thus the item 41 of [ADR 0303](../archive/adr/0303-publisher-feeds-announcements-and-show-grants.md) changes, and the UI loses the section "Recording" and `hasRecording`.
 
-Status: decided in [ADR 0308](../adr/0308-a-live-show-has-no-recording.md). Task 288 removes the recording of a live show.
+Status: decided in [ADR 0308](../archive/adr/0308-a-live-show-has-no-recording.md). Task 288 removes the recording of a live show.
 
 ### Finding 103: the legend "Required" touches the left edge of its group
 
@@ -1931,7 +1931,7 @@ From the code:
 
 - `setLocked` in `SettingsPage` (`crates/api/ui/editor.js`) sets the value `yes` or `no`. It never removes the element.
 - [ADR 0318](../adr/0318-the-shell-and-the-editor-pages.md) item 21 gives the box. The feed check does not need the tag: an absent `podcast:locked` is an absent optional element ([ADR 0326](../archive/adr/0326-feed-check.md)).
-- Some feeds have the tag already. Mutton, Mead & Music has `yes` ([ADR 0324](../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)).
+- Some feeds have the tag already. Mutton, Mead & Music has `yes` ([ADR 0324](../archive/adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)).
 
 Operator choice in the questionnaire with drawings, 2026-12-13: "No box; keep, can remove". The Feed settings page has no box **Lock against import**, so Studio adds the tag to no feed. A feed that has the tag keeps it. Its Feed settings page shows "This feed asks other platforms not to import it." with **Remove the Lock**, which removes the element in the draft. Studio does not remove the tag by itself. The work is queued. The task changes ADR 0318 item 21.
 

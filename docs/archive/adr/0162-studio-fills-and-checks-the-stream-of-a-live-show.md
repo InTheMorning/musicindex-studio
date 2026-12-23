@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0380](../../adr/0380-live-shows-playlists-and-podcasts.md) on 2026-12-23. ADR 0380 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0162: Studio Fills And Checks The Stream Of A Live Show
 
-- Status: Accepted
+- Status: Superseded by ADR 0380
 - Date: 2026-11-09
 - Owner: operator
 - Accepted: 2026-11-09 by the operator. The operator selected the drawings of items 1, 4 and 5. The agent recommended item 7, and the operator did not select an option for it.
 - Item 9 accepted: 2026-11-10 by the operator, after the human check found an Icecast stream with the type HLS. The operator selected the drawing with the warning and the **Use** button.
 - Item 5 clarified: 2026-11-10, after the human check of rc.21 step 15. A check did not fill an empty type, because an earlier selection on the page counted. The last sentence of item 5 is a choice of the planning model, and it corrects a defect.
 - Item 10 accepted: 2026-11-10 by the operator, after the human check of rc.21 step 8. The line showed "audio/mpeg" next to the menu entry "MP3". The operator selected the drawing with the menu name only.
-- Uses: [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md), [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md), [ADR 0363](0363-the-server-sign-in-and-sessions.md), [ADR 0065](0065-the-core-applies-each-feed-rule.md).
+- Uses: [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md), [ADR 0054](0054-live-items-connected-apps-and-show-grants.md), [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md), [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md).
 - Changed by: [ADR 0187](0187-review-checks-the-stream-type-of-a-live-show.md). Items 8 and 9: Review checks the stream of a changed live item, and a live stream with a different type stops the write.
 
 ## Context

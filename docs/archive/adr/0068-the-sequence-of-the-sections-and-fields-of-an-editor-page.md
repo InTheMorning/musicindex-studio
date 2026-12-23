@@ -10,7 +10,7 @@
 - Changed by: [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) item 15 replaces item 11 and the mechanical check. The sequences of items 2 to 9 are the start values of the model module. The module now owns the sequence, and the tier test of ADR 0071 item 6 is the guard.
 - Changed by: [ADR 0073](0073-the-add-pages-ask-one-question-at-a-time.md) item 11 replaces "Add a track" and "Import files" in item 2 with one row "Add tracks".
 - Changed by: [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md). Item 10: the duration moves into "Properties". It is text until the user selects "Advanced".
-- Changes: [ADR 0053](../../adr/0053-playlists-are-musicl-feeds-with-remote-items.md), Playlists Are musicL Feeds With Remote Items. ADR 0053 names the changed items.
+- Changes: [ADR 0053](0053-playlists-are-musicl-feeds-with-remote-items.md), Playlists Are musicL Feeds With Remote Items. ADR 0053 names the changed items.
 - Changes: [ADR 0064](0064-the-editor-edits-the-fields-that-msp-2-0-edits.md), The Editor Edits The Fields That MSP 2.0 Edits. ADR 0064 names the changed items.
 
 ## Context
@@ -40,13 +40,13 @@ The Studio journeys in `../musicindex-research` (`research_notes/ui-design/journ
    4. "Artists and labels".
    5. "Feed": the rows Feed settings, then Feed facts.
 3. "Explicit" stays after "Hide from apps" in the first section, as [ADR 0064](0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) item 7 says.
-4. "Language" moves to the page "Feed settings". This changes ADR 0064 item 7 and [ADR 0053](../../adr/0053-playlists-are-musicl-feeds-with-remote-items.md) item 3. The field is on the settings page, not on the first page.
+4. "Language" moves to the page "Feed settings". This changes ADR 0064 item 7 and [ADR 0053](0053-playlists-are-musicl-feeds-with-remote-items.md) item 3. The field is on the settings page, not on the first page.
 
 ### The Playlist Page And The Publisher Page
 
 5. On the playlist page and the publisher page, the first section has the field sequence of the "Album" section of item 2. The second field has the name "Author" or "Name".
 6. The publisher page has these sections in this sequence: the first section, "Releases", "Role", then a section with the rows Feed settings and Feed facts.
-7. The playlist page has the first section, then a section with the rows Feed settings and Feed facts. Its tracks stay on their own page ([ADR 0053](../../adr/0053-playlists-are-musicl-feeds-with-remote-items.md) item 4).
+7. The playlist page has the first section, then a section with the rows Feed settings and Feed facts. Its tracks stay on their own page ([ADR 0053](0053-playlists-are-musicl-feeds-with-remote-items.md) item 4).
 
 ### The Feed Settings Page
 

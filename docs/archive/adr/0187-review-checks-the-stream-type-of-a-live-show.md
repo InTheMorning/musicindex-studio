@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0380](../../adr/0380-live-shows-playlists-and-podcasts.md) on 2026-12-23. ADR 0380 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0187: Review Checks The Stream Type Of A Live Show
 
-- Status: Accepted
+- Status: Superseded by ADR 0380
 - Date: 2026-11-12
 - Owner: operator
 - Accepted: 2026-11-12 by the operator, through the questionnaire. The operator gave the three cases in the human checks. The operator then selected the drawing of a stop for a live stream and a warning for a stream that is not live.
 - Technical choices: items 1, 5 and 7 are choices of the planning model.
 - Changes: [ADR 0162](0162-studio-fills-and-checks-the-stream-of-a-live-show.md) item 8, a write does not check the stream. Item 9, the warning shows only at the field.
-- Uses: [ADR 0162](0162-studio-fills-and-checks-the-stream-of-a-live-show.md) items 2, 3 and 10 for the check and the labels. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the decision in the core.
-- Source: finding 18 of the [human checks of 2026-11-11](../reviews/2026-11-11-local-human-test-findings.md).
+- Uses: [ADR 0162](0162-studio-fills-and-checks-the-stream-of-a-live-show.md) items 2, 3 and 10 for the check and the labels. [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the decision in the core.
+- Source: finding 18 of the [human checks of 2026-11-11](../../reviews/2026-11-11-local-human-test-findings.md).
 
 ## Context
 

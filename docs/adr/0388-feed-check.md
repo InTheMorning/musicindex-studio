@@ -56,7 +56,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - For `guid_changed_outside` and `index_guid_changed`, see [ADR 0368](0368-feed-types-and-feed-identity.md) items 14, 15 and 20.
     - For page-link findings, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 and [ADR 0271](0271-a-page-link-in-review.md) item 8.
     - For `podroll_no_guid`, see [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 14 to 17.
-    - For `no_pub_date` and `date_not_read`, see [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12. For podcasts and their live items, see [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 5.
+    - For `no_pub_date` and `date_not_read`, see [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12. For podcasts and their live items, see [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 14.
     - For `no_support_address`, see [ADR 0309](0309-a-support-link-needs-an-address.md) item 2.
     - For `missing_file` on each feed type, see [ADR 0352](0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 1 to 6. See item 87 for podcast episode files.
 
@@ -92,7 +92,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 ### Findings In The Editor
 
-19. The feed editor has no tab **Issues** and no tab label "Issues ({n})". For the tabs and their sequence, see [ADR 0305](0305-shell-and-navigation.md) items 46 to 52 and [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 6.
+19. The feed editor has no tab **Issues** and no tab label "Issues ({n})". For the tabs and their sequence, see [ADR 0305](0305-shell-and-navigation.md) items 46 to 52 and [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 15.
 
 20. The count includes the local findings and the findings from the last reads in this Studio session. The API keeps the last read facts of each feed in memory until the feed changes or Studio stops. The count excludes addresses that the reads could not reach. Items 51 and 70 give the counts on the page.
 
@@ -143,7 +143,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - Its `feedUrl` names a feed of the collection, with the spelling rule in item 14.
     - That feed has a different `podcast:guid`.
 
-    The check sends no request to find such a link. In phase 1, items 39 to 41 exclude links in `podcast:publisher` of a podcast. See [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 4.
+    The check sends no request to find such a link. In phase 1, items 39 to 41 exclude links in `podcast:publisher` of a podcast. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 13.
 
 40. `link_guid_old` is a Warning. Its title is "A link to {title} has an old GUID". Its reason gives both GUIDs. **Use the GUID of {title}** sets `feedGuid` on each such link in this draft that names that feed. The repair changes no other draft.
 
@@ -161,7 +161,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     | `no_recipient` | A release has no payment recipient in the feed value block and in no track value block. | "No payment recipient" | "Listeners cannot pay you." | **Add a Recipient** |
     | `wrong_address_type` | A recipient address matches the format of the other type (item 53). One finding for each address. | "{name} has the wrong address type" | "{address} is an LNURL address. The type is Node address." Or the same text with the two types in the other order. | **Use LNURL Address** or **Use Node Address** |
 
-43. "A release" is a feed with `podcast:medium` `music`. `no_tracks`, `no_cover` and `no_recipient` apply only to a release. `no_audio_file` and `wrong_address_type` apply to each feed that the editor opens. For podcast limits, see [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) items 3 to 5.
+43. "A release" is a feed with `podcast:medium` `music`. `no_tracks`, `no_cover` and `no_recipient` apply only to a release. `no_audio_file` and `wrong_address_type` apply to each feed that the editor opens. For podcast limits, see [ADR 0380](0380-live-shows-playlists-and-podcasts.md) items 12 to 14.
 44. **Add Tracks**, **Add a Cover**, **Open the Track** and **Add a Recipient** open a field or sheet. They send no request and change no draft. **Add Tracks** opens the step to add tracks. **Add a Cover** opens the feed artwork sheet. See [ADR 0372](0372-artwork-and-file-fields.md) item 8.
 
     **Add a Recipient** opens the payment page with the form "Add a Recipient" open. Item 75 gives the order of the actions.
@@ -226,7 +226,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - **Misspelled value**: an unknown `podcast:medium` value is 1 or 2 edits from an editable value. An example is `msuic`.
     - **No tag**: the channel has no `podcast:medium` and has none of the other conditions above. One or more items have an `enclosure` with an `audio/` type.
 
-59. A medium problem gives its condition, the full source tag when present and its line number when available. A bad tag with an editable value gives that value as the suggestion. With no tag, the core suggests `podcast` if no item has `podcast:valueTimeSplit` and the feed has no `podcast:remoteItem` with `medium="music"`. See [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 12. Otherwise the problem has no suggested value.
+59. A medium problem gives its condition, the full source tag when present and its line number when available. A bad tag with an editable value gives that value as the suggestion. With no tag, the core suggests `podcast` if no item has `podcast:valueTimeSplit` and the feed has no `podcast:remoteItem` with `medium="music"`. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 18. Otherwise the problem has no suggested value.
 
 60. A known `podcast:medium` value, including `podcast`, gives no medium problem. For a known type that the editor cannot open, see [ADR 0345](0345-catalog-and-overview.md) item 64.
 

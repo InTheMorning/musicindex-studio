@@ -26,7 +26,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0037: Button roles](adr/0037-button-roles.md)
 - [ADR 0040: Replace the audio of a track](adr/0040-replace-the-audio-of-a-track.md)
 - [ADR 0042: UI models with Node tests](adr/0042-ui-models-with-node-tests.md)
-- [ADR 0053: Playlists are musicL feeds with remote items](adr/0053-playlists-are-musicl-feeds-with-remote-items.md)
 - [ADR 0059: Uploads in parts and the home screen app](adr/0059-uploads-in-parts-and-the-home-screen-app.md)
 - [ADR 0061: A text value has no space at its ends](adr/0061-a-text-value-has-no-space-at-its-ends.md)
 - [ADR 0063: One switch hides a feed from apps](adr/0063-one-switch-hides-a-feed-from-apps.md)
@@ -67,17 +66,13 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0157: The page tabs are a segmented control](adr/0157-the-page-tabs-are-a-segmented-control.md)
 - [ADR 0159: A person can link to a page on Music Index](adr/0159-a-person-can-link-to-a-page-on-music-index.md)
 - [ADR 0160: The field list shows the placeholder of a text field](adr/0160-the-field-list-shows-the-placeholder-of-a-text-field.md)
-- [ADR 0161: A live item needs a stream, and a content link is recommended](adr/0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md)
-- [ADR 0162: Studio fills and checks the stream of a live show](adr/0162-studio-fills-and-checks-the-stream-of-a-live-show.md)
 - [ADR 0163: One sheet finds and links a page on Music Index](adr/0163-one-sheet-finds-and-links-a-page-on-music-index.md)
 - [ADR 0164: The releases of a publisher feed have an add row](adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md)
 - [ADR 0168: A search sheet keeps its field still](adr/0168-a-search-sheet-keeps-its-field-still.md)
 - [ADR 0170: Update people from their linked pages](adr/0170-update-people-from-their-linked-pages.md)
 - [ADR 0171: A closed fold is a row, and Enter closes the field list](adr/0171-a-closed-fold-is-a-row-and-enter-closes-the-field-list.md)
 - [ADR 0172: A list is one Tab stop](adr/0172-a-list-is-one-tab-stop.md)
-- [ADR 0173: A live show problem shows at its field](adr/0173-a-live-show-problem-shows-at-its-field.md)
 - [ADR 0184: After a move Studio shows the podping of the move](adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md)
-- [ADR 0187: Review checks the stream type of a live show](adr/0187-review-checks-the-stream-type-of-a-live-show.md)
 - [ADR 0189: A move sends one podping of the old address](adr/0189-a-move-sends-one-podping-of-the-old-address.md)
 - [ADR 0190: Review gives the return wait of Music Index](adr/0190-review-gives-the-return-wait-of-music-index.md)
 - [ADR 0191: A return warning has the warning color, and a sent podping can go again](adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md)
@@ -125,7 +120,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0304: Each track has a date, the feed check examines dates, and the end of a show sets its end time](adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md)
 - [ADR 0305: Shell and navigation](adr/0305-shell-and-navigation.md)
 - [ADR 0306: The tab Payments, the places of support links and recommended music, and the Nostr picture of a credit](adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md)
-- [ADR 0308: A live show has no recording](adr/0308-a-live-show-has-no-recording.md)
 - [ADR 0309: A support link needs an address](adr/0309-a-support-link-needs-an-address.md)
 - [ADR 0310: The time of a date field is two select menus](adr/0310-the-time-of-a-date-field-is-two-select-menus.md)
 - [ADR 0312: The first tab of a release groups its fields by what they describe](adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md)
@@ -135,8 +129,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0318: The shell and the editor pages](adr/0318-the-shell-and-the-editor-pages.md)
 - [ADR 0319: A menu holds the podping actions, and the tab row holds the page menu](adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md)
 - [ADR 0322: Deep folders, feeds with the same GUID, releases for an artist page and a closed node](adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md)
-- [ADR 0323: A live item has a Socket.IO and a Music Index live value](adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md)
-- [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)
 - [ADR 0327: Publisher feeds, announcements and show grants](adr/0327-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0329: Each page fits the window, and a candidate needs a page walk](adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)
 - [ADR 0332: People](adr/0332-people.md)
@@ -153,7 +145,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0350: One found list in the card, and a feed that needs a step in the page search and the menu](adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md)
 - [ADR 0351: A replaced audio file keeps its address, and the track menu offers the replacement](adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md)
 - [ADR 0352: Studio shows a missing file, asks before an address change, and the Files sheet changes files](adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md)
-- [ADR 0353: A live item has an alternate enclosure for its stream](adr/0353-a-live-item-has-an-alternate-enclosure-for-its-stream.md)
 - [ADR 0354: A file host has setup steps, a test list and a full backup](adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md)
 - [ADR 0357: The Inbox offers a new GUID for a feed whose GUID another address holds](adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md)
 - [ADR 0358: A feed of the collection stores its other roles](adr/0358-a-feed-of-the-collection-stores-its-other-roles.md)
@@ -168,6 +159,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0372: Artwork And File Fields](adr/0372-artwork-and-file-fields.md)
 - [ADR 0375: Undo And Changed Fields](adr/0375-undo-and-changed-fields.md)
 - [ADR 0378: Credits And Nostr Keys](adr/0378-credits-and-nostr-keys.md)
+- [ADR 0380: Live Shows, Playlists And Podcasts](adr/0380-live-shows-playlists-and-podcasts.md)
 - [ADR 0385: Collections And Account Transfer](adr/0385-collections-and-account-transfer.md)
 - [ADR 0386: The Inbox And Link Requests](adr/0386-the-inbox-and-link-requests.md)
 - [ADR 0387: Process, Packages And Releases](adr/0387-process-packages-and-releases.md)
@@ -271,6 +263,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0050: The nsite and Blossom signer, host environment and signing plan](archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md), superseded by ADR 0365
 - [ADR 0051: The core signs Nostr events with secp256k1](archive/adr/0051-the-core-signs-nostr-events-with-secp256k1.md), superseded by ADR 0365
 - [ADR 0052: Announcements through the Podcast Index hub](archive/adr/0052-announcements-through-the-podcast-index-hub.md), superseded by ADR 0255
+- [ADR 0053: Playlists are musicL feeds with remote items](archive/adr/0053-playlists-are-musicl-feeds-with-remote-items.md), superseded by ADR 0380
 - [ADR 0054: Live items, connected apps and show grants](archive/adr/0054-live-items-connected-apps-and-show-grants.md), superseded by ADR 0255
 - [ADR 0055: The server shell: user folders, accounts, sessions and the vault window](archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), superseded by ADR 0204
 - [ADR 0056: Server sign-in methods and vault wrappers](archive/adr/0056-server-sign-in-methods-and-vault-wrappers.md), superseded by ADR 0363
@@ -338,10 +331,13 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0150: Studio shows a change from outside when a page opens](archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md), superseded by ADR 0259
 - [ADR 0156: The page of a person lists where the person is](archive/adr/0156-the-page-of-a-person-lists-where-the-person-is.md), superseded by ADR 0203
 - [ADR 0158: A hidden suggestion can come back](archive/adr/0158-a-hidden-suggestion-can-come-back.md), superseded by ADR 0203
+- [ADR 0161: A live item needs a stream, and a content link is recommended](archive/adr/0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md), superseded by ADR 0380
+- [ADR 0162: Studio fills and checks the stream of a live show](archive/adr/0162-studio-fills-and-checks-the-stream-of-a-live-show.md), superseded by ADR 0380
 - [ADR 0165: The left panel marks the state of each feed](archive/adr/0165-the-left-panel-marks-the-state-of-each-feed.md), superseded by ADR 0259
 - [ADR 0166: Settings has tabs and one Save bar](archive/adr/0166-settings-has-tabs-and-one-save-bar.md), superseded by ADR 0277
 - [ADR 0167: Each release has an editable library folder](archive/adr/0167-each-release-has-an-editable-library-folder.md), superseded by ADR 0287
 - [ADR 0169: An open credit can find on Music Index](archive/adr/0169-an-open-credit-can-find-on-music-index.md), superseded by ADR 0378
+- [ADR 0173: A live show problem shows at its field](archive/adr/0173-a-live-show-problem-shows-at-its-field.md), superseded by ADR 0380
 - [ADR 0174: A feed check gives findings and repairs through the draft](archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), superseded by ADR 0273
 - [ADR 0175: The check shows what Music Index holds](archive/adr/0175-the-check-shows-what-music-index-holds.md), superseded by ADR 0273
 - [ADR 0176: The user controls each collection](archive/adr/0176-the-user-controls-each-collection.md), superseded by ADR 0385
@@ -354,6 +350,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0183: Each collection row has one Actions menu](archive/adr/0183-each-collection-row-has-one-actions-menu.md), superseded by ADR 0385
 - [ADR 0185: A write gives only real changes of a credit](archive/adr/0185-a-write-gives-only-real-changes-of-a-credit.md), superseded by ADR 0378
 - [ADR 0186: The merge notice gives the times of the change](archive/adr/0186-the-merge-notice-gives-the-times-of-the-change.md), superseded by ADR 0370
+- [ADR 0187: Review checks the stream type of a live show](archive/adr/0187-review-checks-the-stream-type-of-a-live-show.md), superseded by ADR 0380
 - [ADR 0188: The README is a landing page for an artist](archive/adr/0188-the-readme-is-a-landing-page-for-an-artist.md), superseded by ADR 0387
 - [ADR 0195: Restore the hosted copy is destructive](archive/adr/0195-restore-the-hosted-copy-is-destructive.md), superseded by ADR 0287
 - [ADR 0198: The review of a delete names the delete, and a deleted feed shows only what it can do](archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md), superseded by ADR 0283
@@ -424,11 +421,14 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0302: Feed check](archive/adr/0302-feed-check.md), superseded by ADR 0326
 - [ADR 0303: Publisher feeds, announcements and show grants](archive/adr/0303-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0327
 - [ADR 0307: The start notice names the changes from outside, and a sheet shows them](archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md), superseded by ADR 0315
+- [ADR 0308: A live show has no recording](archive/adr/0308-a-live-show-has-no-recording.md), superseded by ADR 0380
 - [ADR 0311: The shell and the editor pages](archive/adr/0311-the-shell-and-the-editor-pages.md), superseded by ADR 0318
 - [ADR 0315: Only a conflict from outside gives a notice](archive/adr/0315-only-a-conflict-from-outside-gives-a-notice.md), superseded by ADR 0370
 - [ADR 0316: The feed check reads at page open, and Show needs a row](archive/adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md), superseded by ADR 0388
 - [ADR 0320: The undo of a delete is in the top row of the bar](archive/adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md), superseded by ADR 0375
 - [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
+- [ADR 0323: A live item has a Socket.IO and a Music Index live value](archive/adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md), superseded by ADR 0380
+- [ADR 0324: A music podcast feed and the grant of its live shows](archive/adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md), superseded by ADR 0380
 - [ADR 0325: Feed types and feed identity](archive/adr/0325-feed-types-and-feed-identity.md), superseded by ADR 0368
 - [ADR 0326: Feed check](archive/adr/0326-feed-check.md), superseded by ADR 0388
 - [ADR 0328: A feed grant lets an app manage the live items of a feed](archive/adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md), superseded by ADR 0364
@@ -441,6 +441,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0341: The artist folder layout at the start, no lock box, and a log line for a failed sign-in](archive/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md), superseded by ADR 0363
 - [ADR 0343: Studio checks each feed, compares the public feed by date, and names its writer](archive/adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md), superseded by ADR 0370
 - [ADR 0347: Each sign-in opens the vault, and a failed sign-in names the other methods](archive/adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md), superseded by ADR 0363
+- [ADR 0353: A live item has an alternate enclosure for its stream](archive/adr/0353-a-live-item-has-an-alternate-enclosure-for-its-stream.md), superseded by ADR 0380
 - [ADR 0355: Studio signs and notarizes each macOS file, and fails closed](archive/adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md), superseded by ADR 0387
 - [ADR 0356: The Inbox](archive/adr/0356-the-inbox.md), superseded by ADR 0386
 - [ADR 0361: The working rules of a task](archive/adr/0361-the-working-rules-of-a-task.md), superseded by ADR 0387

@@ -23,7 +23,7 @@ The local folder and the SFTP connector write a temporary file and then rename i
 
 1. The menu **More** of each track row of a release has the first item "Replace the Audio File…". A separator follows it, and then the moves of [ADR 0081](0081-a-position-menu-sets-the-sequence-of-a-list.md).
 2. "Replace the Audio File…" opens the file sheet of the field "Audio file address" of that track ([ADR 0372](0372-artwork-and-file-fields.md)). The result is the same as **Choose…** on the track page. The track page keeps **Choose…** and the drop.
-3. A live item has no "Replace the Audio File…" ([ADR 0308](0308-a-live-show-has-no-recording.md)).
+3. A live item has no "Replace the Audio File…" ([ADR 0380](0380-live-shows-playlists-and-podcasts.md)).
 
 ### The Same Address
 

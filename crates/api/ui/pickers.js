@@ -132,12 +132,17 @@ export function useFieldList({ id, value, setValue, scope = null }) {
     if (row) put(row);
   }, [current, fieldPath, names]);
   const listId = `${id}-list`;
+  // The list scrolls to the selected row, because a list with rows of 44 px can
+  // have rows out of view.
+  useEffect(() => {
+    if (shows && selected !== null) document.getElementById(`${listId}-${selected}`)?.scrollIntoView({ block: 'nearest' });
+  }, [shows, selected, listId]);
   const input = {
     role: 'combobox',
     autocomplete: 'off',
     'aria-autocomplete': 'list',
     'aria-expanded': shows ? 'true' : 'false',
-    'aria-controls': listId,
+    'aria-controls': shows ? listId : undefined,
     'aria-activedescendant': shows && selected !== null ? `${listId}-${selected}` : undefined,
     onInput: (e) => {
       setValue(e.target.value);
@@ -183,12 +188,12 @@ export function useFieldList({ id, value, setValue, scope = null }) {
   };
   // A row takes no focus, so the field keeps the focus and the cursor.
   const list = shows && html`<div class="field-list" style=${place} onMouseDown=${(e) => e.preventDefault()}>
-    ${error && html`<p class="field-list-note">${error}</p>`}
-    ${rows.length > 0 && html`<ul id=${listId} role="listbox" aria-label="Search fields">
+    <ul id=${listId} role="listbox" aria-label="Search fields">
+      ${error && html`<li class="field-list-note" role="option" aria-disabled="true" aria-selected="false">${error}</li>`}
       ${rows.map((row, i) => html`<li id=${`${listId}-${i}`} key=${`${row.label}-${i}`} role="option"
         aria-selected=${i === selected ? 'true' : 'false'} onClick=${() => put(row)}>
         <span class="label">${row.label}</span>${(row.line || row.placeholder) && html`<span class="summary">${row.line}${row.line && row.placeholder && ' · '}${row.placeholder && html`<span class="field-placeholder">${row.placeholder}</span>`}</span>`}</li>`)}
-    </ul>`}
+    </ul>
   </div>`;
   // A placeholder in the field also counts as open: Studio did not search for it,
   // so no text can say that Music Index has no such feed.

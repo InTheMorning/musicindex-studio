@@ -2314,7 +2314,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .search-clear > .icon { width: 16px; height: 16px; }
 /* The error of the field under the cursor is one row of the list (R-QUERY-7
    item 2). The search gives its own error, so this row is not red. */
-.field-list-note { padding: 6px 10px; color: var(--muted); font-size: var(--text-callout); }
+.field-list li.field-list-note, .field-list li.field-list-note:hover { display: block; min-height: 0; background: none; color: var(--muted); font-size: var(--text-callout); cursor: default; }
 /* The sort control of the People list is at the right end of its row
    (musicindex ADR 0053 R-LIST-11). */
 .people-order { margin-left: auto; }

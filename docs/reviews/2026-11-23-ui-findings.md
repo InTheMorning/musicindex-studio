@@ -2885,3 +2885,5 @@ Found on 2026-12-23 by an independent review of finding 204, and examined in the
 4. The list keeps its rows until the next answer. When the person types a letter and selects an old row before the answer comes, Enter does nothing if the new answer does not have that row. The search does not run.
 
 Opinion of the main session: correct items 1 and 3 together, because each is a small change in `useFieldList`. Item 2 is a new function and needs a task. Item 4 needs keys within a fraction of a second, so it has the lowest priority. No code is built.
+
+Items 1 and 3 are corrected on 2026-12-23. The error message is now an option of the one list box, which a person cannot select. The field names the list box only while the list shows. The list scrolls to the selected row. Items 2 and 4 stay open.

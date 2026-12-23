@@ -32,7 +32,7 @@ A feed GUID identifies the feed when its address changes. Other music feeds use 
 
 ### Feed And Item Identity
 
-5. A new feed gets a UUIDv5 `podcast:guid` from its public address, as the Podcast Namespace specifies. [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 5 to 8 give the placeholder GUID and its replacement.
+5. A new feed gets a UUIDv5 `podcast:guid` from its public address, as the Podcast Namespace specifies. [ADR 0381](0381-the-start-and-the-add-pages.md) items 18 and 19 give the placeholder GUID and its replacement.
 
    Studio gives a new feed on a `manual` file host that renames files a random UUIDv4. When a feed with a placeholder moves to this host, Studio replaces the placeholder with a random UUIDv4 during the move. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 9. Items 6, 9 and 10 of that ADR give the public address and placeholder rules for a `manual` file host that keeps names.
 

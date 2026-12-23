@@ -28,7 +28,7 @@ The planning model added the technical choices below.
 ### The Library Folder
 
 1. At the first start with the library, a sheet proposes `~/musicindex/studio`. The user can type a different path. Studio makes the folder, writes a test file, and removes it. Studio keeps the path in a new `settings` table.
-2. A release folder has the name of the feed file with no extension, as in [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 4. When that name is in use, Studio adds ` 2`, ` 3` and so on. The feed XML is in the release folder with its file name, for example `my-album/my-album.xml`.
+2. A release folder has the name of the feed file with no extension, as in [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 4. When that name is in use, Studio adds ` 2`, ` 3` and so on. The feed XML is in the release folder with its file name, for example `my-album/my-album.xml`.
 3. After each write, and after each read of the hosted file, Studio puts the hosted feed XML into the release folder. The draft stays in the collection ([ADR 0014](0014-collection-in-sqlite.md)).
 
 ### The Records
@@ -39,7 +39,7 @@ The planning model added the technical choices below.
    - `library_files`: each file of a release folder, with its path in the folder, its size, its SHA-256 and its media type. It also has the address that the file came from. `local` is true when the bytes are in the library.
    - `host_files`: the inventory. Each file that Studio saw on each host, with its path, its size, its version, and its SHA-256 when Studio read it. A row refers to the library file with the same SHA-256, when there is one.
    - `draft_operations`: each host operation that the user started in the draft: a copy of a library file to a host, or a deletion of a host file.
-5. `library_files` and the release folder replace the pending files: the `draft_files` table and the store of [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 10 to 12. An imported file goes into its release folder immediately.
+5. `library_files` and the release folder replace the pending files: the `draft_files` table and the store of [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) items 10 to 12. An imported file goes into its release folder immediately.
 
 ### The Inventory
 

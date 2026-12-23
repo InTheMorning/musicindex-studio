@@ -9,7 +9,7 @@
 ## Context
 
 The collection keeps one public address for each feed ([ADR 0005](0005-collection-and-first-run-discovery.md)).
-Discovery gives the address where Studio read a feed ([ADR 0020](../../adr/0020-first-run-asks-one-question.md)). A local folder connector has an optional public address, and Studio adds the file path to it ([ADR 0019](0019-select-a-feed-from-the-host.md)).
+Discovery gives the address where Studio read a feed ([ADR 0020](0020-first-run-asks-one-question.md)). A local folder connector has an optional public address, and Studio adds the file path to it ([ADR 0019](0019-select-a-feed-from-the-host.md)).
 
 On 2026-10-22 the operator connected a folder that holds four feeds. Three feeds had addresses from discovery. The fourth feed came from the folder, and it had no address, because the folder had no public address.
 Studio does not compare these addresses. Two sources can give different addresses for one feed, and Studio does not show this.

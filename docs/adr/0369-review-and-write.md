@@ -105,7 +105,7 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
 
 ### A Page Link Required Before Write
 
-29. The page requirement and refusal titles follow [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 21. Review shows the refusal title, the explanation and the link control together. The refusal disables the write. The write line is above the footer.
+29. The page requirement and refusal titles follow [ADR 0381](0381-the-start-and-the-add-pages.md) items 51 to 53. Review shows the refusal title, the explanation and the link control together. The refusal disables the write. The write line is above the footer.
 30. The refusal panel uses these texts.
 
     | Refusal | Explanation | Menu label | Write line |
@@ -115,20 +115,20 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
 
 31. The menu starts with "Select a page". It offers the same pages as "Link to an artist or label page" for the feed. For a release, it always shows the pages of **Artist**. Its last choice is "New artist page…".
 
-    **Link and Continue** is disabled until the user selects a page or "New artist page…". It makes the same link as **Link to This Page**, or sets **Artist** on a release. Review reloads the diff. When the refusal clears, the write becomes available. See [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 and 19.
+    **Link and Continue** is disabled until the user selects a page or "New artist page…". It makes the same link as **Link to This Page**, or sets **Artist** on a release. Review reloads the diff. When the refusal clears, the write becomes available. See [ADR 0381](0381-the-start-and-the-add-pages.md) items 42 and 53.
 32. With "New artist page…" selected for a release, **Link and Continue** opens the artist page form with the release's `itunes:author` as the name.
 
     After creation, Studio links the release to the new artist page and opens Review of the release again. The panel of a release has no **Make an Artist Page…** button.
 
-    For a playlist or a show feed with no eligible page, **Make an Artist Page…** replaces the menu. After creation, Studio links the feed to the artist page and reopens its Review. A playlist or show feed keeps "Linked artist and label pages" and **Link to This Page**. A release uses the fields of [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 8 and 20.
+    For a playlist or a show feed with no eligible page, **Make an Artist Page…** replaces the menu. After creation, Studio links the feed to the artist page and reopens its Review. A playlist or show feed keeps "Linked artist and label pages" and **Link to This Page**. A release uses the fields of [ADR 0381](0381-the-start-and-the-add-pages.md) items 42 to 47 and 51.
 33. For a release with an artist-page refusal and a link with no role, the panel adds "The link to {title} has no role." below the explanation. The title comes from the linked collection feed, the link's `title` or its `feedUrl`, in that order. **Make It the Artist Link** goes above the menu. It sets only `rel="artist"` on the first link with no role in the draft. Review reloads the diff and clears this Stop when the refusal ends. See [ADR 0388](0388-feed-check.md) item 68 for the link condition.
-34. A missing required page gives a Stop on a writable feed. The titles are "This release has no artist page." and "This feed has no artist, label or publisher page." See [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 22 for the exceptions to the write refusal.
+34. A missing required page gives a Stop on a writable feed. The titles are "This release has no artist page." and "This feed has no artist, label or publisher page." See [ADR 0381](0381-the-start-and-the-add-pages.md) item 53 for the exceptions to the write refusal.
 
     The finding says "Studio cannot write it before the link." A release with a link with no role also gets "The link to {title} has no role."
 
     A release shows `no_artist_page` only in its "Artist page" checklist row. The row has no detail lines. Its only action is **Make It the Artist Link** when a link has no role. Otherwise its action is **Link a Page**. Review shows the details before a write.
 
-    Other feeds show their page finding in "Feed Check". A read-only feed gets a Notice with no action or write refusal line. See [ADR 0388](0388-feed-check.md) items 48, 51, 73 and 75. For the destination of **Link a Page**, see [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 18.
+    Other feeds show their page finding in "Feed Check". A read-only feed gets a Notice with no action or write refusal line. See [ADR 0388](0388-feed-check.md) items 48, 51, 73 and 75. For the destination of **Link a Page**, see [ADR 0381](0381-the-start-and-the-add-pages.md) item 52.
 
 ### A Release That Its Page Does Not List
 
@@ -188,7 +188,7 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
 52. Collection removal clears a release's remote item from a page draft if the written page does not list the release. This applies to written and unwritten releases. Studio keeps a link that the written copy contains because changing it requires a page write. If only the build date differs after the cleanup, Studio removes the page draft.
 
     When removal has an undo record, **Undo** restores the release and the affected drafts. A removal with pending files or pending host operations has no undo record.
-53. When **Move This Release…** adds no host operation or feed move, it sets the target media host and clears `files_connector_kept`. With no move in the draft, there is no move to undo. A move that adds an operation keeps the former host under [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 20 and 21. The migration clears a kept media host when the feed has no draft operation and no draft feed move.
+53. When **Move This Release…** adds no host operation or feed move, it sets the target media host and clears `files_connector_kept`. With no move in the draft, there is no move to undo. A move that adds an operation keeps the former host under [ADR 0381](0381-the-start-and-the-add-pages.md) item 78. The migration clears a kept media host when the feed has no draft operation and no draft feed move.
 
 ### Errors And Help
 
@@ -222,7 +222,7 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
     | **Payments** | "Podcast apps send the payments of listeners to the recipients on this tab." |
     | "Split" in "Shares" | See [ADR 0377](0377-recipients-wallets-and-splits.md) item 9. |
     | "Payees with no person" | "Wallets in your payments that no person in People has." |
-58. On the musician path, **Make the Page** reads **Making the Page…** while Studio makes the page. See [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 4 to 16 for the start sheet and steps after it.
+58. On the musician path, **Make the Page** reads **Making the Page…** while Studio makes the page. See [ADR 0381](0381-the-start-and-the-add-pages.md) items 4 to 12, 29, 35 and 36 for the start sheet and steps after it.
 
     The library result shows only positive counts for "Release folders", "Feed files" and "Files moved". When each count is zero, it says "The folder has no releases yet."
 59. A form with the "Type" select menu shows a panel below it. The panel changes with the selection. It gives an icon, an explanation, an example and where to find the address.

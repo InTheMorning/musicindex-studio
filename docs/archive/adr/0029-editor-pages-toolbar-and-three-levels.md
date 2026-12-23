@@ -43,7 +43,7 @@ The operator answered two rounds of questions and examined a mockup at desktop a
 5. Replaced by [ADR 0039](0039-the-shell-releases-and-the-outline.md) items 5 and 6. In the sidebar, a feed row opens and closes. Below the open feed, the tree shows these pages: Album, Credits and links, Recipients, a "Tracks" label, each track by its number and title, and "Add a track".
 6. Replaced by [ADR 0039](0039-the-shell-releases-and-the-outline.md). The tree has two levels: the feed, and its pages.
 7. Each item of the tree opens one page of the editor. A track page shows one track, with buttons that go to the track before it and to the track after it.
-8. "Add a track" opens a sheet with the fields of [ADR 0023](0023-web-addresses-and-audio-file-facts.md) items 6 and 7. [ADR 0212](../../adr/0212-the-add-pages.md) items 15 to 18 give the current entry: "Add tracks" opens the file sheet, and the address sheet opens from its link.
+8. "Add a track" opens a sheet with the fields of [ADR 0023](0023-web-addresses-and-audio-file-facts.md) items 6 and 7. [ADR 0212](0212-the-add-pages.md) items 15 to 18 give the current entry: "Add tracks" opens the file sheet, and the address sheet opens from its link.
 9. The recipients of a track are a section of the track page. They are not in a disclosure group.
 
 ### The Header

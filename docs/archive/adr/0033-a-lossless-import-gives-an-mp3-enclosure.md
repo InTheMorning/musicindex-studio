@@ -8,7 +8,7 @@
 
 ## Context
 
-[ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) converted an imported WAV file to FLAC, and made the FLAC file the enclosure of the track. A notice told the user that some listener apps do not play FLAC.
+[ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) converted an imported WAV file to FLAC, and made the FLAC file the enclosure of the track. A notice told the user that some listener apps do not play FLAC.
 
 On 2026-10-23 the operator asked for research: which apps play FLAC, and which apps play WAV. The operator does not include Apple Podcasts, because it has no Podcast Index music. The apps that are important are modern Podcasting 2.0 apps, such as Fountain, Podcast Guru and Castamatic. The research found these facts:
 
@@ -25,7 +25,7 @@ The operator decided that Studio makes an MP3 file for the enclosure, and offers
 
 1. An imported WAV file or FLAC file gives two files: a FLAC file and an MP3 file. A WAV file becomes FLAC as before. An imported FLAC file stays as it is.
 2. Studio encodes the MP3 file with LAME, at the variable bitrate quality V0. The MP3 file gets an ID3v2 tag with four values of the source: the title, the artist, the album and the track number.
-3. The two files have the name of the source file with the extensions `.mp3` and `.flac`. They go to the release folder of [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 4.
+3. The two files have the name of the source file with the extensions `.mp3` and `.flac`. They go to the release folder of [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 4.
 4. An imported MP3, M4A or Ogg file gives one file, as before.
 
 ### The Track

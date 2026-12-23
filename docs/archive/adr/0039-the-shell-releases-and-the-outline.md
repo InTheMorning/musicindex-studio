@@ -17,7 +17,7 @@
 - Revised: 2026-10-25 by operator decision. musicindex ADR 0031 makes the Touch back control of item 9 a circular icon button with no word.
 - Revised: 2026-10-25 by operator decision. Items 11 and 11a give the root page and the outline page the color of the left panel.
 - Changed by: [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) items 9 and 10 add the destination "Settings" between Hosts and Lock Studio in items 1, 5 and 11.
-- Changed by: [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) removes Add a feed from items 1, 5 and 11. It opens from a button on Releases.
+- Changed by: [ADR 0072](0072-add-a-feed-opens-from-releases.md) removes Add a feed from items 1, 5 and 11. It opens from a button on Releases.
 - Changed by: [ADR 0073](0073-the-add-pages-ask-one-question-at-a-time.md) item 11 replaces "Add a track" and "Import files" in item 6 with one row "Add tracks".
 - Changed by: [ADR 0085](0085-each-artist-and-label-is-a-destination.md) adds a destination below Releases for each publisher feed in items 1 and 11. Releases no longer lists the publisher feeds (item 2).
 - Changed by: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 1 adds the destination "Recipients" before Hosts in items 1, 5 and 11.
@@ -39,14 +39,14 @@ The operator checked the Studio mockup of the research repository (`research_not
 
 ### The Destinations
 
-1. With no feed open, the left panel holds the destinations. Releases is at the top. Add a feed opens from Releases ([ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md)). Hosts, Settings and Lock Studio are at the bottom of the panel, and stay there at each height of the window. On a server with a locked vault, "Unlock Studio" is in the place of "Lock Studio".
+1. With no feed open, the left panel holds the destinations. Releases is at the top. Add a feed opens from Releases ([ADR 0072](0072-add-a-feed-opens-from-releases.md)). Hosts, Settings and Lock Studio are at the bottom of the panel, and stay there at each height of the window. On a server with a locked vault, "Unlock Studio" is in the place of "Lock Studio".
 2. Releases is a list page at the full width of the content area. Each row shows the cover, the type label, the host and the draft state, for example "Saved, not written".
 2a. Releases has the sort and the view of musicindex ADR 0027 R-LIST-1:
    - The sorts are "Newest", the default, and "A to Z" with a letter bar. "Newest" gives the feed that joined the collection last first.
    - The views are rows, the default, and tiles.
    - A sort or a view that is not the default is in the query of the address, as `sort=az` and `view=tiles`.
 
-3. Releases is the start page. An empty collection starts the first-run wizard of [ADR 0020](../../adr/0020-first-run-asks-one-question.md).
+3. Releases is the start page. An empty collection starts the first-run wizard of [ADR 0020](0020-first-run-asks-one-question.md).
 4. No page is a placeholder. "Select a feed" goes.
 
 ### The Outline Of An Open Feed

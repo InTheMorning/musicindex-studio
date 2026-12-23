@@ -66,7 +66,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 
 19. **Accept** opens "Accept the Link". **Accept All N…** opens "Accept N Links" with the same content for each link. The sheet shows the side in the other feed and the side that the collection feed gets. It shows the roles as check boxes that the user can clear. [ADR 0383](0383-catalog-and-overview.md) items 23, 73 and 88.
 20. The primary button is **Review in N Feeds**, or **Review in 1 Feed** for one feed. It adds the missing side with only the selected roles to each applicable draft and opens Review. Each feed write from the Inbox goes through Review. Review writes the feed and sends the podping. Accept changes no value block or split. [ADR 0369](0369-review-and-write.md).
-21. For a page that lists a release, Accept adds a `podcast:remoteItem` in `podcast:publisher` of the release. If the release has a different page for a role of the link, the row names that page. It offers **Decline** only. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md).
+21. For a page that lists a release, Accept adds a `podcast:remoteItem` in `podcast:publisher` of the release. If the release has a different page for a role of the link, the row names that page. It offers **Decline** only. [ADR 0381](0381-the-start-and-the-add-pages.md).
 
 ### Outgoing Links And Contact Ways
 

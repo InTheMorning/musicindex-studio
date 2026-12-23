@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0381](../../adr/0381-the-start-and-the-add-pages.md) on 2026-12-23. ADR 0381 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0261: One Add Menu, The Parent Of A New Release, And The Check After rc.29
 
-- Status: Accepted
+- Status: Superseded by ADR 0381
 - Date: 2026-11-25
 - Owner: operator
 - Accepted: 2026-11-25. The global decision on ADR overuse (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each subsequent change.
-- Supersedes: [ADR 0230](../archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md), One Add Menu, The Parent Of A New Release, And The Check After rc.29.
-- Changed by: [ADR 0383](0383-catalog-and-overview.md) items 29, 108, 146 and 148, on 2026-12-23. It restates the change of the archived [ADR 0345](../archive/adr/0345-catalog-and-overview.md) items 29 and 108, on 2026-12-15. It restates the change of the archived [ADR 0321](../archive/adr/0321-catalog-and-overview.md) items 29 and 108 of 2026-12-06, which restates the archived [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 29 and 108 of 2026-12-03, which restates the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 29 and 108 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. The button **＋ Add** is in the head of Overview (item 3).
-- Changed by: [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 123, 124, 127, 140 and 185, on 2026-12-23. It restates the change of the archived [ADR 0299](../archive/adr/0299-feed-moves-and-retirement.md) items 123, 124, 127 and 140, on 2026-12-03. It restates the change of the archived [ADR 0284](../archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1 and 8 to 10 of 2026-11-30. A feed with a done delete does not show the Retire block. Its notice has only **Put the File Back** (item 27).
-- Revised: 2026-11-30 by operator decision ([finding 30](../reviews/2026-11-23-ui-findings.md)). Item 7: the button **{Type} Page** goes, and the feed address opens the feed file.
-- Uses: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md), the add row of a publisher page. [ADR 0370](0370-changes-from-outside-and-merges.md) item 19, the notice **Use This File Host**. [ADR 0384](0384-library-and-file-operations.md) items 14 to 17, the remote records.
+- Supersedes: [ADR 0230](0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md), One Add Menu, The Parent Of A New Release, And The Check After rc.29.
+- Changed by: [ADR 0383](../../adr/0383-catalog-and-overview.md) items 29, 108, 146 and 148, on 2026-12-23. It restates the change of the archived [ADR 0345](0345-catalog-and-overview.md) items 29 and 108, on 2026-12-15. It restates the change of the archived [ADR 0321](0321-catalog-and-overview.md) items 29 and 108 of 2026-12-06, which restates the archived [ADR 0295](0295-catalog-and-overview.md) items 29 and 108 of 2026-12-03, which restates the archived [ADR 0282](0282-catalog-and-overview.md) items 29 and 108 of 2026-11-30, which restates the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. The button **＋ Add** is in the head of Overview (item 3).
+- Changed by: [ADR 0382](../../adr/0382-feed-moves-retirement-and-copies.md) items 123, 124, 127, 140 and 185, on 2026-12-23. It restates the change of the archived [ADR 0299](0299-feed-moves-and-retirement.md) items 123, 124, 127 and 140, on 2026-12-03. It restates the change of the archived [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1 and 8 to 10 of 2026-11-30. A feed with a done delete does not show the Retire block. Its notice has only **Put the File Back** (item 27).
+- Revised: 2026-11-30 by operator decision ([finding 30](../../reviews/2026-11-23-ui-findings.md)). Item 7: the button **{Type} Page** goes, and the feed address opens the feed file.
+- Uses: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md), the add row of a publisher page. [ADR 0370](../../adr/0370-changes-from-outside-and-merges.md) item 19, the notice **Use This File Host**. [ADR 0384](../../adr/0384-library-and-file-operations.md) items 14 to 17, the remote records.
 
 ## Context
 
@@ -79,7 +81,7 @@
 
 ### After A Delete (Findings 10 To 12)
 
-27. Each feed with a done delete shows the Retire block, also when its draft does not hide the feed. A notice below the page head shows on each tab (the archived [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 1 and 2). It says "The feed file of this release is deleted from its file host." It has **Put the File Back** and **Check Again**, with the same actions as the Retire block.
+27. Each feed with a done delete shows the Retire block, also when its draft does not hide the feed. A notice below the page head shows on each tab (the archived [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 1 and 2). It says "The feed file of this release is deleted from its file host." It has **Put the File Back** and **Check Again**, with the same actions as the Retire block.
 
 28. A feed with a done delete does not show the notice **Use This File Host**. The API gives `host_for_address` false for it.
 29. The write of a delete and each start of Studio make no remote records for a feed with a done delete.

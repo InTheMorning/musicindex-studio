@@ -2,7 +2,7 @@
 
 Source: [finding 201](../reviews/2026-11-23-ui-findings.md), parts 201a and 201b. A tester wrote a page to a temporary area with a final public address, and each write failed.
 
-Decision: [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md) items 61, 62, 65 and 76. Read it first. It owns each rule of this task. [ADR 0122](../adr/0122-a-new-user-starts-with-a-default-file-host.md) items 5 to 10 own the temporary area. In the text below, an item number with no ADR is an item of the archived ADR 0360. The item map of ADR 0366 gives the new item.
+Decision: [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md) items 61, 62, 65 and 76. Read it first. It owns each rule of this task. [ADR 0381](../adr/0381-the-start-and-the-add-pages.md) items 18, 19 and 22 own the temporary area. In the text below, an item number with no ADR is an item of the archived ADR 0360. The item map of ADR 0366 gives the new item.
 
 Priority: first of four. [Task 364](studio-v1-task-364-review-the-upload-sheet-and-the-card-of-a-temporary-area.md), [task 365](studio-v1-task-365-keep-this-file-host.md) and [task 366](studio-v1-task-366-studio-links-the-feeds-below-a-public-address.md) follow it. The main session reviews and commits the task.
 

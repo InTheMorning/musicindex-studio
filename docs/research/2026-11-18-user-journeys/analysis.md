@@ -224,6 +224,6 @@ More operator choices of 2026-11-19. [ADR 0219](../../archive/adr/0219-a-release
   draft.
 - The payment form keeps the menu "Type". The menu shows a different address field for each type.
 
-More operator choices of 2026-11-19. [ADR 0220](../../adr/0220-a-release-page-links-its-page-on-music-index.md) owns them.
+More operator choices of 2026-11-19. [ADR 0220](../../archive/adr/0220-a-release-page-links-its-page-on-music-index.md) owns them.
 
 - O8: the header of a release page links the release on musicindex.org when Music Index holds the feed.

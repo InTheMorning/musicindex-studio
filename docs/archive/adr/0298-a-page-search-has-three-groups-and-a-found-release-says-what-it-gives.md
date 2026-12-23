@@ -1,16 +1,18 @@
+> Archived: superseded by [ADR 0381](../../adr/0381-the-start-and-the-add-pages.md) on 2026-12-23. ADR 0381 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0298: A Page Search Has Three Groups, And A Found Release Says What It Gives
 
-- Status: Accepted
+- Status: Superseded by ADR 0381
 - Date: 2026-12-03
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-03 by the operator, through the questionnaire. The operator selected the recommended drawings of findings 93 and 95 (three groups) and finding 94 (a line, a card and one button). The operator then selected the split of finding 96: this record gives one result row, and the button names wait for a subsequent record.
-- Source: findings 93 to 96, 100 and 101 of the [UI findings](../reviews/2026-11-23-ui-findings.md), with their operator choices.
+- Source: findings 93 to 96, 100 and 101 of the [UI findings](../../reviews/2026-11-23-ui-findings.md), with their operator choices.
 - Technical choices: items 4, 9, 13 and 15 are choices of the main session.
 - Bar: crosses modules (the search model, the add forms, the Add sheet of a page and the core search rows). It also prevents an opposite choice by mistake: without this record, an agent keeps one list of results with "Feed · {artist}", and a row that makes a page with no name.
 - Changes: [ADR 0297](0297-find-on-music-index-in-an-add-form.md) items 2, 17, 18, 20 and 25. A page form shows three groups, a found release opens a step with a line and a card, and the open point of the Publisher form closes (items 1 to 14).
-- Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 80. The group "On Music Index" of the Add sheet of a page has the groups of items 5 and 6 (item 15).
+- Changes: [ADR 0295](0295-catalog-and-overview.md) item 80. The group "On Music Index" of the Add sheet of a page has the groups of items 5 and 6 (item 15).
 - Changed by: [ADR 0350](0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 5 to 11, on 2026-12-15. Group 2 has the name "In your collection" and holds a publisher feed of the collection with no file host. Such a row shows its state and **Make It a {Role} Page…**.
-- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0374](0374-interface-components.md) and the guard of finding 89 for the result row, musicindex ADR 0080 R-WORD-1 for the kind words, musicindex ADR 0102 R-WORD-3 for the role words, musicindex ADR 0111 R-REQUIRED-6 for a required field, and musicindex ADR 0085 R-CASE-1.
+- Uses: [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0374](../../adr/0374-interface-components.md) and the guard of finding 89 for the result row, musicindex ADR 0080 R-WORD-1 for the kind words, musicindex ADR 0102 R-WORD-3 for the role words, musicindex ADR 0111 R-REQUIRED-6 for a required field, and musicindex ADR 0085 R-CASE-1.
 
 ## Context
 

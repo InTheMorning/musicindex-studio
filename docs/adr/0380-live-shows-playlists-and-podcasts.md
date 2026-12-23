@@ -22,19 +22,19 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 
 ### Playlists
 
-1. Studio edits a writable playlist and makes a new one as it makes a new album feed. The new playlist has `podcast:medium` `musicL`. See [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) for new feeds and [ADR 0368](0368-feed-types-and-feed-identity.md) items 5 and 6 for the GUID from the feed address. For a new playlist, **Find a Playlist to Copy** opens “Find a playlist to copy”. See [ADR 0297](0297-find-on-music-index-in-an-add-form.md) item 2.
+1. Studio edits a writable playlist and makes a new one as it makes a new album feed. The new playlist has `podcast:medium` `musicL`. See [ADR 0381](0381-the-start-and-the-add-pages.md) for new feeds and [ADR 0368](0368-feed-types-and-feed-identity.md) items 5 and 6 for the GUID from the feed address. For a new playlist, **Find a Playlist to Copy** opens "Find a playlist to copy". See [ADR 0381](0381-the-start-and-the-add-pages.md) items 55, 57 and 63 to 65.
 2. Studio sets the channel `pubDate` in the first draft of a new playlist. The first file write keeps that date. Review shows a change of that date.
-3. The playlist page edits the channel title, author, description and website link. It uses the same editor as an album for the channel value routes. The Artwork sheet edits the cover. See [ADR 0372](0372-artwork-and-file-fields.md) items 8 to 14. “Language” is in “Feed settings”. See [ADR 0373](0373-editor-pages-and-fields.md) items 16, 21, 22 and 28.
+3. The playlist page edits the channel title, author, description and website link. It uses the same editor as an album for the channel value routes. The Artwork sheet edits the cover. See [ADR 0372](0372-artwork-and-file-fields.md) items 8 to 14. "Language" is in "Feed settings". See [ADR 0373](0373-editor-pages-and-fields.md) items 16, 21, 22 and 28.
 4. Each track is a channel `podcast:remoteItem` with `feedGuid`, `itemGuid` and `medium="music"`. Studio includes `feedUrl` and `title` when it knows them. For addresses on a `manual` file host, see [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 28.
-5. On **Tracks**, **Find Tracks to Add** opens “Find tracks to add”. In **Search Music Index**, the user selects a feed, then a track. Music Index gives the feed address and track titles. **My Releases** gives the tracks from the last read of each release with a feed GUID. It gives the public address when available.
+5. On **Tracks**, **Find Tracks to Add** opens "Find tracks to add". In **Search Music Index**, the user selects a feed, then a track. Music Index gives the feed address and track titles. **My Releases** gives the tracks from the last read of each release with a feed GUID. It gives the public address when available.
 6. A new track goes last. The user can remove a track or change its position. See [ADR 0374](0374-interface-components.md) items 63 and 64. Only one track can have the same pair of `feedGuid` and `itemGuid`. A row with no title shows the feed GUID and the item GUID. Studio does not read remote feeds to fill titles.
-7. A playlist row in the release list counts the channel `podcast:remoteItem` elements. It shows “1 track” or “N tracks” after the type label.
+7. A playlist row in the release list counts the channel `podcast:remoteItem` elements. It shows "1 track" or "N tracks" after the type label.
 8. A playlist has no `<item>` or `<podcast:liveItem>`. The playlist page has no music file import.
-9. Editing a playlist's tracks changes only the playlist. There is no two-way link to a track's feed. For publisher page links, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19. The usual draft, diff, write and announcement apply. See [ADR 0369](0369-review-and-write.md) and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 15 to 27.
+9. Editing a playlist's tracks changes only the playlist. There is no two-way link to a track's feed. For publisher page links, see [ADR 0381](0381-the-start-and-the-add-pages.md) items 51 to 53. The usual draft, diff, write and announcement apply. See [ADR 0369](0369-review-and-write.md) and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 15 to 27.
 
 ### Music podcasts
 
-10. Studio recognizes `podcast:medium` `podcast` in uppercase or lowercase letters. The screen word is “Podcast”. Musicindex ADR 0032 R-DOT-1 gives the rule for the type dot. Studio uses the dot of a feed with no role until musicindex gives the podcast type dot and word for the apps.
+10. Studio recognizes `podcast:medium` `podcast` in uppercase or lowercase letters. The screen word is "Podcast". Musicindex ADR 0032 R-DOT-1 gives the rule for the type dot. Studio uses the dot of a feed with no role until musicindex gives the podcast type dot and word for the apps.
 11. Studio edits a podcast only on a file host that Studio can write. For a move to a writable host, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 1 to 4. For the read-only page and its text, see [ADR 0383](0383-catalog-and-overview.md) item 64.
 12. Each `<item>` of a podcast is an episode. Phase 1 preserves each episode. A read and a write with no edit keep its meaning and GUID. The collection keeps each episode GUID.
 13. Phase 1 keeps podcasts outside the release workflow. A podcast has no new link to an artist, label or publisher page. Studio preserves an existing `podcast:publisher`. A playlist picker excludes podcast episodes.
@@ -42,11 +42,11 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 
     Studio reads the status of the episode file. It does not read the file size or compare the HTTPS address. An episode has no file picker. Its missing file finding has no **Choose a File…** button. Phase 1 gives no other episode findings.
 15. The podcast page edits the channel title, description, artwork, website, payments and support links. Payments edit the channel value block. The page has the tab **Live Shows** and its own **Episodes** section. The section lists episode titles and dates with no edit controls in phase 1.
-16. For “Podcasts” after “Other feeds” in the Catalog and after playlists on Overview, see [ADR 0383](0383-catalog-and-overview.md) items 32 to 34, 42, 43 and 148 to 150. “Other feeds” excludes podcasts.
-17. In phase 1, “Add feeds” cannot make a new podcast. Studio edits a podcast that it finds on a connected file host or that the user moves there.
-18. “Type of this feed” has “Podcast (podcast)” as its fourth value. Code that selects a medium must include `podcast` or exclude it for a reason.
+16. For "Podcasts" after "Other feeds" in the Catalog and after playlists on Overview, see [ADR 0383](0383-catalog-and-overview.md) items 32 to 34, 42, 43 and 148 to 150. "Other feeds" excludes podcasts.
+17. In phase 1, "Add feeds" cannot make a new podcast. Studio edits a podcast that it finds on a connected file host or that the user moves there.
+18. "Type of this feed" has "Podcast (podcast)" as its fourth value. Code that selects a medium must include `podcast` or exclude it for a reason.
 
-    For the “No tag” problem, Studio suggests “Podcast (podcast)” when two conditions apply. No item has a `podcast:valueTimeSplit`. The feed has no `podcast:remoteItem` with `medium="music"`. Studio ignores letter case in that attribute value. See [ADR 0388](0388-feed-check.md) items 58 and 59.
+    For the "No tag" problem, Studio suggests "Podcast (podcast)" when two conditions apply. No item has a `podcast:valueTimeSplit`. The feed has no `podcast:remoteItem` with `medium="music"`. Studio ignores letter case in that attribute value. See [ADR 0388](0388-feed-check.md) items 58 and 59.
 19. The episode model and list permit subsequent edits. Phase 2 gives episodes chapters and art. Phase 3 gives value time splits that refer to indexed songs. Phase 4 adds new episodes with audio uploads. A subsequent decision can also permit publisher links.
 20. Phase 1 acceptance requires Studio to edit Homegrown Hits and Mutton, Mead & Music. The later set is The OnlyBoosts Social Hour, Bowl After Bowl and Plebchain Radio.
 
@@ -55,11 +55,11 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 21. A writable podcast can have live shows, as a writable album or show feed can. The core checks the medium on the add-live-item route. The editor uses [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 36 to 41. Feed grants use [ADR 0364](0364-connected-apps-and-grants.md) items 21 to 23, 34 and 40. The app protocol is the same for an album and a podcast.
 22. A live show has no recording. Studio has no control that puts an audio file in the enclosure of a live item. An `ended` item keeps its stream enclosure, start time, end time and status. The user adds a recording as a usual track. See [ADR 0371](0371-tracks-audio-files-and-dates.md).
 23. The Stream section keeps its fields and **Check Stream** for each status. If an earlier Studio version put an audio file in the enclosure, Studio keeps it and shows the address in Stream. The UI does not use the media type to classify the enclosure.
-24. The file picker has no `recording` field kind. The show page has no audio facts component. The track page and “Add a track from an address” use that component. See [ADR 0371](0371-tracks-audio-files-and-dates.md) item 8 and [ADR 0372](0372-artwork-and-file-fields.md) item 20.
+24. The file picker has no `recording` field kind. The show page has no audio facts component. The track page and "Add a track from an address" use that component. See [ADR 0371](0371-tracks-audio-files-and-dates.md) item 8 and [ADR 0372](0372-artwork-and-file-fields.md) item 20.
 
 ### Live item validation
 
-25. The main stream is the plain `enclosure`. The core refuses a write if the stream address or type is blank. The missing address gives “This show has no stream address.” The missing type gives “Choose a stream type, or click Check to get the type from the stream server.” See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 39 for `start` and `status` refusals.
+25. The main stream is the plain `enclosure`. The core refuses a write if the stream address or type is blank. The missing address gives "This show has no stream address." The missing type gives "Choose a stream type, or click Check to get the type from the stream server." See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 39 for `start` and `status` refusals.
 26. The core compares the stream type with the extension of the last path part of the stream address. It ignores the query, fragment and letter case of the address. It ignores letter case and parameters after `;` in the type. The core requires a type from the table for a known extension. For an unknown or missing extension, a nonblank type is sufficient.
 
     | Extension | Types |
@@ -72,10 +72,10 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
     | `opus` | `audio/ogg`, `audio/opus` |
     | `mpd` | `application/dash+xml` |
 
-    The refusal text is “The stream type TYPE does not agree with the stream address, which ends in .EXT.” A change of the table needs a change of this ADR.
-27. A missing content link gives the warning “This show has no content link.” The core gives each problem its level, `refusal` or `warning`. Only a refusal stops a write. It stops the write before a change on a host.
+    The refusal text is "The stream type TYPE does not agree with the stream address, which ends in .EXT." A change of the table needs a change of this ADR.
+27. A missing content link gives the warning "This show has no content link." The core gives each problem its level, `refusal` or `warning`. Only a refusal stops a write. It stops the write before a change on a host.
 28. The draft response gives `live_problems`. The live show page shows its problems from the core. It uses Danger (`--error`) for refusals and Warning (`--warning`) for warnings. See musicindex ADR 0068 R-STATUS-1 and [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 13 and 14.
-29. The page shows each problem below its field, so a new line does not move a field above it. The Show group puts `start` problems at its end. It puts `end` warnings below “End time”. See [ADR 0371](0371-tracks-audio-files-and-dates.md) item 72.
+29. The page shows each problem below its field, so a new line does not move a field above it. The Show group puts `start` problems at its end. It puts `end` warnings below "End time". See [ADR 0371](0371-tracks-audio-files-and-dates.md) item 72.
 
     The Stream group puts `stream` problems below **Check Stream** for each status. The Content links group puts `contentLink` problems at its end. The Status section shows the status, `status` problems and problems with no other position.
 30. A read shows hosted live items with their problems. A new show starts without a stream. It needs an address and a type before the first write.
@@ -84,7 +84,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 
 ### Stream check and type selection
 
-31. Stream has “Stream address”, “Stream type” and a “Check Stream” row in that sequence. Its **Check** button shows the result on the next line. The live text is “Live · TYPE · checked TIME”. For a stream that is not live, the line gives the cause as a warning.
+31. Stream has "Stream address", "Stream type" and a "Check Stream" row in that sequence. Its **Check** button shows the result on the next line. The live text is "Live · TYPE · checked TIME". For a stream that is not live, the line gives the cause as a warning.
 32. The core reads the stream for at most 8 seconds and reads at most 256 KiB. The check writes nothing. It gives `live`, the type from the stream server and the cause if the stream is not live. The shell's network policy applies. The server uses `Public`. See [ADR 0363](0363-the-server-sign-in-and-sessions.md).
 33. The core determines if a stream is live as follows.
 
@@ -92,37 +92,37 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
     - An HLS playlist needs a segment and no `#EXT-X-ENDLIST`. A playlist with `#EXT-X-ENDLIST` is a recording. For a main playlist, the core checks the first variant. A failure of that variant gives its name in the cause.
     - A DASH manifest is live when its `type` is `dynamic`.
     - An audio response is live when bytes arrive and the response has no `Content-Length`. A response with a `Content-Length` is a file.
-34. The core supplies HLS (`application/x-mpegURL`), MP3 (`audio/mpeg`), AAC (`audio/aac`), M4A (`audio/mp4`), Ogg (`audio/ogg`) and DASH (`application/dash+xml`) for “Stream type”. **Other…** opens a text field. It shows the text of a type with no menu entry. The UI keeps no copy of the stream types.
+34. The core supplies HLS (`application/x-mpegURL`), MP3 (`audio/mpeg`), AAC (`audio/aac`), M4A (`audio/mp4`), Ogg (`audio/ogg`) and DASH (`application/dash+xml`) for "Stream type". **Other…** opens a text field. It shows the text of a type with no menu entry. The UI keeps no copy of the stream types.
 35. The core suggests a type from the stream address extension in item 26. The check supplies the server type. If the server sends an alias, the check supplies the related menu type. For example, `application/vnd.apple.mpegurl` fills HLS.
 
     Studio fills the type until the user selects one. An empty type counts as no selection. Studio fills it when a type is available, also after an earlier selection on the page. The page remembers the selection while open. On load, a nonblank type counts as selected. A selected type stays, with the refusal of item 26 if it disagrees with the address.
-36. The core compares the selected type with the server type. Two names of the same type in item 26 agree. A disagreement adds “The stream server sends SERVER TYPE, but the stream type is LABEL.” and **Use LABEL**. The button sets the server type.
+36. The core compares the selected type with the server type. Two names of the same type in item 26 agree. A disagreement adds "The stream server sends SERVER TYPE, but the stream type is LABEL." and **Use LABEL**. The button sets the server type.
 
     The result and warning use the menu label. A server type without a label keeps the text from the server. A type change clears the warning. This field warning permits **Go Live** and the write. Review uses its own check for the write.
-37. **Go Live** checks the stream before it changes the draft status to `live`. A stream that is not live or is unreachable gives 409 `stream_not_live` and “Studio cannot go live, because the stream is not live: REASON”. The draft stays as it was. A granted start uses the same check and refusal. A change to `pending` or `ended` has no status-transition stream check.
+37. **Go Live** checks the stream before it changes the draft status to `live`. A stream that is not live or is unreachable gives 409 `stream_not_live` and "Studio cannot go live, because the stream is not live: REASON". The draft stays as it was. A granted start uses the same check and refusal. A change to `pending` or `ended` has no status-transition stream check.
 
 ### Review and writes
 
 38. When Review opens, the core checks the stream of each live item that the draft adds or changes. Each check lasts a maximum of 8 seconds. The check of item 32 is independent of the feed validation. A stream can be offline before the show.
-39. If the stream is live and the type disagrees, Review shows “The feed gives {label}, but the stream server sends {server label}. Apps cannot play this stream.” The error shows at the item and stops the write. **Use {server label}** sets the type in the draft and gives a new diff.
-40. When the stream is not live, or the check gets no answer, Review shows a warning at that item. The text is “Studio could not check the stream: {cause}.” The warning permits the write. A live stream with matching types gives no line. Review uses the same label and type agreement rules as the stream check.
+39. If the stream is live and the type disagrees, Review shows "The feed gives {label}, but the stream server sends {server label}. Apps cannot play this stream." The error shows at the item and stops the write. **Use {server label}** sets the type in the draft and gives a new diff.
+40. When the stream is not live, or the check gets no answer, Review shows a warning at that item. The text is "Studio could not check the stream: {cause}." The warning permits the write. A live stream with matching types gives no line. Review uses the same label and type agreement rules as the stream check.
 41. The core applies the same stream check and refusal to a direct write and to a granted write. A connected app can correct the stream type through its grant.
 42. The Music Index warning in [ADR 0383](0383-catalog-and-overview.md) item 100 applies only to a `music` feed. A live item does not count as an `<item>` for this warning.
-43. In “Simplified” Review, the row of an added or removed live item shows its status, start and end. The times follow [ADR 0369](0369-review-and-write.md) item 15. The current text is “Added: {status}, {start} to {end}” or “Removed: {status}, {start} to {end}”. The row omits missing parts and uses “ to ” only between two times. A time that Studio cannot read keeps its source text. With no parts to show, the row says only “Added” or “Removed”.
+43. In "Simplified" Review, the row of an added or removed live item shows its status, start and end. The times follow [ADR 0369](0369-review-and-write.md) item 15. The current text is "Added: {status}, {start} to {end}" or "Removed: {status}, {start} to {end}". The row omits missing parts and uses " to " only between two times. A time that Studio cannot read keeps its source text. With no parts to show, the row says only "Added" or "Removed".
 
 ### Live values and grants
 
 44. A live item can have more than one `podcast:liveValue` element. Each has its own `protocol`. Studio sets at most one for each protocol. It preserves duplicate values from an external feed and edits the first for that protocol. The draft keeps a list. The diff and Review show each value separately.
 45. When Studio writes a live item, it puts `socket.io` first, then `musicindex`, then other values in draft sequence. Studio sets the sequence at each write. The user cannot set the sequence. This gives Socket.IO to apps that use the first value. A client that knows `musicindex` uses it first, with `socket.io` as the fallback. See musicindex ADR 0150 R-LIVEORDER-1 for client selection.
-46. “Live value” has **Socket.IO address** for the `socket.io` URI and **Music Index address** for the `musicindex` URI. An empty field removes its value from the draft for the next write. The page shows one row for each value whose protocol differs from `socket.io` and `musicindex`. The row shows its protocol, its address and **Remove**. The page has no field to add a value for another protocol.
-47. A `musicindex` value without a `socket.io` value gets a warning at **Socket.IO address**. “Podcasting 2.0 apps use only the Socket.IO address. Add it too.” The warning permits the write.
+46. "Live value" has **Socket.IO address** for the `socket.io` URI and **Music Index address** for the `musicindex` URI. An empty field removes its value from the draft for the next write. The page shows one row for each value whose protocol differs from `socket.io` and `musicindex`. The row shows its protocol, its address and **Remove**. The page has no field to add a value for another protocol.
+47. A `musicindex` value without a `socket.io` value gets a warning at **Socket.IO address**. "Podcasting 2.0 apps use only the Socket.IO address. Add it too." The warning permits the write.
 48. The core checks each value for control characters and length. The address has at most 2048 characters, and the protocol has at most 64. A draft save that fails this check gives 422 `invalid_live_value`. For grant limits, the required origin and 400 `live_value_invalid`, see [ADR 0364](0364-connected-apps-and-grants.md) item 36.
 49. A feed grant lets an app set, change or remove live values. `PUT /app/v1/feeds/{grant_id}/live-items/{guid}/live-value` sets the value for the `protocol` in the body. The app sends two requests to set two values.
 
     `DELETE` on that route takes optional `protocol`. It removes the value of that protocol, or all values when the app omits the protocol. The `studio-app-client` call accepts the same option. See [ADR 0364](0364-connected-apps-and-grants.md) items 34 to 36 and 41 to 44.
 50. Studio uses the protocol name `musicindex` independently of the payload. Musicindex-live-relay ADR 0015 R-MI-1 defines the endpoint URI. R-MI-2 defines the discovery document. Stophammer ADR 0125 sections 1 to 5 own storage and reads.
 
-    HitIt ADR 0123 section 5 owns the Studio calls for the two live values. HitIt ADR 0113 gives two `podcast:liveValue` tags for “Copy feed tag”, with Socket.IO first. Musicindex ADR 0140 R-LIVETAB-2 gives the Rainbrook podcast list from `/podcast/v1/live-items`. The musicindex glossary owns the shared field names.
+    HitIt ADR 0123 section 5 owns the Studio calls for the two live values. HitIt ADR 0113 gives two `podcast:liveValue` tags for "Copy feed tag", with Socket.IO first. Musicindex ADR 0140 R-LIVETAB-2 gives the Rainbrook podcast list from `/podcast/v1/live-items`. The musicindex glossary owns the shared field names.
 
 ### Stream alternate enclosures
 
@@ -187,7 +187,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 - At 1100 px and 390 px, examine each theme. Use touch at 390 px. Use **Check** on a stream with an empty type. Make sure that Studio fills the type and shows its menu label in the result. Put a space before the address. Make sure that Studio marks the field and stops the write.
 - At 1280 px and 390 px, examine Review in each theme with a warning for a stream that is not live. Also examine a refusal for a live stream with a different type. In simplified Review, check that the added show's status and local times fit.
 - At 1100 px and at 390 px with touch, paste and delete a stream address with scroll anchoring off. The stream field stays in the same position. Use each theme for screenshots. Check the position on an iPhone.
-- At 1280 px and 390 px, examine an ended MP3 show in each theme. It has Stream with its address and no “Recording” section. Check the two live value fields, the missing Socket.IO warning and a row of a different protocol with **Remove**.
+- At 1280 px and 390 px, examine an ended MP3 show in each theme. It has Stream with its address and no "Recording" section. Check the two live value fields, the missing Socket.IO warning and a row of a different protocol with **Remove**.
 - At 1280 px and 390 px, examine the podcast page, **Live Shows**, **Episodes**, the Catalog row and the Overview tiles.
 - The operator uses **Check Stream** and **Go Live** with live HLS and Icecast on the desktop and server.
 - On the server, select **Go Live** with a stream that is not live. Make sure that Studio refuses the change.

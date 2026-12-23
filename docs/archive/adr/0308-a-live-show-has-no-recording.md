@@ -47,7 +47,7 @@ The operator examined the specification and two apps. The live item specificatio
 
 ## Open Points
 
-1. ADR 0062 item 1 names "the recording of a live item" as a field of the picker. That field no longer exists. ADR 0062 has three "Changed by" lines, the limit. The consolidation of area 6 in the [ADR consolidation plan](../../plans/adr-consolidation-plan.md) removes the entry. Until then, item 6 of this record applies.
+1. ADR 0062 item 1 names "the recording of a live item" as a field of the picker. That field no longer exists. ADR 0062 has three "Changed by" lines, the limit. The consolidation of area 6 in the ADR consolidation plan removes the entry. Until then, item 6 of this record applies.
 
 ## Alternatives Considered
 

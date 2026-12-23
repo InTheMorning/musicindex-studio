@@ -64,7 +64,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
     - When a missing file has an applicable picker and no library bytes, **Choose a File…** opens that picker. See [ADR 0384](0384-library-and-file-operations.md) items 127 and 128.
     - For the move question and **Undo**, the old address is the value when the field gets focus. See [ADR 0384](0384-library-and-file-operations.md) items 130 and 133.
 21. One sheet has these sources in sequence. **This Release** lists this release's files. **File Hosts** lists files as item 25 gives. **This Computer** uploads one file. The sheet closes after a selection or after the upload completes.
-22. Each source shows only files of the type that the field accepts. The image and audio formats follow [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 1. Each file list filters by extension. An audio upload or drop also accepts WAV, which Studio converts under [ADR 0371](0371-tracks-audio-files-and-dates.md).
+22. Each source shows only files of the type that the field accepts. The image and audio formats follow [ADR 0381](0381-the-start-and-the-add-pages.md) item 37. Each file list filters by extension. An audio upload or drop also accepts WAV, which Studio converts under [ADR 0371](0371-tracks-audio-files-and-dates.md).
 23. Each image in the picker has a small preview that follows the media loading rules below. An audio file in **This Release** shows its duration if the library records it.
 24. **This Release** lists only the files of this release folder and their hosted copies. A selection uses the public address. A remote file keeps its source address. A local file with no hosted copy uses its planned address. The write uploads it before the feed, subject to the `manual` host rule in item 27. See [ADR 0371](0371-tracks-audio-files-and-dates.md) items 27 and 28.
 25. **File Hosts** shows a tree for each connected host that supports a file list. A host without folders has a flat list. A `manual` connector cannot list files on the site. A partial list gives the notice "The list stops at the limit of Studio. The file host has more files." See [ADR 0365](0365-file-host-connectors.md) items 4 and 12.
@@ -86,7 +86,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 
 35. Each file field of item 20 accepts a drop of one file of the applicable type. The drop uses the same upload as **This Computer**. A drop of more than one file shows "Drop one file only" and changes nothing. A drop of the wrong kind gives the applicable error of item 28 and changes nothing.
 36. With a mouse, each file field of item 20 shows "or drop a file here" after **Choose…**. With touch, only the button shows.
-37. "Add tracks", **This Computer** in the file picker, "Add from MSP 2.0 Backups" and "Import an account" have a dashed drop area with text. With touch, only the button shows. The start sheet also takes one image in the row "Picture (optional)". The empty row shows **Choose a Picture…** and, with a mouse, "or drop a picture here". When the user selects a picture, the row shows the preview, the file name and **Remove**. See [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) item 5.
+37. "Add tracks", **This Computer** in the file picker, "Add from MSP 2.0 Backups" and "Import an account" have a dashed drop area with text. With touch, only the button shows. The start sheet also takes one image in the row "Picture (optional)". The empty row shows **Choose a Picture…** and, with a mouse, "or drop a picture here". When the user selects a picture, the row shows the preview, the file name and **Remove**. See [ADR 0381](0381-the-start-and-the-add-pages.md) items 5, 6 and 11.
 38. Each reachable target shows a light outline during a file drag over the window. The target below the pointer shows the active drop state. A file field then shows "Drop the file here to send it." A busy target accepts no file. A text drag does not start the file drag state.
 39. "Add tracks" and "Add from MSP 2.0 Backups" accept more than one file. Each other target accepts one. An unsupported file gives an error and changes nothing. "Add tracks" adds the other files it accepts. "Import an account" accepts one `.tar` archive. Its drop errors are "Drop one account file only" and "Select a .tar account file".
 40. An unaccepted file drag shows a refusal at the pointer and changes nothing. The browser does not open the file or put its address in a text box. **Add the File Again** has no drop target because it expects one exact file for a row.
@@ -109,7 +109,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 48. If an image cannot load, the editor continues and shows empty art. The tooltip of a cover preview that cannot load gives the address. The "Artwork" row uses the fallback of item 15.
 49. HTTP audio does not load in the player. The notice is "This file uses http. Studio cannot play it here." Studio does not relay it.
 50. Studio supplies files that it holds and that have no host copy. See [ADR 0384](0384-library-and-file-operations.md) items 73 and 77 for server files. This also applies to library files on the desktop.
-    - A file with a `pending:` address still loads from the library after a write to a host without a public address. See [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 12 to 15.
+    - A file with a `pending:` address still loads from the library after a write to a host without a public address. See [ADR 0381](0381-the-start-and-the-add-pages.md) items 20 and 21.
     - `GET /api/v1/media/held` lists held files. `GET /api/v1/images?file=ID` requires a library file ID of the user. An address cannot identify a file for this route.
     - The UI can use a `data:` address for a held image or a picture selected for upload. Studio has no workspace cache for hosted images.
 51. For held audio, the UI sends `{"file": ID}` to `POST /api/v1/media/tickets` with the usual API access. This applies to the two shells. The request requires a library file ID of the user and refuses an address.
@@ -123,7 +123,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
     ```
 
 54. Each response has `Referrer-Policy: no-referrer`. A media host sees the browser's address and request time, including for a Nostr profile picture. It does not receive the Studio address in a referrer.
-55. The core reads the host for operations such as audio facts, moves and lossless conversion. These reads follow the network guard of [ADR 0363](0363-the-server-sign-in-and-sessions.md) for requests and redirects. The core web image reader accepts HTTP or HTTPS. It follows redirects and requires an `image/` media type. Its limit is 10 MiB. See [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 13.
+55. The core reads the host for operations such as audio facts, moves and lossless conversion. These reads follow the network guard of [ADR 0363](0363-the-server-sign-in-and-sessions.md) for requests and redirects. The core web image reader accepts HTTP or HTTPS. It follows redirects and requires an `image/` media type. Its limit is 10 MiB. See [ADR 0381](0381-the-start-and-the-add-pages.md) item 38.
 56. The reverse proxy access log omits the query, which can contain a media ticket. See the [server runbook](../runbooks/studio-server.md#the-access-log).
 
 ### OP3 Statistics
@@ -137,7 +137,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
     - A sent `false` over `true` removes each track enclosure prefix.
     - A sent `false` over `false` changes no address.
     - The core adds or removes an OP3 prefix only if the user changes the switch or adds a track while it is on.
-    - Placeholder addresses follow [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 13.
+    - Placeholder addresses follow [ADR 0381](0381-the-start-and-the-add-pages.md) item 20.
 62. The new prefix is `https://op3.dev/e,pg=GUID/`, with the feed's `podcast:guid`. The address after the prefix keeps `http://` for HTTP and omits `https://` for HTTPS. When the switch adds prefixes, the core keeps each existing prefix.
 
     The switch changes only the main track enclosures. Alternate enclosures, images and live items keep their addresses. The diff shows each address that the switch changes. A feed copy uses the new feed GUID in each OP3 prefix. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 180.

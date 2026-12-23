@@ -1,16 +1,18 @@
+> Archived: superseded by [ADR 0381](../../adr/0381-the-start-and-the-add-pages.md) on 2026-12-23. ADR 0381 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0338: The Welcome Page And The First Steps
 
-- Status: Accepted
+- Status: Superseded by ADR 0381
 - Date: 2026-12-13
 - Owner: operator
-- Accepted: 2026-12-13 by the operator, through the questionnaires with drawings of UI findings 178 and 179 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows rows 1 and 2.
+- Accepted: 2026-12-13 by the operator, through the questionnaires with drawings of UI findings 178 and 179 in [the UI findings](../../reviews/2026-11-23-ui-findings.md). The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows rows 1 and 2.
 - Consolidation: ADR 0260 had three "Changed by" lines. This ADR restates each live rule of ADR 0260 with each change, and then adds the decisions of findings 178 and 179. The Item Map gives the source of each item.
 - Technical choices: the main session made each choice that the drawings do not give. Item 14 names it.
-- Supersedes: [ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md), The Welcome Page And The First Steps.
-- Changes: [ADR 0337](../archive/adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 1 to 6. Items 6 to 9 of this ADR replace them. ADR 0337 items 7 and 8 (the menu control and the arrow keys) do not change.
-- Uses: [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 9 for the file host picker, the types and the form of each type, and item 22 for the folder layout of a new file host. [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 5 to 15 for a file host with no public address.
+- Supersedes: [ADR 0260](0260-the-welcome-page-and-the-first-steps.md), The Welcome Page And The First Steps.
+- Changes: [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 1 to 6. Items 6 to 9 of this ADR replace them. ADR 0337 items 7 and 8 (the menu control and the arrow keys) do not change.
+- Uses: [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 9 for the file host picker, the types and the form of each type, and item 22 for the folder layout of a new file host. [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 5 to 15 for a file host with no public address.
 - Uses: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3 for the link of a new release. [ADR 0212](0212-the-add-pages.md) for "Add tracks" and the feed file name. [ADR 0020](0020-first-run-asks-one-question.md) items 3 to 15 and [ADR 0297](0297-find-on-music-index-in-an-add-form.md) items 2 to 4 for the search of "My music is online already".
-- Uses: [ADR 0383](0383-catalog-and-overview.md) items 27, 109 and 110 for Overview and the roles. [ADR 0385](0385-collections-and-account-transfer.md) for the import. [ADR 0369](0369-review-and-write.md) for the first write. [ADR 0376](0376-shell-navigation-and-page-fit.md) item 139 for the menu control.
+- Uses: [ADR 0383](../../adr/0383-catalog-and-overview.md) items 27, 109 and 110 for Overview and the roles. [ADR 0385](../../adr/0385-collections-and-account-transfer.md) for the import. [ADR 0369](../../adr/0369-review-and-write.md) for the first write. [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) item 139 for the menu control.
 
 ## Context
 

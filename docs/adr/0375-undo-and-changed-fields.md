@@ -33,7 +33,7 @@ Studio has undo for edits before Save or Write and for some changes that Studio 
 
     A Catalog change keeps the preceding steps of the feed page. This includes a change of the release links or a role change that moves a page. Catalog steps follow [ADR 0383](0383-catalog-and-overview.md) items 99 and 130.
 9. **Move the File** records a step for the planned move. **Undo** in the bar cancels the plan with `DELETE /api/v1/feeds/{id}/file-moves`. **Redo** plans it again with `POST`. **Undo** below the address field also cancels a planned move. It puts back the address from before the change and closes the line. [ADR 0384](0384-library-and-file-operations.md) items 131 to 133 and 135.
-10. A change of the nickname or the menu **Kind** saves immediately. Each adds one step to the history of the person page or feed editor. **Undo** sends the preceding value through the same route, and **Redo** sends the new value again. The routes are `PATCH /api/v1/people/{id}` and `PUT /api/v1/feeds/{id}/kind`. [ADR 0379](0379-the-page-of-a-person.md) item 15 and [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 13 and 16.
+10. A change of the nickname or the menu **Kind** saves immediately. Each adds one step to the history of the person page or feed editor. **Undo** sends the preceding value through the same route, and **Redo** sends the new value again. The routes are `PATCH /api/v1/people/{id}` and `PUT /api/v1/feeds/{id}/kind`. [ADR 0379](0379-the-page-of-a-person.md) item 15 and [ADR 0381](0381-the-start-and-the-add-pages.md) items 40 and 41.
 
 ### Delete History And Status
 

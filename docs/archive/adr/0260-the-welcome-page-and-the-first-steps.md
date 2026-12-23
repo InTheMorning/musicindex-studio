@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0338](../../adr/0338-the-welcome-page-and-the-first-steps.md) on 2026-12-13. ADR 0338 restates each live rule of this ADR, with the changes of ADR 0321, ADR 0274 and ADR 0337, and adds the decisions of UI findings 178 and 179. The Item Map of ADR 0338 gives the new number of each item.
+> Archived: superseded by [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) on 2026-12-13. ADR 0338 restates each live rule of this ADR, with the changes of ADR 0321, ADR 0274 and ADR 0337, and adds the decisions of UI findings 178 and 179. The Item Map of ADR 0338 gives the new number of each item.
 
 # ADR 0260: The Welcome Page And The First Steps
 
@@ -10,7 +10,7 @@
 - Changed by: [ADR 0321](0321-catalog-and-overview.md) item 27, on 2026-12-06. It restates the change of the archived [ADR 0295](0295-catalog-and-overview.md) item 27 of 2026-12-03, which restates the archived [ADR 0282](0282-catalog-and-overview.md) item 27 of 2026-11-30, which restates the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. The Welcome page shows in the place of an empty Overview (item 1).
 - Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 7, on 2026-11-29. Items 2 and 8: "release" replaces "album" in the Welcome rows and in "Add your first release".
 - Changed by: [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 1 to 6, on 2026-12-12. Item 6: ADR 0337 gives the dropdown of the connected file hosts. This is the third "Changed by" line, the limit.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0122](../../adr/0122-a-new-user-starts-with-a-default-file-host.md) items 1 to 4 (the rows of step 2), [ADR 0164](../../adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3 (the link of the new release to its artist), [ADR 0212](../../adr/0212-the-add-pages.md) (the form "Add tracks" and the search), [ADR 0020](../../adr/0020-first-run-asks-one-question.md) items 3 to 15 (the search of "My music is online already").
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 1 to 4 (the rows of step 2), [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3 (the link of the new release to its artist), [ADR 0212](0212-the-add-pages.md) (the form "Add tracks" and the search), [ADR 0020](0020-first-run-asks-one-question.md) items 3 to 15 (the search of "My music is online already").
 - Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the first write. [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md) for the file host forms. [ADR 0321](0321-catalog-and-overview.md) for the roles. [ADR 0262](0262-a-user-can-export-and-import-an-account.md) for the import.
 
 ## Context

@@ -9,7 +9,7 @@
 - Orchestrator choice: 2026-12-12, open question 3, from the recommendation of the main agent session. Studio announces a feed in a folder with a public address when **Check the Addresses** finds the written file, not at the write (item 21).
 - Operator decision: 2026-12-16. Items 19 to 21 are accepted, because [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 13 and 45 uses them. Item 15 is accepted with them, because items 19 and 20 use its path. The other items stay Proposed.
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 5 (a feed of a link can be read-only).
-- Uses: [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 15 to 21 for the draft, the Review choices and the connection of a read-only feed. [ADR 0369](0369-review-and-write.md) items 19 to 23 and 36 for the rows "Also write" and the write order. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 to 6 for the fields of a release. [ADR 0383](0383-catalog-and-overview.md) items 8 and 13 for the roles of a page. [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 28 for a link to a feed on a `manual` file host.
+- Uses: [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 15 to 21 for the draft, the Review choices and the connection of a read-only feed. [ADR 0369](0369-review-and-write.md) items 19 to 23 and 36 for the rows "Also write" and the write order. [ADR 0381](0381-the-start-and-the-add-pages.md) items 42 to 45 for the fields of a release. [ADR 0383](0383-catalog-and-overview.md) items 8 and 13 for the roles of a page. [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 28 for a link to a feed on a `manual` file host.
 - Uses: [ADR 0369](0369-review-and-write.md) item 5 and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 19 and 20 for the announcement after a write.
 - Uses: [ADR 0370](0370-changes-from-outside-and-merges.md) items 18 and 19 for **Use This File Host**.
 - Bar: crosses modules (the core link checks, the API routes, the release editor, the page editor, Catalog and Review). An agent can put back a connector check by mistake without this record, because ADR 0327 item 5 had one.
@@ -31,7 +31,7 @@
 1. The draft of a read-only feed ([ADR 0382](0382-feed-moves-retirement-and-copies.md) item 17) keeps each link change, as it keeps the other edits. A link change is one of these:
    - A new link, a removed link, or a change of the roles of a link.
    - A change of the roles of a page ([ADR 0383](0383-catalog-and-overview.md) item 13).
-   - A change of the artist, the label or the publisher of a release, of the release alias, or **Remove the Others** (ADR 0257).
+   - A change of the artist, the label or the publisher of a release, of the release alias, or **Remove the Others** ([ADR 0381](0381-the-start-and-the-add-pages.md)).
    - **Add Releases** of an artist page.
    - A Catalog move or a gather ([ADR 0383](0383-catalog-and-overview.md)).
 2. One feed of a link, or the two feeds, can be read-only. The core and the API do not refuse a link change because a feed has no connector. A link change on a read-only feed starts its draft from the last public read ([ADR 0382](0382-feed-moves-retirement-and-copies.md) item 17).
@@ -41,7 +41,7 @@
 ### The Controls
 
 5. A missing connector does not disable the controls of a link. On a release, they are the Artist, Label and Publisher selects, the Release alias, **Remove the Others** and **Follow the Label Again**. On a page, they are the Role field, the custom roles, **Link a Release** and **Add Releases**. The other causes stay: a busy action, a draft that loads, and a feed file that the file host deleted.
-6. The lists that offer a page or a release include the read-only feeds of the collection. These lists are the selects of item 5 and the search of **Find an Artist Page** (ADR 0298). They are also the Catalog destinations, the gather, the list "No artist yet" and the menus of a Review refusal ([ADR 0369](0369-review-and-write.md) items 25 and 26).
+6. The lists that offer a page or a release include the read-only feeds of the collection. These lists are the selects of item 5 and the search of **Find an Artist Page** ([ADR 0381](0381-the-start-and-the-add-pages.md)). They are also the Catalog destinations, the gather, the list "No artist yet" and the menus of a Review refusal ([ADR 0369](0369-review-and-write.md) items 25 and 26).
 7. **New Artist Page…** opens its form also on a read-only release. The new page gets its own file host in the form, as before. With no connected file host, the form tells the user to connect one.
 
 ### The Write
@@ -61,7 +61,7 @@
 15. The path of a feed in the folder is the remaining part of its public address, after the public address of the folder. It keeps each subfolder (`outside::host_for_address`). For example, the path of "Matt Finlay" is `matt_finlay/matt_finlay.xml`. Studio does not give its own folder layout. The feed keeps its address and its GUID. The user uploads the folder tree as it is.
 16. The sheet lists "Feeds that keep their address · {count}". Each row shows the feed title and its path in the folder, and the user can change the path. A row shows "✓ Same address" when the path and the public address of the folder give the current address of the feed. With a different address, it shows "New address" and the new address, with the text "A new address moves the feed. Apps that use the old address do not get the change." The move follows [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 21 and 22.
 17. **Connect** makes the folder file host with the public address. It gives each feed of the list this file host and its path, as **Use This File Host** does ([ADR 0370](0370-changes-from-outside-and-merges.md) items 18 and 19). The draft of each feed stays.
-18. A new file of a feed, for example a new track or a new image, gets its path from the existing rules ([ADR 0382](0382-feed-moves-retirement-and-copies.md) item 21, ADR 0032). Review shows the path of each new file in the folder, and the user can change it before the write.
+18. A new file of a feed, for example a new track or a new image, gets its path from the existing rules ([ADR 0382](0382-feed-moves-retirement-and-copies.md) item 21, [ADR 0381](0381-the-start-and-the-add-pages.md)). Review shows the path of each new file in the folder, and the user can change it before the write.
 19. After the connection, the panel of item 8 shows "Studio writes {count} feeds to a folder". Each feed is one row, "Upload 1" to "Upload {count}", in the write sequence ([ADR 0369](0369-review-and-write.md) item 22), with its path in the folder. The button is **Write to the Folder**.
 20. After the write, the sheet "Upload {count} files to {host name}" opens. Each file shows its path in the folder, its public address and one of these texts: "✓ Uploaded" when the file at the public address is the written file, or "Old file at this address". The buttons are **Show the Folder** and **Check the Addresses**. **Check the Addresses** reads each public address again.
 21. A write to a folder with a public address sends no announcement at the write. When **Check the Addresses** finds the written file of a feed at its public address, it announces that feed. It uses the announcement choice of the write (ADR 0327 item 19). A feed with "Old file at this address" gets no announcement. [ADR 0369](0369-review-and-write.md) item 5 stays, because the announcement comes after the write.
@@ -100,6 +100,6 @@ Visual:
 
 ## Open Questions
 
-1. The row "Artist page" of "This release needs 1 thing" has no button on a read-only release (ADR 0256 item 23). With this ADR, the Artist select is the way to link. ADR 0256 has three "Changed by" lines. A change of item 23 thus needs a consolidation first. Recommendation: keep item 23 now.
+1. The row "Artist page" of "This release needs 1 thing" has no button on a read-only release ([ADR 0381](0381-the-start-and-the-add-pages.md) item 52). With this ADR, the Artist select is the way to link. Recommendation: keep the row without a button.
 2. The select options do not show which pages are read-only. Recommendation: no marker. Review tells it at the write (item 8).
 3. The user can close the sheet of item 20 before **Check the Addresses** finds each file. Then the announcement waits. Recommendation: while an announcement waits, Review of the feed offers the sheet again.

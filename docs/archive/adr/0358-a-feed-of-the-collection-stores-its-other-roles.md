@@ -33,7 +33,7 @@
 7. A written `rel` lists the known roles of the link first, then its other roles in alphabetical sequence.
 8. When no value has a space, one space is between two values. When a value has a space, the `rel` is a comma list with ", " between two values. A list of one value with a space ends with a comma, for example `record label,`. Without the comma, a reader divides the value into two roles.
 9. A change of the set of a feed adds a new other role to each link of the feed. It removes a removed other role from each link (ADR 0345 item 24). A `rel` value that is not in the old set and not in the new set stays.
-10. Review writes the two sides of each changed link (ADR 0251). Each side keeps its own values and gets the same change. Studio does not copy a role from one side to the other side, because a release has one label ([ADR 0257](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 10a).
+10. Review writes the two sides of each changed link (ADR 0251). Each side keeps its own values and gets the same change. Studio does not copy a role from one side to the other side, because a release has one label ([ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 10a).
 
 ### The Label, The Dot And The First Role
 

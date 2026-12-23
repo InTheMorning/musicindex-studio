@@ -426,7 +426,7 @@ In the retire of TestLabel on 2026-11-30 and 2026-12-01, the operator examined t
 3. The head of the block says "Studio cannot check Podcast Index." (ADR 0131 item 7). This line does not give the state of the retire.
 4. During a retire, **Delete from File Host…** opens the sheet "What do you want to do?". That sheet offers "Take the feed out of the apps" again. Step 3 has **Delete the File**, which opens the same last sheet. The action also has four names: "Delete from File Host…", "Remove the file", "Delete the File" and "Delete the Feed File".
 5. **Feed facts** was below **Stop Retiring**, so it looked like a part of the retire.
-6. After the delete, the Retire block shows **Put the File Back** and **Check Again**. The notice below the page head shows the same two buttons ([ADR 0261](../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 27).
+6. After the delete, the Retire block shows **Put the File Back** and **Check Again**. The notice below the page head shows the same two buttons ([ADR 0261](../archive/adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 27).
 
 Recommendation: improvement. Main session opinion: **Check Again** and the line "Checked at …" go on the row of step 2. **Stop Retiring** goes in the head row of the block, and shows only when it can change the draft. The head line gives the state of the retire. During a retire, **Delete from File Host…** does not show, and the choice "Remove the file" has the name "Delete the file".
 
@@ -435,7 +435,7 @@ Operator choices of 2026-12-01:
 - Item 5: **Feed facts** comes before the Retire block. Status: corrected on 2026-12-01.
 - Item 6: the Retire block shows only from the start of the retire until the delete. After the delete, only the notice below the page head shows. Status: built in task 271 (1b58e42). The operator check is open.
   - This changes ADR 0261 item 27, ADR 0198 item 9 and the places of the domain line in ADR 0131 item 19.
-  - ADR 0131 has three "Changed by" lines. Thus area 4 of the [ADR consolidation plan](../plans/adr-consolidation-plan.md) comes first.
+  - ADR 0131 has three "Changed by" lines. Thus area 4 of the ADR consolidation plan comes first.
 
 Operator choices of 2026-11-30, from mockups:
 
@@ -1081,7 +1081,7 @@ Shared words (orchestrator, 2026-12-03): a music feed uses the kind words of mus
 
 Operator choice (2026-12-03, drawing): the results of a page search have three groups. "Your label pages" gives the pages of the collection that Studio can write. "Publisher feeds on Music Index" follows: a feed with "Yours" is added, and each other feed makes a new label page with its values. "Releases on Music Index" is last, with the kind words, for example "Album · Nathan Abbott". A page of the collection that Studio cannot write does not show.
 
-Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../archive/adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 94: the sheet after a selected release does not say what its rows do
 
@@ -1095,7 +1095,7 @@ Operator choice (2026-12-03): the recommendation. A line "{release} names this p
 
 Operator choice (2026-12-03, drawing): after a release, the step shows the line "{release} names this publisher feed. Use it as the label page, or make a new label page.", the card of the feed with its title, art, role and host, and **Make a New Label Page**. The card shows only when Studio can write or copy that feed. A release that names no publisher feed and no label gives the line "{release} names no publisher feed and no label. Go back and select a different result, or type the name." and **Type the Name**.
 
-Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../archive/adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 95: "Make a new label page from {release}" seems to do nothing
 
@@ -1105,7 +1105,7 @@ Recommendation: improvement. When the release names no label, the row does not o
 
 Operator choice (2026-12-03): hide the row when the release names no label. The operator added a direction: the person uses a label page that Studio can write. Thus Studio makes a label page only from a feed that is already in the collection and writable, or as a new page. The main session reads this as: the search of a label page does not offer a feed that Studio cannot write. This changes ADR 0238 items 1, 2 and 7, and the operator confirmed this reading on 2026-12-03.
 
-Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../archive/adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 96: one button name starts four different jobs
 
@@ -1122,7 +1122,7 @@ Operator choice (2026-12-03): the recommendation. One search and one result row 
 
 Operator choice (2026-12-03, drawing): each button and each sheet title names its job, for example **Find a Label Page**, **Find a Release to Copy**, **Fill From a Feed** with the title "Fill this credit from a feed", **Find Music to Recommend**, **Find Tracks to Add** and **Find a Page for {name}**. Each sheet uses `SearchResults`.
 
-Operator choice (2026-12-03): split. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 16 and 17 give the one result row, which task 279 built. The button names wait for a subsequent record, after the restatement of ADR 0228, ADR 0256 and ADR 0278, which are at the limit of three changes.
+Operator choice (2026-12-03): split. [ADR 0298](../archive/adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 16 and 17 give the one result row, which task 279 built. The button names wait for a subsequent record, after the restatement of ADR 0228, ADR 0256 and ADR 0278, which are at the limit of three changes.
 
 Operator choice (2026-12-04): 25 current ADRs name the old button, and five of them have three changes. The new names are a choice on one field of each sheet. Each ADR item gets the new name in place, with an "Operator choice" line. No new ADR, and no consolidation.
 
@@ -1162,11 +1162,11 @@ Status: built. Task 281 builds it, with [ADR 0296](../archive/adr/0296-one-relea
 
 ### Finding 100: two texts of the Add forms say "hosting"
 
-Found on 2026-12-03 in the consolidation of ADR 0233 and ADR 0238 into [ADR 0297](../adr/0297-find-on-music-index-in-an-add-form.md). `foundPageValues` in `crates/api/ui/addfeeds.js` gives "Takes the hosting of {title}…", and `crates/api/ui/app.js` near line 1655 gives "Make a new hosting page from {title}". [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 14 and 111 say that no screen uses "hosting" for the role `hosting`. The guard in `words.test.mjs` does not find these two texts.
+Found on 2026-12-03 in the consolidation of ADR 0233 and ADR 0238 into [ADR 0297](../archive/adr/0297-find-on-music-index-in-an-add-form.md). `foundPageValues` in `crates/api/ui/addfeeds.js` gives "Takes the hosting of {title}…", and `crates/api/ui/app.js` near line 1655 gives "Make a new hosting page from {title}". [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 14 and 111 say that no screen uses "hosting" for the role `hosting`. The guard in `words.test.mjs` does not find these two texts.
 
 Recommendation: defect. Use "publisher" in the two texts, and extend the guard.
 
-Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../archive/adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 101: the Add sheet of a page makes a page from a found release
 
@@ -1174,7 +1174,7 @@ Found on 2026-12-03 in the same consolidation. [ADR 0295](../archive/adr/0295-ca
 
 Recommendation: the decision of the Find sheets (findings 93 to 96) gives the results of each page search, also in the Add sheet of a page. Then the code or ADR 0295 item 80 changes.
 
-Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../archive/adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 102: an ended show with an MP3 stream shows the stream as its recording
 
@@ -1564,7 +1564,7 @@ Observed on 2026-12-06 by the agent, in the screenshot walk of task 302. The use
 
 Recommendation: defect. One search result shows one time. Show drawings before a decision.
 
-Operator choice (2026-12-15): drawing "In the card only". After **Connect**, the found list opens in the card of the new host, not at the top of File hosts. **Find Other Feeds** opens or refreshes that list. [ADR 0350](../adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 1 to 4.
+Operator choice (2026-12-15): drawing "In the card only". After **Connect**, the found list opens in the card of the new host, not at the top of File hosts. **Find Other Feeds** opens or refreshes that list. [ADR 0350](../archive/adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 1 to 4.
 
 ### Finding 136: a locked vault gives a login error in place of the unlock sheet
 
@@ -1730,7 +1730,7 @@ Cause, from the code and a walk on a copy of the collection "test":
 - [ADR 0327](../adr/0327-publisher-feeds-announcements-and-show-grants.md) item 5 decides this: each feed of a link is on a connected host, and Studio does not offer a release that is read-only. The core `link` function in `publisher.rs` refuses a feed with no connector.
 - The Role field of the page "Matt Finlay" is also disabled. It has the hint "To change the roles, connect the folder that holds this feed in File hosts." The release page has no such hint.
 - [ADR 0299](../archive/adr/0299-feed-moves-and-retirement.md) item 16 gives a read-only feed the same fields as a connected feed. Item 19 gives Review the choice **Connect the File Host of This File**. The other fields of the release thus accept edits, but the link fields do not. The user cannot see why.
-- [ADR 0256](../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 23 and ADR 0174 give a finding of a read-only feed no button. The row "Artist page" thus gives no step.
+- [ADR 0256](../archive/adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 23 and ADR 0174 give a finding of a read-only feed no button. The row "Artist page" thus gives no step.
 
 A connected release has three ways to an artist page. They are the Role field on the page (ADR 0321 item 13), **Find an Artist Page** after **New Artist Page…**, and **＋ Add → Artist** on Overview. A read-only release reaches none of them.
 
@@ -1747,7 +1747,7 @@ Observed on 2026-12-12 by the operator, in the desktop app. The [screenshot](ass
 Cause, from the code:
 
 - The sheet is `StartSheet` in `app.js`. It is the sheet of the three Welcome paths (ADR 0260 items 4 to 7, ADR 0240 item 3). Its model is `hostStepModel` in `welcome.js`.
-- [ADR 0122](../adr/0122-a-new-user-starts-with-a-default-file-host.md) item 4 asks for this layout: "With a connected file host, the step also shows a select menu of the connected file hosts." The rows of the types always show. Thus the layout is not a defect of an existing ADR. A change needs a new decision that changes ADR 0122 item 4.
+- [ADR 0122](../archive/adr/0122-a-new-user-starts-with-a-default-file-host.md) item 4 asks for this layout: "With a connected file host, the step also shows a select menu of the connected file hosts." The rows of the types always show. Thus the layout is not a defect of an existing ADR. A change needs a new decision that changes ADR 0122 item 4.
 - With a connected file host, the select is selected at the start, and no form shows. A click on a type row selects that row and opens its form, but the select continues to show "1234". The screenshot thus has two selected choices. It is an inference that the operator clicked the row "Folder on this computer", because the code opens that form only after a click.
 - No other sheet has the pair. The add forms of a feed (`app.js`, `make-host` and `feed-host`) have a select of the connected file hosts only. The page File hosts has the form of a new file host only. The file picker (`editor.js`) has a select of the connected file hosts only. Review has **Connect the File Host of This File** and the select "Move to a file host", but no type rows.
 
@@ -2025,7 +2025,7 @@ Operator choices in the questionnaire with drawings, 2026-12-13:
 
 The work is queued. The task changes ADR 0260 items 4 and 8. Open: the first-step rows of a label page and a publisher page that the third step made.
 
-Decided on 2026-12-13 in [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md), which supersedes ADR 0260. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
+Decided on 2026-12-13 in [ADR 0338](../archive/adr/0338-the-welcome-page-and-the-first-steps.md), which supersedes ADR 0260. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
 
 ### Finding 179: step 2 of the start sheet is very long, and the other file host pickers show only a name
 
@@ -2052,7 +2052,7 @@ Operator choices in the questionnaire with drawings, 2026-12-13:
 
 The work is queued. It changes ADR 0337 items 1 to 6, ADR 0122 item 2 and ADR 0260 item 6. A change of ADR 0337 items 1 to 6 needs a decision record. Open: the row height in pixels, and if the two other apps of musicindex ADR 0131 need the same picker.
 
-Decided on 2026-12-13 in [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 and [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 4. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
+Decided on 2026-12-13 in [ADR 0338](../archive/adr/0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 and [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 4. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
 
 ### Finding 180: two types of file host for an upload by hand, repeated icons, and an optional public address
 
@@ -2270,7 +2270,7 @@ Proposal, with no decision: with no writable artist page, the menu has a line th
 
 Operator choice (2026-12-15), for 189a and 190: the proposals. A publisher feed of the collection with no role or no file host shows in the sheet and in the menu. It shows its state and the step that makes it usable. An empty menu tells why it is empty. Mockups come before the decision record.
 
-Operator choice (2026-12-15), mockups: drawing "Own group first" for 189a. The group "In your collection" comes first, and its row shows the state and **Make It an Artist Page…**. The Music Index row of the same feed does not show. Drawing "Section with a step" for 190. The menu gets the section "Needs a step first", and a selection opens the step. [ADR 0350](../adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 5 to 15.
+Operator choice (2026-12-15), mockups: drawing "Own group first" for 189a. The group "In your collection" comes first, and its row shows the state and **Make It an Artist Page…**. The Music Index row of the same feed does not show. Drawing "Section with a step" for 190. The menu gets the section "Needs a step first", and a selection opens the step. [ADR 0350](../archive/adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 5 to 15.
 
 ### Finding 191: KeePassXC gives the session, but the vault does not open from the keyring
 
@@ -2595,7 +2595,7 @@ Proposal, with no decision:
 
 Operator answer, 2026-12-22: no choice of proposals 1 and 2. The operator asked what the person must select here, and for a design that tells the person what Studio looks for and that agrees with the subsequent screen.
 
-What the flow does ([ADR 0020](../adr/0020-first-run-asks-one-question.md) items 3 to 12):
+What the flow does ([ADR 0020](../archive/adr/0020-first-run-asks-one-question.md) items 3 to 12):
 
 - `search` in `crates/api/src/routes.rs` asks Music Index for rows of the type `feed` only, with a limit of 25. Thus the list has releases and no artist page or label page. `search_publishers` in `crates/core/src/musicindex.rs` exists for pages, and this sheet does not use it.
 - **Find Them** sends the selected GUIDs to `/discover`. `links` in `crates/core/src/discover.rs` follows one level. A release with `podcast:publisher` brings its page and each release of that page. A page brings each of its releases.
@@ -2981,3 +2981,160 @@ Choices that are open for the operator. Studio uses the recommended option now:
 - 279: the source line of the picture of a new person, the head and the checklist of a deleted feed, and the page after the discard of a Catalog change set.
 - 316: a browser signer (NIP-07) as a sender of the request to confirm a link.
 - 332: the layout of the sign-up page.
+
+### Finding 230: the code and the consolidated decisions do not agree in each location
+
+On 2026-12-23, the consolidation of the decision records compared each live rule with the code. A second model then examined each difference in the code. Each line gives the ADR item, the location and the effect. The main session examined only the lines with "(in the code)" again, and it did not examine a line on a screen. For each other line, examine the current behavior before a correction.
+
+Examine these entries first:
+
+1. ADR 0367 item 25: a changed text field loses the comments and the extension elements in it. `set_model_text` in `crates/core/src/feed/sync.rs` calls `set_text`, and `set_text` replaces all children.
+2. ADR 0380 items 12 and 13: the draft route accepts a removed episode. The UI does not offer this change, so a different client is necessary for the defect.
+3. ADR 0377 item 46: a payment change can use an old answer of the LNURL lookup.
+4. ADR 0382 items 36, 38 and 39: the move check does not ask Music Index who has the address.
+5. ADR 0377 item 10: a split change can leave a total below 100 when each other split is zero.
+6. ADR 0368 items 11 and 12: Studio can refuse to record an upload by hand with a changed GUID, after the file is public.
+7. ADR 0383 items 97 and 153: Review omits a move between two pages with the same name.
+8. ADR 0370 item 22: **Take the New File** can read a different file from the public file of the warning.
+9. ADR 0378 item 5: a new credit can get an incorrect Nostr key when a different field of the hosted feed has the same text.
+10. ADR 0369 items 38 and 43: Review does not examine the addresses and the People values of the linked drafts.
+
+The code does not follow the rule:
+
+- ADR 0362 item 18, `crates/api/ui/app.js:908,917`: The meter shows a score and a warning, so the user misses the suggestions from zxcvbn.
+- ADR 0362 item 24, `crates/api/ui/app.js:970`: The one-time display has no copy button, so the user must reveal the recovery key to copy it.
+- ADR 0362 item 27, `crates/server/src/config.rs:253`: A higher initial timeout raises the maximum, so an idle vault can stay open beyond the specified limit. (in the code)
+- ADR 0362 item 42, `crates/api/src/workspace.rs:1226`: After a timed lock, device unlock leaves the unlock time unset, so Studio can refuse a passphrase change. (in the code)
+- ADR 0362 item 50, `crates/api/ui/confirms.js:9`: The vault replacement warning covers host keys but omits the need to reconnect apps with grants.
+- ADR 0363 item 25, `crates/api/ui/app.js:6624`: The signer page omits the five-minute limit, so the user cannot tell when the wait ends.
+- ADR 0363 item 50, `crates/server/src/auth.rs:519`, `crates/server/src/session.rs:396`: Sign-out leaves the vault open for a different active session of the same account.
+- ADR 0363 item 57, `crates/server/src/auth.rs:2379`: Passkey failures use a separate account counter, so the combined sign-in limit can exceed the stated maximum.
+- ADR 0363 item 76, `crates/api/src/workspace.rs:2685`: Startup resumes only queued downloads, so the user must restart failed downloads.
+- ADR 0364 item 14, `crates/server/src/apps.rs:136`: The server reads the pairing code before the body hash check, so a malformed request can give a code error.
+- ADR 0364 item 29, `crates/api/src/routes.rs:13042,13135`: Some invalid requests fail before Studio records the refusal, so the grant history can omit failed changes.
+- ADR 0364 item 39, `crates/core/src/pipeline.rs:7377`: Studio counts pending shows that the user created, so an app can reach its limit before it creates 20 shows.
+- ADR 0364 item 41, `crates/api/src/routes.rs:13029`, `crates/api/src/workspace.rs:2315`: A host without secrets accepts a signed write without a grant key, while a host with secrets refuses it.
+- ADR 0364 item 55, `crates/app-client/src/client.rs:442`: The client reports a clock correction only through an optional callback, so the app can miss the warning.
+- ADR 0365 item 19, `crates/core/src/pipeline.rs:7678`: Studio saves each host record immediately, so a later failure can leave changed blob records with an unwritten draft.
+- ADR 0365 item 32, `crates/api/ui/app.js:1364`: The server form offers `ssh-agent` and tells the user that Studio can use keys on this computer.
+- ADR 0365 item 55, `crates/core/src/connector/nsite.rs:781`: For deletions alone, nsite publishes only the final manifest, so no publication occurs before confirmation.
+- ADR 0366 item 44, `crates/api/src/routes.rs:2379,2496`: Clearing the public address skips Review, so the user can save the change without seeing its effect on written feeds.
+- ADR 0366 items 13 and 28, `crates/api/ui/app.js:5007`: The manual feed button says "Upload by Hand…" and gives the same action a different name.
+- ADR 0367 item 15, `crates/api/ui/draft.js:73,269`: The editor keeps the local `explicit` text, so the displayed model can differ from the saved XML.
+- ADR 0367 item 24, `crates/core/src/xml.rs:673,788`: Studio rejects invalid UTF-8 bytes but accepts a different encoding declaration, so other readers can interpret text differently.
+- ADR 0367 item 25, `crates/core/src/xml.rs:486`, `crates/core/src/feed/sync.rs:759`: Changing a text field replaces all children, so the write can delete comments and extension elements. (in the code)
+- ADR 0367 item 52, `crates/core/src/feed.rs:280`, `crates/core/src/pipeline.rs:7508`: A granted write can insert the build date before the generator, so the XML has the wrong element order.
+- ADR 0367 item 54, `crates/core/src/checked_time.rs:177`: A slow clock on a different feed's host can set an earlier build time for the current feed.
+- ADR 0367 item 58, `crates/api/src/workspace.rs:738,1413`: Studio keeps only successful time results, so subsequent reviews can send more requests in ten minutes.
+- ADR 0368 items 11 and 12, `crates/api/ui/editor.js:2485`: Review can include a linked page with a changed GUID, but its write lacks confirmation and fails.
+- ADR 0368 items 11 and 12, `crates/core/src/manual_upload.rs:1258`: Studio omits the title confirmation after manual upload, so the core refuses to record the write. (in the code)
+- ADR 0369 item 19, `crates/core/src/publisher.rs:136`: Review shows role changes as additions and omits title changes, so the user can mistake a changed role for a new link.
+- ADR 0369 item 32, `crates/api/ui/feedcheck.js:122`: An empty page list gives the menu, so the user must select a menu item to create a page.
+- ADR 0369 item 34, `crates/core/src/feed_check.rs:530`: Feed Check calls the publisher a hosting page, so the user sees different terms for the same role.
+- ADR 0369 item 37, `crates/api/ui/shell.js:767`, `crates/api/ui/editor.js:5499`: Release rows omit the different artist name, so the user cannot see that difference below the page.
+- ADR 0369 item 40, `crates/api/ui/app.js:4932`: Write can start before the address checks finish, so the user can start a batch before Studio shows a stop.
+- ADR 0369 item 41, `crates/api/ui/editor.js:2789`: Review shows the internal field path without an Open action, so the user must find the field themselves.
+- ADR 0369 item 51, `crates/api/ui/editor.js:2585,2751`: A failed discard of a new feed can show a write error, so the user can misunderstand which action failed.
+- ADR 0369 items 38 and 43, `crates/api/ui/editor.js:2367`: Review checks only the open feed, so the user can miss address and People findings for linked drafts.
+- ADR 0370 item 14, `crates/api/src/routes.rs:4081`: Studio remembers the folder pointer, so a change to the public file alone can leave the warning hidden.
+- ADR 0370 item 17, `crates/api/ui/app.js:7589`: Follow the Move keeps draft edits and loads the page again, so the user must open the merge separately.
+- ADR 0370 item 22, `crates/api/src/routes.rs:3790`: Take the New File reads the connector path, so the user can receive a different copy from the public file.
+- ADR 0370 item 22, `crates/api/ui/app.js:7623,2876`: On read-only pages without an editor, Show What Changed sends an event that no comparison control receives.
+- ADR 0370 item 28, `crates/core/src/outside.rs:53`: The comparison includes build metadata, so Studio can report a newer version with equal SemVer precedence.
+- ADR 0370 item 35, `crates/api/ui/app.js:5612`: Changed Feeds opens the feed page, so the user must open Review separately to see merge choices.
+- ADR 0370 items 38 to 40, `crates/api/ui/editor.js:2915`: The merge panel hides the conflict notice, so the user cannot compare the draft and file times there.
+- ADR 0371 item 17, `crates/core/src/pipeline.rs:3336`: With the same track order, the API keeps submitted numbers, so a client can overwrite the source numbers.
+- ADR 0371 item 54, `crates/api/ui/editor.js:4863`: The field explains sorting but does not tell the user that this date is the track release date.
+- ADR 0371 item 65, `crates/api/ui/feedcheck.js:488`: A read-only feed with a release date can offer a date repair that the API refuses.
+- ADR 0371 item 7, `crates/api/ui/editor.js:5482`: The notice counts addresses with spaces but does not identify the affected releases.
+- ADR 0372 item 25, `crates/api/ui/editor.js:1276`: An empty filtered list hides the limit notice, so the user can miss files beyond the limit.
+- ADR 0372 item 31, `crates/api/ui/editor.js:1116`: The picker leaves an unknown size empty without requesting file facts, so the user must supply the size.
+- ADR 0372 item 32, `crates/api/ui/editor.js:545`, `crates/api/ui/media.js:61`: Studio blocks HTTP playback and shows a player notice, but Properties gives no duration notice.
+- ADR 0372 item 50, `crates/api/src/routes.rs:11355`, `crates/api/src/media.rs:387`: The media routes accept local copies even after upload, so the user can receive the local version.
+- ADR 0372 item 54, `crates/api/src/ui.rs:486`: Only UI responses set the referrer policy, so API and audio responses lack that protection.
+- ADR 0373 item 34, `crates/api/ui/editor.js:2894`: Review shows the hidden feed notice even when the draft and the hosted file are identical.
+- ADR 0373 item 48, `crates/api/ui/editor.js:4838`, `crates/api/ui/credits.js:36`: The first empty support link starts closed, so the user must open it before typing.
+- ADR 0373 item 53, `crates/api/ui/editor.js:4501`: Music Index results lack the Recommended mark, so the user cannot identify music already on the list.
+- ADR 0373 item 7, `crates/api/ui/shell.js:1730`: After a direct track open, Back can skip the outline and feed page and return to Overview.
+- ADR 0374 item 10, `crates/api/ui/app.js:2872,2879`: The wide header can show two primary buttons, so the user has no single main action.
+- ADR 0374 item 18, `crates/api/ui/app.js:8188`: Cancel gets initial focus, but Enter does nothing when no button has focus.
+- ADR 0374 item 37, `crates/api/ui/peoplepages.js:875`: People uses a separate result row, so the user sees different details from the shared search results.
+- ADR 0374 item 39, `crates/api/ui/peoplepages.js:834,854`: Opening search from the link step treats the stored name as an edit, so a colon can change the search.
+- ADR 0374 item 48, `crates/api/ui/app.js:2284`, `crates/api/ui/editor.js:4442`: Both forms can submit the inserted example when the user presses Enter again before editing it.
+- ADR 0374 item 50, `crates/api/ui/app.js:2308`, `crates/api/ui/editor.js:4500`: Both searches can show an empty result beside the field list, so the message can describe a different query.
+- ADR 0375 item 17, `crates/api/ui/editor.js:3284`, `crates/api/ui/app.js:5467`: People and Catalog share the delete step, so Undo can restore an entry from a different list.
+- ADR 0376 item 54, `crates/api/ui/app.js:3353`: A moved feed can offer Refresh, so the user sees it beside the move actions.
+- ADR 0376 item 66, `crates/api/ui/pages.js:213`: The message names the unknown tier but omits the order instruction, so authors get incomplete repair steps.
+- ADR 0376 items 146 and 157, `tools/drive-ui.mjs:503`, `tools/check-fit-walk.sh:31`: The walk errors cite archived ADR 0329, so operators must use the item map to find the current steps.
+- ADR 0377 item 10, `crates/api/ui/recipients.js:86,112`: When the other shares total zero, Studio leaves them at zero, so the new total can be below 100. (in the code)
+- ADR 0377 item 24, `crates/core/src/feed_check.rs:832`: Identical names, addresses and fee values produce one warning, so the user can miss other affected recipients.
+- ADR 0377 item 34, `crates/core/src/keysend.rs:496`: Different custom keys with the same value can identify a provider, so Studio can display an incorrect domain.
+- ADR 0377 item 46, `crates/api/src/routes.rs:12148`: Studio can reuse a cached match, so a payment change can use an address that now identifies a different wallet. (in the code)
+- ADR 0377 item 5, `crates/api/ui/values.js:425`, `crates/api/ui/recipients.js:68`: The sheet says a copy has no split, but the first recipient in an empty block gets 100.
+- ADR 0378 item 22, `crates/api/ui/editor.js:291`: The credit editor groups replacements below the search control, so the user must compare values across separate rows.
+- ADR 0378 item 27, `crates/api/src/routes.rs:4645`: Studio reads the collection first without a time limit, so a slow or failed read can delay or stop the search.
+- ADR 0378 item 5, `crates/core/src/pipeline.rs:6585`: The write accepts invalid key text from a different field, so a new credit can contain an invalid Nostr key. (in the code)
+- ADR 0379 item 33, `crates/api/ui/peoplepages.js:1329`: The link button uses the destructive style, so a reversible removal looks permanent.
+- ADR 0379 item 62, `crates/api/ui/people.js:2737,2755`: Pending wallets and keys start selected, so the user sees checked boxes before they choose any values.
+- ADR 0379 item 65, `crates/api/ui/people.js:2830`, `crates/api/ui/peoplepages.js:562`: A picture or website from Music Index can say "Added in Studio", so the user loses the source information.
+- ADR 0379 item 65, `crates/api/ui/peoplepages.js:911,928`: After a failed lookup, the user can add a pending link without seeing its check box.
+- ADR 0379 item 77, `crates/api/ui/people.js:293,725`: Without a feed address, the request omits the source, so the new person loses the page attribution.
+- ADR 0379 item 94, `crates/api/ui/peoplepages.js:1678`: Changing a correction option can request a different preview, so the user waits for a new response.
+- ADR 0380 item 32, `crates/core/src/stream.rs:231`: The first variant gets a separate 256 KiB allowance, so the stream check can exceed the total limit.
+- ADR 0380 item 33, `crates/core/src/stream.rs:197`: A response without a length can pass as live even when its data is not audio.
+- ADR 0380 item 51, `crates/core/src/change_set.rs:118`, `crates/core/src/pipeline.rs:2476`: A credit change can save a live item without the default alternative stream source, so players can miss it.
+- ADR 0380 items 12 and 13, `crates/core/src/pipeline.rs:2853,3347`: The draft API permits episode removal and publisher link changes, so a podcast can lose preserved content. (in the code)
+- ADR 0380 items 6 and 8, `crates/core/src/pipeline.rs:2852`, `crates/api/src/routes.rs:6524`: The draft API accepts duplicate remote tracks and local items, so a playlist can contain invalid entries.
+- ADR 0382 items 36, 38 and 39, `crates/core/src/move_link.rs:455`, `crates/core/src/pipeline.rs:6517`: The move check omits the index lookup, so Studio can accept an address that the index assigns to a different GUID. (in the code)
+- ADR 0383 item 48, `crates/api/ui/shell.js:986`: A curator without linked playlists can show an album count, so the row gives the wrong collection size.
+- ADR 0383 item 52, `crates/api/ui/shell.js:993,1017`: The tree names other labels first, but it can describe a curator as a publisher when no other label remains.
+- ADR 0383 item 76, `crates/api/ui/editor.js:5499,5505`: Child menus offer only Open, and release rows omit link roles, so the user cannot inspect or change these relationships there.
+- ADR 0383 items 97 and 153, `crates/api/src/routes.rs:11907`, `crates/core/src/publisher/page_change.rs:587`: Review compares names, so a move between pages with identical names can disappear from What changes. (in the code)
+- ADR 0384 item 16, `crates/core/src/pipeline.rs:7047`: A write scans only the hosts it used, so other host inventories can stay out of date.
+- ADR 0384 item 5, `crates/core/src/pipeline.rs:822,929`: A connector refresh updates the draft without updating the existing folder copy, so the local XML can stay old.
+- ADR 0385 item 28, `crates/api/ui/app.js:7204`: Continue loads the export options again, so the user must select Export again.
+- ADR 0385 item 34, `crates/api/src/account.rs:169`: Studio estimates the archive size but can export an archive that exceeds the server storage limit.
+- ADR 0386 item 24, `crates/core/src/inbox.rs:1237`: An old index row prevents the first confirmation check, so a complete link can appear pending.
+- ADR 0386 item 26, `crates/core/src/inbox/nostr.rs:212`: An unreadable local copy can hide the Nostr option without a reason, even when the recipient has a key.
+- ADR 0387 item 53, `README.md:5`, `Cargo.toml:6`: The four README images show rc.37, so readers see an earlier interface than rc.43.
+- ADR 0387 items 19, 20 and 23, `.github/workflows/desktop-release.yml:83,224`: Stable tags require notes, and relative links without `../` can remain incorrect on the Release page.
+- ADR 0388 item 11, `crates/core/src/feed_check.rs:1023`: The notice gives only the first and last addresses, so the user cannot check intermediate moves.
+- ADR 0388 item 22, `crates/api/ui/editor.js:6751,6758`: The grouped rows offer duration and date repairs even when the user cannot write the feed.
+- ADR 0388 item 28, `crates/core/src/feed_check/index.rs:70`: A superseded GUID gives both the warning and the absent feed message, so the index status is misleading.
+- ADR 0388 item 70, `crates/api/ui/app.js:2960`: A failed local check sets the failure flag without the error, so the sheet omits the cause.
+- ADR 0388 item 80, `crates/core/src/feed_check.rs:604,1089`: A publisher item with audio can give a track duration notice, so the user sees an irrelevant repair.
+- ADR 0381 item 16, `crates/api/ui/app.js:2329`: The list of found feeds gives no action to connect an unknown host. (in the code)
+- ADR 0381 item 28, `crates/api/ui/app.js:2114`: "File host" shows also when only one file host is connected. (in the code)
+- ADR 0381 item 34, `crates/api/ui/app.js:2166`: The row **Find a Release to Copy** has no summary. (in the code)
+- ADR 0381 item 35, `crates/api/src/routes.rs`: The make route and the artist link are one transaction, so a failed link also removes the new release. No second model examined this line.
+- ADR 0381 item 55, `crates/api/ui/app.js:2266`: The search of Welcome has its own result rows with no cover. No second model examined this line.
+- ADR 0381 item 62, `crates/api/ui/app.js:2013`: Studio does not set "Kind" from the track count of Music Index. (in the code)
+- ADR 0381 item 66, `crates/api/ui/app.js:1839`: The card of a named page starts a new page. It does not open, add or copy that page. No second model examined this line.
+- ADR 0383 items 69 and 71, `crates/api/ui/shell.js`: Label and curator pages have no row "Link a Release". No second model examined this line.
+
+The rule and a test do not agree, or the rule has two meanings. Decide the rule first, then correct the code or the record:
+
+- ADR 0363 item 26, `crates/api/src/workspace.rs:2066`: The signer key stays available until the session ends, as archived ADR 0056 item 14 specifies.
+- ADR 0364 item 10, `crates/core/src/apps.rs:993`: The test measures expiry from issue, so a late pairing leaves less time to detect reuse.
+- ADR 0366 item 46, `crates/core/src/address.rs:259`, `crates/api/src/tests/host_address_move.rs:229`: The remote host test keeps one stored path and omits the pointer, so a separate old address can stop working.
+- ADR 0370 item 23, `crates/api/ui/app.js:7533`, `crates/api/ui-tests/outsidecheck.test.mjs:464`: A test requires the previous result immediately, so the user can see a warning before startup checks finish.
+- ADR 0371 item 10, `crates/api/ui/audio.js:59`, `crates/api/ui-tests/audio.test.mjs:81`: The test suppresses the duration notice until a read fails, so a missing value alone gives no advice.
+- ADR 0372 item 38, `crates/api/ui/filedrop.js:57`, `crates/api/ui-tests/filedrop.test.mjs:85`: A test requires the drop outline to disappear after five seconds without a different drag event.
+- ADR 0372 item 61, `crates/core/src/pipeline.rs:2897`: With OP3 on, Studio also adds the prefix to replacement audio, and item 61 gives conflicting instructions.
+- ADR 0373 item 22, `crates/api/ui-tests/pages.test.mjs:316`: The test keeps Feed facts on the first publisher page, so Settings lacks the fold.
+- ADR 0376 item 51, `crates/api/ui/editor.js:5819`, `crates/api/ui-tests/pages.test.mjs:316`: The publisher page test puts Feed facts on the first page, so the user cannot find it in Settings.
+- ADR 0377 item 47, `crates/api/ui/recipients.js:199`, `crates/api/ui-tests/recipients.test.mjs:212`: The test uses the first address as the title of an unnamed wallet, so the address appears twice.
+- ADR 0377 item 52, `crates/api/ui/recipients.js:589`, `crates/api/ui-tests/recipients.test.mjs:386`: The operation row test lists places and counts without a feed type, so similar titles are hard to distinguish.
+- ADR 0379 item 42, `crates/api/ui/peoplepages.js:1489`, `crates/core/src/change_set.rs:4104`: The tested removal operation also removes matching track and live show credits when the user writes the change set.
+- ADR 0379 item 68, `crates/api/ui/people.js:1398`, `crates/api/ui-tests/people.test.mjs:2379`: The test requires different source text for a suggestion and its saved value, so the wording changes after acceptance.
+- ADR 0382 item 129, `crates/core/src/feed_delete.rs:310`, `crates/core/tests/feed_delete.rs:473`: The restore test requires the original bytes, so a previously visible feed can return with hiding off.
+- ADR 0383 item 75, `crates/core/src/publisher.rs:1641`, `crates/core/tests/publisher.rs:3035`: A test keeps earlier unrelated entries first, so the new release can appear later in the channel.
+- ADR 0383 items 149 and 150, `crates/api/ui/shell.js:1125`, `crates/api/ui-tests/shell.test.mjs:1864`: The test groups "A & B" with "A and B", so Studio can select a different artist's releases.
+- ADR 0383 items 17, 48 and 50, `crates/api/ui/shell.js:942`, `crates/api/ui-tests/shell.test.mjs:782`: The count test treats an artist with a second label role as a label, so the tree can miscount artists.
+- ADR 0384 item 118, `crates/core/src/inventory.rs:929`: The planner can put new artwork with most existing files, as archived ADR 0359 item 24 specifies.
+- ADR 0384 item 119, `crates/core/src/host_layout.rs:300,1458`: The test accepts a different filename inside the audio folder, so Studio can report a pattern instead of Mixed.
+- ADR 0384 item 148, `crates/core/src/review.rs:2664`, `crates/core/tests/pipeline.rs:9975`: The test uses the draft base and index membership, so Review can misreport which address Music Index has.
+- ADR 0385 item 36, `crates/server/src/import.rs:181`, `crates/api/ui-tests/move.test.mjs:156`: The import test requires an email field when the manifest has none, and the server accepts that address.
+- ADR 0385 item 37, `crates/api/src/collections.rs:395`: Replacement keeps the imported vault locked with its original opening methods, as archived ADR 0176 item 9 specifies.
+- ADR 0388 item 11, `crates/core/src/missing_file.rs:305`, `crates/api/src/tests/feed_check.rs:790`: The test requires a Notice for a planned upload, so the user sees a lower severity than the archived Warning.
+- ADR 0388 item 48, `crates/api/ui/feedcheck.js:375`, `crates/api/ui-tests/feedcheck.test.mjs:40`: The narrow view removes the final period, as its test requires.

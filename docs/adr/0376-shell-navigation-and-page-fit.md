@@ -159,7 +159,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
     The refresh group follows a separator when there are earlier items. With the trial of item 37 on, "Versions" starts this group and goes directly before "Refresh" when available. The refresh action is last in this group.
 
-    On a narrow page, the last group has "Copy the Feed Address" when the feed has a public address. The Music Index item of [ADR 0220](0220-a-release-page-links-its-page-on-music-index.md) item 1 follows when applicable. A separator precedes this group when the menu has earlier items. The copy uses the copy control and its confirmation. [ADR 0383](0383-catalog-and-overview.md) items 66 and 84 gives the "Feed address" row.
+    On a narrow page, the last group has "Copy the Feed Address" when the feed has a public address. The Music Index item of [ADR 0381](0381-the-start-and-the-add-pages.md) item 75 follows when applicable. A separator precedes this group when the menu has earlier items. The copy uses the copy control and its confirmation. [ADR 0383](0383-catalog-and-overview.md) items 66 and 84 gives the "Feed address" row.
 
 ### Background Levels
 
@@ -227,7 +227,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 ### The File Hosts Page
 
 90. File hosts has the file host cards first (`identity`), then "Add a file host" (`content`). With no connected file host, "Connect your first file host" is the only section. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 3 for **Add a File Host**.
-91. A separate result notice shows above the file host cards when applicable. [ADR 0350](0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 1 to 4 own the found list inside the card.
+91. A separate result notice shows above the file host cards when applicable. [ADR 0381](0381-the-start-and-the-add-pages.md) items 73 and 74 own the found list inside the card.
 92. No setting of Studio is on the File hosts page.
 
 ### The Person Tabs
@@ -315,7 +315,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 ### Menus And Sheets
 
 138. A menu of `crates/api/ui/menu.js` leaves a minimum of 16 px on each side of the window. A menu with a button at the right end of a row opens to the left. The People sort menu uses this position. An overlay menu sizes to its longest item within its minimum width and window margin. Its list items have role `none`.
-139. Use the shared `MenuControl` for the file host picker of the start sheet ([ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 6 to 9 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 1 to 4). A menu item can show more than one line. The start sheet picker opens in the page flow. It moves the content below it down and lets the sheet scroll with the menu open.
+139. Use the shared `MenuControl` for the file host picker of the start sheet ([ADR 0381](0381-the-start-and-the-add-pages.md) items 7 to 9 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 1 to 4). A menu item can show more than one line. The start sheet picker opens in the page flow. It moves the content below it down and lets the sheet scroll with the menu open.
 
      A click or tap outside an open menu closes it without returning focus to the menu button. See [ADR 0374](0374-interface-components.md) item 59.
 
@@ -400,7 +400,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 - On the iPhone after deployment, open a release. Touch **⋯** at the end of the feed name, then "Tracks and Sections". The outline opens. After a write that Music Index has not read, the notice shows **Dismiss**, then **⋯**. Open the notice menu. It shows **Check Again**, then **Send the Podping Again**.
 - On an iPhone, scroll the feed tabs with a finger and select a tab by touch. Check "Copy the Feed Address" by pasting the address into a different app.
 - On an iPhone and in a narrow desktop app window, check "Open on musicindex.org". The link opens in a new browser tab on the iPhone and in the system browser on the desktop.
-- On the server, select "I run a label" as a new user. Connect a file host in step 2. Give an artist name in step 3. Write the two pages through Review. See [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) and the [operator human checks](../runbooks/operator-human-checks.md).
+- On the server, select "I run a label" as a new user. Connect a file host in step 2. Give an artist name in step 3. Write the two pages through Review. See [ADR 0381](0381-the-start-and-the-add-pages.md) and the [operator human checks](../runbooks/operator-human-checks.md).
 - Check the desktop save notice and **Show in Folder** in the app. See Desktop items 10 and 12 in the [operator human checks](../runbooks/operator-human-checks.md).
 - In the Linux desktop app, press Ctrl+Z in an editor text field. The page undoes the edit. Repeat on a page with no undo history. The text field undoes the edit. See [ADR 0375](0375-undo-and-changed-fields.md) item 3.
 - The track head delays the first field until about 570 px at a width of 390 px. See observation 206e in the [UI findings](../reviews/2026-11-23-ui-findings.md).
@@ -447,4 +447,4 @@ Before each commit, the main session examines screenshots at 1280 px and 390 px 
 | ADR 0317 | 1 → 33, 37, 2 → 33, 3 → 54, 4–5 → 33, 6 → 37, 54 |
 | ADR 0319 | 1–2 → 135, 3 → 136, 4 → 137, 5 → 50, 54, 6 → 50, 7 → 54, 8 → 44, 9 → 39, 54, 10 → 54 |
 | ADR 0329 | 1–6 → 141–146 in sequence. 7–10 → 155–158 in sequence. 11 → 147. 12 → 145, 149. 13 → 149. 14 → 153. 15 → 154, 155.<br>Consequences → 141, 147, 152, 155 |
-| ADR 0337 | 1–6 replaced by [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 6 to 9 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 1 to 4, 7–8 → 139<br>Consequences → 139 |
+| ADR 0337 | 1–6 replaced by [ADR 0381](0381-the-start-and-the-add-pages.md) items 7 to 9 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 1 to 4, 7–8 → 139<br>Consequences → 139 |

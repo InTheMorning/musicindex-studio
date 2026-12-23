@@ -22,7 +22,7 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 4. Studio makes a waiting app and gives its pairing text one time. The text contains the public origin of Studio and a code, for example `https://studio.musicindex.org#pair=K7M2-Q9XD`. The code has 8 random Crockford base32 characters. Studio keeps only the SHA-256 of the normalized code.
 5. Studio and the client accept the code without regard to case. They ignore spaces and hyphens, read `O` as `0`, and read `I` and `L` as `1`.
 6. The pairing text uses the secret control of [ADR 0362](0362-vault-and-keys.md) items 21 to 25. **Copy** works while the text is hidden, and then shows **Copied**. Studio writes to the clipboard only on selection of **Copy**. The address bar, the page title, the waiting row, notifications and errors omit the text.
-7. While the notice is open and the app is waiting, Studio reads its state at intervals of 2 seconds. When the app pairs, the notice shows “Connected”. Studio removes the pairing text from the page.
+7. While the notice is open and the app is waiting, Studio reads its state at intervals of 2 seconds. When the app pairs, the notice shows "Connected". Studio removes the pairing text from the page.
 8. The code works one time and expires 15 minutes after issue. Studio removes the waiting app and its code at expiry, or when the user selects **Remove** on the waiting row. **Done** before pairing also removes them. The notice tells the user to select **Done** after the app says that it is connected.
 9. The user gives the pairing text to the app. The app makes its key pair and signs `POST /app/v1/pair` with the new key. The body contains `code` and `live_value_origin`. Studio uses the code hash to find the waiting app. It records the public key and live value origin and makes the app active.
 
@@ -54,29 +54,29 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 
 16. The workspace keeps accepted event IDs for 120 seconds in its collection. It also keeps the latest accepted `created_at` for each app there. These records survive a restart. Studio records the event ID before the route runs. The app signs a new event if the route fails after that step.
 17. Logs omit request bodies, `Authorization` headers, signed events, pairing texts and grant vault keys.
-18. Studio records the time and client address of the last accepted request of each app. Only the account user sees those details under “Last used” in “Connected apps”. The row also shows the short key and the live value origin. The core uses `short_address` from `musicindex-value` for the short `npub`. Its form is the first 10 characters, “…” and the last 8 characters, per musicindex ADR 0076 R-ADDRESS-1.
+18. Studio records the time and client address of the last accepted request of each app. Only the account user sees those details under "Last used" in "Connected apps". The row also shows the short key and the live value origin. The core uses `short_address` from `musicindex-value` for the short `npub`. Its form is the first 10 characters, "…" and the last 8 characters, per musicindex ADR 0076 R-ADDRESS-1.
 19. In `server.sqlite`, the server maps each app public key to its account and each pairing code hash to its waiting app. The server rebuilds the index from user collections at each start. Each user collection keeps its apps, as on the desktop.
 20. The server permits 60 requests for each app public key in each minute. It permits 20 requests with unknown keys, incorrect signatures or incorrect codes for each client address in each hour. Requests above the limits give 429 `too_many_attempts`.
 
 ### Feed grants and the user interface
 
 21. A feed grant names one feed and one app and keeps the live value origin of that app at approval. The core grant table records the feed and the app. The grant record contains no live item GUID. A feed has at most one active grant for each app. A different app or a copy of the app needs its own approval.
-22. A writable album, show feed or music podcast can get a feed grant. See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 36 and [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 21. A host with “My signer” cannot get a feed grant, because no person is present to sign. Studio disables approval and shows “Connected apps cannot write to a file host with My signer, because no person is present to sign.” A read-only, hidden or deleted feed cannot get a grant. A `manual` host needs an upload by a person. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 3 to 5, 7, 8 and 13.
+22. A writable album, show feed or music podcast can get a feed grant. See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 36 and [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 21. A host with "My signer" cannot get a feed grant, because no person is present to sign. Studio disables approval and shows "Connected apps cannot write to a file host with My signer, because no person is present to sign." A read-only, hidden or deleted feed cannot get a grant. A `manual` host needs an upload by a person. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 3 to 5, 7, 8 and 13.
 23. A feed grant has no expiration time. It ends only when the user removes the grant, removes the app, removes the feed from the collection or retires the feed. It stays when a live item ends or leaves the feed. The user can remove an app at any time. The retire rules are in [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 108 to 112, 114, 140 and 187.
-24. The user approves a grant in “Connected apps” on the **Live Shows** tab of the feed. The section has one row for each active grant and the button **Let an App Manage Live Shows…**. With no active app, the section directs the user to “Connected apps” in **Settings**.
-25. The button opens a sheet. Its **App** select menu lists active apps with no grant on this feed. The sheet shows “Live value address” with the selected app's origin and lists the operations of item 34. Its primary button is **Allow**.
+24. The user approves a grant in "Connected apps" on the **Live Shows** tab of the feed. The section has one row for each active grant and the button **Let an App Manage Live Shows…**. With no active app, the section directs the user to "Connected apps" in **Settings**.
+25. The button opens a sheet. Its **App** select menu lists active apps with no grant on this feed. The sheet shows "Live value address" with the selected app's origin and lists the operations of item 34. Its primary button is **Allow**.
 
     If approval needs the locked user vault, Studio first asks for an unlock. Approval makes no feed change. Review has no grant control or approval step.
-26. The grant row shows the app name, its live value origin and the destructive **Remove** button. Studio first shows `Remove the grant of “{app}”?` with **Remove** and **Cancel**. The confirm says “This app can no longer change the live shows of this feed.” The button order and focus follow [ADR 0374](0374-interface-components.md) items 14 and 17. After removal, the app gets 404 `no_grant` for that grant.
-27. The page “Connected apps” lists each app's active grants with the feed title and **Remove**. The pairing notice ends with “To allow live show changes, open the Live Shows tab of a feed.”
-28. Each editor page of the feed shows a notice at the top when its draft has changes and an active grant exists. The core supplies `grant_blocked_by_draft` with the feed state. The title is “The feed grant of {app} cannot be used while this draft has changes”. The text is “Write or discard the draft to allow live show changes. Select Review to write it.”
-29. “Granted writes” in “Connected apps” on **Live Shows** lists writes and refusals with the app, live item, change, cause and time. The record keeps the live item GUID. The list keeps the history of ended feed grants and earlier show grants. Refusals include changed drafts, ended grants, invalid live values and grant vault errors.
+26. The grant row shows the app name, its live value origin and the destructive **Remove** button. Studio first shows `Remove the grant of "{app}"?` with **Remove** and **Cancel**. The confirm says "This app can no longer change the live shows of this feed." The button order and focus follow [ADR 0374](0374-interface-components.md) items 14 and 17. After removal, the app gets 404 `no_grant` for that grant.
+27. The page "Connected apps" lists each app's active grants with the feed title and **Remove**. The pairing notice ends with "To allow live show changes, open the Live Shows tab of a feed."
+28. Each editor page of the feed shows a notice at the top when its draft has changes and an active grant exists. The core supplies `grant_blocked_by_draft` with the feed state. The title is "The feed grant of {app} cannot be used while this draft has changes". The text is "Write or discard the draft to allow live show changes. Select Review to write it."
+29. "Granted writes" in "Connected apps" on **Live Shows** lists writes and refusals with the app, live item, change, cause and time. The record keeps the live item GUID. The list keeps the history of ended feed grants and earlier show grants. Refusals include changed drafts, ended grants, invalid live values and grant vault errors.
 
 ### Grant vaults
 
 30. A feed grant on a host with a secret has one grant vault. Its file is `grants/<grant ID>.json` in the user's data folder. The file has mode 0600 on Unix. For file access on Windows, see [ADR 0362](0362-vault-and-keys.md) item 45.
 
-    The grant vault uses the format of [ADR 0362](0362-vault-and-keys.md) items 6 to 12 and has its own random key. The grant vault holds only the secrets of the host of the feed XML. For nsite with “Key in the vault”, these include the site key.
+    The grant vault uses the format of [ADR 0362](0362-vault-and-keys.md) items 6 to 12 and has its own random key. The grant vault holds only the secrets of the host of the feed XML. For nsite with "Key in the vault", these include the site key.
 31. Studio keeps the grant vault key only as a record in the user vault. The grant vault holds one encrypted wrapper for the app that the grant names. The core uses its existing secp256k1 and NIP-44 version 2 code to encrypt the key for that app. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 24. A new app gets no wrapper for an existing grant.
 32. If the XML host needs a secret, Studio makes the grant vault before it activates the feed grant. For approval on that host, the user vault must be open. If it is locked, Studio refuses approval with 423 `vault_locked` and makes no grant.
 33. A user write keeps the grant vault key. Studio replaces a complete and usable grant vault only when the XML host secret changes or the feed XML moves to a different host. The user vault must be open. Studio also repairs an incomplete grant vault at unlock.
@@ -178,7 +178,7 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 
 - Operator confirmation remains open for the end of old show grants, the limit of 20 pending items and the location of grant approval.
 - The operator check with HitIt on the server remains open. Pair HitIt and give it a feed grant. Lock the user vault and close the browser session. Use HitIt to make, start, end and delete a live item.
-- Check “Last used” after a real app request. Confirm that the app cannot set a live value at a different origin.
+- Check "Last used" after a real app request. Confirm that the app cannot set a live value at a different origin.
 - For a grant field for other streams, see the open points of [ADR 0380](0380-live-shows-playlists-and-podcasts.md).
 
 ## How This Decision Is Checked
@@ -196,11 +196,11 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 - `crates/app-client/tests/protocol.rs` checks signed requests, clock correction, error types, key removal and the retry after a stale key. It checks the HTTPS requirement and the HTTP loopback exception.
 - `cargo test --doc -p studio-app-client` runs the key storage and pairing text examples. It compiles the four `no_run` examples in `crates/app-client/src/lib.rs` without executing them.
 - `crates/api/ui-tests/apps.test.mjs` and `crates/api/ui-tests/live.test.mjs` check app and pairing states, approval choices, grant notices and history.
-- Examine the pairing form and notice, the waiting, active and “Connect Again” rows, and the draft notice. Examine the **Live Shows** grant section with no grant, with a grant and with write history. Examine the approval sheet with its menu open, the disabled “My signer” control, the remove confirm and the app's grant list.
+- Examine the pairing form and notice, the waiting, active and "Connect Again" rows, and the draft notice. Examine the **Live Shows** grant section with no grant, with a grant and with write history. Examine the approval sheet with its menu open, the disabled "My signer" control, the remove confirm and the app's grant list.
 - Examine these screens at 1100 px and 390 px in the light and dark themes. Use touch at 390 px.
 - Examine the log calls in the API and server source for request bodies, authorization headers, signed events, pairing texts and grant vault keys.
 - Do the HitIt server check in Open Points.
-- Check “Last used” and the grant history. Confirm that Studio refuses a live value at another origin.
+- Check "Last used" and the grant history. Confirm that Studio refuses a live value at another origin.
 
 ## Item Map
 

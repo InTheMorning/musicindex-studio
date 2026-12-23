@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0212](../../adr/0212-the-add-pages.md) on 2026-11-14. ADR 0212 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0212](0212-the-add-pages.md) on 2026-11-14. ADR 0212 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0073: The Add Pages Ask One Question At A Time
 

@@ -10,7 +10,7 @@
 - Bar: crosses modules (the shell, the release page, the publisher pages, the feed check model and the sheets), and an agent can make the opposite choice by mistake. Without this record, an agent can add the tab back, or add a row that shows only when a finding exists.
 - Changes: [ADR 0273](0273-feed-check-and-issues.md) items 9, 18 to 24, 31, 34 and 47 to 51. The tab **Issues** is removed. The findings show in one row and in the sheet "Feed Check".
 - Changes: [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 2. The tab sequences have no tab Check (item 1).
-- Changes: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 18. The finding of a release shows in the row "Artist page", and the finding of each other feed shows in the sheet "Feed Check" (items 8 and 16).
+- Changes: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 18. The finding of a release shows in the row "Artist page", and the finding of each other feed shows in the sheet "Feed Check" (items 8 and 16).
 - Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 13. The tab label "Issues ({n})" is deleted (item 1).
 - Changes: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 5 and [ADR 0249](0249-studio-strongly-discourages-a-feed-guid-change.md) item 6. Each of these findings shows in the sheet "Feed Check", not on the tab **Issues** (item 8).
 - Changes: [ADR 0271](0271-a-page-link-in-review.md) item 8. On a release, the row "Artist page" gives the finding with one button (item 16). On each other feed, the sheet "Feed Check" gives the finding with its lines and its buttons.

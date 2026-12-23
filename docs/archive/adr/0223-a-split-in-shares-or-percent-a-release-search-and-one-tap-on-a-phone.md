@@ -56,7 +56,7 @@
 
 ### The Kind Of A New Release
 
-11. The kind of a release follows [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 11. A release with no track has the label "Album".
+11. The kind of a release follows [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 11. A release with no track has the label "Album".
 12. The option "From the tracks" of the menu "Kind" adds the kind that it gives, for example "From the tracks (Single)". With no track, it is "From the tracks (no tracks yet)".
 
 ## Alternatives Considered

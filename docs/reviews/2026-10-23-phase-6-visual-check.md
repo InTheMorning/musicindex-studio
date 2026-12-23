@@ -31,7 +31,7 @@ After step 8, the folder had `my-album/Piano.ff.A0.flac` with the `fLaC` signatu
 
 - Step 3: the import sheet did not scroll when it had many files. The correction gives `.sheet .body` rows of their content height.
 - Step 3: a pending file that the draft did not use stopped a new import of the same name with 409 `file_pending`. After the correction, the upload replaces such a file.
-- Step 4: the import refused a GIF image. The operator accepted GIF art, and [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 1 records it. The row of a GIF image shows a notice that Apple Podcasts asks for JPEG or PNG art.
+- Step 4: the import refused a GIF image. The operator accepted GIF art, and [ADR 0032](../archive/adr/0032-new-releases-formats-paths-and-new-feeds.md) item 1 records it. The row of a GIF image shows a notice that Apple Podcasts asks for JPEG or PNG art.
 - Step 4: with only an image in the sheet, the button "Add 0 tracks" was disabled. After the correction, the button says "Add the album art" and adds the art.
 - Step 4: the address of each file with a space in its name was not correct, so Studio could not write. After the correction, the local folder connector encodes each segment of the path. The agent encoded the 9 addresses of the draft in the check data.
 

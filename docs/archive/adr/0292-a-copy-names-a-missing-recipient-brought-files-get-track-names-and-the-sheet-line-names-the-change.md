@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0297](../../adr/0297-find-on-music-index-in-an-add-form.md) and [ADR 0345](0345-catalog-and-overview.md) on 2026-12-22. ADR 0297 items 9 and 11 restate items 1 to 7. ADR 0345 items 87 and 97 restate items 8 to 10.
+> Archived: superseded by [ADR 0297](0297-find-on-music-index-in-an-add-form.md) and [ADR 0345](0345-catalog-and-overview.md) on 2026-12-22. ADR 0297 items 9 and 11 restate items 1 to 7. ADR 0345 items 87 and 97 restate items 8 to 10.
 
 # ADR 0292: A Copy Names A Missing Recipient, Brought Files Get Track Names, And The Sheet Line Names The Change
 

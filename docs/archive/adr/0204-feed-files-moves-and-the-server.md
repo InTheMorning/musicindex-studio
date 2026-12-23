@@ -126,7 +126,7 @@
 ## Alternatives Considered
 
 - Keep ADR 0038 and ADR 0055 current, each with its "Changed by" lines. Not chosen: the global decision of 2026-11-14 permits three changes at most, and each of the two ADRs had four.
-- Put this area into one ADR with the ADRs that ADR 0135 or ADR 0071 also change. Not chosen: those ADRs have different subjects. The [ADR consolidation plan](../../plans/adr-consolidation-plan.md) gives the areas.
+- Put this area into one ADR with the ADRs that ADR 0135 or ADR 0071 also change. Not chosen: those ADRs have different subjects. The ADR consolidation plan gives the areas.
 
 The superseded ADRs give the alternatives of each original decision.
 

@@ -36,7 +36,7 @@ Each connector can list the files of its host, to a folder depth of 4 and a maxi
    - **This release.** The files of the release folder and of its hosts that the field accepts.
    - **Hosts.** The file tree of each connected host, from the list function of ADR 0019.
    - **This computer.** An upload of one file.
-3. The sheet shows only the files that the field accepts. An image field accepts the image formats of [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 1. An audio field accepts the audio formats of that item. An upload to an audio field also accepts a WAV file, because [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) converts it. Studio selects a host file by its extension.
+3. The sheet shows only the files that the field accepts. An image field accepts the image formats of [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 1. An audio field accepts the audio formats of that item. An upload to an audio field also accepts a WAV file, because [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) converts it. Studio selects a host file by its extension.
 4. Each image in the sheet shows a small copy of the image, through the API as [ADR 0025](0025-studio-serves-cover-art.md) requires. Each audio file in "This release" shows its duration when the library records it.
 5. The address field stays. The user can still type or paste an address.
 
@@ -136,7 +136,7 @@ Visual:
 
 ## Invariants
 
-- No file goes to a host without a diff that the user saw ([ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md)).
+- No file goes to a host without a diff that the user saw ([ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md)).
 - A selection from a host does not copy or upload the file.
 - Studio does not delete a file that another feed of the collection refers to.
 - The UI loads no audio and no image from a server other than Studio.

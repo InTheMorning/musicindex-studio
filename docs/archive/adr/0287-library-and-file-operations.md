@@ -5,7 +5,7 @@
 - Status: Superseded by ADR 0384
 - Date: 2026-12-01
 - Owner: operator
-- Accepted: 2026-12-01. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). The [ADR consolidation plan](../../plans/adr-consolidation-plan.md) gives area 3, "Library and file operations", from the orchestrator brief of 2026-11-29 (musicindex-research `d6836ee`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
+- Accepted: 2026-12-01. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). The ADR consolidation plan gives area 3, "Library and file operations", from the orchestrator brief of 2026-11-29 (musicindex-research `d6836ee`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
 - Technical choice: 2026-12-17, for item 17, from UI finding 197 and task 349. A `podcast:transcript` address is also an address in the feed. ADR 0204 item 1 gives the same choice.
 - Correction: 2026-12-23, for item 112. The text names the exception that the operator selected on 2026-12-17 as "Same address" in ADR 0351.
 - Supersedes: [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md), A Release Library Is The Master Of Each Feed.
@@ -18,7 +18,7 @@
 - Supersedes: [ADR 0195](0195-restore-the-hosted-copy-is-destructive.md), Restore The Hosted Copy Is Destructive.
 - Supersedes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md), A New Release Writes Its Artist Page, And The Files Of A Restored Release.
 - Changes: [ADR 0026](0026-import-music-files-through-the-draft.md) items 5, 8 and 9. An imported file goes into the release folder and stays there (item 107).
-- Restates: the change of [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 4 and 10 to 12 by the archived ADR 0035. The pending files become library files with no host (items 15 and 108). ADR 0032 has three "Changed by" lines, so its Status line names this change.
+- Restates: the change of [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) items 4 and 10 to 12 by the archived ADR 0035. The pending files become library files with no host (items 15 and 108). ADR 0032 has three "Changed by" lines, so its Status line names this change.
 - Changes: [ADR 0034](0034-an-import-reuses-the-same-file-on-the-host.md) item 3. A different file at the host path gets a new name (item 109).
 - Changes: [ADR 0037](0037-button-roles.md), the examples of the action role (item 110).
 - Changes: [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 7 and [ADR 0155](0155-the-sort-menu-names-both-directions.md) item 1, the name "Page Order" (item 100).

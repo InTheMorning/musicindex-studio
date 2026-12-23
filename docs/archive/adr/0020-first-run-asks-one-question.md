@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0381](../../adr/0381-the-start-and-the-add-pages.md) on 2026-12-23. ADR 0381 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0020: The First Run Asks One Question
 
-- Status: Accepted
-- Changed by: [ADR 0119](../archive/adr/0119-a-new-user-starts-as-a-musician-or-a-label.md) item 11. The Welcome page replaces the question of items 1 and 2. Items 3 to 15 apply to the search of the Welcome page and of the Add feeds page.
+- Status: Superseded by ADR 0381
+- Changed by: [ADR 0119](0119-a-new-user-starts-as-a-musician-or-a-label.md) item 11. The Welcome page replaces the question of items 1 and 2. Items 3 to 15 apply to the search of the Welcome page and of the Add feeds page.
 - Date: 2026-10-22
 - Owner: operator
 
 ## Context
 
-[ADR 0005](../archive/adr/0005-collection-and-first-run-discovery.md) gives the first-run wizard three discovery methods and asks for a connector after each feed.
+[ADR 0005](0005-collection-and-first-run-discovery.md) gives the first-run wizard three discovery methods and asks for a connector after each feed.
 The first wizard asked for a passphrase first, then a host folder, then a typed path.
 On 2026-10-22 the operator examined the wizard. The operator said that the wizard did not know the situation of the user, and that it must not ask many questions.
 
@@ -64,7 +66,7 @@ A feed address and the links in a feed tell most of this situation.
 - This decision replaces ADR 0005 item 2 (the three wizard methods) and item 3 (a connector after each feed).
 - The core needs an HTTP client to read public feeds and the musicindex API.
 - The list of known services is data in the core. A new entry needs no ADR.
-- The server shell has no vault step, because its sign-in opens the vault ([ADR 0363](0363-the-server-sign-in-and-sessions.md)).
+- The server shell has no vault step, because its sign-in opens the vault ([ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md)).
 
 ## Invariants
 

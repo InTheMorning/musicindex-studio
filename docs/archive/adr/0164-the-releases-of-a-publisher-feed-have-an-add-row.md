@@ -1,20 +1,22 @@
+> Archived: superseded by [ADR 0381](../../adr/0381-the-start-and-the-add-pages.md) on 2026-12-23. ADR 0381 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0164: The Releases Of A Publisher Feed Have An Add Row
 
-- Status: Accepted
+- Status: Superseded by ADR 0381
 - Date: 2026-11-10
 - Owner: operator
 - Accepted: 2026-11-10 by the operator, through the questionnaire. The operator selected the drawing "Row in Releases".
 - Revised: 2026-11-10 by the operator. Items 6 and 7 come from the check of the first version: the list view of a group also gets the action, and the title of the sheet names the page.
 - Changed: 2026-11-14 by the operator, at the human check walk. Item 2 gives **＋ Add a Release** to each role.
-- Changes: [ADR 0119](../archive/adr/0119-a-new-user-starts-as-a-musician-or-a-label.md) item 9.
-- Uses: [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md) for the two-way link and its notices. [ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md) item 8 for the first-step rows. [ADR 0369](0369-review-and-write.md) for the write.
-- Changed by: [ADR 0213](../archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md) items 1, 4 and 6 to 8: only the page of an artist has the add row, and the form of a release has its own fields.
-- Changed by: [ADR 0224](../archive/adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md) items 7 and 8, on 2026-11-19. Item 3: a new release with no track opens with the sheet "Add tracks".
-- Changed by: [ADR 0388](0388-feed-check.md) items 56 and 57, on 2026-12-23. It restates the change of the archived [ADR 0326](../archive/adr/0326-feed-check.md) items 56 and 57, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) items 56 and 57 of 2026-12-04, which restates the change of the archived [ADR 0273](../archive/adr/0273-feed-check-and-issues.md) items 56 and 57 of 2026-11-29, which restates the archived ADR 0224. Item 3: a new release with no track opens with the sheet "Add tracks".
+- Changes: [ADR 0119](0119-a-new-user-starts-as-a-musician-or-a-label.md) item 9.
+- Uses: [ADR 0041](0041-publisher-feeds-and-two-way-links.md) for the two-way link and its notices. [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 8 for the first-step rows. [ADR 0369](../../adr/0369-review-and-write.md) for the write.
+- Changed by: [ADR 0213](0213-a-release-starts-on-the-page-of-its-artist.md) items 1, 4 and 6 to 8: only the page of an artist has the add row, and the form of a release has its own fields.
+- Changed by: [ADR 0224](0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md) items 7 and 8, on 2026-11-19. Item 3: a new release with no track opens with the sheet "Add tracks".
+- Changed by: [ADR 0388](../../adr/0388-feed-check.md) items 56 and 57, on 2026-12-23. It restates the change of the archived [ADR 0326](0326-feed-check.md) items 56 and 57, on 2026-12-07. It restates the change of the archived [ADR 0302](0302-feed-check.md) items 56 and 57 of 2026-12-04, which restates the change of the archived [ADR 0273](0273-feed-check-and-issues.md) items 56 and 57 of 2026-11-29, which restates the archived ADR 0224. Item 3: a new release with no track opens with the sheet "Add tracks".
 
 ## Context
 
-ADR 0119 item 8 gives a publisher feed with no release one large first-step row. Since the correction of item 3 of the [findings of 2026-11-10](../reviews/2026-11-10-local-use-findings.md), that row does not show for a feed with a release.
+ADR 0119 item 8 gives a publisher feed with no release one large first-step row. Since the correction of item 3 of the [findings of 2026-11-10](../../reviews/2026-11-10-local-use-findings.md), that row does not show for a feed with a release.
 
 Thus an artist with releases had no action on its page that makes a new album. The section **Releases** only linked an album of the collection. The operator asked where an artist makes a new album.
 

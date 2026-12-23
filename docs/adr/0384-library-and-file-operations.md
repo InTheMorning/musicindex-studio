@@ -181,7 +181,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 ### A Move Of The Feed XML
 
-59. A feed XML move keeps its permanent `podcast:guid`. For a placeholder GUID, see [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 9.
+59. A feed XML move keeps its permanent `podcast:guid`. For a placeholder GUID, see [ADR 0381](0381-the-start-and-the-add-pages.md) item 19 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 9.
 
     Studio writes the new self link when the destination has a stable feed address. For a `manual` host, see [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 6, 9 and 10. A hosted file keeps its own record. See items 8, 21 and 25 of that ADR.
 
@@ -265,7 +265,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
     When a move copies no file and keeps no earlier file, the plan shows "Old files" with "None. No waiting time." Studio omits this row when `nothing_to_move` is `true`.
 
-91. For the "new Feed" repair, use **Move This Release…** with "Media files only" to `bastone`. The plan sends two files from the library. The same move for the test album copies no file.
+91. This number has no rule. The repair of the collection after rc.29 is complete.
 
 ### Restore The Hosted Copy
 
@@ -349,7 +349,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 120. Studio makes an imported name from the position and title at import. A subsequent title or position change leaves the name as it is. Audio, a track image and a track transcript get `{nn}-{title}.{ext}`. The cover gets `cover.{ext}`. An image with no track gets `image-{n}.{ext}` with the first free number in the release folder.
 
-     The track position has two digits. With no title, Studio uses the source file name without its extension. Studio uses lowercase letters and digits and replaces each run of other characters with one hyphen. A generated file name has no space, `+` or `%`. The extension comes from the source or the media type. See [ADR 0297](0297-find-on-music-index-in-an-add-form.md) item 11 for the copy names.
+     The track position has two digits. With no title, Studio uses the source file name without its extension. Studio uses lowercase letters and digits and replaces each run of other characters with one hyphen. A generated file name has no space, `+` or `%`. The extension comes from the source or the media type. See [ADR 0381](0381-the-start-and-the-add-pages.md) items 60 and 61 for the copy names.
 
      The UI supplies `place` for an import. Its kinds are `track`, `track_image`, `transcript`, `cover` and `image`. The first three also give `position` and `title`. Without `place`, an ordinary upload keeps its file name.
 

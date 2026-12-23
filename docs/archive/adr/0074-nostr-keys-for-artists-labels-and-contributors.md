@@ -57,7 +57,7 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
 12. The core gets the kind 0 of each key from `LOOKUP_RELAYS` (`crates/core/src/nostr_events.rs:27`). The newest event wins.
 13. The core checks each NIP-05 address. When `feed` is given and the NIP-05 domain is the domain of the feed `link`, the result has `domain_match`.
 14. Each request of the route goes through the network policy. On the server, the private-network guard applies ([ADR 0057](0057-the-private-network-guard-of-the-server.md)).
-15. The UI gets each profile picture through `/images` ([ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 13).
+15. The UI gets each profile picture through `/images` ([ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 13).
 
 ### The Search Relay Setting
 

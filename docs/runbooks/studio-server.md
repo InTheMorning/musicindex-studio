@@ -2,7 +2,7 @@
 
 - Date: 2026-10-26
 - Owner: operator
-- Decisions: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), [ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md), [ADR 0364](../adr/0364-connected-apps-and-grants.md) and [ADR 0371](../adr/0371-tracks-audio-files-and-dates.md)
+- Decisions: [ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md), [ADR 0364](../adr/0364-connected-apps-and-grants.md) and [ADR 0371](../adr/0371-tracks-audio-files-and-dates.md)
 - Task: task 037
 
 This runbook tells an operator how to run `studio-server` behind a reverse proxy. The decisions above own each rule. This runbook only restates them. The planning model wrote it from the code of commit `485dd2e`.

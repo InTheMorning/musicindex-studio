@@ -44,7 +44,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 9. The sheet "Feed Check" shows Stop findings first, then Warning, Notice and Question findings. The Stop label is "Stops the write". The Stop and Warning labels use the error color of the theme. Item 20 gives the count.
 
-10. For the page-link finding and its text, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 and 18. For the destination of **Link a Page**, see [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 18. For the Review refusal and the Notice level of page-link findings on a read-only feed, see [ADR 0369](0369-review-and-write.md) items 29 to 34 and 49. For the exceptions to the page refusal, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 22. Items 48 and 73 give the location of these findings.
+10. For the page-link finding and its text, see [ADR 0381](0381-the-start-and-the-add-pages.md) items 51 and 52. For the destination of **Link a Page**, see [ADR 0381](0381-the-start-and-the-add-pages.md) item 52. For the Review refusal and the Notice level of page-link findings on a read-only feed, see [ADR 0369](0369-review-and-write.md) items 29 to 34 and 49. For the exceptions to the page refusal, see [ADR 0381](0381-the-start-and-the-add-pages.md) item 53. Items 48 and 73 give the location of these findings.
 
 ### The Findings Of A Feed
 
@@ -54,7 +54,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - For `unknown_fee`, see [ADR 0377](0377-recipients-wallets-and-splits.md) item 24.
     - For `short_address`, see [ADR 0369](0369-review-and-write.md) items 38 to 40. The repair requires a dot in the host and identifies the finding by its field path.
     - For `guid_changed_outside` and `index_guid_changed`, see [ADR 0368](0368-feed-types-and-feed-identity.md) items 14, 15 and 20.
-    - For page-link findings, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 and [ADR 0369](0369-review-and-write.md) items 33 and 34.
+    - For page-link findings, see [ADR 0381](0381-the-start-and-the-add-pages.md) items 51 to 53 and [ADR 0369](0369-review-and-write.md) items 33 and 34.
     - For `podroll_no_guid`, see [ADR 0373](0373-editor-pages-and-fields.md) items 55 and 56.
     - For `no_pub_date` and `date_not_read`, see [ADR 0371](0371-tracks-audio-files-and-dates.md) items 64 to 69. For podcasts and their live items, see [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 14.
     - For `no_support_address`, see [ADR 0373](0373-editor-pages-and-fields.md) item 49.
@@ -76,7 +76,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 12. **Add the Link** and **Use the Public Address** first read the public address. The repair requires an RSS feed at that address with the draft's `podcast:guid`. On success, **Use the Public Address** sets each link of the finding to the exact public address. On failure, the repair changes nothing and gives the reason. A wrong self link can move the record in Stophammer.
 
-13. `pipeline::new_feed` gives a new feed a self link with the exact text of its public address, when it has one. For a placeholder GUID, see [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8. A copy follows `copy_feed`.
+13. `pipeline::new_feed` gives a new feed a self link with the exact text of its public address, when it has one. For a placeholder GUID, see [ADR 0381](0381-the-start-and-the-add-pages.md) item 19. A copy follows `copy_feed`.
 
 14. The self link uses the exact text of the public address. For exact comparison, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 29. To compare spelling, use lower case for the scheme and host. Remove the default port. Replace an empty path with `/`.
 
@@ -259,7 +259,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 ### A Link With No Role
 
-68. A link with no role is a `podcast:remoteItem` in `podcast:publisher` with `medium="publisher"` and no `rel` attribute. It does not meet the artist-link requirement of [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 17. See [ADR 0369](0369-review-and-write.md) items 29, 31, 33 and 34 for its repair, Review panel and read-only level.
+68. A link with no role is a `podcast:remoteItem` in `podcast:publisher` with `medium="publisher"` and no `rel` attribute. It does not meet the artist-link requirement of [ADR 0381](0381-the-start-and-the-add-pages.md) item 51. See [ADR 0369](0369-review-and-write.md) items 29, 31, 33 and 34 for its repair, Review panel and read-only level.
 
 ### The Feed Check Row
 

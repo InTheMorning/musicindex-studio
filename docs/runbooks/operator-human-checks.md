@@ -95,8 +95,8 @@ When a check passes, record the result in its owner and remove the item here in 
     - Owner: finding 157 of [the UI findings](../reviews/2026-11-23-ui-findings.md).
 12. Task 318: open the sign-in page, select the QR code, and wait. The code stays open for the scan.
     - Owner: [task 318](../tasks/studio-v1-task-318-a-relay-that-does-not-answer-does-not-hold-a-nip46-wait.md), "Acceptance Criteria".
-13. ADR 0338 (task 323): sign up as a new user, and select "I run a label". Connect a file host, and give an artist name in step 3. Then write the two pages through Review.
-    - Owner: [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) and [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md).
+13. [ADR 0381](../adr/0381-the-start-and-the-add-pages.md) (task 323): sign up as a new user, and select "I run a label". Connect a file host, and give an artist name in step 3. Then write the two pages through Review.
+    - Owner: [ADR 0381](../adr/0381-the-start-and-the-add-pages.md) and [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md).
 14. rc.41 step 2: sign in with an incorrect passphrase one time. The server log has one line that starts with `studio-server: sign-in failed:`, and the line has no email address.
     - Owner: [the checks of rc.41](../reviews/2026-12-15-rc41-checks.md).
 15. rc.41 step 4 (task 343): sign in to account 10 with the signer extension. The vault opens with the sign-in, and no second unlock step shows.
@@ -186,7 +186,7 @@ In other places:
 
 - B2, B5 to B10 and the two other drop targets of D2 passed in [the agent checks of 2026-12-11](../reviews/2026-12-11-agent-checks-of-older-steps.md).
 - D1 passed in [the desktop walk of 2026-11-23](../reviews/2026-11-23-desktop-check-walk.md), and D2 passed there on **Add tracks**.
-- D3 used the "Start from" flow, which is removed ([ADR 0256](../adr/0256-a-release-starts-on-the-page-of-its-artist.md)).
+- D3 used the "Start from" flow, which is removed ([ADR 0381](../adr/0381-the-start-and-the-add-pages.md)).
 - E2 needs no person. `tools/deploy-server.sh` writes the digest into `.env`, and it compares the digest of the container at each deploy.
 
 ## Blocked Checks

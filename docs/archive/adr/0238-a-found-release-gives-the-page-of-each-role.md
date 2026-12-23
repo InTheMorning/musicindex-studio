@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0297](../../adr/0297-find-on-music-index-in-an-add-form.md) on 2026-12-03. ADR 0297 items 16 to 24 restate items 1 to 9 of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0297](0297-find-on-music-index-in-an-add-form.md) on 2026-12-03. ADR 0297 items 16 to 24 restate items 1 to 9 of this ADR. Its item map gives the new item of each item.
 
 # ADR 0238: A Found Release Gives The Page Of Each Role
 

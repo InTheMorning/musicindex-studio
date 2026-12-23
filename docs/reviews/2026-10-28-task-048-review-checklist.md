@@ -1,6 +1,6 @@
 # Task 048 Review Checklist, 2026-10-28
 
-Task: task 048. Decision: [ADR 0072](../adr/0072-add-a-feed-opens-from-releases.md).
+Task: task 048. Decision: [ADR 0072](../archive/adr/0072-add-a-feed-opens-from-releases.md).
 
 ## Decisions Of The Planning Model
 

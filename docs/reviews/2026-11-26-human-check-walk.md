@@ -10,7 +10,7 @@ The real data has no page "Quiet Pine Records". That page is only in the harness
 
 The notice after the drag said "not published" for HeyCitizen. The operator said that HeyCitizen is self-published.
 
-Correction of the first cause of the main session: on 2026-11-26 the field "Role" of HeyCitizen is "Artist" only. No publisher page is above it. The code follows [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 11, 25, 31 and 32 and [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5, which use "Not published" for "no publisher page". The fault is in the words. An artist puts the files on a personal file host, and thus publishes the music.
+Correction of the first cause of the main session: on 2026-11-26 the field "Role" of HeyCitizen is "Artist" only. No publisher page is above it. The code follows [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 11, 25, 31 and 32 and [ADR 0257](../archive/adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5, which use "Not published" for "no publisher page". The fault is in the words. An artist puts the files on a personal file host, and thus publishes the music.
 
 Recommendation: improvement that changes the words of ADR 0254 and ADR 0257. The words are for the operator to select.
 

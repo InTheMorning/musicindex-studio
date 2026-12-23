@@ -11,7 +11,7 @@
 - Changed by: [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md). Items 13 and 15: a granted write also sets `lastBuildDate`, and the check ignores that element.
 - Changed by: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md). Item 9: an app pairs with a pairing text from Studio, and signs each request with its own key, with no token. Item 12: a grant names one app, and fixes the live value origin of that app.
 - Changes: [ADR 0007](0007-draft-diff-write-and-announce.md), Draft, Diff, Write And Announce. ADR 0007 names the changed items.
-- Changes: [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md), New Releases: Formats, File Paths And New Feeds. ADR 0032 names the changed items.
+- Changes: [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md), New Releases: Formats, File Paths And New Feeds. ADR 0032 names the changed items.
 - Changes: [ADR 0041](0041-publisher-feeds-and-two-way-links.md), Publisher Feeds And Two-Way Links. ADR 0041 names the changed items.
 - Changes: [ADR 0052](0052-announcements-through-the-podcast-index-hub.md), Announcements Through The Podcast Index Hub. ADR 0052 names the changed items.
 
@@ -35,7 +35,7 @@ On 2026-10-26 the operator selected the decisions below.
 
 ### The Live Item Editor
 
-1. A live item is in an album feed that Studio can write, or in a show feed. A show feed is a new feed with `podcast:medium` `music` that the user makes for live items. Its form is that of a new album feed ([ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md)).
+1. A live item is in an album feed that Studio can write, or in a show feed. A show feed is a new feed with `podcast:medium` `music` that the user makes for live items. Its form is that of a new album feed ([ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md)).
 2. A new live item gets a new UUID v4 `guid`, the status `pending`, and a `start` time from the user. The `guid` does not change after that ([ADR 0008](0008-feed-types-and-feed-identity.md)).
 3. The live item page edits the title, the description, the image, `start`, `end`, the stream enclosure, `podcast:contentLink` and the item value routes. It shows `podcast:liveValue`, and the user can change it or remove it.
 4. Studio does not write a live item with no `start`, no `contentLink`, or a `status` that is not `pending`, `live` or `ended`. The write stops before any change on a host, as for an incorrect address.

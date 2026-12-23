@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0381](../../adr/0381-the-start-and-the-add-pages.md) on 2026-12-23. ADR 0381 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0350: One Found List In The Card, And A Feed That Needs A Step In The Page Search And The Menu
 
-- Status: Accepted
+- Status: Superseded by ADR 0381
 - Date: 2026-12-15
 - Owner: operator
-- Accepted: 2026-12-15 by the operator, through the questionnaire with drawings of findings 135, 189a and 190 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The operator selected the drawings "In the card only", "Own group first" and "Section with a step".
+- Accepted: 2026-12-15 by the operator, through the questionnaire with drawings of findings 135, 189a and 190 in [the UI findings](../../reviews/2026-11-23-ui-findings.md). The operator selected the drawings "In the card only", "Own group first" and "Section with a step".
 - Technical choices: items 3, 6, 9, 10, 11 and 15 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0298](0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 2 and 4. Items 5 to 11 of this record give a new name to the group of the collection. They also add a row for a feed that needs a step.
-- Changes: [ADR 0344](../archive/adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md) items 3 and 6. Items 12 to 15 of this record add the section "Needs a step first" to the menu.
-- Uses: [ADR 0383](0383-catalog-and-overview.md) items 142 to 145 for the deep folder notice and the found list. [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 29 for **Find Other Feeds**. [ADR 0383](0383-catalog-and-overview.md) items 13, 114 and 115 for the Role field and the report after **Connect**. [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 19 to 21 for a feed with no file host.
-- Uses: [ADR 0376](0376-shell-navigation-and-page-fit.md) for the file host dropdown. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 2 for a page that Studio can write.
+- Changes: [ADR 0344](0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md) items 3 and 6. Items 12 to 15 of this record add the section "Needs a step first" to the menu.
+- Uses: [ADR 0383](../../adr/0383-catalog-and-overview.md) items 142 to 145 for the deep folder notice and the found list. [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 29 for **Find Other Feeds**. [ADR 0383](../../adr/0383-catalog-and-overview.md) items 13, 114 and 115 for the Role field and the report after **Connect**. [ADR 0382](../../adr/0382-feed-moves-retirement-and-copies.md) items 19 to 21 for a feed with no file host.
+- Uses: [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) for the file host dropdown. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 2 for a page that Studio can write.
 - Bar: opposite choice by mistake. Without this record, an agent keeps two found lists after **Connect**. It also keeps a publisher feed of the collection with no file host out of the page search and out of the menu. Then the user does not know that the collection has the feed.
 
 ## Context

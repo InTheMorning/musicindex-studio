@@ -15,7 +15,7 @@
 - Changed by: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 and 4, on 2026-11-20. Item 10: the check box is on and disabled for the first write of a new release.
 - Changed by: [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 and 2, on 2026-11-23. Item 7: the rows are in Review of each feed with a linked feed, not only of a new release.
 - Changed by: [ADR 0282](0282-catalog-and-overview.md) item 72, on 2026-11-30. It restates the change of the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 4 of 2026-11-25. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft. [ADR 0036](0036-library-records-host-inventory-and-host-operations.md), the planned address of a library file. [ADR 0283](0283-feed-moves-and-retirement.md) items 77 and 78, the files of a move plan, and items 122 to 129, the Retire block. [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 17, the link to an artist page.
+- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft. [ADR 0036](0036-library-records-host-inventory-and-host-operations.md), the planned address of a library file. [ADR 0283](0283-feed-moves-and-retirement.md) items 77 and 78, the files of a move plan, and items 122 to 129, the Retire block. [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 17, the link to an artist page.
 
 ## Context
 

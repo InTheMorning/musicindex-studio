@@ -73,7 +73,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 ### The Write Of A Read-Only Feed
 
 19. The draft of a read-only feed has no file host. Review shows the diff, and the write needs a file host first. Review gives two choices: **Connect the File Host of This File** and "Move to a file host" ([ADR 0376](0376-shell-navigation-and-page-fit.md) items 22 to 25).
-20. **Connect the File Host of This File** opens File hosts. When a connector links the feed by its `podcast:guid` ([ADR 0020](0020-first-run-asks-one-question.md)), the feed gets that connector and keeps its address. The draft stays. When the SHA-256 of the file on the file host is not the base of the draft, the write shows a conflict.
+20. **Connect the File Host of This File** opens File hosts. When a connector links the feed by its `podcast:guid` ([ADR 0381](0381-the-start-and-the-add-pages.md)), the feed gets that connector and keeps its address. The draft stays. When the SHA-256 of the file on the file host is not the base of the draft, the write shows a conflict.
 21. "Move to a file host" selects a connected file host. It becomes the host of the feed XML and the default host of new files.
     A read-only feed has no path. The new path is the release folder, then the file name from the public address.
     See [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 85 to 89 for feed moves and [ADR 0368](0368-feed-types-and-feed-identity.md) item 8 for identity.
@@ -259,17 +259,17 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 79. **Add to the Draft** puts the changes in the draft. Review shows them. A file host changes only at the write.
 
     Studio keeps the earlier `files_connector_id` with the draft before it sets the new value. Discard restores the earlier value. A write clears the kept value.
-    See [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 20 and 21.
+    See [ADR 0381](0381-the-start-and-the-add-pages.md) item 78.
     For a move with no host operation or feed move, see [ADR 0369](0369-review-and-write.md) item 53.
 
 ### The Old Files Of A Move
 
-80. The check box "Delete the files on {host} when the move is complete" starts on. With the check box off, the old files stay, and Studio does not ask again. The plan counts the old copies of each media file that the move uses on the target file host. This includes a file that is there ("Already on {host}"). The sheet then shows "Old files" and the check box for these copies ([ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 22).
+80. The check box "Delete the files on {host} when the move is complete" starts on. With the check box off, the old files stay, and Studio does not ask again. The plan counts the old copies of each media file that the move uses on the target file host. This includes a file that is there ("Already on {host}"). The sheet then shows "Old files" and the check box for these copies ([ADR 0381](0381-the-start-and-the-add-pages.md) item 78).
 
     A move from a `manual` file host keeps the old files. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 29 for the Review text.
     Review also says "Studio cannot change or delete them."
     For the row "Old files" with "None. No waiting time." and its exception, see [ADR 0384](0384-library-and-file-operations.md) item 90.
-    For a move plan with no old copy, see [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 23.
+    For a move plan with no old copy, see [ADR 0381](0381-the-start-and-the-add-pages.md) item 78.
 81. The waiting time is a select menu with 7, 30 and 90 days. It starts at 30 days.
 82. A write that moves a release keeps each old copy. Studio records the old copy, its file host, the time and the waiting time.
 
@@ -307,7 +307,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
     During an active retire, step 3 is the only way to start the delete. **Move This Release…** stays available under item 76.
 
     The action opens "What do you want to do?". The sheet starts with the rows. Each row has a goal and one line of text.
-    Only the last row is destructive. No row has the tag "Recommended". See [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 24 for the earlier error.
+    Only the last row is destructive. No row has the tag "Recommended". See [ADR 0381](0381-the-start-and-the-add-pages.md) item 79 for the earlier error.
 96. The first row is "Move the feed to a different file host", with "Apps and Music Index follow. Nothing is lost."
     It opens the sheet "Move This Release…" (item 76).
 97. The second row is "Take the feed out of the apps", with "The file stays. You can stop this later."
@@ -415,7 +415,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
      The UI keeps no copy of this rule. Item 170 identifies the open point about the step text.
 123. A feed with a done delete hides the Retire block and **Stop Retiring**, even when its draft hides the feed.
      The notice of item 124 gives its action. "Retire and remove" shows the domain line for a done delete (item 140).
-     For the host notice and remote records of a deleted or restored feed, see [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 28 to 30.
+     For the host notice and remote records of a deleted or restored feed, see [ADR 0381](0381-the-start-and-the-add-pages.md) item 80.
 124. A notice below the page head shows on each tab of a feed with a done delete.
      It says "The feed file of this release is deleted from its file host." Its only action is **Put the File Back** (items 127 to 129).
      **Check Again** is absent because there is no step to show the result.
@@ -485,7 +485,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 
 152. A move does not remove a file from the file host from before until the new feed is written and the new URLs are reachable.
 153. A move keeps the feed and item GUIDs, also for a read-only feed.
-     The placeholder GUID exception follows [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 9.
+     The placeholder GUID exception follows [ADR 0381](0381-the-start-and-the-add-pages.md) item 19 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 9.
 154. Studio does not select silently between two different addresses for one feed.
 155. An inferred folder address does not replace an address that the user typed.
 156. The write of a draft with no file host does not occur.
@@ -504,7 +504,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 
 167. The shell of the self-hosted file host (item 2) remains an open point.
 168. No v1 connector can set a redirect. This includes the local folder connector. See item 50.
-169. For the review of the kept value in item 79, see [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 21.
+169. For the review of the kept value in item 79, see [ADR 0381](0381-the-start-and-the-add-pages.md) item 78.
 170. The core result in item 122 stays in force. The page hides the Retire block after a done delete (item 123).
      The operator must decide if item 122 keeps the statement that the snapshot is the last write.
      The decision also applies to the step 1 text "Hide from apps is on in the last write."
@@ -551,10 +551,10 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 
 176. The copy form shows "Bring the {n} audio files and the cover to my file host" when the new release has a file host and the source has enclosures or images.
      The check box starts selected. The line below names the file host. It gives the total size when each enclosure gives a `length`.
-     See [ADR 0297](0297-find-on-music-index-in-an-add-form.md) item 11 for the identity of the copy.
+     See [ADR 0381](0381-the-start-and-the-add-pages.md) items 60 and 61 for the identity of the copy.
 
 177. With the check box selected, Studio downloads each file to the release folder of the library after it makes the feed.
-     The names of the files follow [ADR 0297](0297-find-on-music-index-in-an-add-form.md) item 11.
+     The names of the files follow [ADR 0381](0381-the-start-and-the-add-pages.md) items 60 and 61.
      After the downloads, Studio puts the file operations and the new addresses in the draft.
      Review shows each new address. The first write puts the downloaded files on the destination host before it writes the feed.
 
@@ -578,7 +578,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 
      The label starts with "Leave out …". The fee row says "Leave out the fee" and gives its name, split and address.
      The website address uses `breakableText` so that it wraps without going under the check box.
-     For the hint when the copy has no payment recipient, see [ADR 0297](0297-find-on-music-index-in-an-add-form.md) item 9.
+     For the hint when the copy has no payment recipient, see [ADR 0381](0381-the-start-and-the-add-pages.md) items 59 and 60.
 
 182. The UI sends only the selection. The core leaves out the selected values when it makes the copy and keeps the other recipient splits.
      Review shows a kept value as it shows each other copied value.
@@ -697,7 +697,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 
 - Which shells run the optional self-hosted file host? A separate program is also an open option.
 - Which file host types can redirect an earlier feed URL?
-- The operator can review when Studio sets `files_connector_id`. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 21.
+- The operator can review when Studio sets `files_connector_id`. [ADR 0381](0381-the-start-and-the-add-pages.md) item 78.
 - Item 170 leaves two statements open in item 122. The statements are about the snapshot as the last write and the text of step 1. Item 123 hides that step.
 - Item 36 condition 5 still needs integration with the index lookup. The lookup is `MusicIndex::feeds_by_url`. The check in `crates/core/src/move_link.rs` does not call it.
 - The move-link check still needs a test with a local web server that serves the chain. The scripted core reader covers the cases in the current test file.

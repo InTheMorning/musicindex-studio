@@ -21,7 +21,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 1. A release is a music feed (`music`) or a playlist (`musicL`). A publisher feed links to a release with the checks of [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 5.
 2. The channel `remoteItem` in the publisher feed has the medium of the release, `music` or `musicL`. The release names the page in a `remoteItem` with `medium="publisher"` in `podcast:publisher`.
 3. Studio reads roles from the two kinds of channel item (item 7). A role set change can change the `rel` of these items (item 24). See [ADR 0369](0369-review-and-write.md) item 18 for an entry with no medium.
-4. The playlist page keeps "Linked artist and label pages" ([ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 20) at tier `details`. Publisher pages offer collection playlists as releases.
+4. The playlist page keeps "Linked artist and label pages" ([ADR 0381](0381-the-start-and-the-add-pages.md) item 51) at tier `details`. Publisher pages offer collection playlists as releases.
 
 ### The Role Set Of A Feed
 
@@ -68,8 +68,8 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 22. Each side writes its own `rel`. Selected roles are a subset of the feed set (musicindex ADR 0097 R-ROLE-7). Known roles come first in the sequence of item 5, then other roles in alphabetical sequence. Separate roles by a space when they contain no spaces. If one role contains a space, use ", " between roles. Give one role with a space a trailing comma, as in `record label,`.
 23. A new link gets each level role of the set, subject to musicindex ADR 0097 R-ROLE-7 items 2 and 4 and item 88. A new link gets a credit role only when the user selects it for that link. The user can remove a role from one link. The sheet "Roles on {release}" shows the known roles of the page, then its other roles, with a check box for each. It offers **Cancel** and **Save**. **Save** requires one or more selected roles.
 
-    A change applies only to that link. See [ADR 0369](0369-review-and-write.md) items 19 to 22 for Review of both sides and [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 10 for `role_taken`. The notice shows that error's next step, as for `bad_address`.
-24. A set change adds new roles to each link and removes the roles removed from the set. A role that the user removed from a link stays off that link. A new role cannot give the release a second page of that role. See [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 10a for the exception and the fold of releases that keep their page.
+    A change applies only to that link. See [ADR 0369](0369-review-and-write.md) items 19 to 22 for Review of both sides and [ADR 0381](0381-the-start-and-the-add-pages.md) item 48 for `role_taken`. The notice shows that error's next step, as for `bad_address`.
+24. A set change adds new roles to each link and removes the roles removed from the set. A role that the user removed from a link stays off that link. A new role cannot give the release a second page of that role. See [ADR 0381](0381-the-start-and-the-add-pages.md) item 48 for the exception and the fold of releases that keep their page.
 
     Studio applies the change to both sides in Review. Each side keeps its own values outside both the old and new sets. Studio does not copy values between sides.
 25. The set holds the roles from its links and the roles that the user selects. Existing `rel` values outside the set can remain as in item 24. An Inbox claim follows [ADR 0386](0386-the-inbox-and-link-requests.md) item 5.
@@ -174,14 +174,14 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
     - Artist shows Releases with **＋ Add release**.
     - A group for a different role shows only with rows and has no add row.
 70. An empty group says "Nothing published here yet.", "No artists on this label yet." or "No releases on this page.", as applicable.
-71. The body row **＋ Add release** on an artist page is the action **＋ Add a Release** in [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 5. Item 3 of that ADR gives the release form and artist parent. If Studio cannot write the page or no release has no artist, open the new release form at once. Otherwise open "Add releases to {artist}" with these parts in sequence.
+71. The body row **＋ Add release** on an artist page is the action **＋ Add a Release** in [ADR 0381](0381-the-start-and-the-add-pages.md) item 25. Items 33 and 34 of that ADR give the release form and the artist parent. If Studio cannot write the page or no release has no artist, open the new release form at once. Otherwise open "Add releases to {artist}" with these parts in sequence.
     - The search field "Name".
     - "Same artist name", with selected releases from the set of item 148 whose author matches the page name as in item 149.
     - "In your collection", with other releases from that set, initially clear.
     - **＋ Make a new release**, which opens the form with that artist as the parent.
     - "The selected releases go on {artist}.", **Cancel**, and **Add {n} Releases** or **Add 1 Release**. The primary button is unavailable with no selection.
 
-    A release with an artist uses the Artist field (see [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 and 8).
+    A release with an artist uses the Artist field (see [ADR 0381](0381-the-start-and-the-add-pages.md) items 42 and 47).
 
     The add rows come last in Releases. **＋ Link a Release** opens "Release" and **Add the Release** in place. It shows only when an eligible collection release exists. Put the notice for addresses with a space and its button at the top of the group. See [ADR 0371](0371-tracks-audio-files-and-dates.md) item 7. A link error shows below the group.
 72. Releases is the only release list on a publisher page. The UI has no "Linked releases" section or `releases` section in `pages.js`. The list uses the sequence of item 46. It has no "Sort" menu, reversed sequence or view icons.
@@ -206,8 +206,8 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 79. **＋ Sign an artist**, **＋ Publish an artist** and **＋ Publish a label** open the Add sheet. Its title is "Sign an artist to {label}", "Publish an artist on {publisher}" or "Publish a label on {publisher}". It starts with "Search", with the placeholder "Name".
 80. The sheet has these groups in sequence.
     - "In your collection" lists writable pages of the selected role or with no role. It excludes each descendant of the sheet page, including indirect descendants. The core refuses those pages. A row shows a check box, name, type or "No role", release count and place in music words. At the start, no row is selected. Search filters the rows.
-    - "On Music Index" searches for the role of the sheet. It uses "Publisher feeds on Music Index" and "Releases on Music Index". The collection group above takes the place of group 2 in [ADR 0298](0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 2 to 12. A selection follows those items and puts the new page below the sheet page (item 104).
-    - "New" gives **＋ Make a new {artist or label} page**, with the typed name in quotes when present. It opens the form with the role and name, and the new page goes below the sheet page. See [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3.
+    - "On Music Index" searches for the role of the sheet. It uses "Publisher feeds on Music Index" and "Releases on Music Index". The collection group above takes the place of the group "In your collection" in [ADR 0381](0381-the-start-and-the-add-pages.md) items 63 to 68. A selection follows those items and puts the new page below the sheet page (item 104).
+    - "New" gives **＋ Make a new {artist or label} page**, with the typed name in quotes when present. It opens the form with the role and name, and the new page goes below the sheet page. See [ADR 0381](0381-the-start-and-the-add-pages.md) items 24 to 27, 33 and 34.
 81. A selected page with no role gives a notice. The notice is "A page with no role gets the role Artist." or "A page with no role gets the role Label."
 
     A selection on a label says "All releases of the selected {artists or labels} then come out on {label}." On a publisher it says "All releases of the selected {artists or labels} are then published by {publisher}." The hint is "For only some releases, use {action} in the ⋯ menu of the {artist or label}." Use "Change label…" or "Change publisher…".
@@ -219,7 +219,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 84. A page or release with no publisher says "Self-published" or "self-published", including in the Publisher field and publisher sheet. The place of a page uses the link roles of shared releases and the role set of a kept parent link. The core gets the place of a release from the roles of its own links. The API uses the core function `catalog_place` for the place before and after a change.
 
     Examples include "On Northwind Records, published by Riverside", "Independent, published by Riverside", "Independent, self-published" and "On Northwind Records, self-published". An artist on a label that also publishes it says "On {label}, published by {label}". A publisher with no publisher above it has no place line.
-85. The release fields change the artist, label or publisher of one release. The release row has no actions for these changes. See [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 8.
+85. The release fields change the artist, label or publisher of one release. The release row has no actions for these changes. See [ADR 0381](0381-the-start-and-the-add-pages.md) items 42 to 47 and 51.
 86. The Catalog row menu starts with **Open**, then the page actions below. It ends with **Retire or Remove…** after a separator, as in [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 186.
     - An artist on a label has "Change label…" and "Go independent…".
     - An artist with no label has "Sign to a label…" and the publisher action.
@@ -241,7 +241,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 
     When a page selection is necessary, show "Select a label." or "Select a publisher." If the links stay the same, show "Nothing changes. Select a different one or a release." and disable the button. "Go independent…" has no pages, "New" group or page selection hint.
 88. The action changes each selected release. The other releases keep their links.
-    - Sign or change label removes the old label and publisher roles. It adds the selected label and the one publisher that follows it ([ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5).
+    - Sign or change label removes the old label and publisher roles. It adds the selected label and the one publisher that follows it ([ADR 0381](0381-the-start-and-the-add-pages.md) items 44 and 45).
     - Go independent removes label roles, keeps publisher roles and adds no link.
     - Change or choose publisher replaces the publisher role. "Self-published" adds no publisher. The label roles stay.
     - Keep each curator link and the link to the page of the action. Retain the page's first level role and remove the roles that the action removes. On a label page, keep each artist link.
@@ -300,8 +300,8 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 
 ### The Menu And The Welcome Page
 
-108. **＋ Add** on Overview offers Release, Artist, Label, Publisher, Show and Playlist, in that sequence. The menu has no separator or **Add One You Have…**. For each form and its start role, see [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3. A publisher form with a start role hides the Type menu.
-109. The Welcome row "I publish music for other artists" opens the publisher steps of [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 2, 4 and 12 to 14. The last step is "Your first artist or label". The core makes the page with role `hosting`. The new page offers "Add an artist" and "Add a label".
+108. **＋ Add** on Overview offers Release, Artist, Label, Publisher, Show and Playlist, in that sequence. The menu has no separator or **Add One You Have…**. For each form and its start role, see [ADR 0381](0381-the-start-and-the-add-pages.md) items 24 to 27, 33 and 34. A publisher form with a start role hides the Type menu.
+109. The Welcome row "I publish music for other artists" opens the publisher steps of [ADR 0381](0381-the-start-and-the-add-pages.md) items 2, 4, 10, 11, 13, 29 and 56. The last step is "Your first artist or label". The core makes the page with role `hosting`. The new page offers "Add an artist" and "Add a label".
 110. A new label offers "Add an artist" and "Add a release". It has no "Find an artist that is online" row.
 111. Use "Publisher" wherever the UI names the role `hosting` (item 14).
 
@@ -350,7 +350,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 
 ### Release Fields, Undo And The Artist Row
 
-132. A release field change uses the Catalog change set (item 91). The field notice is open. An example is "{page} is now the artist of {title}.". See [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 8.
+132. A release field change uses the Catalog change set (item 91). The field notice is open. An example is "{page} is now the artist of {title}.". See [ADR 0381](0381-the-start-and-the-add-pages.md) item 47.
 133. A Catalog step has no **Redo**. See [ADR 0375](0375-undo-and-changed-fields.md) item 22.
 134. The additional top row of item 44 applies only to artists. A label or curator with a publisher above it shows only below that publisher. This also applies when some of its releases do not link to the publisher.
 
@@ -374,7 +374,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 142. The search report says "Studio did not look in {N} folders, because they are too deep below the start folder:" when it finds deep folders. Put each path on its own line. Wrap long paths within the page. After 20 paths show "and {M} more" if there are more. Then show "To see the feeds in them, select **＋ Add a File Host** and give the folder that holds the feeds." A new host is necessary because **Edit** cannot change the root.
 
     For one folder without a file limit, use "1 folder", "because it is too deep" and "in it". If the file limit stopped the list, start with "Studio did not look in {N} or more folders, because they are too deep below the start folder:".
-143. The deep folder notice appears after **Connect** and **Find Other Feeds**. It stays with that search result until the user leaves or starts a different search. The new search supplies its own notice. See [ADR 0350](0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 1 to 4 for the position of the result.
+143. The deep folder notice appears after **Connect** and **Find Other Feeds**. It stays with that search result until the user leaves or starts a different search. The new search supplies its own notice. See [ADR 0381](0381-the-start-and-the-add-pages.md) items 73 and 74 for the position of the result.
 
 ### Feed Files With The Same GUID
 
@@ -395,7 +395,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
     A search hides nonmatching rows and empty groups. The count and the action of the heading use only the rows that show.
 150. Each group heading has one button, **Add to an Artist Page**, which opens a `MenuControl` menu. Use the name comparison of item 149 to find the artist page with the name of the group. The same-name writable artist page comes first with "Same name as these releases". The other writable artist pages follow by name, with no duplicate. "No artist name" uses the same menu without the same-name item. Selecting a page assigns it to the shown releases in the Catalog change set.
 
-    See [ADR 0350](0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 12 to 15 for "Needs a step first" and its actions. Its empty menu line is "No artist page that Studio can write." After the page choices and any step section, a separator precedes **Make an Artist Page**. When there are no choices, the empty line takes the place of the separator.
+    See [ADR 0381](0381-the-start-and-the-add-pages.md) items 71 and 72 for "Needs a step first" and its actions. Its empty menu line is "No artist page that Studio can write." After the page choices and any step section, a separator precedes **Make an Artist Page**. When there are no choices, the empty line takes the place of the separator.
 
     **Make an Artist Page** opens "Make a new artist page" with the group name. For "No artist name", the Name field starts empty. **Make the Page** creates it and assigns it to the shown releases.
 
@@ -404,7 +404,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 151. The group menu and the add releases sheet use `POST /feeds/{artist}/releases` with `{"releases": [ID, …]}`. The core checks each release before it changes any. It requires a writable artist page as the target. Each release must be writable and in the collection. A different linked artist on one release stops the whole step. An empty list or a repeated ID also stops the step.
 
     A release with this artist stays unchanged. The answer gives `changed` and `unchanged` IDs in request sequence. It also gives `notice`, `change_set_id` and `change_set`. The notice is "{n} releases are now on {artist}. Not written yet." or "1 release is now on {artist}. Not written yet."
-152. Each changed release gets the Artist field change of [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 8. This can also set the author, the following publisher and links on both sides. The batch is one Catalog step and one Undo snapshot. **Undo** restores every changed release and its links. The API removes drafts it started if the operation fails.
+152. Each changed release gets the Artist field change of [ADR 0381](0381-the-start-and-the-add-pages.md) item 47. This can also set the author, the following publisher and links on both sides. The batch is one Catalog step and one Undo snapshot. **Undo** restores every changed release and its links. The API removes drafts it started if the operation fails.
 153. The core place comparison includes the artist page as well as the label and publisher. Review treats an artist change as a place change (item 97).
 
 ### A Node That Is No Longer Available
@@ -445,7 +445,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 
 - The rank of curator relative to label stays open in musicindex ADR 0097 open point 1.
 - The operator can revise "Tracks and Sections", "Sections" and "Other roles".
-- Decide whether item 95 needs an exception for the release field notice required by [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 8.
+- [ADR 0257](../archive/adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 8 gave a notice after a change of the field **Artist**, **Label** or **Publisher**. Item 95 and [ADR 0381](0381-the-start-and-the-add-pages.md) item 47 give none. Decide if this change needs a notice.
 - Decide whether the additional top row of item 44 and the counts of item 48 also apply to labels and curators.
 - Studio does not determine which file of a shared GUID apps use. Podcast Index may supply the address for a GUID.
 - A Feed check finding for a feed that pays a closed node stays open.

@@ -16,6 +16,9 @@ const GUID: &str = "917393e3-1b1e-5cef-ace4-edaa54e1f810";
 
 /// A server that plays the index. It answers each request with `status` and
 /// `body`, and counts the requests.
+/// The body of Music Index for a feed that it does not hold.
+const NOT_HELD: &str = r#"{"error":"feed not found"}"#;
+
 struct CountingIndex {
     port: u16,
     count: Arc<AtomicUsize>,
@@ -183,7 +186,7 @@ async fn approve_and_write(app: &App, id: i64, diff: &Value) {
 
 #[tokio::test]
 async fn the_retire_state_and_delete_draft_read_the_index_once() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, id) = app_with(&index.url(), &feed_xml("Album", &guid_tag())).await;
     let base = format!("/api/v1/feeds/{id}");
     let other_routes = [
@@ -280,7 +283,7 @@ async fn the_retire_state_gives_the_index_answer_and_the_request_address() {
     );
 
     // No podcast:guid: not known, and no request.
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, id) = app_with(&index.url(), &feed_xml("Album", "")).await;
     let answer = state(&app, id).await;
     assert_eq!(answer["removal"]["answer"], "not_known_no_guid");
@@ -321,7 +324,7 @@ async fn assert_hide_podping_follows_the_queue(app: &App, id: i64, hide_time: i6
 
 #[tokio::test]
 async fn a_retire_sets_the_switch_in_the_draft_and_the_state_follows_the_write() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, id) = app_with(&index.url(), &feed_xml("Album", &guid_tag())).await;
     let base = format!("/api/v1/feeds/{id}");
 
@@ -404,7 +407,7 @@ async fn a_retire_sets_the_switch_in_the_draft_and_the_state_follows_the_write()
 
 #[tokio::test]
 async fn delete_draft_lists_candidates_and_uses_only_the_selected_files() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let mut xml = feed_xml("Album", &guid_tag());
     xml = xml.replace(
         "</channel>",
@@ -541,7 +544,7 @@ fn assert_delete_candidates(candidates: &[Value]) {
 
 #[tokio::test]
 async fn a_retire_of_a_feed_made_in_studio_uses_the_last_written_copy() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, existing) = app_with(&index.url(), &feed_xml("Album", &guid_tag())).await;
     let collection =
         studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
@@ -601,7 +604,7 @@ async fn a_retire_of_a_feed_made_in_studio_uses_the_last_written_copy() {
 
 #[tokio::test]
 async fn a_read_only_feed_gives_409_for_a_retire_and_a_delete_draft() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, id) = app_with(&index.url(), &feed_xml("Album", &guid_tag())).await;
     let base = format!("/api/v1/feeds/{id}");
     // The delete makes the feed read-only. Then both routes refuse.
@@ -630,7 +633,7 @@ async fn a_read_only_feed_gives_409_for_a_retire_and_a_delete_draft() {
 
 #[tokio::test]
 async fn the_delete_draft_gives_the_summary_and_the_names_and_the_write_deletes_the_file() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, id) = app_with(&index.url(), &feed_xml("Album", &guid_tag())).await;
     let base = format!("/api/v1/feeds/{id}");
 
@@ -684,7 +687,7 @@ async fn the_delete_draft_gives_the_summary_and_the_names_and_the_write_deletes_
 // (ADR 0198 item 11).
 #[tokio::test]
 async fn after_a_restore_write_the_retire_state_names_the_last_write() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, id) = app_with(&index.url(), &feed_xml("Album", &guid_tag())).await;
     let base = format!("/api/v1/feeds/{id}");
     let (status, _) = call(&app, "POST", &format!("{base}/retire"), None).await;
@@ -715,7 +718,7 @@ async fn after_a_restore_write_the_retire_state_names_the_last_write() {
 
 #[tokio::test]
 async fn a_feed_with_no_title_gives_its_file_name_to_confirm() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, id) = app_with(&index.url(), &feed_xml("", &guid_tag())).await;
     let (status, draft) = call(
         &app,
@@ -730,7 +733,7 @@ async fn a_feed_with_no_title_gives_its_file_name_to_confirm() {
 
 #[tokio::test]
 async fn the_option_adds_the_files_of_the_release_to_the_deletes() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, id) = app_with(&index.url(), &feed_xml("Album", &guid_tag())).await;
     std::fs::write(app.feeds.path().join("one.mp3"), b"audio").unwrap();
     let (_, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
@@ -754,7 +757,7 @@ async fn the_option_adds_the_files_of_the_release_to_the_deletes() {
 
 #[tokio::test]
 async fn feed_rows_report_a_completed_host_delete() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, deleted_id) = app_with(&index.url(), &feed_xml("Album", &guid_tag())).await;
     let (_, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
     let host = connectors[0]["id"].as_i64().unwrap();
@@ -903,7 +906,7 @@ async fn feed_row(app: &App, id: i64) -> Value {
 // and gets its path again after the restore write (ADR 0261 items 28 to 30).
 #[tokio::test]
 async fn a_deleted_feed_makes_no_remote_rows_and_the_restore_gives_its_path_again() {
-    let index = CountingIndex::start(404, "{}");
+    let index = CountingIndex::start(404, NOT_HELD);
     let (app, id) = app_with(&index.url(), &feed_xml("Album", &guid_tag())).await;
     // A local library file of the release, as an import makes it. It
     // replaces the remote row that the first read made for the enclosure.

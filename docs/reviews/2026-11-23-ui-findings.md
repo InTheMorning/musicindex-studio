@@ -2852,3 +2852,5 @@ When Music Index answers with the status 200 and a body that is not JSON, `feed_
 - The header of the feed page says "Not in the index yet".
 
 Opinion of the main session: correct it. The answer is then a failed read, and Studio makes no statement about the feed and refuses the delete. This is a defect correction, and it needs no decision record.
+
+Corrected on 2026-12-23. Studio reads "absent" only from a 404 with the JSON error of Music Index. A record counts only when it has a web address. Each other answer is a failed read, and Studio refuses the delete. The other reads of a feed, a track, a feed address and the waiting links use the same check. After a failed request, the sheet "Delete the Feed" drops its old file list and keeps its button off.

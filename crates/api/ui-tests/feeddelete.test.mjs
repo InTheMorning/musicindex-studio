@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, retireBlockShown, deletedNotice, manualDeleteView, retireCheckWindow, deleteFileList, DELETE_SHEET_TITLE, DELETE_CONFIRM_LABEL } from '../ui/feeddelete.js';
+import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, deletePoints, retireBlockShown, deletedNotice, manualDeleteView, retireCheckWindow, deleteFileList, DELETE_SHEET_TITLE, DELETE_CONFIRM_LABEL } from '../ui/feeddelete.js';
 import { readFileSync } from 'node:fs';
 
 test('the choice sheet gives the goals and hides a redundant retire row (ADR 0300 items 1 to 3)', () => {
@@ -53,6 +53,8 @@ test('the last sheet gives the three state points of ADR 0131 item 10', () => {
     { mark: '✓', text: 'Studio keeps a copy of the feed' },
     { mark: '↺', text: 'You can put the file back later with', button: 'Put the File Back', after: 'on this feed' },
   ], 'ADR 0131 item 10: three state points. Fix DELETE_POINTS in crates/api/ui/feeddelete.js.');
+  assert.deepEqual(deletePoints(false), DELETE_POINTS);
+  assert.deepEqual(deletePoints(true), DELETE_POINTS.slice(1), 'ADR 0200 item 6: a failed check says nothing about Music Index. Fix deletePoints in crates/api/ui/feeddelete.js.');
 });
 
 test('ADR 0300 items 4, 10 and 11 give the final sheet and the pre-write steps', () => {

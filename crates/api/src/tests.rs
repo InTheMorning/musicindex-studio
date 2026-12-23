@@ -1447,7 +1447,7 @@ async fn find_the_guid_uses_music_index_and_reports_no_match_without_changing_th
     let missing = TestServer::start(vec![(
         "/v1/feeds/by-url?url=https%3A%2F%2Fmusic.example%2Fother-album.xml",
         404,
-        Vec::new(),
+        br#"{"error":"feed not found"}"#.to_vec(),
     )]);
     let app = app_with_index(&missing.url(""));
     xml = FEED.replace(
@@ -24290,10 +24290,20 @@ async fn the_outside_check_compares_the_address_of_musicindex_only_on_request() 
     let route = "/index/v1/feeds/-1";
 
     // No entry gives nothing.
-    server.set(route, 404, Vec::new());
+    let absent = json!({ "error": "feed not found" });
+    server.set(route, 404, serde_json::to_vec(&absent).unwrap());
     let (_, none) = call(&app, "GET", &format!("{path}?index=true"), None).await;
     assert_eq!(none["index_url"], Value::Null, "ADR 0259 item 5");
     assert_eq!(none["held"], json!(false), "ADR 0220 item 2");
+
+    // A page that is not from Music Index says nothing about the feed.
+    server.set(route, 200, b"<html>Sign in</html>".to_vec());
+    let (_, page) = call(&app, "GET", &format!("{path}?index=true"), None).await;
+    assert_eq!(
+        page["held"],
+        Value::Null,
+        "ADR 0220 item 2: an unreadable answer is not \"not in the index yet\". Fix MusicIndex::feed_presence."
+    );
 
     // The index holds the feed with a new GUID.
     let replaced = json!({ "error": "not found", "superseded_by": "g-new" });

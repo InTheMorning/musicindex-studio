@@ -124,7 +124,8 @@ fn the_read_gives_removed_not_yet_failed_or_no_guid() {
 
 mod answers {
     use studio_core::feed_retire::{
-        FileDelete, IndexRemoval, RetireAsk, RetireFacts, read_removal, retire_state,
+        FileDelete, IndexRemoval, RetireAsk, RetireFacts, ensure_index_removed, read_removal,
+        retire_state,
     };
     use studio_core::musicindex::MusicIndex;
     use studio_core::testing::TestServer;
@@ -158,10 +159,31 @@ mod answers {
     #[test]
     fn a_plain_404_gives_removed_and_step_2_done() {
         assert_eq!(
-            answer(404, br#"{"error":"not found"}"#),
+            answer(404, br#"{"error":"feed not found"}"#),
             (IndexRemoval::Removed, true)
         );
-        assert_eq!(answer(404, b""), (IndexRemoval::Removed, true));
+    }
+
+    #[test]
+    fn an_answer_that_is_not_from_music_index_refuses_the_delete() {
+        let page: &[u8] = b"<html>Sign in to the network</html>";
+        for (status, body) in [
+            (200, page),
+            (200, b"{}"),
+            (200, br#"{"data":{"feed_url":"unknown"}}"#),
+            (404, page),
+            (404, b""),
+        ] {
+            let (removal, done) = answer(status, body);
+            assert!(
+                matches!(removal, IndexRemoval::NotKnownFailed { .. }) && !done,
+                "ADR 0200 item 6: status {status} gave {removal:?}. Fix MusicIndex::feed_presence."
+            );
+            assert!(
+                ensure_index_removed(&removal).is_err(),
+                "ADR 0200 item 6: an unreadable answer must refuse the delete."
+            );
+        }
     }
 
     #[test]

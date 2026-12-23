@@ -259,11 +259,19 @@ struct Envelope<T> {
     data: T,
 }
 
-/// The rows of a search answer. An answer that cannot decode is an error, not
-/// an empty list (ADR 0151 item 7).
-fn decode_search<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, WebError> {
-    serde_json::from_slice::<Envelope<T>>(bytes)
-        .map(|envelope| envelope.data)
+/// The `data` of an answer. An answer that cannot decode is an error, not an
+/// empty list (ADR 0151 item 7) and not a feed that Music Index does not hold.
+fn decode_data<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, WebError> {
+    decode_answer::<Envelope<T>>(bytes).map(|envelope| envelope.data)
+}
+
+/// A complete answer. The error is the same as in [`decode_data`].
+///
+/// Each answer of Music Index is a JSON object. serde also reads a JSON array
+/// as a struct, so the object comes first.
+fn decode_answer<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, WebError> {
+    serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(bytes)
+        .and_then(|answer| serde_json::from_value(serde_json::Value::Object(answer)))
         .map_err(|e| {
             WebError::decode(format!(
                 "musicindex gave an answer that Studio cannot read: {e}"
@@ -548,6 +556,7 @@ impl SearchNote {
 
 #[derive(Deserialize)]
 struct FeedData {
+    feed_guid: Option<String>,
     feed_url: Option<String>,
     title: Option<String>,
     last_build_date: Option<i64>,
@@ -623,10 +632,53 @@ pub fn return_warning(wait: ReturnWait, now: u64) -> ReturnWarning {
     }
 }
 
-/// The body of a 404 for a feed GUID that a GUID change replaced.
-#[derive(Debug, serde::Deserialize)]
-struct SupersededBody {
-    superseded_by: Option<String>,
+/// The `error` of Music Index for a feed that it does not hold.
+const FEED_NOT_FOUND: &str = "feed not found";
+
+/// The JSON object of a 404 of Music Index. A different 404, such as the page
+/// of a proxy, gives `None`.
+fn not_found_body(error: &WebError) -> Option<serde_json::Map<String, serde_json::Value>> {
+    if error.kind() != WebErrorKind::Status || error.status() != Some(404) {
+        return None;
+    }
+    match serde_json::from_slice(error.body()) {
+        Ok(serde_json::Value::Object(body)) => Some(body),
+        _ => None,
+    }
+}
+
+/// True when Music Index says that it does not hold the feed or the track.
+/// The text for a track is "track {guid} not found in feed {guid}".
+fn is_not_held(error: &WebError) -> bool {
+    not_found_body(error)
+        .and_then(|body| Some(body.get("error")?.as_str()?.to_owned()))
+        .is_some_and(|text| {
+            text == FEED_NOT_FOUND
+                || (text.starts_with("track ") && text.contains(" not found in feed "))
+        })
+}
+
+/// What a 404 of the feed record says. `None` when it says nothing about the
+/// feed.
+fn absence(error: &WebError) -> Option<IndexPresence> {
+    let body = not_found_body(error)?;
+    match body.get("superseded_by") {
+        None | Some(serde_json::Value::Null) => {
+            (body.get("error")?.as_str()? == FEED_NOT_FOUND).then_some(IndexPresence::Absent)
+        }
+        Some(guid) => guid
+            .as_str()
+            .filter(|guid| !guid.trim().is_empty())
+            .map(|guid| IndexPresence::Superseded(guid.to_owned())),
+    }
+}
+
+/// True for an `http` or `https` address with a host.
+fn is_web_address(address: &str) -> bool {
+    // The parser also accepts "https:a.example", with no slashes.
+    address.split_once("://").is_some_and(|(scheme, _)| {
+        scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")
+    }) && url::Url::parse(address).is_ok_and(|url| url.has_host())
 }
 
 /// What musicindex answers for the record of a feed GUID.
@@ -634,7 +686,9 @@ struct SupersededBody {
 pub enum IndexPresence {
     /// The record of the feed.
     Held(IndexFeed),
-    /// A plain 404. musicindex holds no record of the GUID.
+    /// A 404 with the body `{"error":"feed not found"}`. musicindex holds no
+    /// record of the GUID. This value permits the delete of a feed file (ADR
+    /// 0200 item 6), so each other 404 is a failed read.
     Absent,
     /// A 404 with `superseded_by`. A GUID change replaced the GUID. The
     /// value is the new GUID.
@@ -917,7 +971,7 @@ impl MusicIndex {
                 .map_err(WebError::for_index)
             {
                 Ok(file) => file,
-                Err(error) if error.status() == Some(404) => return Ok(Vec::new()),
+                Err(error) if is_not_held(&error) => return Ok(Vec::new()),
                 Err(error) => return Err(error),
             };
             let page: FeedProblemsPage = serde_json::from_slice(&file.bytes).map_err(|error| {
@@ -1009,7 +1063,8 @@ impl MusicIndex {
     ///
     /// # Errors
     ///
-    /// Gives a [`WebError`] when the request fails.
+    /// Gives a [`WebError`] when the request fails, and when the answer is not
+    /// an answer of Music Index, such as the sign-in page of a network.
     pub fn feed_presence(&self, feed_guid: &str) -> Result<IndexPresence, WebError> {
         let url = format!("{}/v1/feeds/{}", self.base, filter_guid(feed_guid));
         match self
@@ -1017,23 +1072,40 @@ impl MusicIndex {
             .get(&url, MAX_RESPONSE_BYTES)
             .map_err(WebError::for_index)
         {
-            Ok(file) => Ok(serde_json::from_slice::<Envelope<FeedData>>(&file.bytes)
-                .ok()
-                .map_or(IndexPresence::Absent, |e| {
-                    IndexPresence::Held(IndexFeed {
-                        url: e.data.feed_url,
-                        title: e.data.title,
-                        last_build_date: e.data.last_build_date,
-                    })
-                })),
-            Err(e) if e.kind() == WebErrorKind::Status && e.status() == Some(404) => {
-                Ok(serde_json::from_slice::<SupersededBody>(e.body())
-                    .ok()
-                    .and_then(|body| body.superseded_by)
-                    .filter(|guid| !guid.is_empty())
-                    .map_or(IndexPresence::Absent, IndexPresence::Superseded))
+            Ok(file) => {
+                let data = decode_data::<serde_json::Map<String, serde_json::Value>>(&file.bytes)
+                    .and_then(|data| {
+                    serde_json::from_value::<FeedData>(serde_json::Value::Object(data)).map_err(
+                        |e| {
+                            WebError::decode(format!(
+                                "{url} gave a feed record that Studio cannot read: {e}"
+                            ))
+                        },
+                    )
+                })?;
+                if data
+                    .feed_guid
+                    .as_deref()
+                    .is_some_and(|guid| !guid.eq_ignore_ascii_case(feed_guid.trim()))
+                {
+                    return Err(WebError::decode(format!(
+                        "{url} gave the record of a different feed"
+                    )));
+                }
+                // Music Index gives an address with each record. The delete
+                // guard compares this address (ADR 0228 items 20 to 22).
+                if !data.feed_url.as_deref().is_some_and(is_web_address) {
+                    return Err(WebError::decode(format!(
+                        "{url} gave a feed record with no web address"
+                    )));
+                }
+                Ok(IndexPresence::Held(IndexFeed {
+                    url: data.feed_url,
+                    title: data.title,
+                    last_build_date: data.last_build_date,
+                }))
             }
-            Err(e) => Err(e),
+            Err(e) => absence(&e).ok_or(e),
         }
     }
 
@@ -1071,12 +1143,12 @@ impl MusicIndex {
             .map_err(WebError::for_index)
         {
             Ok(answer) => answer,
-            Err(error) if error.kind() == WebErrorKind::Status && error.status() == Some(404) => {
+            Err(error) if is_not_held(&error) => {
                 return Ok(None);
             }
             Err(error) => return Err(error),
         };
-        decode_search(&answer.bytes).map(Some)
+        decode_data(&answer.bytes).map(Some)
     }
 
     /// Read the return wait for a feed (ADR 0190 item 1).
@@ -1130,14 +1202,12 @@ impl MusicIndex {
                 .map_err(WebError::for_index)
             {
                 Ok(file) => file,
-                Err(e) if e.kind() == WebErrorKind::Status && e.status() == Some(404) => {
+                Err(e) if is_not_held(&e) => {
                     return Ok((page > 0).then_some(copies));
                 }
                 Err(e) => return Err(e),
             };
-            let Ok(body) = serde_json::from_slice::<CopiesPage>(&file.bytes) else {
-                return Ok((page > 0).then_some(copies));
-            };
+            let body: CopiesPage = decode_answer(&file.bytes)?;
             copies.extend(body.data);
             cursor = body
                 .pagination
@@ -1169,12 +1239,8 @@ impl MusicIndex {
             )
             .map_err(WebError::for_index)
         {
-            Ok(file) => Ok(
-                serde_json::from_slice::<Envelope<FeedRoutesData>>(&file.bytes)
-                    .ok()
-                    .map(|e| e.data.into()),
-            ),
-            Err(e) if e.kind() == WebErrorKind::Status && e.status() == Some(404) => Ok(None),
+            Ok(file) => decode_data::<FeedRoutesData>(&file.bytes).map(|data| Some(data.into())),
+            Err(e) if is_not_held(&e) => Ok(None),
             Err(e) => Err(e),
         }
     }
@@ -1203,12 +1269,8 @@ impl MusicIndex {
             .get_with_query(&url, &[("include", "payment_routes")], MAX_RESPONSE_BYTES)
             .map_err(WebError::for_index)
         {
-            Ok(file) => Ok(
-                serde_json::from_slice::<Envelope<TrackRoutesData>>(&file.bytes)
-                    .ok()
-                    .map(|e| e.data.into()),
-            ),
-            Err(e) if e.kind() == WebErrorKind::Status && e.status() == Some(404) => Ok(None),
+            Ok(file) => decode_data::<TrackRoutesData>(&file.bytes).map(|data| Some(data.into())),
+            Err(e) if is_not_held(&e) => Ok(None),
             Err(e) => Err(e),
         }
     }
@@ -1231,27 +1293,25 @@ impl MusicIndex {
             )
             .map_err(WebError::for_index)
         {
-            Ok(file) => Ok(serde_json::from_slice::<Envelope<KeysData>>(&file.bytes)
-                .ok()
-                .map(|e| FeedKeys {
-                    artist: e.data.release_artist,
-                    feed_keys: e
-                        .data
+            Ok(file) => decode_data::<KeysData>(&file.bytes).map(|data| {
+                Some(FeedKeys {
+                    artist: data.release_artist,
+                    feed_keys: data
                         .source_ids
                         .unwrap_or_default()
                         .into_iter()
                         .filter(|id| id.scheme == "nostr_npub")
                         .map(|id| id.value)
                         .collect(),
-                    contributors: e
-                        .data
+                    contributors: data
                         .source_contributors
                         .unwrap_or_default()
                         .into_iter()
                         .filter_map(|c| c.npub.map(|npub| (c.name, npub)))
                         .collect(),
-                })),
-            Err(e) if e.kind() == WebErrorKind::Status && e.status() == Some(404) => Ok(None),
+                })
+            }),
+            Err(e) if is_not_held(&e) => Ok(None),
             Err(e) => Err(e),
         }
     }
@@ -1275,17 +1335,14 @@ impl MusicIndex {
             .map_err(WebError::for_index)
         {
             Ok(file) => file,
-            Err(e) if e.kind() == WebErrorKind::Status && e.status() == Some(404) => {
+            Err(e) if is_not_held(&e) => {
                 return Ok(Vec::new());
             }
             Err(e) => return Err(e),
         };
-        let Ok(feed) = serde_json::from_slice::<Envelope<CreditsData>>(&file.bytes) else {
-            return Ok(Vec::new());
-        };
-        let mut found = feed.data.source_contributors.unwrap_or_default();
+        let feed: CreditsData = decode_data(&file.bytes)?;
+        let mut found = feed.source_contributors.unwrap_or_default();
         for track in feed
-            .data
             .tracks
             .unwrap_or_default()
             .iter()
@@ -1355,7 +1412,7 @@ impl MusicIndex {
             return Ok(Vec::new());
         };
         let bytes = self.send_search(&request, &[("type", "feed"), ("limit", "25")])?;
-        let items: Vec<SearchItem> = decode_search(&bytes)?;
+        let items: Vec<SearchItem> = decode_data(&bytes)?;
         Ok(items
             .into_iter()
             .filter(|i| i.entity_type == "feed")
@@ -1410,7 +1467,7 @@ impl MusicIndex {
                 ("limit", "25"),
             ],
         )?;
-        let rows: Vec<PublisherRowData> = decode_search(&bytes)?;
+        let rows: Vec<PublisherRowData> = decode_data(&bytes)?;
         Ok(rows
             .into_iter()
             .filter(|row| row.entity_type == "publisher")
@@ -1475,7 +1532,7 @@ impl MusicIndex {
             )
             .map_err(WebError::for_index)?
             .bytes;
-        let rows: Vec<Row> = decode_search(&bytes)?;
+        let rows: Vec<Row> = decode_data(&bytes)?;
         let wanted = musicindex_search::name_order::fold_marks(prefix);
         let mut names: Vec<String> = Vec::new();
         for name in rows.into_iter().filter_map(name_of) {
@@ -1509,12 +1566,8 @@ impl MusicIndex {
             )
             .map_err(WebError::for_index)
         {
-            Ok(file) => Ok(
-                serde_json::from_slice::<Envelope<PublisherFeedData>>(&file.bytes)
-                    .ok()
-                    .map(|e| e.data.into()),
-            ),
-            Err(e) if e.kind() == WebErrorKind::Status && e.status() == Some(404) => Ok(None),
+            Ok(file) => decode_data::<PublisherFeedData>(&file.bytes).map(|data| Some(data.into())),
+            Err(e) if is_not_held(&e) => Ok(None),
             Err(e) => Err(e),
         }
     }
@@ -1531,35 +1584,29 @@ impl MusicIndex {
             .get_with_query(&url, &[("include", "remote_items")], MAX_RESPONSE_BYTES)
             .map_err(WebError::for_index)
         {
-            Ok(file) => Ok(
-                serde_json::from_slice::<Envelope<RemoteItemsData>>(&file.bytes)
-                    .ok()
-                    .map(|envelope| {
-                        envelope
-                            .data
-                            .remote_items
-                            .into_iter()
-                            .filter_map(|item| {
-                                Some(SearchHit {
-                                    feed_guid: item.remote_feed_guid?,
-                                    title: item.remote_feed_title,
-                                    artist: item.remote_release_artist,
-                                    image_url: item.remote_feed_image_url,
-                                    feed_url: item.remote_feed_url,
-                                    track_count: item.remote_episode_count,
-                                    kind_shown: search_release_kind(
-                                        item.medium.as_deref(),
-                                        None,
-                                        item.remote_episode_count,
-                                    ),
-                                })
+            Ok(file) => decode_data::<RemoteItemsData>(&file.bytes).map(|data| {
+                Some(
+                    data.remote_items
+                        .into_iter()
+                        .filter_map(|item| {
+                            Some(SearchHit {
+                                feed_guid: item.remote_feed_guid?,
+                                title: item.remote_feed_title,
+                                artist: item.remote_release_artist,
+                                image_url: item.remote_feed_image_url,
+                                feed_url: item.remote_feed_url,
+                                track_count: item.remote_episode_count,
+                                kind_shown: search_release_kind(
+                                    item.medium.as_deref(),
+                                    None,
+                                    item.remote_episode_count,
+                                ),
                             })
-                            .collect()
-                    }),
-            ),
-            Err(error) if error.kind() == WebErrorKind::Status && error.status() == Some(404) => {
-                Ok(None)
-            }
+                        })
+                        .collect(),
+                )
+            }),
+            Err(error) if is_not_held(&error) => Ok(None),
             Err(error) => Err(error),
         }
     }
@@ -2164,6 +2211,112 @@ mod tests {
             plan_publisher_search("able is:ready", false),
             SearchPlan::Skip(Some(note)) if note.code == "library_only"
         ));
+    }
+
+    #[test]
+    fn only_the_404_of_music_index_says_that_a_feed_is_absent() {
+        const GUID: &str = "917393e3-1b1e-5cef-ace4-edaa54e1f810";
+        let route: &'static str = Box::leak(format!("/v1/feeds/{GUID}").into_boxed_str());
+        let server = TestServer::start(Vec::new());
+        let index = MusicIndex::new(Web::new(), &server.url(""));
+        let read = |status: u16, body: &str| {
+            server.set(route, status, body.as_bytes().to_vec());
+            index.feed_presence(GUID).map_err(|e| e.kind())
+        };
+        // The body that api.musicindex.org gives.
+        assert_eq!(
+            read(404, r#"{"error":"feed not found"}"#),
+            Ok(IndexPresence::Absent)
+        );
+        assert_eq!(
+            read(
+                404,
+                r#"{"error":"feed not found","superseded_by":"new-guid"}"#
+            ),
+            Ok(IndexPresence::Superseded("new-guid".to_owned()))
+        );
+        for body in [
+            "",
+            "<html>Sign in</html>",
+            "{}",
+            "[]",
+            r#"["feed not found",null]"#,
+            r#"{"error":"no such page"}"#,
+            r#"{"error":"feed not found","superseded_by":""}"#,
+            r#"{"error":"feed not found","superseded_by":7}"#,
+        ] {
+            assert_eq!(
+                read(404, body),
+                Err(WebErrorKind::Status),
+                "ADR 0200 item 6: the 404 body {body:?} is not the answer of Music Index. Fix feed_presence: give the error."
+            );
+        }
+        for body in [
+            "",
+            "<html>Sign in</html>",
+            "{}",
+            r#"{"data":null}"#,
+            r#"{"data":{}}"#,
+            r#"{"data":{"title":"A"}}"#,
+            r#"[["https://a.example/feed.xml",null,null]]"#,
+            r#"{"data":["https://a.example/feed.xml",null,null]}"#,
+            r#"{"data":{"feed_url":"unknown"}}"#,
+            r#"{"data":{"feed_url":"https:a.example/feed.xml"}}"#,
+            r#"{"data":{"feed_guid":"other","feed_url":"https://a.example/feed.xml"}}"#,
+            r#"{"data":{"feed_url":"ftp://a.example/feed.xml"}}"#,
+        ] {
+            assert_eq!(
+                read(200, body),
+                Err(WebErrorKind::Decode),
+                "ADR 0200 item 6: the body {body:?} says nothing about the feed. Fix feed_presence: give the error."
+            );
+        }
+        assert_eq!(read(500, ""), Err(WebErrorKind::Status));
+    }
+
+    #[test]
+    fn an_unreadable_answer_is_an_error_in_each_read_of_a_feed() {
+        const GUID: &str = "917393e3-1b1e-5cef-ace4-edaa54e1f810";
+        const ROUTES: [&str; 5] = [
+            "/v1/feeds/917393e3-1b1e-5cef-ace4-edaa54e1f810",
+            "/v1/feeds/917393e3-1b1e-5cef-ace4-edaa54e1f810/copies",
+            "/v1/feeds/917393e3-1b1e-5cef-ace4-edaa54e1f810/tracks/t",
+            "/v1/feeds/by-url",
+            "/v1/feed-problems",
+        ];
+        let server = TestServer::start(Vec::new());
+        let index = MusicIndex::new(Web::new(), &server.url(""));
+        let read = |status: u16, body: &str| {
+            for route in ROUTES {
+                server.set(route, status, body.as_bytes().to_vec());
+            }
+            [
+                index.feed_copies(GUID).map(|_| ()),
+                index.feed_routes(GUID).map(|_| ()),
+                index.track_routes(GUID, "t").map(|_| ()),
+                index.feed_keys(GUID).map(|_| ()),
+                index.feed_credits(GUID).map(|_| ()),
+                index.publisher_values(GUID).map(|_| ()),
+                index.feed_remote_items(GUID).map(|_| ()),
+                index.waiting_links(GUID).map(|_| ()),
+                index
+                    .feed_url_match("https://a.example/feed.xml")
+                    .map(|_| ()),
+            ]
+            .map(|read| read.map_err(|e| e.kind()))
+        };
+        let page = "<html>Sign in</html>";
+        let service = r#"{"error":"track service not found"}"#;
+        assert_eq!(read(404, service), [Err(WebErrorKind::Status); 9]);
+        assert_eq!(read(200, page), [Err(WebErrorKind::Decode); 9]);
+        assert_eq!(read(404, page), [Err(WebErrorKind::Status); 9]);
+        assert_eq!(read(404, r#"{"error":"feed not found"}"#), [Ok(()); 9]);
+        server.set(
+            ROUTES[2],
+            404,
+            br#"{"error":"track t not found in feed f"}"#.to_vec(),
+        );
+        assert_eq!(index.track_routes(GUID, "t").unwrap(), None);
     }
 
     #[test]

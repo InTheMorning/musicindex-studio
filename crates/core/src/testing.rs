@@ -64,7 +64,8 @@ type Routes = Arc<Mutex<HashMap<String, Response>>>;
 
 /// An HTTP server on a loopback port. It answers each `GET` and `HEAD` with
 /// the route for the path and the query, else the route for the path alone,
-/// or with status 404. A route with a 3xx status is a redirect, and its body is the `Location` address.
+/// or with status 404. For a path that starts with `/v1/feed`, the body of that 404 is
+/// the body of Music Index. A route with a 3xx status is a redirect, and its body is the `Location` address.
 #[derive(Debug)]
 pub struct TestServer {
     port: u16,
@@ -156,7 +157,11 @@ impl TestServer {
                     })
                     .unwrap_or(Response {
                         status: 404,
-                        body: b"not found".to_vec(),
+                        body: if path.contains("/v1/feed") {
+                            br#"{"error":"feed not found"}"#.to_vec()
+                        } else {
+                            b"not found".to_vec()
+                        },
                         content_type: None,
                         head_length: true,
                         delay: std::time::Duration::ZERO,

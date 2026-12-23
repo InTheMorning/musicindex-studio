@@ -59,7 +59,7 @@ import { shortType as formatLabel, propertiesSummary, propertiesOpen, propertyRo
 import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, deleteAllLabel, DELETE_NOTE_ON, DELETE_NOTE_OFF, waitLabel, waitingView, readyNotice, partMoveNotice, existsRefusalView, addDisabled, replacesCopyNote, replaceWarning, indexNeedsRead, INDEX_READ_AGAIN_MS } from './releasemove.js';
 import { PURPOSES, purposeTokens, withPurpose, imageFacts, artworkSummary, artworkPreview } from './artwork.js';
 import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText, wrongKindText, replacedAddresses, selectedFacts, uploadOptions, TRACK_FILES_ACCEPT } from './picker.js';
-import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete, manualDeleteView, retireCheckWindow, deleteFileList } from './feeddelete.js';
+import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, deletePoints, operationNote, refusedDelete, manualDeleteView, retireCheckWindow, deleteFileList } from './feeddelete.js';
 import { folderWriteReview, writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
 import { changedFieldButton, changeCount, changeCountForPaths, changeCountName, changeCountText, changeCountLabel } from './changemark.js';
@@ -3427,11 +3427,18 @@ function FeedDelete({ feed, draft, onListChanged }) {
   }, [retiring, feed.id, written]);
   const loadPreview = (include, files = null) => action.run(async () => {
     // The old preview stays while the request runs. The sheet keeps its
-    // height, and the check box and Delete are off (`action.busy`).
+    // height, and the check box and Delete are off (`action.busy`). A failed
+    // request removes it, because its diff has no permission to delete.
     setWithFiles(include);
     const body = { with_files: include };
     if (include && files !== null) body.files = files;
-    const answer = await api(`/feeds/${feed.id}/delete/draft`, { method: 'POST', body });
+    let answer;
+    try {
+      answer = await api(`/feeds/${feed.id}/delete/draft`, { method: 'POST', body });
+    } catch (error) {
+      setPreview(null);
+      throw error;
+    }
     deleteDraftStarted.current = !answer.manual;
     if (include && files === null) setSelectedFiles((answer.candidates || []).map(({ id }) => id));
     setPreview(answer);
@@ -3529,12 +3536,12 @@ function FeedDelete({ feed, draft, onListChanged }) {
       <header><h2 id="delete-feed-title">Delete the Feed</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => finalRef.current.close()}>✕</button></header>
       <div class="body">
         ${preview && html`<div class="group rows"><div class="facts delete-facts"><span class="label">File host</span><span>${preview.names.host_name}</span><span class="label">Path</span><span class="mono">${preview.names.path}</span></div></div>`}
-        <ul class="delete-points">${DELETE_POINTS.map((point) => html`<li key=${point.text}><span class="mark" aria-hidden="true">${point.mark}</span><span>${point.text}${point.button && html` <strong>${point.button}</strong> ${point.after}`}</span></li>`)}</ul>
+        <ul class="delete-points">${deletePoints(!preview && Boolean(action.error)).map((point) => html`<li key=${point.text}><span class="mark" aria-hidden="true">${point.mark}</span><span>${point.text}${point.button && html` <strong>${point.button}</strong> ${point.after}`}</span></li>`)}</ul>
         <${DomainLine} domain=${feed.address_host} />
         ${manualDelete && html`<p class="notice" role="status">${manualDelete.text}</p>
           <ul class="delete-points">${manualDelete.addresses.map((address) => html`<li key=${address}><span class="mark" aria-hidden="true">•</span><span class="mono" data-fit-allow-break>${address}</span></li>`)}</ul>`}
         <div class="group rows"><label class="check delete-files"><input type="checkbox" ref=${(node) => { if (node) node.indeterminate = fileList?.checkbox === 'mixed'; }} checked=${withFiles && fileList?.checkbox !== 'off'} disabled=${action.busy}
-          onChange=${(event) => loadPreview(event.target.checked)} /><span>${preview?.manual ? 'Also include the audio and image files' : 'Also delete the audio and image files'}<span class="delete-count">${preview?.manual ? '' : rows && !withFiles ? 'Studio deletes only the feed file.' : rows ? `Studio deletes ${fileNoun(removedFiles, 'file', 'files')}. ${fileNoun(rows.stays.length, 'file stays', 'files stay')}: ${fileNoun(pointerStays, 'pointer file', 'pointer files')}, and ${fileNoun(usedStays, 'file that another feed uses', 'files that another feed uses')}.` : 'Studio is counting the files.'}</span></span></label></div>
+          onChange=${(event) => loadPreview(event.target.checked)} /><span>${preview?.manual ? 'Also include the audio and image files' : 'Also delete the audio and image files'}<span class="delete-count">${preview?.manual ? '' : rows && !withFiles ? 'Studio deletes only the feed file.' : rows ? `Studio deletes ${fileNoun(removedFiles, 'file', 'files')}. ${fileNoun(rows.stays.length, 'file stays', 'files stay')}: ${fileNoun(pointerStays, 'pointer file', 'pointer files')}, and ${fileNoun(usedStays, 'file that another feed uses', 'files that another feed uses')}.` : action.busy ? 'Studio is counting the files.' : ''}</span></span></label></div>
         ${withFiles && fileList && html`<details class="disclosure delete-file-list" open=${filesOpen} onToggle=${(event) => setFilesOpen(event.currentTarget.open)}>
           <summary class="link-row"><span class="label">Show the files (${fileList.rows.length})</span></summary>
           <div class="form"><div class="actions"><button class="button" type="button" disabled=${action.busy} onClick=${() => { setSelectedFiles(fileList.selectAll); loadPreview(true, fileList.selectAll); }}>Select All</button>

@@ -71,6 +71,12 @@ export const DELETE_POINTS = [
   { mark: '↺', text: 'You can put the file back later with', button: 'Put the File Back', after: 'on this feed' },
 ];
 
+// After a failed check, the sheet says nothing about Music Index (ADR 0200
+// item 6).
+export function deletePoints(failed) {
+  return failed ? DELETE_POINTS.slice(1) : DELETE_POINTS;
+}
+
 export const DELETE_SHEET_TITLE = 'Delete the Feed';
 export const DELETE_CONFIRM_LABEL = 'Delete the Feed';
 

@@ -39,7 +39,7 @@ pub enum RetireAsk {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "snake_case", tag = "answer")]
 pub enum IndexRemoval {
-    /// The read gave a 404. musicindex holds no record of the feed.
+    /// The read gave the 404 of Music Index for a feed that it does not hold.
     Removed,
     /// The read gave a record. musicindex holds the entry.
     NotYet,
@@ -59,7 +59,8 @@ pub enum IndexRemoval {
         /// The new GUID that musicindex names.
         new_guid: String,
     },
-    /// The read failed. The value is the address of the request.
+    /// The read failed, or its answer is not from Music Index. The value is
+    /// the address of the request.
     NotKnownFailed {
         /// The address of the request that failed.
         address: String,

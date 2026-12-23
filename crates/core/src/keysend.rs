@@ -589,6 +589,7 @@ fn is_member(wallet: &Wallet, address: &str) -> bool {
 /// from the feeds of the collection (ADR 0097 item 2).
 #[must_use]
 pub fn gather(feeds: &[Feed], wallet: &Wallet) -> Gathered {
+    use crate::people::{name_match_key, normal_name};
     let mut names: Vec<String> = Vec::new();
     let mut paying: Vec<&Feed> = Vec::new();
     for feed in feeds {
@@ -596,11 +597,7 @@ pub fn gather(feeds: &[Feed], wallet: &Wallet) -> Gathered {
         for recipient in recipients_of(feed).filter(|r| wallet.matches(r)) {
             uses = true;
             let name = recipient.name.as_deref().map(str::trim).unwrap_or_default();
-            if !name.is_empty()
-                && !names
-                    .iter()
-                    .any(|n| n.to_lowercase() == name.to_lowercase())
-            {
+            if !name.is_empty() && !names.iter().any(|n| normal_name(n) == normal_name(name)) {
                 names.push(name.to_owned());
             }
         }
@@ -609,8 +606,8 @@ pub fn gather(feeds: &[Feed], wallet: &Wallet) -> Gathered {
         }
     }
     let has_name = |text: &str| {
-        let text = text.trim().to_lowercase();
-        names.iter().any(|n| n.to_lowercase() == text)
+        let text = name_match_key(text);
+        names.iter().any(|n| name_match_key(n) == text)
     };
     let mut collection: Vec<String> = Vec::new();
     for recipient in feeds.iter().flat_map(recipients_of) {
@@ -654,8 +651,7 @@ pub fn gather(feeds: &[Feed], wallet: &Wallet) -> Gathered {
 #[must_use]
 pub fn local_part(name: &str) -> Option<String> {
     let name = name.split_once('@').map_or(name, |(local, _)| local);
-    let text: String = name
-        .to_lowercase()
+    let text: String = musicindex_search::name_order::fold_marks(name)
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
         .collect();
@@ -1039,6 +1035,7 @@ mod tests {
     #[test]
     fn local_part_keeps_the_letters_of_a_name() {
         assert_eq!(local_part("Steven B").as_deref(), Some("stevenb"));
+        assert_eq!(local_part("Øystein").as_deref(), Some("oystein"));
         assert_eq!(
             local_part("boost_bot-2.0").as_deref(),
             Some("boost_bot-2.0")
@@ -1082,6 +1079,19 @@ mod tests {
         assert_eq!(gathered.names, vec!["Ann"]);
         assert_eq!(gathered.collection, vec!["ann@pay.example"]);
         assert_eq!(gathered.npubs, vec![npub]);
+    }
+
+    #[test]
+    fn gather_compares_the_names_of_a_wallet_with_no_marks() {
+        let used = feed_of(&[
+            ("Beyonc\u{e9}", NODE, Some("acct1")),
+            ("Beyonc-\u{e9}", NODE, Some("acct1")),
+        ]);
+        let other = feed_of(&[("beyonce", "artist@pay.example", None)]);
+        let gathered = gather(&[used, other], &node_wallet());
+        // Each different name gives its own provider guess.
+        assert_eq!(gathered.names, vec!["Beyonc\u{e9}", "Beyonc-\u{e9}"]);
+        assert_eq!(gathered.collection, vec!["artist@pay.example"]);
     }
 
     #[test]

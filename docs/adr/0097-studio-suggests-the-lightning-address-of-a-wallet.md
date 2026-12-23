@@ -23,7 +23,7 @@
 2. The core makes guesses from three sources:
    - Collection: each Lightning address of a recipient in a feed of the collection, when the recipient has a name of the wallet.
    - Nostr: the `lud16` of the newest kind 0 of each key of `profiles::feed_keys` in each feed that uses the wallet. A key with a name of the wallet comes first. The core reads at most 8 keys.
-   - Provider: each name of the wallet at each domain of `keysend::provider_of`. The core makes the name lowercase and removes each character that a local part cannot have. A name with `@`, such as `ann@fountain.fm`, gives the text before the `@`.
+   - Provider: each name of the wallet at each domain of `keysend::provider_of`. The core makes the name lowercase and removes the marks of its letters, so that "Øystein" gives "oystein". Then it removes each character that a local part cannot have. A name with `@`, such as `ann@fountain.fm`, gives the text before the `@`.
 3. The core requests the lookup of each guess, with the time limit of ADR 0095. It does not keep a lookup of a guess in the collection. It checks at most 16 guesses.
 4. The core gives each suggestion with its sources, in the sequence Collection, Nostr, Provider. A guess that is an address of the wallet in the collection is not a suggestion.
 5. The sheet "Use the Lightning address" asks for the suggestions when the wallet has no Lightning address. Then:

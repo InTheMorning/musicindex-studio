@@ -8,6 +8,7 @@ import { liveKey, isLiveItem, statusLabel } from './live.js';
 import { pageSequence } from './pages.js';
 import { coverOf } from './cover.js';
 import { moveAmong } from './order.js';
+import { compareKeys, foldMatchText, headingLetter, orderKey, sortKey } from './name-keys.mjs';
 import { catalogChangeCount } from './movepages.js';
 import { writableIds } from './recipients.js';
 import { cannotOpen } from './errors.js';
@@ -1112,9 +1113,16 @@ export function unlinkedReleases(feeds) {
   return (feeds || []).filter((feed) => feed.no_artist === true);
 }
 
-// Compare display names as normal_name does in crates/core/src/people.rs.
-function artistNameKey(name) {
-  return (name || '').split(/\p{White_Space}+/u).filter(Boolean).join(' ').toLowerCase();
+// The key that compares two names for a proposal, as `name_match_key` of the
+// core. An address and a Nostr key keep the identity key.
+export function nameMatchKey(name) {
+  const key = sortKey(String(name ?? ''));
+  return key.includes('@') || key.startsWith('npub1') ? key : foldMatchText(key) || key;
+}
+
+export function nameMatches(texts, query) {
+  const wanted = foldMatchText(String(query ?? ''));
+  return wanted === '' || texts.some((text) => foldMatchText(String(text ?? '')).includes(wanted));
 }
 
 // Group only the shown rows (ADR 0322 items 14 and 15, ADR 0344).
@@ -1126,7 +1134,7 @@ export function artistNameGroups(rows, feeds) {
   const groups = new Map();
   for (const row of byName(rows, (row) => row.title)) {
     const author = byId.get(row.id)?.author || '';
-    const key = artistNameKey(author);
+    const key = nameMatchKey(author);
     if (!groups.has(key)) groups.set(key, { key, name: key ? author : 'No artist name', rows: [] });
     groups.get(key).rows.push(row);
   }
@@ -1135,7 +1143,7 @@ export function artistNameGroups(rows, feeds) {
       ...group,
       count: group.rows.length,
       countText: `${group.name} · ${group.rows.length} ${group.rows.length === 1 ? 'release' : 'releases'}`,
-      match: group.key ? pages.find((page) => artistNameKey(page.title) === group.key) || null : null,
+      match: group.key ? pages.find((page) => nameMatchKey(page.title) === group.key) || null : null,
       pages,
       needsStep: byName(list.filter((feed) => isPublisher(feed)
         && (!hasRole(feed) || (feed.publisher_roles || []).includes('artist'))
@@ -1172,11 +1180,10 @@ export function artistMenuItems(group) {
 
 // The selection aid changes no feed values (ADR 0322 items 17 to 19).
 export function addReleasesSheet(feeds, artist, query = '', selected = null) {
-  const key = artistNameKey(artist.title);
-  const search = query.trim().toLowerCase();
+  const key = nameMatchKey(artist.title);
   const rows = byName(unlinkedReleases(feeds), displayTitle).map((feed) => ({
     id: feed.id, title: displayTitle(feed), author: feed.author || '',
-    checked: artistNameKey(feed.author) === key,
+    checked: nameMatchKey(feed.author) === key,
   }));
   const selectedIds = rows.filter((row) => selected === null ? row.checked : selected.includes(row.id)).map((row) => row.id);
   return {
@@ -1188,7 +1195,7 @@ export function addReleasesSheet(feeds, artist, query = '', selected = null) {
     groups: [true, false].map((same) => ({
       title: same ? 'Same artist name' : 'In your collection',
       rows: rows.filter((row) => row.checked === same
-        && (!search || [row.title, row.author].some((value) => value.toLowerCase().includes(search))))
+        && nameMatches([row.title, row.author], query))
         .map((row) => ({ ...row, checked: selectedIds.includes(row.id) })),
     })),
   };
@@ -1217,18 +1224,12 @@ function hostOf(feed, connectors) {
   return connector ? connector.name : 'Unknown file host';
 }
 
-// The letter of a row in the A to Z sort. A title that does not start with
-// A to Z gives "#".
 function letterOf(title) {
-  return /^[A-Z]/i.test(title) ? title[0].toUpperCase() : '#';
+  return headingLetter(orderKey(String(title ?? '')));
 }
 
-// The order of two names in the language of the reader. A number in a name
-// counts as a number, so "2.mp3" comes before "15.mp3" (musicindex ADR 0053
-// R-LIST-12 item 1).
-const NAMES = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 export function compareNames(a, b) {
-  return NAMES.compare(String(a ?? ''), String(b ?? ''));
+  return compareKeys(orderKey(String(a ?? '')), orderKey(String(b ?? '')));
 }
 
 // A copy of `list` in the name order of `compareNames`. `nameOf` gives the
@@ -1237,12 +1238,8 @@ export function byName(list, nameOf) {
   return (list || []).slice().sort((a, b) => compareNames(nameOf(a), nameOf(b)));
 }
 
-// A to Z. A title with a letter from A to Z comes before a title with any
-// other first character, so that "#" comes after Z.
 function compareAz(a, b) {
-  const bucket = (feed) => (letterOf(displayTitle(feed)) === '#' ? 1 : 0);
-  return bucket(a) - bucket(b)
-    || compareNames(displayTitle(a), displayTitle(b))
+  return compareNames(displayTitle(a), displayTitle(b))
     || Number(a.id) - Number(b.id);
 }
 
@@ -1398,11 +1395,10 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
   const shown = { all: ['releases', 'playlists'], releases: ['releases'], playlists: ['playlists'] }[filter] || ['releases', 'playlists'];
 
   const search = typeof query === 'string' ? query.trim() : '';
-  const needle = search.toLowerCase();
   const matches = (feed) => {
-    if (!needle) return true;
+    if (!search) return true;
     const pages = ['artist', 'label', 'curator'].flatMap((role) => pagesWithRole(feed, byId, role));
-    return [feed, ...pages].some((item) => displayTitle(item).toLowerCase().includes(needle));
+    return nameMatches([feed, ...pages].map(displayTitle), search);
   };
   const tile = (feed, scope) => {
     const kind = feedKind(feed);
@@ -1583,11 +1579,11 @@ export function releasesList({ feeds, connectors, marked, group, query = '' }) {
     head = { id: null, title: `Not written (${chosen.length})`, typeLabel: null, dot: null, note: null };
   }
   const sorted = group === 'not-written' ? chosen : chosen.slice().sort(compareTiles);
-  const search = typeof query === 'string' ? query.trim().toLowerCase() : '';
+  const search = typeof query === 'string' ? query.trim() : '';
   const matches = (feed) => {
     if (!search) return true;
     const titles = [displayTitle(feed), ...(group === 'none' ? [feed.author || ''] : []), ...(feed.publisher_ids || []).map((id) => list.find((item) => item.id === id)).filter(Boolean).map(displayTitle)];
-    return titles.some((title) => title.toLowerCase().includes(search));
+    return nameMatches(titles, search);
   };
   const filtered = search ? sorted.filter(matches) : sorted;
   const rows = filtered.map((feed) => ({

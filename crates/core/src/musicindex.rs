@@ -1292,7 +1292,7 @@ impl MusicIndex {
         let mut seen = std::collections::HashSet::new();
         Ok(found
             .into_iter()
-            .filter(|c| seen.insert((c.name.to_lowercase(), c.role.clone())))
+            .filter(|c| seen.insert((crate::people::normal_name(&c.name), c.role.clone())))
             .map(|c| IndexCredit {
                 name: c.name,
                 role: c.role,
@@ -1437,10 +1437,12 @@ impl MusicIndex {
             .map_err(WebError::for_index)?
             .bytes;
         let rows: Vec<ArtistNameRow> = decode_search(&bytes)?;
-        let wanted = prefix.to_lowercase();
+        let wanted = musicindex_search::name_order::fold_marks(prefix);
         let mut names: Vec<String> = Vec::new();
         for row in rows {
-            if row.name.to_lowercase().starts_with(&wanted) && !names.contains(&row.name) {
+            if musicindex_search::name_order::fold_marks(&row.name).starts_with(&wanted)
+                && !names.contains(&row.name)
+            {
                 names.push(row.name);
                 if names.len() == MOST {
                     break;
@@ -1910,7 +1912,7 @@ mod tests {
             (
                 "/v1/feeds/c0ffee-01/tracks/t1",
                 200,
-                br#"{"data":{"source_contributors":[{"name":"ann","role":"vocalist"},{"name":"Bo","role":"bassist","npub":"npub1bo"}]}}"#
+                br#"{"data":{"source_contributors":[{"name":" ann","role":"vocalist"},{"name":"Bo","role":"bassist","npub":"npub1bo"}]}}"#
                     .to_vec(),
             ),
         ]);
@@ -2307,6 +2309,10 @@ mod tests {
         assert_eq!(
             index.artist_names("bj").unwrap(),
             vec!["Bj\u{f6}rk", "BJ\u{d6}RK", "Bjork", "Bjorn", "Bjy"]
+        );
+        assert_eq!(
+            index.artist_names("bjo").unwrap(),
+            vec!["Bj\u{f6}rk", "BJ\u{d6}RK", "Bjork", "Bjorn"]
         );
         let many: Vec<String> = (0..12)
             .map(|n| format!(r#"{{"name":"Ab{n}","sort_name":"x"}}"#))

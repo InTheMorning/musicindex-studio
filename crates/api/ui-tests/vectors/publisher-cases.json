@@ -1259,6 +1259,20 @@
   ],
   "names": [
     {
+      "credit": "Beyonce",
+      "expected": "same",
+      "name": "the match ignores diacritics in the title",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": "Beyoncé"
+    },
+    {
+      "credit": "Beyonce\u0301 & Jay-Z",
+      "expected": "with",
+      "name": "the match ignores combining marks in the credit",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": "Beyonce"
+    },
+    {
       "credit": "Kiza G",
       "expected": "same",
       "name": "the same name",

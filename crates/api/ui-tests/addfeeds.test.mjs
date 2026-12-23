@@ -8,6 +8,7 @@ import { releaseAdd } from '../ui/welcome.js';
 
 test('feedFileStart gives the file name from the title', () => {
   assert.equal(feedFileStart('Pixel Palace'), 'pixel-palace.xml');
+  assert.equal(feedFileStart('Øystein'), 'oystein.xml');
   assert.equal(feedFileStart('Ça va — Live!'), 'ca-va-live.xml');
   assert.equal(feedFileStart('2024: Best Of'), '2024-best-of.xml');
 });
@@ -214,6 +215,15 @@ test('page search groups collection pages, publisher feeds, and releases (ADR 02
   assert.ok(groups.every((group) => !group.rows.some((row) => row.kindLabel === 'Feed')), owner(5, 'Never call a release Feed.'));
 });
 
+test('page search uses the match form of a collection title', () => {
+  const feeds = [
+    { id: 1, medium: 'publisher', title: 'Øystein' },
+    { id: 2, medium: 'publisher', title: 'Ægir' },
+  ];
+  const [group] = addPageSearchGroups([], [], feeds, 'artist', 'o');
+  assert.deepEqual(group.rows.map((row) => row.id), [1]);
+});
+
 test('page search selects the step for each result group', () => {
   const groups = addPageSearchGroups([
     { feed_guid: 'outside', title: 'Outside' },
@@ -307,6 +317,7 @@ test('the page of Music Index is an artist page when its title is the artist', (
   const values = { publisher_feed_guid: 'p1', publisher_feed_title: 'Brandon James Seyferth' };
   assert.deepEqual(foundIndexPage(values, 'brandon james  seyferth'), { feed_guid: 'p1', feed_url: null, title: 'Brandon James Seyferth', roles: ['artist'], role_label: 'Artist' }, owner);
   assert.equal(foundIndexPage(values, 'Someone Else').role_label, null, owner);
+  assert.equal(foundIndexPage({ ...values, publisher_feed_title: 'A & B' }, 'A and B').role_label, 'Artist');
   assert.equal(foundIndexPage({}, 'Ann'), null, owner);
   assert.equal(foundIndexPage(null, 'Ann'), null, owner);
 });

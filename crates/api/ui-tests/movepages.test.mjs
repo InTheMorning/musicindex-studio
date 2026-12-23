@@ -95,6 +95,13 @@ const tree = [
 ];
 const byId = (id) => tree.find((feed) => feed.id === id);
 
+test('the Add sheet searches and sorts titles with the shared keys', () => {
+  const level = page(40, 'Publisher', ['hosting']);
+  const candidates = [page(1, 'Beyoncé Volume 10', ['artist']), page(2, 'Beyonce\u0301 Volume 9', ['artist'])];
+  const model = gatherPagesModel([level, ...candidates], level, 'artist', [], 'beyonce');
+  assert.deepEqual(model.rows.map((row) => row.id), [2, 1]);
+});
+
 test('the actions of each rank (ADR 0254 item 23), with no "Also on another label…"', () => {
   const labels = (id) => pageActions(byId(id), tree).map((entry) => entry.label);
   assert.deepEqual(labels(1), ['Change label…', 'Go independent…'], owner254);
@@ -137,6 +144,8 @@ test('the list of labels has only writable pages, and marks the label now (ADR 0
   assert.equal(rows[0].sub, 'Published by Host A', owner254);
   assert.deepEqual(pageChoiceRows(tree, byId(1), 'change_label', 'label b')[1].rows.map((row) => row.id), [11], owner254);
   assert.deepEqual(pageChoiceRows(tree, byId(1), 'go_independent'), [], owner254);
+  const candidates = [page(41, 'Øystein Volume 10', ['label']), page(42, 'Øystein Volume 9', ['label'])];
+  assert.deepEqual(pageChoiceRows([...tree, ...candidates], byId(1), 'change_label', 'oy')[1].rows.map((row) => row.id), [42, 41]);
 });
 
 test('the list of publishers starts with "Self-published" and marks the publisher now', () => {
@@ -154,6 +163,7 @@ test('the list of publishers starts with "Self-published" and marks the publishe
   assert.equal(pageChoiceRows([...tree, selfHost], selfHost, 'change_publisher')[1].rows[0].now, false, owner254);
   assert.equal(pageNow(selfHost, [...tree, selfHost]), 'Published by Self Host', owner254);
   assert.deepEqual(pageChoiceRows(tree, byId(2), 'change_publisher', 'host b')[1].rows.map((row) => row.id), [21], owner254);
+  assert.deepEqual(pageChoiceRows(tree, byId(2), 'change_publisher', 'self published')[1].rows.map((row) => row.id), [null]);
 });
 
 test('a page below the page is not in the list', () => {

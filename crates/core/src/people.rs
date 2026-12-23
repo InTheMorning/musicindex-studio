@@ -3258,18 +3258,28 @@ pub fn review_findings<S: BuildHasher>(
     })
 }
 
-/// The normal name of each person and of each credit name, with the ID of
-/// its person (ADR 0203 item 39).
+/// The key that compares two names for a proposal. An address, a Nostr key
+/// and a name of symbols only keep their normal name.
+pub(crate) fn name_match_key(name: &str) -> String {
+    let normal = normal_name(name);
+    if normal.contains('@') || normal.starts_with("npub1") {
+        return normal;
+    }
+    let folded = musicindex_search::library_match::fold_match_text(name);
+    if folded.is_empty() { normal } else { folded }
+}
+
+/// The match key of each person name and credit name, with its person ID.
 fn person_names(collection: &Collection) -> Result<Vec<(String, PersonId)>, CollectionError> {
     let mut names = Vec::new();
     for person in people(collection)? {
-        names.push((normal_name(&person.name), person.id));
+        names.push((name_match_key(&person.name), person.id));
         names.extend(
             person
                 .credit_names
                 .iter()
                 .filter(|c| !c.name.trim().is_empty())
-                .map(|c| (normal_name(&c.name), person.id)),
+                .map(|c| (name_match_key(&c.name), person.id)),
         );
     }
     Ok(names)
@@ -3287,10 +3297,12 @@ pub fn person_for_name(
     Ok(match_name(&person_names(collection)?, name))
 }
 
-/// The lowest-ID person in `names` whose normal name is the normal form of
-/// `name`. The suggestions and [`person_for_name`] use this match.
+/// Find the lowest-ID person with a matching name. An empty name gives no match.
 fn match_name(names: &[(String, PersonId)], name: &str) -> Option<PersonId> {
-    let wanted = normal_name(name);
+    let wanted = name_match_key(name);
+    if wanted.is_empty() {
+        return None;
+    }
     names
         .iter()
         .filter(|(candidate, _)| *candidate == wanted)
@@ -5476,11 +5488,11 @@ pub fn export<S: BuildHasher>(
                 podcast_guid: row.podcast_guid,
             });
         }
-        let pages = collection
+        let mut pages = collection
             .db()
             .prepare(
                 "SELECT feed_guid, title, created_at FROM person_pages WHERE person_id = ?1
-                 ORDER BY title COLLATE NOCASE, feed_guid",
+                 ORDER BY feed_guid",
             )?
             .query_map([person.id.0], |r| {
                 Ok(ExportPage {
@@ -5490,6 +5502,7 @@ pub fn export<S: BuildHasher>(
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
+        pages.sort_by_cached_key(|page| name_order_key(&page.title));
         list.push(ExportPerson {
             id: person.id,
             default_address: default_address(&person, lookups),
@@ -7260,6 +7273,24 @@ mod tests {
     }
 
     #[test]
+    fn the_pages_of_a_person_sort_with_numbers_on_the_page_and_in_the_export() {
+        let collection = Collection::open_in_memory().unwrap();
+        let ann = add_person(&collection, &fields("Ann")).unwrap();
+        let save = PersonSave {
+            pages: Some(vec![page("g-1", "Volume 10"), page("g-2", "Volume 9")]),
+            ..PersonSave::default()
+        };
+        save_person(&collection, ann, &save).unwrap();
+        assert_eq!(
+            person(&collection, ann).unwrap().pages,
+            [page("g-2", "Volume 9"), page("g-1", "Volume 10")]
+        );
+        let exported = export(&collection, &HashMap::<String, Lookup>::new()).unwrap();
+        let pages: Vec<_> = exported.people[0].pages.iter().map(|p| &p.title).collect();
+        assert_eq!(pages, ["Volume 9", "Volume 10"]);
+    }
+
+    #[test]
     fn the_export_gives_each_page_and_a_save_keeps_the_time_of_its_link() {
         let collection = Collection::open_in_memory().unwrap();
         let ann = add_person(&collection, &fields("Ann")).unwrap();
@@ -8137,6 +8168,21 @@ mod tests {
         // The lowest ID wins when two people match.
         assert_eq!(by_name("Ann  Lee"), Some(PersonId(second.0.min(first.0))));
         assert_eq!(by_name("Quinn"), None);
+    }
+
+    #[test]
+    fn suggestion_matches_a_person_with_a_different_accent_form() {
+        let collection = Collection::open_in_memory().unwrap();
+        let credit_name = "Beyonce\u{301}";
+        credit(&collection, 1, credit_name, "artist", "", "npub1artist");
+        let person = add_person(&collection, &fields("Beyoncé")).unwrap();
+        let suggestions = suggest(&collection);
+        assert_eq!(suggestions[0].name, credit_name);
+        assert_eq!(suggestions[0].person_id, Some(person));
+        assert_eq!(
+            person_for_name(&collection, credit_name).unwrap(),
+            Some(person)
+        );
     }
 
     #[test]
@@ -9381,6 +9427,35 @@ mod tests {
             person_for_name(&collection, "Ann").unwrap(),
             "ADR 0272 item 9: the payee match and the suggestions use one match."
         );
+    }
+
+    #[test]
+    fn person_for_name_matches_apostrophes_and_keeps_symbol_names() {
+        let collection = Collection::open_in_memory().unwrap();
+        let person = add_person(&collection, &fields("Artist")).unwrap();
+        add_credit_name(&collection, person, "O’Brien", "").unwrap();
+        let symbol = add_person(&collection, &fields("☆")).unwrap();
+
+        assert_eq!(
+            person_for_name(&collection, "O'Brien").unwrap(),
+            Some(person)
+        );
+        assert_eq!(person_for_name(&collection, " ☆ ").unwrap(), Some(symbol));
+        assert_eq!(person_for_name(&collection, " ").unwrap(), None);
+        assert_eq!(match_name(&[(String::new(), person)], ""), None);
+    }
+
+    #[test]
+    fn person_for_name_matches_an_address_and_a_key_literally() {
+        let collection = Collection::open_in_memory().unwrap();
+        add_person(&collection, &fields("Ann Fountain FM")).unwrap();
+        add_person(&collection, &fields("npub1s\u{f3}lo")).unwrap();
+        let address = add_person(&collection, &fields("bob@fountain.fm")).unwrap();
+        let by_name = |name: &str| person_for_name(&collection, name).unwrap();
+
+        assert_eq!(by_name("ann@fountain.fm"), None);
+        assert_eq!(by_name("npub1solo"), None);
+        assert_eq!(by_name("Bob@Fountain.fm"), Some(address));
     }
 
     #[test]

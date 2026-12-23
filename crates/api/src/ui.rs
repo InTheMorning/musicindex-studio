@@ -182,6 +182,11 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/signer.js"),
     ),
     (
+        "name-keys.mjs",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/name-keys.mjs"),
+    ),
+    (
         "shell.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/shell.js"),

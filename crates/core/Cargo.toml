@@ -19,9 +19,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
 similar = { version = "3", features = ["inline"] }
-musicindex-search = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "7b5fef91ca4d1f5a8ff75188a8c55628646441aa" }
-musicindex-value = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "7b5fef91ca4d1f5a8ff75188a8c55628646441aa" }
-musicindex-publisher = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "7b5fef91ca4d1f5a8ff75188a8c55628646441aa" }
+musicindex-search = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "ac623939e6a1f49c0cbf91362feb032fb54ae978" }
+musicindex-value = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "ac623939e6a1f49c0cbf91362feb032fb54ae978" }
+musicindex-publisher = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "ac623939e6a1f49c0cbf91362feb032fb54ae978" }
 ureq = "3.5"
 quick-xml = "0.42"
 rusty-s3.workspace = true

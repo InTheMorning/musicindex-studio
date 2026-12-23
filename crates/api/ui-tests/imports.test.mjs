@@ -9,7 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 const folder = new URL('../ui/', import.meta.url);
 // The source of a module with no comments. A comment can name a function.
 const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
-const modules = readdirSync(folder).filter((name) => name.endsWith('.js'))
+const modules = readdirSync(folder).filter((name) => /\.m?js$/.test(name))
   .map((name) => ({ name, source: code(readFileSync(new URL(name, folder), 'utf8')) }));
 
 // The names that each module exports.

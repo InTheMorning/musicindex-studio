@@ -6251,7 +6251,7 @@ function LibraryFolderSheet({ open, path, defaultPath, onMove, onClose }) {
     const name = newFolderName.trim();
     if (!name) return;
     const answer = await api('/library/folders', { method: 'POST', body: { parent, name } });
-    setFolders((items) => [...items, name].sort());
+    setFolders((items) => byName([...items, name], (item) => item));
     setParent(answer.parent || parent);
     setTarget(answer.path);
     setNewFolderName('');

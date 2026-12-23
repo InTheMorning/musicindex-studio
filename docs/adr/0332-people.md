@@ -112,7 +112,7 @@
 ### The Sheet "Check: {name}"
 
 38. A suggestion row opens the sheet "Check: {name}". When the collection has one person or more, its first field is the select menu "Person". The menu choices are "Select a person", then "A new person", then each person from A to Z. When the collection has no person, the sheet has no menu "Person". It opens in the state of "A new person" (item 42), with the field "Name", the menu "Link to an artist or label page", the items, **Make the Person** and **Hide This Suggestion** (ADR 0272 item 7).
-39. With one person or more, the menu starts as follows (ADR 0272 item 8). When a person has the normal name of the suggestion, or one of its credit names, the menu starts on that person. Else it starts on "Select a person" (item 96).
+39. With one person or more, the menu starts as follows (ADR 0272 item 8). When the name of a person or one of its credit names matches the name of the suggestion, the menu starts on that person. Two names match when they have the same match form of musicindex-lib (`fold_match_text`). Letter case and marks thus have no effect, and punctuation only separates words. An address, a Nostr key and a name with an empty match form use the normal name. Else it starts on "Select a person" (item 96).
 40. With a person in the menu, the sheet lists each item of the suggestion. An item that the person has already shows "Already in {person}" and has no check box. Each other item shows "New" and starts with the selection of item 41. The primary button reads **Add 1 Item** or **Add N Items**, and it adds the items as item 30 gives.
 41. An item with the normal name of the suggestion starts selected. An item with a different name in its feed starts not selected. A key with the warning of item 58 starts not selected.
 42. With "A new person", the sheet has the field "Name" and the select menu "Link to an artist or label page" (ADR 0146 item 1), and the primary button reads **Make the Person**. The menu keeps one feed. Its placeholder is "None", and its hint is "The artist or label page of this person. Studio changes no feed." **Hide This Suggestion** (normal) stays in each state. The sheet changes no feed.
@@ -169,7 +169,7 @@
 ### The Profiles Of The Keys
 
 57. A Nostr key shows the profile name and the picture of its newest kind 0, and a copy button with the full `npub`. This applies in "Check: {name}", in "More from your feeds" and on the page of a person.
-58. Some keys have a profile name that does not contain the normal name of the person or of the suggestion. Such a key shows the warning "The profile name is not "{name}". Check this key." in the error color. A key with no profile shows no warning.
+58. Studio compares the profile name of a key with the name of the person or of the suggestion, in the match form of item 39. When the profile name does not contain that name, the key has a warning. Such a key shows the warning "The profile name is not "{name}". Check this key." in the error color. A key with no profile shows no warning.
 
 ### Where This Person Is
 

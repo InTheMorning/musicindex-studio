@@ -642,10 +642,11 @@ fn checked_name(
             format!("a name has 1 to {MAX_NAME} characters"),
         ));
     }
+    let wanted = crate::people::normal_name(name);
     if list
         .collections
         .iter()
-        .any(|c| Some(c.folder.as_str()) != own && c.name.eq_ignore_ascii_case(name))
+        .any(|c| Some(c.folder.as_str()) != own && crate::people::normal_name(&c.name) == wanted)
     {
         return Err(CollectionsError::new(
             CollectionsErrorKind::NameTaken,
@@ -657,15 +658,9 @@ fn checked_name(
 
 /// A folder name from `name` that no collection and no file uses.
 fn free_folder(root: &Path, list: &ListFile, name: &str) -> String {
-    let plain: String = name
+    let plain: String = musicindex_search::name_order::fold_marks(name)
         .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() {
-                c.to_ascii_lowercase()
-            } else {
-                '-'
-            }
-        })
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
     let plain = plain
         .split('-')
@@ -1017,6 +1012,12 @@ mod tests {
         );
         let same_folder = collections.create("Test new start").unwrap();
         assert_eq!(same_folder.folder, "test-new-start-2");
+        let accented = collections.create("Édith").unwrap();
+        assert_eq!(accented.folder, "edith");
+        assert_eq!(
+            collections.create("édith").unwrap_err().kind(),
+            CollectionsErrorKind::NameTaken
+        );
         let symbols = collections.create("★").unwrap();
         assert_eq!(symbols.folder, "collection");
     }

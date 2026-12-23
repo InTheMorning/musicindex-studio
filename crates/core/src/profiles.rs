@@ -328,8 +328,15 @@ fn add_candidate(
     }
 }
 
-fn contains_ignore_case(name: &str, text: &str) -> bool {
-    name.to_lowercase().contains(&text.to_lowercase())
+/// True when the match form of `name` contains the match form of `text`. A
+/// text of symbols only has no match form, and its identity key replaces it.
+fn name_contains(name: &str, text: &str) -> bool {
+    use musicindex_search::library_match::fold_match_text;
+    let wanted = fold_match_text(text);
+    if wanted.is_empty() {
+        return crate::people::normal_name(name).contains(&crate::people::normal_name(text));
+    }
+    fold_match_text(name).contains(&wanted)
 }
 
 /// Run `work` on a new thread and wait at most `limit` for the result. A
@@ -376,7 +383,7 @@ fn musicindex_keys(index: &MusicIndex, text: &str) -> Option<Vec<IndexKey>> {
                     .map(|npub| (artist.clone(), npub))
                     .chain(keys.contributors);
                 for (name, npub) in named {
-                    if !contains_ignore_case(&name, text) {
+                    if !name_contains(&name, text) {
                         continue;
                     }
                     if let Some(key) = key_of(&npub)
@@ -423,7 +430,7 @@ fn name_sources(cx: &Context<'_>, text: &str) -> (Vec<Candidate>, Vec<Event>, Ve
     let mut failed = Vec::new();
     let mut candidates = Vec::new();
     for (name, npub) in cx.collection_keys {
-        if contains_ignore_case(name, text)
+        if name_contains(name, text)
             && let Some(key) = key_of(npub)
         {
             add_candidate(
@@ -1094,6 +1101,14 @@ mod tests {
             limit: SOURCE_LIMIT,
         };
         resolve(&cx, npubs)
+    }
+
+    #[test]
+    fn the_name_search_folds_marks_and_keeps_a_symbol_text() {
+        assert!(name_contains("Beyonc\u{e9}", "beyonce"));
+        assert!(name_contains("Guns N\u{2019} Roses", "guns n roses"));
+        assert!(name_contains("\u{2606} Star", "\u{2606}"));
+        assert!(!name_contains("Ann", "\u{2606}"));
     }
 
     #[test]

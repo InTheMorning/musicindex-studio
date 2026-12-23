@@ -5467,6 +5467,16 @@ async fn the_ui_files_load_without_the_token_and_with_a_strict_policy() {
             .unwrap();
         let response = app.router.clone().oneshot(request).await.unwrap();
         assert_eq!(response.status(), StatusCode::OK, "{path}");
+        if std::path::Path::new(&path)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("mjs"))
+        {
+            assert_eq!(
+                response.headers()[header::CONTENT_TYPE],
+                "text/javascript; charset=utf-8",
+                "{path}"
+            );
+        }
         let policy = response.headers()[header::CONTENT_SECURITY_POLICY]
             .to_str()
             .unwrap();
@@ -5606,7 +5616,7 @@ fn each_ui_script_of_the_ui_folder_is_served() {
         let name = entry.unwrap().file_name().to_string_lossy().into_owned();
         if std::path::Path::new(&name)
             .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("js"))
+            .is_some_and(|e| e.eq_ignore_ascii_case("js") || e.eq_ignore_ascii_case("mjs"))
         {
             assert!(
                 served.contains(&name.as_str()),

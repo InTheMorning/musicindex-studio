@@ -1037,6 +1037,14 @@ test('each head and row with art and a type word gives its dot', () => {
 
 // musicindex ADR 0053 R-LIST-12: a number in a name counts as a number, and
 // the case of a letter does not change the order.
+test('A to Z puts the number group first and gives accented names their letter order', () => {
+  const titles = ['Frank', 'Édith', 'Dan', 'Abba', '2 Songs'];
+  const feeds = titles.map((title, id) => ({ ...album, id, title }));
+  const expected = ['2 Songs', 'Abba', 'Dan', 'Édith', 'Frank'];
+  assert.deepEqual(byName(titles, (title) => title), expected);
+  assert.deepEqual(releasesList({ feeds, group: 'none' }).rows.map((row) => row.title), expected);
+});
+
 test('a name order reads numbers as numbers', () => {
   assert.deepEqual(byName([{ p: '15.mp3' }, { p: '2.mp3' }, { p: '1.mp3' }, { p: 'cover.jpg' }], (f) => f.p).map((f) => f.p),
     ['1.mp3', '2.mp3', '15.mp3', 'cover.jpg']);
@@ -1447,6 +1455,9 @@ test('ADR 0264 items 6 and 7: filters and search hide parts and empty headings',
   assert.deepEqual(found.parts.map((p) => p.id), ['releases']);
   assert.deepEqual(tileIds(heads(found, 'releases')[0]), [1]);
   assert.deepEqual(overviewModel({ feeds, query: 'artist b' }).parts.flatMap((p) => p.headings).flatMap(tileIds).sort(), [1, 2]);
+  const folded = [pg(11, 'A & B', ['artist']), ...feeds.slice(1)];
+  const foldedHeadings = overviewModel({ feeds: folded, query: 'a and b' }).parts.flatMap((part) => part.headings);
+  assert.deepEqual(foldedHeadings.flatMap(tileIds).sort(), [1, 2]);
   const none = overviewModel({ feeds, query: 'zzz' });
   assert.equal(none.empty, true);
   assert.ok(none.emptyText.includes('zzz'));
@@ -1729,6 +1740,23 @@ test('artist names give ordered groups and count text (ADR 0322 item 14)', () =>
   assert.equal(unicode[0].key, 'matt the tall', message);
 });
 
+test('artist groups fold names and keep a symbol separate from an empty name', () => {
+  const page = { ...artist, id: 201, title: 'A and B', connector_id: 'c1' };
+  const feeds = [
+    { ...album, id: 101, title: 'One', author: 'A & B' },
+    { ...album, id: 102, title: 'Two', author: 'A and B' },
+    { ...album, id: 103, title: 'Three', author: '☆' },
+    { ...album, id: 104, title: 'Four', author: '' },
+    page,
+  ];
+  const groups = groupedNames(feeds);
+  assert.deepEqual(groups.map(({ key, count, match }) => [key, count, match?.id]), [
+    ['☆', 1, undefined], ['a and b', 2, 201], ['', 1, undefined],
+  ]);
+  assert.deepEqual(groupedNames(feeds, 'a and b')[0].rows.map((row) => row.id), [101, 102]);
+  assert.equal(groupedNames(feeds, '!!!').length, groups.length);
+});
+
 test('artist groups offer writable artist pages only (ADR 0322 item 16)', () => {
   const message = 'ADR 0322 item 16: match the first writable artist page A to Z. Fix artistNameGroups.';
   const groups = groupedNames();
@@ -1816,6 +1844,18 @@ test('the add releases sheet gives groups, start selection, and search (ADR 0322
   assert.deepEqual(addReleasesSheet(feeds, page, 'amy').groups[1].rows.map((row) => row.id), [104], message);
   assert.deepEqual(addReleasesSheet(feeds, page, 'missing').groups.map((group) => group.rows), [[], []], message);
   assert.deepEqual(addReleasesSheet(feeds, page, 'missing').selectedIds, [102, 101], message);
+});
+
+test('the add releases sheet uses the match form for search and start selection', () => {
+  const page = { ...artist, title: 'A and B' };
+  const feeds = [
+    { ...album, id: 101, title: 'Guns N’ Roses', author: 'A & B' },
+    { ...album, id: 102, title: 'Other', author: 'Another artist' },
+  ];
+  const view = addReleasesSheet(feeds, page, 'guns n roses');
+  assert.deepEqual(view.selectedIds, [101]);
+  assert.deepEqual(view.groups[0].rows.map((row) => row.id), [101]);
+  assert.deepEqual(view.groups[1].rows, []);
 });
 
 test('Add release opens the form when no release has no_artist (ADR 0322 item 19)', () => {

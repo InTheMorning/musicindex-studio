@@ -1,0 +1,154 @@
+{
+  "fold_match_cases": [
+    {
+      "name": "Diacritics",
+      "text": "Beyoncé and Dvořák",
+      "expected": "beyonce and dvorak"
+    },
+    {
+      "name": "Letters with no decomposition",
+      "text": "Ø Æ Œ ß Ł Đ Þ Ð ı",
+      "expected": "o ae oe ss l d th d i"
+    },
+    {
+      "name": "ASCII apostrophe",
+      "text": "Guns N' Roses Can't",
+      "expected": "guns n roses cant"
+    },
+    {
+      "name": "Right quotation mark",
+      "text": "Guns N\u2019 Roses Can\u2019t",
+      "expected": "guns n roses cant"
+    },
+    {
+      "name": "Left quotation mark",
+      "text": "Guns N\u2018 Roses Can\u2018t",
+      "expected": "guns n roses cant"
+    },
+    {
+      "name": "Modifier letter apostrophe",
+      "text": "Guns N\u02bc Roses Can\u02bct",
+      "expected": "guns n\u02bc roses cant"
+    },
+    {
+      "name": "Ampersand",
+      "text": "Lock & Key&Co",
+      "expected": "lock and key and co"
+    },
+    {
+      "name": "Initials with a final full stop",
+      "text": "S.L.A.B.",
+      "expected": "slab"
+    },
+    {
+      "name": "Initials without a final full stop",
+      "text": "U.S.A",
+      "expected": "usa"
+    },
+    {
+      "name": "One letter with a full stop",
+      "text": "A. Side",
+      "expected": "a side"
+    },
+    {
+      "name": "Featured artist words",
+      "text": "ft Alpha, ft. Beta, featuring Gamma",
+      "expected": "feat alpha feat beta feat gamma"
+    },
+    {
+      "name": "Initials that give ft",
+      "text": "F.T. Alpha",
+      "expected": "ft alpha"
+    },
+    {
+      "name": "Other punctuation",
+      "text": "Rock--Pop / Jazz_Club!",
+      "expected": "rock pop jazz club"
+    },
+    {
+      "name": "Empty text",
+      "text": "",
+      "expected": ""
+    },
+    {
+      "name": "Punctuation only",
+      "text": "?!—...",
+      "expected": ""
+    },
+    {
+      "name": "Full-width letter",
+      "text": "Ａlpha",
+      "expected": "alpha"
+    },
+    {
+      "name": "Non-Latin text",
+      "text": "КИНО 日本",
+      "expected": "кино 日本"
+    },
+    {
+      "name": "NFD text",
+      "text": "Cafe\u0301",
+      "expected": "cafe"
+    },
+    {
+      "name": "U+FEFF between letters",
+      "text": "Rock\ufeffPop",
+      "expected": "rock pop"
+    },
+    {
+      "name": "U+0085 between letters",
+      "text": "Rock\u0085Pop",
+      "expected": "rock pop"
+    },
+    {
+      "name": "Non-ASCII digit",
+      "text": "Track ٢",
+      "expected": "track ٢"
+    },
+    {
+      "name": "Capital sigma at the end of a word",
+      "text": "ΟΣ",
+      "expected": "ος"
+    },
+    {
+      "name": "Supplementary letter in initials",
+      "text": "𐐀.A.",
+      "expected": "𐐨a"
+    }
+  ],
+  "heading_cases": [
+    { "name": "ASCII letter", "text": "Zed", "expected": "Z" },
+    { "name": "Letter with diacritic", "text": "Éclair", "expected": "E" },
+    { "name": "Letter with no decomposition", "text": "Øystein", "expected": "O" },
+    { "name": "Full-width letter", "text": "Ａlpha", "expected": "A" },
+    { "name": "Empty key", "text": "", "expected": "#" },
+    { "name": "White space only", "text": " \u0085\t ", "expected": "#" },
+    { "name": "Leading U+0085", "text": "\u0085Alpha", "expected": "A" },
+    { "name": "Leading U+FEFF", "text": "\ufeffAlpha", "expected": "#" },
+    { "name": "Leading digit", "text": "2Pac", "expected": "#" },
+    { "name": "Leading punctuation", "text": ".Alpha", "expected": "#" },
+    { "name": "Non-Latin letter", "text": "Кино", "expected": "#" }
+  ],
+  "sequence_cases": [
+    {
+      "name": "Digit runs and equal keys",
+      "names": ["Track ٢", "Track 10", "track 2", "Track 02", "Track 2", "Track 1"],
+      "expected": ["Track 1", "Track 02", "Track 2", "track 2", "Track 10", "Track ٢"]
+    },
+    {
+      "name": "Private-use and supplementary code points",
+      "names": ["A😌", "A\ue000", "A", "A\ue000b"],
+      "expected": ["A", "A\ue000", "A\ue000b", "A😌"]
+    },
+    {
+      "name": "U+0085 in the name and key",
+      "names": ["A\u0085B", "A C", "A B"],
+      "expected": ["A B", "A\u0085B", "A C"]
+    },
+    {
+      "name": "NUL between digit runs",
+      "names": ["A21", "A11", "A2\u00001"],
+      "expected": ["A2\u00001", "A11", "A21"]
+    }
+  ]
+}

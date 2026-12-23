@@ -5,7 +5,8 @@
 
 import { shortKey } from './nostrkey.js';
 import { titleCase } from './casing.js';
-import { feedKind, isPublisher, isReadOnly, compareNames, letterGroups } from './shell.js';
+import { feedKind, isPublisher, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches } from './shell.js';
+import { sortKey } from './name-keys.mjs';
 import { placesText, recipientTitle, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
 
 // The People proposals of a draft (ADR 0280 items 2 to 5). These functions
@@ -265,10 +266,9 @@ export function displayName(person) {
 export function addPersonView(people, query) {
   const text = String(query ?? '').trim();
   const searching = text.length >= 2;
-  const needle = text.toLowerCase();
-  const already = searching ? (people || []).filter((person) => [
+  const already = searching ? (people || []).filter((person) => nameMatches([
     person.name, person.nickname, ...(person.credit_names || []).map((credit) => credit.name),
-  ].some((value) => String(value ?? '').toLowerCase().includes(needle)))
+  ], text))
     .map((person) => ({ person, name: displayName(person) })) : [];
   return { searching, already, button: 'Add the Person', disabled: text === '' };
 }
@@ -309,13 +309,13 @@ export function addPersonPlan(fields, link = null, feeds = []) {
 export function personPageLinkModel(person, feeds, linked = []) {
   const byId = new Map((feeds || []).map((feed) => [String(feed.id), feed]));
   const names = [person?.name, person?.nickname, ...(person?.credit_names || []).map((entry) => entry.name)];
-  const keys = new Set(names.map(nameKey).filter(Boolean));
+  const keys = new Set(names.map((name) => sortKey(name ?? '')).filter(Boolean));
   const pages = linkChoices(feeds, linked).map(([id, label]) => {
     const feed = byId.get(id);
     return { id, label, title: (feed && feed.title) || 'Untitled feed', type: feed && (feed.publisher_roles || []).length > 0 ? firstRole(feed) : '' };
   });
-  const matching = pages.filter((page) => keys.has(nameKey(page.title)));
-  const other = pages.filter((page) => !keys.has(nameKey(page.title)));
+  const matching = pages.filter((page) => keys.has(sortKey(page.title)));
+  const other = pages.filter((page) => !keys.has(sortKey(page.title)));
   return {
     matchingTitle: 'Pages with this name',
     emptyText: `No page has the name "${person?.name || ''}".`,
@@ -466,29 +466,26 @@ export function addResultLine(outcomes) {
 
 // ---- The People page (ADR 0203 items 36, 38 and 79) ----
 
-const lower = (text) => String(text ?? '').toLowerCase();
-const matchesAny = (texts, query) => {
-  const q = lower(query).trim();
-  return q === '' || texts.some((t) => lower(t).includes(q));
-};
+function addressMatches(addresses, query) {
+  const wanted = String(query ?? '').trim().toLowerCase();
+  return addresses.some((address) => String(address ?? '').toLowerCase().includes(wanted));
+}
 
 // The initials of a name, for a person with no picture.
 export function initials(name) {
   return String(name ?? '').split(/\s+/).filter(Boolean).map((w) => Array.from(w)[0]).slice(0, 2).join('').toUpperCase();
 }
 
-// True when a person matches the text of the search field: the name, an
-// address or a Nostr key, with no regard to capital letters. This is a
-// display filter only.
+// The search checks the name, wallet addresses and Nostr keys.
 export function personMatches(person, query) {
-  const texts = [person.name, ...(person.wallets || []).map((w) => w.key.address), ...(person.keys || []).map((k) => k.npub)];
-  return matchesAny(texts, query);
+  const addresses = [...(person.wallets || []).map((w) => w.key.address), ...(person.keys || []).map((k) => k.npub)];
+  return nameMatches([person.name], query) || addressMatches(addresses, query);
 }
 
 // True when a wallet with no person matches the text of the search field.
 export function payeeMatches(payee, query) {
-  const texts = [payee.name, payee.address, ...(payee.addresses || []).map((a) => a.address)];
-  return matchesAny(texts, query);
+  const addresses = [payee.address, ...(payee.addresses || []).map((a) => a.address)];
+  return nameMatches([payee.name], query) || addressMatches(addresses, query);
 }
 
 export const filterPeople = (people, query) => (people || []).filter((p) => personMatches(p, query));
@@ -513,17 +510,17 @@ const PEOPLE_SORTS = ['az', 'newest'];
 // shown name of ADR 0182 item 14. "Newest" gives the person that the
 // user added last first.
 export function peopleOrder(people, { sort, reversed } = {}) {
-  const sortKey = PEOPLE_SORTS.includes(sort) ? sort : PEOPLE_SORTS[0];
-  const sorted = sortKey === 'az'
+  const chosen = PEOPLE_SORTS.includes(sort) ? sort : PEOPLE_SORTS[0];
+  const sorted = chosen === 'az'
     ? (people || []).slice().sort((a, b) => compareNames(displayName(a), displayName(b)) || a.id - b.id)
     : (people || []).slice().sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0) || b.id - a.id);
   if (reversed === true) sorted.reverse();
   return {
-    sort: sortKey,
+    sort: chosen,
     sorts: PEOPLE_SORTS,
     reversed: reversed === true,
     people: sorted,
-    letters: sortKey === 'az' ? letterGroups(sorted.map((p) => ({ id: p.id, title: displayName(p) }))) : null,
+    letters: chosen === 'az' ? letterGroups(sorted.map((p) => ({ id: p.id, title: displayName(p) }))) : null,
   };
 }
 
@@ -643,8 +640,6 @@ export const resolveBody = (npubs) => ({ npubs: [...new Set((npubs || []).filter
 // A Map from key to profile, from the answer of `POST /nostr/resolve`.
 export const profileMap = (profiles) => new Map((profiles || []).map((p) => [p.npub, p]));
 
-const nameKey = (text) => String(text ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-
 // The profile of a key from `profileMap`, or null before the answer or when
 // the answer failed.
 const profileOf = (npub, profiles) => (profiles instanceof Map ? profiles.get(npub) || null : null);
@@ -656,8 +651,8 @@ export const profileName = (npub, profiles) => ((profileOf(npub, profiles) || {}
 // name has no warning, and a profile name that contains the name has none.
 export function keyWarning(npub, profiles, name) {
   const found = profileName(npub, profiles);
-  const wanted = nameKey(name);
-  if (found === '' || wanted === '' || nameKey(found).includes(wanted)) return null;
+  const wanted = nameMatchKey(name);
+  if (found === '' || wanted === '' || nameMatchKey(found).includes(wanted)) return null;
   return `The profile name is not "${name}". Check this key.`;
 }
 
@@ -824,8 +819,9 @@ export const DEFAULT_HINT = '"Add a Recipient" uses the default address of this 
 // The roles of a credit name, with the usual role of the person first and in
 // brackets, when the credit name has that role (ADR 0140 item 7).
 export function roleText(roles, usual) {
-  const wanted = lowerName(usual);
-  const found = wanted === '' ? undefined : roles.find((role) => lowerName(role) === wanted);
+  const lower = (role) => String(role ?? '').trim().toLowerCase();
+  const wanted = lower(usual);
+  const found = wanted === '' ? undefined : roles.find((role) => lower(role) === wanted);
   if (found === undefined) return roles.join(', ');
   return [`[${found}]`, ...roles.filter((role) => role !== found)].join(', ');
 }
@@ -883,7 +879,8 @@ export function keyRows(person, profiles = null) {
 export function creditFoldSummary(person) {
   // The Nostr keys are in the tab Profile, not in this fold (ADR 0281 item 15).
   const names = person.credit_names || [];
-  const first = names.find((c) => lowerName(c.name) === lowerName(person.name)) || names.find((c) => c.name);
+  const name = sortKey(person.name ?? '');
+  const first = names.find((c) => sortKey(c.name ?? '') === name) || names.find((c) => c.name);
   return { title: `Credited as ${first ? first.name : person.name}`, line: names.length > 0 ? plural(names.length, 'name', 'names') : '' };
 }
 export function creditFoldHint(person) {
@@ -2169,7 +2166,6 @@ export function recipientPickRows(people, recipients) {
 
 // ---- The pickers of the credits and the support links (ADR 0203 items 87 and 88) ----
 
-const lowerName = (name) => String(name ?? '').trim().toLowerCase();
 const firstKey = (person) => ((person.keys || []).find((k) => k.npub) || {}).npub || null;
 
 // The new credit from a person: a start value. An empty value gives no
@@ -2183,11 +2179,11 @@ export function creditFromPerson(person) {
 // with the same Nostr key or the same name.
 export function creditPickRows(people, persons) {
   const keys = new Set((persons || []).map((p) => p.npub).filter(Boolean));
-  const names = new Set((persons || []).map((p) => lowerName(p.name)).filter((n) => n !== ''));
+  const names = new Set((persons || []).map((p) => sortKey(p.name ?? '')).filter((n) => n !== ''));
   return (people || []).map((person) => {
     const credit = creditFromPerson(person);
     const parts = [credit.role, credit.npub ? shortKey(credit.npub) : null].filter(Boolean);
-    const taken = (credit.npub !== null && keys.has(credit.npub)) || names.has(lowerName(person.name));
+    const taken = (credit.npub !== null && keys.has(credit.npub)) || names.has(sortKey(person.name ?? ''));
     return { id: person.id, name: displayName(person), line: parts.join(' · '), taken, credit, person };
   });
 }
@@ -2238,11 +2234,11 @@ export function creditChoices(values, hit = null) {
   // name of the feed joins its row, so the row keeps the role of that credit.
   const creditValues = (c) => present([['name', c.name], ['role', c.role], ['group', c.group], ['img', c.img], ['href', c.href], ['npub', c.npub]]);
   const credits = (values.credits || []).filter((c) => !isEmpty(c.name));
-  const same = credits.find((c) => c.name === start.name);
+  const same = credits.find((c) => sortKey(c.name) === sortKey(start.name ?? ''));
   const whole = Object.keys(start).length === 0 ? [] : [{
     id: 'feed', title: start.name || 'The feed',
     line: (same && same.role) || (hit ? 'The artist of this feed' : 'This artist or label feed'),
-    values: same ? { ...start, ...creditValues(same) } : start,
+    values: same ? { ...start, ...creditValues(same), name: start.name } : start,
   }];
   return [...whole, ...credits.filter((c) => c !== same).map((c) => ({
     id: `${c.name} ${c.role ?? ''}`, title: c.name, line: c.role || 'No role', values: creditValues(c),
@@ -2327,10 +2323,11 @@ export const addRecipientsLabel = (n) => (n === 0 ? 'Add Recipients' : addPickLa
 export const trackHeading = (track, feed) => (track === feed ? 'Recipients of this track' : `Recipients of ${track}`);
 
 
-// The rows that match the filter text, by name and line. A display filter.
+// The filter checks the name, the Nostr key or the other text of the row.
 export function filterRows(rows, query) {
-  const q = lowerName(query);
-  return q === '' ? rows : rows.filter((r) => `${r.name || ''} ${r.line || ''}`.toLowerCase().includes(q));
+  return rows.filter((row) => row.npub
+    ? nameMatches([row.name], query) || addressMatches([row.npub], query)
+    : nameMatches([`${row.name || ''} ${row.line || ''}`], query));
 }
 
 // The identity of each address of each wallet that is in a person, from the

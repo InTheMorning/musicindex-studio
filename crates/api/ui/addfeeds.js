@@ -1,6 +1,7 @@
 // The model of the add forms (ADR 0297, ADR 0042). These functions have no
 // Preact and no browser state. `app.js` shows their rows and forms.
-import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole } from './shell.js';
+import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole, nameMatches, nameMatchKey } from './shell.js';
+import { foldMarks } from './name-keys.mjs';
 
 // The entries of the add menu of Releases and of a page head (ADR 0261 items
 // 1 to 3, ADR 0240 items 1 and 4). `release` is the add action of the artist
@@ -53,13 +54,11 @@ export function addSearchRows(rows, type, role) {
 // `query` is the typed text.
 export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role, query = '') {
   const pages = Array.isArray(collectionFeeds) ? collectionFeeds : [];
-  const text = String(query || '').trim().toLocaleLowerCase();
-  const matches = (title) => !text || String(title || '').toLocaleLowerCase().includes(text);
   const collectionPages = [];
   const publisherFeeds = [];
   for (const feed of pages) {
     const feedRoles = feed.publisher_roles || [];
-    if (feed.medium !== 'publisher' || !matches(feed.title)) continue;
+    if (feed.medium !== 'publisher' || !nameMatches([feed.title], query)) continue;
     if (hasRole(feed) && !feedRoles.includes(role)) continue;
     const stateLine = pageStepState(feed);
     collectionPages.push({ ...feed, typeLabel: feedKind(feed).label, stateLine,
@@ -246,9 +245,8 @@ export function foundPageValues(role, found = {}, row = {}) {
 // page when its title is the artist of the feed. Otherwise it has no role.
 export function foundIndexPage(values, artist) {
   if (!values || !values.publisher_feed_guid) return null;
-  const words = (text) => String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
   const title = values.publisher_feed_title || '';
-  const same = title !== '' && words(title) === words(artist);
+  const same = title !== '' && nameMatchKey(title) === nameMatchKey(artist);
   return { feed_guid: values.publisher_feed_guid, feed_url: null, title, roles: same ? ['artist'] : [], role_label: same ? 'Artist' : null };
 }
 
@@ -397,10 +395,7 @@ export function parentCard(feeds, publisherId) {
 // with no accents. Each run of other characters becomes one hyphen, with no
 // hyphen at the two ends. An empty result gives an empty path.
 export function feedFileStart(title) {
-  const stem = (title || '')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+  const stem = foldMarks(String(title ?? ''))
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return stem === '' ? '' : `${stem}.xml`;

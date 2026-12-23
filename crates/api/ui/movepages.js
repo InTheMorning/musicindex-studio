@@ -2,7 +2,7 @@
 // gather sheet and of the release credit fields. The functions have no Preact
 // and no browser state. `editor.js` shows the sheets.
 import { writableIds } from './recipients.js';
-import { isEditable, isPublisher, isPlaylist, isPodcast, roleWord, headingIndex, placeText, feedKind, hasRole as hasAnyRole } from './shell.js';
+import { isEditable, isPublisher, isPlaylist, isPodcast, roleWord, headingIndex, placeText, feedKind, byName, compareNames, nameMatches, hasRole as hasAnyRole } from './shell.js';
 
 // The prefix of the value that opens the form of a new page (ADR 0240 item
 // 14). The rest of the value is the role of the new page.
@@ -15,8 +15,7 @@ export function writablePages(feeds, role) {
 }
 
 function pagesOf(feeds, role) {
-  return writablePages(feeds, role)
-    .sort((a, b) => pageTitle(a).localeCompare(pageTitle(b)));
+  return byName(writablePages(feeds, role), pageTitle);
 }
 
 function pageTitle(feed) {
@@ -161,10 +160,9 @@ export function pageChoiceRows(feeds, page, action, query = '') {
   const sheet = PAGE_SHEETS[action];
   if (!sheet || sheet.pick === null) return [];
   const above = ancestors(feeds, page);
-  const text = query.trim().toLowerCase();
   const rows = pagesOf(feeds, sheet.pick)
     .filter((feed) => feed.id !== page.id && !ancestors(feeds, feed).has(page.id))
-    .filter((feed) => !text || pageTitle(feed).toLowerCase().includes(text))
+    .filter((feed) => nameMatches([pageTitle(feed)], query))
     .map((feed) => ({
       id: feed.id,
       title: pageTitle(feed),
@@ -176,7 +174,7 @@ export function pageChoiceRows(feeds, page, action, query = '') {
     // A page with the role hosting publishes its own releases.
     const none = !hasRole(page, 'hosting') && !(feeds || []).some((feed) => above.has(feed.id) && hasRole(feed, 'hosting'));
     const label = 'Self-published';
-    if (!text || label.toLowerCase().includes(text)) rows.unshift({ id: null, title: label, dot: null, sub: '', now: none });
+    if (nameMatches([label], query)) rows.unshift({ id: null, title: label, dot: null, sub: '', now: none });
   }
   return [
     { title: 'New', rows: [{ id: `${NEW_PAGE_PREFIX}${sheet.pick}`, make: true, title: `＋ Make a new ${sheet.pick === 'label' ? 'label' : 'publisher'} page` }] },
@@ -288,7 +286,7 @@ export function gatherPagesModel(feeds, level, role, selected = [], query = '') 
   const rows = (feeds || []).filter((feed) => isPublisher(feed) && feed.connector_id
     && (!hasAnyRole(feed) || (feed.publisher_roles || []).includes(role))
     && !ancestors(feeds, feed).has(level.id) && !(level.child_ids || []).includes(feed.id) && feed.id !== level.id)
-    .sort((a, b) => pageTitle(a).localeCompare(pageTitle(b)))
+    .sort((a, b) => compareNames(pageTitle(a), pageTitle(b)))
     .map((feed) => ({
       id: feed.id,
       title: pageTitle(feed),
@@ -301,7 +299,7 @@ export function gatherPagesModel(feeds, level, role, selected = [], query = '') 
   const count = rows.filter((row) => row.checked).length;
   return {
     title: `${signing ? 'Sign an artist to' : `Publish ${role === 'artist' ? 'an artist' : 'a label'} on`} ${pageTitle(level)}`,
-    rows: rows.filter((row) => row.title.toLowerCase().includes(text.toLowerCase())),
+    rows: rows.filter((row) => nameMatches([row.title], text)),
     selectedIds: rows.filter((row) => row.checked).map((row) => row.id),
     count,
     button: signing ? 'Sign' : 'Publish',

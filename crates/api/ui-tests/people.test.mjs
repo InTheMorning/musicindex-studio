@@ -39,7 +39,7 @@ test('the person link model groups name matches and counts other pages (ADR 0294
   const model = personPageLinkModel(person, feeds);
   assert.equal(model.matchingTitle, 'Pages with this name',
     'ADR 0294 item 4: name the first group Pages with this name. Fix personPageLinkModel in crates/api/ui/people.js.');
-  assert.deepEqual(model.matching.map((page) => page.id), ['1', '2'],
+  assert.deepEqual(model.matching.map((page) => page.id), ['2', '1'],
     'ADR 0294 item 4: match the name, nickname and credit name without case or edge space differences. Fix personPageLinkModel in crates/api/ui/people.js.');
   assert.deepEqual(model.other.map((page) => page.id), ['5', '3'],
     'ADR 0294 item 6 and ADR 0132 item 6: put the other pages of linkChoices, also a page with no role, in the closed fold. Fix personPageLinkModel in crates/api/ui/people.js.');
@@ -53,6 +53,17 @@ test('the person link model groups name matches and counts other pages (ADR 0294
     'ADR 0294 item 9: require confirmation for a page from the fold. Fix personPageNeedsConfirmation in crates/api/ui/people.js.');
   assert.equal(nostrStartQuery(person.name), 'Mary Kate',
     'ADR 0294 item 13: start the person key search with the person name. Fix nostrStartQuery in crates/api/ui/people.js.');
+});
+
+test('the person link model uses the name identity for confirmation', () => {
+  const feeds = [
+    { id: 1, medium: 'publisher', title: 'Mary\u0085Kate', publisher_roles: ['artist'] },
+    { id: 2, medium: 'publisher', title: 'Beyonce', publisher_roles: ['label'] },
+  ];
+  const model = personPageLinkModel({ name: 'Beyoncé', nickname: 'Mary Kate' }, feeds);
+  assert.deepEqual(model.matching.map((page) => page.id), ['1']);
+  assert.deepEqual(model.other.map((page) => page.id), ['2']);
+  assert.equal(personPageNeedsConfirmation(model.other[0], model.matching), true);
 });
 
 test('an empty linked-pages section has only its add row', () => {
@@ -320,7 +331,7 @@ import {
   initials, personMatches, filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, changeTitle, feedsToWrite,
   whereEntries, whereSummary, whereLine,
   changeRow, afterDiscard, afterMissing, memberChoices, creditItemRow, payeeItemRow, toggledItem, dismissBody, addPersonBody,
-  addPersonView, addPersonSelection, addPersonPlan, linkName,
+  addPersonView, addPersonSelection, addPersonPlan, linkName, filterRows,
 } from '../ui/people.js';
 
 test('the Add a Person view searches People and gives its button text', () => {
@@ -343,6 +354,9 @@ test('the Add a Person view searches People and gives its button text', () => {
   assert.equal(addPersonView(people, ' Mary ').button, 'Add the Person',
     'ADR 0192 item 5: use one label for the add action. Fix addPersonView in crates/api/ui/people.js.');
   assert.equal(addPersonView(people, ' ').button, 'Add the Person');
+  assert.deepEqual(addPersonView([
+    { id: 3, name: 'Beyoncé' }, { id: 4, name: 'Other', credit_names: [{ name: 'Beyonce\u0301' }] },
+  ], 'beyonce').already.map(({ person }) => person.id), [3, 4]);
   assert.equal(addPersonView(people, ' ').disabled, true,
     'ADR 0192 item 5: disable the button when the name is empty. Fix addPersonView in crates/api/ui/people.js.');
 });
@@ -413,6 +427,26 @@ test('the search matches the name, an address and a key, with no regard to capit
   assert.equal(filterPayees([payee], 'zzz').length, 0);
 });
 
+test('People search folds names and keeps literal addresses and Nostr keys', () => {
+  const address = 'ann@fountain.fm';
+  const person = { name: 'Beyoncé', wallets: [{ key: { address } }], keys: [{ npub: 'npub1abc' }] };
+  const payee = { name: 'A & B', address };
+  assert.deepEqual(filterPeople([person], 'beyonce'), [person]);
+  assert.deepEqual(filterPayees([payee], 'a and b'), [payee]);
+  for (const query of ['ann@', 'fountain', 'fountain.f', address]) {
+    assert.deepEqual(filterPeople([person], query), [person]);
+    assert.deepEqual(filterPayees([payee], query), [payee]);
+  }
+  assert.deepEqual(filterPeople([person], 'npub1a'), [person]);
+  assert.deepEqual(filterPeople([person], 'ann fountain'), []);
+});
+
+test('the People row filter folds names and still finds a Nostr key', () => {
+  const row = { name: 'Guns N’ Roses', line: 'npub1abc', npub: 'npub1abc' };
+  assert.deepEqual(filterRows([row], 'guns n roses'), [row]);
+  assert.deepEqual(filterRows([row], 'npub1a'), [row]);
+});
+
 test('the lists of payees and of open change sets', () => {
   assert.deepEqual(payeesWithNoPerson([{ saved_id: null, name: 'a' }, { saved_id: 3, name: 'b' }]).map((r) => r.name), ['a']);
   assert.deepEqual(openChanges([{ id: 1, open: true }, { id: 2, open: false }]).map((s) => s.id), [1]);
@@ -457,6 +491,7 @@ test('the People list sorts A to Z or Newest, and reverses', () => {
   assert.equal(newest.letters, null);
   assert.deepEqual(peopleOrder(people, { sort: 'newest', reversed: true }).people.map((p) => p.id), [2, 3, 4, 1]);
   assert.equal(peopleOrder(people, { sort: 'unknown' }).sort, 'az');
+  assert.deepEqual(peopleOrder([{ id: 1, name: 'Øystein' }]).letters, [{ letter: 'O', firstId: 1 }]);
 });
 
 // ADR 0182 item 14: the list shows the nickname, so "A to Z" sorts and
@@ -886,6 +921,7 @@ test('creditPickRows gives the role and key line and marks a person in the list'
   assert.equal(rows[0].name, 'MK', 'ADR 0182 item 14: show the nickname in the credits picker. Fix creditPickRows in crates/api/ui/people.js.');
   assert.equal(creditPickRows(CREDIT_SRC, [{ name: 'other', npub: 'npub1mku7abcdefghijklmnopq2xh' }])[0].taken, true);
   assert.equal(creditPickRows(CREDIT_SRC, [{ name: ' jo keys ', npub: null }])[1].taken, true);
+  assert.equal(creditPickRows(CREDIT_SRC, [{ name: 'jo  keys', npub: null }])[1].taken, true);
 });
 
 test('supportPickRows gives each support link and marks an address in the list', () => {
@@ -964,6 +1000,8 @@ test('the warning of ADR 0203 item 58 shows for a different profile name only', 
   assert.equal(keyWarning(NPUB, profilesOf({ name: 'Mary Kate Ultra Official' }), 'mary  kate ultra'), null);
   assert.equal(keyWarning(NPUB, profilesOf({ name: null }), 'Mary Kate'), null);
   assert.equal(keyWarning(NPUB, null, 'Mary Kate'), null);
+  assert.equal(keyWarning(NPUB, profilesOf({ name: 'O’Brien Official' }), "O'Brien"), null);
+  assert.notEqual(keyWarning(NPUB, profilesOf({ name: 'Ann Fountain FM' }), 'ann@fountain.fm'), null);
 });
 
 test('Make a Person starts a key with a warning not selected', () => {
@@ -1899,6 +1937,7 @@ test('the Credited as fold shows separate name and key rows', async () => {
     'ADR 0281 item 15: the keys are in Profile, so the Credits fold counts only names. Fix creditFoldSummary in crates/api/ui/people.js.');
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }, { id: 2, name: 'ann lee' }] }).title, 'Credited as ann lee');
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }] }).title, 'Credited as A. Lee');
+  assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ name: 'A. Lee' }, { name: 'ann  lee' }] }).title, 'Credited as ann  lee');
   assert.equal(roleText(['composer', 'guitarist'], ''), 'composer, guitarist');
   assert.equal(roleText(['composer'], 'Drummer'), 'composer');
   assert.deepEqual(creditNameEdit({ id: 1, name: 'HeyCitizen', npub }).start, { name: 'HeyCitizen', npub: null }, 'ADR 0279 item 3: the credit name form has no href.');
@@ -1992,6 +2031,8 @@ test('a long list of a sheet starts closed, and each sheet takes the values of a
   assert.deepEqual(creditChoices({ ...feed, title: 'One Song' }, { artist: 'The Wolf' })[0].values, { name: 'The Wolf', img: 'https://i.example/a.jpg' }, 'ADR 0145 item 5: a feed title is not a name');
   assert.deepEqual(fundingChoices(feed)[0].values, { url: 'https://a.example' }, WHY);
   assert.deepEqual(fundingChoices({ website: null }), [], WHY);
+  const joined = creditChoices({ ...feed, credits: [{ name: 'ANNA ', role: 'vocalist' }] });
+  assert.deepEqual(joined.map((row) => [row.values.name, row.values.role]), [['Anna', 'vocalist']], WHY);
   const withCredits = creditChoices({ ...feed, credits: [{ name: 'Anna', role: 'vocalist' }, { name: 'Bo', role: 'bassist', group: 'Music', npub: 'npub1bo' }, { name: 'Cy', role: null }] });
   assert.deepEqual(withCredits.map((c) => [c.title, c.line]), [['Anna', 'vocalist'], ['Bo', 'bassist'], ['Cy', 'No role']], 'ADR 0146 item 8');
   assert.equal(withCredits[0].values.role, 'vocalist', 'ADR 0146 item 8: the row keeps the role');

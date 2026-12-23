@@ -2,7 +2,7 @@
 
 Source: the operator request of 2026-12-19 for the file host tests of the next candidate.
 
-Decisions: [ADR 0354](../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 6 to 12. [ADR 0046](../adr/0046-the-s3-and-r2-connector.md) item 4 for the S3 probe, [ADR 0047](../adr/0047-the-sftp-connector.md) for the host key, [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md) for the read of a public address.
+Decisions: [ADR 0354](../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 6 to 12. [ADR 0365](../adr/0365-file-host-connectors.md) item 26 for the S3 probe, [ADR 0365](../adr/0365-file-host-connectors.md) for the host key, [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md) for the read of a public address.
 
 Priority: first of tasks 356 to 358. The main session reviews and commits the task.
 

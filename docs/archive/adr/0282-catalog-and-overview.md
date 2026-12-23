@@ -16,7 +16,7 @@
 - Supersedes: [ADR 0264](0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md), Overview Groups The Releases Below Label, Artist And Curator Headings.
 - Supersedes: [ADR 0266](0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md), A Playlist Shows Below Each Page That Its Curator Link Names.
 - Supersedes: [ADR 0267](0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md), A Page Sheet Can Make A New Page, And Review Has One Button.
-- Changes: [ADR 0019](../../adr/0019-select-a-feed-from-the-host.md) item 3. A list has a depth of 6 folders and 5000 files (item 116).
+- Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 3. A list has a depth of 6 folders and 5000 files (item 116).
 - Changes: [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change (item 113). Discard of a change of the Catalog also puts back the kept links (item 92).
 - Changes: [ADR 0258](0258-the-shell-and-the-editor-pages.md) items 1 to 4, 13 and 14. Overview replaces Releases in the panel and as the start page (items 27 and 28). The narrow stack starts on Overview, and the button that opens the outline page has the name "‹ Sections" (item 112).
 - Changes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 10. A new link goes first in the channel of the page, not at the end (item 75).

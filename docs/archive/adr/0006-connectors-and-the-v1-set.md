@@ -1,9 +1,11 @@
+> Archived: superseded by [ADR 0365](../../adr/0365-file-host-connectors.md) on 2026-12-23. ADR 0365 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0006: Connectors And The v1 Set
 
-- Status: Accepted. [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) moves the Git pages connector of item 3 after v1 on 2026-10-25. It also names the NIP-5A manifest, type 35128, as the stable pointer of Consequences.
+- Status: Superseded by ADR 0365
 - Date: 2026-10-22
 - Owner: operator
-- Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 1 to 5, on 2026-12-03. The set of connectors gets the kind `manual` for an upload by hand.
+- Changed by: [ADR 0293](../../adr/0293-a-file-host-for-an-upload-by-hand.md) items 1 to 5, on 2026-12-03. The set of connectors gets the kind `manual` for an upload by hand.
 
 ## Context
 
@@ -11,11 +13,11 @@ Studio writes feeds on the hosts of the artist.
 The research shows known write paths only for some hosts.
 Wavlake hosts approximately 88% of the index, but the research found no write API for it.
 Castopod makes its feed from its database, so it cannot accept a feed file.
-The research is in [the baseline research note](../research/2026-10-22-studio-baseline-research.md).
+The research is in [the baseline research note](../../research/2026-10-22-studio-baseline-research.md).
 
 ## Decision
 
-1. A connector is a core module that reads and writes the files of one host type. The files are feed files, audio and art ([ADR 0299](0299-feed-moves-and-retirement.md) items 1 to 4).
+1. A connector is a core module that reads and writes the files of one host type. The files are feed files, audio and art ([ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 1 to 4).
 2. Each connector can:
    - read a file and give a version marker, such as an ETag, a hash or a commit.
    - write a file only if the version marker has not changed.
@@ -26,7 +28,7 @@ The research is in [the baseline research note](../research/2026-10-22-studio-ba
    - object storage through the S3 API, which includes Cloudflare R2.
    - Git-based pages, such as GitHub Pages and Codeberg Pages.
    - Nostr hosts: Blossom and nsite.
-   - the optional self-hosted file host that Studio sets up ([ADR 0299](0299-feed-moves-and-retirement.md) item 2).
+   - the optional self-hosted file host that Studio sets up ([ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 2).
 4. MSP 2.0 hosting is not a v1 connector.
 5. A host without researched write access has no connector. Its feeds are read-only in Studio.
 

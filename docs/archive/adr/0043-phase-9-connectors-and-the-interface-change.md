@@ -1,16 +1,18 @@
+> Archived: superseded by [ADR 0365](../../adr/0365-file-host-connectors.md) on 2026-12-23. ADR 0365 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0043: The Phase 9 Connectors And The Interface Change
 
-- Status: Accepted
+- Status: Superseded by ADR 0365
 - Date: 2026-10-25
 - Owner: operator, with the technical choices of the planning model
-- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) item 45, on 2026-12-03. It restates the change of the archived [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 45 of 2026-12-01, which restates the archived [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md) item 18 of 2026-11-04. A draft keeps its feed move after a refusal of the move.
+- Changed by: [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 45, on 2026-12-03. It restates the change of the archived [ADR 0283](0283-feed-moves-and-retirement.md) item 45 of 2026-12-01, which restates the archived [ADR 0126](0126-studio-refuses-a-bad-move-link.md) item 18 of 2026-11-04. A draft keeps its feed move after a refusal of the move.
 
 ## Context
 
-Phase 9 adds the remote connectors of [ADR 0006](0006-connectors-and-the-v1-set.md). The [research request on the Phase 9 connectors](../plans/research-phase-9-connectors-request.md) examined Studio at commit `6ceaddb`. It found these limits in the connector interface:
+Phase 9 adds the remote connectors of [ADR 0006](0006-connectors-and-the-v1-set.md). The [research request on the Phase 9 connectors](../../plans/research-phase-9-connectors-request.md) examined Studio at commit `6ceaddb`. It found these limits in the connector interface:
 
 - The upload step reads the full library file into memory, because `write` takes `&[u8]`.
-- The confirmation step of [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) item 15 calls `read`, so it downloads each new file again.
+- The confirmation step of [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 15 calls `read`, so it downloads each new file again.
 - `from_row` accepts only `local`, and it does not use the vault.
 - No test examines a connector through the trait only.
 - `ConnectorErrorKind` has no type for refused credentials or for a network that is not available.
@@ -36,12 +38,12 @@ The planning model added the technical choices below. [ADR 0044](0044-the-nsite-
 2. `studio-core` gets a test module of the trait, behind the `testing` feature. The module examines a connector through the trait only. `LocalFolder` passes it. Each Phase 9 connector passes it against its local test server.
 3. A connector gets a streaming write. It reads the bytes from a reader with a known length, and it takes the expected version marker of [ADR 0015](0015-connector-interface-and-write-pipeline.md) item 3. The upload of a library file uses the streaming write. The write of a byte slice stays for the feed XML.
 4. `ConnectorErrorKind` gets `Unauthorized` for refused credentials and `Unavailable` when Studio cannot connect to the host.
-5. `from_row` makes each connector type. It gets the secrets of a remote connector from the open vault ([ADR 0362](0362-vault-and-keys.md)). A remote connector cannot open while the vault is locked.
+5. `from_row` makes each connector type. It gets the secrets of a remote connector from the open vault ([ADR 0362](../../adr/0362-vault-and-keys.md)). A remote connector cannot open while the vault is locked.
 6. A connector can give the SHA-256 of a host file with no read, when the host has it. The default gives no value, and the inventory then reads the file as before.
 
 ### The Confirmation Before The Deletions
 
-This section replaces the confirmation of [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) item 15. The sequence of item 15 does not change: the uploads and the copies, then the feed XML, then the deletions.
+This section replaces the confirmation of [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 15. The sequence of item 15 does not change: the uploads and the copies, then the feed XML, then the deletions.
 
 7. Studio calls `stat` on each new file through its connector. The step passes when the size is the size of the library file. Studio does not read the file again.
 8. Then Studio requests the public address of each new file and of the feed XML. The step passes when the host gives a success status. A host with no public address skips this step.
@@ -84,7 +86,7 @@ This section replaces the confirmation of [ADR 0036](../archive/adr/0036-library
 - A feed can have files that Studio wrote but could not confirm. The inventory shows them, and the deletions wait.
 - The local folder connector has no public address in most collections, so it skips step 8.
 - A user with a feed on GitHub Pages or Codeberg Pages cannot write it in v1. Studio reads the feed, and the feed is read-only ([ADR 0006](0006-connectors-and-the-v1-set.md) item 5).
-- The research gives open items that need a live host, a container or a different computer. The [phase plan](../plans/studio-v1-phase-plan.md) lists them under Phase 9.
+- The research gives open items that need a live host, a container or a different computer. The [phase plan](../../plans/studio-v1-phase-plan.md) lists them under Phase 9.
 
 ## Invariants
 

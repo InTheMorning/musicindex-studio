@@ -9,7 +9,7 @@
 
 ## Context
 
-- The human test of task 028 on 2026-10-29 added an R2 bucket on `studio.musicindex.org`. The **Access key ID** field showed its value in clear text ([human test record](../../reviews/2026-10-29-task-028-human-test.md), section "The Access Key ID Shows In Clear Text"). Studio keeps that value in the vault ([ADR 0046](../../adr/0046-the-s3-and-r2-connector.md) item 2).
+- The human test of task 028 on 2026-10-29 added an R2 bucket on `studio.musicindex.org`. The **Access key ID** field showed its value in clear text ([human test record](../../reviews/2026-10-29-task-028-human-test.md), section "The Access Key ID Shows In Clear Text"). Studio keeps that value in the vault ([ADR 0046](0046-the-s3-and-r2-connector.md) item 2).
 - On that date, the UI had these fields and values of secrets:
   - Masked, with no control to show the value: each passphrase of the vault, the S3 secret access key and the SFTP password. The passphrase of an SFTP key and the private key of an nsite or Blossom host were also masked.
   - Shown in clear text: the S3 access key ID, the SFTP private key and the token of a new connected app. The recovery key at sign-in and the recovery key to write down were also in clear text.

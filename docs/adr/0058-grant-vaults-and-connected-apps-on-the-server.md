@@ -77,7 +77,7 @@ On 2026-10-26 the operator selected the decisions below.
 - A copy of the host secret of the feed XML is on the disk of the server while a grant is active. The disk alone or the token alone opens nothing. The disk and the token together give that host secret, not only the change of one live item.
 - On the desktop, the token is in the other app on the same computer. There the grant vault gives almost no protection against a person who has the computer. It permits a granted write while the vault is locked.
 - v4vmm and musicindex-live-publisher can use a server Studio with the public address in place of the loopback address. The contract of ADR 0054 does not otherwise change.
-- The secp256k1 code and NIP-44 of the core ([ADR 0051](0051-the-core-signs-nostr-events-with-secp256k1.md), [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md)) make the app wrapper. No new crate is necessary for it.
+- The secp256k1 code and NIP-44 of the core ([ADR 0365](0365-file-host-connectors.md), [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md)) make the app wrapper. No new crate is necessary for it.
 
 ## Verification
 

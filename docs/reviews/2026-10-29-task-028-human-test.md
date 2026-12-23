@@ -2,7 +2,7 @@
 
 - Date: 2026-10-29
 - Task: task 028
-- Decision: [ADR 0046](../adr/0046-the-s3-and-r2-connector.md)
+- Decision: [ADR 0046](../archive/adr/0046-the-s3-and-r2-connector.md)
 - Studio: `studio.musicindex.org`, `0.1.0-rc.4`, in Chromium 156.0.8078.47 on Linux
 - Bucket: `heycitizen`, with the custom domain `music.cancelbandcamp.com`
 

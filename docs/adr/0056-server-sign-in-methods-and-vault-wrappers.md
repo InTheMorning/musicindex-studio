@@ -6,13 +6,13 @@
 - Revised: 2026-10-26 by operator decision, after packet 035b. Item 21 uses one fixed PRF salt for each passkey of the server, not a random salt for each credential. A discoverable sign-in does not know the credential before the assertion, so the browser can send only one salt.
 - Supersedes: [ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md), Server Sign-In With A Nostr Signer Or Email And Passphrase. Items 1, 5, 6 and 27 and the invariants of this ADR restate its live rules.
 - Changes: [ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md), Vault Format And Cryptography. ADR 0013 names the changed items.
-- Changes: [ADR 0050](0050-nsite-and-blossom-signer-environment-and-plan.md), The nsite And Blossom Signer, Host Environment And Signing Plan. ADR 0050 names the changed items.
+- Changes: [ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md), The nsite And Blossom Signer, Host Environment And Signing Plan. ADR 0050 names the changed items.
 - Changed by: [ADR 0341](0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 10 to 12, on 2026-12-15. Each sign-in that fails writes one log line with the method, the error code and the account ID.
 - Changed by: [ADR 0347](0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md) items 2 to 9, on 2026-12-15. Item 9: each sign-in also opens the vault, and the server gives no session when the vault does not open.
 
 ## Context
 
-[ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md) gives two sign-in methods: a Nostr signer through NIP-07 or NIP-46, and an email address with a passphrase. It rejects a passkey, because "a passkey does not give a stable vault key on each device". [ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md) gives the vault wrappers. Its item 19 says that the Rust code does not use NIP-44. [ADR 0050](0050-nsite-and-blossom-signer-environment-and-plan.md) item 1 limits "My signer" to NIP-07.
+[ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md) gives two sign-in methods: a Nostr signer through NIP-07 or NIP-46, and an email address with a passphrase. It rejects a passkey, because "a passkey does not give a stable vault key on each device". [ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md) gives the vault wrappers. Its item 19 says that the Rust code does not use NIP-44. [ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md) item 1 limits "My signer" to NIP-07.
 
 The goal of the operator for Phase 12 is a change of a feed from a phone. The [Phase 12 authentication research](../research/2026-10-26-phase-12-auth-research.md) of 2026-10-26 gives these observations:
 
@@ -67,7 +67,7 @@ On 2026-10-26 the operator selected the decisions below.
 ### "My Signer" Through NIP-46
 
 17. "My signer" can sign the planned events of a write through the NIP-46 connection of the session. This supersedes ADR 0050 item 1, which limits "My signer" to NIP-07. The signing plan of ADR 0050 items 10 to 13 does not change.
-18. The review sheet asks the NIP-07 signer when the browser has one, or else the NIP-46 signer of the session. Before the write, Studio still makes sure that the public key of each signed event is the public key of the host ([ADR 0044](0044-the-nsite-signer.md) item 4).
+18. The review sheet asks the NIP-07 signer when the browser has one, or else the NIP-46 signer of the session. Before the write, Studio still makes sure that the public key of each signed event is the public key of the host ([ADR 0365](0365-file-host-connectors.md) item 50).
 19. The NIP-46 signing works in both shells, because the client is in the core.
 
 ### Passkeys With PRF

@@ -6,7 +6,7 @@
 
 ## Context
 
-Phase 5 makes the album editor. The UI edits the typed model of a draft ([ADR 0012](0012-lossless-tree-with-a-typed-model.md)), and the core writes the change into the draft ([ADR 0015](0015-connector-interface-and-write-pipeline.md)).
+Phase 5 makes the album editor. The UI edits the typed model of a draft ([ADR 0012](0012-lossless-tree-with-a-typed-model.md)), and the core writes the change into the draft ([ADR 0365](0365-file-host-connectors.md)).
 
 Each list entry of the typed model keeps the source element that it came from. The writer uses that element to keep the source bytes of the entry and each element in it that the core does not model. JSON cannot transmit the source element to the UI and back. The core must thus find the source element of each entry again when the UI sends a change.
 

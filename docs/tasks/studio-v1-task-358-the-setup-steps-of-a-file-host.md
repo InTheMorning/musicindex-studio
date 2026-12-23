@@ -2,7 +2,7 @@
 
 Source: the operator request of 2026-12-19 for the file host tests of the next candidate.
 
-Decisions: [ADR 0354](../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 1 to 5, and its Open item for Amazon S3 and Backblaze B2. [ADR 0045](../adr/0045-phase-9-crates-test-servers-and-host-forms.md) for the forms.
+Decisions: [ADR 0354](../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 1 to 5, and its Open item for Amazon S3 and Backblaze B2. [ADR 0365](../adr/0365-file-host-connectors.md) for the forms.
 
 Priority: after task 357. Part a (the provider pages) can start at once, because it changes no code. The main session reviews and commits the task.
 

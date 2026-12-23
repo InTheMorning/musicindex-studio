@@ -6,7 +6,7 @@
 - Accepted: 2026-12-15. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0321 had three "Changed by" lines, the limit of that decision, and the decision of finding 172 changes its item 86. Thus the rule applies again to area 2 of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision. It restates each live rule of ADR 0321 with the changes of ADR 0322, ADR 0324 and ADR 0343.
 - Supersedes: [ADR 0321](../archive/adr/0321-catalog-and-overview.md), Catalog And Overview. ADR 0321 names the ADRs that it superseded, and these ADRs are in `docs/archive/adr/`.
 - Supersedes: [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 8 to 10. Items 87 and 97 restate them.
-- Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 3. A list has a depth of 6 folders and 5000 files (item 116).
+- Changes: [ADR 0019](../archive/adr/0019-select-a-feed-from-the-host.md) item 3. A list has a depth of 6 folders and 5000 files (item 116).
 - Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change (item 113). Discard of a change of the Catalog also puts back the kept links (item 92).
 - Changes: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1. The button **＋ Add** is in the head of Overview (items 29 and 108).
 - Changes: [ADR 0262](../archive/adr/0262-a-user-can-export-and-import-an-account.md) item 9. An import into an empty collection is on the Welcome page or on Overview (item 28).

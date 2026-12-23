@@ -15,7 +15,7 @@ Two tags ask apps not to show a feed:
 - `itunes:block` with the value `Yes` asks Apple Podcasts and the podcast directories not to show the feed. Podcast Index acts on this tag.
 - `podcast:block` with the value `yes` and no `id` asks each app that reads the Podcasting 2.0 namespace not to show the feed. With an `id`, such as `spotify`, it applies to one platform only.
 
-MSP 2.0 accepted a change for these tags (branch `itunes-block`, commit `0d304f1` of 2026-10-17, `src/utils/listing.ts`). To hide a feed, MSP 2.0 writes both tags: `<itunes:block>Yes</itunes:block>` and `<podcast:block>yes</podcast:block>`. It reads "yes" with capital letters or small letters as a block. It keeps each block for one platform, and it does not offer a control for each platform. [ADR 0019](0019-select-a-feed-from-the-host.md) shows "blocked" for a feed file in a host folder.
+MSP 2.0 accepted a change for these tags (branch `itunes-block`, commit `0d304f1` of 2026-10-17, `src/utils/listing.ts`). To hide a feed, MSP 2.0 writes both tags: `<itunes:block>Yes</itunes:block>` and `<podcast:block>yes</podcast:block>`. It reads "yes" with capital letters or small letters as a block. It keeps each block for one platform, and it does not offer a control for each platform. [ADR 0365](0365-file-host-connectors.md) shows "blocked" for a feed file in a host folder.
 
 The operator decided on 2026-10-27:
 

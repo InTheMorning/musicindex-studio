@@ -20,8 +20,8 @@
 - Changes: [ADR 0034](0034-an-import-reuses-the-same-file-on-the-host.md) item 3. A different file at the host path gets a new name (item 109).
 - Changes: [ADR 0037](0037-button-roles.md), the examples of the action role (item 110).
 - Changes: [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 7 and [ADR 0155](0155-the-sort-menu-names-both-directions.md) item 1, the name "Page Order" (item 100).
-- Uses: [ADR 0006](0006-connectors-and-the-v1-set.md) for the connectors. [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0368](0368-feed-types-and-feed-identity.md) for the feed identity. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the lossless tree. [ADR 0385](0385-collections-and-account-transfer.md) for the collection.
-- Uses: [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) items 7 to 9 for the confirmation of the new files. [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) for the place of a destructive button.
+- Uses: [ADR 0365](0365-file-host-connectors.md) for the connectors. [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0368](0368-feed-types-and-feed-identity.md) for the feed identity. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the lossless tree. [ADR 0385](0385-collections-and-account-transfer.md) for the collection.
+- Uses: [ADR 0365](0365-file-host-connectors.md) items 20, 21, 23 for the confirmation of the new files. [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) for the place of a destructive button.
 - Uses: [ADR 0204](0204-feed-files-moves-and-the-server.md) for the remote files, the downloads, the folder scan, the pointer file and the server library. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) for the links and the announcements.
 - Uses: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 10 for **Choose Folder…** of the first-run library sheet. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 5 and 61 for the access rule and the tiers. ADR 0277 items 97 to 99, 104 and 105 for the start folder of the folder dialog and the routes of the desktop app.
 - Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 to 5 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows of the linked feeds in Review. [ADR 0345](0345-catalog-and-overview.md) for the Catalog and the group Releases. [ADR 0299](0299-feed-moves-and-retirement.md) for the moves, the old files of a move and the delete, and items 123, 124 and 127 for the Retire block and the notice of a deleted feed.
@@ -329,7 +329,7 @@ The archived ADRs give the alternatives of each rule. These are the important al
 - A feed on a host that Studio cannot write, such as Wavlake, can go to a different host. That is a move of the feed file, with `itunes:new-feed-url` (ADR 0325).
 - The import route writes into the release folder, not into the store.
 - Each write updates the inventory of the hosts that it touched.
-- The list of a large host takes time. [ADR 0019](0019-select-a-feed-from-the-host.md) limits the depth and the number of files of a list.
+- The list of a large host takes time. [ADR 0365](0365-file-host-connectors.md) limits the depth and the number of files of a list.
 - The data folder of a server with `off` holds the databases, the feed XML, the vault files and a small number of pending files. The backup of the data is small.
 - A server user has no master copy on the server. When a host loses a file, the copies of the user are the only copies.
 - A move between hosts on a server with `off` reads the file from the source host each time. This is slower, and an S3 or R2 host can charge for the read.

@@ -17,8 +17,8 @@ An artist can do these steps on the desktop or on a public Studio server:
 ## Non-Goals
 
 - Studio as a host of files. Studio connects to hosts ([ADR 0299](../adr/0299-feed-moves-and-retirement.md) item 1).
-- MSP 2.0 hosting, Wavlake, Fountain and Castopod connectors ([ADR 0006](../adr/0006-connectors-and-the-v1-set.md)).
-- The Git pages connector. It comes after v1 ([ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md)).
+- MSP 2.0 hosting, Wavlake, Fountain and Castopod connectors ([ADR 0365](../adr/0365-file-host-connectors.md)).
+- The Git pages connector. It comes after v1 ([ADR 0365](../adr/0365-file-host-connectors.md)).
 - Video feeds.
 - Proof tokens in feeds ([ADR 0385](../adr/0385-collections-and-account-transfer.md)).
 
@@ -32,7 +32,7 @@ Phase 0 to Phase 4 are complete. Phase 1 has one open item.
 
 - The vault exists in `studio-core` ([ADR 0362](../adr/0362-vault-and-keys.md)). A passphrase, a recovery key or a vault key from a Nostr signer opens it.
 - The collection is in SQLite ([ADR 0385](../adr/0385-collections-and-account-transfer.md)). A test finds no connector secret in the database file.
-- The local folder connector and the write pipeline exist ([ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md)).
+- The local folder connector and the write pipeline exist ([ADR 0365](../adr/0365-file-host-connectors.md)).
 - The local JSON API, the UI shell, the settings screen and the first-run wizard exist ([ADR 0016](../adr/0016-ui-without-a-build-step.md), [ADR 0017](../archive/adr/0017-local-api-access.md)). A test finds no secret in API responses.
 - The visual checks of task 008 pass. The [review](../reviews/2026-10-22-phase-4-visual-check.md) records the results.
 - The one-question wizard of [ADR 0020](../adr/0020-first-run-asks-one-question.md) exists: discovery from addresses and musicindex, read-only feeds, a folder match, and the MSP 2.0 import with the vault on demand. Its [visual check](../reviews/2026-10-22-task-009-visual-check.md) passes.
@@ -45,10 +45,10 @@ Phase 5 is complete. [ADR 0022](../adr/0022-the-editor-sends-the-model-with-entr
 This section came from `AGENTS.md` on 2026-11-14. It records the state of each area, task and human check. Its last status lines are from 2026-11-28. Each task file gives its subsequent state, and the [operator human checks](../runbooks/operator-human-checks.md) give each open check.
 
 - On 2026-10-26, Phase 0 to Phase 11 were complete. The human tests of Phase 9 and milestone 11b were open.
-- Plan: [Studio v1 phase plan](studio-v1-phase-plan.md). Phase 5 (album editor), Phase 6 (new releases) and Phase 7 (the release library of [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) and [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md)) are complete, with their visual checks. Phase 8 (publisher feeds, [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md)) is complete, with its visual check, and task 026 built the shell of ADR 0039. Phase 9 (remaining connectors, [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) and [ADR 0044](../adr/0044-the-nsite-signer.md)) is complete. The plan and the visual checks of milestone 7a, task 022, milestone 7b and Phase 8 list the open items.
+- Plan: [Studio v1 phase plan](studio-v1-phase-plan.md). Phase 5 (album editor), Phase 6 (new releases) and Phase 7 (the release library of [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) and [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md)) are complete, with their visual checks. Phase 8 (publisher feeds, [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md)) is complete, with its visual check, and task 026 built the shell of ADR 0039. Phase 9 (remaining connectors, [ADR 0365](../adr/0365-file-host-connectors.md)) is complete. The plan and the visual checks of milestone 7a, task 022, milestone 7b and Phase 8 list the open items.
 - Phase 10 (announce, [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md)) is complete with task 031, and its human test passed on 2026-10-27. After each write, Studio tells the Podcast Index hub, with a podping. Phase 11 (other feed types) is complete.
 - Phase 11 has two milestones. 11a, the playlists of [ADR 0053](../adr/0053-playlists-are-musicl-feeds-with-remote-items.md), is task 032. 11b, the live items, connected apps and show grants of [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md), is task 033. Both milestones are complete, with their visual checks. The human test of 11b with a real host and the other app is open.
-- Task 027 (the connector interface change) is complete. Task 028 (S3 and R2, [ADR 0046](../adr/0046-the-s3-and-r2-connector.md)) is complete, and its human test passed on 2026-10-31. Task 029 (SFTP, [ADR 0047](../adr/0047-the-sftp-connector.md)) is complete, with its human tests open. Task 030 (nsite with Blossom, in eight packets) is complete, with its human tests open ([ADR 0045](../adr/0045-phase-9-crates-test-servers-and-host-forms.md) to [ADR 0048](../adr/0048-the-nsite-and-blossom-connectors.md), [ADR 0050](../adr/0050-nsite-and-blossom-signer-environment-and-plan.md) and [ADR 0051](../adr/0051-the-core-signs-nostr-events-with-secp256k1.md)).
+- Task 027 (the connector interface change) is complete. Task 028 (S3 and R2, [ADR 0365](../adr/0365-file-host-connectors.md)) is complete, and its human test passed on 2026-10-31. Task 029 (SFTP, [ADR 0365](../adr/0365-file-host-connectors.md)) is complete, with its human tests open. Task 030 (nsite with Blossom, in eight packets) is complete, with its human tests open ([ADR 0365](../adr/0365-file-host-connectors.md)).
 - Phase 12 (the server shell) is in progress. Its goal is a change of a feed from a phone. [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) to [ADR 0059](../adr/0059-uploads-in-parts-and-the-home-screen-app.md) give the decisions. It has four milestones. Task 034 (the server core), task 035 (the phone) and task 036 (grant vaults) are complete, with their visual checks. Their CI results and their human tests are open. In task 037, the newest release candidate runs on `studio.musicindex.org`, from the image of task 043. The human tests are next.
 - The editor files and covers: [ADR 0060](../adr/0060-the-album-cover-keeps-the-form-of-its-feed.md) to [ADR 0062](../adr/0062-a-file-picker-for-each-file-field.md) decide the cover of a DeMu feed, the space around text, and a file picker with an audio player. Task 038 and task 039 are complete. Their screenshot visual checks and their human tests passed. [ADR 0063](../adr/0063-one-switch-hides-a-feed-from-apps.md) gives one switch that hides a feed from apps. Task 040 is complete, with its screenshot visual check and its human test passed.
 - The fields that MSP 2.0 edits: [ADR 0064](../archive/adr/0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) adds the fields that MSP 2.0 edits. Task 041 is complete in five packets. Its screenshot visual check and its human test passed. The [UI feed rule audit](../reviews/2026-10-27-ui-feed-rule-audit.md) found four feed rules in the UI. [ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md) moves them to the core. Task 042 is complete in three packets, with its screenshot visual checks passed.
@@ -137,7 +137,7 @@ A phase gets task files in `docs/tasks/` before work starts.
 
 ### Phase 3: Collection And Local Connector
 
-- Make the collection store and the connector interface ([ADR 0006](../adr/0006-connectors-and-the-v1-set.md)).
+- Make the collection store and the connector interface ([ADR 0365](../adr/0365-file-host-connectors.md)).
 - Make the local folder connector first, because it needs no network.
 - Make the write pipeline: draft, diff, version check and snapshot ([ADR 0007](../adr/0007-draft-diff-write-and-announce.md)).
 - Mechanical check: a write stops with a conflict when the file changed after the read.
@@ -208,13 +208,13 @@ A phase gets task files in `docs/tasks/` before work starts.
 
 ### Phase 9: Remaining Connectors
 
-- Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md), [ADR 0044](../adr/0044-the-nsite-signer.md), [ADR 0045](../adr/0045-phase-9-crates-test-servers-and-host-forms.md), [ADR 0046](../adr/0046-the-s3-and-r2-connector.md), [ADR 0047](../adr/0047-the-sftp-connector.md), [ADR 0048](../adr/0048-the-nsite-and-blossom-connectors.md), [ADR 0050](../adr/0050-nsite-and-blossom-signer-environment-and-plan.md) and [ADR 0051](../adr/0051-the-core-signs-nostr-events-with-secp256k1.md).
+- Decisions: [ADR 0365](../adr/0365-file-host-connectors.md).
 - Sequence: the interface change, then S3 and R2, then SFTP, then nsite and Blossom.
 - Task: 027 (the interface change), in three packets, is complete. The [review checklist](../reviews/2026-10-25-task-027-review-checklist.md) records each packet.
 - Task: 028 (S3 and R2), in four packets, is complete. The [review checklist](../reviews/2026-10-25-task-028-review-checklist.md) records each packet. Its human test with a real bucket is open.
 - Task: 029 (SFTP), in five packets, is complete. The [review checklist](../reviews/2026-10-25-task-029-review-checklist.md) records each packet. Its human tests of the password login and the ssh-agent login on a real server are open.
 - Task: 030 (nsite and Blossom), in eight packets, is complete. The [review checklist](../reviews/2026-10-25-task-030-review-checklist.md) records each packet. Its human tests with a browser signer, relays and a podcast app are open.
-- Human tests against real hosts stay open until the operator can use a real host of each type ([ADR 0045](../adr/0045-phase-9-crates-test-servers-and-host-forms.md) item 5).
+- Human tests against real hosts stay open until the operator can use a real host of each type ([ADR 0365](../adr/0365-file-host-connectors.md) item 59).
 - Mechanical check: each connector passes the test module of the trait against a local test server.
 - Mechanical check: a test confirms that Studio does no deletion when a new file does not pass the confirmation.
 - Open research items. Each one needs a live host, a container or a different computer:
@@ -222,7 +222,7 @@ A phase gets task files in `docs/tasks/` before work starts.
   - Hosts and gateways: the `Content-Type` of a feed, and `Range` for audio.
   - nsite feeds: do podcast apps and Podcast Index accept a feed address on an nsite gateway?
   - nsite manifests: the event size limit of the relays, with a manifest of 500 paths.
-  - NIP-46 as a second "My signer" method ([ADR 0050](../adr/0050-nsite-and-blossom-signer-environment-and-plan.md) item 1).
+  - NIP-46 as a second "My signer" method ([ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md) item 1).
   - `ssh2`: a build on Windows and macOS.
   - Docker tests with MinIO and Garage. Docker did not operate in the research session.
 

@@ -2,7 +2,7 @@
 
 - Date: 2026-10-25
 - Reviewed: each packet of task 027
-- Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md), [ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md) and [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md)
+- Decisions: [ADR 0043](../archive/adr/0043-phase-9-connectors-and-the-interface-change.md), [ADR 0015](../archive/adr/0015-connector-interface-and-write-pipeline.md) and [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md)
 
 The planning model uses this list after each packet, before its commit.
 
@@ -24,7 +24,7 @@ The planning model uses this list after each packet, before its commit.
 ## Invariants
 
 - A write to a host occurs only through `pipeline::write_draft`, with the ID of the diff that the user approved ([ADR 0007](../adr/0007-draft-diff-write-and-announce.md)).
-- A connector gets its secrets from the vault only ([ADR 0006](../adr/0006-connectors-and-the-v1-set.md)).
+- A connector gets its secrets from the vault only ([ADR 0006](../archive/adr/0006-connectors-and-the-v1-set.md)).
 - A read and a write with no edit give the same bytes. The corpus tests pass ([ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md)).
 
 ## Results

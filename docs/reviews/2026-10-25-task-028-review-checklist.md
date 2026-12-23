@@ -2,7 +2,7 @@
 
 - Date: 2026-10-25
 - Reviewed: each packet of task 028
-- Decisions: [ADR 0046](../adr/0046-the-s3-and-r2-connector.md), [ADR 0045](../adr/0045-phase-9-crates-test-servers-and-host-forms.md) and [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md)
+- Decisions: [ADR 0046](../archive/adr/0046-the-s3-and-r2-connector.md), [ADR 0045](../archive/adr/0045-phase-9-crates-test-servers-and-host-forms.md) and [ADR 0043](../archive/adr/0043-phase-9-connectors-and-the-interface-change.md)
 
 The planning model uses this list after each packet, before its commit.
 
@@ -23,10 +23,10 @@ The planning model uses this list after each packet, before its commit.
 
 ## Invariants
 
-- The connector writes only with a condition on the host ([ADR 0046](../adr/0046-the-s3-and-r2-connector.md)).
+- The connector writes only with a condition on the host ([ADR 0046](../archive/adr/0046-the-s3-and-r2-connector.md)).
 - A write to a host occurs only through `pipeline::write_draft` ([ADR 0007](../adr/0007-draft-diff-write-and-announce.md)).
-- No test sends a request to a host outside the computer ([ADR 0045](../adr/0045-phase-9-crates-test-servers-and-host-forms.md)).
-- The core has no async runtime ([ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md)).
+- No test sends a request to a host outside the computer ([ADR 0045](../archive/adr/0045-phase-9-crates-test-servers-and-host-forms.md)).
+- The core has no async runtime ([ADR 0015](../archive/adr/0015-connector-interface-and-write-pipeline.md)).
 
 ## Results
 

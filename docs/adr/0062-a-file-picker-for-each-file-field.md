@@ -20,7 +20,7 @@ The editor has these file controls on 2026-10-27 (`crates/api/ui/editor.js`):
 
 No field lets the user select a file that the release folder or a host already holds. The Files page lists the files of a release, but the user cannot put one of them into a field.
 
-Each connector can list the files of its host, to a folder depth of 4 and a maximum of 1000 files ([ADR 0019](0019-select-a-feed-from-the-host.md) items 2 and 3). A file of a feed can be on any connected host ([ADR 0287](0287-library-and-file-operations.md) item 19). Studio records each file of each host ([ADR 0287](0287-library-and-file-operations.md) item 16).
+Each connector can list the files of its host, to a folder depth of 4 and a maximum of 1000 files ([ADR 0019](../archive/adr/0019-select-a-feed-from-the-host.md) items 2 and 3, now [ADR 0365](0365-file-host-connectors.md) item 12). A file of a feed can be on any connected host ([ADR 0287](0287-library-and-file-operations.md) item 19). Studio records each file of each host ([ADR 0287](0287-library-and-file-operations.md) item 16).
 
 ## Decision
 

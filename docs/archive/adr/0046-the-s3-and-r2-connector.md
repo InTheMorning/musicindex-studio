@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0365](../../adr/0365-file-host-connectors.md) on 2026-12-23. ADR 0365 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0046: The S3 And R2 Connector
 
-- Status: Accepted
+- Status: Superseded by ADR 0365
 - Date: 2026-10-25
 - Owner: operator, with the technical choices of the planning model
 
@@ -42,7 +44,7 @@ On 2026-10-25 the operator selected a test of the provider when the user adds th
 8. `read` is a GetObject. `stat` is a HeadObject. `list` is ListObjectsV2 with no delimiter, page after page, with the limits of [ADR 0019](0019-select-a-feed-from-the-host.md). The list leaves out each key with a segment that starts with `.`, and each key that is deeper than `LIST_MAX_DEPTH`.
 9. `write` and `write_from` send `If-None-Match: *` for `Expected::Absent`, and `If-Match` with the version for `Expected::Version`. A 412 gives `Conflict`.
 10. A file of 64 MiB or less is one PutObject. A larger file is a multipart upload with parts of 16 MiB. The condition is on CompleteMultipartUpload. When the upload fails, the connector aborts it.
-11. Each write sets `Content-Type` from the extension of the path, with the media types of [ADR 0023](0023-web-addresses-and-audio-file-facts.md). A feed XML gets `application/rss+xml`.
+11. Each write sets `Content-Type` from the extension of the path, with the media types of [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md). A feed XML gets `application/rss+xml`.
 12. `delete` does a HeadObject and compares the stamp. Then it sends DeleteObject with `If-Match`. A provider that ignores `If-Match` on a delete thus has a short window between the check and the delete, as the local folder has ([ADR 0015](0015-connector-interface-and-write-pipeline.md), Consequences).
 13. `public_url` is the public base address and the path. A host with no public base address gives no public address.
 14. `sha256` gives no value. `can_redirect` gives false.
@@ -52,12 +54,12 @@ On 2026-10-25 the operator selected a test of the provider when the user adds th
 - The AWS SDK or `object_store`. Rejected: each one needs an async runtime ([ADR 0015](0015-connector-interface-and-write-pipeline.md) item 1).
 - No provider test. Not chosen by the operator: a provider that ignores the conditions can lose a concurrent change with no error.
 - A SHA-256 in the object metadata. Rejected for v1: `write_from` must then read the file two times. The pipeline already records the SHA-256 of each file that it uploads.
-- A per-object redirect through the AWS website endpoint. Deferred: R2 does not document it, and a feed move can use the pointer file of [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 18.
+- A per-object redirect through the AWS website endpoint. Deferred: R2 does not document it, and a feed move can use the pointer file of [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 18.
 
 ## Consequences
 
 - A provider that refuses the test cannot be a host. Some S3 providers are thus not available, and the message tells the user why.
-- The same bytes in a multipart upload and in a single PUT give different ETags. The inventory uses the SHA-256 for content identity, so this has no effect on the library ([ADR 0287](0287-library-and-file-operations.md) item 16).
+- The same bytes in a multipart upload and in a single PUT give different ETags. The inventory uses the SHA-256 for content identity, so this has no effect on the library ([ADR 0287](../../adr/0287-library-and-file-operations.md) item 16).
 - The R2 conditional delete and multipart upload stay open research items. A human test with a real bucket checks them.
 
 ## Invariants

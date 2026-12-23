@@ -1508,7 +1508,7 @@ Operator choice (2026-12-14): the recommendation. The address breaks with `break
 
 Observed on 2026-12-06 by the agent, in the walk of the Thunder Road Media tutorial at `738239e` (`.studio-dev/trm-walk1`). The SFTP folder was the site root of music.behindthesch3m3s.com, a WordPress site. Studio found 100 of the 102 feeds. Two feeds of The Satellite Skirmish are seven folders below the site root: `wp-content/uploads/…/autumnrust/mp3s/album_feed/feed.xml` and `wp-content/uploads/…/polarembrace/rss/videofeed/feed.xml`. With the folder `wp-content/uploads`, Studio found all 102.
 
-Evidence: `LIST_MAX_DEPTH = 6` in `crates/core/src/connector.rs:78`. [ADR 0019](../adr/0019-select-a-feed-from-the-host.md) item 3, changed by [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 116, gives a depth of 6 folders and 5000 files. Studio gives no notice that it did not look deeper.
+Evidence: `LIST_MAX_DEPTH = 6` in `crates/core/src/connector.rs:78`. [ADR 0019](../archive/adr/0019-select-a-feed-from-the-host.md) item 3, changed by [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 116, gives a depth of 6 folders and 5000 files. Studio gives no notice that it did not look deeper.
 
 Recommendation: improvement. A larger depth, or a notice that names the folders that Studio did not open. Each one changes ADR 0295 item 116, so it needs the operator's decision.
 

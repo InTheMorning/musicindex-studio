@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0365](../../adr/0365-file-host-connectors.md) on 2026-12-23. ADR 0365 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0051: The Core Signs Nostr Events With secp256k1
 
-- Status: Accepted
+- Status: Superseded by ADR 0365
 - Date: 2026-10-25
 - Owner: operator
 

@@ -2,7 +2,7 @@
 
 - Date: 2026-10-25
 - Reviewed: each packet of task 030
-- Decisions: [ADR 0048](../adr/0048-the-nsite-and-blossom-connectors.md), [ADR 0050](../adr/0050-nsite-and-blossom-signer-environment-and-plan.md), [ADR 0044](../adr/0044-the-nsite-signer.md), [ADR 0045](../adr/0045-phase-9-crates-test-servers-and-host-forms.md) and [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md)
+- Decisions: [ADR 0048](../archive/adr/0048-the-nsite-and-blossom-connectors.md), [ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md), [ADR 0044](../archive/adr/0044-the-nsite-signer.md), [ADR 0045](../archive/adr/0045-phase-9-crates-test-servers-and-host-forms.md) and [ADR 0043](../archive/adr/0043-phase-9-connectors-and-the-interface-change.md)
 
 The planning model uses this list after each packet, before its commit.
 
@@ -28,12 +28,12 @@ The planning model uses this list after each packet, before its commit.
 
 ## Invariants
 
-- Studio publishes no event that a key other than the key of the host signed ([ADR 0044](../adr/0044-the-nsite-signer.md)).
-- A write with "My signer" changes nothing on a host before it has each planned event with a correct signature ([ADR 0050](../adr/0050-nsite-and-blossom-signer-environment-and-plan.md)).
-- Studio does not delete a blob that a manifest or a kept record of the host refers to ([ADR 0048](../adr/0048-the-nsite-and-blossom-connectors.md), [ADR 0050](../adr/0050-nsite-and-blossom-signer-environment-and-plan.md)).
+- Studio publishes no event that a key other than the key of the host signed ([ADR 0044](../archive/adr/0044-the-nsite-signer.md)).
+- A write with "My signer" changes nothing on a host before it has each planned event with a correct signature ([ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md)).
+- Studio does not delete a blob that a manifest or a kept record of the host refers to ([ADR 0048](../archive/adr/0048-the-nsite-and-blossom-connectors.md), [ADR 0050](../archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md)).
 - A write to a host occurs only through `pipeline::write_draft` ([ADR 0007](../adr/0007-draft-diff-write-and-announce.md)).
-- No test sends a request to a host outside the computer ([ADR 0045](../adr/0045-phase-9-crates-test-servers-and-host-forms.md)).
-- The core has no async runtime ([ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md)).
+- No test sends a request to a host outside the computer ([ADR 0045](../archive/adr/0045-phase-9-crates-test-servers-and-host-forms.md)).
+- The core has no async runtime ([ADR 0015](../archive/adr/0015-connector-interface-and-write-pipeline.md)).
 
 ## Results
 

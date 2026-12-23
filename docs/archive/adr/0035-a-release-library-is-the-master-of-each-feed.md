@@ -41,7 +41,7 @@ The operator answered twelve questions in three rounds. This ADR records the ans
 
 ### Hosts And Placement
 
-11. The user configures as many hosts as necessary through connectors ([ADR 0006](../../adr/0006-connectors-and-the-v1-set.md)).
+11. The user configures as many hosts as necessary through connectors ([ADR 0006](0006-connectors-and-the-v1-set.md)).
 12. Each release and each publisher feed has a default host for its files, and a host for its feed XML. The user can put each file on a different host.
 13. On a host, the path of a file is the folder of its release, then the path of the file in the release folder.
 

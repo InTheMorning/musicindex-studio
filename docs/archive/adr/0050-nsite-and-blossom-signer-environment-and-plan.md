@@ -1,9 +1,11 @@
+> Archived: superseded by [ADR 0365](../../adr/0365-file-host-connectors.md) on 2026-12-23. ADR 0365 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0050: The nsite And Blossom Signer, Host Environment And Signing Plan
 
-- Status: Accepted
+- Status: Superseded by ADR 0365
 - Date: 2026-10-25
 - Owner: operator, with the technical choices of the planning model
-- Changed by: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 17 supersedes item 1: "My signer" can also sign through NIP-46.
+- Changed by: [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 17 supersedes item 1: "My signer" can also sign through NIP-46.
 
 ## Context
 

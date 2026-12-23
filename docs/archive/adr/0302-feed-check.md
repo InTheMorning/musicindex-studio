@@ -13,7 +13,7 @@
 - Changed by: [ADR 0316](../../adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) items 1 to 6, on 2026-12-05. Items 18, 24 and 72: the reads run one time when the page opens. Item 70: the row has **Show** only when the sheet has a row.
 - Changes: [ADR 0217](../../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
 - Changes: [ADR 0164](../../adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
-- Changes: [ADR 0019](../../adr/0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).
+- Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).
 - Changes: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 18. The finding of a release shows in the row "Artist page", and the finding of each other feed shows in the sheet "Feed Check" (items 48 and 73).
 - Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 13. The tab label "Issues ({n})" is deleted (item 19).
 - Changes: [ADR 0234](../../adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 5. The finding shows in the sheet "Feed Check", not on the tab **Issues**, and its button closes the sheet first (items 73 and 75).

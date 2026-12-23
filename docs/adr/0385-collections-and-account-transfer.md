@@ -22,7 +22,7 @@ An account archive moves the collection, library and host secrets between server
 ### Feeds And Storage
 
 1. Each feed entry records the feed GUID, public URL, file host connector and last known condition. Write access through the connector proves control of the feed. Studio adds no proof token.
-2. A feed with no file host can stay in the collection as read-only. For discovery and first run, see [ADR 0020](0020-first-run-asks-one-question.md) items 3 to 15 and [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 1 to 3 and 18. For selection from a file host, see [ADR 0019](0019-select-a-feed-from-the-host.md) items 2 to 7. Music Index search needs a network connection.
+2. A feed with no file host can stay in the collection as read-only. For discovery and first run, see [ADR 0020](0020-first-run-asks-one-question.md) items 3 to 15 and [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 1 to 3 and 18. For selection from a file host, see [ADR 0365](0365-file-host-connectors.md) items 4 and 12 to 14. Music Index search needs a network connection.
 3. An import keeps the feed GUID and each item GUID. See [ADR 0368](0368-feed-types-and-feed-identity.md) for feed identity.
 4. Each collection uses one `collection.sqlite` database in each shell. The database holds feeds, connectors, drafts and snapshots. The core uses `rusqlite` with bundled SQLite, so the desktop app needs no system SQLite.
 5. The collection schema has a version number. Each schema change has a numbered migration. A migration keeps data that can be necessary for the user. A snapshot row stays the same after Studio makes it.

@@ -6,7 +6,7 @@
 - Accepted: 2026-12-17 by the operator, through the questionnaire with drawings. The operator selected "Add a menu item" and "Same address".
 - Technical choices: items 4 to 6 and 9 to 13 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0040](0040-replace-the-audio-of-a-track.md) item 3, item 6, the alternative "Write the new bytes over the file from before" and the invariant "A replacement does not write over a file in the release folder or on a host". Items 3 to 13 of this record give the new rules.
-- Uses: [ADR 0062](0062-a-file-picker-for-each-file-field.md) for the file sheet. [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) for a lossless file. [ADR 0287](0287-library-and-file-operations.md) items 31 and 32 for a deletion and a hash name. [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) for the confirmation of a new file. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) for a `manual` file host.
+- Uses: [ADR 0062](0062-a-file-picker-for-each-file-field.md) for the file sheet. [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) for a lossless file. [ADR 0287](0287-library-and-file-operations.md) items 31 and 32 for a deletion and a hash name. [ADR 0365](0365-file-host-connectors.md) for the confirmation of a new file. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) for a `manual` file host.
 - Bar: difficult to change later, and opposite choice by mistake. ADR 0040 forbids a write over a file on a host. Without this record, an agent keeps that rule and gives a new address to each replaced file.
 
 ## Context
@@ -35,7 +35,7 @@ The local folder and the SFTP connector write a temporary file and then rename i
 5. The new file goes into the release folder with the hash name of [ADR 0287](0287-library-and-file-operations.md) item 32 at the selection. The old file stays in the release folder until the write. Thus a discard of the draft keeps the old master. The new file then stays in the release folder as ADR 0040 says.
 6. The draft keeps the address of the old file in the enclosure. It changes the length, the media type and the duration from the new file. The draft keeps a mark of the replacement on that path.
 7. The write uploads the new bytes to the path of the old file before the feed. The upload is a conditional write with the stamp of the old file from the inventory. When the file on the host changed after the scan, the write stops before the feed, and the file on the host does not change.
-8. The confirmation of [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) reads the file at that path and compares its SHA-256 with the new file. The feed write starts only after this confirmation.
+8. The confirmation of [ADR 0365](0365-file-host-connectors.md) reads the file at that path and compares its SHA-256 with the new file. The feed write starts only after this confirmation.
 9. After the feed write, the new file takes the name of the old file in the release folder. The old file leaves the release folder. The Files page then shows one file at that name.
 10. When a condition of item 4 is false, the rules of ADR 0040 apply: the new file gets a new address, and the write deletes the old copy after the feed.
 11. A `manual` file host keeps the upload sheet of [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md). The sheet names the old file and tells the person to upload the new file in its place when the site can do that. Studio verifies the bytes at the pasted address.

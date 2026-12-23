@@ -8,14 +8,11 @@ A document that is complete is not in this index. Its folder keeps it.
 
 - [ADR 0001: One core with a desktop shell and a server shell](adr/0001-one-core-with-desktop-and-server-shells.md)
 - [ADR 0002: Rust core, JSON API and one browser UI](adr/0002-rust-core-json-api-browser-ui.md)
-- [ADR 0006: Connectors and the v1 set](adr/0006-connectors-and-the-v1-set.md)
 - [ADR 0007: Draft, diff, write and announce](adr/0007-draft-diff-write-and-announce.md)
 - [ADR 0010: Studio uses the Afterglow visual direction](adr/0010-studio-uses-the-afterglow-direction.md)
 - [ADR 0011: AGPL-3.0 license](adr/0011-agpl-license.md)
 - [ADR 0012: A lossless XML tree with a typed model](adr/0012-lossless-tree-with-a-typed-model.md)
-- [ADR 0015: The connector interface and the write pipeline](adr/0015-connector-interface-and-write-pipeline.md)
 - [ADR 0016: The UI has no build step](adr/0016-ui-without-a-build-step.md)
-- [ADR 0019: Select a feed from the files of a host](adr/0019-select-a-feed-from-the-host.md)
 - [ADR 0020: The first run asks one question](adr/0020-first-run-asks-one-question.md)
 - [ADR 0022: The editor sends the model with entry keys](adr/0022-the-editor-sends-the-model-with-entry-keys.md)
 - [ADR 0023: Web addresses and the facts of an audio file](adr/0023-web-addresses-and-audio-file-facts.md)
@@ -30,14 +27,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0037: Button roles](adr/0037-button-roles.md)
 - [ADR 0040: Replace the audio of a track](adr/0040-replace-the-audio-of-a-track.md)
 - [ADR 0042: UI models with Node tests](adr/0042-ui-models-with-node-tests.md)
-- [ADR 0043: The Phase 9 connectors and the interface change](adr/0043-phase-9-connectors-and-the-interface-change.md)
-- [ADR 0044: The nsite signer](adr/0044-the-nsite-signer.md)
-- [ADR 0045: The Phase 9 crates, test servers and host forms](adr/0045-phase-9-crates-test-servers-and-host-forms.md)
-- [ADR 0046: The S3 and R2 connector](adr/0046-the-s3-and-r2-connector.md)
-- [ADR 0047: The SFTP connector](adr/0047-the-sftp-connector.md)
-- [ADR 0048: The nsite and Blossom connectors](adr/0048-the-nsite-and-blossom-connectors.md)
-- [ADR 0050: The nsite and Blossom signer, host environment and signing plan](adr/0050-nsite-and-blossom-signer-environment-and-plan.md)
-- [ADR 0051: The core signs Nostr events with secp256k1](adr/0051-the-core-signs-nostr-events-with-secp256k1.md)
 - [ADR 0053: Playlists are musicL feeds with remote items](adr/0053-playlists-are-musicl-feeds-with-remote-items.md)
 - [ADR 0056: Server sign-in methods and vault wrappers](adr/0056-server-sign-in-methods-and-vault-wrappers.md)
 - [ADR 0057: The private-network guard of the server](adr/0057-the-private-network-guard-of-the-server.md)
@@ -205,6 +194,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
 - [ADR 0362: Vault And Keys](adr/0362-vault-and-keys.md)
+- [ADR 0365: File Host Connectors](adr/0365-file-host-connectors.md)
 - [ADR 0368: Feed Types And Feed Identity](adr/0368-feed-types-and-feed-identity.md)
 - [ADR 0375: Undo And Changed Fields](adr/0375-undo-and-changed-fields.md)
 - [ADR 0385: Collections And Account Transfer](adr/0385-collections-and-account-transfer.md)
@@ -280,12 +270,15 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0003: Each user unlocks a secret vault](archive/adr/0003-user-unlocked-secret-vault.md), superseded by ADR 0362
 - [ADR 0004: Server sign-in with a Nostr signer or email and passphrase](archive/adr/0004-server-sign-in-with-nostr-or-email.md), superseded by ADR 0056
 - [ADR 0005: The collection and first-run discovery](archive/adr/0005-collection-and-first-run-discovery.md), superseded by ADR 0385
+- [ADR 0006: Connectors and the v1 set](archive/adr/0006-connectors-and-the-v1-set.md), superseded by ADR 0365
 - [ADR 0008: Feed types and feed identity](archive/adr/0008-feed-types-and-feed-identity.md), superseded by ADR 0325
 - [ADR 0009: Studio connects to hosts and moves files between them](archive/adr/0009-studio-connects-to-hosts-and-moves-files.md), superseded by ADR 0283
 - [ADR 0013: Vault format and cryptography](archive/adr/0013-vault-format-and-cryptography.md), superseded by ADR 0362
 - [ADR 0014: The collection is in SQLite](archive/adr/0014-collection-in-sqlite.md), superseded by ADR 0385
+- [ADR 0015: The connector interface and the write pipeline](archive/adr/0015-connector-interface-and-write-pipeline.md), superseded by ADR 0365
 - [ADR 0017: Access to the local API](archive/adr/0017-local-api-access.md), superseded by ADR 0277
 - [ADR 0018: Passphrase strength and the error color](archive/adr/0018-passphrase-strength-and-error-color.md), superseded by ADR 0362
+- [ADR 0019: Select a feed from the files of a host](archive/adr/0019-select-a-feed-from-the-host.md), superseded by ADR 0365
 - [ADR 0021: The public address of a feed](archive/adr/0021-public-address-of-a-feed.md), superseded by ADR 0283
 - [ADR 0027: The recipient picker](archive/adr/0027-the-recipient-picker.md), superseded by ADR 0207
 - [ADR 0029: Editor pages, the toolbar and three background levels](archive/adr/0029-editor-pages-toolbar-and-three-levels.md), superseded by ADR 0277
@@ -295,7 +288,15 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0038: Published feeds, downloads, the folder scan and feed moves](archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), superseded by ADR 0204
 - [ADR 0039: The shell, Releases and the outline of a feed](archive/adr/0039-the-shell-releases-and-the-outline.md), superseded by ADR 0206
 - [ADR 0041: Publisher feeds and two-way links](archive/adr/0041-publisher-feeds-and-two-way-links.md), superseded by ADR 0255
+- [ADR 0043: The Phase 9 connectors and the interface change](archive/adr/0043-phase-9-connectors-and-the-interface-change.md), superseded by ADR 0365
+- [ADR 0044: The nsite signer](archive/adr/0044-the-nsite-signer.md), superseded by ADR 0365
+- [ADR 0045: The Phase 9 crates, test servers and host forms](archive/adr/0045-phase-9-crates-test-servers-and-host-forms.md), superseded by ADR 0365
+- [ADR 0046: The S3 and R2 connector](archive/adr/0046-the-s3-and-r2-connector.md), superseded by ADR 0365
+- [ADR 0047: The SFTP connector](archive/adr/0047-the-sftp-connector.md), superseded by ADR 0365
+- [ADR 0048: The nsite and Blossom connectors](archive/adr/0048-the-nsite-and-blossom-connectors.md), superseded by ADR 0365
 - [ADR 0049: The Rust toolchain is pinned](archive/adr/0049-the-rust-toolchain-is-pinned.md), superseded by ADR 0387
+- [ADR 0050: The nsite and Blossom signer, host environment and signing plan](archive/adr/0050-nsite-and-blossom-signer-environment-and-plan.md), superseded by ADR 0365
+- [ADR 0051: The core signs Nostr events with secp256k1](archive/adr/0051-the-core-signs-nostr-events-with-secp256k1.md), superseded by ADR 0365
 - [ADR 0052: Announcements through the Podcast Index hub](archive/adr/0052-announcements-through-the-podcast-index-hub.md), superseded by ADR 0255
 - [ADR 0054: Live items, connected apps and show grants](archive/adr/0054-live-items-connected-apps-and-show-grants.md), superseded by ADR 0255
 - [ADR 0055: The server shell: user folders, accounts, sessions and the vault window](archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), superseded by ADR 0204

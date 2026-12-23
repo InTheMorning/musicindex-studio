@@ -125,6 +125,6 @@ Mechanical:
 - A core test: the `lud16` of a profile is a suggestion only when its lookup gives `found`, and the collection keeps no lookup of it.
 - An API test: the export gives each person with the evidence of each link, and no secret.
 - The corpus tests pass with no change.
-- No test sends a request to a host outside the computer ([ADR 0045](../../adr/0045-phase-9-crates-test-servers-and-host-forms.md)).
+- No test sends a request to a host outside the computer ([ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md)).
 
 Human, on `studio.musicindex.org`: the operator makes a person from a suggestion. The person has a Fountain wallet and a second wallet. Use this address changes one feed from the Fountain node to the second wallet. The feed on its file host has the expected recipient and method.

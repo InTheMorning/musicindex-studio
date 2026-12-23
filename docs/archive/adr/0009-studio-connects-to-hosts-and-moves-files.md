@@ -9,7 +9,7 @@
 
 ## Context
 
-MSP 2.0 hosts feeds on its own Vercel Blob store. MSP 2.0 hosting is not a v1 connector ([ADR 0006](../../adr/0006-connectors-and-the-v1-set.md)).
+MSP 2.0 hosts feeds on its own Vercel Blob store. MSP 2.0 hosting is not a v1 connector ([ADR 0006](0006-connectors-and-the-v1-set.md)).
 The mission of the project is self-hosting.
 An artist can have feeds, audio and art on more than one host.
 

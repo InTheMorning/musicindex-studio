@@ -1,6 +1,6 @@
 # ADR 0036: Library Records, The Host Inventory And Host Operations
 
-- Status: Accepted. [ADR 0043](../../adr/0043-phase-9-connectors-and-the-interface-change.md) replaces the confirmation of item 15 on 2026-10-25.
+- Status: Accepted. [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) replaces the confirmation of item 15 on 2026-10-25.
 - Date: 2026-10-23
 - Owner: operator, with the technical choices of the planning model
 - Changed by: [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md). Item 8: a library file has no host of its own. Item 12: the Files page names "Reference" **Use This Copy**, and has no "Move" for one file.
@@ -96,7 +96,7 @@ The planning model added the technical choices below.
 
 - The import route writes into the release folder, not into the store.
 - Each write updates the inventory of the hosts that it touched.
-- The list of a large host takes time. [ADR 0019](../../adr/0019-select-a-feed-from-the-host.md) limits the depth and the number of files of a list.
+- The list of a large host takes time. [ADR 0019](0019-select-a-feed-from-the-host.md) limits the depth and the number of files of a list.
 
 ## Invariants
 

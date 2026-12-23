@@ -81,7 +81,7 @@ On 2026-10-25 the operator selected the method, the settings, the queue and the 
 - Studio depends on a public service of Podcast Index. When the hub stops or changes, the announcements fail, and the feed page shows each failure. The writes continue.
 - On the desktop, an announcement waits only while Studio runs. A stop of Studio for more than 24 hours loses the waiting announcements, and the feed page shows them as failed.
 - The `announce` field of the diff, which was always `false`, goes out. The diff gets the planned announcements and the reason for no announcement.
-- A test cannot send a request to the real hub ([ADR 0045](../../adr/0045-phase-9-crates-test-servers-and-host-forms.md)). A local test hub takes its place. A human test with a real feed is necessary to confirm `podping=1`.
+- A test cannot send a request to the real hub ([ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md)). A local test hub takes its place. A human test with a real feed is necessary to confirm `podping=1`.
 - The Server Shell phase uses the same queue for each user. The operator of the server can select the hub.
 
 ## Verification
@@ -110,5 +110,5 @@ Human test:
 
 - No announcement occurs without a diff that the user has seen, or a change that a show grant of the user covers ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0054](0054-live-items-connected-apps-and-show-grants.md)).
 - An announcement never changes or stops a write.
-- No test sends a request to a host outside the computer ([ADR 0045](../../adr/0045-phase-9-crates-test-servers-and-host-forms.md)).
+- No test sends a request to a host outside the computer ([ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md)).
 - An announcement uses no secret.

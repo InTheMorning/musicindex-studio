@@ -1808,7 +1808,7 @@ Open questions:
 - The same rule for the public address of an SFTP or S3 file host is not decided.
 - Step 2 of the welcome sheet: one row "I upload the files myself" with the question "Does your site keep your folder names?", or the two rows "Folder on this computer" and "Upload by hand" (ADR 0293 item 5). The operator gave no answer.
 
-Status: built. Task 344 builds it, with [ADR 0348](../adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md). The check of the pointer upload of part b is open.
+Status: built. Task 344 builds it, with [ADR 0348](../archive/adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md). The check of the pointer upload of part b is open.
 
 Operator choice (2026-12-15): "Pointer file + all hosts". For each old feed address, Studio makes a pointer file with `itunes:new-feed-url`, as for a move (ADR 0299 items 64 and 68). The user uploads it at the old address. The same move rule applies to the public address of an SFTP or S3 file host.
 
@@ -2065,7 +2065,7 @@ Observed on 2026-12-13 by the operator, in the desktop app. The screenshot shows
 From the code:
 
 - `HOST_ROWS` in `crates/api/ui/welcome.js` gives the rows, their icons and the text of the folder row. A server has no folder file host, and its first row is the temporary area.
-- [ADR 0293](../adr/0293-a-file-host-for-an-upload-by-hand.md) items 1 to 6 give the `manual` file host: no folder, an address that the person pastes for each file, and a random GUID. [ADR 0336](../adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) item 13 names a row "Folder on this computer, then upload by hand".
+- [ADR 0293](../archive/adr/0293-a-file-host-for-an-upload-by-hand.md) items 1 to 6 give the `manual` file host: no folder, an address that the person pastes for each file, and a random GUID. [ADR 0336](../adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) item 13 names a row "Folder on this computer, then upload by hand".
 - The suite has the Nostr icon `icons/custom/nostr.svg` in musicindex-assets.
 
 Operator choices in the questionnaire with drawings, 2026-12-13:
@@ -2474,7 +2474,7 @@ Operator answers, 2026-12-21, after the mockups in `.studio-dev/mockup-201/`. Th
 
 From [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 8 and 15: on a server, "Upload it yourself" for a site that keeps the names is a `manual` file host with a public folder address. Studio writes the files in the folder layout, gives **Download as .zip**, and **Check** compares each file at its public address. Thus a temporary area with a final address needs the same steps.
 
-Decision, 2026-12-21: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) decides 201a to 201e. [ADR 0359](../adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) consolidates ADR 0339 for it. 201f, 201g and the place of a new artist page stay open, in the section "Open Points" of ADR 0360. No code is built.
+Decision, 2026-12-21: [ADR 0360](../archive/adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) decides 201a to 201e. [ADR 0359](../archive/adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) consolidates ADR 0339 for it. 201f, 201g and the place of a new artist page stay open, in the section "Open Points" of ADR 0360. No code is built.
 
 ### Finding 202: the Inbox shows links that need nothing from the user
 
@@ -2524,7 +2524,7 @@ The faults for the user:
 - **203a**. The field "Name" of the import sheet changes what the person types, and the person has no choice to keep the source name.
 - **203b**. Two paths give two results for the same file: **Add Tracks** gives a short name, and **Add Files** keeps the name.
 - **203c**. A summary line shows an address part with escapes where a name is sufficient. `addressName` in `crates/api/ui/editor.js` gives the lyrics summary `My%20Song.txt`.
-- **203d**. The file names of a new release do not follow the style of the site. [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) item 13 gives this rule for folders and feed files only, and task 366 is not built.
+- **203d**. The file names of a new release do not follow the style of the site. [ADR 0360](../archive/adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) item 13 gives this rule for folders and feed files only, and task 366 is not built.
 
 Defects that the review found in the same area, examined in code and not reproduced:
 

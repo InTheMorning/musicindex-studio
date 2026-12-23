@@ -24,14 +24,14 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 
 ### Hosts, credentials and the connector interface
 
-1. A connector is a core module for one host type. The v1 set includes a local folder, SFTP, S3 and R2, nsite and Blossom. See [ADR 0299](0299-feed-moves-and-retirement.md) items 1 to 4 for the optional self-hosted file host and [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 1 to 5 for `manual`. See [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 9 and [ADR 0360](0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) for the temporary area.
+1. A connector is a core module for one host type. The v1 set includes a local folder, SFTP, S3 and R2, nsite and Blossom. See [ADR 0299](0299-feed-moves-and-retirement.md) items 1 to 4 for the optional self-hosted file host and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 3 to 5, 7, 8 and 13 for `manual`. See [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 9 and ADR 0366 items 61 to 73 for the temporary area.
 2. Each v1 host can hold audio. Blossom holds media only. A connector for Git-based pages comes after v1 and holds feed XML and art only. In v1, Studio reads feeds on GitHub Pages and Codeberg Pages. These feeds are read-only. The v1 set excludes MSP 2.0 hosting.
 
    Research the write path before you specify a connector. A host with no researched write path has no connector. Studio treats its feeds as read-only.
 3. The Rust trait uses blocking functions. The server calls them from a blocking task. The core has no async runtime.
 4. Each connector reads files with an opaque version string and gives public addresses. The connector selects the version form. A write takes `Expected::Version` or `Expected::Absent`. A mismatch gives `Conflict`. On hosts with a file list, the paths are relative to the root.
 
-   A `manual` connector reads files through their public addresses. It cannot list, write or delete files on the site. Its write verifies the uploaded bytes. See [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 2, 3 and 20 and [ADR 0359](0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 8 and 9.
+   A `manual` connector reads files through their public addresses. It cannot list, write or delete files on the site. Its write verifies the uploaded bytes. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 6 to 10 and 24.
 5. The feed XML can use `write` with a byte slice. The pipeline uploads library files with `write_from`, which takes a reader, its known length and the same expected version.
 6. A host that refuses credentials gives `ConnectorErrorKind::Unauthorized`. If Studio cannot connect, it gives `ConnectorErrorKind::Unavailable`.
 
@@ -54,7 +54,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 
     See [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 1 to 4 for the deep folder paths, count and notice after **Connect** and **Find Other Feeds**. See [ADR 0345](0345-catalog-and-overview.md) items 114 to 116 for the report after **Connect** and the file limit notice. For one feed, the heading is "1 feed stays read-only. Studio did not find it in this folder."
 13. The core reads listed `.xml` files of 5 MB or less. Each RSS feed is a candidate with its title, medium and `podcast:guid`. The UI shows the candidates for selection and prevents a second add of a feed in the collection. See [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 7 for duplicate paths and GUIDs. See [ADR 0388](0388-feed-check.md) item 67 for a bad or missing medium tag.
-14. The UI also lets the user type the path of a file that the list omits. A host card offers **Find Other Feeds**. See [ADR 0359](0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 29 for the menu and hosts that rename files. The temporary area omits this menu item. Studio does not scan each host when File hosts opens. The button reads the host and shows the result in its card.
+14. The UI also lets the user type the path of a file that the list omits. A host card offers **Find Other Feeds**. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 40 and 66 for the menu and hosts that rename files. The temporary area omits this menu item. Studio does not scan each host when File hosts opens. The button reads the host and shows the result in its card.
 
    The card gives "Studio reads the folder…" during the scan. An empty result gives "Each feed in this folder is in Studio." The S3 card gives "Studio reads the bucket…" and "Each feed in this bucket is in Studio." See [ADR 0350](0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 1 to 4 for the found list and its replacement.
 15. The local folder list skips an unreadable subfolder, records its path and continues. It also skips an unreadable entry. When the root folder is unreadable, `list` fails. The add route reads the root folder before it saves the file host. If it cannot read the root, it saves no host. The message is "Studio cannot read this folder. Select a folder that you own."
@@ -66,18 +66,18 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 16. The draft keeps the base bytes and version and the draft bytes. The diff compares the base and the draft by line. Its ID hashes the base version and draft bytes with the applicable host operations, feed move and announcement plan. The write goes through `pipeline::write_draft` and requires the current approved diff ID. A changed diff requires new approval. See [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 5 and [ADR 0364](0364-connected-apps-and-grants.md) for granted writes.
 17. The pipeline reads the live file before the write, stops on a version conflict and keeps a snapshot before replacement. To roll back, Studio makes a draft from a snapshot. The user approves its diff.
 
-    For `manual`, see [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 13 and 19 to 21 for the live check, snapshot and byte comparison. For a `manual` host that keeps file names, see [ADR 0359](0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 8 and 14 to 16. On a server, **Check** compares each changed file at its public address. A full match records the write.
+    For `manual`, see [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 13, 18, 23 and 24 for the live check, snapshot and byte comparison. For a `manual` host that keeps file names, see [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 6, 9, 10, 13 to 16 and 45. On a server, **Check** compares each changed file at its public address. A full match records the write.
 18. For a `manual` host that keeps file names, Studio keeps the library hash in `manual_host_files.library_sha256`. It records the hash when Studio verifies the file or the user accepts it. `manual_host_file_matches` compares the current library hash with `COALESCE(library_sha256, sha256)`. After **Use It Anyway**, the file stays accepted while its address and library hash agree.
 19. The pipeline uploads and copies files, writes the feed XML, confirms the result and then makes deletions. It calls `finish` for each touched host after the uploads and feed XML, before confirmation and before it records the write. If the first `finish` fails, Studio keeps the draft and changes no collection record. The pipeline calls `finish` again after deletions. It saves each touched host's `kept_blobs` before the inventory scan.
 20. Studio calls `stat` on each new file and compares its size with the library file. It does not download the file to check the size. It then requests the public addresses of each new file and the feed XML. A success status passes the public check. Studio skips the public check when the host has no public address. See [ADR 0371](0371-tracks-audio-files-and-dates.md) item 4 for the public request and item 41 for same-address audio replacement.
 
-    A write to a folder file host completes before the public check. The person uploads the files and starts the public check. See [ADR 0336](0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) items 19 to 21 and [ADR 0359](0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 14 to 16.
+    A write to a folder file host completes before the public check. The person uploads the files and starts the public check. See [ADR 0336](0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) items 19 to 21 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 13 to 16 and 45.
 
-    A write to a temporary area makes no request to the final address after it puts the files. See [ADR 0360](0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) items 1 to 6, 9 and 11 for the first read, verification and announcement.
+    A write to a temporary area makes no request to the final address after it puts the files. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 61 to 73 for the first read, verification and announcement.
 
     A missing written file or an incorrect size gives `PipelineErrorKind::NotVerified` and HTTP 502 `write_not_verified`. The message is "Studio wrote the files, but the file host does not show them as Studio wrote them. Try again. If this occurs again, examine the files on the file host."
 
-    An HTTP error at a public address gives `public_address_status`. No answer gives `not_reachable`. See [ADR 0360](0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) items 16 and 17 for the messages.
+    An HTTP error at a public address gives `public_address_status`. No answer gives `not_reachable`. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 76 for the messages.
 21. When confirmation fails, Studio leaves the written XML and new files on the host. The inventory shows the files, and Studio does no deletion. The draft starts from the written XML and keeps each deletion. It keeps a `confirm` operation for each new file. The operation keeps the host, the path and the library file reference of the upload or copy.
 
     The next write requires new approval. It compares the size on the host with the library file size and repeats the public check before deletions. See [ADR 0299](0299-feed-moves-and-retirement.md) item 45 for a refused move that stays in the draft. Item 23 gives the restoration rule for a write at the same path.
@@ -85,7 +85,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 ### File host address moves
 
 22. Studio refuses an address change when a new feed address equals the earlier address of another written feed on that host. The API gives HTTP 409 `conflict` and identifies the two feeds. Studio makes no draft or change set.
-23. On SFTP or S3, a stage 2 refusal after a replacement on the same host and path restores the earlier bytes. The conditional write uses the version that Studio just wrote. Studio records no placed file at that path. A retry can continue, and **Discard** keeps the earlier file. See [ADR 0348](0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md) items 6, 10 and 11 for these address moves.
+23. On SFTP or S3, a stage 2 refusal after a replacement on the same host and path restores the earlier bytes. The conditional write uses the version that Studio just wrote. Studio records no placed file at that path. A retry can continue, and **Discard** keeps the earlier file. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 44 to 46 for these address moves.
 24. If confirmation fails, a retry that passes completes the pending host address move. This also applies when the draft no longer has a feed move.
 
     Studio changes the connector address only after a move to that address is complete. No move to that address can remain pending. Studio also checks these conditions when the user discards a move. A written feed whose move the user discards keeps its earlier address.
@@ -97,7 +97,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 
     When the second or third PUT gives a status other than HTTP 412, Studio refuses the host. The message is "the provider does not refuse a conditional write, so Studio cannot write to it safely". HTTP 403 gives `Unauthorized`. If Studio cannot connect, it gives `Unavailable`.
 
-    After the conditional writes pass, Studio checks the probe through its public address. Then it deletes the probe key. See [ADR 0354](0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 2 and 8 to 11 for the form, test sequence, Warning and cleanup.
+    After the conditional writes pass, Studio checks the probe through its public address. Then it deletes the probe key. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 49 and 52 to 55 for the form, test sequence, Warning and cleanup.
 27. `read` is GetObject, `stat` is HeadObject, and `list` is ListObjectsV2 without a delimiter. The connector follows pages of 1000 objects maximum and applies the list limits. It omits a key with a segment that starts with `.` or that exceeds `LIST_MAX_DEPTH`.
 
     `read` and `stat` send `Accept-Encoding: identity` to get the strong ETag of the stored object. The version is that ETag with its quotes. The stamp is `<etag>|<size>`. A single PUT and a multipart upload can give different ETags for the same content. See [ADR 0287](0287-library-and-file-operations.md) item 16 for inventory content identity.
@@ -111,7 +111,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 32. The kind `sftp` stores the host name, port, user name, root folder, public base address, login method and host key's SHA-256 fingerprint. "Private key" stores the key and its passphrase when encrypted. "Password" stores the password. "ssh-agent" uses the user's agent and stores no secret. Only the desktop shell offers "ssh-agent".
 33. Studio shows the SHA-256 fingerprint before it adds the host. The user must accept it. Each session verifies the host key before login. A different key gives `Unauthorized` and the new fingerprint. The user must accept the new key in the host settings.
 
-    **Accept the New Key** saves the new fingerprint and starts the test again. See [ADR 0354](0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 7 and 8 for the host key check and correction control.
+    **Accept the New Key** saves the new fingerprint and starts the test again. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 51 and 52 for the host key check and correction control.
 34. Studio uses `ssh2` with `vendored-openssl` for the SSH session, login and host key. The core compiles libssh2 and OpenSSL. Studio opens the `sftp` subsystem on a channel and sends its own SFTP version 3 requests. Studio reads the server extensions at session start. It refuses to add a write host without `posix-rename@openssh.com`. The connector gives `NoConditions` with "the server has no posix-rename, so Studio cannot write to it safely".
 35. The version is the SHA-256 of the content. The stamp uses size and modification time. The modification time has a resolution of one second. A same-size change within that second can escape the inventory.
 36. The write reads the current file, calculates its SHA-256 and compares it with `Expected`. A mismatch gives `Conflict`. It writes a hidden temporary file in the same folder and uses `fsync@openssh.com` when available.
@@ -211,7 +211,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 - Real R2 bucket: play a track of a new release from its public address.
 - Desktop folder add: use `/tmp` with "Upload it yourself". Check the unreadable folder report and one host card. [Operator human checks](../runbooks/operator-human-checks.md).
 - Check whether the installed desktop app can use a NIP-07 extension. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 28 for NIP-46 support in both shells.
-- For the Amber nsite write check, see [ADR 0363](0363-the-server-sign-in-and-sessions.md). For real provider setup and test rows, see [ADR 0354](0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 2 to 12 and the [operator human checks](../runbooks/operator-human-checks.md).
+- For the Amber nsite write check, see [ADR 0363](0363-the-server-sign-in-and-sessions.md). For real provider setup and test rows, see [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 48 to 55 and the [operator human checks](../runbooks/operator-human-checks.md).
 
 ## How This Decision Is Checked
 

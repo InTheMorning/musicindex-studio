@@ -2,7 +2,7 @@
 
 Source: [finding 201](../reviews/2026-11-23-ui-findings.md), parts 201c and 201d. The base address linked no feed, and a new page got a name that is not in the style of the site.
 
-Decision: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) items 11 to 15. Read it first. It owns each rule and each text of this task. [ADR 0359](../adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 26 own the folder layout.
+Decision: [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md) items 33, 35, 36 and 69 to 75. Read it first. It owns each rule and each text of this task. Items 32 to 38 of that ADR own the folder layout. In the text below, an item number with no ADR is an item of the archived ADR 0360. The item map of ADR 0366 gives the new item.
 
 Priority: fourth of four, after [task 365](studio-v1-task-365-keep-this-file-host.md). It has two parts. Part a is the core and the API (items 11 to 13). Part b is the UI (items 14 and 15). Each part is one run and one commit. The main session reviews and commits each part.
 

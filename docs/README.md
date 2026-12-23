@@ -60,7 +60,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
 - [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
 - [ADR 0291: A copy brings its files and names the values of its source host, Review names the changed parts and the old generator, and Studio checks a www difference](adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md)
-- [ADR 0293: A file host for an upload by hand](adr/0293-a-file-host-for-an-upload-by-hand.md)
 - [ADR 0294: The profile rows, the page link, the role menu, the key search and the correction sheet of a person](adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md)
 - [ADR 0296: One release list, Catalog count words, an artist in each place, the Overview bar and the track handle](adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md)
 - [ADR 0297: Find on Music Index in an add form](adr/0297-find-on-music-index-in-an-add-form.md)
@@ -88,19 +87,16 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0344: One menu adds a group of releases to an artist page](adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md)
 - [ADR 0345: Catalog and Overview](adr/0345-catalog-and-overview.md)
 - [ADR 0346: A copy finds the fee of the source host, a hidden feed waits for no read, and a removed feed leaves no folder](adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md)
-- [ADR 0348: A file host edit moves the folder or the public address of its feeds](adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md)
 - [ADR 0349: "Retire and remove" is the last section of Settings, and the row menu opens it](adr/0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md)
 - [ADR 0350: One found list in the card, and a feed that needs a step in the page search and the menu](adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md)
 - [ADR 0352: Studio shows a missing file, asks before an address change, and the Files sheet changes files](adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md)
-- [ADR 0354: A file host has setup steps, a test list and a full backup](adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md)
 - [ADR 0357: The Inbox offers a new GUID for a feed whose GUID another address holds](adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md)
 - [ADR 0358: A feed of the collection stores its other roles](adr/0358-a-feed-of-the-collection-stores-its-other-roles.md)
-- [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
-- [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
 - [ADR 0362: Vault And Keys](adr/0362-vault-and-keys.md)
 - [ADR 0363: The Server, Sign-In And Sessions](adr/0363-the-server-sign-in-and-sessions.md)
 - [ADR 0364: Connected Apps And Grants](adr/0364-connected-apps-and-grants.md)
 - [ADR 0365: File Host Connectors](adr/0365-file-host-connectors.md)
+- [ADR 0366: File Hosts And Uploads By Hand](adr/0366-file-hosts-and-uploads-by-hand.md)
 - [ADR 0367: The Core, The Feed Tree And The UI Structure](adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)
 - [ADR 0368: Feed Types And Feed Identity](adr/0368-feed-types-and-feed-identity.md)
 - [ADR 0370: Changes From Outside And Merges](adr/0370-changes-from-outside-and-merges.md)
@@ -417,6 +413,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0289: The only recipient of a block starts with the split 100](archive/adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md), superseded by ADR 0377
 - [ADR 0290: Durations from the files, Undo in the bar, paid addresses first, and a shorter Catalog Review](archive/adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md), superseded by ADR 0377
 - [ADR 0292: A copy names a missing recipient, brought files get track names, and the sheet line names the change](archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md), superseded by ADR 0297 and ADR 0345
+- [ADR 0293: A file host for an upload by hand](archive/adr/0293-a-file-host-for-an-upload-by-hand.md), superseded by ADR 0366
 - [ADR 0295: Catalog and Overview](archive/adr/0295-catalog-and-overview.md), superseded by ADR 0321
 - [ADR 0301: A changed field has an Undo button](archive/adr/0301-a-changed-field-has-an-undo-button.md), superseded by ADR 0375
 - [ADR 0302: Feed check](archive/adr/0302-feed-check.md), superseded by ADR 0326
@@ -444,8 +441,12 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0341: The artist folder layout at the start, no lock box, and a log line for a failed sign-in](archive/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md), superseded by ADR 0363
 - [ADR 0343: Studio checks each feed, compares the public feed by date, and names its writer](archive/adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md), superseded by ADR 0370
 - [ADR 0347: Each sign-in opens the vault, and a failed sign-in names the other methods](archive/adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md), superseded by ADR 0363
+- [ADR 0348: A file host edit moves the folder or the public address of its feeds](archive/adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md), superseded by ADR 0366
 - [ADR 0351: A replaced audio file keeps its address, and the track menu offers the replacement](archive/adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md), superseded by ADR 0371
 - [ADR 0353: A live item has an alternate enclosure for its stream](archive/adr/0353-a-live-item-has-an-alternate-enclosure-for-its-stream.md), superseded by ADR 0380
+- [ADR 0354: A file host has setup steps, a test list and a full backup](archive/adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md), superseded by ADR 0366
 - [ADR 0355: Studio signs and notarizes each macOS file, and fails closed](archive/adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md), superseded by ADR 0387
 - [ADR 0356: The Inbox](archive/adr/0356-the-inbox.md), superseded by ADR 0386
+- [ADR 0359: The file host picker, Upload it yourself and the File hosts page](archive/adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), superseded by ADR 0366
+- [ADR 0360: A temporary area with a final address, and the feeds below a public address](archive/adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md), superseded by ADR 0366
 - [ADR 0361: The working rules of a task](archive/adr/0361-the-working-rules-of-a-task.md), superseded by ADR 0387

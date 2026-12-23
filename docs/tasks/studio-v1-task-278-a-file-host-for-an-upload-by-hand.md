@@ -2,7 +2,7 @@
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: the Sara Jade tutorial of 2026-12-02 and the operator request of 2026-12-03.
-Decisions: [ADR 0293](../adr/0293-a-file-host-for-an-upload-by-hand.md). Each item number below is an item of ADR 0293.
+Decisions: [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md). Each item number below is an item of the archived ADR 0293. The item map of ADR 0366 gives the new item.
 
 Status: built. Each gap of the walks is closed. The operator check is a walk with a real Bandzoogle account: the upload of each file, the copy of its address, and whether a replaced file keeps its address.
 

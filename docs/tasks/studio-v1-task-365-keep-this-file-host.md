@@ -2,7 +2,7 @@
 
 Source: [finding 201](../reviews/2026-11-23-ui-findings.md), part 201e. The operator wants an easy change from the temporary area to "Upload it yourself".
 
-Decision: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) items 8 and 9. Read it first. It owns each rule and each text of this task. [ADR 0359](../adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 8 and 29 own the `manual` file host that keeps the names and the card menu.
+Decision: [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md) items 66 to 68. Read it first. It owns each rule and each text of this task. Items 6, 9, 10, 40 and 66 of that ADR own the `manual` file host that keeps the names and the card menu. In the text below, an item number with no ADR is an item of the archived ADR 0360. The item map of ADR 0366 gives the new item.
 
 Priority: third of four, after [task 364](studio-v1-task-364-review-the-upload-sheet-and-the-card-of-a-temporary-area.md). The main session reviews and commits the task.
 

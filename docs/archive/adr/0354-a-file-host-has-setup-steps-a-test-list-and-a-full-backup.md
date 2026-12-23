@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0366](../../adr/0366-file-hosts-and-uploads-by-hand.md) on 2026-12-23. ADR 0366 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0354: A File Host Has Setup Steps, A Test List And A Full Backup
 
-- Status: Accepted
+- Status: Superseded by ADR 0366
 - Date: 2026-12-19
 - Owner: operator
 - Accepted: 2026-12-19 by the operator, from three drawings: "Steps + test list", "Card menu" and "Folder of files".
 - Technical choices: the items marked "Technical choice" are choices of the main session. The operator can change each choice.
-- Changes: [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 27 to 29. The menu item "Download as .zip" of a host card becomes "Back Up All Files…", and the primary button "Check the Connection" opens the test list.
-- Uses: [ADR 0365](0365-file-host-connectors.md) for the form of each type. [ADR 0365](0365-file-host-connectors.md) item 26 for the probe key of an S3 test. [ADR 0365](0365-file-host-connectors.md) for the host key. [ADR 0365](0365-file-host-connectors.md) item 20 for the check of a written file. [ADR 0365](0365-file-host-connectors.md) for the limits of a list. [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 21 for the save notice, **Show in Folder** and the stored .zip stream. [ADR 0363](0363-the-server-sign-in-and-sessions.md) for the server reads of a public address.
+- Changes: [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 27 to 29. The menu item "Download as .zip" of a host card becomes "Back Up All Files…", and the primary button "Check the Connection" opens the test list.
+- Uses: [ADR 0365](../../adr/0365-file-host-connectors.md) for the form of each type. [ADR 0365](../../adr/0365-file-host-connectors.md) item 26 for the probe key of an S3 test. [ADR 0365](../../adr/0365-file-host-connectors.md) for the host key. [ADR 0365](../../adr/0365-file-host-connectors.md) item 20 for the check of a written file. [ADR 0365](../../adr/0365-file-host-connectors.md) for the limits of a list. [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 21 for the save notice, **Show in Folder** and the stored .zip stream. [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) for the server reads of a public address.
 - Bar: crosses modules (the connector, the API routes, the media tickets and the UI). It is difficult to change later, because a backup folder keeps its form on the disk of the person.
 
 ## Context

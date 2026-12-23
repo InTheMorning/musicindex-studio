@@ -2,7 +2,7 @@
 
 Source: the operator request of 2026-12-19 for the file host tests of the next candidate.
 
-Decisions: [ADR 0354](../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 6 to 12. [ADR 0365](../adr/0365-file-host-connectors.md) item 26 for the S3 probe, [ADR 0365](../adr/0365-file-host-connectors.md) for the host key, [ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md) for the read of a public address.
+Decisions: [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md) items 51 to 55. [ADR 0365](../adr/0365-file-host-connectors.md) item 26 for the S3 probe, [ADR 0365](../adr/0365-file-host-connectors.md) for the host key, [ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md) for the read of a public address. In the text below, an item number with no ADR is an item of the archived ADR 0354. The item map of ADR 0366 gives the new item.
 
 Priority: first of tasks 356 to 358. The main session reviews and commits the task.
 

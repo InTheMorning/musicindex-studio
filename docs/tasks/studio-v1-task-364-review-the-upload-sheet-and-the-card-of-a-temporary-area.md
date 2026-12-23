@@ -2,7 +2,7 @@
 
 Source: [finding 201](../reviews/2026-11-23-ui-findings.md), part 201e. The person had no way from the temporary area to the upload of the files.
 
-Decision: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) items 3, 4, 7 and 10. Read it first. It owns each rule and each text of this task. [ADR 0359](../adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 14 to 16 own the upload sheet, and [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) owns the Warning of a missing file.
+Decision: [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md) items 39, 61, 63 and 64. Read it first. It owns each rule and each text of this task. Items 13 to 16 and 45 of that ADR own the upload sheet, and [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) owns the Warning of a missing file. In the text below, an item number with no ADR is an item of the archived ADR 0360. The item map of ADR 0366 gives the new item.
 
 Priority: second of four, after [task 363](studio-v1-task-363-a-write-to-a-temporary-area-with-a-final-address.md). The main session reviews and commits the task.
 

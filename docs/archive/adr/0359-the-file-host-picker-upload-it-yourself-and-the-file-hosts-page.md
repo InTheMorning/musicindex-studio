@@ -1,20 +1,22 @@
+> Archived: superseded by [ADR 0366](../../adr/0366-file-hosts-and-uploads-by-hand.md) on 2026-12-23. ADR 0366 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0359: The File Host Picker, Upload It Yourself And The File Hosts Page
 
-- Status: Accepted
+- Status: Superseded by ADR 0366
 - Date: 2026-12-21
 - Owner: operator
 - Accepted: 2026-12-21. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0339 had three "Changed by" lines, the limit of that decision, and the decision of finding 201 changes its items 23, 27 and 28. This ADR makes no new decision.
 - Restates: each live rule of ADR 0339 with the changes of ADR 0341, ADR 0342 and ADR 0354. Each item has the number that it had in ADR 0339.
-- Supersedes: [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), One File Host Picker, Upload It Yourself, And The File Hosts Page.
+- Supersedes: [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), One File Host Picker, Upload It Yourself, And The File Hosts Page.
 - Bar: crosses modules (the core connectors and the write pipeline, the API routes, the UI pickers and sheets, and the desktop app). It is also difficult to change, because the folder layout of item 22 sets the address of each file on a host.
-- Changes: [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 2, 3, 4 and 9. Items 5 and 27 of this ADR replace the type rows, and item 28 gives the final public address of the temporary area.
+- Changes: [ADR 0122](../../adr/0122-a-new-user-starts-with-a-default-file-host.md) items 2, 3, 4 and 9. Items 5 and 27 of this ADR replace the type rows, and item 28 gives the final public address of the temporary area.
 - Changes: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 1, 4, 5 and 14 to 18. Items 5 to 9 and 14 to 21 of this ADR replace them.
-- Changes: [ADR 0287](0287-library-and-file-operations.md) items 20, 22 and 55. Items 22 to 26 give the path of a file on a host. Item 7 adds **Choose Folder…** to the form of a new folder file host.
-- Changes: [ADR 0305](0305-shell-and-navigation.md) items 105 and 108. Items 10 to 13 of this ADR give the notice after each save of the desktop app.
+- Changes: [ADR 0287](../../adr/0287-library-and-file-operations.md) items 20, 22 and 55. Items 22 to 26 give the path of a file on a host. Item 7 adds **Choose Folder…** to the form of a new folder file host.
+- Changes: [ADR 0305](../../adr/0305-shell-and-navigation.md) items 105 and 108. Items 10 to 13 of this ADR give the notice after each save of the desktop app.
 - Changed by: [ADR 0360](0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md), on 2026-12-21. Items 23, 27 and 28: a temporary area with a final public address has the steps of "Upload it yourself". Studio links a feed below the public address of a file host.
-- Uses: [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 91, [ADR 0342](0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) items 1 to 7 and [ADR 0354](0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 6, 12, 13 and 19. This ADR restates their changes of ADR 0339 in items 22, 23, 25, 27 and 29. The three ADRs stay current for their other areas.
-- Uses: [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8 for the menu control and the arrow keys. [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 for step 2 of the start sheet. [ADR 0365](0365-file-host-connectors.md) for the forms of S3, SFTP and the Nostr site.
-- Uses: [ADR 0368](0368-feed-types-and-feed-identity.md) for the feed GUID. [ADR 0299](0299-feed-moves-and-retirement.md) for **Move All Releases…** and each move. [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check. [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 59 for the storage limit.
+- Uses: [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) item 91, [ADR 0342](../../adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) items 1 to 7 and [ADR 0354](0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 6, 12, 13 and 19. This ADR restates their changes of ADR 0339 in items 22, 23, 25, 27 and 29. The three ADRs stay current for their other areas.
+- Uses: [ADR 0337](../../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8 for the menu control and the arrow keys. [ADR 0338](../../adr/0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 for step 2 of the start sheet. [ADR 0365](../../adr/0365-file-host-connectors.md) for the forms of S3, SFTP and the Nostr site.
+- Uses: [ADR 0368](../../adr/0368-feed-types-and-feed-identity.md) for the feed GUID. [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) for **Move All Releases…** and each move. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check. [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) item 59 for the storage limit.
 - Source: the archived ADR 0339 keeps the context, the findings 179 to 184, the operator choices and the date of each technical choice. ADR 0341, ADR 0342 and ADR 0354 keep the sources of their changes.
 
 ## Context
@@ -25,7 +27,7 @@ ADR 0339 gave one picker for a file host, the type "Upload it yourself", one upl
 - ADR 0342 items 1 to 7 changed items 23 and 25. The feed file of a release is in its release folder, and the detection reads only the audio files.
 - ADR 0354 items 6, 12, 13 and 19 changed items 27 to 29. **Check the Connection** opens the test list, and the menu has "Back Up All Files…".
 
-ADR 0339 then had three "Changed by" lines. The decision of [finding 201](../reviews/2026-11-23-ui-findings.md) changes items 23, 27 and 28. Thus this ADR restates ADR 0339 with the three changes, and ADR 0360 changes this ADR.
+ADR 0339 then had three "Changed by" lines. The decision of [finding 201](../../reviews/2026-11-23-ui-findings.md) changes items 23, 27 and 28. Thus this ADR restates ADR 0339 with the three changes, and ADR 0360 changes this ADR.
 
 ## Decision
 

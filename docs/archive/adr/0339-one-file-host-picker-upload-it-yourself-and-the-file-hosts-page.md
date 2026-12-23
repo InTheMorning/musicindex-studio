@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0359](../../adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) on 2026-12-21. ADR 0359 restates each live rule of this ADR, with the changes of ADR 0341, ADR 0342 and ADR 0354. Item N of ADR 0359 is item N of this ADR.
+> Archived: superseded by [ADR 0359](0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) on 2026-12-21. ADR 0359 restates each live rule of this ADR, with the changes of ADR 0341, ADR 0342 and ADR 0354. Item N of ADR 0359 is item N of this ADR.
 
 # ADR 0339: One File Host Picker, Upload It Yourself, And The File Hosts Page
 
@@ -12,12 +12,12 @@
 - Technical choice: 2026-12-13, for item 24, after the review of task 325 part a. Studio decides the path of a file on a file host one time: at the import, or at the end of a copy or a move to that file host. Studio keeps one path for each file and file host. Each later plan on that file host uses the kept path, so a later change on the host does not move the planned address.
 - Bar: crosses modules (the core connectors and the write pipeline, the API routes, the UI pickers and sheets, and the desktop app). It is also difficult to change, because the folder layout of item 22 sets the address of each file on a host.
 - Changes: [ADR 0122](../../adr/0122-a-new-user-starts-with-a-default-file-host.md) items 2, 3, 4 and 9. Items 5 and 27 of this ADR replace the type rows, and item 28 gives the final public address of the temporary area.
-- Changes: [ADR 0293](../../adr/0293-a-file-host-for-an-upload-by-hand.md) items 1, 4, 5 and 14 to 18. Items 5 to 9 and 14 to 21 of this ADR replace them.
+- Changes: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 1, 4, 5 and 14 to 18. Items 5 to 9 and 14 to 21 of this ADR replace them.
 - Changes: [ADR 0287](../../adr/0287-library-and-file-operations.md) items 20, 22 and 55. Items 22 to 26 give the path of a file on a host. Item 7 adds **Choose Folder…** to the form of a new folder file host.
 - Changes: [ADR 0305](../../adr/0305-shell-and-navigation.md) items 105 and 108. Items 10 to 13 of this ADR give the notice after each save of the desktop app.
 - Changed by: [ADR 0341](0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 1 to 5, on 2026-12-15. Items 22 and 25: the select "Folder layout" has no value "Label, artist and release folders". A new file host with no feed starts with "A folder for each artist".
 - Changed by: [ADR 0342](../../adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) items 1 to 7, on 2026-12-15. Item 25: in the fixed values, the feed file of a release is in its release folder, with the folder name and `.xml`. Item 23: the detection reads only the audio files of a release.
-- Changed by: [ADR 0354](../../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 6, 12, 13 and 19, on 2026-12-19. Items 27 to 29: "Check the Connection" opens the test list, and the menu item "Download as .zip" becomes "Back Up All Files…" for each type of host.
+- Changed by: [ADR 0354](0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 6, 12, 13 and 19, on 2026-12-19. Items 27 to 29: "Check the Connection" opens the test list, and the menu item "Download as .zip" becomes "Back Up All Files…" for each type of host.
 - Uses: [ADR 0337](../../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8 for the menu control and the arrow keys. [ADR 0338](../../adr/0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 for step 2 of the start sheet. [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md) for the forms of S3, SFTP and the Nostr site.
 - Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) for the feed GUID. [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) for **Move All Releases…** and each move. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check. [ADR 0204](0204-feed-files-moves-and-the-server.md) item 43 for the storage limit.
 

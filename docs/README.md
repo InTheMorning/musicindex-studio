@@ -29,7 +29,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0053: Playlists are musicL feeds with remote items](adr/0053-playlists-are-musicl-feeds-with-remote-items.md)
 - [ADR 0056: Server sign-in methods and vault wrappers](adr/0056-server-sign-in-methods-and-vault-wrappers.md)
 - [ADR 0057: The private-network guard of the server](adr/0057-the-private-network-guard-of-the-server.md)
-- [ADR 0058: Grant vaults and connected apps on the server](adr/0058-grant-vaults-and-connected-apps-on-the-server.md)
 - [ADR 0059: Uploads in parts and the home screen app](adr/0059-uploads-in-parts-and-the-home-screen-app.md)
 - [ADR 0061: A text value has no space at its ends](adr/0061-a-text-value-has-no-space-at-its-ends.md)
 - [ADR 0063: One switch hides a feed from apps](adr/0063-one-switch-hides-a-feed-from-apps.md)
@@ -43,7 +42,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0097: Studio suggests the Lightning address of a wallet](adr/0097-studio-suggests-the-lightning-address-of-a-wallet.md)
 - [ADR 0106: A sensitive account change needs a recent unlock](adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md)
 - [ADR 0108: People data at rest stays plain](adr/0108-people-data-at-rest-stays-plain.md)
-- [ADR 0110: A connected app signs each request with its own key](adr/0110-a-connected-app-signs-each-request-with-its-own-key.md)
 - [ADR 0113: The page of a person suggests a picture and an information address](adr/0113-the-page-of-a-person-suggests-a-picture-and-an-information-address.md)
 - [ADR 0114: The review shows the changes in words and marks the changed part of a line](adr/0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md)
 - [ADR 0115: A changed value keeps the escape form of its source](adr/0115-a-changed-value-keeps-the-escape-form-of-its-source.md)
@@ -146,7 +144,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)
 - [ADR 0326: Feed check](adr/0326-feed-check.md)
 - [ADR 0327: Publisher feeds, announcements and show grants](adr/0327-publisher-feeds-announcements-and-show-grants.md)
-- [ADR 0328: A feed grant lets an app manage the live items of a feed](adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md)
 - [ADR 0329: Each page fits the window, and a candidate needs a page walk](adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)
 - [ADR 0332: People](adr/0332-people.md)
 - [ADR 0335: Studio makes a person feed from the page of a person](adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md)
@@ -171,6 +168,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
 - [ADR 0362: Vault And Keys](adr/0362-vault-and-keys.md)
+- [ADR 0364: Connected Apps And Grants](adr/0364-connected-apps-and-grants.md)
 - [ADR 0365: File Host Connectors](adr/0365-file-host-connectors.md)
 - [ADR 0368: Feed Types And Feed Identity](adr/0368-feed-types-and-feed-identity.md)
 - [ADR 0370: Changes From Outside And Merges](adr/0370-changes-from-outside-and-merges.md)
@@ -281,6 +279,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0052: Announcements through the Podcast Index hub](archive/adr/0052-announcements-through-the-podcast-index-hub.md), superseded by ADR 0255
 - [ADR 0054: Live items, connected apps and show grants](archive/adr/0054-live-items-connected-apps-and-show-grants.md), superseded by ADR 0255
 - [ADR 0055: The server shell: user folders, accounts, sessions and the vault window](archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), superseded by ADR 0204
+- [ADR 0058: Grant vaults and connected apps on the server](archive/adr/0058-grant-vaults-and-connected-apps-on-the-server.md), superseded by ADR 0364
 - [ADR 0060: The album cover keeps the form of its feed](archive/adr/0060-the-album-cover-keeps-the-form-of-its-feed.md), superseded by ADR 0372
 - [ADR 0062: A file picker for each file field](archive/adr/0062-a-file-picker-for-each-file-field.md), superseded by ADR 0372
 - [ADR 0064: The editor edits the fields that MSP 2.0 edits](archive/adr/0064-the-editor-edits-the-fields-that-msp-2-0-edits.md), superseded by ADR 0206
@@ -319,6 +318,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0105: A public server holds no assets](archive/adr/0105-a-public-server-holds-no-assets.md), superseded by ADR 0287
 - [ADR 0107: A user can export and import an account](archive/adr/0107-a-user-can-export-and-import-an-account.md), superseded by ADR 0262
 - [ADR 0109: Images and audio load from their hosts](archive/adr/0109-images-and-audio-load-from-their-hosts.md), superseded by ADR 0372
+- [ADR 0110: A connected app signs each request with its own key](archive/adr/0110-a-connected-app-signs-each-request-with-its-own-key.md), superseded by ADR 0364
 - [ADR 0111: The page of a person checks the feeds](archive/adr/0111-the-page-of-a-person-checks-the-feeds.md), superseded by ADR 0203
 - [ADR 0112: A credit role comes from a list](archive/adr/0112-a-credit-role-comes-from-a-list.md), superseded by ADR 0378
 - [ADR 0119: A new user starts as a musician or a label](archive/adr/0119-a-new-user-starts-as-a-musician-or-a-label.md), superseded by ADR 0221
@@ -431,6 +431,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0320: The undo of a delete is in the top row of the bar](archive/adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md), superseded by ADR 0375
 - [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
 - [ADR 0325: Feed types and feed identity](archive/adr/0325-feed-types-and-feed-identity.md), superseded by ADR 0368
+- [ADR 0328: A feed grant lets an app manage the live items of a feed](archive/adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md), superseded by ADR 0364
 - [ADR 0330: An inbox lists the links that wait for your side](archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), superseded by ADR 0356
 - [ADR 0331: A request to confirm a link uses the contact ways of the other feed](archive/adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md), superseded by ADR 0386
 - [ADR 0333: Studio shows the four link states of musicindex ADR 0143](archive/adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), superseded by ADR 0386

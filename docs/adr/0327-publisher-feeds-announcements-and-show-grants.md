@@ -6,12 +6,12 @@
 - Accepted: 2026-12-07. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0303 had three "Changed by" lines, the limit. [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) changes its item 36. The rule thus applies again to area 17, "Live shows and connected apps", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of ADR 0303 with the changes of ADR 0304, ADR 0308 and ADR 0323.
 - Supersedes: [ADR 0303](../archive/adr/0303-publisher-feeds-announcements-and-show-grants.md), Publisher Feeds, Announcements And Show Grants. ADR 0303 names the ADR that it superseded, and that ADR is in `docs/archive/adr/`.
 - Changed by: [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) items 8 and 9, on 2026-12-07. Item 36: a live item can also be in a podcast that Studio can write.
-- Changed by: [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 1 to 33, on 2026-12-08. Items 45 to 53: a feed grant of one app on one feed replaces the show grant. The app makes, changes, starts, ends and deletes the live items of the feed, and sets their item value block.
+- Changed by: [ADR 0364](0364-connected-apps-and-grants.md) items 20 to 51, 56 and 58, on 2026-12-23. It restates the change of the archived [ADR 0328](../archive/adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 1 to 33, on 2026-12-08. Items 43 to 53: a feed grant of one app on one feed replaces the show grant, and ADR 0364 holds the text of these items.
 - Changed by: [ADR 0336](0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) items 1 to 4, on 2026-12-12 (Proposed). Item 5: a feed of a link can be read-only. The draft keeps the link change, and Review asks for the file host of each read-only feed before the write. This is the third "Changed by" line, the limit.
 - Supersedes: [ADR 0136](../archive/adr/0136-one-announcement-choice-at-the-write.md), One Announcement Choice At The Write. Items 15, 19, 20, 25, 26 and 50 restate its live rules.
 - Uses: [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 13 and 14 for the end time of an ended show. [ADR 0308](0308-a-live-show-has-no-recording.md) item 1 for a live show with no recording. [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) items 1 to 12 for the two live values. Items 38, 40, 41, 45 and 48 restate their changes. These three ADRs stay current for their other items.
 - Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0368](0368-feed-types-and-feed-identity.md) for the feed types and the GUIDs. [ADR 0287](0287-library-and-file-operations.md) items 6 to 13 for the release folder. [ADR 0365](0365-file-host-connectors.md) for the test servers.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) (the grant vaults and the apps on the server), [ADR 0378](0378-credits-and-nostr-keys.md) (the payments and the credits of a publisher feed), [ADR 0345](0345-catalog-and-overview.md) (the roles of a publisher feed, of each link and of the form, and a playlist as a release), [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) (the placeholder GUID), [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) (the key of an app and the pairing), [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) (the build date), [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 38 to 52 (the tabs and the outline).
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0364](0364-connected-apps-and-grants.md) (the connected apps, the grants and the grant vaults), [ADR 0378](0378-credits-and-nostr-keys.md) (the payments and the credits of a publisher feed), [ADR 0345](0345-catalog-and-overview.md) (the roles of a publisher feed, of each link and of the form, and a playlist as a release), [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) (the placeholder GUID), [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) (the build date), [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 38 to 52 (the tabs and the outline).
 - Uses: these current ADRs also own a part of this area. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) (the checks of a live item), [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) (the podping of a move), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) (the address of a move), [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) (the send time of a return), [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) (the podping that goes again), [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) (the write of the two sides of a link).
 - Uses: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 3, 9, 10 and 12, [ADR 0345](0345-catalog-and-overview.md) item 75 and [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 6, 27 and 30 to 32. Items 2, 5, 8, 9, 10, 12, 14 and 22 restate their changes of this area. These three ADRs stay current for their other areas.
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 134 and 135 (a write of only deletions sends no podping) and items 144 to 147 (the button of a podping line). Items 19 and 35 name these changes.
@@ -30,8 +30,7 @@
 - ADR 0299 changed items 19 and 35 with no "Changed by" line. Items 134 and 135 of ADR 0299 add a write of only deletions to the writes with no check box. Items 144 to 147 of ADR 0299 give the button of a podping line. They apply to the notice after a write and to the notice after a move. Items 19 and 35 name these changes. ADR 0299 stays current and owns them.
 - Some text of the superseded ADRs was true only before a later phase. ADR 0255 left it out, and this ADR also leaves it out:
     - ADR 0041 said that Studio did not have the shell of ADR 0039. It also said that the announcement of a new publisher feed waits for Phase 10. Item 24 gives that announcement.
-    - ADR 0054 said that the Server Shell phase must decide the connected apps of a server user. ADR 0058 decided it.
-    - ADR 0054 item 7 gave v4vmm as an example of a connected app. On 2026-11-01 the operator said that musicindex-live-publisher is the only app that connects. This ADR gives musicindex-live-publisher as the example. This is not a change of a rule.
+    - ADR 0054 said that the Server Shell phase must decide the connected apps of a server user. [ADR 0364](0364-connected-apps-and-grants.md) decided it.
 
 ## Decision
 
@@ -131,32 +130,12 @@
 
 ### Connected Apps
 
-42. A connected app is a program of the user, for example musicindex-live-publisher, that asks Studio to write a live item change. Studio owns the vault, the collection and the write. The other app does not open them.
-43. The user adds a connected app in Studio with a name. The app pairs with a one-time pairing text, and signs each request with its own key. Studio keeps no token of an app (ADR 0110 items 1 to 11). The user can remove the app at any time.
-44. The routes for connected apps are under `/app/v1/`. Each request needs a signed event of the key of an active app, and no other credential (ADR 0110 items 12 to 16). The pairing request has the signed event of a new key (ADR 0110 items 10 and 13). The routes need a loopback `Host` on the desktop, and the server serves them on the public origin (ADR 0058 item 16). The `/api/` routes do not accept the credential of an app. Thus the rule of [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 5 and 12 for `/api/` does not change.
-45. A connected app can only list its show grants, change the status of a granted live item, and set, change or remove each `podcast:liveValue` (ADR 0323 items 9 to 11). ADR 0110 also gives the routes of the pairing, of the identity of the app, and of the wrapper of a grant (ADR 0110 item 23).
-
-### Show Grants
-
-46. When a diff adds or changes a `pending` live item, the review sheet has a grant check box. It names the app, for example "Let {app} start and end this show, and set its live value" (ADR 0110 item 19). The diff lists the grant, and the grant is a part of the diff ID.
-47. The approved write records the grant. A grant names the feed, the `guid` of one live item and one app. It keeps the live value origin of that app (ADR 0110 items 19 and 25).
-48. A grant covers only these changes of that live item: the status from `pending` to `live`, the status from `live` to `ended`, the end time that "End the show" sets with the status `ended` (ADR 0304 item 14), and the set, change or removal of each `podcast:liveValue` (ADR 0323 item 9). A granted write also sets `lastBuildDate` (ADR 0127 item 21). Each other change needs a normal diff.
-49. A grant ends at the first of these events:
-    - A write sets the status to `ended`.
-    - 24 hours pass after the `end` time, or after `start` when there is no `end`.
-    - The live item leaves the feed.
-    - The user removes the grant.
-50. For a granted change, Studio reads the hosted file, applies only the change, and makes its diff. Studio checks that the diff changes nothing that the grant does not cover, and the check ignores `lastBuildDate` (ADR 0127 item 21). Then it writes through `pipeline::write_draft` with the ID of that diff. The snapshot, the conflict check and the announcement are the same as for each write. A granted write always announces, and it has no check box (ADR 0136 item 6).
-51. Studio refuses a granted change when the feed has a draft with changes, or when the grant has ended. A granted write uses the grant vault of ADR 0058, so it also works while the user vault is locked (ADR 0058 items 11 to 13). Studio thus never writes an edit of the user that the user has not approved.
-52. The page of a live show lists each granted write, with the name of the app and the time. It also lists each refused granted write, with the cause (ADR 0110 item 43).
-
-### The Change To ADR 0007
-
-53. The ADR 0007 invariant "No write occurs without a diff that the user has seen" becomes: no write occurs without a diff that the user has seen, or a change that a show grant of the user covers.
+42. A connected app is a program of the user, for example HitIt, that asks Studio to write a live item change. Studio owns the vault, the collection and the write. The other app does not open them.
+43. [ADR 0364](0364-connected-apps-and-grants.md) owns the connected apps, their routes, the feed grants and the granted writes. It replaces items 44 to 53 of this ADR.
 
 ### Invariants
 
-54. No feed changes without a diff that the user saw, or a change that a show grant of the user covers (item 53). The same rule applies to an announcement, with the exception of the button of item 35.
+54. No feed changes without a diff that the user saw, or a change that a feed grant of the user covers ([ADR 0364](0364-connected-apps-and-grants.md) item 48). The same rule applies to an announcement, with the exception of the button of item 35.
 55. A link has the same `rel` on its two sides. A link does not change the feed GUID or an item GUID ([ADR 0368](0368-feed-types-and-feed-identity.md) items 6 and 7).
 56. An announcement never changes or stops a write. An announcement uses no secret. No test sends a request to a host outside the computer ([ADR 0365](0365-file-host-connectors.md)).
 57. A connected app never gets a secret of the vault. A granted write changes only what the grant covers.
@@ -183,7 +162,7 @@ The superseded ADRs give the alternatives of each original decision.
 - On the desktop, an announcement waits only while Studio runs. A stop of Studio for more than 24 hours loses the waiting announcements, and the feed page shows them as failed.
 - A test cannot send a request to the real hub ([ADR 0365](0365-file-host-connectors.md)). A local test hub takes its place.
 - A granted "Go live" write waits 30 seconds before its announcement (item 28), and the hub sends an update podping, not a `live` podping. Stophammer crawls the feed after that podping.
-- This ADR owns the contract of the connected apps. musicindex-live-publisher cites it.
+- ADR 0364 owns the contract of the connected apps.
 - The code comments, the test names and the failure messages in `crates/` that name ADR 0255 or an older ADR of this area stay. The item maps resolve them. A subsequent task changes them to the items of this ADR.
 - A subsequent change to this area changes this ADR with a "Changes" line. After three changes, a new current ADR replaces this ADR.
 

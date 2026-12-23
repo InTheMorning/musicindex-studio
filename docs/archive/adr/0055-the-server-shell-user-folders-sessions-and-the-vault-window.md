@@ -44,7 +44,7 @@ On 2026-10-26 the operator selected the decisions below.
 
 ### The Accounts
 
-6. The server keeps a separate database `<data>/server.sqlite`. It holds the accounts, the sign-in methods of each account, the sessions, the sign-in challenges, the invite codes and the index of app tokens ([ADR 0058](../../adr/0058-grant-vaults-and-connected-apps-on-the-server.md)). It holds no feed data and no secret.
+6. The server keeps a separate database `<data>/server.sqlite`. It holds the accounts, the sign-in methods of each account, the sessions, the sign-in challenges, the invite codes and the index of app tokens ([ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md)). It holds no feed data and no secret.
 7. The operator selects open sign-up or sign-up with an invite code. The default is an invite code. `studio-server invite` makes a single-use code. A personal server is a server with one account and no open sign-up.
 8. The server sends no email. An email address is only the name of an account. The server keeps it in lowercase with no spaces at the start or the end. The server does not check that the user owns the address.
 9. A user can delete the account. The server asks for an unlock of the vault first. Then it removes the user folder, the account rows and each session of the user. It does not change a feed on a host.

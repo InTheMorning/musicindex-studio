@@ -1,20 +1,22 @@
+> Archived: superseded by [ADR 0364](../../adr/0364-connected-apps-and-grants.md) on 2026-12-23. ADR 0364 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0058: Grant Vaults And Connected Apps On The Server
 
-- Status: Accepted
+- Status: Superseded by ADR 0364
 - Date: 2026-10-26
 - Owner: operator
 - Changed by: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md). Items 4, 5, 8, 9, 11, 15, 17, 18, 19 and 20 change. The app key is the key of the app, and the app signs each request. A grant vault has only the wrapper of the app that its grant names. A removed app causes a new grant vault key at the next unlock, and the index holds public keys.
 - Changed by: [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 11 to 15, on 2026-12-08. Items 1, 6, 10 and 13: one grant vault for each feed grant, a key that a user write does not change, and the codes `grant_key_stale` and `grant_vault_incomplete`.
-- Changes: [ADR 0003](../archive/adr/0003-user-unlocked-secret-vault.md), Each User Unlocks A Secret Vault. ADR 0003 names the changed items.
-- Changes: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md), Live Items, Connected Apps And Show Grants. ADR 0054 names the changed items.
+- Changes: [ADR 0003](0003-user-unlocked-secret-vault.md), Each User Unlocks A Secret Vault. ADR 0003 names the changed items.
+- Changes: [ADR 0054](0054-live-items-connected-apps-and-show-grants.md), Live Items, Connected Apps And Show Grants. ADR 0054 names the changed items.
 
 ## Context
 
-[ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) lets a connected app such as v4vmm start and end a live show and set its live value under a show grant. A granted write needs the secret of a host. ADR 0054 item 16 refuses a granted change while the vault is locked. Its consequences leave the connected apps of a server user to the Server Shell phase.
+[ADR 0054](0054-live-items-connected-apps-and-show-grants.md) lets a connected app such as v4vmm start and end a live show and set its live value under a show grant. A granted write needs the secret of a host. ADR 0054 item 16 refuses a granted change while the vault is locked. Its consequences leave the connected apps of a server user to the Server Shell phase.
 
-[ADR 0003](../archive/adr/0003-user-unlocked-secret-vault.md) item 4 says: "The server can write to a host only while the user's session is open. The server has no key that opens a vault without the user." On the server, the vault key exists only in the vault window of [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md).
+[ADR 0003](0003-user-unlocked-secret-vault.md) item 4 says: "The server can write to a host only while the user's session is open. The server has no key that opens a vault without the user." On the server, the vault key exists only in the vault window of [ADR 0055](0055-the-server-shell-user-folders-sessions-and-the-vault-window.md).
 
-A show can start hours after the user prepares it. The research of 2026-10-26 ([Phase 12 authentication research](../research/2026-10-26-phase-12-auth-research.md)) examined these methods:
+A show can start hours after the user prepares it. The research of 2026-10-26 ([Phase 12 authentication research](../../research/2026-10-26-phase-12-auth-research.md)) examined these methods:
 
 - Refuse the write while the vault is locked. A show can then fail at its start.
 - Presigned operations at the grant time. They work for S3 and R2. For nsite and Blossom, each signed event names the hash of one file, so a live value from the app cannot be signed in advance. SFTP has no presigned form.
@@ -28,7 +30,7 @@ On 2026-10-26 the operator selected the decisions below.
 
 ### The Grant Vault
 
-1. A grant vault is a small vault with the format of [ADR 0362](0362-vault-and-keys.md), with its own random vault key. Each show grant has one grant vault: `grants/<grant ID>.json` in the data folder of the user.
+1. A grant vault is a small vault with the format of [ADR 0362](../../adr/0362-vault-and-keys.md), with its own random vault key. Each show grant has one grant vault: `grants/<grant ID>.json` in the data folder of the user.
 2. The grant vault holds copies of the secrets of the host of the feed XML only. For an nsite host with "Key in the vault", this includes the key of the site. It holds no secret of another host.
 3. The user vault keeps the key of each grant vault as a record. Thus Studio can change a grant vault while the user vault is open.
 4. Each connected app has an app key: a secp256k1 key that Studio derives from the app token with HKDF-SHA-256. When the user adds an app, Studio derives the key and keeps only its public key, with the hash of the token.
@@ -36,7 +38,7 @@ On 2026-10-26 the operator selected the decisions below.
 
 ### When Studio Changes A Grant Vault
 
-6. The approved write that records a grant ([ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) item 12) makes the grant vault. The user vault is open at that time when the host needs a secret.
+6. The approved write that records a grant ([ADR 0054](0054-live-items-connected-apps-and-show-grants.md) item 12) makes the grant vault. The user vault is open at that time when the host needs a secret.
 7. Studio makes each grant vault of a feed again in two conditions, while the user vault is open:
    - The user changes the secret of the host of the feed XML.
    - The user moves the feed XML to a different host.
@@ -77,7 +79,7 @@ On 2026-10-26 the operator selected the decisions below.
 - A copy of the host secret of the feed XML is on the disk of the server while a grant is active. The disk alone or the token alone opens nothing. The disk and the token together give that host secret, not only the change of one live item.
 - On the desktop, the token is in the other app on the same computer. There the grant vault gives almost no protection against a person who has the computer. It permits a granted write while the vault is locked.
 - v4vmm and musicindex-live-publisher can use a server Studio with the public address in place of the loopback address. The contract of ADR 0054 does not otherwise change.
-- The secp256k1 code and NIP-44 of the core ([ADR 0365](0365-file-host-connectors.md), [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md)) make the app wrapper. No new crate is necessary for it.
+- The secp256k1 code and NIP-44 of the core ([ADR 0365](../../adr/0365-file-host-connectors.md), [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md)) make the app wrapper. No new crate is necessary for it.
 
 ## Verification
 

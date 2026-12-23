@@ -165,7 +165,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 
 51. A published feed with a bad link stays readable. Studio refuses only a write, and an import or a read gives no refusal.
 52. A change set applies items 28 to 50 to each feed. A refused feed keeps its draft, and the refusal does not stop the other feeds.
-53. A granted write reads no feed and gets no refusal from items 28 to 50, because it changes no link (ADR 0327 items 48 and 50). The time request of ADR 0127 item 21 can go out, and it reads no feed. The write that records the grant is a normal write. This rule keeps a host failure or a stale link from a stop of a live show.
+53. A granted write reads no feed and gets no refusal from items 28 to 50, because it changes no link (ADR 0364 items 34 and 47). The time request of ADR 0127 item 21 can go out, and it reads no feed. The write that records the grant is a normal write. This rule keeps a host failure or a stale link from a stop of a live show.
 54. A feed with no connector gets the same check when it gets a write.
 55. A refusal gives the source of its first address: the tag, the self link or the move. The box says where the address came from, what is wrong and what can occur. It also says what changed on a file host and what the user can do. The self link notice and the return warning also say why they show and what the user can do.
 

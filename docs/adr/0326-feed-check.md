@@ -105,7 +105,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 19. The page of each feed that the editor opens has no tab **Issues**. The tab label "Issues ({n})" is deleted. The other tabs and their sequence do not change (ADR 0277 item 46).
 20. The count of the findings is the count of the local findings and of the last reads in this session of Studio. The API keeps the last read facts of each feed in memory until the feed changes or Studio stops. An address that a read did not reach does not count. The row "Feed check" shows this count (item 70). On a release page, item 51 gives the count.
 21. The lead text "Studio does not change the feed until you select a button. Each change goes to the draft, and you review it before the write." is deleted. The sheet "Feed Check" shows each finding as one row with its level, its title, its reason and its buttons (item 73). A read-only feed has no button (item 22).
-22. A read-only feed shows its findings with no button. A connected app or a show grant can wait for a draft: a granted change stops while the feed has a draft with changes ([ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 51). When the feed has a grant, the sheet "Feed Check" says this above the rows (item 73).
+22. A read-only feed shows its findings with no button. A connected app can wait for a draft: a granted change stops while the feed has a draft with changes ([ADR 0364](0364-connected-apps-and-grants.md) item 49). When the feed has a grant, the sheet "Feed Check" says this above the rows (item 73).
 23. When the sheet "Feed Check" has no row, it shows "Studio found no problem in this feed." Its footer has **Check Again** (item 74).
 
 ### What Music Index Holds
@@ -393,7 +393,7 @@ ADR 0273 superseded seven ADRs. This table keeps the map of ADR 0273 for them. E
 | ADR 0174 items 13 to 16 | 15 to 18 |
 | ADR 0174 item 17 | 19 (changed: ADR 0228 item 13, the tab label; ADR 0239, the tabs; ADR 0275 item 1, no tab) |
 | ADR 0174 items 18 and 19 | 20 and 21 |
-| ADR 0174 item 20 | 22 (changed: ADR 0175 item 9; the grant rule of ADR 0054 item 16 is now ADR 0327 item 51) |
+| ADR 0174 item 20 | 22 (changed: ADR 0175 item 9; the grant rule of ADR 0054 item 16 is now ADR 0364 item 49) |
 | ADR 0174 item 21 | 23 |
 | ADR 0175 item 1 | 24 and 25 (changed: ADR 0228 items 8 to 10 and ADR 0229 items 4 and 5, named at item 25) |
 | ADR 0175 item 2 | 26 |

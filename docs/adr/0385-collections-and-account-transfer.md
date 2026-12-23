@@ -27,7 +27,7 @@ An account archive moves the collection, library and host secrets between server
 4. Each collection uses one `collection.sqlite` database in each shell. The database holds feeds, connectors, drafts and snapshots. The core uses `rusqlite` with bundled SQLite, so the desktop app needs no system SQLite.
 5. The collection schema has a version number. Each schema change has a numbered migration. A migration keeps data that can be necessary for the user. A snapshot row stays the same after Studio makes it.
 6. The collection keeps no secret. A connector row records the ID of its vault record. The two shells use the same vault format. See [ADR 0362](0362-vault-and-keys.md) items 1, 2, 12.
-7. Each server user folder holds the parts of the account that can move. `server.sqlite` holds the parts that stay on the server. See [ADR 0204](0204-feed-files-moves-and-the-server.md) items 24, 25 and 28 and [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) item 39.
+7. Each server user folder holds the parts of the account that can move. `server.sqlite` holds the parts that stay on the server. See [ADR 0204](0204-feed-files-moves-and-the-server.md) items 24, 25 and 28 and [ADR 0364](0364-connected-apps-and-grants.md) item 19.
 8. The core stores the library path and migrates it. The path is relative to the data folder when the library is in that folder. The desktop stores an absolute path for a library in an external folder. See [ADR 0287](0287-library-and-file-operations.md) item 4 for library setup.
 
 ### Desktop Folders And Start
@@ -107,7 +107,7 @@ An account archive moves the collection, library and host secrets between server
     At the end of a desktop import, Studio asks for a new passphrase if the vault has no passphrase wrapper. Studio adds the passphrase wrapper. With "Unlock on this computer", Studio then adds the device wrapper. See [ADR 0362](0362-vault-and-keys.md) items 38 and 52.
 38. The imported account starts with no passkey. The Account page offers **Add a Passkey**.
 
-    Studio keeps each app name and sets each app to "Connect Again". The Account page lists each app with this notice. Each app must connect again. No grant stays. See [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) item 41.
+    Studio keeps each app name and sets each app to "Connect Again". The Account page lists each app with this notice. Each app must connect again. No grant stays. See [ADR 0364](0364-connected-apps-and-grants.md) item 59.
 
 ## Rejected Options
 

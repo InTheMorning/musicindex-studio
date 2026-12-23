@@ -1,6 +1,6 @@
 # Handoff: The Studio Client Of The Live Publisher
 
-Date: 2026-11-01. This note is advisory. [ADR 0110](../adr/0110-a-connected-app-signs-each-request-with-its-own-key.md) owns the interface in Studio. The live publisher owns its own design, in its own repository and its own decision records. This note makes no rule for that repository.
+Date: 2026-11-01. This note is advisory. [ADR 0110](../archive/adr/0110-a-connected-app-signs-each-request-with-its-own-key.md) owns the interface in Studio. The live publisher owns its own design, in its own repository and its own decision records. This note makes no rule for that repository.
 
 ## Purpose
 

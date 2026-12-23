@@ -5,7 +5,7 @@
 - Owner: operator
 - Proposed: 2026-12-07 by the main agent session, from a task of the orchestrator session. The task gives the request and two choices of the operator on 2026-12-07. The operator answered questions 1 to 4 on 2026-12-07, through the orchestrator session. The section "Answers Of The Operator" gives them.
 - Accepted: 2026-12-07 by the operator, through the orchestrator session. The operator selected option B of the open point in the section "Feed Findings": The OnlyBoosts Social Hour moves to the later set.
-- Changed by: [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 1 to 5, on 2026-12-08. Item 9: a feed grant covers the live items of a podcast.
+- Changed by: [ADR 0364](0364-connected-apps-and-grants.md) items 21 to 23, 34 and 40, on 2026-12-23. It restates the change of the archived [ADR 0328](../archive/adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 1 to 5, on 2026-12-08. Item 9: a feed grant covers the live items of a podcast.
 - Changes: [ADR 0325](../archive/adr/0325-feed-types-and-feed-identity.md) item 1. A podcast is a feed type of Studio (item 1).
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 36. A live item can be in a podcast that Studio can write (item 8).
 - Changes: [ADR 0321](../archive/adr/0321-catalog-and-overview.md) items 32, 42, 43 and 64. The panel row "Podcasts", the part "Podcasts" of Overview and the text of a podcast that Studio cannot write (items 2 and 10).
@@ -54,8 +54,8 @@ Facts on 2026-12-07:
 
 ### The Live Shows Of A Podcast
 
-8. A live item can be in a podcast that Studio can write. This adds a third feed to ADR 0327 item 36. Each rule of ADR 0327 items 37 to 52 applies to that live item, as in an album feed. The rules of ADR 0161, ADR 0308 and ADR 0323 also apply. The core gives the medium test of the route that adds a live item.
-9. A show grant of a podcast live item is the same as a grant of an album live item. The contract of the connected apps (ADR 0327 items 42 to 52, ADR 0110) does not change. musicindex-live-publisher needs no change of protocol.
+8. A live item can be in a podcast that Studio can write. This adds a third feed to ADR 0327 item 36. Each rule of ADR 0327 items 37 to 41 and of ADR 0364 applies to that live item, as in an album feed. The rules of ADR 0161, ADR 0308 and ADR 0323 also apply. The core gives the medium test of the route that adds a live item.
+9. The feed grant of a podcast is the same as the feed grant of an album (ADR 0364 items 21 to 23). The contract of the connected apps does not change. musicindex-live-publisher needs no change of protocol.
 
 ### The Catalog, A New Podcast And A Feed With No Medium
 

@@ -29,7 +29,7 @@ Studio uses connector secrets to write to file hosts and to sign events. The vau
    The server opens the vault before it gives a session. See [ADR 0347](0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md) items 2 to 4.
 5. A server write to a host needs an open user session or a feed grant. The server cannot do a scheduled write while the user is signed out. A granted write needs the key of the connected app that the grant names. It uses the grant vault if the host of the feed XML needs a secret. No other key on the server opens a vault without the user.
 
-   See [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) items 11 to 13, [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) item 23 and [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 11 to 16.
+   See [ADR 0364](0364-connected-apps-and-grants.md) items 30 to 33, 41 and 45 to 48.
 
 ### Vault format and wrappers
 
@@ -39,7 +39,7 @@ Studio uses connector secrets to write to file hosts and to sign events. The vau
 9. The associated data of a record is the vault ID, record ID and format version. A record that moves to a different vault or record ID fails to decrypt. A wrapper or record that fails to decrypt gives an error and no partial data.
 10. The JSON file holds the format version, vault ID, wrappers and records. Studio writes a temporary file, flushes it to disk and renames it. This protects the vault from an interrupted write.
 11. The vault key and each decrypted secret use types that clear their memory when they go out of scope. Debug output and logs omit the contents of these types.
-12. Files, database rows, snapshots and logs contain no unencrypted vault key or secret. API responses omit unencrypted secrets and vault keys, subject to the issue and signer rules below. Studio returns a recovery key only at issue. For the pairing text, see [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) item 7. For the vault key for a signer, see [ADR 0204](0204-feed-files-moves-and-the-server.md) under Invariants and [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2.
+12. Files, database rows, snapshots and logs contain no unencrypted vault key or secret. API responses omit unencrypted secrets and vault keys, subject to the issue and signer rules below. Studio returns a recovery key only at issue. For the pairing text, see [ADR 0364](0364-connected-apps-and-grants.md) items 4 to 7. For the vault key for a signer, see [ADR 0204](0204-feed-files-moves-and-the-server.md) under Invariants and [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2.
 13. The passphrase wrapper uses Argon2id with a random 16-byte salt, 64 MiB of memory, 3 passes and 1 lane. It records these parameters so a subsequent version can increase them. The derived key encrypts the vault key with XChaCha20-Poly1305.
 14. The Nostr signer must be able to use NIP-44. It encrypts the vault key to the public key of the user with NIP-44 version 2. The wrapper holds this public key and the ciphertext. With NIP-07 the signer in the browser decrypts the vault key at sign-in. The server does not receive the user's private key. For NIP-46 and the passkey wrapper, see [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) items 12, 15 and 22.
 15. Studio offers a recovery key at setup. The user can decline it. Studio makes it from 16 random bytes and shows it as text one time. Studio needs an open vault to issue a new one.
@@ -60,7 +60,7 @@ Studio uses connector secrets to write to file hosts and to sign events. The vau
 22. An eye button adjacent to the value shows it on selection and hides it on the next selection. On the sign-in and sign-up screens, the eye button is in the passphrase field. Its name for assistive technology is "Show NAME" or "Hide NAME". It has `aria-pressed`. A single-line field uses a password input while it hides the value. A password manager sees it as a password field.
 23. The SFTP private key uses a `textarea` for line breaks. While the key is hidden, `-webkit-text-security: disc` masks the text. Firefox versions before 114 show the key in clear text.
 24. A hidden one-time display shows dots. Its copy button copies the value while it is hidden. To read the recovery key, the user first selects the eye button.
-25. Each secret field uses the shared secret field control. A Node test checks for fields that bypass this control. The control belongs to Studio. Before musicindex.org can use the control, its project must record that decision. The pairing text follows [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) item 7.
+25. Each secret field uses the shared secret field control. A Node test checks for fields that bypass this control. The control belongs to Studio. Before musicindex.org can use the control, its project must record that decision. The pairing text follows [ADR 0364](0364-connected-apps-and-grants.md) items 4 to 7.
 
 ### Lock time and unlock after a lock
 

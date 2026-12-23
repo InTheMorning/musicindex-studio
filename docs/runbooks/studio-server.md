@@ -2,7 +2,7 @@
 
 - Date: 2026-10-26
 - Owner: operator
-- Decisions: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md), [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md), [ADR 0058](../adr/0058-grant-vaults-and-connected-apps-on-the-server.md) and [ADR 0059](../adr/0059-uploads-in-parts-and-the-home-screen-app.md)
+- Decisions: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md), [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md), [ADR 0364](../adr/0364-connected-apps-and-grants.md) and [ADR 0059](../adr/0059-uploads-in-parts-and-the-home-screen-app.md)
 - Task: task 037
 
 This runbook tells an operator how to run `studio-server` behind a reverse proxy. The decisions above own each rule. This runbook only restates them. The planning model wrote it from the code of commit `485dd2e`.
@@ -179,11 +179,11 @@ The data folder has this content:
 - `server.sqlite`: the accounts, the sessions, the invite codes, the challenges, the passkeys, the public key of each connected app and the SHA-256 of each pairing code. It holds only the SHA-256 of each token and of each code.
 - `users/<folder>/`: one folder for each account. It has `collection.sqlite`, `vault.json`, `grants/`, `library/` and `incoming/`.
 
-The vault files are encrypted, and no file holds a plain secret. Each file in `grants/` opens with its grant key. The server keeps that key encrypted for the public key of the connected app. A copy of the disk together with the private key of a connected app gives the host secret of an active grant (ADR 0058). Keep the backups as safe as the server.
+The vault files are encrypted, and no file holds a plain secret. Each file in `grants/` opens with its grant key. The server keeps that key encrypted for the public key of the connected app. A copy of the disk together with the private key of a connected app gives the host secret of an active grant ([ADR 0364](../adr/0364-connected-apps-and-grants.md)). Keep the backups as safe as the server.
 
 ### Feed grants
 
-[ADR 0328](../adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) gives each app a grant for one feed.
+[ADR 0364](../adr/0364-connected-apps-and-grants.md) gives each app a grant for one feed.
 The grant permits live item operations until the user removes it, removes the app, or retires the feed.
 Removing the feed from the collection also removes its grants.
 The upgrade ends active show grants. Their write records remain available.

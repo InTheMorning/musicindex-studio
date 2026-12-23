@@ -1,19 +1,21 @@
+> Archived: superseded by [ADR 0364](../../adr/0364-connected-apps-and-grants.md) on 2026-12-23. ADR 0364 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0110: A Connected App Signs Each Request With Its Own Key
 
-- Status: Accepted
+- Status: Superseded by ADR 0364
 - Date: 2026-11-01
 - Owner: operator
 - Accepted: 2026-11-01 by the operator, from the mockups in `.studio-dev/mockup-110/site/grant.js`, screens 6 to 8.
-- Changed by: [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) items 11 and 12, on 2026-12-07. Item 23: the removal of a live value can name one protocol. Item 26 applies to each live value.
+- Changed by: [ADR 0323](../../adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) items 11 and 12, on 2026-12-07. Item 23: the removal of a live value can name one protocol. Item 26 applies to each live value.
 - Changed by: [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 16 to 23 and 30, on 2026-12-08. Items 19, 23, 25, 27, 28, 42 and 43: the routes `/app/v1/feeds` replace `/app/v1/shows`, the grant check box leaves Review, and the notice names the feed grant.
 - Amended: 2026-12-07 by an operator decision that the orchestrator session sent. Item 28 names the error type of the refusal `draft_open`, so that musicindex-live-publisher can tell it from an unknown refusal.
 - Revised: 2026-11-01 by the operator, from the security review of the plan on the same day. The mockups of screens 1 to 3, 6 to 6c and 7 to 11 give its screens. The amendment changes each section of the decision, and closes SEC-09. The app gets a pairing text from Studio, and a grant names one app and fixes its live value address. A shared client crate does the protocol for the app.
-- Changes: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) item 9 (the token of a connected app) and item 12 (the apps of a grant).
+- Changes: [ADR 0054](0054-live-items-connected-apps-and-show-grants.md) item 9 (the token of a connected app) and item 12 (the apps of a grant).
 - Changes: [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) items 4, 5, 8, 9, 11, 15, 17, 18, 19 and 20 (the app key, the wrappers, a new app, a removed app, the granted write, the apps from before, the routes, the index, the limits and the text of ADR 0003 item 4).
-- Changes: [ADR 0107](../archive/adr/0107-a-user-can-export-and-import-an-account.md) items 2 and 14 (the index of app tokens and the apps after an import).
-- Changes: [ADR 0003](../archive/adr/0003-user-unlocked-secret-vault.md), Each User Unlocks A Secret Vault. ADR 0003 names the changed items.
+- Changes: [ADR 0107](0107-a-user-can-export-and-import-an-account.md) items 2 and 14 (the index of app tokens and the apps after an import).
+- Changes: [ADR 0003](0003-user-unlocked-secret-vault.md), Each User Unlocks A Secret Vault. ADR 0003 names the changed items.
 - Changed: 2026-11-15 by the operator, through musicindex ADR 0076 (musicindex `a08dc01`). Item 18 gives the short key the form of R-ADDRESS-1.
-- Uses: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 6 (a signed event of kind 27235), [ADR 0362](0362-vault-and-keys.md) (the vault format), ADR 0106 (a recent unlock, written by task 069) and the [research note on host secrets under a show grant](../research/2026-11-01-connected-app-host-secrets.md).
+- Uses: [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 6 (a signed event of kind 27235), [ADR 0362](../../adr/0362-vault-and-keys.md) (the vault format), ADR 0106 (a recent unlock, written by task 069) and the [research note on host secrets under a show grant](../../research/2026-11-01-connected-app-host-secrets.md).
 
 ## Context
 
@@ -147,7 +149,7 @@
 - A copied request stops working after 60 seconds, and Studio refuses a repeated event, also after a restart or a change of the server clock.
 - A clock difference of 5 minutes or less causes a warning, not a failed show. A forged `Date` header can only delay a request of the app by 5 minutes or less, and only with a TLS connection that the attacker already controls.
 - A stolen private key file of the app still works until the user removes the app. It can start and end a granted show, and set the live value to an address on the live value origin of the app. It cannot send the boosts to a different origin. "Last used" and the list of granted writes of ADR 0054 item 17 show its use.
-- The live publisher uses `studio-app-client`. It adds a command that takes the pairing text and its live value origin, and it selects its key storage. That work belongs to its own repository. The [handoff note](../notes/2026-11-01-live-publisher-studio-client.md) describes the interface.
+- The live publisher uses `studio-app-client`. It adds a command that takes the pairing text and its live value origin, and it selects its key storage. That work belongs to its own repository. The [handoff note](../../notes/2026-11-01-live-publisher-studio-client.md) describes the interface.
 - A draft with changes still stops a granted write, as ADR 0054 item 16 gives. Item 40 tells the user before the show, and item 43 tells the user after a refusal.
 - Task 073 gives the work in Studio. It comes after task 068 and task 069.
 

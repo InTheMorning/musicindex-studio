@@ -63,7 +63,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 
 ### Write and confirm
 
-16. The draft keeps the base bytes and version and the draft bytes. The diff compares the base and the draft by line. Its ID hashes the base version and draft bytes with the applicable host operations, feed move and announcement plan. The write goes through `pipeline::write_draft` and requires the current approved diff ID. A changed diff requires new approval. See [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 5 and [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) for granted writes.
+16. The draft keeps the base bytes and version and the draft bytes. The diff compares the base and the draft by line. Its ID hashes the base version and draft bytes with the applicable host operations, feed move and announcement plan. The write goes through `pipeline::write_draft` and requires the current approved diff ID. A changed diff requires new approval. See [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 5 and [ADR 0364](0364-connected-apps-and-grants.md) for granted writes.
 17. The pipeline reads the live file before the write, stops on a version conflict and keeps a snapshot before replacement. To roll back, Studio makes a draft from a snapshot. The user approves its diff.
 
     For `manual`, see [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 13 and 19 to 21 for the live check, snapshot and byte comparison. For a `manual` host that keeps file names, see [ADR 0359](0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 8 and 14 to 16. On a server, **Check** compares each changed file at its public address. A full match records the write.

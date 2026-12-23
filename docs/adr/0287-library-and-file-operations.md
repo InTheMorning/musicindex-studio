@@ -295,7 +295,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### Invariants
 
-111. No host operation occurs without a diff that the user saw, or a change that a show grant of the user covers (ADR 0327 item 53). An upload, a replacement and a deletion are host operations.
+111. No host operation occurs without a diff that the user saw, or a change that a feed grant of the user covers (ADR 0364 item 48). An upload, a replacement and a deletion are host operations.
 112. Studio does not write over a file on a host. Exception: a replaced audio file that keeps its address, with the conditions of [ADR 0351](0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md) items 4 to 7 and 12.
 113. Studio does not delete a file on a host while a feed of the library refers to its address.
 114. The library XML and the published feed file have the same bytes after each write.

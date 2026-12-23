@@ -195,7 +195,7 @@ A change set has no **Discard** button after its last write.
 
 ## Go back to an earlier version
 
-1. Select **Versions** in the toolbar. The sheet "Earlier versions" opens.
+1. Select **Versions** in the toolbar. With **Quieter editor bar** on, **Versions** is in the menu **⋯** of the page. The sheet "Earlier versions" opens.
 2. Find the version by its date.
 3. Select **Put in the Draft**.
 4. Select **Review**, examine the changes and select **Write to the File Host**.

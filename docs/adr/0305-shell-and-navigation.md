@@ -103,6 +103,15 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 36. The editor page has no Changes panel and no Earlier versions panel.
 37. The user can see the draft status, "Versions" and "Review" at all scroll positions and at all widths. This rule is situational, until a decision replaces this layout.
 
+    Operator choice, 2026-12-23: a trial. **Settings**, General, "Appearance" has the check box "Quieter editor bar". It is off at the start, and then item 33 applies with no change. With the check box on:
+
+    - The bar of a feed does not show **Undo**, **Redo** and the draft status while the draft has no change and no error, and **Undo** and **Redo** have no step. The undo keys operate at all times.
+    - They show when the draft has a change or an error, when **Undo** or **Redo** has a step, while Studio saves, and while a change set is open. A change of the menu **Kind** has an Undo step and no draft change ([ADR 0375](0375-undo-and-changed-fields.md) item 10), and a phone has no undo keys.
+    - The bar has no "Versions" button at each width. "Versions" is an item of the menu **⋯** of the page, before "Refresh" (ADR 0317 item 6). It opens the same sheet. The outline page and the Inbox have no such menu, so "Versions" is one step away there, on the feed page.
+    - **Review** and the other controls keep their places.
+
+    Studio keeps the check box on this device, as it keeps the UI scale (item 84). Open point: after one week of use, the operator decides if this bar replaces item 33 or if the trial goes.
+
 ### The Outline
 
 38. The outline of an album holds its head, its tracks and "Add tracks". Its first row is "‹ Catalog" (ADR 0345 item 51).
@@ -181,7 +190,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 75. The page opens on General. The open tab is part of the view, so Back and Forward go between tabs.
 76. `crates/api/ui/pages.js` gives the tabs and the sections of each tab. The sections of one tab keep the tier sequence of item 61, and the tier test examines each tab.
 77. Each setting is one row: the name and a hint at the start, and the control at the end (musicindex ADR 0059 R-SET-2). The Nostr search relay and the two library limits are text fields, and they can be below their name.
-78. These settings are part of the draft: the UI scale, the lock time, the close of the window, the check of outside changes, the Nostr search relay and the two library limits. A change of one of them stays pending until Save (musicindex ADR 0059 R-SET-3).
+78. These settings are part of the draft: the UI scale, the check box "Quieter editor bar" (item 37), the lock time, the close of the window, the check of outside changes, the Nostr search relay and the two library limits. A change of one of them stays pending until Save (musicindex ADR 0059 R-SET-3).
 79. The bar shows the state, **Discard** and **Save**, with the texts of the page of a person: "No changes", "1 change not saved", "N changes not saved". After a save, it shows "Saved".
 80. A changed row of Settings has the Undo button of [ADR 0375](0375-undo-and-changed-fields.md) item 40 (musicindex ADR 0113 R-UNDO-1). The button puts back the saved setting and sends no request. A tab with a pending change shows the count of musicindex ADR 0113 R-UNDO-2, for example "General (2)". Its accessible name is "General, 2 changes not saved" (ADR 0301 item 7).
 81. The draft stays when the user goes to a different tab. A change of the tab does not ask the leave question.
@@ -297,6 +306,7 @@ Mechanical:
 - `crates/api/src/tests.rs` examines items 5, 6 and 11 to 13. Each `/api/` route refuses a request with no token, or with a host that is not a loopback name. The file also examines the background tokens of `styles.css` (items 55 to 60). It examines the folder dialog with a typed folder, a folder that does not exist and an empty field (items 97 to 100).
 - `crates/api/ui-tests/shell.test.mjs` examines the outline, the head and `pageTabs` (items 38 to 52), "Sign Out" and the collection row (items 17 to 21), and the sequence of the root page (items 14 and 15).
 - `crates/api/ui-tests/pages.test.mjs` and `crates/api/ui-tests/changemark.test.mjs` examine the count of each tab of a feed, a track, a person and Settings (item 80).
+- `crates/api/ui-tests/quietbar.test.mjs` examines the two states of the check box of item 37, each with and without a change.
 - `crates/api/ui-tests/narrow-root.test.mjs` examines the root page of a narrow window (item 14).
 - `crates/api/ui-tests/pages.test.mjs` examines the tiers of each page (items 61 to 70), the Settings tabs (items 72, 73 and 76) and the person tabs (items 93 and 95).
 - `crates/api/ui-tests/destinations.test.mjs` and `crates/api/ui-tests/words.test.mjs` examine the icons of item 26, item 30, item 32 and the word "file host" of item 23.

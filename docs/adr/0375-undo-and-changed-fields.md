@@ -19,7 +19,7 @@ Studio has undo for edits before Save or Write and for some changes that Studio 
 ### Page History
 
 1. The feed editor, the person page and Settings use one shared UI component for their histories. Each page has one history. It also holds steps for changes that save immediately. An edit changes the feed draft model or the pending values of the person page or Settings.
-2. Each bar shows icon buttons with the accessible names "Undo" and "Redo". When the draft status shows, it follows the buttons. The tooltips are "Undo (Ctrl+Z)" and "Redo (Ctrl+Shift+Z)". Studio disables each button with no step.
+2. Each bar shows icon buttons with the accessible names "Undo" and "Redo". When the draft status shows, it follows the buttons. The tooltips are "Undo (Ctrl+Z)" and "Redo (Ctrl+Shift+Z)". Studio disables each button with no step. With the trial of [ADR 0305](0305-shell-and-navigation.md) item 37 on, the feed bar can hide the two buttons and the status.
 
     In a narrow window, the buttons stay in the draft toolbar. The minimum width of the draft status is 10.5em in the wide layout and 0 in the narrow layout. On a narrow feed page, see item 22.
 3. Ctrl+Z gives **Undo**. Ctrl+Shift+Z and Ctrl+Y give **Redo**. On a Mac, Cmd replaces Ctrl. The page takes these keys for its history when the focus is in a text field. A page with no history or a field in an open sheet keeps text-field undo.

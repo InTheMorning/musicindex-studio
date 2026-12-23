@@ -99,7 +99,13 @@ export function catalogRowMenu(page, feeds) {
 
 // The items of the menu ⋯ of a page head (ADR 0317 items 3 and 6). "Refresh"
 // is the last item. It shows only on a feed that Studio can read again.
-export function headMenuItems(actions, { canRefresh = false, busy = false } = {}) {
+// "Versions" is an item only with the switch "Quieter editor bar" (ADR 0305
+// item 37).
+export function headMenuItems(actions, { canRefresh = false, busy = false, versions = false } = {}) {
+  if (versions) {
+    const refresh = headMenuItems([], { canRefresh, busy });
+    return [...actions, { id: 'versions', label: 'Versions', separatorBefore: actions.length > 0 }, ...refresh];
+  }
   if (!canRefresh) return actions;
   return [...actions, { id: 'refresh', label: busy ? 'Refreshing…' : 'Refresh', disabled: busy, separatorBefore: actions.length > 0 }];
 }

@@ -4,7 +4,7 @@ import { pendingStatus } from './people.js';
 // The tab of each setting of the draft (ADR 0166 items 1 and 7), for the
 // pencil on the tab of a pending change (item 9).
 export const SETTING_TABS = {
-  scale: 'general', lock: 'general', start: 'general', window: 'general', outside: 'general',
+  scale: 'general', lock: 'general', start: 'general', window: 'general', outside: 'general', quietBar: 'general',
   nostr: 'nostr', libraryMax: 'data', libraryMin: 'data',
 };
 

@@ -144,6 +144,8 @@ It shows the draft state, the buttons **Undo** and **Redo**, the button **Versio
 
 See [Review and write your changes](review-and-write.md).
 
+To see fewer controls, select **Settings**, then **Quieter editor bar**, then **Save**. **Undo**, **Redo** and the draft status then show only when there is a change. **Versions** moves to the menu **⋯** of the page.
+
 The back and forward buttons are at the left of the title.
 They move through the pages that you opened.
 

@@ -14,8 +14,8 @@ test('settings draft reports no, one, and many changes', () => {
   assert.equal(settingsDraftView(draft).status, '2 changes not saved');
 });
 
-test('all eight settings track their owning tab', () => {
-  let draft = makeSettingsDraft({ scale: 1, lock: 1, start: 'ask', window: 'tray', outside: true, nostr: '', libraryMax: 2, libraryMin: 1 });
+test('all nine settings track their owning tab', () => {
+  let draft = makeSettingsDraft({ scale: 1, lock: 1, start: 'ask', window: 'tray', outside: true, quietBar: false, nostr: '', libraryMax: 2, libraryMin: 1 });
   for (const key of Object.keys(SETTING_TABS)) draft = changeSetting(draft, key, `changed-${key}`);
   const view = settingsDraftView(draft);
   assert.deepEqual(view.pending, Object.keys(SETTING_TABS));

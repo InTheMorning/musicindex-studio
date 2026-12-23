@@ -20,6 +20,7 @@ import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditF
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isMusic, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
+import { editorBarParts, quietBarOn } from './quietbar.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
@@ -2180,6 +2181,8 @@ export const ANNOUNCE_RELOAD = 'studio-announce-reload';
 // A page sends this window event to open the review sheet, for example after
 // "Go live". `DraftToolbar` listens to it.
 export const OPEN_REVIEW = 'studio-open-review';
+// The menu of a page opens the sheet of the versions (ADR 0305 item 37).
+export const OPEN_VERSIONS = 'studio-open-versions';
 
 export async function removeFeedFromCollection(feed, deleteUndo, onRemoved) {
   const name = feed.title || feed.path || 'this feed';
@@ -3223,21 +3226,27 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
     window.addEventListener(OPEN_REVIEW, openReview);
     const openMerge = () => { setOpen('review'); setMergeRequest((n) => n + 1); };
     window.addEventListener(OPEN_MERGE, openMerge);
+    const openVersions = (event) => { if (event.detail?.feedId === feedIdRef.current) setOpen('versions'); };
+    window.addEventListener(OPEN_VERSIONS, openVersions);
     return () => {
       window.removeEventListener(OPEN_REVIEW, openReview);
       window.removeEventListener(OPEN_MERGE, openMerge);
+      window.removeEventListener(OPEN_VERSIONS, openVersions);
     };
   }, []);
   const changeSet = useContext(OpenChangeSetContext);
   const showSet = showsChangeSet(feedId, draft, changeSet);
   const status = toolbarStatus(draft, showSet ? changeSet : null);
+  const parts = editorBarParts(quietBarOn(), draft, status, showSet);
+  // A hidden status stays in the page for a screen reader, which reads only a
+  // change of a live region that is already there.
   return html`<div class="draft-toolbar">
-    <${UndoButtons} canUndo=${draft.canUndo} canRedo=${draft.canRedo} undo=${draft.undo} redo=${draft.redo} />
-    <span class=${`draft-status${status.error ? ' error' : ''}${statusInHead(status, headStatus) ? ' in-head' : ''}`} role="status">${status.text}</span>
-    <button class="button icon-text-button draft-versions" type="button" aria-label="Versions" title="Versions" onClick=${() => setOpen('versions')}>
+    ${parts.undo && html`<${UndoButtons} canUndo=${draft.canUndo} canRedo=${draft.canRedo} undo=${draft.undo} redo=${draft.redo} />`}
+    <span class=${`draft-status${status.error ? ' error' : ''}${statusInHead(status, headStatus) ? ' in-head' : ''}${parts.status ? '' : ' visually-hidden'}`} role="status">${status.text}</span>
+    ${parts.versions && html`<button class="button icon-text-button draft-versions" type="button" aria-label="Versions" title="Versions" onClick=${() => setOpen('versions')}>
       <span class="button-icon"><${Icon} name="history" /></span>
-      <span class="button-text">Versions</span></button>
-    <button class="button primary" type="button" onClick=${() => { if (showSet) go(changeSetView(changeSet)); else { setOpen('review'); if (needsMerge) setMergeRequest((n) => n + 1); } }}>Review</button>
+      <span class="button-text">Versions</span></button>`}
+    <button class="button primary draft-review" type="button" onClick=${() => { if (showSet) go(changeSetView(changeSet)); else { setOpen('review'); if (needsMerge) setMergeRequest((n) => n + 1); } }}>Review</button>
     <${ReviewSheet} feed=${feed} feedId=${feedId} feedConnectorId=${feedConnectorId} draft=${draft} open=${open === 'review'} mergeRequest=${mergeRequest}
       onWritten=${onWritten} onClose=${() => { setOpen(null); onReviewClose?.(); }} connectors=${connectors} onOpenHosts=${onOpenHosts}
       feeds=${feeds} onListChanged=${onListChanged} onMakeArtist=${(request) => setMaking(request || {})} linkedPage=${linkedPage} setLinkedPage=${setLinkedPage}

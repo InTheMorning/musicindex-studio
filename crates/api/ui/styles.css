@@ -471,6 +471,9 @@ code, .mono {
 .changed-label.button:hover { border-color: var(--changed-edge); background: var(--changed-tint); color: var(--changed); }
 .field-body > .changed-label.button { justify-self: start; }
 .hint > .changed-label.button { margin-left: 8px; }
+/* The Undo button of a check box in Settings keeps the margin of the group. */
+.settings-group > .changed-label.button { margin: 0 16px 12px; }
+.settings-group > .changed-label.button::before { content: none; }
 .change-count { white-space: nowrap; }
 .link-row .changed-label { flex: none; }
 /* The sheet of a picker is inside its field. Its rows and controls are not
@@ -1069,10 +1072,13 @@ button.tree-toggle:hover { background: var(--fill-soft); }
 .draft-toolbar { display: flex; align-items: center; flex: none; gap: 10px; }
 .draft-toolbar .button { white-space: nowrap; }
 .draft-toolbar .draft-versions { margin-left: auto; }
+/* Review keeps its place when the bar has no "Versions" (ADR 0305 item 37). */
+.draft-toolbar .draft-status + .draft-review { margin-left: auto; }
 /* A fixed minimum width keeps Undo and Redo at one position when the
    status text changes (ADR 0227 item 2). The narrow layout sets it to 0. */
 .draft-status { color: var(--muted); font-size: var(--text-callout); font-weight: 500; white-space: nowrap; min-width: 10.5em; }
 .draft-status.error { color: var(--error); }
+.draft-status.visually-hidden { min-width: 0; }
 /* Reuse the draft status tokens for the page line (ADR 0320 items 6 to 9). */
 .delete-undo-line { color: var(--muted); font-size: var(--text-callout); font-weight: 500; }
 .delete-undo-line.error { color: var(--error); }

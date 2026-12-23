@@ -134,6 +134,11 @@ When a check passes, record the result in its owner and remove the item here in 
     - Open a credit page of a real feed. The bar at the top is not cut off (closed task 106).
     - Open and close the folds of a page (closed task 107).
     - Sign out. The sign-in page shows the email form, "or", and then one row for each other method (closed task 332).
+25. The trial of the quieter editor bar, for one week of real releases (after the deploy of its commit). Do these steps on the computer and on the iPhone, because each device keeps its own setting.
+    - Select **Settings**, then "Quieter editor bar", then **Save**. Open a release with no change. The bar shows no **Undo**, no **Redo**, no draft status and no **Versions**.
+    - Change a field. **Undo**, **Redo** and the draft status show. Open **⋯** and select **Versions**. The sheet "Earlier versions" opens.
+    - After the week, decide if this bar stays for all users or if the trial goes.
+    - Owner: [ADR 0305](../adr/0305-shell-and-navigation.md) item 37.
 
 ## Outside Services
 

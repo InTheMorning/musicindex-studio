@@ -16,12 +16,12 @@ At 390 px, the bar of a feed page has the undo buttons, the draft status, **Vers
 
 ## Decision
 
-1. In the narrow layout (`max-width: 760px`), **Versions** on a feed page is a round icon button. In the wide layout, it keeps its text.
+1. In the narrow layout (`max-width: 760px`), **Versions** on a feed page is a round icon button. In the wide layout, it keeps its text. With the trial of [ADR 0305](0305-shell-and-navigation.md) item 37 on, the bar has no **Versions** button.
 2. **Versions** has the Lucide icon `history`, with "Versions" as its accessible name and as its tooltip.
 3. The page head has no button **Read Again**. The menu **⋯** of the page head has the item "Refresh" in its place, at each width. The item shows where **Read Again** showed before: on a feed with a hosted version, and not while the feed has a change from outside that waits for a choice. "Refresh" does the read of **Read Again**. While the read runs, the item says "Refreshing…" and is disabled.
 4. **Review** keeps its text at each width. It is the primary action of the page.
 5. In the narrow layout, the bar does not show the draft status when the page head shows the same text. A status with an error stays in the bar.
-6. Each feed page with "Refresh" has the menu **⋯**, also a release page and a playlist page. "Refresh" is the last item, after a separator when the menu has other items.
+6. Each feed page with "Refresh" has the menu **⋯**, also a release page and a playlist page. "Refresh" is the last item, after a separator when the menu has other items. With the trial of [ADR 0305](0305-shell-and-navigation.md) item 37 on, "Versions" is directly before "Refresh", and the separator is before "Versions".
 
 ## Durable And Situational Rules
 

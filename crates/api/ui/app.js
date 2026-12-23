@@ -7,10 +7,11 @@ import { requestFilePicker, releaseChecklist, feedCheckRow, narrowFeedCheckLine,
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
+import { QUIET_BAR_LABEL, QUIET_BAR_HINT, quietBarOn, storeQuietBar } from './quietbar.js';
 import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
-import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, HostAddressReview, breakableText } from './editor.js';
+import { OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, HostAddressReview, breakableText } from './editor.js';
 import { removeLabel, folderWriteReview } from './writeresult.js';
 import {
   recipientKey,
@@ -3349,10 +3350,11 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // has no item "Open".
   const onPageAction = useContext(PageActionContext);
   const headMenu = headMenuItems(publisher ? pageActions(feed, feeds) : [], {
-    canRefresh: feed.last_version !== null && outside[feed.id]?.state !== 'changed', busy,
+    canRefresh: feed.last_version !== null && outside[feed.id]?.state !== 'changed', busy, versions: quietBarOn(),
   });
   const menuName = `More for ${feed.title || 'Untitled feed'}`;
   const onHeadMenuSelect = (entry) => (entry.id === 'refresh' ? refresh()
+    : entry.id === 'versions' ? window.dispatchEvent(new CustomEvent(OPEN_VERSIONS, { detail: { feedId: feed.id } }))
     : onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null }));
   const onNarrowMenuSelect = (entry) => entry.id === 'outline'
     ? go({ name: 'outline', id: feed.id, ...(view.from ? { from: view.from } : {}) })
@@ -4621,6 +4623,7 @@ function SettingsPage({ view, go, version }) {
     try {
       const routes = {
         scale: async (value) => { localStorage.setItem(SCALE_KEY, value); },
+        quietBar: async (value) => { storeQuietBar(value); },
         lock: (value) => api('/settings/lock', { method: 'PUT', body: { minutes: Number(value), start: draft.saved.start || 'ask' } }),
         start: (value) => api('/settings/lock', { method: 'PUT', body: { minutes: Number(draft.values.lock ?? draft.saved.lock), start: value } }),
         window: (value) => api('/window-close', { method: 'PUT', body: { on_close: value } }),
@@ -7252,12 +7255,15 @@ function ExportSheet({ onClose, folder = null }) {
   </dialog>`;
 }
 
-// The section "UI scale" of the Settings page (ADR 0134). With touch, the
-// system gives the size, so the section does not show.
+// The section "Appearance" of the Settings page: the UI scale (ADR 0134) and
+// the switch of the editor bar (ADR 0305 item 37). With touch, the system
+// gives the size, so the UI scale does not show.
 function ScalePanel({ draft, draftState, changed }) {
   const [level, setLevel] = useState(() => normalizeScale(document.documentElement.dataset.uiScale));
   useEffect(() => { if (draftState.values.scale !== undefined) setLevel(draftState.values.scale); }, [draftState.values.scale]);
-  if (matchMedia('(pointer: coarse)').matches) return null;
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const quiet = draftState.values.quietBar ?? quietBarOn();
+  const changeQuiet = (next) => draft('quietBar', quietBarOn(), next);
   const change = (next) => {
     document.documentElement.dataset.uiScale = next;
     measureWindowUnits();
@@ -7266,7 +7272,7 @@ function ScalePanel({ draft, draftState, changed }) {
   };
   return html`<section class="page-section settings-section">
     <h2>Appearance</h2><div class="group settings-group">
-    <div class="field setting-row"><label for="ui-scale">UI scale</label>
+    ${!touch && html`<div class="field setting-row"><label for="ui-scale">UI scale</label>
       <div class="field-body">
         <span class="hint">The size of Studio on this computer.</span>
         <select id="ui-scale" class="button" value=${level} onChange=${(e) => change(e.target.value)}>
@@ -7274,7 +7280,11 @@ function ScalePanel({ draft, draftState, changed }) {
         </select>
         <${SettingsUndo} pending=${changed('scale')} label="UI scale" target="ui-scale" onUndo=${() => change(draftState.saved.scale)} />
       </div>
-    </div>
+    </div>`}
+    <label class="check"><input id="quiet-bar" type="checkbox" checked=${quiet} onChange=${(e) => changeQuiet(e.target.checked)} />
+      ${QUIET_BAR_LABEL}</label>
+    <${SettingsUndo} pending=${changed('quietBar')} label=${QUIET_BAR_LABEL} target="quiet-bar" onUndo=${() => changeQuiet(draftState.saved.quietBar)} />
+    <p class="hint">${QUIET_BAR_HINT}</p>
   </div></section>`;
 }
 

@@ -78,6 +78,17 @@ test('the label colors on the accent and on the accent tint match tokens.json', 
     'musicindex ADR 0130 R-ACT-13 item 2: the label of .button.action must use var(--accent-on-tint), not var(--accent).');
 });
 
+test('a text in the accent color uses the accent with the higher contrast', () => {
+  const marks = /\.(icon|sort-mark|tick)(:[\w-]+)*$/;
+  for (const [, selectors, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/(?<![\w-])color\s*:[^;]*var\(\s*--accent\s*[,)]/.test(body)) continue;
+    for (const selector of selectors.split(/,(?![^(]*\))/).map((text) => text.trim())) {
+      assert.match(selector, marks,
+        `Finding 222 of docs/reviews/2026-11-23-ui-findings.md: "${selector}" colors a text with var(--accent), which gives only 4.36:1 on --surface in the dark theme. Use var(--accent-on-tint).`);
+    }
+  }
+});
+
 test('a state of a tinted button changes only the alpha of the tint', () => {
   const owner14 = 'musicindex ADR 0131 R-ACT-14 item 2';
   const actionRules = [...css.matchAll(/(?:^|\n)([^{}\n]*\.button\.action[^{}]*)\{([^}]*)\}/g)];

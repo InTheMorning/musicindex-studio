@@ -2841,6 +2841,8 @@ In the dark theme, the links "‹ Form" and "The File Is Not in the List" have t
 
 Opinion of the main session: correct it. The links use the link color that has a sufficient contrast on the background of a sheet. The same check then examines each other link on a sheet.
 
+Corrected on 2026-12-23. Each text in the accent color uses `--accent-on-tint`. The texts are the text links, the add rows, the collection row, the "more" control of Review and the state of a write. On a sheet, the lowest contrast is now 5.06:1 in the dark theme and 5.29:1 in the light theme. The two baseline entries for the add rows are removed, and a Node test finds a new text rule with the color `--accent`.
+
 ### Finding 223: Studio reads an incorrect answer of Music Index as a feed that is not there
 
 Found on 2026-12-23 by an independent review, and examined by the main session. The defect existed before that work.
@@ -2854,3 +2856,19 @@ When Music Index answers with the status 200 and a body that is not JSON, `feed_
 Opinion of the main session: correct it. The answer is then a failed read, and Studio makes no statement about the feed and refuses the delete. This is a defect correction, and it needs no decision record.
 
 Corrected on 2026-12-23. Studio reads "absent" only from a 404 with the JSON error of Music Index. A record counts only when it has a web address. Each other answer is a failed read, and Studio refuses the delete. The other reads of a feed, a track, a feed address and the waiting links use the same check. After a failed request, the sheet "Delete the Feed" drops its old file list and keeps its button off.
+
+### Finding 224: a tinted button on a row below the pointer has a low contrast
+
+Found on 2026-12-23 by an independent review of finding 222. The main session calculated the values from the tokens. The defect existed before that work.
+
+The label of a tinted button or a tag has less than 4.5:1 when its background is not a plain surface. WCAG AA needs 4.5:1 for this text size. The table gives the lowest value of each case on the rows of a sheet:
+
+| Case | Dark | Light | Example |
+| --- | --- | --- | --- |
+| A tag on a row below the pointer | 4.17:1 | 4.48:1 | The tag of a value that is already there |
+| A button in a row, during a press | 4.03:1 | 4.29:1 | **Add** in the sheet that finds tracks |
+| A button or a tag on an accent tint | 3.79:1 | 3.97:1 | **Select a File** during a file drag, and the tag on a selected row |
+
+The label color and the tint are shared tokens. musicindex ADR 0131 R-ACT-14 gives the contrast only on the four plain surfaces.
+
+Opinion of the main session: the cause is in the shared rule, thus a correction in Studio only is not correct. A tint plate below the button, as in a page header, is one solution. The orchestrator gets this finding.

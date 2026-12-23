@@ -208,7 +208,10 @@
    button each use a pale fill of their own color, not an entity color
    and not a level token. The label on the accent tint has its own color
    (musicindex ADR 0130 R-ACT-13). Hover and pressed add .02 and .03 to
-   the alpha of the tint, and the label keeps 4.5:1 (ADR 0131 R-ACT-14). */
+   the alpha of the tint, and the label keeps 4.5:1 (ADR 0131 R-ACT-14).
+   A text on a surface also uses --accent-on-tint. In the dark theme --accent
+   gives only 4.36:1 on --surface and 3.87:1 on --surface2, thus it colors
+   only an icon or a mark. */
 :root {
   --accent-tint: rgba(45, 123, 255, .18);
   --accent-tint-hover: rgba(45, 123, 255, .2);
@@ -396,7 +399,7 @@ code, .mono {
   padding: 0 4px;
   background: transparent;
   border-color: transparent;
-  color: var(--accent);
+  color: var(--accent-on-tint);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -833,7 +836,7 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
   text-transform: none;
 }
 /* The mark of a collection that is not the main one (ADR 0149 item 17). */
-.row.collection-mark { color: var(--accent); }
+.row.collection-mark { color: var(--accent-on-tint); }
 .row .row-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .count { color: var(--muted); font-size: var(--text-callout); font-variant-numeric: tabular-nums; }
 /* The state mark of a row, between the name and the count (ADR 0259 items 14
@@ -1491,7 +1494,7 @@ textarea:focus { background: var(--fill); }
 .diff .ins, .diff .del { border-radius: 3px; padding: 0 1px; color: inherit; }
 .diff .ins { background: color-mix(in srgb, var(--diff-add) 38%, transparent); }
 .diff .del { background: color-mix(in srgb, var(--diff-remove) 38%, transparent); text-decoration: line-through; }
-.diff .more { display: inline-flex; align-items: center; min-height: var(--target); color: var(--accent); }
+.diff .more { display: inline-flex; align-items: center; min-height: var(--target); color: var(--accent-on-tint); }
 .viewbar { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; justify-content: space-between; margin: 12px 0; }
 .viewbar .field { flex: 1 1 220px; margin: 0; }
 
@@ -1796,7 +1799,7 @@ select.position:focus { background: var(--fill); }
 .position-field { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .link-row .num { flex: none; width: 2ch; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
 .link-row .dur { color: var(--muted); font-variant-numeric: tabular-nums; font-size: var(--text-callout); }
-.link-row.add { color: var(--accent); font-weight: 600; }
+.link-row.add { color: var(--accent-on-tint); font-weight: 600; }
 .disclosure > summary.link-row { min-height: var(--row); }
 
 /* The recipient picker (task 013c, ADR 0207). A row is a .link-row in a
@@ -2140,7 +2143,7 @@ button.outline-feed[aria-current="page"] {
 }
 .node .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .node .num { width: 2ch; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
-.node.add { color: var(--accent); }
+.node.add { color: var(--accent-on-tint); }
 /* The add row with a menu (ADR 0243 item 7) keeps the start alignment of a row. */
 .tree-add-menu .node { justify-content: flex-start; }
 .node .field-error { flex: none; font-size: var(--text-footnote); }
@@ -2918,7 +2921,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .link-row.static { cursor: default; }
 .link-row.static:hover { background: none; }
 .link-row .status { flex: none; color: var(--muted); font-size: var(--text-callout); }
-.link-row .status.writing { color: var(--accent); }
+.link-row .status.writing { color: var(--accent-on-tint); }
 .link-row .status.failed { color: var(--error); font-weight: 500; }
 /* A closed node line in a row (ADR 0322 item 24): the layout of check-error. */
 .link-row .summary.field-warning { display: flex; gap: 6px; align-items: flex-start; color: var(--warning); white-space: normal; }

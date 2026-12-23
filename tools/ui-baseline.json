@@ -53,18 +53,6 @@
       "rule": "listitem",
       "element": "div.sidebar-scroll > ul.tree > li",
       "cause": "The li elements of the Catalog tree are in a ul with role group, so they are not in a list. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "low-contrast",
-      "rule": "color-contrast",
-      "element": "div.group > button.link-row.add > span.title",
-      "cause": "The title of an add row has the contrast 4.36:1. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "low-contrast",
-      "rule": "color-contrast",
-      "element": "div.group.rows > button.link-row.add > span.title",
-      "cause": "The title of an add row has the contrast 4.36:1. Found by the first walk of 2026-12-18."
     }
   ]
 }

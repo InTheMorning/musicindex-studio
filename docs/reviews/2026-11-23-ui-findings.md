@@ -2832,3 +2832,23 @@ Found on 2026-12-22 by an independent review, and examined by the main session. 
 The People list shows the nickname of a person as the name of the row. The search field reads only the full name, the main address of each wallet and the Nostr keys. Thus a search for the shown nickname finds nothing. The search also does not read the other addresses of a wallet, such as the Lightning address of a wallet with a node key.
 
 Opinion of the main session: correct it. The search reads each name and each address that the row can show. This is a defect correction, and it needs no decision record.
+
+### Finding 222: two links of the sheet "Add from a File Host Folder" have a low contrast
+
+Found on 2026-12-23 in a page walk. The defect existed before that work.
+
+In the dark theme, the links "‹ Form" and "The File Is Not in the List" have the contrast 4.36:1. WCAG AA needs 4.5:1 for this text size. The two links are in the sheet that opens from **New release** and **Add from a File Host Folder**. The baseline list of the UI checks does not have them.
+
+Opinion of the main session: correct it. The links use the link color that has a sufficient contrast on the background of a sheet. The same check then examines each other link on a sheet.
+
+### Finding 223: Studio reads an incorrect answer of Music Index as a feed that is not there
+
+Found on 2026-12-23 by an independent review, and examined by the main session. The defect existed before that work.
+
+When Music Index answers with the status 200 and a body that is not JSON, `feed_presence` in `crates/core/src/musicindex.rs` gives "absent". A sign-in page of a hotel network can give such an answer. The answer has three incorrect results:
+
+- Studio permits the delete of the hosted feed file, although Music Index can still hold the feed. `ensure_index_removed` in `crates/core/src/feed_retire.rs` is the guard of that delete.
+- The steps after a retirement say that Music Index removed the feed.
+- The header of the feed page says "Not in the index yet".
+
+Opinion of the main session: correct it. The answer is then a failed read, and Studio makes no statement about the feed and refuses the delete. This is a defect correction, and it needs no decision record.

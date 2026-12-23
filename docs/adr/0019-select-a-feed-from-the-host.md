@@ -9,7 +9,7 @@
 
 ## Context
 
-[ADR 0005](0005-collection-and-first-run-discovery.md) did not select a scan of a connected host for v1.
+[ADR 0005](../archive/adr/0005-collection-and-first-run-discovery.md) did not select a scan of a connected host for v1.
 The first-run wizard then asked for the path of a feed file in the folder of the host.
 On 2026-10-22, the operator examined the wizard. The operator asked that Studio lists the feed files that it finds on the host, so that the user selects a feed and does not type a path.
 [ADR 0006](0006-connectors-and-the-v1-set.md) and [ADR 0015](0015-connector-interface-and-write-pipeline.md) give no list function to a connector.

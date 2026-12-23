@@ -11,7 +11,7 @@
 
 ## Context
 
-A read-only feed is a feed with no connector ([ADR 0005](../../adr/0005-collection-and-first-run-discovery.md) item 3, [ADR 0006](../../adr/0006-connectors-and-the-v1-set.md) item 5). The UI opens the editor only for a feed with a connector (`isEditable` in `crates/api/ui/shell.js`). Each other feed gets the read-only view: the large hero and four facts. The core starts a draft only through a connector (`ensure_draft` in `crates/api/src/routes.rs`).
+A read-only feed is a feed with no connector ([ADR 0005](0005-collection-and-first-run-discovery.md) item 3, [ADR 0006](../../adr/0006-connectors-and-the-v1-set.md) item 5). The UI opens the editor only for a feed with a connector (`isEditable` in `crates/api/ui/shell.js`). Each other feed gets the read-only view: the large hero and four facts. The core starts a draft only through a connector (`ensure_draft` in `crates/api/src/routes.rs`).
 
 On 2026-10-27 the operator examined a read-only album in this view. The view has these defects:
 

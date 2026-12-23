@@ -88,7 +88,7 @@
 ## Consequences
 
 - The core makes HTTPS requests to the domains of the Lightning addresses of the collection. On the server, the private network guard applies. A listing of the recipients can take a maximum of 5 seconds when a provider is slow.
-- A new migration adds the table `keysend_lookups` ([ADR 0014](../../adr/0014-collection-in-sqlite.md)). The table holds no secret.
+- A new migration adds the table `keysend_lookups` ([ADR 0014](0014-collection-in-sqlite.md)). The table holds no secret.
 - The provider of a Lightning address can see that a Studio requested its lookup. It gets no other data.
 - The Recipients page shows fewer rows for a collection with both forms of an address, and one change set changes both forms.
 - No test sends a request to a provider (ADR 0045). The tests use a local test server, and the check against Fountain and Alby is a human test.

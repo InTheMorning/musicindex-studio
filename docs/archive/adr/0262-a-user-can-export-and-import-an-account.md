@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0385](../../adr/0385-collections-and-account-transfer.md) on 2026-12-23. ADR 0385 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0262: A User Can Export And Import An Account
 
-- Status: Accepted
+- Status: Superseded by ADR 0385
 - Date: 2026-11-25
 - Owner: operator
 - Accepted: 2026-11-25. The global decision on ADR overuse (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each subsequent change.
-- Changed by: [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 6 and 16, on 2026-12-15. On the desktop with the keyring key of the computer, the export needs no recent unlock (item 3). A desktop import of a vault with no passphrase wrapper adds one (item 13).
-- Supersedes: [ADR 0107](../archive/adr/0107-a-user-can-export-and-import-an-account.md), A User Can Export And Import An Account.
-- Changed by: [ADR 0345](0345-catalog-and-overview.md) item 28, on 2026-12-15. It restates the change of the archived [ADR 0321](../archive/adr/0321-catalog-and-overview.md) item 28 of 2026-12-06, which restates the archived [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 28 of 2026-12-03, which restates the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 28 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 9 of 2026-11-25. An import into an empty collection is on the Welcome page or on Overview (item 2).
-- Uses: [ADR 0003](0003-user-unlocked-secret-vault.md) item 5 (one vault format in the two shells), [ADR 0013](0013-vault-format-and-cryptography.md), [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) (the sign-in methods and the wrappers), [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) (grant vaults and the index of app tokens), [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md) (uploads in parts) and [ADR 0287](0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets).
+- Changed by: [ADR 0340](../../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 6 and 16, on 2026-12-15. On the desktop with the keyring key of the computer, the export needs no recent unlock (item 3). A desktop import of a vault with no passphrase wrapper adds one (item 13).
+- Supersedes: [ADR 0107](0107-a-user-can-export-and-import-an-account.md), A User Can Export And Import An Account.
+- Changed by: [ADR 0345](../../adr/0345-catalog-and-overview.md) item 28, on 2026-12-15. It restates the change of the archived [ADR 0321](0321-catalog-and-overview.md) item 28 of 2026-12-06, which restates the archived [ADR 0295](0295-catalog-and-overview.md) item 28 of 2026-12-03, which restates the archived [ADR 0282](0282-catalog-and-overview.md) item 28 of 2026-11-30, which restates the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 9 of 2026-11-25. An import into an empty collection is on the Welcome page or on Overview (item 2).
+- Uses: [ADR 0003](../../adr/0003-user-unlocked-secret-vault.md) item 5 (one vault format in the two shells), [ADR 0013](../../adr/0013-vault-format-and-cryptography.md), [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md) (the sign-in methods and the wrappers), [ADR 0058](../../adr/0058-grant-vaults-and-connected-apps-on-the-server.md) (grant vaults and the index of app tokens), [ADR 0059](../../adr/0059-uploads-in-parts-and-the-home-screen-app.md) (uploads in parts) and [ADR 0287](../../adr/0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets).
 
 ## Context
 
@@ -38,7 +40,7 @@
    - `collection.sqlite`, from the SQLite backup command, so that a write during the export does not damage the copy.
    - `library/`, with each feed XML. With `--hold-assets on` and on the desktop, the sheet has "Include the audio and images", which starts selected. With `--hold-assets off`, the library has only the files that the server keeps (ADR 0287 items 73 and 77).
 7. The server sends the archive as a stream, and writes no copy of it to the disk.
-8. The export changes nothing. The account, its sessions and its feeds stay. The user deletes the account in a different step ([ADR 0204](0204-feed-files-moves-and-the-server.md) item 31).
+8. The export changes nothing. The account, its sessions and its feeds stay. The user deletes the account in a different step ([ADR 0204](../../adr/0204-feed-files-moves-and-the-server.md) item 31).
 
 ### The Import
 
@@ -68,7 +70,7 @@
 
 - A user can move between two servers, or between the desktop and a server. The user keeps the drafts, the versions, the people, the host secrets. Each app must connect again, and the account has no grant (item 14).
 - With `--hold-assets off`, an archive is small, because it has almost no audio.
-- An archive holds personal data with no encryption. The user is responsible for where the file goes. [ADR 0108](0108-people-data-at-rest-stays-plain.md) gives the reasons for plain data at rest.
+- An archive holds personal data with no encryption. The user is responsible for where the file goes. [ADR 0108](../../adr/0108-people-data-at-rest-stays-plain.md) gives the reasons for plain data at rest.
 - The core gets the relative library path and its migration. The API gets the export stream and the import checks. The server gets the import at sign-up. The UI gets the two sheets.
 - Mockups of the export sheet and the import page come before the task, because they are new screens.
 

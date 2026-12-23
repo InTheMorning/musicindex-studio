@@ -8,7 +8,7 @@
 
 ## Context
 
-The collection keeps one public address for each feed ([ADR 0005](../../adr/0005-collection-and-first-run-discovery.md)).
+The collection keeps one public address for each feed ([ADR 0005](0005-collection-and-first-run-discovery.md)).
 Discovery gives the address where Studio read a feed ([ADR 0020](../../adr/0020-first-run-asks-one-question.md)). A local folder connector has an optional public address, and Studio adds the file path to it ([ADR 0019](../../adr/0019-select-a-feed-from-the-host.md)).
 
 On 2026-10-22 the operator connected a folder that holds four feeds. Three feeds had addresses from discovery. The fourth feed came from the folder, and it had no address, because the folder had no public address.
@@ -52,7 +52,7 @@ A read address is proven by the read. A `self` link is a claim in the file, and 
 
 ## Consequences
 
-- The collection schema gets the address source and the recorded difference. This is a new migration ([ADR 0014](../../adr/0014-collection-in-sqlite.md)).
+- The collection schema gets the address source and the recorded difference. This is a new migration ([ADR 0014](0014-collection-in-sqlite.md)).
 - A feed without `atom:link rel="self"` depends on discovery or on the folder address.
 
 ## Invariants

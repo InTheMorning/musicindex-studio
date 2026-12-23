@@ -2318,7 +2318,7 @@ Reported on 2026-12-15 by the operator. The operator wants the desktop app to as
 
 - **194**. The desktop app asks at each start with the start value "Ask for the passphrase", after each lock, before an export, an import, a connected app, a passkey or a recovery key, and for each collection. Finding 187 is one example.
 
-From the code and the ADRs: [ADR 0235](../adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) items 1, 11 and 13, [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2 and [ADR 0262](../adr/0262-a-user-can-export-and-import-an-account.md) item 3 give these questions. Each collection has its own keyring entry, and a copy does not take it (ADR 0235 item 9).
+From the code and the ADRs: [ADR 0235](../adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) items 1, 11 and 13, [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2 and [ADR 0262](../archive/adr/0262-a-user-can-export-and-import-an-account.md) item 3 give these questions. Each collection has its own keyring entry, and a copy does not take it (ADR 0235 item 9).
 
 Operator choice, 2026-12-15: "Keyring is enough", "On" for a new vault and "One key per computer". [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 1 to 8 give them. Finding 187 follows from the same items.
 

@@ -7,7 +7,7 @@
 
 ## Context
 
-[ADR 0005](0005-collection-and-first-run-discovery.md) gives the first-run wizard three discovery methods and asks for a connector after each feed.
+[ADR 0005](../archive/adr/0005-collection-and-first-run-discovery.md) gives the first-run wizard three discovery methods and asks for a connector after each feed.
 The first wizard asked for a passphrase first, then a host folder, then a typed path.
 On 2026-10-22 the operator examined the wizard. The operator said that the wizard did not know the situation of the user, and that it must not ask many questions.
 

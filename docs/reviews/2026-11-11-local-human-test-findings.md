@@ -281,9 +281,9 @@ No decision exists at this time. An ADR must give these three cases.
 
 ### Finding 19: The Scope Of The Collection Buttons Is Not Clear
 
-Decision: [ADR 0183](../adr/0183-each-collection-row-has-one-actions-menu.md).
+Decision: [ADR 0183](../archive/adr/0183-each-collection-row-has-one-actions-menu.md).
 
-Owner: [ADR 0176](../adr/0176-the-user-controls-each-collection.md) items 2, 3 and 10.
+Owner: [ADR 0176](../archive/adr/0176-the-user-controls-each-collection.md) items 2, 3 and 10.
 
 The section "Collections" showed nine buttons for two collections. **Copy This Collection…** and **Export This Collection…** are below the list, and the page does not tell that "This" is the open collection.
 

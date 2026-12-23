@@ -27,7 +27,7 @@ The planning model added the technical choices below.
 
 1. At the first start with the library, a sheet proposes `~/musicindex/studio`. The user can type a different path. Studio makes the folder, writes a test file, and removes it. Studio keeps the path in a new `settings` table.
 2. A release folder has the name of the feed file with no extension, as in [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 4. When that name is in use, Studio adds ` 2`, ` 3` and so on. The feed XML is in the release folder with its file name, for example `my-album/my-album.xml`.
-3. After each write, and after each read of the hosted file, Studio puts the hosted feed XML into the release folder. The draft stays in the collection ([ADR 0014](../../adr/0014-collection-in-sqlite.md)).
+3. After each write, and after each read of the hosted file, Studio puts the hosted feed XML into the release folder. The draft stays in the collection ([ADR 0014](0014-collection-in-sqlite.md)).
 
 ### The Records
 

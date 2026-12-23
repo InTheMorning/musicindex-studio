@@ -88,7 +88,7 @@
 ## Consequences
 
 - The user changes one recipient in many feeds with one review.
-- The collection schema gets a table for the change sets and the draft of each feed before the change. This is a new migration ([ADR 0014](../../adr/0014-collection-in-sqlite.md)).
+- The collection schema gets a table for the change sets and the draft of each feed before the change. This is a new migration ([ADR 0014](0014-collection-in-sqlite.md)).
 - A change set with many feeds makes many writes and many announcements.
 - An added recipient gets a split. ADR 0030 continues to apply to the recipient picker of the editor.
 

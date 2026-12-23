@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0385](../../adr/0385-collections-and-account-transfer.md) on 2026-12-23. ADR 0385 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0176: The User Controls Each Collection
 
-- Status: Accepted
+- Status: Superseded by ADR 0385
 - Date: 2026-11-11
 - Owner: operator
 - Accepted: 2026-11-11 by the operator, from the drawings of a questionnaire. The operator added Rename.
 - Technical choices: items 4, 6, 8, 9 and 12 are choices of the planning model.
 - Changes: [ADR 0149](0149-the-desktop-app-has-many-collections.md) items 2, 6, 11, 12 and 17.
-- Changes: [ADR 0107](../archive/adr/0107-a-user-can-export-and-import-an-account.md) item 3 and item 9 on the desktop app.
+- Changes: [ADR 0107](0107-a-user-can-export-and-import-an-account.md) item 3 and item 9 on the desktop app.
 - Source: the human checks of 2026-11-11.
 - Changed by: [ADR 0183](0183-each-collection-row-has-one-actions-menu.md). Items 2, 3 and 10: one **Actions** menu on each row, and the badge "✓ Current".
-- Changed by: [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md). Item 12: the row also shows with one collection, as "Switch Collection…".
+- Changed by: [ADR 0242](../../adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md). Item 12: the row also shows with one collection, as "Switch Collection…".
 
 ## Context
 

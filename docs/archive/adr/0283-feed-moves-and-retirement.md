@@ -391,7 +391,7 @@ The archived ADRs give the alternatives of each rule. These are the important al
 - A connector writes media files and feed files. The self-hosted file host obeys the same connector interface as each other file host.
 - A move of a media file changes its URL. Studio updates each feed that refers to that file, through the write pipeline (ADR 0007).
 - A move of a feed file writes `itunes:new-feed-url` (ADR 0008). Studio gives a redirect from the previous URL when the previous file host can do it (ADR 0204 items 17 and 18).
-- The collection schema has the address source and the recorded difference ([ADR 0014](../../adr/0014-collection-in-sqlite.md)). A feed without `atom:link rel="self"` depends on discovery or on the folder address.
+- The collection schema has the address source and the recorded difference ([ADR 0014](0014-collection-in-sqlite.md)). A feed without `atom:link rel="self"` depends on discovery or on the folder address.
 - `isEditable` opens the editor with a draft with no file host. The core starts a draft with no connector, and the write refuses that draft until it has a file host.
 - The large hero stays only in the read-only view of the other feed types. The task of ADR 0067 corrects its cover and its "File" text.
 - After a move from a read-only feed, the address before the move continues to give the feed from before the move. Studio cannot stop that.

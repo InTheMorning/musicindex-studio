@@ -110,7 +110,7 @@ Corrected (ADR 0149 item 11). "Import an Account File…" makes a new collection
 
 ### 13. Many Collections In The Desktop App
 
-Corrected ([ADR 0149](../adr/0149-the-desktop-app-has-many-collections.md), task 097). Requested function: the desktop app can change between collections. One default folder holds each collection as a subfolder. The app can make, overwrite and delete a collection. Tests of a new start, an import and an export now need scattered data folders.
+Corrected ([ADR 0149](../archive/adr/0149-the-desktop-app-has-many-collections.md), task 097). Requested function: the desktop app can change between collections. One default folder holds each collection as a subfolder. The app can make, overwrite and delete a collection. Tests of a new start, an import and an export now need scattered data folders.
 
 This function also gives finding 12 a solution, and it changes the rule of ADR 0107 item 9 that an import cannot replace data. Mockups come before an ADR ([ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) owns the current data folder). The record must decide these items:
 

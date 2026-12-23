@@ -6,8 +6,8 @@
 - Accepted: 2026-11-21 by the operator. During the human check of ADR 0241, the operator found two footer rows for one subject. The operator asked for one row: "Switch Collection…" with one collection, and the accent row "Collection: {name}" when a selection is possible. The operator selected the link of item 4 from drawings in the questionnaire.
 - Technical choices: the main session selected items 2, 3 and 5.
 - Bar: opposite choice by mistake. Without this record, an agent can follow ADR 0241 item 4 and ADR 0149 item 17, and show two rows again.
-- Changes: [ADR 0149](0149-the-desktop-app-has-many-collections.md) item 17. The row opens the sheet "Switch Collection", not Settings.
-- Changes: [ADR 0176](0176-the-user-controls-each-collection.md) item 12. The row also shows with one collection, with the text of item 1.
+- Changes: [ADR 0149](../archive/adr/0149-the-desktop-app-has-many-collections.md) item 17. The row opens the sheet "Switch Collection", not Settings.
+- Changes: [ADR 0176](../archive/adr/0176-the-user-controls-each-collection.md) item 12. The row also shows with one collection, with the text of item 1.
 - Changes: [ADR 0241](../archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md) items 3, 4, 5 and 7. One row replaces the two rows, and the sheet gets the link of item 4.
 - Source: [the human check of ADR 0241](../reviews/2026-11-21-adr-0241-human-check.md), finding 1.
 

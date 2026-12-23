@@ -102,6 +102,10 @@ When a check passes, record the result in its owner and remove the item here in 
     - Select "Copy the Feed Address" in the same menu, and paste the address in a different app.
     - In the desktop app with a narrow window, select "Open on musicindex.org". The page opens in the browser of the computer.
     - Owner: [task 368](../tasks/studio-v1-task-368-the-page-head-at-phone-width.md), "Acceptance Criteria".
+22. Finding 204 (after the deploy of `551e877` or later): on the iPhone, open the sheet "Add from Music Index".
+    - Touch the search field. The keyboard opens, and no list shows.
+    - Type "art". One row "artist:" shows, and it does not cover the title of the sheet.
+    - Owner: finding 204 in the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
 ## Outside Services
 

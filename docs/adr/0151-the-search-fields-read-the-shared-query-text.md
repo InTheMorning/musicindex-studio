@@ -38,7 +38,7 @@ A person types the text in each field. Two of them can also start with a stored 
 9. A search that covers only artist and label feeds can get no request from the crate for those feeds. It then sends nothing, and a note names each field that causes this. The text that says no feed has this name shows only when a request ran and gave no rows.
 10. These two search fields stay plain text, and they read no query text:
     - The search of the People list (`crates/api/ui/peoplepages.js:152`). It searches the people store of the user.
-    - The search of a Nostr key (`crates/api/ui/editor.js:774`). It searches the Nostr search relay of [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md).
+    - The search of a Nostr key (`crates/api/ui/editor.js:774`). It searches the Nostr search relay of [ADR 0378](0378-credits-and-nostr-keys.md).
 
     These fields stay plain text because a local store and a relay have no fields of musicindex ADR 0049.
 

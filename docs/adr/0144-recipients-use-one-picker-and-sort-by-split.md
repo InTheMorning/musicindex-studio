@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-06 by the operator, through the questionnaire and from the mockup in `.studio-dev/mockup-recipients/`. The operator asked that the rows sort by split, in the feed also, and that a row copies from musicindex.
 - Changes: [ADR 0027](../archive/adr/0027-the-recipient-picker.md) item 7 and [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) item 19: only the search of musicindex selects many recipients, and a row of the user fills the form.
-- Changes: [ADR 0137](0137-the-people-list-fills-nostr-keys-and-open-entries.md) items 4 and 6 for a recipient.
+- Changes: [ADR 0137](../archive/adr/0137-the-people-list-fills-nostr-keys-and-open-entries.md) items 4 and 6 for a recipient.
 - Changed by: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md), Each Sheet That Adds A Value Has One Layout.
 - Changed by: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 1 to 4, on 2026-11-19. Item 1: the split has the label "Split" and the menu "Shares" or "Percent".
 - Changed: 2026-11-15 by the operator, through musicindex ADR 0075 (musicindex `bf58554`). Item 1 has the check box "Fee", one split label and the fee line.

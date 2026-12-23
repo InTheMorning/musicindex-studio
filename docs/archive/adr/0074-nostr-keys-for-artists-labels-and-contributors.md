@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) on 2026-12-23. ADR 0378 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0074: Nostr Keys For Artists, Labels And Contributors
 
-- Status: Accepted
+- Status: Superseded by ADR 0378
 - Date: 2026-10-28
 - Owner: operator
 - Accepted: 2026-10-28 by the operator.
-- Changed by: [ADR 0098](../archive/adr/0098-the-people-module.md). Items 17 to 19: the `lud16` of a profile is a suggestion for the wallet of a person. This changes the non-goal of `lud16`.
-- Changes: [ADR 0064](../archive/adr/0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) item 8, for the copy of the album credits.
-- Changed by: [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md). Item 25: "Remove" is the first button of its row, before "Change".
+- Changed by: [ADR 0098](0098-the-people-module.md). Items 17 to 19: the `lud16` of a profile is a suggestion for the wallet of a person. This changes the non-goal of `lud16`.
+- Changes: [ADR 0064](0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) item 8, for the copy of the album credits.
+- Changed by: [ADR 0193](../../adr/0193-a-destructive-button-is-the-first-button-of-its-row.md). Item 25: "Remove" is the first button of its row, before "Change".
 - Changed by: [ADR 0137](0137-the-people-list-fills-nostr-keys-and-open-entries.md), The People List Fills Nostr Keys And Open Entries.
 
 ## Context
 
-The [MSP 2.0 parity and Nostr identities research](../research/2026-10-28-msp-parity-and-nostr-identities.md) gives the facts and the sources of this ADR.
+The [MSP 2.0 parity and Nostr identities research](../../research/2026-10-28-msp-parity-and-nostr-identities.md) gives the facts and the sources of this ADR.
 
 - MSP 2.0 writes the Nostr key of an album artist as `<podcast:txt purpose="npub">npub1…</podcast:txt>` in the channel. It writes the key of a person as the attribute `npub` of `podcast:person`.
 - The podcast namespace does not name the `purpose` value `npub` or the `npub` attribute. musicindex and v4vmm read both forms.
@@ -36,11 +38,11 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
 
 4. At the draft save, the core examines each key that the user changed. It accepts `npub1…`, `nprofile1…`, 64 hexadecimal characters and a `nostr:` URI (NIP-21). It writes the `npub` form.
 5. The core refuses a changed key that NIP-19 does not decode. The error is on the field. A key that the user did not change stays as it is.
-6. These rules are feed rules of [ADR 0065](0065-the-core-applies-each-feed-rule.md). The UI does not change the form of a key.
+6. These rules are feed rules of [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md). The UI does not change the form of a key.
 
 ### The Profile Route
 
-7. The new route `GET /api/nostr/profiles?q=TEXT&feed=ID` gives the profiles that match the text. The UI connects to no relay and to no other server ([ADR 0016](0016-ui-without-a-build-step.md)).
+7. The new route `GET /api/nostr/profiles?q=TEXT&feed=ID` gives the profiles that match the text. The UI connects to no relay and to no other server ([ADR 0016](../../adr/0016-ui-without-a-build-step.md)).
 8. The core reads the text as one of these forms, in this sequence:
    - A key of item 4.
    - A web address that contains an `npub` or an `nprofile`, such as `https://njump.me/npub1…`.
@@ -54,12 +56,12 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
 11. The core merges the results by key. A result gives the key, the display name, the picture address, the NIP-05 address, the result of the NIP-05 check and each source. For musicindex, the source gives the number of feeds.
 12. The core gets the kind 0 of each key from `LOOKUP_RELAYS` (`crates/core/src/nostr_events.rs:27`). The newest event wins.
 13. The core checks each NIP-05 address. When `feed` is given and the NIP-05 domain is the domain of the feed `link`, the result has `domain_match`.
-14. Each request of the route goes through the network policy. On the server, the private-network guard applies ([ADR 0057](0057-the-private-network-guard-of-the-server.md)).
-15. The UI gets each profile picture through `/images` ([ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 13).
+14. Each request of the route goes through the network policy. On the server, the private-network guard applies ([ADR 0057](../../adr/0057-the-private-network-guard-of-the-server.md)).
+15. The UI gets each profile picture through `/images` ([ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 13).
 
 ### The Search Relay Setting
 
-16. The Settings page gets the field "Nostr search relay", in the tier `setup` ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 61). Its start value is `wss://search.nos.today`.
+16. The Settings page gets the field "Nostr search relay", in the tier `setup` ([ADR 0277](0277-shell-and-navigation.md) item 61). Its start value is `wss://search.nos.today`.
 17. An empty field stops the relay search. The other sources and the key forms continue to work.
 
 ### The UI
@@ -85,7 +87,7 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
 - A person search in musicindex. Not selected now: it needs a musicindex ADR and a Stophammer change. It can replace item 9 later with no change to the UI.
 - No musicindex source. Not selected: the keys that feed authors wrote are the strongest evidence for a name.
 - A fixed search relay. Not selected: no other relay passed the test on 2026-10-28, and a relay can stop.
-- The UI connects to the relays. Rejected: [ADR 0016](0016-ui-without-a-build-step.md).
+- The UI connects to the relays. Rejected: [ADR 0016](../../adr/0016-ui-without-a-build-step.md).
 
 ## Consequences
 

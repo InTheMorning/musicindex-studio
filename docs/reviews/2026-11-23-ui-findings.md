@@ -156,7 +156,7 @@ Recommendation: defect. A person has one list of Nostr keys. A key from each for
 
 Operator choice (2026-11-29): one list of Nostr keys for each person. A key from each form goes into that list. The fold shows a name row and a key row separately. A key row tells how many credits with a name of the person have no key.
 
-Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md). Task 265 built it. The human check with a copy of the real collection passed on 2026-11-29.
+Decision: [ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md). Task 265 built it. The human check with a copy of the real collection passed on 2026-11-29.
 
 ## Finding 13: the credit row says "No feed yet" while two feeds credit her
 
@@ -168,7 +168,7 @@ What the code does:
 
 Recommendation: defect in the words. "Used in" counts only linked credits, and the row must say so. Example: "No linked credit yet. 2 credits in your feeds have this name." "Where this person is" can add a line "Also credited by name on 2 tracks · not added yet" that opens the row of "More from your feeds".
 
-Status (2026-12-01): no defect remains. Task 267 (95c1c22, [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)) removed the cause. A credit name is only a name, and the core matches each credit by name:
+Status (2026-12-01): no defect remains. Task 267 (95c1c22, [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)) removed the cause. A credit name is only a name, and the core matches each credit by name:
 
 - "Used in" counts each credit with the same name, also a credit with no key (`credit_name_uses` in `crates/core/src/people.rs`). "No feed yet" thus shows only when no credit in the feeds has the name.
 - "Where this person is" includes each credit with the name, with its role (`uses`).
@@ -205,7 +205,7 @@ Code check (2026-11-29): **Add a Credit Name** does not copy its website into "W
 
 Operator choice (2026-11-29): a name row gives its website on its title line, "{name} · {website}", and it has no line "Website". "Websites" does not change.
 
-Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10. Task 265 built it. The human check with a copy of the real collection passed on 2026-11-29.
+Decision: [ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10. Task 265 built it. The human check with a copy of the real collection passed on 2026-11-29.
 
 ## Finding 17: "1 other value in your feeds and profiles" does not name the value
 
@@ -245,11 +245,11 @@ Done (2026-11-29): the tab label is "Credits" ([ADR 0277](../archive/adr/0277-sh
 
 ## Finding 21: one address has two names
 
-The sheet "Edit a Credit Name" labels the `href` of a credit "Information address". The shared glossary gives that word (`../musicindex/docs/glossary.md` line 122, musicindex ADR 0087). The fold "Credited as" calls the same value "website": its help text says "this name and website", and the title of a name row is "{name} · {website}" ([ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10). The list "Websites" of the person is a different value.
+The sheet "Edit a Credit Name" labels the `href` of a credit "Information address". The shared glossary gives that word (`../musicindex/docs/glossary.md` line 122, musicindex ADR 0087). The fold "Credited as" calls the same value "website": its help text says "this name and website", and the title of a name row is "{name} · {website}" ([ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10). The list "Websites" of the person is a different value.
 
 Recommendation: defect. Use one word for the `href` of a credit in each place. A change of the glossary word needs a record in `../musicindex`. A change of only the fold text needs no record there.
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 22: the information address gets no help with `https://`
 
@@ -257,11 +257,11 @@ The field "Information address" of the sheet "Edit a Credit Name" takes a web ad
 
 Recommendation: improvement. Give the credit name sheet the same repair, or a button **Add https://** next to a short address before the save. Studio must not add `https://` without a button of the user (ADR 0245 item 14).
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 23: a name row with a website shows the wrong initials
 
-In the human check of task 265, the name row "MaryKateUltra · homegrownhits.xyz" showed the initials "M·". `CreditRow` (`crates/api/ui/peoplepages.js` line 113) makes the initials from `row.title`. Since [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10, the title of a name row can hold the website.
+In the human check of task 265, the name row "MaryKateUltra · homegrownhits.xyz" showed the initials "M·". `CreditRow` (`crates/api/ui/peoplepages.js` line 113) makes the initials from `row.title`. Since [ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10, the title of a name row can hold the website.
 
 Recommendation: defect of task 265b. The name row gives its name separately, and `CreditRow` makes the initials from the name.
 
@@ -269,25 +269,25 @@ Correction: the name row has `name`, and `CreditRow` uses it for the initials. A
 
 ## Finding 24: a website on a credit name can remove each credit of the person
 
-In the human check of task 265, the credit name "MaryKateUltra" had no website and "1 feed · 2 credits". After the user added `https://homegrownhits.xyz` in "Edit a Credit Name", the row showed "No feed yet". The credits of the feed have no website, so they no longer match ([ADR 0270](../archive/adr/0270-people.md) item 9, [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 11). The key of the person is in no credit, so the person then has no credit in the feeds. The sheet gave no warning.
+In the human check of task 265, the credit name "MaryKateUltra" had no website and "1 feed · 2 credits". After the user added `https://homegrownhits.xyz` in "Edit a Credit Name", the row showed "No feed yet". The credits of the feed have no website, so they no longer match ([ADR 0270](../archive/adr/0270-people.md) item 9, [ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md) item 11). The key of the person is in no credit, so the person then has no credit in the feeds. The sheet gave no warning.
 
 Recommendation: defect. The rule of the match does not change. Before the save, the sheet tells the user how many credits the change removes from the person, for example "2 credits have this name and a different website. They stop counting as this person." This needs a decision, because the core must give the count (ADR 0270 item 70).
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 25: one website shows in three places, for three jobs
 
 In the human check of task 265, the page of MaryKateUltra showed `homegrownhits.xyz` in two places, and her Nostr profile holds the same address. The places have different jobs:
 
 - "Websites" holds the values of the person. Studio puts the default into a new credit ([ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 1).
-- "Credited as" holds the values that find the current credits of the person in the feeds ([ADR 0270](../archive/adr/0270-people.md) item 9, [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md)). A website there makes the match narrower (finding 24).
+- "Credited as" holds the values that find the current credits of the person in the feeds ([ADR 0270](../archive/adr/0270-people.md) item 9, [ADR 0276](../archive/adr/0276-a-person-has-one-list-of-nostr-keys.md)). A website there makes the match narrower (finding 24).
 - The Nostr profile of a key gives suggestions. The profile website becomes a suggestion for "Websites" when it is not in the list (ADR 0196 items 6 and 8, the core test `a_profile_with_a_picture_and_a_website_gives_profile_sources_and_a_silent_relay_keeps_the_others`). Here it was in the list, so no suggestion showed. Studio applies no profile value without a button of the user ([ADR 0245](../adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 14).
 
 The operator asked to fill the address from the Nostr profile when the user adds a key. For "Websites", Studio gives that suggestion already. A fill of the information address of a credit name is not recommended, because finding 24 shows that a website on a credit name can remove the credits of the person.
 
 Recommendation: improvement, with findings 21 and 24. Make mockups of one design that shows the difference between "the values that Studio writes" and "the values that find the credits", or that removes the website from a credit name. Mockups come before a decision.
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 26: the addresses of "Linked releases" break inside a word
 
@@ -299,7 +299,7 @@ Recommendation: defect. Add `data-fit-allow-break` to the address text of each r
 
 ## Finding 27: a filled value shows as an edit of the user in "Changed outside Studio"
 
-In the human check of task 267 on 2026-11-29, the user made one edit on the HeyCitizen publisher feed and opened Review. The panel "Added from People" showed "HeyCitizen: 1 website in 1 feed" ([ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 10). The hosted file had changed outside Studio. The notice of [ADR 0269](../archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) showed "Link `https://musicindex.org`" below "Your edits stay". The user did not edit Link. The fill wrote it into the draft, and the notice counted it as an edit of the user.
+In the human check of task 267 on 2026-11-29, the user made one edit on the HeyCitizen publisher feed and opened Review. The panel "Added from People" showed "HeyCitizen: 1 website in 1 feed" ([ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 10). The hosted file had changed outside Studio. The notice of [ADR 0269](../archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) showed "Link `https://musicindex.org`" below "Your edits stay". The user did not edit Link. The fill wrote it into the draft, and the notice counted it as an edit of the user.
 
 Recommendation: defect of task 267c. The fill writes into the draft before the check for a change from outside, so the merge counts the filled value as an edit. Find the cause before a decision on the correction. Status: decided. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
@@ -367,7 +367,7 @@ Recommendation: improvement. Make mockups first. The sections and their sequence
 
 In the human check of task 267 on 2026-11-29, the user removed the information address of the 2 credits of MaryKateUltra on The Heycitizen Experience. Review filled `https://homegrownhits.xyz` again from People. The panel showed "MaryKateUltra: 2 credits in 1 feed". The value is the same as the hosted file, so the diff and the Simplified view have no line for those credits. The user sees no sign that the removal is gone.
 
-[ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 5 fills each empty place, and its Consequences say that the next review fills a value again. Thus the fill is as decided. But a user who removes a website from a credit cannot keep the removal, and Review does not tell the user.
+[ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 5 fills each empty place, and its Consequences say that the next review fills a value again. Thus the fill is as decided. But a user who removes a website from a credit cannot keep the removal, and Review does not tell the user.
 
 The same mechanism can explain finding 28: a filled value that is the same as the hosted file gives a count in the panel and no line in the diff. This is an inference.
 
@@ -383,7 +383,7 @@ Recommendation: defect. The title of a credit row gives the name of the credit a
 
 In the human check of task 267 on 2026-11-29, the sheet "Check: DuhLaurien" listed the 2 credits on The Heycitizen Experience and a node address. The hosted credits have the information address `https://homegrownhits.xyz/`. The sheet did not offer that website, and **Make the Person** does not add it.
 
-This is as decided: [ADR 0278](../archive/adr/0278-people.md) item 30 changes no name, picture or default address of the person, and it takes only the keys of the selected credits. But since [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), the website of a credit is a value of the person, not a part of the match. Migration 56 moved the websites of the credit names into "Websites", but the websites of the credits in the feeds do not go there.
+This is as decided: [ADR 0278](../archive/adr/0278-people.md) item 30 changes no name, picture or default address of the person, and it takes only the keys of the selected credits. But since [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), the website of a credit is a value of the person, not a part of the match. Migration 56 moved the websites of the credit names into "Websites", but the websites of the credits in the feeds do not go there.
 
 Recommendation: decision needed, because it changes ADR 0278 item 30. The sheet "Check: {name}" lists each distinct website of the selected credits as an item with a check box. **Make the Person** adds each selected website to "Websites", and the most frequent one becomes the default when the person has no default. The same applies to "Add to a Person", with no change of the default. Mockups come first. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 7 to 14.
 
@@ -391,7 +391,7 @@ Recommendation: decision needed, because it changes ADR 0278 item 30. The sheet 
 
 On 2026-11-29 the operator asked to move the website, the Nostr keys and the picture of a person from the tab **Credits** to the tab **Profile**. Now the section "Credits" holds the field "Name", the usual role, "Pictures", "Websites", the fold of the credit names and the Nostr keys ([ADR 0278](../archive/adr/0278-people.md) item 46). The tab **Profile** holds only three navigation rows and "Linked artist and label pages" ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 95). A new person, such as DuhLaurien, then shows a Profile with no picture, no website and no key.
 
-Since [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), these values describe the person, and Review copies them into the credits. They are not values of one credit.
+Since [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), these values describe the person, and Review copies them into the credits. They are not values of one credit.
 
 Recommendation: decision needed, because it changes ADR 0277 item 95 and ADR 0278 item 46. The tab **Profile** holds "Pictures", "Websites" and the Nostr keys, above the navigation rows. The tab **Credits** keeps the field "Name", the usual role and the fold of the credit names. Mockups come first. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 15 to 19.
 
@@ -399,13 +399,13 @@ Recommendation: decision needed, because it changes ADR 0277 item 95 and ADR 027
 
 In the human check of task 267 on 2026-11-29, a row of "Websites" on the page of DuhLaurien had only **Remove** and **Make Default**. To correct a website, the user must remove it and add the corrected text. Then the value loses its source line, and a default must be set again. "Pictures" has the same rows. This is as decided: [ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 10 says "A row has no **Edit**."
 
-Recommendation: improvement. Each row gets **Edit**, which opens the sheet "Add a Website" or "Add a Picture Address" with the value, as "Edit a Credit Name" does. An edited value keeps its default mark. The address field of [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 13 applies. This needs a decision, because it changes ADR 0196 item 10, and it must give the source line of an edited value. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 20 to 22.
+Recommendation: improvement. Each row gets **Edit**, which opens the sheet "Add a Website" or "Add a Picture Address" with the value, as "Edit a Credit Name" does. An edited value keeps its default mark. The address field of [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 13 applies. This needs a decision, because it changes ADR 0196 item 10, and it must give the source line of an edited value. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 20 to 22.
 
 ## Finding 39: the top bar says "No changes", and Review then shows changes from People
 
 In the human check of task 267 on 2026-11-29, the top bar of a release showed "No changes". The user selected **Review**, and Review showed the panel "Added from People" with changes. The top bar gave no sign of these changes before Review.
 
-This is as decided: [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 5 fills the drafts only in Review. The operator did not choose a fill at the save of a person (ADR 0279, Alternatives Considered).
+This is as decided: [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 5 fills the drafts only in Review. The operator did not choose a fill at the save of a person (ADR 0279, Alternatives Considered).
 
 Recommendation: decision needed. Option 1: the core gives a count of the fill without a change of the draft. The top bar then shows "No changes · 2 values from People", and the feed check row names them. Option 2: Review opens with a first line that says that the changes come from People and that the user made no edit. Mockups come first. Status: decided. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
@@ -745,7 +745,7 @@ Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-
 
 ### Finding 68: the menu "Usual role" does not put the roles of the person first
 
-Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The feeds give the person two roles, host and vocalist. The menu "Usual role" selected one of the two, "Host". The other role has no special place in the menu, and the full role list ([ADR 0112](../adr/0112-a-credit-role-comes-from-a-list.md)) does not put the music roles first.
+Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The feeds give the person two roles, host and vocalist. The menu "Usual role" selected one of the two, "Host". The other role has no special place in the menu, and the full role list ([ADR 0112](../archive/adr/0112-a-credit-role-comes-from-a-list.md)) does not put the music roles first.
 
 Recommendation: improvement. The menu shows first the roles that the feeds give the person, then the music roles, then the other roles of the list. Show a drawing first.
 

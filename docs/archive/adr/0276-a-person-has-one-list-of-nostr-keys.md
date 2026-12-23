@@ -1,19 +1,21 @@
+> Archived: superseded by [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) on 2026-12-23. ADR 0378 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0276: A Person Has One List Of Nostr Keys
 
-- Status: Accepted
+- Status: Superseded by ADR 0378
 - Date: 2026-11-29
 - Owner: operator
 - Accepted: 2026-11-29 by the operator, through the questionnaire with mockups. The operator selected one list of Nostr keys for each person. A key from each form goes into that list. The fold "Credited as" shows a name row and a key row separately. A key row tells how many credits with a name of the person have no key.
 - Accepted: 2026-11-29 by the operator, through the questionnaire, for finding 16. A name row gives its website on its title line, and it has no line "Website" (item 10).
 - Technical choices: the main session selected items 2 to 8, 10, 11 and 13 to 15. The operator did not receive them as a question.
 - Bar: difficult to change later, because a migration changes the data of each person. It also crosses modules: the collection schema, the People module of the core, the change sets, the API and the view models of the UI.
-- Changes: [ADR 0270](../archive/adr/0270-people.md) items 9, 30 and 52.
-- Changes: [ADR 0140](0140-a-credit-name-shows-where-it-is-used.md) items 1, 3, 4 and 5.
-- Changes: [ADR 0146](0146-link-words-already-marks-and-credit-edits.md) item 6, the last sentence.
-- Changes: [ADR 0118](0118-member-of-offers-a-credit-on-the-artist-feed.md) item 11, for the key of the linked credit name.
-- Changes: [ADR 0227](../archive/adr/0227-undo-and-redo.md) item 16, for the migration only.
-- Uses: [ADR 0332](0332-people.md) items 53 and 65 for the matches of a credit. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 4 and 5 for a credit with no key. [ADR 0123](0123-one-type-of-value-has-one-picker.md) item 5 for the key field of "Add a Credit Name". [ADR 0385](0385-collections-and-account-transfer.md) for an account archive.
-- Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 12 and 16.
+- Changes: [ADR 0270](0270-people.md) items 9, 30 and 52.
+- Changes: [ADR 0140](../../adr/0140-a-credit-name-shows-where-it-is-used.md) items 1, 3, 4 and 5.
+- Changes: [ADR 0146](../../adr/0146-link-words-already-marks-and-credit-edits.md) item 6, the last sentence.
+- Changes: [ADR 0118](../../adr/0118-member-of-offers-a-credit-on-the-artist-feed.md) item 11, for the key of the linked credit name.
+- Changes: [ADR 0227](0227-undo-and-redo.md) item 16, for the migration only.
+- Uses: [ADR 0332](../../adr/0332-people.md) items 53 and 65 for the matches of a credit. [ADR 0272](../../adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 4 and 5 for a credit with no key. [ADR 0123](../../adr/0123-one-type-of-value-has-one-picker.md) item 5 for the key field of "Add a Credit Name". [ADR 0385](../../adr/0385-collections-and-account-transfer.md) for an account archive.
+- Source: [UI findings](../../reviews/2026-11-23-ui-findings.md), findings 12 and 16.
 - Changed by: [ADR 0279](0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) items 3 and 4, on 2026-11-29. Items 5, 6, 7, 10 and 11: a credit name has no website, and the match and "Used in" use the name only.
 
 ## Context

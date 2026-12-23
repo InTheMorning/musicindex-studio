@@ -37,7 +37,7 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
    - `podcast:guid` is the GUID of the new address (ADR 0032).
    - Each track gets a new random item GUID.
    - The `atom:link` with `rel="self"` gives the new address.
-   - Each `podcast:txt` goes. The artist key `purpose="npub"` stays ([ADR 0074](../../adr/0074-nostr-keys-for-artists-labels-and-contributors.md)).
+   - Each `podcast:txt` goes. The artist key `purpose="npub"` stays ([ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md)).
    - Each `podcast:publisher` and each publisher link goes. The user links the new album from the publisher page.
    - Each live item goes.
    - `itunes:new-feed-url` goes.

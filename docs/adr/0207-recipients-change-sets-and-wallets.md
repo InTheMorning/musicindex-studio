@@ -51,7 +51,7 @@
 15. The scope of Change address, Rename and Remove is each selected feed of item 10.
 16. Add to All Releases adds the recipient to each value block of each selected release of a level. A level is a publisher feed and each feed below it ([ADR 0345](0345-catalog-and-overview.md) items 45 and 46). The scope has only the releases of the level, not its publisher feeds (ADR 0332 item 26). The user selects the artist or label, then the core lists its releases with check boxes, and each check box starts selected. The user gives a percentage from 1 to 99. The menu shows each publisher feed, also a feed with the role `hosting`, and ADR 0332 item 26 gives the name of the operation.
 17. An operation changes each value block of the channel, of each item and of each live item. It does not change a value time split.
-18. A publisher feed is in a scope as each other feed, but not in the scope of Add to All Releases (item 16). Studio copies no recipient from a publisher feed to its releases, or from a release to its publisher feed ([ADR 0075](0075-the-publisher-page-has-payments-and-credits.md) item 4).
+18. A publisher feed is in a scope as each other feed, but not in the scope of Add to All Releases (item 16). Studio copies no recipient from a publisher feed to its releases, or from a release to its publisher feed ([ADR 0378](0378-credits-and-nostr-keys.md) item 12).
 19. A change set does not change a person, and Discard does not change a person. When the change set of Rename changes a feed, the core also changes the name of the person (ADR 0332 item 29).
 
 ### The Splits

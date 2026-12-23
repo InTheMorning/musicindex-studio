@@ -7,10 +7,10 @@
 - Owner: operator
 - Changed by: [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) item 4 puts "Language" on the page "Feed settings", with the fields of item 7.
 - Changed by: [ADR 0070](../../adr/0070-a-cover-opens-the-artwork-sheet.md) puts the "More artwork" lists of item 10 in the Artwork sheet.
-- Changed by: [ADR 0074](../../adr/0074-nostr-keys-for-artists-labels-and-contributors.md) item 26 keeps the Nostr key of each person in the copy of item 8.
+- Changed by: [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) item 26 keeps the Nostr key of each person in the copy of item 8.
 - Changed by: [ADR 0076](../../adr/0076-an-op3-switch-on-feed-settings.md) adds the switch "OP3 statistics" to the page "Feed settings" of item 7.
 - Changed by: [ADR 0080](../../adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md) shows the "Season" fields of item 8 as an experimental "Disc" entry.
-- Changed by: [ADR 0112](../../adr/0112-a-credit-role-comes-from-a-list.md). The role of a credit is a select menu from the role list, then "Other role…".
+- Changed by: [ADR 0112](0112-a-credit-role-comes-from-a-list.md). The role of a credit is a select menu from the role list, then "Other role…".
 
 ## Context
 

@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) on 2026-12-23. ADR 0378 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0075: The Publisher Page Has Payments And Credits
 
-- Status: Accepted
+- Status: Superseded by ADR 0378
 - Date: 2026-10-28
-- Changed by: [ADR 0135](../archive/adr/0135-the-panel-holds-the-content-and-the-page-has-tabs.md). Value Routes and Credits are tabs, not rows of the page.
+- Changed by: [ADR 0135](0135-the-panel-holds-the-content-and-the-page-has-tabs.md). Value Routes and Credits are tabs, not rows of the page.
 - Owner: operator
 - Accepted: 2026-10-28 by the operator.
-- Changes: [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md) Non-Goals, for the value block.
+- Changes: [ADR 0041](0041-publisher-feeds-and-two-way-links.md) Non-Goals, for the value block.
 
 ## Context
 
@@ -19,9 +21,9 @@ The operator selected this decision from a questionnaire on 2026-10-28.
 
 ## Decision
 
-1. The publisher page gets the section `details`, with the tier `details`, and the rows "Value routes" and "Credits and links". It is after the section `releases` ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 61). On 2026-11-02 the operator moved the section `role` to the top of the page, with the tier `identity`, because the role tells what the page is.
+1. The publisher page gets the section `details`, with the tier `details`, and the rows "Value routes" and "Credits and links". It is after the section `releases` ([ADR 0277](0277-shell-and-navigation.md) item 61). On 2026-11-02 the operator moved the section `role` to the top of the page, with the tier `identity`, because the role tells what the page is.
 2. The rows open the pages of the album: `RecipientsPage` and `CreditsPage`. The pages do not change.
-3. The recipient picker of the album offers the same recipients on a publisher feed ([ADR 0027](../archive/adr/0027-the-recipient-picker.md)).
+3. The recipient picker of the album offers the same recipients on a publisher feed ([ADR 0027](0027-the-recipient-picker.md)).
 4. Studio does not copy the publisher recipients into its releases, and does not copy the release recipients into the publisher feed.
 
 ## Alternatives Considered

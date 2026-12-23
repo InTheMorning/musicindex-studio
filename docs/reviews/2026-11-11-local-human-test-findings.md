@@ -237,7 +237,7 @@ The sheet "Update from Linked Pages" showed the rows "Picture" and "Website" wit
 
 ### Finding 16: An Empty Credit In The Draft Of The Artist Feed
 
-Decision: [ADR 0185](../adr/0185-a-write-gives-only-real-changes-of-a-credit.md).
+Decision: [ADR 0185](../archive/adr/0185-a-write-gives-only-real-changes-of-a-credit.md).
 
 Owner: [ADR 0129](../adr/0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge panel. The owner of the empty credit is not known.
 
@@ -257,7 +257,7 @@ Thus the probable cause is a name that the user cleared in an open credit. This 
 
 Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
-Owner: [ADR 0169](../adr/0169-an-open-credit-can-find-on-music-index.md) item 2.
+Owner: [ADR 0169](../archive/adr/0169-an-open-credit-can-find-on-music-index.md) item 2.
 
 **Find on Music Index** fills each empty field of a credit with no sign. The operator could not see which fields changed.
 
@@ -300,8 +300,8 @@ The tag "Open now" of the open collection is blue text. It looks like an action.
 
 ### Finding 20: A Value That Comes Back Changes The Order Of The Attributes
 
-Decision: [ADR 0185](../adr/0185-a-write-gives-only-real-changes-of-a-credit.md).
+Decision: [ADR 0185](../archive/adr/0185-a-write-gives-only-real-changes-of-a-credit.md).
 
-Owner: the owner of the write of a person is not known. [ADR 0169](../adr/0169-an-open-credit-can-find-on-music-index.md) item 5 makes the fill a change of the draft.
+Owner: the owner of the write of a person is not known. [ADR 0169](../archive/adr/0169-an-open-credit-can-find-on-music-index.md) item 5 makes the fill a change of the draft.
 
 In the test of task 104, the operator cleared the picture address of the credit HeyCitizen (Keyboardist) on "HeyCitizen's Test Album". **Find on Music Index** then filled the same address again. Review showed the `<podcast:person>` line of that credit as changed. Only the order of the attributes changed: `img` moved from the first place to the last place. Thus a draft with no change of a value gives a changed line and a new `lastBuildDate`.

@@ -21,7 +21,7 @@
 
 A track page shows all its sections on one page. With many credits, the sections "Lyrics", "Payments" and "More" are far down the page (finding 33).
 
-Since [ADR 0279](0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), a website and a key are values of the person, and a credit name is only a name. But the sheet "Check: {name}" takes only the keys of the selected credits, and not their websites (finding 36). The tab **Credits** holds the pictures, the websites and the keys. Thus the tab **Profile** of a new person shows no value of the person (finding 37). A row of "Pictures" or "Websites" has no **Edit**. To correct a value, the user removes it and adds it again, and the value loses its source line and its default mark (finding 38).
+Since [ADR 0279](../archive/adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), a website and a key are values of the person, and a credit name is only a name. But the sheet "Check: {name}" takes only the keys of the selected credits, and not their websites (finding 36). The tab **Credits** holds the pictures, the websites and the keys. Thus the tab **Profile** of a new person shows no value of the person (finding 37). A row of "Pictures" or "Websites" has no **Edit**. To correct a value, the user removes it and adds it again, and the value loses its source line and its default mark (finding 38).
 
 ## Decision
 

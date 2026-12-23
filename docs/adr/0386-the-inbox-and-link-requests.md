@@ -76,7 +76,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
     If the core records a request, the row shows "Asked by {way} on {date}". **Ask to Confirm…** opens "Ask {name} to Confirm".
 24. A confirmed link leaves "Waiting for the other side" when the index or the hosted file of the other feed gives its side. It moves to the closed fold "Confirmed: N" for 30 days and shows "Confirmed on {date}".
 25. When the sheet opens, the core reads the hosted feed and its Music Index record with `include=source_ids`. It takes these contact items:
-    - The channel feed key in `<podcast:txt purpose="npub">`, or the `nostr_npub` value of `source_entity_ids`. [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) item 2 and Stophammer ADR 0103.
+    - The channel feed key in `<podcast:txt purpose="npub">`, or the `nostr_npub` value of `source_entity_ids`. [ADR 0378](0378-credits-and-nostr-keys.md) item 2 and Stophammer ADR 0103.
     - The first email address from `itunes:email` in `itunes:owner`, then `managingEditor`, then `webMaster`.
     - The channel `link` when it is an HTTP or HTTPS website.
     - The Nostr key of a person feed is also a contact item. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) item 18.

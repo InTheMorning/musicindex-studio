@@ -44,7 +44,7 @@
 8. The scope of Change address, Rename and Remove is each selected feed of item 3.
 9. Add to a level adds the recipient to each value block of each feed of a level. A level is a publisher feed and each feed below it, through `child_ids` (ADR 0088). The user selects the level, then the core lists its feeds with checkboxes, and each checkbox starts selected. The user gives a percentage from 1 to 99.
 10. An operation changes each value block of the channel, of each item and of each live item. It does not change a value time split.
-11. A publisher feed is in a scope as each other feed. Studio copies no recipient from a publisher feed to its releases, or from a release to its publisher feed ([ADR 0075](../../adr/0075-the-publisher-page-has-payments-and-credits.md) item 4).
+11. A publisher feed is in a scope as each other feed. Studio copies no recipient from a publisher feed to its releases, or from a release to its publisher feed ([ADR 0075](0075-the-publisher-page-has-payments-and-credits.md) item 4).
 12. A change of the address or of the name of a saved recipient also changes the saved recipient. The core makes this change with the change set, and keeps the saved recipient from before the change. A change set in which no feed changed does not change the saved recipient.
 
 ### The Splits

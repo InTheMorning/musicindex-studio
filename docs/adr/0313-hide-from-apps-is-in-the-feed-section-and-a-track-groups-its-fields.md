@@ -9,7 +9,7 @@
 - Bar: crosses modules. The rule applies to four page kinds. Without this record, an agent can put "Hide from apps" back next to "Explicit", because ADR 0311 item 22 gave that sequence.
 - Changes: [ADR 0311](../archive/adr/0311-the-shell-and-the-editor-pages.md) items 22, 32, 33 and 38. "Hide from apps" is in the section "Feed", and "Explicit" is the last field of the first section (items 1 to 4). The tab Track has two groups (items 6 to 8).
 - Changes: [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 1. The first section of a release has two groups. The group "This feed" goes, and its two fields are in the section "Feed" (item 2).
-- Uses: [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) item 3 (the switch), [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) items 2 and 19 (the key of a feed), [ADR 0305](0305-shell-and-navigation.md) items 61 to 66 (the tiers) and UI finding 111 (the date on the tab Track).
+- Uses: [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) item 3 (the switch), [ADR 0378](0378-credits-and-nostr-keys.md) items 2 and 32 (the key of a feed), [ADR 0305](0305-shell-and-navigation.md) items 61 to 66 (the tiers) and UI finding 111 (the date on the tab Track).
 
 ## Context
 

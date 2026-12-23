@@ -29,7 +29,7 @@ Stophammer has no route that finds feeds by owner, npub or feed URL.
 
 ## Consequences
 
-- The collection keeps no secret. The secrets are in the vault ([ADR 0003](../../adr/0003-user-unlocked-secret-vault.md)).
+- The collection keeps no secret. The secrets are in the vault ([ADR 0003](0003-user-unlocked-secret-vault.md)).
 - The musicindex search method needs a network connection. The other two methods do not.
 
 ## Invariants

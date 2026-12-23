@@ -26,7 +26,7 @@ An account archive moves the collection, library and host secrets between server
 3. An import keeps the feed GUID and each item GUID. See [ADR 0368](0368-feed-types-and-feed-identity.md) for feed identity.
 4. Each collection uses one `collection.sqlite` database in each shell. The database holds feeds, connectors, drafts and snapshots. The core uses `rusqlite` with bundled SQLite, so the desktop app needs no system SQLite.
 5. The collection schema has a version number. Each schema change has a numbered migration. A migration keeps data that can be necessary for the user. A snapshot row stays the same after Studio makes it.
-6. The collection keeps no secret. A connector row records the ID of its vault record. The two shells use the same vault format. See [ADR 0003](0003-user-unlocked-secret-vault.md) items 1 and 5.
+6. The collection keeps no secret. A connector row records the ID of its vault record. The two shells use the same vault format. See [ADR 0362](0362-vault-and-keys.md) items 1, 2, 12.
 7. Each server user folder holds the parts of the account that can move. `server.sqlite` holds the parts that stay on the server. See [ADR 0204](0204-feed-files-moves-and-the-server.md) items 24, 25 and 28 and [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) item 39.
 8. The core stores the library path and migrates it. The path is relative to the data folder when the library is in that folder. The desktop stores an absolute path for a library in an external folder. See [ADR 0287](0287-library-and-file-operations.md) item 4 for library setup.
 
@@ -47,7 +47,7 @@ An account archive moves the collection, library and host secrets between server
 16. A closed row offers **Open**, **Rename…**, **Export…**, **Replace with a File…** and **Delete…**, in that sequence. A separator comes before **Delete…**, which has the destructive role. **Export…** makes the account archive of the closed collection without opening it. Items 28 and 29 apply. The open collection stays selected.
 17. **Rename…** changes only the name in `collections.json`. It uses the name rules of **New Collection…**.
 18. A new collection starts on the Welcome page with no library page. It keeps its library in its own collection folder. Collections share no release folder. A new collection has its own vault and passphrase when it needs a vault. See [ADR 0020](0020-first-run-asks-one-question.md) items 13 and 14 for vault creation.
-19. A copy keeps the feeds, drafts, versions, People data, library, vault and source passphrase. A copy holds no connected app, feed grant, earlier show grant or queued announcement. The sheet shows the disk space for the copy. It warns that a write from the copy changes the published feed on the same file host. The warning does not prevent the write. See [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) item 5 for the device wrapper.
+19. A copy keeps the feeds, drafts, versions, People data, library, vault and source passphrase. A copy holds no connected app, feed grant, earlier show grant or queued announcement. The sheet shows the disk space for the copy. It warns that a write from the copy changes the published feed on the same file host. The warning does not prevent the write. See [ADR 0362](0362-vault-and-keys.md) items 40 and 41 for the device wrapper.
 20. Studio shows a confirmation sheet for a delete or replace. The sheet gives the collection name and the feed count if Studio can read the count (item 13). The sheet identifies the feeds, drafts, versions, People data and vault that Studio will remove or replace. It says "Nothing changes on a file host." A delete removes only local data. It can remove the user's only copy.
 
     **Export First…** makes an account archive of that collection as items 27 to 31 specify. See [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) item 9 for the controls.
@@ -59,27 +59,27 @@ An account archive moves the collection, library and host secrets between server
 ### Switch A Collection
 
 22. Only a desktop with a collection list has the collection row at the bottom of the left panel. The row opens "Switch Collection". A server and a desktop with `--data-dir` have no collection row. With one collection the row says "Switch Collection…". With two or more it says "Collection: {name}" in the accent color. See [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) items 1 to 6 for the row and [ADR 0305](0305-shell-and-navigation.md) item 19 for the sheet.
-23. **Open** restarts the desktop app on the selected collection. It uses the Quit rules of [ADR 0305](0305-shell-and-navigation.md) items 118 to 123. For a switch, the dialog and the tray use "Open After Write" and "Open Now". **Cancel** keeps the current selection. The vault starts locked and the desktop keyring can open it. See [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 1 to 8.
+23. **Open** restarts the desktop app on the selected collection. It uses the Quit rules of [ADR 0305](0305-shell-and-navigation.md) items 118 to 123. For a switch, the dialog and the tray use "Open After Write" and "Open Now". **Cancel** keeps the current selection. The vault starts locked and the desktop keyring can open it. See [ADR 0362](0362-vault-and-keys.md) items 29 to 36, 38, 40 to 42 and 44.
 24. Only the open collection runs. A granted write to a closed collection gets an error. Its queued announcements wait until it opens.
 25. The UI sends the selection through `POST /api/v1/collections/{folder}/open` and uses no Tauri code. Plain `studio-desktop` opens the selected collection at its next start without a restart.
 
 ### Export An Account
 
 26. On the server, Settings has **Export Account** in the Account panel. The desktop app puts **Export…** in the collection menus and has no "Move Studio" section. A desktop shell with no collection list has "Move Studio" with **Export Studio**.
-27. An export needs an unlock in the last 5 minutes. See [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2. On the desktop, export needs no recent unlock when the open vault has the device wrapper of the computer key. See [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) item 6.
+27. An export needs an unlock in the last 5 minutes. See [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2. On the desktop, export needs no recent unlock when the open vault has the device wrapper of the computer key. See [ADR 0362](0362-vault-and-keys.md) item 42.
 28. The export sheet checks for a passphrase, recovery or Nostr wrapper. An archive needs one of these methods so the vault can open in a different Studio. If the vault has none, the sheet warns the user and requires a recovery key first. The server warning starts with the text "Your vault cannot open on a different server."
 
     The desktop warning starts with the text "Your vault cannot open in a different Studio." Its second part says "Make a recovery key first. Keep it in a safe place." The desktop warning has no text about passkeys.
 
     The sheet offers only **Make a Recovery Key** and **Cancel** for the open collection. Studio shows the new key one time, then makes the file.
 
-    The user must open a closed collection to make its recovery key. If the open collection has no vault, **Make the Vault and Export** asks for a passphrase to make the vault first. A closed collection with no vault shows "Open this collection to make its vault, then export it." See [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) item 15 and the [UI record, item 186](../reviews/2026-11-23-ui-findings.md#finding-186-the-export-of-a-collection-with-no-vault-shows-the-passkey-warning-and-its-button-fails).
+    The user must open a closed collection to make its recovery key. If the open collection has no vault, **Make the Vault and Export** asks for a passphrase to make the vault first. A closed collection with no vault shows "Open this collection to make its vault, then export it." See [ADR 0362](0362-vault-and-keys.md) item 51 and the [UI record, item 186](../reviews/2026-11-23-ui-findings.md#finding-186-the-export-of-a-collection-with-no-vault-shows-the-passkey-warning-and-its-button-fails).
 
 29. The archive holds the collection with no encryption. The vault and grant vaults stay encrypted. The user is responsible for where the archive goes. The sheet says "A person who has this file can read your feeds, drafts, versions and People list." It also says "Your passwords and keys stay locked in your vault. Keep this file private." See [ADR 0108](0108-people-data-at-rest-stays-plain.md) item 1.
 30. The archive is one `tar` file. It holds these entries.
 
     - `manifest.json` gives the archive format version, Studio version, collection schema version and export time. It also gives the account email and each Nostr method's public key. It holds no secret or wrapper.
-    - `grants/` holds the encrypted grant vault files without changes. Studio copies `vault.json` without the device wrapper. It keeps the other contents unchanged. See [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) item 5.
+    - `grants/` holds the encrypted grant vault files without changes. Studio copies `vault.json` without the device wrapper. It keeps the other contents unchanged. See [ADR 0362](0362-vault-and-keys.md) items 40 and 41.
     - Studio makes the copy of `collection.sqlite` with SQLite `Connection::backup`. A write during export does not corrupt the copy.
     - `library/` holds each feed XML. It includes library files only for feeds of this collection. The desktop and `--hold-assets on` offer "Include the audio and images", selected at the start. With `--hold-assets off`, the archive includes only the library files the server keeps. See [ADR 0287](0287-library-and-file-operations.md) items 73 and 77 and the [UI record, item 188](../reviews/2026-11-23-ui-findings.md#finding-188-the-library-keeps-the-folders-of-removed-feeds-and-the-export-takes-them).
 
@@ -101,10 +101,10 @@ An account archive moves the collection, library and host secrets between server
     - The list in item 30 does not include an entry in the archive.
     - The vault has only a passkey wrapper. A passkey works only at the server origin for which Studio registered it. See [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 20.
 
-36. The user opens the imported vault with its passphrase, recovery key or Nostr signer. A replacement vault stays locked until the user opens it. A new server makes the account with the method that opens the vault. An email account uses the email in the manifest. A vault that opens proves the sign-in. See [ADR 0013](0013-vault-format-and-cryptography.md) item 16.
+36. The user opens the imported vault with its passphrase, recovery key or Nostr signer. A replacement vault stays locked until the user opens it. A new server makes the account with the method that opens the vault. An email account uses the email in the manifest. A vault that opens proves the sign-in. See [ADR 0362](0362-vault-and-keys.md) item 4.
 37. The import keeps the vault, collection and library as they are, subject to this item and item 38. Studio migrates an older collection schema. The import changes no feed and writes nothing to a file host.
 
-    At the end of a desktop import, Studio asks for a new passphrase if the vault has no passphrase wrapper. Studio adds the passphrase wrapper. With "Unlock on this computer", Studio then adds the device wrapper. See [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 4 and 16.
+    At the end of a desktop import, Studio asks for a new passphrase if the vault has no passphrase wrapper. Studio adds the passphrase wrapper. With "Unlock on this computer", Studio then adds the device wrapper. See [ADR 0362](0362-vault-and-keys.md) items 38 and 52.
 38. The imported account starts with no passkey. The Account page offers **Add a Passkey**.
 
     Studio keeps each app name and sets each app to "Connect Again". The Account page lists each app with this notice. Each app must connect again. No grant stays. See [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) item 41.

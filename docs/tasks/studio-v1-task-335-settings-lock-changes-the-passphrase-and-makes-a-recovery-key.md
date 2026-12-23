@@ -2,7 +2,7 @@
 
 Findings: [UI finding 195](../reviews/2026-11-23-ui-findings.md).
 
-Decision: [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 13 and 14.
+Decision: [ADR 0362](../adr/0362-vault-and-keys.md) items 53 and 54.
 
 Priority: third. A user whose keyring still opens the vault can make a recovery key, and then set a new passphrase with it.
 

@@ -2,7 +2,7 @@
 
 Findings: [UI findings 194 and 187](../reviews/2026-11-23-ui-findings.md).
 
-Decision: [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 1 to 8.
+Decision: [ADR 0362](../adr/0362-vault-and-keys.md) items 29 to 36, 38, 40 to 42 and 44.
 
 Priority: fourth. Do it after tasks 333 to 335, because fewer questions make a forgotten passphrase more probable.
 

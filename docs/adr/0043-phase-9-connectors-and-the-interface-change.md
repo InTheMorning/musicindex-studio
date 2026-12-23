@@ -36,7 +36,7 @@ The planning model added the technical choices below. [ADR 0044](0044-the-nsite-
 2. `studio-core` gets a test module of the trait, behind the `testing` feature. The module examines a connector through the trait only. `LocalFolder` passes it. Each Phase 9 connector passes it against its local test server.
 3. A connector gets a streaming write. It reads the bytes from a reader with a known length, and it takes the expected version marker of [ADR 0015](0015-connector-interface-and-write-pipeline.md) item 3. The upload of a library file uses the streaming write. The write of a byte slice stays for the feed XML.
 4. `ConnectorErrorKind` gets `Unauthorized` for refused credentials and `Unavailable` when Studio cannot connect to the host.
-5. `from_row` makes each connector type. It gets the secrets of a remote connector from the open vault ([ADR 0003](0003-user-unlocked-secret-vault.md)). A remote connector cannot open while the vault is locked.
+5. `from_row` makes each connector type. It gets the secrets of a remote connector from the open vault ([ADR 0362](0362-vault-and-keys.md)). A remote connector cannot open while the vault is locked.
 6. A connector can give the SHA-256 of a host file with no read, when the host has it. The default gives no value, and the inventory then reads the file as before.
 
 ### The Confirmation Before The Deletions

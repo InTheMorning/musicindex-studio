@@ -2,7 +2,7 @@
 
 Findings: [UI finding 195](../reviews/2026-11-23-ui-findings.md).
 
-Decision: [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 9 to 12, 15 and 16.
+Decision: [ADR 0362](../adr/0362-vault-and-keys.md) items 46 to 49, 51, 52.
 
 Priority: first of tasks 333 to 337. A desktop user who lost the passphrase waits for it.
 

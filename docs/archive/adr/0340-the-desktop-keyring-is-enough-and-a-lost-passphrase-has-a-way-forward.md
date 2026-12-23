@@ -1,16 +1,18 @@
+> Archived: superseded by [ADR 0362](../../adr/0362-vault-and-keys.md) on 2026-12-23. ADR 0362 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0340: The Desktop Keyring Is Enough, And A Lost Passphrase Has A Way Forward
 
-- Status: Accepted
+- Status: Superseded by ADR 0362
 - Date: 2026-12-15
 - Owner: operator
-- Accepted: 2026-12-15 by the operator, through two questionnaires with drawings, after UI findings 194 and 195 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The operator selected "Keyring is enough", "On" for a new vault, "One key per computer", "New vault, old kept", "Enter the key again" and "Settings > Lock".
+- Accepted: 2026-12-15 by the operator, through two questionnaires with drawings, after UI findings 194 and 195 in [the UI findings](../../reviews/2026-11-23-ui-findings.md). The operator selected "Keyring is enough", "On" for a new vault, "One key per computer", "New vault, old kept", "Enter the key again" and "Settings > Lock".
 - Technical choices: the main session made each choice that the drawings do not give. Items 3, 4, 7, 10, 11, 15 to 18, 21 and 22 are such choices.
 - Bar: crosses modules (the vault file in `studio-core`, the routes and the workspace in `studio-api`, the keyring in `studio-desktop`, and the UI). An agent can also make the opposite choice by mistake: ADR 0106 and ADR 0235 items 11 and 13 ask for the passphrase in each case that this ADR removes.
 - Changes: [ADR 0235](0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) items 1, 4, 6, 7, 9, 11 and 13. Items 1 to 8 of this ADR replace them.
-- Changes: [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) items 2 and 7, for the desktop only. Item 6 of this ADR replaces them there.
+- Changes: [ADR 0106](../../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) items 2 and 7, for the desktop only. Item 6 of this ADR replaces them there.
 - Changes: [ADR 0142](0142-a-user-selects-the-time-before-the-vault-locks.md) item 6, for the desktop only. Item 7 of this ADR replaces it there.
-- Changes: [ADR 0262](../archive/adr/0262-a-user-can-export-and-import-an-account.md) item 3 (the recent unlock of the export, on the desktop) and item 13 (the import keeps the vault as it is). Items 6 and 16 of this ADR replace them.
-- Uses: [ADR 0003](0003-user-unlocked-secret-vault.md) (a lost passphrase loses the secrets, and the collection stays), [ADR 0013](0013-vault-format-and-cryptography.md) item 9 (the recovery wrapper), [ADR 0385](0385-collections-and-account-transfer.md) (one vault for each collection), [ADR 0222](0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) (each error gives a next step).
+- Changes: [ADR 0262](0262-a-user-can-export-and-import-an-account.md) item 3 (the recent unlock of the export, on the desktop) and item 13 (the import keeps the vault as it is). Items 6 and 16 of this ADR replace them.
+- Uses: [ADR 0003](0003-user-unlocked-secret-vault.md) (a lost passphrase loses the secrets, and the collection stays), [ADR 0013](0013-vault-format-and-cryptography.md) item 9 (the recovery wrapper), [ADR 0385](../../adr/0385-collections-and-account-transfer.md) (one vault for each collection), [ADR 0222](../../adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) (each error gives a next step).
 
 ## Context
 

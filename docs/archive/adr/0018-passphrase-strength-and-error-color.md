@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0362](../../adr/0362-vault-and-keys.md) on 2026-12-23. ADR 0362 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0018: Passphrase Strength And The Error Color
 
-- Status: Accepted
+- Status: Superseded by ADR 0362
 - Date: 2026-10-22
 - Owner: operator
 
@@ -11,7 +13,7 @@ On 2026-10-22, the operator examined the first-run wizard. The operator rejected
 The operator asked for a strength meter and for standard red text that tells what is incorrect.
 
 NIST SP 800-63B recommends a minimum length, no rules for character classes, a check against common passwords, and a strength meter.
-[ADR 0010](0010-studio-uses-the-afterglow-direction.md) says that red means only "live now". That rule applies to the entity colors, but its text does not say so.
+[ADR 0010](../../adr/0010-studio-uses-the-afterglow-direction.md) says that red means only "live now". That rule applies to the entity colors, but its text does not say so.
 
 ## Decision
 

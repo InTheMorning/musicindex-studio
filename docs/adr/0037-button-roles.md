@@ -24,7 +24,7 @@ The HIG gives four roles: normal, primary, cancel and destructive. A primary but
    | Destructive | `button destructive` | Red label on a red tint | Each action that removes or deletes, such as "Delete", "Remove", "Remove the track" or "Discard the draft". |
 
 2. A destructive button is not a primary button.
-3. The red of a destructive button is the `--error` token of [ADR 0018](0018-passphrase-strength-and-error-color.md). The accent tint and the red tint are tokens, `--accent-tint` and `--error-tint`, with a light and a dark value.
+3. The red of a destructive button is the `--error` token of [ADR 0362](0362-vault-and-keys.md). The accent tint and the red tint are tokens, `--accent-tint` and `--error-tint`, with a light and a dark value.
    Operator choice (2026-12-23, findings 224 and 226): a destructive button also has the tint plate of musicindex ADR 0131 R-ACT-14 items 1 and 4. It has the plate in a page header with a glow, on a row, in a drop area and in a notice.
    Operator choice (2026-12-23, finding 226): below the pointer and during a press, only the alpha of the red tint changes. The tokens are `--error-tint-hover` and `--error-tint-pressed`. In the dark theme the tint becomes weaker. A stronger tint has almost no margin there: an alpha of .12 gives the label 4.50:1 on `--level-3`. No filter changes the button, because a filter also changes its label.
 4. The fill of each button is different from the fill of the surface below it, on each background level of [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 55 to 60.

@@ -8,7 +8,7 @@
 
 An nsite write publishes a new NIP-5A manifest, event type 35128 ([ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) item 13). Each manifest is a Nostr event that the key of the site signs.
 
-[ADR 0003](0003-user-unlocked-secret-vault.md) lets the vault hold Nostr signing access. [ADR 0013](0013-vault-format-and-cryptography.md) item 19 says that the Rust code does not use NIP-44. Signing an event is not NIP-44, so that item does not change.
+[ADR 0362](0362-vault-and-keys.md) lets the vault hold Nostr signing access. [ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md) item 19 says that the Rust code does not use NIP-44. Signing an event is not NIP-44, so that item does not change.
 
 The research found that a relay has no compare-and-swap. A newer replaceable event replaces an older one. The relays of one user can disagree, and a gateway can show a manifest that is not current.
 
@@ -32,7 +32,7 @@ The planning model added the technical choices below.
 
 ## Consequences
 
-- The vault can hold a Nostr private key. A breach of a server with an open vault can expose that key ([ADR 0003](0003-user-unlocked-secret-vault.md)).
+- The vault can hold a Nostr private key. A breach of a server with an open vault can expose that key ([ADR 0362](0362-vault-and-keys.md)).
 - A write with "My signer" has a step in the UI between the approval of the diff and the publication of the manifest. The approved diff ID of [ADR 0007](0007-draft-diff-write-and-announce.md) stays the condition of the write.
 - A concurrent write by a different client can replace the manifest with no error. The read after the write finds it, and Studio shows the site as inconsistent.
 - Each signing method needs its own tests.

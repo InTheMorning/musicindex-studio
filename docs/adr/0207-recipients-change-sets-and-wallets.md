@@ -164,7 +164,7 @@
 - The user changes one recipient in many feeds with one review.
 - A change set with many feeds makes many writes and many announcements.
 - A recipient that a change set adds gets a split. Item 7 continues to apply to the recipient picker of the editor.
-- A recipient address is public. The tables `feed_recipients` and `keysend_lookups` contain no secret ([ADR 0003](0003-user-unlocked-secret-vault.md)).
+- A recipient address is public. The tables `feed_recipients` and `keysend_lookups` contain no secret ([ADR 0362](0362-vault-and-keys.md)).
 - The core makes HTTPS requests to the domains of the Lightning addresses of the collection. On the server, the private network guard applies.
 - The provider of a Lightning address can see that a Studio requested its lookup. It gets no other data.
 - The import from musicindex needs the musicindex API. The other parts of the picker work with no network.

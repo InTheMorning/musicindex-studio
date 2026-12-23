@@ -25,7 +25,7 @@ Studio does not host files ([ADR 0299](0299-feed-moves-and-retirement.md) item 1
    - for each item: the `url` of `enclosure`, the `href` of `itunes:image`, the `href` of each `podcast:image`, the `url` of each `podcast:transcript`, and the `url` of `podcast:license`.
 2. An address is correct when it starts with `http://` or `https://`, has a host name, and contains no space. An empty field is no address.
 3. The core refuses a write when an address field of the draft is not correct. This includes a field that the user did not change. The error names each field.
-4. A draft with an incorrect address saves. The API gives each incorrect field with the draft. The UI shows red text below the field, with the `--error` token ([ADR 0018](0018-passphrase-strength-and-error-color.md)), and does not offer the write.
+4. A draft with an incorrect address saves. The API gives each incorrect field with the draft. The UI shows red text below the field, with the `--error` token ([ADR 0362](0362-vault-and-keys.md)), and does not offer the write.
 
 ### The Facts Of An Audio File
 

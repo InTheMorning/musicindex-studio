@@ -45,6 +45,6 @@ The other rules of musicindex ADR 0021, ADR 0022, ADR 0026, ADR 0028, ADR 0068, 
 ## Invariants
 
 - An entity color is not a general accent color.
-- Red as an entity color means only "live now". Errors use their own token ([ADR 0018](0018-passphrase-strength-and-error-color.md)).
+- Red as an entity color means only "live now". Errors use their own token ([ADR 0362](0362-vault-and-keys.md)).
 - Color is not the only indication of a type.
 - All functions work from the keyboard. musicindex ADR 0068 R-SCALE-3 and ADR 0068 R-TARGET-1 give the size of each control.

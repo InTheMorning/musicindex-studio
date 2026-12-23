@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0362](../../adr/0362-vault-and-keys.md) on 2026-12-23. ADR 0362 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0104: Key Material Stays Off The Disk
 
-- Status: Accepted
+- Status: Superseded by ADR 0362
 - Date: 2026-11-01
 - Owner: operator
 - Accepted: 2026-11-01 by the operator, from the inspection of the production storage on the same day.
 - Changed by: [ADR 0235](0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) item 15 changes item 1: the desktop process is dumpable during the keyring read at the start.
-- Uses: [ADR 0013](0013-vault-format-and-cryptography.md) items 10, 13 and 15 (no plain secret in a file, keys only in memory), [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) item 2 (one user folder for each account) and [ADR 0387](0387-process-packages-and-releases.md) (the server image).
+- Uses: [ADR 0013](0013-vault-format-and-cryptography.md) items 10, 13 and 15 (no plain secret in a file, keys only in memory), [ADR 0055](0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) item 2 (one user folder for each account) and [ADR 0387](../../adr/0387-process-packages-and-releases.md) (the server image).
 
 ## Context
 

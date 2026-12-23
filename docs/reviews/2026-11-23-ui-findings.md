@@ -915,7 +915,7 @@ Observed on 2026-12-03 in the operator check of rc.35, in the sheet "New release
 
 Operator proposal: follow the usual rule of apps and web forms: a required field has a mark in red text.
 
-Recommendation: improvement for the three apps. The rule is shared, so a record in `../musicindex` owns it (musicindex ADR 0085). The main session told the orchestrator on 2026-12-03. Studio uses the `--error` token for the red ([ADR 0018](../adr/0018-passphrase-strength-and-error-color.md)). Show drawings first.
+Recommendation: improvement for the three apps. The rule is shared, so a record in `../musicindex` owns it (musicindex ADR 0085). The main session told the orchestrator on 2026-12-03. Studio uses the `--error` token for the red ([ADR 0018](../archive/adr/0018-passphrase-strength-and-error-color.md)). Show drawings first.
 
 Shared record: musicindex ADR 0111 (`../musicindex` commits a4c082a and eaadc30, not pushed). The task after the check builds R-REQUIRED-1 to R-REQUIRED-4 and R-REQUIRED-6 in "New release" and in each other form of Studio with a required field. R-REQUIRED-6 gives a missing field a red edge and a red error line, and the submit button stays off. ADR 0111 open point 1 gives the time when the red shows, and the task builds the recommended time.
 
@@ -2215,13 +2215,13 @@ Observed on 2026-12-14 by the operator, in the desktop app, in the [desktop chec
 
 - **187**. The operator keeps the key in a password manager (KeePassXC, through the keyring). The operator finds it annoying that Studio still asks for the passphrase to be typed in.
 
-This is the current decision, not a defect. [ADR 0235](../adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) item 11: the keyring unlock at the start does not count as a recent unlock, so a sensitive change asks for the passphrase. Item 13: after a lock, Studio asks for the passphrase and does not read the keyring.
+This is the current decision, not a defect. [ADR 0235](../archive/adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) item 11: the keyring unlock at the start does not count as a recent unlock, so a sensitive change asks for the passphrase. Item 13: after a lock, Studio asks for the passphrase and does not read the keyring.
 
 Not examined: whether the prompt came at the collection switch, at the export, or at both.
 
 Proposal, with no decision: a change of ADR 0235 items 11 and 13. Options: the keyring can also open the vault after a lock, or it can give the recent unlock, with a new request to KeePassXC each time. Each option lowers the protection of ADR 0106 on a computer where another person can use the open session.
 
-Decision, 2026-12-15, with finding 194: [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 6 and 7. With the computer key, the export, the import and a new recovery key ask no question. Only a new passphrase and the removal of an unlock method need a recent unlock. After a lock, the keyring opens the vault again. [Task 336](../tasks/studio-v1-task-336-one-keyring-key-for-the-computer-and-fewer-questions.md) built it in 7f22aa2.
+Decision, 2026-12-15, with finding 194: [ADR 0340](../archive/adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 6 and 7. With the computer key, the export, the import and a new recovery key ask no question. Only a new passphrase and the removal of an unlock method need a recent unlock. After a lock, the keyring opens the vault again. [Task 336](../tasks/studio-v1-task-336-one-keyring-key-for-the-computer-and-fewer-questions.md) built it in 7f22aa2.
 
 ### Finding 188: the library keeps the folders of removed feeds, and the export takes them
 
@@ -2276,7 +2276,7 @@ Operator choice (2026-12-15), mockups: drawing "Own group first" for 189a. The g
 
 Reported on 2026-12-14 by the operator, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 4.
 
-- **191**. "KeePassXC opens my session but not my vault." The vault of HeyCitizen has the wrapper `device` ("Unlock on this computer"), so by [ADR 0235](../adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) item 10 the start of the app opens the vault with no unlock screen.
+- **191**. "KeePassXC opens my session but not my vault." The vault of HeyCitizen has the wrapper `device` ("Unlock on this computer"), so by [ADR 0235](../archive/adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) item 10 the start of the app opens the vault with no unlock screen.
 
 From the code: a collection **Open** restarts the process (`crates/desktop-app/src/main.rs`, `finish`), and `start` in `crates/desktop/src/lib.rs` calls `unlock_from_device_store` at each start. Thus a restart on HeyCitizen also reads the keyring. The user guide says "The vault of the new collection starts locked." That text does not agree with this code path.
 
@@ -2318,9 +2318,9 @@ Reported on 2026-12-15 by the operator. The operator wants the desktop app to as
 
 - **194**. The desktop app asks at each start with the start value "Ask for the passphrase", after each lock, before an export, an import, a connected app, a passkey or a recovery key, and for each collection. Finding 187 is one example.
 
-From the code and the ADRs: [ADR 0235](../adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) items 1, 11 and 13, [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2 and [ADR 0262](../archive/adr/0262-a-user-can-export-and-import-an-account.md) item 3 give these questions. Each collection has its own keyring entry, and a copy does not take it (ADR 0235 item 9).
+From the code and the ADRs: [ADR 0235](../archive/adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) items 1, 11 and 13, [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2 and [ADR 0262](../archive/adr/0262-a-user-can-export-and-import-an-account.md) item 3 give these questions. Each collection has its own keyring entry, and a copy does not take it (ADR 0235 item 9).
 
-Operator choice, 2026-12-15: "Keyring is enough", "On" for a new vault and "One key per computer". [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 1 to 8 give them. Finding 187 follows from the same items.
+Operator choice, 2026-12-15: "Keyring is enough", "On" for a new vault and "One key per computer". [ADR 0340](../archive/adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 1 to 8 give them. Finding 187 follows from the same items.
 
 ### Finding 195: a desktop user who lost the passphrase has no way forward
 
@@ -2335,7 +2335,7 @@ Reported on 2026-12-15 by the operator: a user of an older desktop build on Linu
   - No screen changes the passphrase. No screen makes a recovery key after the user declined it.
   - A desktop import of a vault with no passphrase wrapper gives a vault that the desktop cannot open after a lock.
 
-Operator choice, 2026-12-15: "New vault, old kept", "Enter the key again" and "Settings > Lock". [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 9 to 22 give them.
+Operator choice, 2026-12-15: "New vault, old kept", "Enter the key again" and "Settings > Lock". [ADR 0340](../archive/adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 9 to 22 give them.
 
 Also found by the audit, on the server, and not in ADR 0340: a recovery session cannot ask for a second unlock after its unlock is older than 5 minutes, and the page "Add a way to sign in" after a recovery has no row for a remote signer (NIP-46). [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) items 1 and 2 and [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 29 already decide the correct behavior. These are defect corrections.
 

@@ -18,7 +18,7 @@ Stophammer uses SQLite.
 1. The collection is in one SQLite database, on the desktop and on the server.
 2. The core uses `rusqlite` with the bundled SQLite library, so that the desktop app needs no system SQLite.
 3. The database schema has a version number. Each change of the schema is a numbered migration. A migration does not remove data that a user can need.
-4. The database contains no secret. A connector row gives the ID of its vault record ([ADR 0003](../../adr/0003-user-unlocked-secret-vault.md)).
+4. The database contains no secret. A connector row gives the ID of its vault record ([ADR 0003](0003-user-unlocked-secret-vault.md)).
 
 ## Alternatives Considered
 

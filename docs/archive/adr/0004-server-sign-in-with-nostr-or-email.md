@@ -9,7 +9,7 @@
 
 ## Context
 
-The server shell has many users. The sign-in also opens the user's vault ([ADR 0003](../../adr/0003-user-unlocked-secret-vault.md)).
+The server shell has many users. The sign-in also opens the user's vault ([ADR 0003](0003-user-unlocked-secret-vault.md)).
 Many V4V artists use a Nostr signer. Other artists use only email.
 MSP 2.0 accepts NIP-98 without a URL binding, a method binding or a nonce. That is a known defect.
 

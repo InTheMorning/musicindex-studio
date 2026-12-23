@@ -5,14 +5,14 @@
 - Owner: operator
 - Changed by: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md). Items 4, 5, 8, 9, 11, 15, 17, 18, 19 and 20 change. The app key is the key of the app, and the app signs each request. A grant vault has only the wrapper of the app that its grant names. A removed app causes a new grant vault key at the next unlock, and the index holds public keys.
 - Changed by: [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 11 to 15, on 2026-12-08. Items 1, 6, 10 and 13: one grant vault for each feed grant, a key that a user write does not change, and the codes `grant_key_stale` and `grant_vault_incomplete`.
-- Changes: [ADR 0003](0003-user-unlocked-secret-vault.md), Each User Unlocks A Secret Vault. ADR 0003 names the changed items.
+- Changes: [ADR 0003](../archive/adr/0003-user-unlocked-secret-vault.md), Each User Unlocks A Secret Vault. ADR 0003 names the changed items.
 - Changes: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md), Live Items, Connected Apps And Show Grants. ADR 0054 names the changed items.
 
 ## Context
 
 [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) lets a connected app such as v4vmm start and end a live show and set its live value under a show grant. A granted write needs the secret of a host. ADR 0054 item 16 refuses a granted change while the vault is locked. Its consequences leave the connected apps of a server user to the Server Shell phase.
 
-[ADR 0003](0003-user-unlocked-secret-vault.md) item 4 says: "The server can write to a host only while the user's session is open. The server has no key that opens a vault without the user." On the server, the vault key exists only in the vault window of [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md).
+[ADR 0003](../archive/adr/0003-user-unlocked-secret-vault.md) item 4 says: "The server can write to a host only while the user's session is open. The server has no key that opens a vault without the user." On the server, the vault key exists only in the vault window of [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md).
 
 A show can start hours after the user prepares it. The research of 2026-10-26 ([Phase 12 authentication research](../research/2026-10-26-phase-12-auth-research.md)) examined these methods:
 
@@ -28,7 +28,7 @@ On 2026-10-26 the operator selected the decisions below.
 
 ### The Grant Vault
 
-1. A grant vault is a small vault with the format of [ADR 0013](0013-vault-format-and-cryptography.md), with its own random vault key. Each show grant has one grant vault: `grants/<grant ID>.json` in the data folder of the user.
+1. A grant vault is a small vault with the format of [ADR 0362](0362-vault-and-keys.md), with its own random vault key. Each show grant has one grant vault: `grants/<grant ID>.json` in the data folder of the user.
 2. The grant vault holds copies of the secrets of the host of the feed XML only. For an nsite host with "Key in the vault", this includes the key of the site. It holds no secret of another host.
 3. The user vault keeps the key of each grant vault as a record. Thus Studio can change a grant vault while the user vault is open.
 4. Each connected app has an app key: a secp256k1 key that Studio derives from the app token with HKDF-SHA-256. When the user adds an app, Studio derives the key and keeps only its public key, with the hash of the token.

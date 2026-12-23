@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0362](../../adr/0362-vault-and-keys.md) on 2026-12-23. ADR 0362 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0142: A User Selects The Time Before The Vault Locks
 
-- Status: Accepted
+- Status: Superseded by ADR 0362
 - Date: 2026-11-06
 - Owner: operator
 - Accepted: 2026-11-06 by the operator, who asked for the setting and accepted the proposal of finding 11.
 - Changed by: [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) item 7, on 2026-12-15. On the desktop, the answer 423 first reads the keyring, and the unlock sheet shows only when that fails. This changes item 6 there.
 - Technical choices: the times of item 1, the maximum of item 3 and items 4 to 6 are choices of the planning model.
-- Changes: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) item 16, the fixed time of the server.
-- Source: [findings of local use, finding 11](../reviews/2026-11-06-local-use-findings.md)
+- Changes: [ADR 0055](0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) item 16, the fixed time of the server.
+- Source: [findings of local use, finding 11](../../reviews/2026-11-06-local-use-findings.md)
 
 ## Context
 

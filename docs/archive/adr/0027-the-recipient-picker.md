@@ -37,7 +37,7 @@ The musicindex API gives `payment_routes` with each feed and each track. Each ro
 ## Consequences
 
 - The collection schema gets a table for the recipients of each feed and a table for the saved recipients. This is a new migration ([ADR 0014](0014-collection-in-sqlite.md)).
-- A recipient address is public. These tables contain no secret ([ADR 0003](../../adr/0003-user-unlocked-secret-vault.md)).
+- A recipient address is public. These tables contain no secret ([ADR 0003](0003-user-unlocked-secret-vault.md)).
 - The import from musicindex needs the musicindex API. The other parts of the picker work with no network.
 
 ## Invariants

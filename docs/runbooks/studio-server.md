@@ -246,7 +246,7 @@ For a backup with no change during the copy, stop the server, copy the full fold
 
 To restore, stop the server, put the folder back with the owner `studio` and the mode `0700`, and start the server.
 
-An existing Docker volume keeps the mode of its folder. Docker copies the mode of the image folder only into a new volume. The server repairs the modes at its start (ADR 0104): it sets `<data>`, `<data>/users` and each user folder to `0700`, and each `vault.json` to `0600`. Check the result with `docker exec` and `stat -c %a /data /data/users /data/users/*/vault.json`. The result is 700, 700 and 600.
+An existing Docker volume keeps the mode of its folder. Docker copies the mode of the image folder only into a new volume. The server repairs the modes at its start ([ADR 0362](../adr/0362-vault-and-keys.md)): it sets `<data>`, `<data>/users` and each user folder to `0700`, and each `vault.json` to `0600`. Check the result with `docker exec` and `stat -c %a /data /data/users /data/users/*/vault.json`. The result is 700, 700 and 600.
 
 ### Account deletion
 
@@ -270,7 +270,7 @@ The server sends the archive to the user and keeps no copy of it.
 
 Each Argon2id derivation uses 64 MiB. `--argon2-concurrency 2` thus needs 128 MiB for the derivations. Increase it only when the computer has the memory for it.
 
-The vault key of a user is in memory while the vault window is open. Two mechanisms prevent a core dump, so a crash does not write a key to the disk (ADR 0104):
+The vault key of a user is in memory while the vault window is open. Two mechanisms prevent a core dump, so a crash does not write a key to the disk ([ADR 0362](../adr/0362-vault-and-keys.md)):
 
 - The server marks its process not dumpable at its start, on Linux. This works also when the host sends core dumps to `systemd-coredump`.
 - The core limit is 0. The unit of the installation without Docker has `LimitCORE=0`. `deploy/compose.yml` has `ulimits: { core: 0 }`.

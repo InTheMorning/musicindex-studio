@@ -18,13 +18,13 @@ On 2026-10-25 the operator selected the items below. The operator named no real 
    - S3 and R2: `rusty-s3` for the request signing and the addresses, with `ureq` for the HTTP requests.
    - SFTP: `ssh2`, with its `vendored-openssl` feature.
    - nsite and Blossom: `nostr` with its default features, `tungstenite` for the relays, and `ureq` for Blossom.
-2. The core does not enable the `nip44` or the `nip46` feature of `nostr` ([ADR 0013](0013-vault-format-and-cryptography.md) item 19).
+2. The core does not enable the `nip44` or the `nip46` feature of `nostr` ([ADR 0013](../archive/adr/0013-vault-format-and-cryptography.md) item 19).
 3. Each connector passes the test module of the trait ([ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) item 2) against these local test servers:
    - S3 and R2: a small S3 server in the `testing` module of `studio-core`. It has only the routes that the connector uses.
    - SFTP: the OpenSSH `sshd` of the computer. Each test starts it on a free loopback port, with a temporary configuration and key. CI installs `openssh-server`. When the computer has no `sshd`, the SFTP tests stop with a message that names the missing program.
    - Blossom: a small Blossom server in the `testing` module ([ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) item 15).
    - nsite: the same Blossom server, and a small blocking relay in the `testing` module.
-4. Each connector task adds the form of its host type to the Hosts page. The form puts each secret into the vault and the other settings into the collection row ([ADR 0003](0003-user-unlocked-secret-vault.md)).
+4. Each connector task adds the form of its host type to the Hosts page. The form puts each secret into the vault and the other settings into the collection row ([ADR 0362](0362-vault-and-keys.md)).
 5. A test against a real host is a human test. Each connector task names it. It stays an open item of Phase 9 until the operator can use a real host of that type.
 
 ## Alternatives Considered

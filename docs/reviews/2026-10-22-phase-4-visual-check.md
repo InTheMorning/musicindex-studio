@@ -27,7 +27,7 @@
 These defects were corrected before the check went on:
 
 - The wizard had no way back to a previous step. Commit `01bd820`.
-- The advice text on the passphrase step, and errors in boxes that looked like fields. [ADR 0018](../adr/0018-passphrase-strength-and-error-color.md), commit `2cfcbdf`.
+- The advice text on the passphrase step, and errors in boxes that looked like fields. [ADR 0018](../archive/adr/0018-passphrase-strength-and-error-color.md), commit `2cfcbdf`.
 - The feed step asked for a typed path. It now lists the feed files of the host. [ADR 0019](../adr/0019-select-a-feed-from-the-host.md), commit `378bc8b`.
 - The wizard does not know the situation of the user. The plan records this as an open design item.
 

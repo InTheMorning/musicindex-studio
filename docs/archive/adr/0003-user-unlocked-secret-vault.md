@@ -1,10 +1,12 @@
+> Archived: superseded by [ADR 0362](../../adr/0362-vault-and-keys.md) on 2026-12-23. ADR 0362 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0003: Each User Unlocks A Secret Vault
 
-- Status: Accepted
+- Status: Superseded by ADR 0362
 - Date: 2026-10-22
 - Owner: operator
-- Changed by: [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) item 20 changes item 4: the server can also write under a show grant with the token of a connected app of the user.
-- Changed by: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) item 19. Item 4: the key of a connected app that the grant names replaces the token.
+- Changed by: [ADR 0058](../../adr/0058-grant-vaults-and-connected-apps-on-the-server.md) item 20 changes item 4: the server can also write under a show grant with the token of a connected app of the user.
+- Changed by: [ADR 0110](../../adr/0110-a-connected-app-signs-each-request-with-its-own-key.md) item 19. Item 4: the key of a connected app that the grant names replaces the token.
 - Changed by: [ADR 0235](0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) item 2: on the desktop, a key in the keyring of the computer can also open the vault.
 
 ## Context
@@ -20,7 +22,7 @@ A public Studio server holds secrets for many users. A breach of that server mus
 3. The server shell keeps one vault for each user. The key of the vault comes from the user's sign-in:
    - Email and passphrase: the key comes from the passphrase.
    - Nostr signer: the vault key is encrypted to the user's own Nostr key with NIP-44. The signer decrypts it at sign-in.
-4. The server can write to a host only while the user's session is open, or under a show grant. A granted write needs the key of a connected app that the grant names. No other key on the server opens a vault without the user ([ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md), [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md)).
+4. The server can write to a host only while the user's session is open, or under a show grant. A granted write needs the key of a connected app that the grant names. No other key on the server opens a vault without the user ([ADR 0058](../../adr/0058-grant-vaults-and-connected-apps-on-the-server.md), [ADR 0110](../../adr/0110-a-connected-app-signs-each-request-with-its-own-key.md)).
 5. The two shells use the same vault format.
 
 ## Alternatives Considered

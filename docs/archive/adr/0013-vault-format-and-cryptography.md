@@ -1,16 +1,18 @@
+> Archived: superseded by [ADR 0362](../../adr/0362-vault-and-keys.md) on 2026-12-23. ADR 0362 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0013: Vault Format And Cryptography
 
-- Status: Accepted
+- Status: Superseded by ADR 0362
 - Date: 2026-10-22
 - Owner: operator
-- Changed by: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) items 12, 22 and 28 supersede item 19, add the passkey wrapper and change the derivation of a new recovery key.
-- Changed by: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) item 2 answers the open question: one vault file for each user.
+- Changed by: [ADR 0056](../../adr/0056-server-sign-in-methods-and-vault-wrappers.md) items 12, 22 and 28 supersede item 19, add the passkey wrapper and change the derivation of a new recovery key.
+- Changed by: [ADR 0055](0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) item 2 answers the open question: one vault file for each user.
 
 ## Context
 
 [ADR 0003](0003-user-unlocked-secret-vault.md) puts each connector secret in a vault that only its user can open.
 It leaves three items open: the key derivation function, the encryption algorithm and a recovery method.
-[ADR 0004](../archive/adr/0004-server-sign-in-with-nostr-or-email.md) lets one user sign in with a Nostr signer, with an email and a passphrase, or with both. Each method must open the same vault.
+[ADR 0004](0004-server-sign-in-with-nostr-or-email.md) lets one user sign in with a Nostr signer, with an email and a passphrase, or with both. Each method must open the same vault.
 
 ## Decision
 
@@ -61,7 +63,7 @@ It leaves three items open: the key derivation function, the encryption algorith
 
 ### Dependencies
 
-18. Studio uses the RustCrypto crates `argon2` and `chacha20poly1305`, and `zeroize`. Their licenses (MIT or Apache-2.0) are compatible with AGPL-3.0 ([ADR 0011](0011-agpl-license.md)).
+18. Studio uses the RustCrypto crates `argon2` and `chacha20poly1305`, and `zeroize`. Their licenses (MIT or Apache-2.0) are compatible with AGPL-3.0 ([ADR 0011](../../adr/0011-agpl-license.md)).
 19. The Rust code does not use NIP-44. The signer in the browser does the NIP-44 encryption and decryption.
 
 ## Alternatives Considered

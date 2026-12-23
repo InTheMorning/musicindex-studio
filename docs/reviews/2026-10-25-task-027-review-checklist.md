@@ -16,7 +16,7 @@ The planning model uses this list after each packet, before its commit.
 
 ## Manual Checks
 
-- 027a: no error message, log line or API response contains a secret from the vault ([ADR 0003](../adr/0003-user-unlocked-secret-vault.md)).
+- 027a: no error message, log line or API response contains a secret from the vault ([ADR 0003](../archive/adr/0003-user-unlocked-secret-vault.md)).
 - 027a: `put_uploads_and_copies` does not read a full library file into memory.
 - 027b: each check of `suite.rs` uses only the functions of the `Connector` trait. A test cannot find where a check uses a different type, so the planning model reads each check.
 - 027c: `confirm_new_addresses` calls no `read`, and no deletion occurs before it passes.

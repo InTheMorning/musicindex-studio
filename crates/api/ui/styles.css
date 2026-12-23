@@ -217,9 +217,9 @@
   --accent-tint-hover: rgba(45, 123, 255, .2);
   --accent-tint-pressed: rgba(45, 123, 255, .21);
   --accent-on-tint: #6ba2ff;
-  /* The opaque plate below a tint in the glow header is the page background
-     token of tokens.json (musicindex ADR 0131 R-ACT-14 item 1). */
-  --tint-plate: var(--bg);
+  /* The tint plate below a tinted button or a tinted tag. It has no color
+     until a header or a row sets it (musicindex ADR 0131 R-ACT-14). */
+  --tint-plate: transparent;
   /* The error label is 4.21:1 on a tint of .16 over the raised surface
      #26262a. A tint of .1 gives 4.62:1 there (musicindex ADR 0131 R-ACT-14). */
   --error-tint: rgba(255, 105, 97, .1);
@@ -287,6 +287,9 @@
   --level-1: var(--bg);
   --level-2: var(--surface);
   --level-3: var(--surface2);
+  /* The opaque color of the surface that holds a row. Each surface that holds
+     rows sets it, and the tint plate of a row reads it. */
+  --row-surface: var(--level-1);
 }
 :root[data-theme="light"] {
   --level-1: #f2f2f7;
@@ -370,18 +373,23 @@ code, .mono {
 /* An action button: an accent label on a pale accent tint. A destructive
    button: an error label on a pale error tint. Neither is a primary
    button (ADR 0037 items 1 to 4). */
-.button.action { --tint: var(--accent-tint); background: var(--tint); border-color: transparent; color: var(--accent-on-tint); }
+.button.action { --tint: var(--accent-tint); background: linear-gradient(var(--tint), var(--tint)), var(--tint-plate); border-color: transparent; color: var(--accent-on-tint); }
 /* A state changes only the alpha of the tint. A filter would also change the
    label (musicindex ADR 0131 R-ACT-14 item 2). */
-.button.action:not(:disabled):not([aria-disabled="true"]):hover { --tint: var(--accent-tint-hover); background: var(--tint); }
-.button.action:not(:disabled):not([aria-disabled="true"]):active { --tint: var(--accent-tint-pressed); background: var(--tint); }
+.button.action:not(:disabled):not([aria-disabled="true"]):hover { --tint: var(--accent-tint-hover); background: linear-gradient(var(--tint), var(--tint)), var(--tint-plate); }
+.button.action:not(:disabled):not([aria-disabled="true"]):active { --tint: var(--accent-tint-pressed); background: linear-gradient(var(--tint), var(--tint)), var(--tint-plate); }
 /* The glow of the page header shows through a notice. An opaque plate of the
    page background below the tint keeps the label contrast of the
    background (musicindex ADR 0131 R-ACT-14 item 1). */
-.hero .button.action,
-.hero .button.action:not(:disabled):not([aria-disabled="true"]):hover,
-.hero .button.action:not(:disabled):not([aria-disabled="true"]):active { background: linear-gradient(var(--tint), var(--tint)), var(--tint-plate); }
-.button.destructive { background: var(--error-tint); border-color: transparent; color: var(--error); }
+.hero { --tint-plate: var(--bg); }
+/* The fill of a highlighted row adds to a tint above it. A row gives its
+   buttons and tags a plate in the opaque color of the surface that holds the
+   row, so the label keeps its contrast (musicindex ADR 0131 R-ACT-14 item 4).
+   The plate stays at rest, where it does not show (item 5). */
+.link-row, .choice, .recipient > summary, .entry-row > summary, .drop-target { --tint-plate: var(--row-surface); }
+/* A changed row has a teal tint at rest. A plate would hide it (item 5). */
+.person-page .pending:not(:hover), .settings-content .pending:not(:hover), .changed-field .link-row:not(:hover, [aria-current="true"]) { --tint-plate: transparent; }
+.button.destructive { background: linear-gradient(var(--error-tint), var(--error-tint)), var(--tint-plate); border-color: transparent; color: var(--error); }
 .button.destructive:hover { filter: brightness(1.1); }
 .button.destructive:active { filter: brightness(.92); }
 .button.destructive:first-of-type:not(:last-of-type),
@@ -681,7 +689,8 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
   width: min(560px, 100%);
   padding: 32px;
   border-radius: 22px;
-  background: var(--level-2);
+  --row-surface: var(--level-2);
+  background: var(--row-surface);
   border: 1px solid var(--sep);
   box-shadow: 0 20px 60px var(--art-shadow);
   display: grid;
@@ -1085,13 +1094,16 @@ dialog::backdrop { background: var(--scrim); }
    sheet scrolls only vertically. */
 dialog.sheet[open] {
   --window-margin: 20px;
+  /* A sheet can be in a header or in a row of the page, so it clears the plate. */
+  --tint-plate: transparent;
+  --row-surface: var(--level-2);
   margin: auto;
   width: min(760px, calc(var(--window-width) - 2 * var(--window-margin)));
   grid-template-columns: minmax(0, 1fr);
   max-height: calc(var(--window-height) - 64px);
   display: grid;
   grid-template-rows: auto 1fr auto;
-  background: var(--level-2);
+  background: var(--row-surface);
   border-radius: 18px;
   box-shadow: 0 30px 80px var(--art-shadow);
   overflow: hidden;
@@ -1129,7 +1141,7 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
   padding: 12px 16px;
   border-top: 1px solid var(--sep);
 }
-.sheet .group { background: var(--level-3); border-radius: 12px; padding: 4px 16px; }
+.sheet .group { --row-surface: var(--level-3); background: var(--row-surface); border-radius: 12px; padding: 4px 16px; }
 /* The groups of the sheet "Move This Release…" hold rows with their own space
    (ADR 0148 item 1). */
 .sheet .group.move-group { padding: 0; }
@@ -1154,7 +1166,8 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
 .host-setup-layout > * { min-width: 0; }
 .host-setup-panel { display: none; }
 .host-setup-panel, .host-setup-disclosure {
-  background: var(--level-3);
+  --row-surface: var(--level-3);
+  background: var(--row-surface);
   border-radius: 12px;
   padding-inline: 14px;
   overflow-wrap: anywhere;
@@ -1274,7 +1287,8 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
 .panel {
   padding: 24px;
   border-radius: 16px;
-  background: var(--level-2);
+  --row-surface: var(--level-2);
+  background: var(--row-surface);
   display: grid;
   gap: 18px;
 }
@@ -1569,7 +1583,7 @@ select option { background: var(--level-3); color: var(--text); }
 .recipient > summary .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recipient > summary .share { color: var(--muted); font-variant-numeric: tabular-nums; }
 .recipient > summary .address { grid-column: 2 / -1; grid-row: 2; color: var(--muted); font-size: var(--text-callout); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recipient > .form { background: var(--level-3); margin: 0 8px 8px; border-radius: 10px; padding: 14px; }
+.recipient > .form { --row-surface: var(--level-3); background: var(--row-surface); margin: 0 8px 8px; border-radius: 10px; padding: 14px; }
 
 /* Share bars (task 012). A meter for one recipient, and a stack of all
    recipients with a 2 px gap between the parts. */
@@ -1656,7 +1670,7 @@ select option { background: var(--level-3); color: var(--text); }
 .entry-row > summary:hover { background: var(--fill-soft); }
 .entry-row > summary .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .entry-row > summary .sub { color: var(--muted); font-size: var(--text-callout); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.entry-row > .form { background: var(--level-3); margin: 0 8px 8px; border-radius: 10px; padding: 14px; }
+.entry-row > .form { --row-surface: var(--level-3); background: var(--row-surface); margin: 0 8px 8px; border-radius: 10px; padding: 14px; }
 /* On a server that holds no assets, the status of a file is the most
    important information of its row. At a narrow width, it goes on a second
    line below the name (ADR 0105 item 18). */
@@ -1699,7 +1713,7 @@ select option { background: var(--level-3); color: var(--text); }
 /* A section is a heading on level 1, then one group on level 2 (ADR 0029
    item 11). A thin separator divides the rows of a group; a border does
    not mark a level. */
-.group { background: var(--level-2); border-radius: 14px; overflow: hidden; container-type: inline-size; }
+.group { --row-surface: var(--level-2); background: var(--row-surface); border-radius: 14px; overflow: hidden; container-type: inline-size; }
 .group > * { position: relative; }
 .group > * + *::before {
   content: "";
@@ -3001,7 +3015,7 @@ span.row-preview .mark {
 /* A value that is already there keeps its content, in gray, with a tag (ADR 0146 item 3). */
 .pick-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
 .pick-name > .title, .pick-name > .label { flex: none; max-width: 100%; }
-.taken-tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 6px; background: var(--accent-tint); color: var(--accent-on-tint); font-size: var(--text-footnote); font-weight: 600; }
+.taken-tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 6px; background: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tint-plate); color: var(--accent-on-tint); font-size: var(--text-footnote); font-weight: 600; }
 .taken-tag .icon { display: block; width: 12px; height: 12px; stroke-width: 3; }
 .pick-taken .label, .pick-taken .title, .pick-taken .summary, .pick-taken .sub, .pick-taken .person-art, .pick-taken img { opacity: .5; }
 /* A row of a sheet that fills the form, with "Add to People" beside it (ADR 0144). */
@@ -3033,7 +3047,7 @@ span.row-preview .mark {
 .attribute dd .copy-button { position: absolute; top: -4px; right: 0; }
 .attribute-sub { display: block; color: var(--muted); }
 /* The tag of the default address (ADR 0139 item 2). It has the radius of a badge (musicindex ADR 0068 R-RADIUS-1). */
-.default-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--accent-tint); color: var(--accent-on-tint); font-size: var(--text-footnote); font-weight: 600; vertical-align: 1px; }
+.default-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tint-plate); color: var(--accent-on-tint); font-size: var(--text-footnote); font-weight: 600; vertical-align: 1px; }
 .default-tag .icon { display: block; width: 12px; height: 12px; stroke-width: 3; }
 /* The default value of a list: the tag is in the place of Make Default
    (ADR 0196 item 10). The hidden button gives the width of the slot. */

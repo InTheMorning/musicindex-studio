@@ -2875,6 +2875,12 @@ The label color and the tint are shared tokens. musicindex ADR 0131 R-ACT-14 giv
 
 Opinion of the main session: the cause is in the shared rule, thus a correction in Studio only is not correct. A tint plate below the button, as in a page header, is one solution. The orchestrator gets this finding.
 
+Corrected on 2026-12-23. The operator selected the plate below the button, and musicindex ADR 0131 R-ACT-14 items 4 to 6 give the rule. A tinted button or tag on a row or in a drop area has an opaque plate in the color of the surface of the row. The plate has the color of the surface, so nothing changes on a row at rest. A changed row gets the plate only when it is highlighted, because the plate would hide its teal tint. A Node test examines the plate, each type of row and each surface. The lowest contrast of the accent label is 4.61:1 in the dark theme and 4.88:1 in the light theme.
+
+Operator choice (made by the main session, open for a reversal): a destructive button has the same plate, because it had the same fault. Its label had 4.00:1 to 4.37:1 on a highlighted row at rest, and it now has 4.64:1 or more. In a page header with a glow, it has the plate of an accent button.
+
+On a selected row and in a drop area during a drag, the fill and the tint of the button are the same color. Thus the button or the tag has no visible shape there, and only its text shows. This is a result of the shared rule, and visual check 4 of musicindex ADR 0131 examines it.
+
 ### Finding 225: four older defects of the field list
 
 Found on 2026-12-23 by an independent review of finding 204, and examined in the code by the main session. The four defects existed before that work, and each search field with a field list has them.
@@ -2887,3 +2893,30 @@ Found on 2026-12-23 by an independent review of finding 204, and examined in the
 Opinion of the main session: correct items 1 and 3 together, because each is a small change in `useFieldList`. Item 2 is a new function and needs a task. Item 4 needs keys within a fraction of a second, so it has the lowest priority. No code is built.
 
 Items 1 and 3 are corrected on 2026-12-23. The error message is now an option of the one list box, which a person cannot select. The field names the list box only while the list shows. The list scrolls to the selected row. Items 2 and 4 stay open.
+
+### Finding 226: a tinted button has a low contrast in a notice, on a changed row and during a press
+
+Found on 2026-12-23 during the work on finding 224 and its independent review. The main session calculated the values from the tokens. The defects existed before that work.
+
+The text needs 4.5:1. musicindex ADR 0131 R-ACT-14 item 4 gives a tint plate only to a highlighted row. The first six cases have no plate. The plate alone is not sufficient for the last case. The table gives the lowest value of each case:
+
+| Case | Label | Dark | Light |
+| --- | --- | --- | --- |
+| A notice on a page, a card or a sheet, but not in a group of a sheet. It has a soft fill at all times | Accent, during a press | 4.47:1 | More than 4.5:1 |
+| The same notice | Red | 4.49:1 | 4.37:1 |
+| A changed row at rest on a page, such as a new website of a person | Accent | 4.25:1 | More than 4.5:1 |
+| A changed row at rest on a page | Red | 4.19:1 | 4.67:1 |
+| A changed row at rest in a sheet | Accent | 3.81:1 | 4.56:1 |
+| A changed row at rest in a sheet | Red | 3.71:1 | 4.23:1 |
+| A destructive button in a sheet during a press. A filter makes the full button darker | Red | 4.19:1 | 4.54:1 |
+
+Opinion of the main session: the plate is also correct for a notice. For a changed row, the plate can have the color of the changed tint over the surface. A press of a destructive button can change its tint, as a press of an accent button does. The shared rule must name the three cases, so the orchestrator gets this finding. No code is built.
+
+### Finding 227: two small older defects
+
+Found on 2026-12-23 during the walk and the review of finding 224. The defects existed before that work.
+
+1. In a window of 390 px, the label "This Computer" in the sheet "Choose an image" goes past the right edge of its segment.
+2. A changed field gives its teal tint to each link row inside it. When the picker of the field opens, its sheet is inside the field, so each row of the picker has the tint. An example is the Nostr key of a feed. The review found this in the code. The main session did not see it on a screen.
+
+No code is built.

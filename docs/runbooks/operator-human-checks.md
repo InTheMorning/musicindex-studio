@@ -106,6 +106,12 @@ When a check passes, record the result in its owner and remove the item here in 
     - Touch the search field. The keyboard opens, and no list shows.
     - Type "art". One row "artist:" shows, and it does not cover the title of the sheet.
     - Owner: finding 204 in the [UI findings](../reviews/2026-11-23-ui-findings.md).
+23. Finding 224 (after the deploy of its commit): on the computer, in the dark theme and in the light theme, look at tinted buttons and tags.
+    - On a release, open "Add a recipient". Move the pointer across a row with a tag. The row gets its fill, and the tag stays easy to read.
+    - Select "Choose…" for the artwork, then "This Computer". Drag a picture file above the drop area. **Select a File** stays easy to read. The button has the same color as the drop area, so only its text shows. Decide if that is good.
+    - In "Add a Recipient", type an LNURL address that the release already has and that is in a list below the form. Its row gets the selected color. The tag "Already in this list" stays easy to read, and it has the color of its row.
+    - At rest, no button and no tag shows a box of a different color around it.
+    - Owner: visual check 4 of musicindex ADR 0131, and finding 224 in the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
 ## Outside Services
 

@@ -109,10 +109,104 @@ test('a state of a tinted button changes only the alpha of the tint', () => {
     assert.ok(rest && state.alpha > rest.alpha && state.alpha - rest.alpha <= 0.03 + 1e-9,
       `${owner14}: the state tint ${value} must have the color of accent-tint and add .03 or less to its alpha.`);
   }
-  assert.match(css, /\.hero \.button\.action[^{]*\{[^}]*var\(--tint-plate\)/,
-    'musicindex ADR 0131 R-ACT-14 item 1: a tinted button in the glow header .hero needs an opaque plate of var(--tint-plate) below its tint.');
-  assert.deepEqual(values('--tint-plate'), new Set(['var(--bg)']),
-    'musicindex ADR 0131 R-ACT-14 item 1: --tint-plate must be var(--bg), the background token.');
+});
+
+// The opaque plate below a tint. On 2026-12-23 finding 224 measured 3.79:1 for
+// a tinted button and a tinted tag on a highlighted row.
+test('a tinted button and a tinted tag have a tint plate in a glow header and on a row', () => {
+  const plates = 'musicindex ADR 0131 R-ACT-14';
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, names, body]) => ({
+    names: names.split(/,(?![^(]*\))/).map((name) => name.trim()), body,
+  }));
+  const setters = (name) => rules.filter((one) => new RegExp(`(?<![\\w-])${name}\\s*:`).test(one.body));
+
+  // 1. Each background of a tinted item has the plate below its tint.
+  for (const [item, tint] of [['.button.action', 'var(--tint)'], ['.button.destructive', 'var(--error-tint)'], ['.taken-tag', 'var(--accent-tint)'], ['.default-tag', 'var(--accent-tint)']]) {
+    const own = rules.filter((one) => one.names.some((name) => name.replace(/:.*$/, '').endsWith(item)) && /(?<![\w-])background\s*:/.test(one.body));
+    assert.ok(own.length > 0, `${plates}: styles.css has no background for ${item}.`);
+    for (const { names, body } of own) {
+      assert.ok(body.includes(`background: linear-gradient(${tint}, ${tint}), var(--tint-plate);`),
+        `${plates} items 1 and 4: "${names.join(', ')}" must draw ${tint} over var(--tint-plate).`);
+    }
+  }
+  assert.ok(setters('--tint-plate').some((one) => one.names.includes('.hero') && /--tint-plate:\s*var\(--bg\)/.test(one.body)),
+    `${plates} item 1: the glow header .hero must set --tint-plate to var(--bg), the background token.`);
+
+  // A rule that takes the plate away is one of these. A changed row shows its own
+  // tint at rest (item 5), and a sheet starts again on its own surface.
+  const bare = setters('--tint-plate').filter((one) => !/--tint-plate:\s*var\(--(bg|row-surface)\)/.test(one.body)).flatMap((one) => one.names);
+  assert.deepEqual(bare.sort(), ['.changed-field .link-row:not(:hover, [aria-current="true"])', '.person-page .pending:not(:hover)', '.settings-content .pending:not(:hover)', ':root', 'dialog.sheet[open]'],
+    `${plates} item 4: only these rules can set --tint-plate to a value with no surface color.`);
+  for (const { names, body } of setters('--tint-plate')) {
+    assert.match(body, /--tint-plate:\s*(transparent|var\(--(bg|row-surface)\));/, `${plates}: "${names.join(', ')}" must set --tint-plate to transparent, var(--bg) or var(--row-surface).`);
+  }
+  for (const { names, body } of setters('--tint')) {
+    assert.match(body, /--tint:\s*var\(--accent-tint(-hover|-pressed)?\);/, `${plates} item 4: "${names.join(', ')}" must set --tint to a value of --accent-tint.`);
+  }
+
+  // 2. Each row with a highlight fill gives the plate of its surface. An entry of
+  // noTint is one control or a menu row, so it has no button inside it, and it
+  // shows no tinted tag. A pick row and a welcome row also have the class link-row.
+  const plateRows = setters('--tint-plate').filter((one) => /--tint-plate:\s*var\(--row-surface\)/.test(one.body)).flatMap((one) => one.names);
+  const linkRows = ['.host-folder-tree .link-row', '.pick-row', '.welcome-row'];
+  const noTint = ['.row', '.node', '.segment', 'button.tree-toggle', '.theme-toggle', '.bar-home', '.bar-title-button', '.field-list li', 'button.check-line',
+    'button.outline-feed', '.sort-menu button', '.host-pick-wrap .sort-menu button', '.releases-row', '.releases-tile', '.button.quiet'];
+  const fills = /background:\s*(var\(--(fill-soft|fill|select|accent-tint)\)|linear-gradient\([^)]*var\(--gloss-top\))/;
+  const states = /:(hover|active|has\(input:checked\))|\[aria-(selected|current|checked|pressed)[^\]]*\]|\.(selected|drop-over)/g;
+  let rows = 0;
+  for (const { names, body } of rules) {
+    if (!fills.test(body)) continue;
+    for (const name of names.filter((one) => one.search(states) >= 0)) {
+      const base = name.replace(states, '').replace(/^:root\[data-file-drag\] /, '').replace(/:not\([^)]*\)/g, '');
+      if (noTint.includes(base)) continue;
+      const row = linkRows.includes(base) ? '.link-row' : base;
+      rows += 1;
+      assert.ok(plateRows.includes(row),
+        `${plates} item 4: "${name}" has a highlight fill and no tint plate. Add "${row}" to the rule that sets --tint-plate to var(--row-surface). If the row can hold no tinted button and no tinted tag, add it to noTint in this test.`);
+    }
+  }
+  assert.ok(rows >= 6, `${plates} item 4: the test found only ${rows} highlighted rows.`);
+
+  // 3. The surface color of a row is the background of the element that sets it.
+  const surfaces = setters('--row-surface');
+  assert.deepEqual(surfaces.flatMap((one) => one.names).sort(), ['.card', '.entry-row > .form', '.group', '.host-setup-disclosure', '.host-setup-panel', '.panel', '.recipient > .form', '.sheet .group', ':root', 'dialog.sheet[open]'],
+    `${plates} item 4: each surface that holds rows sets --row-surface. Correct this list only together with the surfaces of styles.css.`);
+  // A surface with rows has no second background with a level color.
+  const last = (name) => name.split(/[\s>+~]+/).pop();
+  const holders = surfaces.flatMap((one) => one.names).filter((name) => name !== ':root' && last(name) !== '.form').map(last);
+  for (const { names, body } of rules) {
+    if (!/(?<![\w-])background(-color)?:\s*var\(--level-[123]\)/.test(body)) continue;
+    for (const name of names) {
+      assert.ok(!holders.some((holder) => new RegExp(`${holder.replace(/[.[\]]/g, '\\$&')}(?![\\w-])`).test(last(name))), `${plates} item 4: "${name}" sets its background to a level. Set --row-surface, and use it as the background.`);
+    }
+  }
+  for (const { names, body } of surfaces) {
+    assert.match(body, /--row-surface:\s*var\(--level-[123]\);/, `${plates} item 4: "${names.join(', ')}" must set --row-surface to an opaque level token.`);
+    if (names.includes(':root')) continue;
+    assert.match(body, /background:\s*var\(--row-surface\);/, `${plates} item 4: "${names.join(', ')}" sets --row-surface and must have the same color as its background.`);
+  }
+
+  // 4. The label has 4.5:1 or more on the plate, at rest, on hover and pressed.
+  const token = (theme, name) => {
+    const own = rules.filter((one) => one.names.includes(':root') || (theme === 'light' && one.names.includes(':root[data-theme="light"]')));
+    const found = own.flatMap((one) => [...one.body.matchAll(new RegExp(`(?<![\\w-])${name}\\s*:\\s*([^;}]+)`, 'g'))].map((m) => ({ light: one.names.includes(':root[data-theme="light"]'), value: m[1].trim() })));
+    const value = (found.findLast((one) => one.light) ?? found[0]).value;
+    const inner = value.match(/^var\((--[\w-]+)\)$/);
+    return inner ? token(theme, inner[1]) : value;
+  };
+  const color = (text) => (text.startsWith('#') ? [1, 3, 5].map((i) => parseInt(text.slice(i, i + 2), 16)).concat(1) : text.match(/[\d.]+/g).map(Number));
+  const blend = (top, base) => [0, 1, 2].map((i) => top[i] * top[3] + base[i] * (1 - top[3]));
+  const light = (rgb) => rgb.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [high, low] = [light(a), light(b)].sort((x, y) => y - x); return (high + 0.05) / (low + 0.05); };
+  for (const theme of ['dark', 'light']) {
+    for (const plate of ['--bg', '--level-1', '--level-2', '--level-3']) {
+      for (const [label, tint] of [['--accent-on-tint', '--accent-tint'], ['--accent-on-tint', '--accent-tint-hover'], ['--accent-on-tint', '--accent-tint-pressed'], ['--error', '--error-tint']]) {
+        const value = ratio(color(token(theme, label)), blend(color(token(theme, tint)), color(token(theme, plate))));
+        assert.ok(value >= 4.5, `${plates} item 2: ${label} on ${tint} over the plate ${plate} gives ${value.toFixed(2)}:1 in the ${theme} theme. It needs 4.5:1.`);
+      }
+    }
+  }
 });
 
 test('a live show is red only when it is live now', () => {

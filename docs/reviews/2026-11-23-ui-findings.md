@@ -3138,3 +3138,11 @@ The rule and a test do not agree, or the rule has two meanings. Decide the rule 
 - ADR 0385 item 37, `crates/api/src/collections.rs:395`: Replacement keeps the imported vault locked with its original opening methods, as archived ADR 0176 item 9 specifies.
 - ADR 0388 item 11, `crates/core/src/missing_file.rs:305`, `crates/api/src/tests/feed_check.rs:790`: The test requires a Notice for a planned upload, so the user sees a lower severity than the archived Warning.
 - ADR 0388 item 48, `crates/api/ui/feedcheck.js:375`, `crates/api/ui-tests/feedcheck.test.mjs:40`: The narrow view removes the final period, as its test requires.
+
+### Finding 231: the tag v0.1.0-rc.44 is on a commit with the version rc.43
+
+Found on 2026-12-24 by the main session in the workflow runs of the tag.
+
+A first run of `tools/release-candidate.sh` stopped after it changed `Cargo.toml` and before it made the version commit. The cause of that stop is not known. In a copy of the commit, the version step passed. The second run read the version from the working tree. It found the version of the candidate there, so it made no version commit and gave no error. It pushed d0aacd4 and its tag. The version check then stopped the server image and the desktop release.
+
+Status: corrected. The script reads the version from the commit, and it stops when `Cargo.toml` or `Cargo.lock` has a change that is not committed ([ADR 0387](../adr/0387-process-packages-and-releases.md) item 11). The test `crates/api/ui-tests/release-candidate.test.mjs` runs the script on a temporary repository. The candidate after rc.43 is rc.45. The tag `v0.1.0-rc.44` stays, and it has no image and no draft release.

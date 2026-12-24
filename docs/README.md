@@ -62,7 +62,7 @@ The folder `docs/tasks/` also holds each built task that has an open check. The 
 ## Reviews In Use
 
 - [UI and UX findings of 2026-11-23](reviews/2026-11-23-ui-findings.md)
-- [Checks of 0.1.0-rc.44 for the operator](reviews/2026-12-23-rc44-checks.md)
+- [Checks of 0.1.0-rc.45 for the operator](reviews/2026-12-24-rc45-checks.md)
 - [Checks of 0.1.0-rc.43 for the operator](reviews/2026-12-19-rc43-checks.md)
 - [UI check reference set, 2026-12-18](reviews/2026-12-18-ui-check-reference-set.md)
 

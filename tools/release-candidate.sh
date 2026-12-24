@@ -127,7 +127,15 @@ wait_for() {
     die "${workflow} on ${sha:0:7} did not end within ${minutes} minutes."
 }
 
-current="$(python3 tools/release_desktop.py version)"
+# The version of the commit. The working tree can have the version of a run
+# that stopped before its commit (ADR 0387 item 11).
+version_of() {
+    git show "$1:Cargo.toml" | python3 -c '
+import sys, tomllib
+print(tomllib.load(sys.stdin.buffer)["workspace"]["package"]["version"])'
+}
+
+current="$(version_of HEAD)"
 git fetch --quiet origin main
 local_tag="$(git rev-parse -q --verify "refs/tags/${tag}^{commit}" || true)"
 remote_tag="$(git ls-remote --tags origin "refs/tags/${tag}" | cut -f1)"
@@ -141,7 +149,7 @@ tagged="${local_tag:-${remote_tag}}"
 steps=()
 if [[ -n "${tagged}" ]]; then
     git cat-file -e "${tagged}^{commit}" 2>/dev/null || git fetch --quiet origin "refs/tags/${tag}:refs/tags/${tag}"
-    [[ "$(git show "${tagged}:Cargo.toml" | sed -nE 's/^version = "(.*)"$/\1/p')" == "${version}" ]] \
+    [[ "$(version_of "${tagged}")" == "${version}" ]] \
         || die "the tag ${tag} exists, but Cargo.toml of its commit has a different version. Use a new version."
     git merge-base --is-ancestor "${tagged}" origin/main \
         || die "the tag ${tag} is on a commit that is not on origin/main. Push main first."
@@ -150,10 +158,10 @@ else
     [[ "$(git symbolic-ref --short HEAD)" == main ]] || die "check out main first."
     git merge-base --is-ancestor origin/main HEAD \
         || die "origin/main has commits that main does not have. Pull first."
+    git diff --quiet HEAD -- Cargo.toml Cargo.lock \
+        || die "ADR 0387 item 11: Cargo.toml or Cargo.lock has changes that are not committed. A run that stopped before its commit can leave them. Examine them with git diff, restore the two files, then run this script again."
     count="$(git rev-list --count origin/main..HEAD)"
     if [[ "${current}" != "${version}" ]]; then
-        git diff --quiet HEAD -- Cargo.toml Cargo.lock \
-            || die "Cargo.toml or Cargo.lock has changes that are not committed."
         steps+=("Set the version ${current} -> ${version} in Cargo.toml and Cargo.lock, and commit them.")
         count=$((count + 1))
     fi
@@ -200,6 +208,8 @@ if [[ -z "${tagged}" ]]; then
             -m "The tag ${tag} builds the desktop drafts and the image ghcr.io/inthemorning/studio-server:${version}."
     fi
     sha="$(git rev-parse HEAD)"
+    [[ "$(version_of "${sha}")" == "${version}" ]] \
+        || die "ADR 0387 item 11: Cargo.toml of the commit ${sha:0:7} does not give ${version}. Nothing was pushed."
     echo "Push main."
     git push --quiet origin main
     echo "Wait for CI (ADR 0066 item 7)."

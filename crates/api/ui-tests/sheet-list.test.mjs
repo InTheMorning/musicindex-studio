@@ -48,3 +48,9 @@ test('each entry of tools/sheets.json has a name, a source and open steps', () =
     assert.ok(Array.isArray(entry.open) && entry.open.length > 0, `ADR 0214 item 5: the entry "${entry.name}" in tools/sheets.json has no "open" steps.`);
   }
 });
+
+test('each entry of tools/sheets.json with no panel has a title', () => {
+  const missing = list.sheets.filter((entry) => !entry.panel && !entry.title?.trim()).map((entry) => entry.name);
+  assert.deepEqual(missing, [], `ADR 0376 item 150: no "title" in tools/sheets.json for ${missing.join(', ')}. `
+    + 'Add the start of the title that the sheet shows. Without it, a different open dialog can pass for the sheet.');
+});

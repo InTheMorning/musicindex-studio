@@ -1,9 +1,10 @@
 {
-  "about": "The list of each sheet, dialog and popover of Studio (musicindex ADR 0077 R-SHEET-2 item 2, ADR 0214). tools/drive-ui.mjs opens each entry with the step {\"sheets\": \"tools/sheets.json\", \"data\": NAME} and examines it at 390 px and at 761 px. `source` is the file and the component. `open` holds drive-ui steps that start at the start address in a 1280 px window. `panel` selects the open panel to examine, and the default is \"dialog[open]\". `data` names the condition that the entry needs, and the default is \"walk\": the walk data of .studio-dev/walk with the setup of ADR 0076. crates/api/ui-tests/sheet-list.test.mjs fails when a component with a dialog has no entry (ADR 0329 item 11).",
+  "about": "The list of each sheet, dialog and popover of Studio (musicindex ADR 0077 R-SHEET-2 item 2, ADR 0214). tools/drive-ui.mjs opens each entry with the step {\"sheets\": \"tools/sheets.json\", \"data\": NAME} and examines it at 390 px and at 761 px. `source` is the file and the component. `open` holds drive-ui steps that start at the start address in a 1280 px window. `panel` selects the open panel to examine, and the default is \"dialog[open]\". `title` is the start of the sheet title, and each entry with no `panel` needs it, because a different open dialog can pass for the sheet. `data` names the condition that the entry needs, and the default is \"walk\": the walk data of .studio-dev/walk with the setup of ADR 0076. crates/api/ui-tests/sheet-list.test.mjs fails when a component with a dialog has no entry (ADR 0329 item 11).",
   "sheets": [
     {
       "name": "Make a Collection Feed an Artist Page",
       "source": "app.js MakePageStepSheet",
+      "title": "Make Elijah Lied an artist page",
       "data": "page-step",
       "open": [
         { "js": "$go('No artist yet')" },
@@ -15,6 +16,7 @@
     {
       "name": "Delete Unused Library Folders",
       "source": "app.js UnusedFoldersPanel",
+      "title": "Delete the Folders",
       "data": "unused-library-folders",
       "open": [
         { "js": "$go('Settings')" },
@@ -26,6 +28,7 @@
     {
       "name": "Change the Passphrase",
       "source": "app.js ChangePassphraseSheet",
+      "title": "Change the passphrase",
       "open": [
         {
           "js": "$go('Settings')"
@@ -42,6 +45,7 @@
     {
       "name": "Settings Recovery Key",
       "source": "app.js RecoveryKeySheet",
+      "title": "Recovery key",
       "open": [
         {
           "js": "$go('Settings')"
@@ -58,6 +62,7 @@
     {
       "name": "Enter the File Host Key",
       "source": "app.js HostKeySheet",
+      "title": "Enter the key",
       "data": "host-key-missing",
       "open": [
         { "js": "$go('File hosts')" },
@@ -68,6 +73,7 @@
     {
       "name": "Set a New Passphrase",
       "source": "app.js SetPassphraseSheet",
+      "title": "Set a new passphrase",
       "open": [
         { "js": "import('/ui/app.js').then(async ({ api }) => { let made; try { made = await api('/vault', { method: 'POST', body: { passphrase: 'walk passphrase for the sheet check', recovery_key: true } }); } catch (_) { await api('/vault/unlock', { method: 'POST', body: { passphrase: 'walk passphrase for the sheet check' } }); made = await api('/vault/recovery-key', { method: 'POST' }); } sessionStorage.setItem('walk-recovery-key', made.recovery_key); await api('/vault/lock', { method: 'POST' }); return 1; })" },
         { "js": "setTimeout(() => location.reload(), 0); 1" },
@@ -82,6 +88,7 @@
     {
       "name": "File Host Files",
       "source": "app.js HostFilesSheet",
+      "title": "Files · Local Host",
       "open": [
         { "js": "$go('File hosts')" },
         { "wait": 800, "js": "document.querySelector('.host > .host-head .icon-button').click()" },
@@ -92,6 +99,7 @@
     {
       "name": "Keep This File Host",
       "source": "app.js KeepHostSheet",
+      "title": "Keep this file host",
       "data": "temporary-area",
       "open": [
         { "js": "$go('File hosts')" },
@@ -103,6 +111,7 @@
     {
       "name": "Back Up a File Host",
       "source": "app.js HostBackupSheet",
+      "title": "Back up Local Host",
       "open": [
         { "js": "$go('File hosts')" },
         { "wait": 800, "js": "document.querySelector('.host > .host-head .icon-button').click()" },
@@ -113,6 +122,7 @@
     {
       "name": "Test of a File Host",
       "source": "app.js HostTestSheet",
+      "title": "Test of Local Host",
       "open": [
         { "js": "$go('File hosts')" },
         { "wait": 800, "js": "document.querySelector('.host > .host-head .icon-button').click()" },
@@ -123,6 +133,7 @@
     {
       "name": "New File Host Folder",
       "source": "app.js HostFileActionSheet",
+      "title": "New folder",
       "open": [
         { "js": "$go('File hosts')" },
         { "wait": 800, "js": "document.querySelector('.host > .host-head .icon-button').click()" },
@@ -134,6 +145,7 @@
     {
       "name": "Add a Feed",
       "source": "app.js AddFeedSheet",
+      "title": "New release",
       "open": [
         {
           "js": "$go('Releases')"
@@ -154,6 +166,7 @@
     {
       "name": "Credit",
       "source": "editor.js CreditSheet",
+      "title": "Add a Credit",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -174,6 +187,7 @@
     {
       "name": "Fill Credit From a Feed",
       "source": "pickers.js FindOneSheet",
+      "title": "Fill this credit from a feed",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -198,6 +212,7 @@
     {
       "name": "Support Link",
       "source": "editor.js FundingSheet",
+      "title": "Add a Support Link",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -218,6 +233,7 @@
     {
       "name": "Add Tracks",
       "source": "editor.js ImportSheet",
+      "title": "Add tracks",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -234,6 +250,7 @@
     {
       "name": "The Audio Is Already Online",
       "source": "editor.js AddTrackSheet",
+      "title": "Add a track from an address",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -254,6 +271,7 @@
     {
       "name": "Nostr Profile",
       "source": "editor.js NostrSheet",
+      "title": "Find a Nostr profile",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -270,6 +288,7 @@
     {
       "name": "Artwork",
       "source": "editor.js ArtworkSheet",
+      "title": "Artwork · Album 2",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -286,6 +305,7 @@
     {
       "name": "File Picker",
       "source": "editor.js FilePicker",
+      "title": "Choose an image",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -306,6 +326,7 @@
     {
       "name": "Review",
       "source": "editor.js ReviewSheet",
+      "title": "Review changes",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -322,6 +343,7 @@
     {
       "name": "Versions",
       "source": "editor.js VersionsSheet",
+      "title": "Earlier versions",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -338,6 +360,7 @@
     {
       "name": "Delete from File Host",
       "source": "editor.js FeedDelete, first dialog",
+      "title": "What do you want to do?",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -358,6 +381,7 @@
     {
       "name": "Add a Live Show",
       "source": "editor.js AddLiveSheet",
+      "title": "Add a live show",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -378,6 +402,7 @@
     {
       "name": "Move This Release",
       "source": "editor.js MoveReleaseSheet",
+      "title": "Move Album 2",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -399,6 +424,7 @@
     {
       "name": "Release Folder",
       "source": "editor.js LibraryFolderSheet",
+      "title": "Change Library Folder",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -420,6 +446,7 @@
     {
       "name": "Recipient, Add",
       "source": "values.js RecipientSheet",
+      "title": "Add a Recipient",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -440,6 +467,7 @@
     {
       "name": "Copy from a Feed",
       "source": "values.js PickerSheet",
+      "title": "Copy from a Feed on Music Index",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -490,6 +518,7 @@
     {
       "name": "Recipient, Change",
       "source": "values.js RecipientSheet",
+      "title": "Change the Address",
       "open": [
         {
           "js": "$go('Album 2')"
@@ -535,6 +564,7 @@
     {
       "name": "Add a Person",
       "source": "peoplepages.js AddPersonSheet",
+      "title": "Add a Person",
       "open": [
         {
           "js": "$go('People')"
@@ -551,6 +581,7 @@
     {
       "name": "Add a Wallet",
       "source": "peoplepages.js LinkSheet",
+      "title": "Add a Wallet",
       "open": [
         {
           "js": "$go('People')"
@@ -575,6 +606,7 @@
     {
       "name": "Edit a Wallet",
       "source": "peoplepages.js LinkSheet",
+      "title": "Edit a Wallet",
       "open": [
         {
           "js": "$go('People')"
@@ -628,6 +660,7 @@
     {
       "name": "Add a Credit Name",
       "source": "peoplepages.js LinkSheet",
+      "title": "Add a Credit Name",
       "open": [
         {
           "js": "$go('People')"
@@ -652,6 +685,7 @@
     {
       "name": "Add a Support Link",
       "source": "peoplepages.js LinkSheet",
+      "title": "Add a Support Link",
       "open": [
         {
           "js": "$go('People')"
@@ -676,6 +710,7 @@
     {
       "name": "Person Nostr Key",
       "source": "editor.js NostrSheet, from People",
+      "title": "Find a Nostr profile",
       "open": [
         {
           "js": "$go('People')"
@@ -696,6 +731,7 @@
     {
       "name": "Change the Nickname",
       "source": "peoplepages.js NicknameSheet",
+      "title": "Change the Nickname",
       "open": [
         {
           "js": "$go('People')"
@@ -716,6 +752,7 @@
     {
       "name": "Find a Page for a Person",
       "source": "peoplepages.js FindSheet",
+      "title": "Find a page for Prosperous Soul",
       "open": [
         {
           "js": "$go('People')"
@@ -736,6 +773,7 @@
     {
       "name": "Merge with a Person",
       "source": "peoplepages.js MergeSheet",
+      "title": "Merge with Prosperous Soul",
       "open": [
         {
           "js": "$go('People')"
@@ -760,6 +798,7 @@
     {
       "name": "Add to All Releases",
       "source": "peoplepages.js OperationSheet",
+      "title": "Add to All Releases",
       "open": [
         {
           "js": "$go('People')"
@@ -784,6 +823,7 @@
     {
       "name": "Delete the Person",
       "source": "app.js ConfirmHost",
+      "title": "Delete Prosperous Soul from People?",
       "open": [
         {
           "js": "$go('People')"
@@ -808,6 +848,7 @@
     {
       "name": "Payee: Add to a Person",
       "source": "peoplepages.js WalletPersonSheet",
+      "title": "Add to a Person: Adam Curry",
       "open": [
         {
           "js": "$go('People')"
@@ -832,6 +873,7 @@
     {
       "name": "Payee: Change the Address",
       "source": "peoplepages.js WalletSheet",
+      "title": "Change Address",
       "open": [
         {
           "js": "$go('People')"
@@ -856,6 +898,7 @@
     {
       "name": "Payee: Add to All Releases",
       "source": "peoplepages.js WalletSheet",
+      "title": "Add to All Releases",
       "open": [
         {
           "js": "$go('People')"
@@ -880,6 +923,7 @@
     {
       "name": "Export Studio",
       "source": "app.js ExportSheet",
+      "title": "Export Studio",
       "open": [
         {
           "js": "$go('Settings')"
@@ -922,6 +966,7 @@
     {
       "name": "New Collection",
       "source": "app.js CollectionSheet",
+      "title": "New Collection",
       "open": [
         {
           "js": "$go('Settings')"
@@ -943,6 +988,7 @@
     {
       "name": "Import an Account File",
       "source": "app.js CollectionSheet",
+      "title": "Import an Account File",
       "open": [
         {
           "js": "$go('Settings')"
@@ -964,6 +1010,7 @@
     {
       "name": "Copy a Collection",
       "source": "app.js CollectionSheet",
+      "title": "Copy Main collection",
       "open": [
         {
           "js": "$go('Settings')"
@@ -989,6 +1036,7 @@
     {
       "name": "Rename a Collection",
       "source": "app.js CollectionActionSheet",
+      "title": "Rename Collection",
       "open": [
         {
           "js": "$go('Settings')"
@@ -1014,6 +1062,7 @@
     {
       "name": "Export a Collection",
       "source": "app.js ExportSheet",
+      "title": "Export Collection",
       "open": [
         {
           "js": "$go('Settings')"
@@ -1039,6 +1088,7 @@
     {
       "name": "Remove a File Host",
       "source": "app.js ConfirmHost",
+      "title": "Remove the file host “Local Host”?",
       "open": [
         {
           "js": "$go('File hosts')"
@@ -1059,6 +1109,7 @@
     {
       "name": "Start Sheet",
       "source": "app.js StartSheet",
+      "title": "Your artist page",
       "data": "empty",
       "open": [
         {
@@ -1072,6 +1123,7 @@
     {
       "name": "Import an Account",
       "source": "app.js ImportShell",
+      "title": "Import an account",
       "data": "empty",
       "open": [
         {
@@ -1085,6 +1137,7 @@
     {
       "name": "Unlock Studio",
       "source": "app.js UnlockSheet",
+      "title": "Unlock Studio",
       "data": "locked",
       "open": [
         {
@@ -1098,6 +1151,7 @@
     {
       "name": "Delete the Feed File",
       "source": "editor.js FeedDelete, last dialog",
+      "title": "Delete the Feed",
       "data": "removal-done",
       "open": [
         {
@@ -1122,7 +1176,8 @@
     },
     {
       "name": "Add a Release",
-      "source": "editor.js ReleaseArtistPicker",
+      "source": "app.js AddFeedSheet, from a publisher page",
+      "title": "New release",
       "data": "label-no-release",
       "open": [
         {
@@ -1140,6 +1195,7 @@
     {
       "name": "Playlist: Add Tracks",
       "source": "editor.js PlaylistPickerSheet",
+      "title": "Find tracks to add",
       "data": "playlist",
       "open": [
         {
@@ -1165,6 +1221,7 @@
     {
       "name": "Move All Releases",
       "source": "editor.js MoveAllSheet",
+      "title": "Move All Releases from Local Host",
       "data": "two-hosts",
       "open": [
         {
@@ -1186,6 +1243,7 @@
     {
       "name": "Check: A Copy Pays Other People",
       "source": "editor.js FeedCheckSheet",
+      "title": "A Copy Pays Other People",
       "data": "findings",
       "open": [
         {
@@ -1211,6 +1269,7 @@
     {
       "name": "Check: Music Index Has Another Address",
       "source": "editor.js FeedCheckSheet",
+      "title": "Music Index Has Another Address",
       "data": "findings",
       "open": [
         {
@@ -1236,6 +1295,7 @@
     {
       "name": "Update from Linked Pages",
       "source": "peoplepages.js LinkedPageReview",
+      "title": "Update from Linked Pages",
       "data": "linked-page",
       "open": [
         {
@@ -1253,6 +1313,7 @@
     {
       "name": "Credit Offer",
       "source": "peoplepages.js CreditSheet",
+      "title": "Add Artist ",
       "data": "linked-page",
       "open": [
         {
@@ -1280,16 +1341,21 @@
         },
         {
           "wait": 400,
+          "js": "$go('Link Anyway')"
+        },
+        {
+          "wait": 600,
           "js": "$go('Save')"
         },
         {
-          "wait": 1200
+          "wait": 1600
         }
       ]
     },
     {
       "name": "Check a Suggestion",
       "source": "peoplepages.js CheckSuggestionSheet",
+      "title": "Check: Walk Musician",
       "data": "suggestion",
       "open": [
         {
@@ -1311,6 +1377,7 @@
     {
       "name": "From Music Index (person)",
       "source": "peoplepages.js ValuesSheet",
+      "title": "From Music Index: Ann Bell Music",
       "data": "network",
       "open": [
         {
@@ -1336,6 +1403,7 @@
     {
       "name": "Correct the Feeds",
       "source": "peoplepages.js CorrectSheet",
+      "title": "Correct the Feeds: Prosperous Soul",
       "data": "wrong-feeds",
       "open": [
         {
@@ -1361,6 +1429,7 @@
     {
       "name": "Feed Check",
       "source": "editor.js FeedCheckSheet",
+      "title": "Feed Check: Album 2",
       "data": "findings",
       "open": [
         {
@@ -1382,6 +1451,7 @@
     {
       "name": "Catalog Add",
       "source": "editor.js GatherPagesSheet",
+      "title": "Sign an artist to Label A",
       "open": [
         {
           "js": "$go('Label A')"
@@ -1398,6 +1468,7 @@
     {
       "name": "Role change moves a page",
       "source": "editor.js RoleMoveSheet",
+      "title": "Make Label A a publisher?",
       "open": [
         {
           "js": "$go('Label A')"
@@ -1414,26 +1485,19 @@
     {
       "name": "Upload by hand",
       "source": "editor.js ManualUploadSheet",
+      "title": "Upload it yourself · My Website",
+      "data": "manual-host",
       "open": [
-        {
-          "js": "$go('Album 2')"
-        },
-        {
-          "wait": 1000,
-          "js": "$go('Review', 'main')"
-        },
-        {
-          "wait": 1000,
-          "js": "Array.from(document.querySelectorAll('dialog[open] button')).find((button) => button.textContent.includes('Upload by Hand'))?.click()"
-        },
-        {
-          "wait": 800
-        }
+        { "js": "$go('File hosts')" },
+        { "wait": 800, "js": "$click('Upload It Yourself…')" },
+        { "wait": 3000, "js": "if (!document.querySelector('dialog[open] textarea')) throw new Error('the upload rows are not loaded')" },
+        { "wait": 200 }
       ]
     },
     {
       "name": "New Release: Select an Artist Page",
       "source": "app.js ParentSheet",
+      "title": "Select an artist page",
       "open": [
         {
           "wait": 1500,
@@ -1455,6 +1519,7 @@
     {
       "name": "New Release: Find a Release to Copy",
       "source": "app.js AddFindSheet",
+      "title": "Find a release to copy",
       "open": [
         {
           "wait": 1500,
@@ -1476,6 +1541,7 @@
     {
       "name": "Switch Collection",
       "source": "app.js SwitchCollectionSheet",
+      "title": "Switch Collection",
       "data": "collections",
       "open": [
         {
@@ -1514,6 +1580,7 @@
     {
       "name": "Files with the Same GUID",
       "source": "app.js SameGuidSheet",
+      "title": "Files with the same GUID",
       "data": "same-guid",
       "open": [
         {
@@ -1528,6 +1595,7 @@
     {
       "name": "Changed Outside Studio and Here",
       "source": "app.js ChangedFeedsSheet",
+      "title": "Changed Feeds",
       "open": [
         {
           "wait": 1500,
@@ -1545,6 +1613,7 @@
     {
       "name": "Catalog: Choose a Publisher",
       "source": "editor.js PageChangeSheet",
+      "title": "Who publishes Label B?",
       "open": [
         {
           "wait": 1500,
@@ -1562,6 +1631,7 @@
     {
       "name": "Let an App Manage Live Shows",
       "source": "editor.js FeedConnectedApps",
+      "title": "Let an app manage live shows",
       "data": "connected-app",
       "open": [
         {
@@ -1584,6 +1654,7 @@
     {
       "name": "Change Roles of a Linked Release",
       "source": "editor.js LinkRolesSheet",
+      "title": "Roles on Album 1",
       "open": [
         {
           "wait": 1500,
@@ -1605,6 +1676,7 @@
     {
       "name": "Accept the Link",
       "source": "inboxpage.js AcceptLinksSheet",
+      "title": "Accept the Link",
       "data": "inbox",
       "open": [
         {
@@ -1624,6 +1696,7 @@
     {
       "name": "Accept N Links",
       "source": "inboxpage.js AcceptLinksSheet",
+      "title": "Accept 2 Links",
       "data": "inbox",
       "open": [
         {
@@ -1643,6 +1716,7 @@
     {
       "name": "Ask the Other Feed to Confirm",
       "source": "inboxpage.js AskConfirmSheet",
+      "title": "Ask Middle Season to Confirm",
       "data": "inbox-outgoing",
       "open": [
         {
@@ -1662,6 +1736,7 @@
     {
       "name": "Ask the Other Feed to Confirm by Nostr",
       "source": "inboxpage.js AskConfirmSheet",
+      "title": "Ask Middle Season to Confirm",
       "data": "inbox-nostr",
       "open": [
         {

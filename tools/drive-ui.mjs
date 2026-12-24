@@ -169,13 +169,14 @@ const helpers = `
   window.$click = (text) => { const e = [...document.querySelectorAll('button, label')].find((b) => b.textContent.trim().startsWith(text)); if (!e) throw new Error('no ' + text); e.click(); };
   window.$text = () => document.body.innerText;
   // $go waits for the control: it looks again each 100 ms for up to 5 s, so
-  // a slow page does not fail a fixed wait. It gives a promise.
+  // a slow page does not fail a fixed wait. A click on a disabled control does
+  // nothing, so $go also waits until the control is enabled. It gives a promise.
   window.$go = (t, root, limit = 5000) => { const v = (e) => (e.checkVisibility ? e.checkVisibility() : e.offsetParent); const n = (e) => e.textContent.trim().replace(/\\s+/g, ' ');
     const find = () => { const box = root ? document.querySelector(root) : document; if (!box) return null; const all = [...box.querySelectorAll('button, a, summary, [role=tab], [role=menuitem], label')].filter(v);
       return all.find((x) => n(x) === t || x.getAttribute('aria-label') === t) || all.find((x) => n(x).startsWith(t)) || all.find((x) => n(x).includes(t)); };
     const start = Date.now();
-    return new Promise((done, fail) => { const look = () => { const e = find(); if (e) { e.click(); done(n(e).slice(0, 40)); return; }
-      if (Date.now() - start >= limit) { fail(new Error('$go: no visible control "' + t + '"' + (root ? ' in ' + root : '') + ' after ' + limit / 1000 + ' s')); return; }
+    return new Promise((done, fail) => { const look = () => { const e = find(); if (e && !e.disabled) { e.click(); done(n(e).slice(0, 40)); return; }
+      if (Date.now() - start >= limit) { fail(new Error('$go: no visible and enabled control "' + t + '"' + (root ? ' in ' + root : '') + ' after ' + limit / 1000 + ' s')); return; }
       setTimeout(look, 100); }; look(); }); };
   window.$tab = (t) => {
     if (document.querySelector('.page-tabs-scroll')) return $go(t, '.page-tabs-scroll');
@@ -293,6 +294,19 @@ function sheetFits({ panels = 'dialog[open], .sort-menu', narrow = 760, narrowMa
   return found;
 }
 
+// The heading of the dialog that no other dialog covers, or null when no
+// dialog is open. It runs in the page.
+function topDialogTitle() {
+  const top = [...document.querySelectorAll('dialog[open]')].find((dialog) => {
+    const r = dialog.getBoundingClientRect();
+    // A dialog can be inside a different dialog, so the nearest one counts.
+    return document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, innerHeight - r.top) / 2)?.closest('dialog[open]') === dialog;
+  });
+  if (!top) return null;
+  const heading = document.getElementById(top.getAttribute('aria-labelledby')) || top.querySelector('h1, h2');
+  return (heading?.textContent || top.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ');
+}
+
 // The failure message of musicindex ADR 0077 R-SHEET-2 item 5.
 function sheetMessage(finding, name, width) {
   const head = `musicindex ADR 0077 R-SHEET-1: at ${width} px the sheet "${name}"`;
@@ -312,6 +326,9 @@ function sheetMessage(finding, name, width) {
     case 'sheet-clip':
       return `${head} cuts content in "${finding.text}" (${finding.detail}).\n`
         + 'Let the text wrap between words, give a long key the short form of ADR 0076 R-ADDRESS-1, and give a URL the attribute data-fit-allow-break.';
+    case 'other-sheet':
+      return `${head} is not open. The open sheet has the title "${finding.text}", and the entry has "${finding.detail}".\n`
+        + 'Correct the "open" steps or the "title" of the sheet in tools/sheets.json.';
     case 'no-sheet':
       return `${head} is not open. Correct the "open" steps of the sheet in tools/sheets.json.`;
     default:
@@ -448,6 +465,16 @@ const walkSheets = async (path, data = 'walk') => {
         break;
       }
       await fit(entry.name, [width], entry.panel || 'dialog[open]');
+      // An open dialog is not proof of the correct one: a question can be open
+      // before the sheet. Thus the title of the top dialog must agree. The
+      // check comes last, because a dialog can close when the width changes.
+      if (!entry.panel) {
+        const title = await evaluate(`(${topDialogTitle})()`);
+        console.log(`title of "${entry.name}" => ${JSON.stringify(title)}`);
+        if (!title?.startsWith(entry.title)) {
+          fitFindings.push(sheetMessage({ fault: 'other-sheet', text: title ?? '', detail: entry.title }, entry.name, width));
+        }
+      }
     }
   }
 };

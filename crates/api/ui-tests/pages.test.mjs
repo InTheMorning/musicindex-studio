@@ -369,3 +369,9 @@ test('the lock section needs a lock or a changed lock', () => {
   }
   assert.equal(hasLock({ changedPlaces: { fields: ['owner'] } }), false);
 });
+
+test('the OP3 switch and "Hide from apps" count on their tabs', () => {
+  const fix = 'ADR 0375 item 39: read `computed` in countedPlaces. "Hide from apps" is on the first tab.';
+  const places = { fields: [], new_entries: [], removed_from: [], computed: ['itunes_block', 'op3'] };
+  assert.deepEqual(Object.fromEntries(feedTabChangeCounts(places, ['album', 'settings'])), { album: 1, settings: 1 }, fix);
+});

@@ -97,6 +97,8 @@ pub struct LookupRow {
     /// The number of two-way links, which is a count of releases of each
     /// kind. Missing for an unverified row.
     pub releases: Option<i64>,
+    /// The feed address. Missing when the detail is not read.
+    pub feed_url: Option<String>,
     /// The host of the feed address. Missing when the detail is not read.
     pub host: Option<String>,
     /// The values of the feed. Each value is false when the detail is not
@@ -283,6 +285,7 @@ fn row_of(hit: &PublisherHit) -> LookupRow {
         level,
         kind,
         releases,
+        feed_url: None,
         host: None,
         has: Has::default(),
         link,
@@ -300,6 +303,7 @@ fn link_state_of(kind: &Kind) -> Option<LinkStateWords> {
 }
 
 fn apply_detail(row: &mut LookupRow, values: &PublisherValues) {
+    row.feed_url = web_value(values.feed_url.clone());
     row.host = values.feed_url.as_deref().and_then(host_of);
     row.has = Has {
         picture: web_value(values.image_url.clone()).is_some(),
@@ -853,9 +857,11 @@ mod tests {
         for (position, row) in rows.iter().enumerate() {
             if position < DETAIL_LIMIT {
                 assert_eq!(row.host.as_deref(), Some("feed.example"), "row {position}");
+                assert!(row.feed_url.is_some(), "row {position}");
                 assert!(row.has.picture && row.has.website && row.has.wallet && row.has.npub);
             } else {
                 assert_eq!(row.host, None, "row {position}");
+                assert_eq!(row.feed_url, None, "row {position}");
                 assert_eq!(row.has, Has::default(), "row {position}");
             }
         }

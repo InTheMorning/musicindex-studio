@@ -6987,6 +6987,15 @@ pub(crate) async fn add_live_item(
     .await
 }
 
+/// The draft answer of a route that replaced the draft `previous`. The page
+/// compares this revision with its own, so that an undo step does not remove a
+/// change of a different window (ADR 0375 item 8).
+fn draft_json_after(w: &Workspace, id: FeedId, previous: &str) -> ApiResult {
+    let mut answer = draft_json(w, id)?;
+    answer.0["previous_revision"] = json!(previous);
+    Ok(answer)
+}
+
 #[derive(Deserialize)]
 pub(crate) struct SentLiveValue {
     protocol: Option<String>,
@@ -7024,11 +7033,7 @@ pub(crate) async fn set_live_value(
             live::remove_live_value(&mut entry.value, body.protocol.as_deref());
         }
         pipeline::replace_model(&w.collection, id, &revision, model)?;
-        // The page compares this revision with its own, so that an undo step
-        // does not remove a change of a different window.
-        let mut answer = draft_json(w, id)?;
-        answer.0["previous_revision"] = json!(revision);
-        Ok(answer)
+        draft_json_after(w, id, &revision)
     })
     .await
 }
@@ -7182,7 +7187,7 @@ pub(crate) async fn set_listing(
         let (mut model, revision) = pipeline::draft_model(&w.collection, id)?;
         model.set_hidden(body.hidden);
         pipeline::replace_model(&w.collection, id, &revision, model)?;
-        draft_json(w, id)
+        draft_json_after(w, id, &revision)
     })
     .await
 }
@@ -7206,7 +7211,7 @@ pub(crate) async fn set_platform_listing(
             ));
         }
         pipeline::replace_model(&w.collection, id, &revision, model)?;
-        draft_json(w, id)
+        draft_json_after(w, id, &revision)
     })
     .await
 }

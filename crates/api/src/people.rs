@@ -903,14 +903,18 @@ fn mark_lookup_rows(
                     .as_deref()
                     .is_some_and(|guid| guid.eq_ignore_ascii_case(&row.feed_guid))
             });
+            let feed_url = row.feed_url.clone();
             let mut value =
                 serde_json::to_value(row).map_err(|error| ApiError::internal(error.to_string()))?;
-            // A lookup row has no address, so use the matched feed addresses.
-            value["yours"] = json!(matched.is_some_and(|feed| {
-                feed.addresses.iter().any(|address| {
-                    studio_core::outside::host_for_address(&marks.connectors, address).is_some()
-                })
-            }));
+            // Music Index gives no address for some rows. Then use the
+            // addresses of the matched feed.
+            let at_host = |address: &str| {
+                studio_core::outside::host_for_address(&marks.connectors, address).is_some()
+            };
+            value["yours"] = json!(feed_url.as_deref().map_or_else(
+                || matched.is_some_and(|feed| feed.addresses.iter().any(|a| at_host(a))),
+                at_host,
+            ));
             value["in_studio_id"] = matched.map_or(Value::Null, |feed| json!(feed.id));
             if let Some(feed) = matched {
                 value["writable"] = json!(feed.writable);

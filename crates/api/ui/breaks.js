@@ -19,3 +19,7 @@ export function addressParts(text) {
   if (last < value.length) parts.push({ text: value.slice(last), address: false });
   return parts;
 }
+
+export function addressBreaks(address) {
+  return address.match(/^https?:\/\/|[^/?.#&-]*[/?.#&-]|[^/?.#&-]+$/g) ?? [address];
+}

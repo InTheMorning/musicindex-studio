@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, searchFeedWords, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, searchFeedWords, searchFeedTitle, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 
@@ -202,7 +202,7 @@ test('page search groups collection pages, publisher feeds, and releases (ADR 02
     { feed_guid: 'unknown', title: 'Unknown', artist: 'Cy' },
     { feed_guid: 'list', title: 'List', kind_shown: 'playlist' },
     { feed_guid: 'title-only', title: 'Title only', kind_shown: null },
-    { feed_guid: 'guid-only', kind_shown: 'unknown' },
+    { feed_guid: 'guid-only', kind_shown: 'unknown', feed_url: 'https://feeds.example/a.xml' },
     { feed_guid: 'old-kind', title: 'Old kind', kind_shown: 'release' },
   ], collectionFeeds, 'label', 'label');
   assert.deepEqual(groups.map((group) => group.id), ['collection', 'publishers', 'releases'], owner(1, 'Show three named groups and hide empty groups.'));
@@ -217,9 +217,10 @@ test('page search groups collection pages, publisher feeds, and releases (ADR 02
     [null, 'Cy', 'Unknown'],
     ['Playlist', 'Playlist', 'List'],
     [null, 'Title only', null],
-    [null, 'guid-only', null],
+    [null, 'Untitled release', null],
     [null, 'Old kind', null],
   ], 'musicindex ADR 0080 R-WORD-1. Use the type when available in addPageSearchGroups.');
+  assert.equal(groups[2].rows[5].address, 'https://feeds.example/a.xml', 'Show the address of a release with no title. Use searchFeedTitle.');
 });
 
 test('page search uses the match form of a collection title', () => {
@@ -479,4 +480,20 @@ test('a named page opens in Studio or uses the page result action', async () => 
   assert.deepEqual(foundPageAction({ feed_guid: 'g' }, [{ id: 7, podcast_guid: 'g', connector_id: 3, publisher_roles: ['artist'] }]), { type: 'open', id: 7 });
   assert.equal(foundPageAction({ feed_guid: 'g', yours: true }, []).type, 'copy');
   assert.equal(foundPageAction({ feed_guid: 'g' }, []).type, 'copy');
+});
+
+test('a search result with no title shows words and its address', () => {
+  const fix = 'Do not show a GUID as the title. Give the words and the address in searchFeedTitle.';
+  const row = { title: ' ', feed_guid: 'guid', feed_url: 'https://example.test/feed.xml' };
+  assert.deepEqual(searchFeedTitle(row), { title: 'Untitled release', address: row.feed_url }, fix);
+  assert.deepEqual(searchFeedTitle({ ...row, kind_shown: 'playlist' }), { title: 'Untitled playlist', address: row.feed_url }, fix);
+  assert.deepEqual(searchFeedTitle({ ...row, title: ' One ' }), { title: 'One', address: null }, fix);
+  assert.deepEqual(searchFeedTitle({ feed_guid: 'guid' }), { title: 'Untitled release', address: null }, fix);
+});
+
+test('the title of the add sheet follows its import form', () => {
+  const fix = 'Give the import mode to makeTitle. The sheet uses the title of the form that it shows.';
+  assert.equal(makeTitle('album', null, 'Ann', 'folder'), 'Add from a File Host Folder', fix);
+  assert.equal(makeTitle('album', null, 'Ann', 'msp'), 'Add from MSP 2.0 Backups', fix);
+  assert.equal(makeTitle('album', null, 'Ann', null), 'New release for Ann', fix);
 });

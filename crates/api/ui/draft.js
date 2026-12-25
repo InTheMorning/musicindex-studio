@@ -70,7 +70,9 @@ export function strip(model) {
 //
 // The core also sets the OP3 switch and the enclosure address of each track
 // (ADR 0076). Copy them from the saved model when the user did not change them
-// after the send. `sent` is the model that the save sent.
+// after the send. `sent` is the model that the save sent. After a change of the
+// switch, such as an Undo during the save, the addresses belong to the
+// earlier switch value and stay local.
 export function copyServerFields(local, saved, found, sent = null) {
   const sentItems = new Map((sent ? sent.items : []).map((item) => [item._cid, item]));
   const url = (item) => (item.enclosure ? item.enclosure.url : undefined);
@@ -96,7 +98,7 @@ export function copyServerFields(local, saved, found, sent = null) {
         episode: from.episode,
         itunes_episode: from.itunes_episode,
       };
-      if (before && item.enclosure && from.enclosure && url(before) === url(item)) {
+      if (before && local.op3 === sent.op3 && item.enclosure && from.enclosure && url(before) === url(item)) {
         next.enclosure = { ...item.enclosure, url: from.enclosure.url };
       }
       return next;
@@ -575,7 +577,7 @@ export function useDraft(feedId) {
   // loads, there is no model that a step can replace.
   const isLoaded = () => current.current !== null && revision.current !== null;
   const afterRoute = async () => {
-    if (late.current) await Promise.allSettled([...pendingChanges.current]);
+    while (pendingChanges.current.size) await Promise.allSettled([...pendingChanges.current]);
     return active.current === own && isLoaded();
   };
 

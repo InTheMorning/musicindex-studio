@@ -331,7 +331,7 @@ export function releaseCreditFields(credits, feeds) {
     if (selected && !pages.some(([id]) => id === value)) pages.unshift([value, selected.title, true]);
     const others = credits[`other_${key}s`] || [];
     return {
-      role, label: roleWord(role), value,
+      role, label: roleWord(role), value, changed: credits.changed_roles?.includes(role) === true,
       placeholder: role === 'artist' && !selected ? 'Select an artist page' : null,
       options: [...pages, ...(role === 'artist' ? [] : [['', role === 'label' ? 'Independent (no label)' : 'Self-published']]),
         [`${NEW_PAGE_PREFIX}${role}`, `New ${roleWord(role)} Page…`]],

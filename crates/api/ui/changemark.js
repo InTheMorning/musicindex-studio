@@ -10,6 +10,7 @@ export function countedPlaces(changedPlaces) {
     ...(changedPlaces?.fields || []),
     ...(changedPlaces?.new_entries || []),
     ...(changedPlaces?.removed_from || []),
+    ...(changedPlaces?.computed || []),
   ].map((place) => place.replace(/(^|\/)persons\/([^/]+)\/group$/, '$1persons/$2/role'));
 }
 

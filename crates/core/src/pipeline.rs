@@ -3176,11 +3176,19 @@ pub fn replace_model(
 /// to 10). A sent `true` adds the prefix of the feed to each enclosure with
 /// no prefix. This includes a new track. A sent `false` over a draft
 /// `true` removes the prefix from each enclosure. A sent `false` over a
-/// draft `false` changes no address. The step does not change an alternate
+/// draft `false` changes no address. An Undo of the switch sends the earlier
+/// addresses. Then a track has the plain form of its draft address, and each
+/// sent address stays. The step does not change an alternate
 /// enclosure, an image or a live item. A placeholder address gets no
 /// prefix (ADR 0122 item 13).
 fn apply_op3(current: &Feed, sent: &mut Feed) {
     let guid = current.podcast_guid.as_deref().unwrap_or_default();
+    let address = |entry: &Entry<Item>| entry.value.enclosure.as_ref()?.url.clone();
+    let prefixed: HashSet<String> = current.items.iter().filter_map(address).collect();
+    let earlier_addresses =
+        sent.items.iter().filter_map(address).any(|url| {
+            !prefixed.contains(&url) && prefixed.contains(op3_prefix(&url, guid).as_str())
+        });
     for entry in &mut sent.items {
         let Some(url) = entry.value.enclosure.as_mut().and_then(|e| e.url.as_mut()) else {
             continue;
@@ -3189,7 +3197,7 @@ fn apply_op3(current: &Feed, sent: &mut Feed) {
             if !url.is_empty() && !inventory::is_placeholder_address(url) {
                 *url = op3_prefix(url, guid);
             }
-        } else if current.op3 {
+        } else if current.op3 && !earlier_addresses {
             *url = plain_address(url).into_owned();
         }
     }

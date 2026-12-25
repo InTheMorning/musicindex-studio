@@ -4381,7 +4381,7 @@ async fn people_proposals_keep_draft_bytes_and_revision() {
     );
     assert_eq!(
         after["changed_places"],
-        json!({ "fields": [], "new_entries": [], "removed_from": [] }),
+        json!({ "fields": [], "new_entries": [], "removed_from": [], "computed": [] }),
         "ADR 0280 item 12: a draft equal to its source has no changed place"
     );
 
@@ -13897,14 +13897,31 @@ async fn the_musicindex_search_marks_connected_and_collected_feeds() {
             {"entity_type":"publisher","entity_id":"writable-page-guid","title":"Writable Page"},
             {"entity_type":"publisher","entity_id":"read-only-page-guid","title":"Read-only Page"},
             {"entity_type":"publisher","entity_id":"outside-page-guid","title":"Outside Page"},
+            {"entity_type":"publisher","entity_id":"c0ffee-20","title":"Hosted Page"},
             {"entity_type":"feed","entity_id":"writable-page-guid","title":"Writable Page","feed_url":"https://music.example/writable.xml"},
             {"entity_type":"feed","entity_id":"read-only-page-guid","title":"Read-only Page","feed_url":"https://music.example/read-only.xml"},
             {"entity_type":"feed","entity_id":"outside-page-guid","title":"Outside Page","feed_url":"https://outside.example/outside.xml"}
         ]}"#.to_vec(),
     );
+    server.set(
+        "/v1/feeds/c0ffee-20",
+        200,
+        br#"{"data":{"title":"Hosted Page","feed_url":"https://music.example/hosted.xml"}}"#
+            .to_vec(),
+    );
     let (status, body) = call(&app, "GET", "/api/v1/musicindex/search?q=album", None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_musicindex_page_marks(&body, writable_id, read_only_id);
+    let rows = body["rows"].as_array().unwrap();
+    let hosted = rows
+        .iter()
+        .find(|row| row["feed_guid"] == "c0ffee-20")
+        .unwrap();
+    assert_eq!(hosted["in_studio_id"], Value::Null);
+    assert_eq!(
+        hosted["yours"], true,
+        "ADR 0381 item 58: a publisher on a connected file host is Yours before the import. Use the address of the row in mark_lookup_rows."
+    );
 }
 
 #[tokio::test]
@@ -14749,6 +14766,59 @@ async fn the_listing_route_hides_and_shows_the_draft_and_writes_nothing() {
     assert!(
         unified.contains("<podcast:block>no</podcast:block>"),
         "{unified}"
+    );
+}
+
+#[tokio::test]
+async fn the_listing_and_op3_changes_have_changed_places() {
+    let fix = "ADR 0375 item 35: the marks of \"Hide from apps\" and of the OP3 switch use changed_places.";
+    let app = app();
+    let feed = FEED.replace(
+        "</item>",
+        r#"<enclosure url="https://music.example/audio.mp3" length="10" type="audio/mpeg"/></item>"#,
+    );
+    std::fs::write(app.feeds.path().join("album.xml"), feed).unwrap();
+    let id = set_up(&app).await;
+    let base = format!("/api/v1/feeds/{id}");
+    let draft = format!("{base}/draft");
+    let (_, original) = call(&app, "GET", &draft, None).await;
+    let (_, hidden) = call(
+        &app,
+        "POST",
+        &format!("{base}/listing"),
+        Some(json!({ "hidden": true })),
+    )
+    .await;
+    assert_eq!(
+        hidden["previous_revision"], original["revision"],
+        "ADR 0375 item 8: the listing route must give the revision from before its change."
+    );
+    assert_eq!(
+        hidden["changed_places"],
+        json!({ "fields": [], "new_entries": [], "removed_from": [], "computed": ["itunes_block"] }),
+        "{fix}"
+    );
+    let mut model = original["model"].clone();
+    model["op3"] = json!(true);
+    let (_, op3) = call(
+        &app,
+        "PUT",
+        &draft,
+        Some(json!({ "model": model, "revision": hidden["revision"] })),
+    )
+    .await;
+    assert_eq!(op3["changed_places"]["computed"], json!(["op3"]), "{fix}");
+    let (_, restored) = call(
+        &app,
+        "PUT",
+        &draft,
+        Some(json!({ "model": original["model"], "revision": op3["revision"] })),
+    )
+    .await;
+    assert_eq!(
+        restored["changed_places"],
+        json!({ "fields": [], "new_entries": [], "removed_from": [], "computed": [] }),
+        "{fix}"
     );
 }
 
@@ -19244,6 +19314,7 @@ async fn the_musicindex_lookup_gives_the_levels_and_the_states_of_a_feed() {
     );
     assert_eq!(rows[0]["releases"], 2);
     assert_eq!(rows[0]["host"], "feed.example");
+    assert_eq!(rows[0]["feed_url"], "https://feed.example/ann.xml");
     assert_eq!(rows[0]["has"]["wallet"], true);
     assert_eq!(rows[1]["feed_guid"], "c0ffee-02");
     assert_eq!(rows[1]["level"], "name_only");

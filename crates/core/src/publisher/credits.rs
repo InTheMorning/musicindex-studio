@@ -50,6 +50,8 @@ pub struct ReleaseCredits {
     pub other_publishers: Vec<ReleasePage>,
     /// The artist text when it differs from the artist page title.
     pub alias: Option<String>,
+    /// The credit fields that differ from the source of the draft.
+    pub changed_roles: Vec<PublisherRole>,
 }
 
 fn invalid(message: &str) -> PublisherError {
@@ -104,6 +106,25 @@ fn same_page(a: Option<&ReleasePage>, b: Option<&ReleasePage>) -> bool {
         }
         _ => false,
     }
+}
+
+fn changed_credit_roles(feeds: &Models, source: &Feed, draft: &Feed) -> Vec<PublisherRole> {
+    [
+        PublisherRole::Artist,
+        PublisherRole::Label,
+        PublisherRole::Hosting,
+    ]
+    .into_iter()
+    .filter(|&role| {
+        let before = pages(feeds, source, role);
+        let after = pages(feeds, draft, role);
+        before.len() != after.len()
+            || before
+                .iter()
+                .zip(&after)
+                .any(|(a, b)| a.link != b.link && !same_page(Some(a), Some(b)))
+    })
+    .collect()
 }
 
 fn follows(
@@ -210,6 +231,7 @@ fn credits(
         other_artists: artists.collect(),
         other_labels: labels.collect(),
         other_publishers: publishers.collect(),
+        changed_roles: Vec::new(),
     })
 }
 
@@ -243,7 +265,20 @@ pub fn release_credits(
     release: FeedId,
 ) -> Result<ReleaseCredits, PublisherError> {
     check_release(collection, release)?;
-    credits(collection, &models(collection, None)?, release)
+    let feeds = models(collection, None)?;
+    let mut view = credits(collection, &feeds, release)?;
+    if collection.draft(release)?.is_some()
+        && let Some(source) = pipeline::draft_base_model(collection, release)
+            .ok()
+            .flatten()
+        && let Some(draft) = feeds
+            .iter()
+            .find(|(row, _)| row.id == release)
+            .and_then(|(_, model)| model.as_ref())
+    {
+        view.changed_roles = changed_credit_roles(&feeds, &source, draft);
+    }
+    Ok(view)
 }
 
 /// Give the drafts for a credit change, with the publisher that follows.
@@ -595,4 +630,37 @@ pub fn add_releases_to_artist(
         }
         Ok(result)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::xml::Document;
+
+    fn release(links: &str) -> Feed {
+        let xml = format!(
+            r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Release</title><podcast:publisher>{links}</podcast:publisher></channel></rss>"#
+        );
+        Feed::read(&Document::parse_bytes(xml.as_bytes()).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn credit_change_marks_follow_each_role() {
+        let artist =
+            r#"<podcast:remoteItem rel="artist" feedUrl="https://example.test/artist.xml"/>"#;
+        let label = r#"<podcast:remoteItem rel="label" feedUrl="https://example.test/label.xml"/>"#;
+        let publisher =
+            r#"<podcast:remoteItem rel="hosting" feedUrl="https://example.test/publisher.xml"/>"#;
+        let source = release(&format!("{artist}{label}"));
+        let draft = release(&format!("{publisher}{artist}"));
+        assert_eq!(
+            changed_credit_roles(&[], &source, &draft),
+            [PublisherRole::Label, PublisherRole::Hosting]
+        );
+        let reordered = release(&format!("{label}{artist}"));
+        assert_eq!(changed_credit_roles(&[], &source, &reordered), []);
+        assert_eq!(changed_credit_roles(&[], &source, &source), []);
+        let no_identity = release(r#"<podcast:remoteItem rel="artist" title="Ann"/>"#);
+        assert_eq!(changed_credit_roles(&[], &no_identity, &no_identity), []);
+    }
 }

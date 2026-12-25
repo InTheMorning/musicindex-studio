@@ -8,7 +8,7 @@ import { LookupRow, PersonArt, useLookup } from './peoplepages.js';
 import { foldStartsOpen, lookupGroups, feedWords, FIND_ONE_EMPTY, FIND_WAIT, FIND_ONE_HINT, showFindEmpty } from './people.js';
 import { listRows, markedRow, nameRequest, applyRow, searchQuery, submittedSearch, listKey, NAME_PAUSE } from './fieldlist.js';
 import { onPageListKey } from './listkeys.js';
-import { searchFeedWords } from './addfeeds.js';
+import { searchFeedTitle, searchFeedWords } from './addfeeds.js';
 
 // A list of rows that open a page or select a value, with one Tab stop
 // (ADR 0172 item 2). A row is a `button.link-row`, or the button of a
@@ -350,8 +350,10 @@ export function SearchResults({ query, search, listOpen, disabled, onPick, markO
 }
 
 function FeedSearchContent({ row, summary }) {
+  const { title, address } = searchFeedTitle(row);
   return html`<${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} />
-    <span class="text"><span class="label" data-fit-allow-break>${row.title || row.feed_guid}</span>
+    <span class="text"><span class="label" data-fit-allow-break>${title}</span>
+      ${address && html`<span class="summary mono" data-fit-allow-break>${address}</span>`}
       ${summary && html`<span class="summary" data-fit-allow-break><span class="dot feed" aria-hidden="true"></span>${summary}</span>`}</span>`;
 }
 

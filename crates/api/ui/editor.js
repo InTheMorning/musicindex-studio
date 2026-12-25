@@ -28,7 +28,7 @@ import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, gra
 import { feedGrantRows, feedGrantChoices, FEED_GRANT_PERMISSIONS, draftBlockedNotice } from './apps.js';
 import { subscribeFilePicker, checkRows, unreadableRows, hasFeedGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
 import { plainAddress } from './media.js';
-import { addressParts } from './breaks.js';
+import { addressBreaks, addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
 import { versionLabel, lockLine, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
 import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, returnWarning, REPLACES_POINTER_NOTE } from './movelink.js';
@@ -65,14 +65,19 @@ import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropR
 import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, deletePoints, operationNote, refusedDelete, manualDeleteView, retireCheckWindow, deleteFileList } from './feeddelete.js';
 import { folderWriteReview, writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
-import { changedFieldButton, changeCount, changeCountForPaths, changeCountName, changeCountText, changeCountLabel } from './changemark.js';
+import { changedFieldButton, changeCount, changeCountForPaths, changeCountName, changeCountLabel } from './changemark.js';
 import { roleMovesModel } from './rolemoves.js';
 import { manualUploadRows, shownUploadFeed, manualNewAddressWarning, MANUAL_UPLOAD_TEXT } from './manualupload.js';
 
 // A text where only each web address can break inside a word (musicindex ADR
 // 0065 R-FIT-3 item 3).
-export const breakableText = (text) => addressParts(text).map((part) => (part.address
-  ? html`<span data-fit-allow-break>${part.text}</span>` : part.text));
+export const breakableText = (text, atSeparators = false) => addressParts(text).map((part) => {
+  if (!part.address) return part.text;
+  const content = atSeparators
+    ? addressBreaks(part.text).map((word, index) => html`${index > 0 && html`<wbr />`}${word}`)
+    : part.text;
+  return html`<span data-fit-allow-break>${content}</span>`;
+});
 
 // `values.js` imports `withCids` from this file, so that it does not need
 // to know that the draft moved to `draft.js`.
@@ -954,11 +959,10 @@ export function ChangedMark({ path, label = 'Field', target }) {
       field?.focus();
     }}><${Icon} name="return" /></button>`;
 }
-function ChangedCount({ path, paths, label }) {
+function ChangedCount({ path, paths, label, count: givenCount }) {
   const { changedPlaces } = useContext(ChangeContext);
-  const count = paths ? changeCountForPaths(paths, changedPlaces) : changeCount(path, changedPlaces);
-  const text = paths ? (count ? `(${count})` : '') : changeCountText(path, changedPlaces);
-  return count > 0 && html`<span class="change-count" role="img" aria-label=${changeCountName(label, count)}>${text}</span>`;
+  const count = givenCount ?? (paths ? changeCountForPaths(paths, changedPlaces) : changeCount(path, changedPlaces));
+  return count > 0 && html`<span class="change-count" role="img" aria-label=${changeCountName(label, count)}>(${count})</span>`;
 }
 function ChangedHeading({ path, label }) {
   const { changedPlaces } = useContext(ChangeContext);
@@ -2686,14 +2690,17 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
           if (fresh.id !== row.diff.id) throw Object.assign(new Error('The page has a new change.'), { code: 'page_needs_review' });
           return writePage(row);
         } : () => writePage(row) })),
-        onReleaseWritten: async (feed) => {
+        onReleaseWritten: async (written) => {
           setDiff(null);
           await draft.load();
           onOpsCleared();
-          onWritten(feed);
-          // The feed page loads the new announcements.
-          window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
-          window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feed.id } }));
+          onWritten(written);
+          // The feed page loads the new announcements. A new version of the
+          // feed starts its own check. A new audio file at the same address
+          // can keep the version.
+          const newVersion = JSON.stringify(written.last_version) !== JSON.stringify(feed.last_version);
+          window.dispatchEvent(new CustomEvent(ANNOUNCE_RELOAD, { detail: { newVersionOf: newVersion ? written.id : null } }));
+          window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: written.id } }));
         },
         onLinkedWritten: async (linkedFeed) => {
           window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: linkedFeed.id } }));
@@ -2708,16 +2715,17 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
       if (folderIds.length) { setFolderWrittenIds(folderIds); setManualUploadOpen(true); }
       throw e;
     }
-    const { feed, beforeFeeds, pageFeeds } = written;
+    // The callback above reads `feed` of the sheet. Do not hide that name here.
+    const { feed: writtenFeed, beforeFeeds, pageFeeds } = written;
     setFolderWrittenIds(folderReview.rows.map((row) => row.id));
     if (deletion) {
       ref.current.close();
     } else {
-      const writtenConnectorId = feed.connector_id || hostId;
+      const writtenConnectorId = writtenFeed.connector_id || hostId;
       const writtenConnector = targets.find((item) => item.id === writtenConnectorId);
       if (writtenConnector) {
         setResultHostId(writtenConnectorId);
-        const outcome = writeResult(feed, writtenConnector, linkedPage, [...beforeFeeds, ...pageFeeds].map((item) => item.id));
+        const outcome = writeResult(writtenFeed, writtenConnector, linkedPage, [...beforeFeeds, ...pageFeeds].map((item) => item.id));
         setResult(outcome);
         if (outcome.upload || folderReview.rows.length) setManualUploadOpen(true);
         setLinkedPage(null);
@@ -4273,7 +4281,7 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
   const view = credits ? releaseCreditFields(credits, feeds) : null;
   return html`<${ErrorNotice} error=${readError || action.error} />
     ${!view && !readError && html`<p class="hint">Loading credits…</p>`}
-    ${view && view.menus.map((menu) => html`<${ChoiceSelect} key=${menu.role} id=${`release-${menu.role}`} label=${menu.label}
+    ${view && view.menus.map((menu) => html`<${ChoiceSelect} key=${menu.role} id=${`release-${menu.role}`} label=${menu.changed ? html`${menu.label} <${ChangedCount} count=${1} label=${menu.label} />` : menu.label} changed=${menu.changed}
       value=${menu.value} options=${menu.options} placeholder=${menu.placeholder} placeholderDisabled=${true} hint=${menu.hint} hintAfter=${true}
       disabled=${action.busy || draft.status === 'loading' || !feed.connector_id || feed.host_deleted}
       onChange=${(value) => select(menu.role, value)}>
@@ -4437,8 +4445,8 @@ function SettingsPage({ model, update, album, op3Tracks, feedId, bad, feed, draf
     </section>`,
     op3: () => html`<section class="page-section"><h2>OP3 statistics</h2>
       <div class="group">
-        <div class="field">
-          <label for="set-op3">OP3 statistics</label>
+        <div class=${changeCount('op3', changedPlaces) ? 'field changed-field' : 'field'}>
+          <label for="set-op3">OP3 statistics <${ChangedCount} path="op3" label="OP3 statistics" /></label>
           <div class="field-body">
             <label class="check"><input id="set-op3" type="checkbox" checked=${!!model.op3}
               onChange=${(e) => setOp3(e.target.checked)} /></label>
@@ -4473,14 +4481,12 @@ function ListingField({ id, feedId, draft, model }) {
   const action = useAction();
   const hidden = draft.hidden;
   const platforms = platformBlocks(model);
+  const { changedPlaces } = useContext(ChangeContext);
   const change = (path, value) => action.run(async () => {
-    // Send each edit first, so that the route works on the draft that the
-    // user sees.
-    if (!(await draft.flush())) return;
-    draft.show(await api(`/feeds/${feedId}/listing${path}`, { method: 'POST', body: { hidden: value } }));
+    await draft.changeSaved(() => api(`/feeds/${feedId}/listing${path}`, { method: 'POST', body: { hidden: value } }));
   });
-  return html`<div class="field">
-      <label for=${`${id}-hidden`}>Hide from apps</label>
+  return html`<div class=${changeCount('itunes_block', changedPlaces) ? 'field changed-field' : 'field'}>
+      <label for=${`${id}-hidden`}>Hide from apps <${ChangedCount} path="itunes_block" label="Hide from apps" /></label>
       <div class="field-body">
         <label class="check"><input id=${`${id}-hidden`} type="checkbox" checked=${hidden} disabled=${action.busy}
           onChange=${(e) => change('', e.target.checked)} /></label>
@@ -4489,7 +4495,7 @@ function ListingField({ id, feedId, draft, model }) {
       </div>
     </div>
     ${platforms.length > 0 && html`<details class="disclosure">
-      <summary class="link-row"><span class="label">Advanced</span>
+      <summary class="link-row"><span class="label">Advanced <${ChangedCount} path="blocks" label="Advanced" /></span>
         <span class="summary">Rules for one platform: ${platforms.map((row) => row.id).join(', ')}</span></summary>
       <div class="form">
         ${platforms.map((row) => html`<label class="check" key=${row.block._cid}>
@@ -5033,7 +5039,7 @@ function RecommendedMusic({ model, update, feedId, feedGuid }) {
       const row = recommendedRow(entry);
       return html`<div class="release-row" key=${entry._cid || entry.feed_guid}>
         <div class="order-line"><${PositionSelect} id=${`podroll-position-${i}`} index=${i} count=${entries.length} name=${row.title}
-          onMove=${(to) => change(moveTo(entries, i, to))} /><span class="title">${row.title}</span></div>
+          onMove=${(to) => change(moveTo(entries, i, to))} /><span class="title">${!entry.title && entry.feed_url ? breakableText(row.title, true) : row.title}</span></div>
         ${row.typeLabel && html`<span class="sub">${row.typeLabel}</span>`}
         <div class="actions"><button class="button destructive" type="button" aria-label=${`Remove ${row.title}`}
           onClick=${() => change(removeRecommended(entries, i))}>Remove</button></div>
@@ -5219,7 +5225,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
         </button>
       </div>
     </section>`,
-    payments: () => html`<${TrackPayments} id=${id} item=${item} albumBlocks=${model.values} onChange=${change('values')} />`,
+    payments: () => html`<${TrackPayments} id=${id} item=${item} albumBlocks=${model.values} onChange=${change('values')} heading=${html`<${ChangedHeading} path=${`${changedPath}/values`} label="Payments" />`} />`,
     more: (s) => html`<section class="page-section"><h2>More</h2>
       <div class="group">
         ${showEach(s.rows, {
@@ -5643,7 +5649,8 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
       </div>
     </section>
 
-    <${TrackPayments} id=${id} item=${live.item} albumBlocks=${model.values} onChange=${itemField('values')} noun="show" />
+    <${TrackPayments} id=${id} item=${live.item} albumBlocks=${model.values} onChange=${itemField('values')} noun="show"
+      heading=${html`<${ChangedHeading} path=${`live_items/${live._cid}/item/values`} label="Payments" />`} />
 
     <section class="page-section"><h2>More</h2>
       <div class="group">

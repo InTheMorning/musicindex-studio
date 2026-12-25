@@ -134,7 +134,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 60. "Feed settings" has the "OP3 statistics" switch for a release. The core starts it on only if the release has one or more tracks and every track enclosure has an OP3 prefix. For a mixed set, the switch is off and shows the count, for example "2 of 9 tracks use OP3".
 61. The UI sends only the switch value. At draft save with the switch on, the core gives the prefix to each track enclosure that has none. This includes a new track and a replaced audio file. The core removes the prefixes only when the switch changes from on to off. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 15.
     - A sent `true` adds a prefix to each track enclosure that lacks one. This includes a track that the user adds while the switch is on.
-    - A sent `false` over `true` removes each track enclosure prefix.
+    - A sent `false` over `true` removes each track enclosure prefix. **Undo** of the switch sends the earlier addresses, and the core keeps them. Thus a mixed set gets its earlier prefixes back.
     - A sent `false` over `false` changes no address.
     - The core adds or removes an OP3 prefix only if the user changes the switch or adds a track while it is on.
     - Placeholder addresses follow [ADR 0381](0381-the-start-and-the-add-pages.md) item 20.
@@ -172,12 +172,12 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 
 ## Open Points
 
+- One save can hold a switch-off of "OP3 statistics" and a typed address with no prefix. If that address is the plain form of the earlier address of the same track, the core reads the save as an **Undo**. The other tracks then keep their prefixes. A mixed set also keeps its earlier prefixes when the user switches on and off during one save. Decide whether the UI must send the **Undo** as a separate value.
 - On the server, turn on "OP3 statistics" for a test release and write the feed. Play a track in an app and open the OP3 link. See step B1 in the [operator human checks](../runbooks/operator-human-checks.md#older-checks).
 - Drop a file on each target in Firefox and Safari on a computer. See task 089 in the [operator human checks](../runbooks/operator-human-checks.md#older-checks).
 - In both themes, drag an image over the **This Computer** area and examine **Select a File**. Confirm that the label stays readable. Confirm whether the label alone is sufficient while the area and button have the same color. See findings 224 and 226 in the [operator human checks](../runbooks/operator-human-checks.md).
 - Decide whether the Artwork sheet should show both the large preview and the preview beside the address. See the [review of task 044](../reviews/2026-10-27-tasks-044-046-review-checklist.md).
 - Check whether identical `pending:` addresses on two file hosts can cause the player to select the wrong file. See [UI finding 229, task 086](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
-- Check the reported absence of a change mark on the OP3 switch. See the Open Points of [ADR 0375](0375-undo-and-changed-fields.md).
 - Finding 229 reports that missing podcast episode files have no picker or **Choose a File…**. Check the report against the phase 1 limit in item 20. See [UI finding 229, task 351](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
 - Check whether a second address edit after **Keep It There** omits **Move the File**. See [UI finding 229, task 353](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
 - On a release with an S3, R2, SFTP or folder file host, open **More** for a track. Select **Replace the Audio File…**. Select an MP3 from this computer. Check that Review shows "Replaces the audio file at the same address".

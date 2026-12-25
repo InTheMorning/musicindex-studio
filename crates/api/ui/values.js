@@ -612,7 +612,7 @@ export function AlbumPayments({ model, update, openAdd = false, onAddOpened, wro
 // disclosure group (ADR 0029 item 9). They replace the album recipients for
 // that track.
 // `noun` names the item in the texts: "track", or "show" for a live item.
-export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track' }) {
+export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track', heading = html`<h2>Payments</h2>` }) {
   const blocks = item.values;
   const [adding, setAdding] = useState(false);
   const temporary = useState(() => withCids([BLANK_BLOCK]))[0];
@@ -626,7 +626,7 @@ export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track' 
     if (await askConfirm(CONFIRMS.removeRecipients(noun))) onChange([]);
   };
   return html`<section class="page-section">
-    <div class="section-head"><h2>Payments</h2>
+    <div class="section-head">${heading}
       ${shown.length > 0 && html`<${ShareStack} recipients=${shown[0].recipients} />`}</div>
     <div class="group">
       ${blocks.length === 0 && adding

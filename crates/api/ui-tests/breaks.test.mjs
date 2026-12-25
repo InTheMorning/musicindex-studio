@@ -2,7 +2,7 @@
 // let only the address break inside a word (musicindex ADR 0065 R-FIT-3 item 3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addressParts } from '../ui/breaks.js';
+import { addressBreaks, addressParts } from '../ui/breaks.js';
 
 test('an address in a sentence is its own part, with no full stop', () => {
   assert.deepEqual(addressParts('Music Index holds https://old.example.org/rows.xml. The public address is https://a.example/feed.xml.'), [
@@ -23,4 +23,12 @@ test('a text with no address is one plain part', () => {
 test('an empty value gives no part', () => {
   assert.deepEqual(addressParts(undefined), []);
   assert.deepEqual(addressParts(''), []);
+});
+
+test('an address can break after each separator and keeps its text', () => {
+  const address = 'https://example.test/path/long-release.xml?a=b&c=d';
+  const parts = addressBreaks(address);
+  assert.deepEqual(parts, ['https://', 'example.', 'test/', 'path/', 'long-', 'release.', 'xml?', 'a=b&', 'c=d']);
+  assert.equal(parts.join(''), address);
+  assert.equal(addressBreaks('https://example.test//a--b').join(''), 'https://example.test//a--b');
 });

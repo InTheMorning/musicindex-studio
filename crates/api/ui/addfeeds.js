@@ -77,14 +77,22 @@ export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role
   }
   const releaseRows = (indexFeeds || []).map((row) => {
     const { kindLabel, line } = searchFeedWords(row);
-    const title = row.title || row.feed_guid;
-    return { ...row, kindLabel, label: line || title, summary: line ? title : null };
+    const { title, address } = searchFeedTitle(row);
+    return { ...row, kindLabel, label: line || title, summary: line ? title : null, address };
   });
   return [
     { id: 'collection', title: 'In your collection', rows: collectionPages },
     { id: 'publishers', title: 'Publisher feeds on Music Index', rows: publisherFeeds },
     { id: 'releases', title: 'Releases on Music Index', rows: releaseRows },
   ].filter((group) => group.rows.length > 0);
+}
+
+// The title of a feed in the search results. A feed with no title also shows
+// its address.
+export function searchFeedTitle(row) {
+  const title = row.title?.trim();
+  if (title) return { title, address: null };
+  return { title: row.kind_shown === 'playlist' ? 'Untitled playlist' : 'Untitled release', address: row.feed_url || null };
 }
 
 // The type and artist of a feed in the search results (musicindex ADR 0080 R-WORD-1).
@@ -409,7 +417,13 @@ export function folderMatchReport(result = {}) {
 // release names its parent, when it has one. It does not use the word "feed".
 const PAGE_WORDS = { artist: 'artist page', label: 'label page', hosting: 'publisher page' };
 
-export function makeTitle(type, role, parent) {
+export const IMPORT_TITLES = {
+  folder: 'Add from a File Host Folder',
+  msp: 'Add from MSP 2.0 Backups',
+};
+
+export function makeTitle(type, role, parent, importMode = null) {
+  if (importMode) return IMPORT_TITLES[importMode];
   if (type === 'publisher') return `Make a new ${PAGE_WORDS[role] || 'artist or label page'}`;
   if (type === 'show') return 'Make a new show';
   if (type === 'playlist') return 'Make a new playlist';

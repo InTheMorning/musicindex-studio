@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, tagTime, writeNotice, writeNoticeMenu, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
+import { addressDifferenceRows, checkingMark, reloadChecksIndex, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, tagTime, writeNotice, writeNoticeMenu, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
 
@@ -454,7 +454,7 @@ test('The outline head checks a feed, and a write checks the written feed (task 
   const outline = app.slice(start, app.indexOf('function LeftPanelFooter', start));
   assert.match(outline, /useOpenAndCheck\(/, 'Task 210 item 2: the head box of Outline checks a feed that is not checked. Use useOpenAndCheck in Outline in crates/api/ui/app.js.');
   const fix = 'Task 210 item 3: a write sends OUTSIDE_RECHECK and useOutsideChecks listens for it. Fix ReviewSheet in editor.js and useOutsideChecks in app.js.';
-  assert.match(editor, /new CustomEvent\(OUTSIDE_RECHECK, \{ detail: \{ id: feed\.id \} \}\)/, fix);
+  assert.match(editor, /new CustomEvent\(OUTSIDE_RECHECK, \{ detail: \{ id: written\.id \} \}\)/, fix);
   assert.match(app, /addEventListener\(OUTSIDE_RECHECK,/, fix);
   assert.match(app, /removeEventListener\(OUTSIDE_RECHECK,/, fix);
 });
@@ -653,4 +653,19 @@ test('Show What Changed requests only public changes on each feed page', async (
   const fix = 'ADR 0370 item 22: Show What Changed opens the comparison, not the merge of the draft. Fix OutsideNotices in app.js.';
   assert.match(notices, /onClick=\$\{\(\) => setComparing\(feed\.id\)\}>Show What Changed</, fix);
   assert.match(notices, /<\$\{OutsideReview\} key=\$\{feed\.id\} feedId=\$\{feed\.id\} onClose=/, fix);
+});
+
+test('after a write from Review, only the new version starts the check of that feed', () => {
+  const fix = 'Send the ID of a feed with a new version with ANNOUNCE_RELOAD, and skip the load of that feed. Its new version starts one check.';
+  assert.equal(reloadChecksIndex({ detail: { newVersionOf: 7 } }, 7), false, fix);
+  assert.equal(reloadChecksIndex({ detail: { newVersionOf: 8 } }, 7), true, fix);
+  assert.equal(reloadChecksIndex({ detail: { newVersionOf: null } }, 7), true, 'A write can keep the version. Then the event starts the check.');
+  assert.equal(reloadChecksIndex(new Event('studio-announce-reload'), 7), true, fix);
+});
+
+test('the check mark of a feed head stays while a feed of the set is in the check', () => {
+  const feeds = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  const fix = 'ADR 0381 item 77: use checkingMark for the head. stateMark puts a change from outside first.';
+  assert.equal(checkingMark(feeds, new Set([3]))?.kind, 'checking', fix);
+  assert.equal(checkingMark(feeds, new Set([4])), null, fix);
 });

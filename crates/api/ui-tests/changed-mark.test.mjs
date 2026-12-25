@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NOT_SAVED_MARK, STATE_MARKS } from '../ui/outsidecheck.js';
 import { changedPlacesWithCids, isChangedEntry, isChangedField } from '../ui/people.js';
+import { changeCount } from '../ui/changemark.js';
 
 test('unsaved pencils use the changed tone', () => {
   const message = 'ADR 0280 item 15: use the changed tone for unsaved pencils. Set both marks to changed.';
@@ -45,4 +46,12 @@ test('editor marks use changed draft paths', () => {
     'ADR 0280 item 13: mark artwork with a changed image entry. Use its list path.');
   assert.equal(isChangedEntry('items/track/alternate_enclosures/alt', changed), true,
     'ADR 0280 item 13: mark a new alternate enclosure. Use its entry path.');
+});
+
+test('a listing control counts one time', () => {
+  const fix = 'ADR 0375 item 39: the core gives one computed place for each listing control. Read it in countedPlaces.';
+  const model = { itunes_block: 'Yes', blocks: [{ _cid: 'all', value: 'yes' }, { _cid: 'one', id: 'spotify', value: 'yes' }] };
+  const both = changedPlacesWithCids({ computed: ['itunes_block', 'blocks/1'] }, model);
+  assert.equal(changeCount('itunes_block', both), 1, fix);
+  assert.equal(changeCount('blocks', both), 1, fix);
 });

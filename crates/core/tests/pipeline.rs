@@ -7119,6 +7119,23 @@ fn a_sent_op3_false_over_a_mixed_set_changes_no_address() {
 }
 
 #[test]
+fn an_undo_of_the_op3_switch_gives_the_earlier_mixed_addresses() {
+    let s = setup_with(&op3_feed(&[PREFIXED_ONE, PLAIN_TWO]));
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let (earlier, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let mut on = earlier.clone();
+    on.op3 = true;
+    let (_, revision) = pipeline::replace_model(&s.collection, s.feed, &revision, on).unwrap();
+    pipeline::replace_model(&s.collection, s.feed, &revision, earlier).unwrap();
+    let restored = pipeline::draft_model(&s.collection, s.feed).unwrap().0;
+    assert_eq!(
+        track_urls(&restored),
+        [PREFIXED_ONE, PLAIN_TWO],
+        "ADR 0372 item 61: an Undo of the switch sends the earlier addresses. Keep them in apply_op3."
+    );
+}
+
+#[test]
 fn a_track_added_while_op3_is_on_gets_the_prefix() {
     let saved = save_op3(&[PREFIXED_ONE], |f| {
         f.items.push(Entry::new(Item {

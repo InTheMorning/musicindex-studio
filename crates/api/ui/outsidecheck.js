@@ -16,6 +16,11 @@ export const OUTSIDE_SETTING_LABEL = 'Check for outside changes';
 export const OUTSIDE_SETTING_HINT = 'When a page opens, Studio reads the public address of the feed, and a feed page also asks Music Index. The file hosts and Music Index can see these requests. Studio writes nothing because of this check.';
 export const NOT_SAVED_MARK = { icon: 'pencil', tone: 'changed', text: 'Not saved' };
 
+// A new written version starts its own index check.
+export function reloadChecksIndex(event, feedId) {
+  return event.detail?.newVersionOf !== feedId;
+}
+
 // The mark on a release row, or null (ADR 0343 item 14).
 // A different address at musicindex has no mark on the tile.
 export function outsideMark(check) {
@@ -414,6 +419,12 @@ export function stateMark(feeds, results, running) {
   if (running && list.some((feed) => running.has(feed.id))) return { kind: 'checking', ...STATE_MARKS.checking };
   if (list.some((feed) => isUnchecked(results, feed))) return { kind: 'unchecked', ...STATE_MARKS.unchecked };
   return null;
+}
+
+// The mark of a feed head while a check reads a feed of the set. A result of
+// a different feed of the set does not remove it (ADR 0381 item 77).
+export function checkingMark(feeds, running) {
+  return feeds.some((feed) => running.has(feed.id)) ? { kind: 'checking', ...STATE_MARKS.checking } : null;
 }
 
 // The rows of "Different addresses" on a file host card (ADR 0291 item 21).

@@ -496,3 +496,13 @@ test('ADR 0349 opens Settings and focuses each new retirement heading for two se
   assert.equal(rest, 37);
   assert.equal(calls.length, 5);
 });
+
+test('each release credit menu has a mark when the core names its role', () => {
+  const fix = 'ADR 0375 item 36: mark the menu of each role in changed_roles.';
+  const credits = { artist: null, label: null, publisher: null, follows: null, publisher_follows: true };
+  for (const role of ['artist', 'label', 'hosting']) {
+    const { menus } = releaseCreditFields({ ...credits, changed_roles: [role] }, []);
+    assert.deepEqual(menus.filter((menu) => menu.changed).map((menu) => menu.role), [role], fix);
+  }
+  assert.ok(releaseCreditFields(credits, []).menus.every((menu) => !menu.changed), fix);
+});

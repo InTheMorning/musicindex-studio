@@ -55,6 +55,7 @@ export function changedPlacesWithCids(changedPlaces, model) {
     fields: paths(changedPlaces?.fields),
     new_entries: paths(changedPlaces?.new_entries),
     removed_from: paths(changedPlaces?.removed_from),
+    computed: paths(changedPlaces?.computed),
   };
 }
 

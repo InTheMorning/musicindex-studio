@@ -10,7 +10,7 @@
 //!
 //! The module describes a draft. It changes no draft and no write.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ops::RangeInclusive;
 
 use serde::Serialize;
@@ -664,6 +664,11 @@ pub struct ChangedPlaces {
     /// Each list that lost an entry, also when it is empty now (ADR 0280
     /// item 13).
     pub removed_from: Vec<String>,
+    /// Each control that writes more than one value: `op3`, `itunes_block`
+    /// for "Hide from apps", and one block for each platform rule. The page
+    /// counts each control one time, and it has no Undo of one field (ADR
+    /// 0375 item 38).
+    pub computed: Vec<String>,
 }
 
 /// The changes of the walk of Review between a source and a draft, for the
@@ -706,7 +711,17 @@ fn place_changes(base: &Feed, draft: &Feed) -> Option<Vec<FieldChange>> {
 #[must_use]
 pub fn changed_places(base: &Feed, draft: &Feed) -> ChangedPlaces {
     let mut places = ChangedPlaces::default();
+    if base.op3 != draft.op3 {
+        places.computed.push("op3".to_owned());
+    }
+    places.computed.extend(listing_places(base, draft));
     for change in place_changes(base, draft).unwrap_or_default() {
+        if matches!(
+            change.draft_at.split('/').next(),
+            Some("itunes_block" | "blocks")
+        ) {
+            continue;
+        }
         match (change.op, change.list_entry) {
             (ChangeOp::Changed, _) => places.fields.push(change.draft_at),
             (ChangeOp::Added, true) => places.new_entries.push(change.draft_at),
@@ -733,6 +748,41 @@ pub fn changed_places(base: &Feed, draft: &Feed) -> ChangedPlaces {
     ] {
         list.sort();
         list.dedup();
+    }
+    places
+}
+
+/// One place for each changed listing control: "Hide from apps", which writes
+/// `itunes:block` and each `podcast:block` with no `id`, and the rule of each
+/// platform. A platform control writes each block of its `id`, so its place is
+/// the first of them. A platform that the draft lost gives `blocks/-/ID`.
+fn listing_places(base: &Feed, draft: &Feed) -> Vec<String> {
+    let values = |feed: &Feed, id: Option<&str>| -> Vec<String> {
+        feed.blocks
+            .iter()
+            .filter(|block| block.value.id.as_deref() == id)
+            .map(|block| block.value.value.clone())
+            .collect()
+    };
+    let mut places = Vec::new();
+    if base.itunes_block != draft.itunes_block || values(base, None) != values(draft, None) {
+        places.push("itunes_block".to_owned());
+    }
+    let platforms: BTreeSet<&str> = base
+        .blocks
+        .iter()
+        .chain(&draft.blocks)
+        .filter_map(|block| block.value.id.as_deref())
+        .collect();
+    for id in platforms {
+        if values(base, Some(id)) == values(draft, Some(id)) {
+            continue;
+        }
+        let at = draft
+            .blocks
+            .iter()
+            .position(|block| block.value.id.as_deref() == Some(id));
+        places.push(at.map_or_else(|| format!("blocks/-/{id}"), |at| format!("blocks/{at}")));
     }
     places
 }
@@ -1730,6 +1780,38 @@ mod tests {
         assert!(
             places.fields.is_empty() && places.new_entries.is_empty(),
             "{owner}"
+        );
+    }
+
+    #[test]
+    fn changed_places_give_one_place_for_each_listing_control() {
+        let block = |id: Option<&str>, value: &str| {
+            Entry::new(crate::feed::Block {
+                value: value.into(),
+                id: id.map(str::to_owned),
+            })
+        };
+        let mut base = places_base();
+        base.blocks = vec![block(Some("spotify"), "no")];
+        let mut draft = base.clone();
+        draft.set_platform_hidden("spotify", true);
+        draft.set_hidden(true);
+        let places = changed_places(&base, &draft);
+        assert_eq!(
+            places,
+            ChangedPlaces {
+                computed: vec!["itunes_block".into(), "blocks/0".into()],
+                ..ChangedPlaces::default()
+            },
+            "ADR 0375 item 39: a listing control counts one time. Use listing_places."
+        );
+        base.blocks = vec![block(Some("spotify"), "no"), block(Some("apple"), "yes")];
+        draft = base.clone();
+        draft.blocks.clear();
+        assert_eq!(
+            changed_places(&base, &draft).computed,
+            ["blocks/-/apple", "blocks/-/spotify"],
+            "ADR 0375 item 39: each removed platform rule counts one time. Use listing_places."
         );
     }
 

@@ -1,8 +1,10 @@
 //! The address fields of a feed and the address rule (ADR 0023).
 
+use musicindex_language::Language;
 use serde::Serialize;
 
 use super::Feed;
+use crate::text::{self, Value};
 
 // Use the same link sequence for a search and a correction.
 macro_rules! feed_links {
@@ -48,6 +50,11 @@ pub struct BadAddress {
     /// The place of the field in words for the user, such as
     /// `Credit · The Doerfels · Information address` (ADR 0245 item 3).
     pub place: String,
+    /// The place of the support link without its field, such as
+    /// `Track 1 · Neon Diner · Support link`. Only
+    /// [`Feed::empty_support_addresses`] gives it.
+    #[serde(skip)]
+    pub link_place: Option<String>,
     /// The value of the field.
     pub value: String,
 }
@@ -80,66 +87,69 @@ pub fn is_web_address(text: &str) -> bool {
 macro_rules! walk_feed {
     ($visit:ident, $feed:expr, $iter:ident, [$($m:tt)*]) => {{
         let feed = $feed;
-        $visit("link", "Website", &$($m)* feed.link);
-        $visit("image", "Cover image address", &$($m)* feed.image);
+        let at = |field| Place {
+            holder: Holder::Feed,
+            field,
+        };
+        $visit("link", &at(AddressField::Website), &$($m)* feed.link);
+        $visit("image", &at(AddressField::Cover), &$($m)* feed.image);
         if let Some(image) = &$($m)* feed.rss_image {
-            $visit("rss_image/url", "Cover image address", &$($m)* image.url);
+            $visit("rss_image/url", &at(AddressField::Cover), &$($m)* image.url);
         }
         for (i, image) in feed.images.$iter().enumerate() {
             $visit(
                 &format!("images/{i}/href"),
-                &join(&["Artwork", "Image address"]),
+                &at(AddressField::Artwork),
                 &$($m)* image.value.href,
             );
         }
         for (i, person) in feed.persons.$iter().enumerate() {
-            let name = credit_part(&person.value.name);
+            let name = &person.value.name;
             $visit(
                 &format!("persons/{i}/img"),
-                &join(&[&name, "Picture address"]),
+                &at(AddressField::CreditPicture(name)),
                 &$($m)* person.value.img,
             );
             $visit(
                 &format!("persons/{i}/href"),
-                &join(&[&name, "Information address"]),
+                &at(AddressField::CreditInformation(name)),
                 &$($m)* person.value.href,
             );
         }
         for (i, funding) in feed.fundings.$iter().enumerate() {
             $visit(
                 &format!("fundings/{i}/url"),
-                &join(&["Support link", "Address"]),
+                &at(AddressField::Support),
                 &$($m)* funding.value.url,
             );
         }
         if let Some(license) = &$($m)* feed.license {
-            $visit("license/url", "License text address", &$($m)* license.url);
+            $visit("license/url", &at(AddressField::License), &$($m)* license.url);
         }
         for (i, entry) in feed.items.$iter().enumerate() {
             let path = format!("items/{i}/");
-            let head = format!("Track {} \u{b7} {}", i + 1, title_part(entry.value.title.as_deref()));
-            walk_item!($visit, &$($m)* entry.value, $iter, [$($m)*], &path, &head);
+            walk_item!($visit, &$($m)* entry.value, $iter, [$($m)*], &path, Some(i + 1));
         }
         // A live item has the same address fields as an item, and its
         // content links (ADR 0023 item 1, ADR 0303 item 38).
         for (i, live) in feed.live_items.$iter().enumerate() {
             let path = format!("live_items/{i}/");
-            let head = format!(
-                "Live item \u{b7} {}",
-                title_part(live.value.item.title.as_deref())
-            );
             walk_item!(
                 $visit,
                 &$($m)* live.value.item,
                 $iter,
                 [$($m)*],
                 &format!("{path}item/"),
-                &head
+                None::<usize>
             );
+            let holder = Holder::LiveItem(live.value.item.title.as_deref());
             for (j, link) in live.value.content_links.$iter().enumerate() {
                 $visit(
                     &format!("{path}content_links/{j}/href"),
-                    &join(&[&head, "Link address"]),
+                    &Place {
+                        holder,
+                        field: AddressField::Link,
+                    },
                     &$($m)* link.value.href,
                 );
             }
@@ -147,94 +157,215 @@ macro_rules! walk_feed {
     }};
 }
 
-/// Walk the address fields of one item (ADR 0245 item 3).
+/// Walk the address fields of one item (ADR 0245 item 3). `$number` is the
+/// position of a track from 1, and `None` for a live item.
 macro_rules! walk_item {
-    ($visit:ident, $item:expr, $iter:ident, [$($m:tt)*], $path:expr, $head:expr) => {{
+    ($visit:ident, $item:expr, $iter:ident, [$($m:tt)*], $path:expr, $number:expr) => {{
         let item = $item;
         let path: &str = $path;
-        let head: &str = $head;
+        let holder = Holder::of_item($number, item.title.as_deref());
+        let at = |field| Place { holder, field };
         if let Some(enclosure) = &$($m)* item.enclosure {
-            let label = if head.starts_with("Live item") {
-                "Stream address"
-            } else {
-                "Audio file address"
-            };
             $visit(
                 &format!("{path}enclosure/url"),
-                &join(&[head, label]),
+                &at(AddressField::Audio),
                 &$($m)* enclosure.url,
             );
         }
-        let label = if head.starts_with("Live item") {
-            "Image address"
-        } else {
-            "Track image address"
-        };
-        $visit(&format!("{path}image"), &join(&[head, label]), &$($m)* item.image);
+        $visit(&format!("{path}image"), &at(AddressField::ItemImage), &$($m)* item.image);
         for (i, image) in item.images.$iter().enumerate() {
             $visit(
                 &format!("{path}images/{i}/href"),
-                &join(&[head, "Artwork", "Image address"]),
+                &at(AddressField::Artwork),
                 &$($m)* image.value.href,
             );
         }
         for (i, person) in item.persons.$iter().enumerate() {
-            let name = credit_part(&person.value.name);
+            let name = &person.value.name;
             $visit(
                 &format!("{path}persons/{i}/img"),
-                &join(&[head, &name, "Picture address"]),
+                &at(AddressField::CreditPicture(name)),
                 &$($m)* person.value.img,
             );
             $visit(
                 &format!("{path}persons/{i}/href"),
-                &join(&[head, &name, "Information address"]),
+                &at(AddressField::CreditInformation(name)),
                 &$($m)* person.value.href,
             );
         }
         for (i, funding) in item.fundings.$iter().enumerate() {
             $visit(
                 &format!("{path}fundings/{i}/url"),
-                &join(&[head, "Support link", "Address"]),
+                &at(AddressField::Support),
                 &$($m)* funding.value.url,
             );
         }
         for (i, transcript) in item.transcripts.$iter().enumerate() {
             $visit(
                 &format!("{path}transcripts/{i}/url"),
-                &join(&[head, "Lyrics file address"]),
+                &at(AddressField::Lyrics),
                 &$($m)* transcript.value.url,
             );
         }
         if let Some(license) = &$($m)* item.license {
             $visit(
                 &format!("{path}license/url"),
-                &join(&[head, "License text address"]),
+                &at(AddressField::License),
                 &$($m)* license.url,
             );
         }
     }};
 }
 
-/// Join the parts of a place with " \u{b7} " (ADR 0245 item 3).
-pub(super) fn join(parts: &[&str]) -> String {
-    parts.join(" \u{b7} ")
+/// The part of the feed that holds a field.
+#[derive(Clone, Copy)]
+pub(super) enum Holder<'a> {
+    /// The feed itself.
+    Feed,
+    /// A track, with its position from 1 and its title.
+    Track(usize, Option<&'a str>),
+    /// A live item, with its title.
+    LiveItem(Option<&'a str>),
+}
+
+impl<'a> Holder<'a> {
+    /// A track with the position `number`, or a live item without one.
+    pub(super) fn of_item(number: Option<usize>, title: Option<&'a str>) -> Self {
+        match number {
+            Some(number) => Self::Track(number, title),
+            None => Self::LiveItem(title),
+        }
+    }
+
+    /// The place of the words `field` in this part of the feed (ADR 0245
+    /// item 3).
+    pub(super) fn place(self, language: Language, field: &str) -> String {
+        let head = match self {
+            Self::Feed => return field.to_owned(),
+            Self::Track(number, title) => text::text(
+                language,
+                "place-track",
+                &[
+                    ("number", Value::Text(&number.to_string())),
+                    ("title", Value::Text(title_part(language, title).as_str())),
+                ],
+            ),
+            Self::LiveItem(title) => text::text(
+                language,
+                "place-live-item",
+                &[("title", Value::Text(title_part(language, title).as_str()))],
+            ),
+        };
+        join(language, &head, field)
+    }
+}
+
+/// An address field of a feed, a track or a live item.
+#[derive(Clone, Copy)]
+enum AddressField<'a> {
+    Website,
+    Cover,
+    Artwork,
+    /// The picture of the credit with this name.
+    CreditPicture(&'a str),
+    /// The information page of the credit with this name.
+    CreditInformation(&'a str),
+    Support,
+    License,
+    /// The audio file of a track, or the stream of a live item.
+    Audio,
+    ItemImage,
+    Lyrics,
+    /// A content link of a live item.
+    Link,
+}
+
+/// The place of an address field. The walk makes its words only for a field
+/// that it reports.
+struct Place<'a> {
+    holder: Holder<'a>,
+    field: AddressField<'a>,
+}
+
+impl Place<'_> {
+    /// The words of the place.
+    fn text(&self, language: Language) -> String {
+        let live = matches!(self.holder, Holder::LiveItem(_));
+        let field = match self.field {
+            AddressField::Website => text::text(language, "place-website", &[]),
+            AddressField::Cover => text::text(language, "place-cover-address", &[]),
+            AddressField::Artwork => join(
+                language,
+                &text::text(language, "place-artwork", &[]),
+                &text::text(language, "place-image-address", &[]),
+            ),
+            AddressField::CreditPicture(name) => join(
+                language,
+                &credit_part(language, name),
+                &text::text(language, "place-picture-address", &[]),
+            ),
+            AddressField::CreditInformation(name) => join(
+                language,
+                &credit_part(language, name),
+                &text::text(language, "place-information-address", &[]),
+            ),
+            AddressField::Support => {
+                return join(
+                    language,
+                    &self.support_link(language),
+                    &text::text(language, "place-address", &[]),
+                );
+            }
+            AddressField::License => text::text(language, "place-license-address", &[]),
+            AddressField::Audio if live => text::text(language, "place-stream-address", &[]),
+            AddressField::Audio => text::text(language, "place-audio-address", &[]),
+            AddressField::ItemImage if live => text::text(language, "place-image-address", &[]),
+            AddressField::ItemImage => text::text(language, "place-track-image-address", &[]),
+            AddressField::Lyrics => text::text(language, "place-lyrics-address", &[]),
+            AddressField::Link => text::text(language, "place-link-address", &[]),
+        };
+        self.holder.place(language, &field)
+    }
+
+    /// The place of the support link of this part of the feed, without its
+    /// field.
+    fn support_link(&self, language: Language) -> String {
+        self.holder
+            .place(language, &text::text(language, "place-support-link", &[]))
+    }
+}
+
+/// Join two parts of a place (ADR 0245 item 3).
+pub(super) fn join(language: Language, first: &str, second: &str) -> String {
+    text::text(
+        language,
+        "place-join",
+        &[
+            ("first", Value::Text(first)),
+            ("second", Value::Text(second)),
+        ],
+    )
 }
 
 /// The part of a place for a credit (ADR 0245 item 3).
-pub(super) fn credit_part(name: &str) -> String {
+pub(super) fn credit_part(language: Language, name: &str) -> String {
     match Some(name.trim()).filter(|n| !n.is_empty()) {
-        Some(name) => format!("Credit \u{b7} {name}"),
-        None => "Credit".to_owned(),
+        Some(name) => text::text(
+            language,
+            "place-named-credit",
+            &[("name", Value::Text(name))],
+        ),
+        None => text::text(language, "place-credit", &[]),
     }
 }
 
 /// The title part of a place. The editor shows "Untitled track" for an item
 /// with no title (ADR 0245 item 3).
-pub(crate) fn title_part(title: Option<&str>) -> &str {
-    title
-        .map(str::trim)
-        .filter(|t| !t.is_empty())
-        .unwrap_or("Untitled track")
+pub(crate) fn title_part(language: Language, title: Option<&str>) -> String {
+    title.map(str::trim).filter(|t| !t.is_empty()).map_or_else(
+        || text::text(language, "untitled-track", &[]),
+        str::to_owned,
+    )
 }
 
 /// The text with `https://` in front, when that gives a web address
@@ -270,9 +401,9 @@ impl Feed {
     /// (ADR 0023 items 1 and 2). The core refuses a write when the list is
     /// not empty.
     #[must_use]
-    pub fn bad_addresses(&self) -> Vec<BadAddress> {
+    pub fn bad_addresses(&self, language: Language) -> Vec<BadAddress> {
         let mut found = Vec::new();
-        let mut visit = |path: &str, place: &str, slot: &Option<String>| {
+        let mut visit = |path: &str, place: &Place<'_>, slot: &Option<String>| {
             // An empty field is no address (ADR 0023 item 2). A placeholder
             // address is replaced at the public address (ADR 0122 item 15).
             if let Some(value) = slot.as_ref().filter(|v| !v.is_empty())
@@ -281,7 +412,8 @@ impl Feed {
             {
                 found.push(BadAddress {
                     field: path.to_owned(),
-                    place: place.to_owned(),
+                    place: place.text(language),
+                    link_place: None,
                     value: value.clone(),
                 });
             }
@@ -295,14 +427,15 @@ impl Feed {
     /// specification makes `url` required. The core refuses a write when the
     /// list is not empty (ADR 0309 item 3).
     #[must_use]
-    pub fn empty_support_addresses(&self) -> Vec<BadAddress> {
+    pub fn empty_support_addresses(&self, language: Language) -> Vec<BadAddress> {
         let mut found = Vec::new();
-        let mut visit = |path: &str, place: &str, slot: &Option<String>| {
+        let mut visit = |path: &str, place: &Place<'_>, slot: &Option<String>| {
             let support = path.starts_with("fundings/") || path.contains("/fundings/");
             if support && slot.as_deref().is_none_or(|v| v.trim().is_empty()) {
                 found.push(BadAddress {
                     field: path.to_owned(),
-                    place: place.to_owned(),
+                    place: place.text(language),
+                    link_place: Some(place.support_link(language)),
                     value: slot.clone().unwrap_or_default(),
                 });
             }
@@ -319,7 +452,7 @@ impl Feed {
     /// Gives [`UnknownAddressField`] when `field` names no address field.
     pub fn set_address(&mut self, field: &str, text: &str) -> Result<(), UnknownAddressField> {
         let mut done = false;
-        let mut visit = |path: &str, _place: &str, slot: &mut Option<String>| {
+        let mut visit = |path: &str, _place: &Place<'_>, slot: &mut Option<String>| {
             if path == field && !done {
                 *slot = Some(text.to_owned());
                 done = true;
@@ -383,7 +516,11 @@ mod tests {
             ],
             ..Feed::default()
         };
-        let fields: Vec<_> = feed.bad_addresses().into_iter().map(|b| b.field).collect();
+        let fields: Vec<_> = feed
+            .bad_addresses(Language::En)
+            .into_iter()
+            .map(|b| b.field)
+            .collect();
         assert_eq!(fields, ["link", "license/url", "items/1/enclosure/url"]);
     }
 
@@ -401,7 +538,11 @@ mod tests {
             }));
         let mut feed = Feed::default();
         feed.live_items.push(Entry::new(live));
-        let fields: Vec<String> = feed.bad_addresses().into_iter().map(|b| b.field).collect();
+        let fields: Vec<String> = feed
+            .bad_addresses(Language::En)
+            .into_iter()
+            .map(|b| b.field)
+            .collect();
         assert_eq!(fields, ["live_items/0/item/enclosure/url"]);
     }
 
@@ -449,7 +590,11 @@ mod tests {
             ..Feed::default()
         };
         feed.items.push(Entry::new(Item::default()));
-        let places: Vec<String> = feed.bad_addresses().into_iter().map(|b| b.place).collect();
+        let places: Vec<String> = feed
+            .bad_addresses(Language::En)
+            .into_iter()
+            .map(|b| b.place)
+            .collect();
         assert_eq!(
             places,
             [

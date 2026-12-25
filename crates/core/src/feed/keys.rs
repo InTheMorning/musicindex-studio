@@ -1,10 +1,12 @@
 //! The Nostr key fields of a feed and the key rule (ADR 0074).
 
+use musicindex_language::Language;
 use serde::Serialize;
 
-use super::links::{credit_part, join, title_part};
+use super::links::{Holder, credit_part, join};
 use super::{Entry, Feed, Item, Person};
 use crate::nostr_events::npub_text;
+use crate::text;
 
 /// A key field that does not decode as a Nostr key.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -56,24 +58,41 @@ struct Field<'a> {
     scope: KeyScope<'a>,
     kind: KeyField,
     path: String,
-    place: String,
+    place: KeyPlace<'a>,
     value: &'a str,
+}
+
+/// The place of a key field. The walk makes its words only for a key that it
+/// reports.
+#[derive(Clone, Copy)]
+struct KeyPlace<'a> {
+    holder: Holder<'a>,
+    /// The name of the credit that holds the key, when a credit holds it.
+    credit: Option<&'a str>,
+}
+
+impl KeyPlace<'_> {
+    fn text(self, language: Language) -> String {
+        let mut key = text::text(language, "place-nostr-key", &[]);
+        if let Some(name) = self.credit {
+            key = join(language, &credit_part(language, name), &key);
+        }
+        self.holder.place(language, &key)
+    }
 }
 
 fn persons<'a>(
     out: &mut Vec<Field<'a>>,
     scope: KeyScope<'a>,
     path: &str,
-    head: &str,
+    holder: Holder<'a>,
     list: &'a [Entry<Person>],
 ) {
     for (i, person) in list.iter().enumerate() {
         if let Some(npub) = person.npub.as_deref() {
-            let credit = credit_part(&person.name);
-            let place = if head.is_empty() {
-                join(&[&credit, "Nostr key"])
-            } else {
-                join(&[head, &credit, "Nostr key"])
+            let place = KeyPlace {
+                holder,
+                credit: Some(&person.value.name),
             };
             out.push(Field {
                 scope,
@@ -89,26 +108,28 @@ fn persons<'a>(
 /// Each key field of the feed, with its path in the JSON model.
 fn fields(feed: &Feed) -> Vec<Field<'_>> {
     let mut out = Vec::new();
-    persons(&mut out, KeyScope::Channel, "", "", &feed.persons);
+    persons(&mut out, KeyScope::Channel, "", Holder::Feed, &feed.persons);
     for (i, txt) in feed.txts.iter().enumerate() {
         if txt.purpose.as_deref() == Some("npub") {
             out.push(Field {
                 scope: KeyScope::Channel,
                 kind: KeyField::Text,
                 path: format!("txts/{i}/value"),
-                place: "Nostr key".to_owned(),
+                place: KeyPlace {
+                    holder: Holder::Feed,
+                    credit: None,
+                },
                 value: &txt.value.value,
             });
         }
     }
     for (j, item) in feed.items.iter().enumerate() {
         let scope = KeyScope::Track(ItemIdentity::of(item));
-        let head = format!("Track {} · {}", j + 1, title_part(item.title.as_deref()));
         persons(
             &mut out,
             scope,
             &format!("items/{j}/"),
-            &head,
+            Holder::Track(j + 1, item.title.as_deref()),
             &item.persons,
         );
     }
@@ -118,7 +139,7 @@ fn fields(feed: &Feed) -> Vec<Field<'_>> {
             &mut out,
             scope,
             &format!("live_items/{j}/"),
-            &format!("Live item · {}", title_part(live.item.title.as_deref())),
+            Holder::LiveItem(live.item.title.as_deref()),
             &live.item.persons,
         );
     }
@@ -128,8 +149,8 @@ fn fields(feed: &Feed) -> Vec<Field<'_>> {
 impl Feed {
     /// Each invalid key field of the feed (ADR 0378 item 5).
     #[must_use]
-    pub fn bad_keys(&self) -> Vec<BadKey> {
-        self.new_bad_keys(|| None)
+    pub fn bad_keys(&self, language: Language) -> Vec<BadKey> {
+        self.new_bad_keys(language, || None)
     }
 
     /// The text of each key field of the feed.
@@ -142,7 +163,11 @@ impl Feed {
     }
 
     /// Each invalid key field that the hosted feed does not have (ADR 0378 item 5).
-    pub fn new_bad_keys(&self, read_hosted: impl FnOnce() -> Option<Self>) -> Vec<BadKey> {
+    pub fn new_bad_keys(
+        &self,
+        language: Language,
+        read_hosted: impl FnOnce() -> Option<Self>,
+    ) -> Vec<BadKey> {
         let bad: Vec<_> = fields(self)
             .into_iter()
             .filter(|field| is_bad(field.value))
@@ -166,7 +191,7 @@ impl Feed {
                 }
                 Some(BadKey {
                     field: field.path,
-                    place: field.place,
+                    place: field.place.text(language),
                     value: field.value.to_owned(),
                 })
             })
@@ -220,7 +245,11 @@ mod tests {
             })],
             ..Feed::default()
         };
-        let fields: Vec<_> = feed.bad_keys().into_iter().map(|b| b.field).collect();
+        let fields: Vec<_> = feed
+            .bad_keys(Language::En)
+            .into_iter()
+            .map(|b| b.field)
+            .collect();
         assert_eq!(
             fields,
             [

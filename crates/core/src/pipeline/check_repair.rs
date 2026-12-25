@@ -6,6 +6,8 @@
 //! workspace: [`repair_step`] names the read, [`run_step`] sends it, and
 //! [`apply_check_repair`] changes the draft.
 
+use musicindex_language::Language;
+
 use super::{
     Collection, DraftRow, Feed, FeedId, Hosts, PipelineError, PipelineErrorKind, changed_draft,
     current_draft, dated_like_base, draft_url, feed_move, revision, set_self_link,
@@ -735,7 +737,7 @@ fn full_address_plan(feed: &Feed, finding: &Finding) -> Result<Plan, PipelineErr
         return Err(invalid("the finding names no address field"));
     };
     let current = feed
-        .bad_addresses()
+        .bad_addresses(Language::En)
         .into_iter()
         .find(|bad| bad.field == field)
         .filter(|bad| bad.value == named)

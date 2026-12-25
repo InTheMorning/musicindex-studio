@@ -3,6 +3,7 @@
 //! prefix, and the `fee` values of musicindex ADR 0101 R-FEED-4 item 5.
 //! ADR 0244 records this work in Studio.
 
+use musicindex_language::Language;
 use studio_core::feed::{FeeReading, Feed};
 use studio_core::feed_check::{Facts, FindingKind, FindingLevel, check};
 use studio_core::xml::Document;
@@ -82,7 +83,7 @@ fn feed(fees: &[Option<&str>]) -> (String, Feed) {
 }
 
 fn unknown_fee_findings(feed: &Feed) -> Vec<studio_core::feed_check::Finding> {
-    check(feed, &Facts::default())
+    check(feed, &Facts::default(), Language::En)
         .into_iter()
         .filter(|f| f.kind == FindingKind::UnknownFee)
         .collect()

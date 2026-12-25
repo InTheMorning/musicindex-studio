@@ -92,6 +92,7 @@ pub(crate) struct SentDelete {
 /// the final sheet (ADR 0131 items 10, 11 and 13). The route writes nothing
 /// on a host.
 pub(crate) async fn delete_draft(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentDelete>,
@@ -158,7 +159,9 @@ pub(crate) async fn delete_draft(
         Ok((started.summary, names, w.collection.draft_operations(id)?))
     })
     .await?;
-    let mut answer = diff_after(shared.clone(), id, |_| Ok(())).await?.0;
+    let mut answer = diff_after(shared.clone(), id, language, |_| Ok(()))
+        .await?
+        .0;
     // A second request can select different files during the read of the time.
     let same = blocking(shared, move |w| {
         Ok(w.collection.draft_operations(id)? == operations)
@@ -224,9 +227,13 @@ fn file_selection_error(error: studio_core::pipeline::PipelineError) -> crate::e
 
 /// Start the draft that brings the deleted file back to its address (ADR
 /// 0131 item 14). The answer is its diff.
-pub(crate) async fn restore_draft(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+pub(crate) async fn restore_draft(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
     let id = FeedId(id);
-    diff_after(shared, id, move |w| {
+    diff_after(shared, id, language, move |w| {
         let hosts = w.hosts()?;
         feed_delete::start_restore_draft(&w.collection, &hosts, id)?;
         Ok(())

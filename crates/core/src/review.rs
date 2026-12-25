@@ -13,6 +13,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ops::RangeInclusive;
 
+use musicindex_language::Language;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use similar::{
@@ -21,6 +22,7 @@ use similar::{
 };
 
 use crate::feed::Feed;
+use crate::text;
 use crate::xml::{Document, Element, ElementSpan, Ns};
 
 /// The kind of a [`FieldGroup`] (ADR 0114 item 1).
@@ -124,6 +126,10 @@ pub struct FieldGroup {
     pub position: Option<usize>,
     /// The changes of the group.
     pub changes: Vec<FieldChange>,
+    /// The two values of the switch "Hide from apps", old and new, on its row.
+    /// [`word_hidden_row`] makes the words of the row from them.
+    #[serde(skip)]
+    hidden: Option<[bool; 2]>,
 }
 
 /// The kind of a [`DiffLine`].
@@ -919,8 +925,8 @@ fn simplify_hidden_changes(
             entry: None,
             entry_index: None,
             name: None,
-            old: Some(Value::from(if old.hidden() { "Yes" } else { "No" })),
-            new: Some(Value::from(if new.hidden() { "Yes" } else { "No" })),
+            old: Some(yes_or_no(old.hidden(), Language::En)),
+            new: Some(yes_or_no(new.hidden(), Language::En)),
             old_at: hidden_changes
                 .iter()
                 .find_map(|change| change.old_at.clone()),
@@ -933,7 +939,31 @@ fn simplify_hidden_changes(
             draft_at: String::new(),
             list_entry: false,
         }],
+        hidden: Some([old.hidden(), new.hidden()]),
     });
+}
+
+/// Give the words of the row "Hide from apps" in `language` (musicindex ADR
+/// 0162). [`review`] gives them in English.
+pub fn word_hidden_row(groups: &mut [FieldGroup], language: Language) {
+    for group in groups {
+        let Some([old, new]) = group.hidden else {
+            continue;
+        };
+        for change in &mut group.changes {
+            change.old = Some(yes_or_no(old, language));
+            change.new = Some(yes_or_no(new, language));
+        }
+    }
+}
+
+/// The word for a switch that is on or off.
+fn yes_or_no(on: bool, language: Language) -> Value {
+    Value::from(if on {
+        text::text(language, "value-yes", &[])
+    } else {
+        text::text(language, "value-no", &[])
+    })
 }
 
 fn push_group(
@@ -959,6 +989,7 @@ fn push_group(
         name,
         position,
         changes,
+        hidden: None,
     });
 }
 
@@ -2684,9 +2715,10 @@ pub fn missing_file_rows<S: std::hash::BuildHasher>(
     feed: &crate::feed::Feed,
     missing: &std::collections::HashMap<String, u16, S>,
     operations: &[crate::pipeline::HostOperation],
+    language: Language,
 ) -> Vec<MissingFileRow> {
     let mut seen = std::collections::HashSet::new();
-    crate::missing_file::findings(feed, missing)
+    crate::missing_file::findings(feed, missing, language)
         .into_iter()
         .filter_map(|finding| {
             let url = finding.url.as_deref()?;
@@ -2707,9 +2739,11 @@ pub fn missing_file_rows<S: std::hash::BuildHasher>(
                     crate::feed_check::FindingLevel::Warning
                 },
                 text: if uploads {
-                    format!("Studio uploads {url} with this write.")
+                    let url = [("url", text::Value::Text(url))];
+                    text::text(language, "review-file-uploads", &url)
                 } else {
-                    format!("{url} is not on the file host.")
+                    let url = [("url", text::Value::Text(url))];
+                    text::text(language, "review-file-missing", &url)
                 },
                 finding,
             })
@@ -2737,6 +2771,7 @@ pub fn file_move_rows(
     hosts: &crate::inventory::Hosts,
     id: crate::collection::FeedId,
     net: Option<&crate::feed_reads::NetworkFacts>,
+    language: Language,
 ) -> Result<Vec<FileMoveRow>, crate::pipeline::PipelineError> {
     let Some(draft) = collection.draft(id)? else {
         return Ok(Vec::new());
@@ -2768,7 +2803,7 @@ pub fn file_move_rows(
             rows.push(FileMoveRow {
                 old,
                 level: crate::feed_check::FindingLevel::Warning,
-                text: "Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed.".into(),
+                text: text::text(language, "review-file-at-old-address", &[]),
             });
         }
     }

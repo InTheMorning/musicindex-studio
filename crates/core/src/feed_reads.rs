@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use musicindex_language::Language;
 use serde::Serialize;
 
 use crate::discover::ReadFailure;
@@ -309,12 +310,13 @@ pub fn check_with(
     link_targets: &[feed_check::LinkTarget],
     known_guid: Option<String>,
     read_guid: Option<String>,
+    language: Language,
 ) -> CheckResult {
     let mut facts = facts_for(links, net, link_targets);
     facts.known_guid = known_guid;
     facts.read_guid = read_guid;
     CheckResult {
-        findings: feed_check::check(&links.feed, &facts),
+        findings: feed_check::check(&links.feed, &facts, language),
         unreadable: net.map(|n| n.unreadable.clone()).unwrap_or_default(),
     }
 }
@@ -948,7 +950,11 @@ mod tests {
         let net = gather(&links(feed.clone()), &feeds, &ScriptedFileReads::empty());
         assert_eq!(net.move_chain, Some(vec![NEW.to_owned(), THIRD.to_owned()]));
         assert!(net.refused_links.is_empty() && net.unreadable.is_empty());
-        let found = feed_check::check(&feed, &facts_for(&links(feed.clone()), Some(&net), &[]));
+        let found = feed_check::check(
+            &feed,
+            &facts_for(&links(feed.clone()), Some(&net), &[]),
+            Language::En,
+        );
         assert!(
             found
                 .iter()
@@ -1116,14 +1122,21 @@ mod tests {
         assert_eq!(net.index, None);
         assert_eq!(net.unreadable, Vec::<String>::new());
         assert!(
-            check_with(&links(Feed::default()), Some(&net), &[], None, None)
-                .findings
-                .iter()
-                .all(|f| !matches!(
-                    f.kind,
-                    feed_check::FindingKind::IndexAddressDiffers
-                        | feed_check::FindingKind::CopyOtherRecipients
-                ))
+            check_with(
+                &links(Feed::default()),
+                Some(&net),
+                &[],
+                None,
+                None,
+                Language::En
+            )
+            .findings
+            .iter()
+            .all(|f| !matches!(
+                f.kind,
+                feed_check::FindingKind::IndexAddressDiffers
+                    | feed_check::FindingKind::CopyOtherRecipients
+            ))
         );
     }
 
@@ -1141,11 +1154,18 @@ mod tests {
         let feed = feed_with_track("https://files.example/a.mp3", None);
         gather_index(&links(feed.clone()), &reads, &mut net);
         assert_eq!(reads.reads().len(), 2);
-        let kinds: Vec<_> = check_with(&links(feed.clone()), Some(&net), &[], None, None)
-            .findings
-            .iter()
-            .map(|f| f.kind)
-            .collect();
+        let kinds: Vec<_> = check_with(
+            &links(feed.clone()),
+            Some(&net),
+            &[],
+            None,
+            None,
+            Language::En,
+        )
+        .findings
+        .iter()
+        .map(|f| f.kind)
+        .collect();
         assert!(kinds.contains(&feed_check::FindingKind::IndexAddressDiffers));
         assert!(kinds.contains(&feed_check::FindingKind::CopyOtherRecipients));
 
@@ -1169,7 +1189,7 @@ mod tests {
             .with_presence(Ok(IndexPresence::Superseded("g-new".to_owned())));
         let mut net = NetworkFacts::default();
         gather_index(&links(feed.clone()), &reads, &mut net);
-        let finding = check_with(&links(feed), Some(&net), &[], None, None)
+        let finding = check_with(&links(feed), Some(&net), &[], None, None, Language::En)
             .findings
             .into_iter()
             .find(|finding| finding.kind == feed_check::FindingKind::IndexGuidChanged)
@@ -1250,10 +1270,14 @@ mod missing_file_tests {
         assert_eq!(net.missing_files.len(), 3);
         assert!(net.missing_files.values().all(|status| *status == 404));
         assert_eq!(net.unreadable, Vec::<String>::new());
-        let findings: Vec<_> = feed_check::check(&links.feed, &facts_for(&links, Some(&net), &[]))
-            .into_iter()
-            .filter(|finding| finding.kind == FindingKind::MissingFile)
-            .collect();
+        let findings: Vec<_> = feed_check::check(
+            &links.feed,
+            &facts_for(&links, Some(&net), &[]),
+            Language::En,
+        )
+        .into_iter()
+        .filter(|finding| finding.kind == FindingKind::MissingFile)
+        .collect();
         assert_eq!(findings.len(), 3);
         assert!(
             findings
@@ -1287,9 +1311,13 @@ mod missing_file_tests {
         );
         links.feed.items[0].value.enclosure.as_mut().unwrap().url = Some(server.url("/new.mp3"));
         assert!(
-            feed_check::check(&links.feed, &facts_for(&links, Some(&net), &[]))
-                .iter()
-                .all(|finding| finding.kind != FindingKind::MissingFile)
+            feed_check::check(
+                &links.feed,
+                &facts_for(&links, Some(&net), &[]),
+                Language::En,
+            )
+            .iter()
+            .all(|finding| finding.kind != FindingKind::MissingFile)
         );
     }
 }

@@ -1,6 +1,7 @@
 //! Feeds on a file host with no public address get a placeholder GUID, and
 //! the real GUID when the host gets a public address (ADR 0122).
 
+use musicindex_language::Language;
 use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -845,7 +846,7 @@ fn a_track_on_a_folder_with_no_public_address_gets_a_placeholder_address() {
     assert_eq!(url, "pending:my-album/01 Song.mp3");
     let (feed, _) = pipeline::draft_model(&s.collection, album).unwrap();
     assert!(
-        feed.bad_addresses().is_empty(),
+        feed.bad_addresses(Language::En).is_empty(),
         "a placeholder is no bad address"
     );
 

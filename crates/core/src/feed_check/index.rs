@@ -1,10 +1,13 @@
 //! The findings about what the index holds (ADR 0175 items 3, 6, 10 and
 //! 11). The check takes the facts as data and sends no request.
 
+use musicindex_language::Language;
+
 use super::{Facts, Finding, FindingKind, FindingLevel, same_but_spelling};
 use crate::datetime;
 use crate::feed::Feed;
 use crate::musicindex::IndexCopy;
+use crate::text::{self, Value};
 
 /// What the index holds for a feed (ADR 0175 item 2). The caller sets it
 /// from the reads of the index. A feed with no `podcast:guid` has no index
@@ -47,11 +50,11 @@ pub fn index_read(index_date: Option<i64>, written_date: Option<i64>) -> Option<
 impl IndexLine {
     /// The text for the user.
     #[must_use]
-    pub fn text(self) -> &'static str {
+    pub fn text(self, language: Language) -> String {
         match self {
-            Self::NotHeld => "Music Index does not hold this feed yet.",
-            Self::NotHeldHidden => "Music Index does not hold this feed.",
-            Self::LastWriteNotRead => "Music Index has not read your last write yet.",
+            Self::NotHeld => text::text(language, "index-not-held", &[]),
+            Self::NotHeldHidden => text::text(language, "index-not-held-hidden", &[]),
+            Self::LastWriteNotRead => text::text(language, "index-last-write-not-read", &[]),
         }
     }
 }
@@ -86,27 +89,50 @@ pub fn index_line(
 /// Music Index. Studio sends no report. `public_address` is none when the
 /// feed has no public address.
 #[must_use]
-pub fn copy_report(guid: Option<&str>, public_address: Option<&str>, copy_url: &str) -> String {
-    format!(
-        "Feed GUID: {}\nPublic address of the feed: {}\nCopy URL: {copy_url}\n\
-         The copy gives the same feed GUID and has other payment recipients.",
-        guid.unwrap_or("not known"),
-        public_address.unwrap_or("not known"),
+pub fn copy_report(
+    guid: Option<&str>,
+    public_address: Option<&str>,
+    copy_url: &str,
+    language: Language,
+) -> String {
+    let no_guid = text::text(language, "value-guid-not-known", &[]);
+    let no_address = text::text(language, "value-address-not-known", &[]);
+    text::text(
+        language,
+        "copy-report",
+        &[
+            ("guid", Value::Text(guid.unwrap_or(&no_guid))),
+            (
+                "address",
+                Value::Text(public_address.unwrap_or(&no_address)),
+            ),
+            ("url", Value::Text(copy_url)),
+        ],
     )
 }
 
 /// The findings `index_address_differs` and `copy_other_recipients`.
-pub(super) fn check_index(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
+pub(super) fn check_index(
+    feed: &Feed,
+    facts: &Facts,
+    language: Language,
+    found: &mut Vec<Finding>,
+) {
     let Some(index) = facts.index.as_ref() else {
         return;
     };
     if let Some(new) = index.superseded_by.as_deref() {
-        let guid = feed.podcast_guid.as_deref().unwrap_or("not known");
+        let not_known = text::text(language, "value-guid-not-known", &[]);
+        let guid = feed.podcast_guid.as_deref().unwrap_or(&not_known);
         found.push(Finding {
             kind: FindingKind::IndexGuidChanged,
             level: FindingLevel::Warning,
-            title: "Music Index changed the GUID of this feed".to_owned(),
-            reason: format!("Music Index now holds this feed as {new}. This draft has {guid}."),
+            title: text::text(language, "title-index-guid-changed", &[]),
+            reason: text::text(
+                language,
+                "reason-index-guid-changed",
+                &[("new", Value::Text(new)), ("guid", Value::Text(guid))],
+            ),
             entry: None,
             repair: None,
             second_repair: None,
@@ -128,8 +154,12 @@ pub(super) fn check_index(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) 
         found.push(Finding {
             kind: FindingKind::IndexAddressDiffers,
             level: FindingLevel::Notice,
-            title: "Music Index has another address".to_owned(),
-            reason: format!("Music Index holds {held}. The public address is {public}."),
+            title: text::text(language, "title-index-address", &[]),
+            reason: text::text(
+                language,
+                "reason-index-address",
+                &[("held", Value::Text(held)), ("public", Value::Text(public))],
+            ),
             entry: None,
             repair: None,
             second_repair: None,
@@ -148,10 +178,11 @@ pub(super) fn check_index(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) 
         found.push(Finding {
             kind: FindingKind::CopyOtherRecipients,
             level: FindingLevel::Warning,
-            title: "A copy pays other people".to_owned(),
-            reason: format!(
-                "The copy at {} gives the same feed GUID. It has other payment recipients.",
-                copy.url
+            title: text::text(language, "title-copy-pays-others", &[]),
+            reason: text::text(
+                language,
+                "reason-copy-pays-others",
+                &[("url", Value::Text(&copy.url))],
             ),
             entry: None,
             repair: None,
@@ -196,7 +227,7 @@ mod tests {
             ..Facts::default()
         };
         let mut found = Vec::new();
-        check_index(&Feed::default(), &facts, &mut found);
+        check_index(&Feed::default(), &facts, Language::En, &mut found);
         found
     }
 
@@ -224,7 +255,7 @@ mod tests {
             ..Facts::default()
         };
         let mut findings = Vec::new();
-        check_index(&feed, &facts, &mut findings);
+        check_index(&feed, &facts, Language::En, &mut findings);
         assert_eq!(findings.len(), 1, "ADR 0249 item 11: fix check_index");
         assert_eq!(
             findings[0].kind,
@@ -346,7 +377,7 @@ mod tests {
             index: Some(index),
             ..Facts::default()
         };
-        let got: Vec<_> = super::super::check(&feed, &facts)
+        let got: Vec<_> = super::super::check(&feed, &facts, Language::En)
             .iter()
             .map(|f| f.kind)
             .collect();
@@ -357,7 +388,10 @@ mod tests {
                 FindingKind::CopyOtherRecipients
             ]
         );
-        assert_eq!(kinds(&super::super::check(&feed, &Facts::default())), []);
+        assert_eq!(
+            kinds(&super::super::check(&feed, &Facts::default(), Language::En)),
+            []
+        );
     }
 
     #[test]
@@ -393,15 +427,15 @@ mod tests {
         assert_eq!(index_line(Some(&index), None, false), None);
         assert_eq!(index_line(Some(&index), Some("not a date"), false), None);
         assert_eq!(
-            IndexLine::NotHeld.text(),
+            IndexLine::NotHeld.text(Language::En),
             "Music Index does not hold this feed yet."
         );
         assert_eq!(
-            IndexLine::NotHeldHidden.text(),
+            IndexLine::NotHeldHidden.text(Language::En),
             "Music Index does not hold this feed."
         );
         assert_eq!(
-            IndexLine::LastWriteNotRead.text(),
+            IndexLine::LastWriteNotRead.text(Language::En),
             "Music Index has not read your last write yet."
         );
     }

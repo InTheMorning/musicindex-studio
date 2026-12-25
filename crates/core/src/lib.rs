@@ -69,6 +69,7 @@ pub mod signed_request;
 pub mod stream;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
+pub mod text;
 pub mod vault;
 pub mod web;
 pub mod xml;

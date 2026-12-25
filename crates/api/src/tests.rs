@@ -7362,6 +7362,52 @@ async fn each_host_route_of_a_read_only_feed_with_no_folder_gives_an_error() {
 }
 
 #[tokio::test]
+async fn a_french_request_gets_the_english_texts_of_a_feed() {
+    let app = app();
+    let id = set_up(&app).await;
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    model["persons"] = json!([{ "name": "Ann", "npub": "npub1xyz" }]);
+    let (status, saved) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    // The core has no French file at this time, so each shown text of these
+    // routes comes from English (musicindex ADR 0162 R-LANG-2 item 3).
+    for (route, part) in [
+        ("draft", "bad_keys"),
+        ("diff", "bad_fields"),
+        ("check", "findings"),
+    ] {
+        let path = format!("/api/v1/feeds/{id}/{route}");
+        let mut french = request("GET", &path, None);
+        french.headers_mut().insert(
+            header::ACCEPT_LANGUAGE,
+            header::HeaderValue::from_static("fr"),
+        );
+        let (status, french, _) = send(&app, french).await;
+        assert_eq!(status, StatusCode::OK, "{route}: {french}");
+        let (_, english) = call(&app, "GET", &path, None).await;
+        assert_ne!(english[part], json!([]), "{route}");
+        assert_eq!(french[part], english[part], "{route}");
+    }
+    let (_, check) = call(&app, "GET", &format!("/api/v1/feeds/{id}/check"), None).await;
+    assert!(
+        check["findings"].as_array().unwrap().iter().any(|finding| {
+            finding["title"]
+                .as_str()
+                .is_some_and(|title| title.contains(' '))
+        }),
+        "a finding gives a sentence and not a key: {check}"
+    );
+}
+
+#[tokio::test]
 async fn the_draft_and_the_save_give_bad_keys() {
     let app = app();
     let id = set_up(&app).await;

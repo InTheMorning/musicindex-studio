@@ -1,5 +1,6 @@
 //! The write pipeline over the local folder connector (ADR 0007, ADR 0015).
 
+use musicindex_language::Language;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::Read;
@@ -4270,7 +4271,7 @@ fn temporary_area_review_reads_the_site_only_for_files_absent_from_the_area() {
         .collect();
     temporary.update_missing(&reads, &mut missing);
 
-    let warnings = review::missing_file_rows(&feed, &missing, &[]);
+    let warnings = review::missing_file_rows(&feed, &missing, &[], Language::En);
     assert_eq!(warnings.len(), 1);
     assert_eq!(
         warnings[0].level,
@@ -4313,7 +4314,7 @@ fn temporary_area_review_reads_an_address_with_an_encoded_slash() {
 
     assert!(server.requests(path) > 0);
     assert_eq!(missing.get(&address), Some(&404));
-    let warnings = studio_core::review::missing_file_rows(&feed, &missing, &[]);
+    let warnings = studio_core::review::missing_file_rows(&feed, &missing, &[], Language::En);
     assert_eq!(warnings.len(), 1);
     assert_eq!(
         warnings[0].level,
@@ -6271,7 +6272,7 @@ fn a_key_that_the_user_did_not_change_stays_as_it_is_also_when_it_is_bad() {
     let (saved, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
     assert_eq!(saved.persons[0].npub.as_deref(), Some(hex.as_str()));
     assert_eq!(saved.txts[0].value.value, "bad key");
-    assert_eq!(saved.bad_keys().len(), 2);
+    assert_eq!(saved.bad_keys(Language::En).len(), 2);
     assert_ne!(hex, npub);
 }
 
@@ -10022,13 +10023,14 @@ fn missing_file_repair_uploads_the_same_bytes_at_the_feed_address() {
     fs::remove_file(s.dir.path().join(path)).unwrap();
     let (feed, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
     let missing = std::collections::HashMap::from([(AUDIO_ADDRESS.to_owned(), 404)]);
-    let mut findings = studio_core::missing_file::findings(&feed, &missing);
+    let mut findings = studio_core::missing_file::findings(&feed, &missing, Language::En);
     studio_core::missing_file::set_repairs(
         &s.collection,
         &s.hosts,
         &s.library,
         s.feed,
         &mut findings,
+        Language::En,
     )
     .unwrap();
     assert_eq!(
@@ -10058,7 +10060,8 @@ fn missing_file_repair_uploads_the_same_bytes_at_the_feed_address() {
     assert_eq!(s.collection.draft_operations(s.feed).unwrap().len(), 1);
     assert!(!s.dir.path().join(path).exists());
     let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
-    let rows = studio_core::review::missing_file_rows(&feed, &missing, &diff.operations);
+    let rows =
+        studio_core::review::missing_file_rows(&feed, &missing, &diff.operations, Language::En);
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].level, studio_core::feed_check::FindingLevel::Notice);
     assert_eq!(
@@ -10075,6 +10078,7 @@ fn missing_file_repair_uploads_the_same_bytes_at_the_feed_address() {
         &s.library,
         s.feed,
         &mut findings,
+        Language::En,
     )
     .unwrap();
 }
@@ -10088,13 +10092,14 @@ fn a_missing_file_with_no_library_bytes_warns_and_does_not_stop_the_write() {
     fs::remove_file(s.library.path("album", "Old.mp3")).unwrap();
     let (feed, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
     let missing = std::collections::HashMap::from([(AUDIO_ADDRESS.to_owned(), 410)]);
-    let mut findings = studio_core::missing_file::findings(&feed, &missing);
+    let mut findings = studio_core::missing_file::findings(&feed, &missing, Language::En);
     studio_core::missing_file::set_repairs(
         &s.collection,
         &s.hosts,
         &s.library,
         s.feed,
         &mut findings,
+        Language::En,
     )
     .unwrap();
     assert_eq!(
@@ -10111,7 +10116,7 @@ fn a_missing_file_with_no_library_bytes_warns_and_does_not_stop_the_write() {
         )
         .unwrap()
     );
-    let rows = studio_core::review::missing_file_rows(&feed, &missing, &[]);
+    let rows = studio_core::review::missing_file_rows(&feed, &missing, &[], Language::En);
     assert_eq!(
         rows[0].level,
         studio_core::feed_check::FindingLevel::Warning
@@ -10557,8 +10562,14 @@ fn file_address_review_warns_only_for_a_held_feed_and_an_address_in_the_base() {
         let (facts, net) =
             studio_core::file_address::read(&inputs, &ScriptedFileReads::empty(), &index);
         assert_eq!(facts.index_has_old, held);
-        let rows = studio_core::review::file_move_rows(&s.collection, &s.hosts, s.feed, Some(&net))
-            .unwrap();
+        let rows = studio_core::review::file_move_rows(
+            &s.collection,
+            &s.hosts,
+            s.feed,
+            Some(&net),
+            Language::En,
+        )
+        .unwrap();
         assert_eq!(rows.len(), usize::from(held));
         if held {
             assert_eq!(
@@ -10825,6 +10836,7 @@ fn file_address_planned_upload_uses_stored_facts_without_a_host_read() {
         let mut findings = studio_core::missing_file::findings(
             &pipeline::draft_model(&s.collection, s.feed).unwrap().0,
             &std::collections::HashMap::from([(address.to_owned(), 404)]),
+            Language::En,
         );
         studio_core::missing_file::set_repairs(
             &s.collection,
@@ -10832,6 +10844,7 @@ fn file_address_planned_upload_uses_stored_facts_without_a_host_read() {
             &s.library,
             s.feed,
             &mut findings,
+            Language::En,
         )
         .unwrap();
         assert!(

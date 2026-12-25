@@ -58,6 +58,7 @@ The folder `docs/plans/` also keeps each answered research request.
 - [Studio v1 task 369: A one-way link from an artist page to a release on Music Index](tasks/studio-v1-task-369-a-one-way-link-to-a-release-on-music-index.md)
 - [Studio v1 task 370: The shared texts get the language of the request](tasks/studio-v1-task-370-the-shared-texts-get-the-language-of-the-request.md)
 - [Studio v1 task 371: The page has one text module and one language for dates](tasks/studio-v1-task-371-the-page-has-one-text-module-and-one-language-for-dates.md)
+- [Studio v1 task 372: The core gives its sentences in the language of the request](tasks/studio-v1-task-372-the-core-gives-its-sentences-in-the-language-of-the-request.md)
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
 

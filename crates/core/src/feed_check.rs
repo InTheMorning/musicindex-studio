@@ -6,8 +6,11 @@
 
 use std::collections::{HashMap, HashSet};
 
+use musicindex_language::Language;
+
 use crate::collection::{Collection, PublisherRole, roles_from_rel};
 use crate::feed::{Feed, RemoteItem};
+use crate::text::{self, Value};
 
 mod index;
 
@@ -408,6 +411,29 @@ impl Finding {
     }
 }
 
+/// Give the reason of `finding` for a feed that Studio cannot write, when that
+/// reason differs from [`Finding::reason`] (ADR 0256 item 21). Such a feed
+/// gets no write, so the reason does not speak of the write. The kind and the
+/// repair give the decision. Call this before a caller removes the repair.
+#[must_use]
+pub fn read_only_reason(finding: &Finding, language: Language) -> Option<String> {
+    match finding.kind {
+        FindingKind::NoPublisherPage => Some(String::new()),
+        FindingKind::NoArtistPage if finding.repair == Some(RepairKind::MakeItTheArtistLink) => {
+            let title = finding.target_title.as_deref().unwrap_or_default();
+            Some(text::text(
+                language,
+                "reason-link-no-role-read-only",
+                &[("title", Value::Text(title))],
+            ))
+        }
+        FindingKind::NoArtistPage => {
+            Some(text::text(language, "reason-no-artist-page-read-only", &[]))
+        }
+        _ => None,
+    }
+}
+
 /// The facts that the caller gathers before the check (ADR 0174 item 4).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facts {
@@ -443,14 +469,14 @@ pub struct Facts {
     pub read_guid: Option<String>,
 }
 
-/// Examine `feed` and give its findings. The function sends no request and
-/// changes nothing.
+/// Examine `feed` and give its findings, with the texts in `language`. The
+/// function sends no request and changes nothing.
 #[expect(
     clippy::too_many_lines,
     reason = "The check keeps its finding sequence in one place"
 )]
 #[must_use]
-pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
+pub fn check(feed: &Feed, facts: &Facts, language: Language) -> Vec<Finding> {
     let mut found = Vec::new();
     if let (Some(known), Some(read)) = (&facts.known_guid, &facts.read_guid)
         && !crate::pipeline::has_placeholder_guid(read)
@@ -461,21 +487,31 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
         found.push(Finding {
             kind: FindingKind::GuidChangedOutside,
             level: FindingLevel::Warning,
-            title: "The GUID changed outside Studio".to_owned(),
-            reason: format!("Studio knows this feed as {known}. The hosted file now has {read}. Payments from other music feeds that name {known} stop. A second change has the same effect for feeds that name {read}."),
+            title: text::text(language, "title-guid-changed-outside", &[]),
+            reason: text::text(
+                language,
+                "reason-guid-changed-outside",
+                &[("known", Value::Text(known)), ("read", Value::Text(read))],
+            ),
             entry: None,
             repair: Some(RepairKind::PutBackGuid),
             second_repair: Some(RepairKind::KeepNewGuid),
             known_short: Some(short),
-            url: None, field: None, place: None, target_title: None,
+            url: None,
+            field: None,
+            place: None,
+            target_title: None,
         });
     }
     if let Some(refusal) = page_refusal(feed) {
         let (kind, title) = match refusal {
-            PageRefusal::NoArtistPage => (FindingKind::NoArtistPage, "No artist page"),
+            PageRefusal::NoArtistPage => (
+                FindingKind::NoArtistPage,
+                text::text(language, "title-no-artist-page", &[]),
+            ),
             PageRefusal::NoPublisherPage => (
                 FindingKind::NoPublisherPage,
-                "This feed has no artist, label or publisher page.",
+                text::text(language, "title-no-publisher-page", &[]),
             ),
         };
         let no_role_link = (kind == FindingKind::NoArtistPage)
@@ -485,7 +521,11 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
             let target_title = no_role_link_title(link, &facts.link_targets);
             let title = target_title.as_deref().unwrap_or_default();
             (
-                format!("The link to {title} has no role. Studio cannot write it before the link."),
+                text::text(
+                    language,
+                    "reason-link-no-role",
+                    &[("title", Value::Text(title))],
+                ),
                 Some(RepairKind::MakeItTheArtistLink),
                 Some(RepairKind::LinkAPage),
                 link.feed_url.clone(),
@@ -494,13 +534,12 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
         } else {
             (
                 match kind {
-                    FindingKind::NoArtistPage => {
-                        "This release has no artist page. Studio cannot write it before the link."
+                    FindingKind::NoArtistPage => text::text(language, "reason-no-artist-page", &[]),
+                    FindingKind::NoPublisherPage => {
+                        text::text(language, "reason-no-publisher-page", &[])
                     }
-                    FindingKind::NoPublisherPage => "Studio cannot write it before the link.",
                     _ => unreachable!(),
-                }
-                .to_owned(),
+                },
                 Some(RepairKind::LinkAPage),
                 None,
                 None,
@@ -510,7 +549,7 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
         found.push(Finding {
             kind,
             level: FindingLevel::Stop,
-            title: title.to_owned(),
+            title,
             reason,
             entry: None,
             repair,
@@ -522,7 +561,7 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
             target_title,
         });
     }
-    check_old_links(feed, facts, &mut found);
+    check_old_links(feed, facts, language, &mut found);
     if let Some(podroll) = &feed.podroll {
         for (index, entry) in podroll.remote_items.iter().enumerate() {
             if entry.value.feed_guid.as_deref().is_none_or(str::is_empty) {
@@ -534,8 +573,12 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
                 found.push(Finding {
                     kind: FindingKind::PodrollNoGuid,
                     level: FindingLevel::Warning,
-                    title: format!("Recommended music: entry {} has no feed GUID", index + 1),
-                    reason: "Apps cannot find this entry.".to_owned(),
+                    title: text::text(
+                        language,
+                        "title-podroll-no-guid",
+                        &[("number", Value::Text(&(index + 1).to_string()))],
+                    ),
+                    reason: text::text(language, "reason-podroll-no-guid", &[]),
                     entry: Some(index.to_string()),
                     repair: Some(if has_url {
                         RepairKind::FindTheGuid
@@ -552,21 +595,21 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
             }
         }
     }
-    check_links(feed, facts, &mut found);
-    check_release(feed, &mut found);
-    check_move(feed, facts, &mut found);
+    check_links(feed, facts, language, &mut found);
+    check_release(feed, language, &mut found);
+    check_move(feed, facts, language, &mut found);
     check_date_text(
         feed.pub_date.as_deref(),
-        "The feed",
+        Some(&text::text(language, "name-the-feed", &[])),
         None,
-        false,
+        language,
         &mut found,
     );
     check_date_text(
         feed.last_build_date.as_deref(),
-        "The build date of the feed",
         None,
-        true,
+        None,
+        language,
         &mut found,
     );
     for entry in feed
@@ -574,20 +617,27 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
         .iter()
         .filter(|_| !crate::medium_problem::is_podcast(feed.medium.as_deref()))
     {
+        let title = entry
+            .value
+            .title
+            .clone()
+            .unwrap_or_else(|| text::text(language, "name-a-track", &[]));
         check_date_text(
             entry.value.pub_date.as_deref(),
-            entry.value.title.as_deref().unwrap_or("A track"),
+            Some(&title),
             entry.value.guid.clone(),
-            false,
+            language,
             &mut found,
         );
         if entry.value.pub_date.is_none() {
-            let title = entry.value.title.as_deref().unwrap_or("A track");
             found.push(notice(
                 FindingKind::NoPubDate,
-                format!("{title} has no date"),
-                "Each app shows a different date, and the sequence of the tracks can change."
-                    .into(),
+                text::text(
+                    language,
+                    "title-no-pub-date",
+                    &[("name", Value::Text(&title))],
+                ),
+                text::text(language, "reason-no-pub-date", &[]),
                 entry.value.guid.clone(),
                 Some(RepairKind::OpenTheTrack),
             ));
@@ -598,20 +648,20 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
                 Some("music" | "musicL")
             )
         });
-        check_item(&entry.value, has_tracks, facts, &mut found);
+        check_item(&entry.value, has_tracks, facts, language, &mut found);
     }
-    check_recipient_types(feed, &mut found);
-    check_fee_values(feed, &mut found);
-    check_short_addresses(feed, &mut found);
-    check_support_addresses(feed, &mut found);
-    check_images(feed, facts, &mut found);
-    index::check_index(feed, facts, &mut found);
+    check_recipient_types(feed, language, &mut found);
+    check_fee_values(feed, language, &mut found);
+    check_short_addresses(feed, language, &mut found);
+    check_support_addresses(feed, language, &mut found);
+    check_images(feed, facts, language, &mut found);
+    index::check_index(feed, facts, language, &mut found);
     if feed.language.as_deref().is_none_or(|l| l.trim().is_empty()) {
         found.push(Finding {
             kind: FindingKind::NoLanguage,
             level: FindingLevel::Question,
-            title: "No language".to_owned(),
-            reason: "Select the language of this feed.".to_owned(),
+            title: text::text(language, "title-no-language", &[]),
+            reason: text::text(language, "reason-no-language", &[]),
             entry: None,
             repair: Some(RepairKind::SelectALanguage),
             second_repair: None,
@@ -632,15 +682,21 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
             })
         });
     }
-    found.extend(crate::missing_file::findings(feed, &facts.missing_files));
+    found.extend(crate::missing_file::findings(
+        feed,
+        &facts.missing_files,
+        language,
+    ));
     found
 }
 
+/// `name` is the name of the item or of the feed. `None` is the build date of
+/// the feed.
 fn check_date_text(
     text: Option<&str>,
-    name: &str,
+    name: Option<&str>,
     entry: Option<String>,
-    last_build: bool,
+    language: Language,
     found: &mut Vec<Finding>,
 ) {
     let Some(text) = text else { return };
@@ -648,29 +704,29 @@ fn check_date_text(
         return;
     }
     let correction = crate::datetime::correct_rfc2822(text);
-    let repair = if last_build {
+    let repair = if name.is_none() {
         None
     } else if correction.is_some() {
         Some(RepairKind::CorrectTheDate)
     } else {
         entry.as_ref().map(|_| RepairKind::OpenTheTrack)
     };
-    let reason = if last_build {
-        format!("Studio cannot read {text}. The next write gives this feed a new build date.")
-    } else {
-        format!("Studio cannot read {text}.")
+    let date = ("date", Value::Text(text));
+    let (title, reason) = match name {
+        None => (
+            text::text(language, "title-build-date-not-read", &[]),
+            text::text(language, "reason-build-date-not-read", &[date]),
+        ),
+        Some(name) => (
+            text::text(
+                language,
+                "title-date-not-read",
+                &[("name", Value::Text(name))],
+            ),
+            text::text(language, "reason-date-not-read", &[date]),
+        ),
     };
-    let mut finding = notice(
-        FindingKind::DateNotRead,
-        if last_build {
-            format!("{name} cannot be read")
-        } else {
-            format!("{name} has a date Studio cannot read")
-        },
-        reason,
-        entry,
-        repair,
-    );
+    let mut finding = notice(FindingKind::DateNotRead, title, reason, entry, repair);
     // The finding keeps the corrected text in `url`, and the API gives it as
     // `correction` (ADR 0304 item 10).
     finding.url = correction;
@@ -700,7 +756,7 @@ fn notice(
     }
 }
 
-fn check_old_links(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
+fn check_old_links(feed: &Feed, facts: &Facts, language: Language, found: &mut Vec<Finding>) {
     for link in old_links(feed, &facts.link_targets) {
         let name = link
             .target
@@ -711,10 +767,19 @@ fn check_old_links(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
         let finding = Finding {
             kind: FindingKind::LinkGuidOld,
             level: FindingLevel::Warning,
-            title: format!("A link to {name} has an old GUID"),
-            reason: format!(
-                "The link names the GUID {}. The feed {name} has the GUID {}.",
-                link.old_guid, link.target.guid
+            title: text::text(
+                language,
+                "title-link-old-guid",
+                &[("name", Value::Text(&name))],
+            ),
+            reason: text::text(
+                language,
+                "reason-link-old-guid",
+                &[
+                    ("old", Value::Text(&link.old_guid)),
+                    ("name", Value::Text(&name)),
+                    ("guid", Value::Text(&link.target.guid)),
+                ],
             ),
             entry: None,
             repair: Some(RepairKind::UseTheGuidOf),
@@ -729,15 +794,15 @@ fn check_old_links(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
     }
 }
 
-fn check_release(feed: &Feed, found: &mut Vec<Finding>) {
+fn check_release(feed: &Feed, language: Language, found: &mut Vec<Finding>) {
     if feed.medium.as_deref() != Some("music") {
         return;
     }
     if feed.items.is_empty() && feed.live_items.is_empty() {
         found.push(notice(
             FindingKind::NoTracks,
-            "No tracks".into(),
-            "Listeners have nothing to play.".into(),
+            text::text(language, "title-no-tracks", &[]),
+            text::text(language, "reason-no-tracks", &[]),
             None,
             Some(RepairKind::AddTracks),
         ));
@@ -751,8 +816,8 @@ fn check_release(feed: &Feed, found: &mut Vec<Finding>) {
     {
         found.push(notice(
             FindingKind::NoCover,
-            "No cover image".into(),
-            "Apps show a blank square in place of the cover.".into(),
+            text::text(language, "title-no-cover", &[]),
+            text::text(language, "reason-no-cover", &[]),
             None,
             Some(RepairKind::AddACover),
         ));
@@ -767,39 +832,91 @@ fn check_release(feed: &Feed, found: &mut Vec<Finding>) {
     if !has_recipient {
         found.push(notice(
             FindingKind::NoRecipient,
-            "No payment recipient".into(),
-            "Listeners cannot pay you.".into(),
+            text::text(language, "title-no-recipient", &[]),
+            text::text(language, "reason-no-recipient", &[]),
             None,
             Some(RepairKind::AddARecipient),
         ));
     }
 }
 
-/// Warn about each unknown fee value (ADR 0377 item 24).
-fn check_fee_values(feed: &Feed, found: &mut Vec<Finding>) {
-    use crate::feed::{Entry, FeeReading, Recipient, ValueBlock, title_part};
+/// The part of the feed that holds a recipient. An item has its number from 1
+/// and its title.
+#[derive(Clone, Copy)]
+enum FeePlace<'a> {
+    Feed,
+    Track(usize, Option<&'a str>),
+    Episode(usize, Option<&'a str>),
+    LiveShow(Option<&'a str>),
+}
 
-    let mut check = |values: &[Entry<ValueBlock>], parent: &str, place: &str| {
+/// The reason of an unknown fee value. Each place has one message.
+fn fee_reason(place: FeePlace<'_>, fee: &str, language: Language) -> String {
+    let fee = ("fee", Value::Text(fee));
+    match place {
+        FeePlace::Feed => text::text(language, "reason-unknown-fee-feed", &[fee]),
+        FeePlace::Track(number, title) => {
+            let title = crate::feed::title_part(language, title);
+            let values = [
+                ("number", Value::Text(&number.to_string())),
+                ("title", Value::Text(&title)),
+                fee,
+            ];
+            text::text(language, "reason-unknown-fee-track", &values)
+        }
+        FeePlace::Episode(number, title) => {
+            let title = title
+                .map(str::trim)
+                .filter(|title| !title.is_empty())
+                .map_or_else(
+                    || text::text(language, "untitled-episode", &[]),
+                    str::to_owned,
+                );
+            let values = [
+                ("number", Value::Text(&number.to_string())),
+                ("title", Value::Text(&title)),
+                fee,
+            ];
+            text::text(language, "reason-unknown-fee-episode", &values)
+        }
+        FeePlace::LiveShow(title) => {
+            let title = crate::feed::title_part(language, title);
+            let values = [("title", Value::Text(&title)), fee];
+            text::text(language, "reason-unknown-fee-live-show", &values)
+        }
+    }
+}
+
+/// Warn about each unknown fee value (ADR 0377 item 24).
+fn check_fee_values(feed: &Feed, language: Language, found: &mut Vec<Finding>) {
+    use crate::feed::{Entry, FeeReading, Recipient, ValueBlock};
+
+    let mut check = |values: &[Entry<ValueBlock>], parent: &str, place: FeePlace<'_>| {
         let mut check_recipients = |recipients: &[Entry<Recipient>], path: &str| {
             for (index, recipient) in recipients.iter().enumerate() {
-                let Some(text) = recipient.fee.as_deref() else {
+                let Some(fee) = recipient.fee.as_deref() else {
                     continue;
                 };
-                if FeeReading::of(Some(text)) != FeeReading::Unknown {
+                if FeeReading::of(Some(fee)) != FeeReading::Unknown {
                     continue;
                 }
                 let name = recipient
                     .name
                     .as_deref()
                     .filter(|name| !name.is_empty())
-                    .unwrap_or("This recipient");
+                    .map_or_else(
+                        || text::text(language, "name-this-recipient", &[]),
+                        str::to_owned,
+                    );
                 found.push(Finding {
                     kind: FindingKind::UnknownFee,
                     level: FindingLevel::Warning,
-                    title: format!("{name} has an unknown fee value"),
-                    reason: format!(
-                        "The fee value{place} is “{text}”. Studio reads it as not a fee. Apps can read it in a different way."
+                    title: text::text(
+                        language,
+                        "title-unknown-fee",
+                        &[("name", Value::Text(&name))],
                     ),
+                    reason: fee_reason(place, fee, language),
                     entry: None,
                     repair: None,
                     second_repair: None,
@@ -819,47 +936,46 @@ fn check_fee_values(feed: &Feed, found: &mut Vec<Finding>) {
             }
         }
     };
-    check(&feed.values, "", "");
+    check(&feed.values, "", FeePlace::Feed);
     let podcast = crate::medium_problem::is_podcast(feed.medium.as_deref());
     for (index, item) in feed.items.iter().enumerate() {
         let title = item.title.as_deref();
-        let number = index + 1;
         let place = if podcast {
-            let title = title
-                .map(str::trim)
-                .filter(|title| !title.is_empty())
-                .unwrap_or("Untitled episode");
-            format!(" of episode {number} “{title}”")
+            FeePlace::Episode(index + 1, title)
         } else {
-            format!(" of track {number} “{}”", title_part(title))
+            FeePlace::Track(index + 1, title)
         };
-        check(&item.values, &format!("items/{index}/"), &place);
+        check(&item.values, &format!("items/{index}/"), place);
     }
     for (index, live) in feed.live_items.iter().enumerate() {
-        let place = format!(
-            " of the live show “{}”",
-            title_part(live.item.title.as_deref())
-        );
         check(
             &live.item.values,
             &format!("live_items/{index}/item/"),
-            &place,
+            FeePlace::LiveShow(live.item.title.as_deref()),
         );
     }
 }
 
 /// One finding for each address field that lacks `https://` and that the
 /// repair can complete (ADR 0245 items 1 and 2).
-fn check_short_addresses(feed: &Feed, found: &mut Vec<Finding>) {
-    for bad in feed.bad_addresses() {
+fn check_short_addresses(feed: &Feed, language: Language, found: &mut Vec<Finding>) {
+    for bad in feed.bad_addresses(language) {
         if crate::feed::short_address_repair(&bad.value).is_none() {
             continue;
         }
         found.push(Finding {
             kind: FindingKind::ShortAddress,
             level: FindingLevel::Stop,
-            title: format!("{} has an address that is not full", bad.place),
-            reason: format!("{} has no https://. Studio cannot write it.", bad.value),
+            title: text::text(
+                language,
+                "title-short-address",
+                &[("place", Value::Text(&bad.place))],
+            ),
+            reason: text::text(
+                language,
+                "reason-short-address",
+                &[("value", Value::Text(&bad.value))],
+            ),
             entry: None,
             repair: Some(RepairKind::AddHttps),
             second_repair: None,
@@ -874,19 +990,18 @@ fn check_short_addresses(feed: &Feed, found: &mut Vec<Finding>) {
 
 /// One finding with the level Stop for each support link with no address
 /// (ADR 0309 item 2). The write refuses such a link (ADR 0309 item 3).
-fn check_support_addresses(feed: &Feed, found: &mut Vec<Finding>) {
-    for empty in feed.empty_support_addresses() {
-        let place = empty
-            .place
-            .strip_suffix(" \u{b7} Address")
-            .unwrap_or(&empty.place)
-            .to_owned();
+fn check_support_addresses(feed: &Feed, language: Language, found: &mut Vec<Finding>) {
+    for empty in feed.empty_support_addresses(language) {
+        let place = empty.link_place.as_deref().unwrap_or(&empty.place);
         found.push(Finding {
             kind: FindingKind::NoSupportAddress,
             level: FindingLevel::Stop,
-            title: format!("{place} has no address"),
-            reason: "A support link needs an address. Type the address, or remove the link."
-                .to_owned(),
+            title: text::text(
+                language,
+                "title-no-support-address",
+                &[("place", Value::Text(place))],
+            ),
+            reason: text::text(language, "reason-no-support-address", &[]),
             entry: None,
             repair: None,
             second_repair: None,
@@ -899,7 +1014,7 @@ fn check_support_addresses(feed: &Feed, found: &mut Vec<Finding>) {
     }
 }
 
-fn check_recipient_types(feed: &Feed, found: &mut Vec<Finding>) {
+fn check_recipient_types(feed: &Feed, language: Language, found: &mut Vec<Finding>) {
     use crate::keysend::{AddressFormat, address_format};
     let mut seen = HashSet::new();
     let mut recipients = feed.values.iter().flat_map(|v| &v.value.recipients).chain(
@@ -924,26 +1039,36 @@ fn check_recipient_types(feed: &Feed, found: &mut Vec<Finding>) {
         if !seen.insert(address) {
             continue;
         }
-        let (type_name, article, repair) = match format {
-            AddressFormat::Lnurl => ("LNURL address", "an", RepairKind::UseLnurlAddress),
-            AddressFormat::Node => ("Node address", "a", RepairKind::UseNodeAddress),
-        };
-        let current = if format == AddressFormat::Lnurl {
-            "Node address"
-        } else {
-            "LNURL address"
+        let value = [("address", Value::Text(address))];
+        let (reason, repair) = match format {
+            AddressFormat::Lnurl => (
+                text::text(language, "reason-lnurl-address-in-node-type", &value),
+                RepairKind::UseLnurlAddress,
+            ),
+            AddressFormat::Node => (
+                text::text(language, "reason-node-address-in-lnurl-type", &value),
+                RepairKind::UseNodeAddress,
+            ),
         };
         let name = recipient
             .value
             .name
             .as_deref()
             .filter(|n| !n.is_empty())
-            .unwrap_or("This recipient");
+            .map_or_else(
+                || text::text(language, "name-this-recipient", &[]),
+                str::to_owned,
+            );
+        let title = text::text(
+            language,
+            "title-wrong-address-type",
+            &[("name", Value::Text(&name))],
+        );
         found.push(
             notice(
                 FindingKind::WrongAddressType,
-                format!("{name} has the wrong address type"),
-                format!("{address} is {article} {type_name}. The type is {current}."),
+                title,
+                reason,
                 None,
                 Some(repair),
             )
@@ -957,15 +1082,15 @@ fn is_refused(facts: &Facts, link: &str) -> bool {
 }
 
 /// The findings about the self link and the tag (items 7 and 12).
-fn check_links(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
+fn check_links(feed: &Feed, facts: &Facts, language: Language, found: &mut Vec<Finding>) {
     let Some(public) = facts.public_address.as_deref() else {
         return;
     };
     let Some(link) = feed.self_url() else {
         found.push(notice(
             FindingKind::NoSelfLink,
-            "No self link".to_owned(),
-            "The feed does not state its address.".to_owned(),
+            text::text(language, "title-no-self-link", &[]),
+            text::text(language, "reason-no-self-link", &[]),
             None,
             Some(RepairKind::AddTheLink),
         ));
@@ -977,8 +1102,12 @@ fn check_links(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
     if link != public && !link_spelling && !facts.self_changed && !is_refused(facts, link) {
         found.push(notice(
             FindingKind::SelfLinkDiffers,
-            "The self link differs".to_owned(),
-            format!("The self link names {link}. The public address is {public}."),
+            text::text(language, "title-self-link-differs", &[]),
+            text::text(
+                language,
+                "reason-self-link-differs",
+                &[("link", Value::Text(link)), ("public", Value::Text(public))],
+            ),
             None,
             Some(RepairKind::UseThePublicAddress),
         ));
@@ -987,16 +1116,14 @@ fn check_links(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
     let spelling_tag = tag_spelling && tag.is_some_and(|t| !is_refused(facts, t));
     if spelling_link || spelling_tag {
         let reason = match (spelling_link, spelling_tag) {
-            (true, true) => {
-                "The self link and the tag differ from the public address only in spelling."
-            }
-            (true, false) => "The self link differs from the public address only in spelling.",
-            _ => "The tag differs from the public address only in spelling.",
+            (true, true) => text::text(language, "reason-link-and-tag-spelling", &[]),
+            (true, false) => text::text(language, "reason-self-link-spelling", &[]),
+            _ => text::text(language, "reason-tag-spelling", &[]),
         };
         found.push(notice(
             FindingKind::SelfLinkSpelling,
-            "The address has a different spelling".to_owned(),
-            reason.to_owned(),
+            text::text(language, "title-address-spelling", &[]),
+            reason,
             None,
             Some(RepairKind::UseThePublicAddress),
         ));
@@ -1004,7 +1131,7 @@ fn check_links(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
 }
 
 /// The finding about the chain of the tag (item 13).
-fn check_move(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
+fn check_move(feed: &Feed, facts: &Facts, language: Language, found: &mut Vec<Finding>) {
     let (Some(tag), Some(chain)) = (feed.new_feed_url.as_deref(), facts.move_chain.as_ref()) else {
         return;
     };
@@ -1016,10 +1143,14 @@ fn check_move(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
     }
     found.push(notice(
         FindingKind::MoveNotConfirmed,
-        "The move is not confirmed".to_owned(),
-        format!(
-            "The tag names {tag}. Studio read this chain of addresses. {}",
-            chain.join(" → ")
+        text::text(language, "title-move-not-confirmed", &[]),
+        text::text(
+            language,
+            "reason-move-not-confirmed",
+            &[
+                ("tag", Value::Text(tag)),
+                ("chain", Value::Text(&chain.join(" → "))),
+            ],
         ),
         None,
         None,
@@ -1027,18 +1158,25 @@ fn check_move(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
 }
 
 /// The findings about one item (items 7 and 14).
-fn check_item(item: &crate::feed::Item, has_tracks: bool, facts: &Facts, found: &mut Vec<Finding>) {
-    let track = item
+fn check_item(
+    item: &crate::feed::Item,
+    has_tracks: bool,
+    facts: &Facts,
+    language: Language,
+    found: &mut Vec<Finding>,
+) {
+    let name = item
         .title
         .as_deref()
         .filter(|t| !t.trim().is_empty())
-        .unwrap_or("A track");
+        .map_or_else(|| text::text(language, "name-a-track", &[]), str::to_owned);
+    let name = [("name", Value::Text(&name))];
     let entry = item.guid.clone();
     let Some(enclosure) = &item.enclosure else {
         found.push(notice(
             FindingKind::NoAudioFile,
-            format!("{track} has no audio file"),
-            "Listeners cannot play this track.".into(),
+            text::text(language, "title-no-audio-file", &name),
+            text::text(language, "reason-no-audio-file", &[]),
             entry,
             Some(RepairKind::OpenTheTrack),
         ));
@@ -1048,14 +1186,14 @@ fn check_item(item: &crate::feed::Item, has_tracks: bool, facts: &Facts, found: 
     let size = length.and_then(|l| l.parse::<u64>().ok()).unwrap_or(0);
     if length.is_none_or(|l| l.is_empty() || l == "0") {
         let reason = if length == Some("0") {
-            "The enclosure gives the size 0."
+            text::text(language, "reason-size-zero", &[])
         } else {
-            "The enclosure gives no size."
+            text::text(language, "reason-size-absent", &[])
         };
         found.push(notice(
             FindingKind::NoFileSize,
-            format!("{track} has no file size"),
-            reason.to_owned(),
+            text::text(language, "title-no-file-size", &name),
+            reason,
             entry.clone(),
             Some(RepairKind::ReadTheSize),
         ));
@@ -1065,8 +1203,15 @@ fn check_item(item: &crate::feed::Item, has_tracks: bool, facts: &Facts, found: 
     {
         found.push(notice(
             FindingKind::WrongFileSize,
-            format!("{track} has a wrong file size"),
-            format!("The enclosure gives the size {size}. The host gives the size {host_size}."),
+            text::text(language, "title-wrong-file-size", &name),
+            text::text(
+                language,
+                "reason-wrong-file-size",
+                &[
+                    ("size", Value::Text(&size.to_string())),
+                    ("host", Value::Text(&host_size.to_string())),
+                ],
+            ),
             entry.clone(),
             Some(RepairKind::ReadTheSize),
         ));
@@ -1078,8 +1223,8 @@ fn check_item(item: &crate::feed::Item, has_tracks: bool, facts: &Facts, found: 
         found.push(
             notice(
                 FindingKind::HttpFile,
-                format!("{track} has an http file"),
-                "The https address gives the same file.".to_owned(),
+                text::text(language, "title-http-file", &name),
+                text::text(language, "reason-https-same-file", &[]),
                 entry.clone(),
                 Some(RepairKind::UseTheHttpsAddress),
             )
@@ -1089,8 +1234,8 @@ fn check_item(item: &crate::feed::Item, has_tracks: bool, facts: &Facts, found: 
     if has_tracks && item.duration.as_deref().is_none_or(|d| d.trim().is_empty()) {
         found.push(notice(
             FindingKind::NoDuration,
-            format!("{track} has no duration"),
-            "Apps cannot show the length of this track.".to_owned(),
+            text::text(language, "title-no-duration", &name),
+            text::text(language, "reason-no-duration", &[]),
             entry,
             Some(RepairKind::OpenTheTrack),
         ));
@@ -1099,7 +1244,7 @@ fn check_item(item: &crate::feed::Item, has_tracks: bool, facts: &Facts, found: 
 
 /// The finding about the image of the feed (item 14). The `itunes:image`
 /// and the RSS image can name the same URL. That URL gives one finding.
-fn check_images(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
+fn check_images(feed: &Feed, facts: &Facts, language: Language, found: &mut Vec<Finding>) {
     let rss = feed.rss_image.as_ref().and_then(|i| i.url.as_deref());
     let mut urls = vec![feed.image.as_deref(), rss];
     urls.dedup();
@@ -1108,8 +1253,8 @@ fn check_images(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
             found.push(
                 notice(
                     FindingKind::HttpFile,
-                    "The image has an http address".to_owned(),
-                    "The https address gives the same file.".to_owned(),
+                    text::text(language, "title-http-image", &[]),
+                    text::text(language, "reason-https-same-file", &[]),
                     None,
                     Some(RepairKind::UseTheHttpsAddress),
                 )
@@ -1168,17 +1313,18 @@ fn normalize(url: &str) -> Option<String> {
     Some(out)
 }
 
-/// Check an item value block with the release recipient checks.
+/// Check an item value block with the release recipient checks, and give the
+/// reason of the first problem in `language`.
 #[must_use]
-pub fn value_problem(block: &crate::feed::ValueBlock) -> Option<String> {
+pub fn value_problem(block: &crate::feed::ValueBlock, language: Language) -> Option<String> {
     let feed = Feed {
         medium: Some("music".into()),
         values: vec![crate::feed::Entry::new(block.clone())],
         ..Feed::default()
     };
     let mut findings = Vec::new();
-    check_recipient_types(&feed, &mut findings);
-    check_release(&feed, &mut findings);
+    check_recipient_types(&feed, language, &mut findings);
+    check_release(&feed, language, &mut findings);
     findings
         .into_iter()
         .find(|f| {
@@ -1225,7 +1371,7 @@ mod tests {
             ..Funding::default()
         }));
         feed.items.push(Entry::new(item));
-        let found: Vec<_> = check(&feed, &facts())
+        let found: Vec<_> = check(&feed, &facts(), Language::En)
             .into_iter()
             .filter(|f| f.kind == FindingKind::NoSupportAddress)
             .collect();
@@ -1257,7 +1403,7 @@ mod tests {
         let mut facts = facts();
         facts.known_guid = Some("A-83685084-known".to_owned());
         facts.read_guid = Some("B-83685084-new".to_owned());
-        let found = check(&feed, &facts);
+        let found = check(&feed, &facts, Language::En);
         let finding = found
             .iter()
             .find(|f| f.kind == FindingKind::GuidChangedOutside)
@@ -1294,7 +1440,7 @@ mod tests {
 
         feed.podcast_guid = facts.known_guid.clone();
         assert!(
-            !check(&feed, &facts)
+            !check(&feed, &facts, Language::En)
                 .iter()
                 .any(|f| f.kind == FindingKind::GuidChangedOutside),
             "ADR 0249 item 6: fix check put-back condition"
@@ -1302,14 +1448,14 @@ mod tests {
         feed.podcast_guid = facts.read_guid.clone();
         facts.read_guid = facts.known_guid.clone();
         assert!(
-            !check(&feed, &facts)
+            !check(&feed, &facts, Language::En)
                 .iter()
                 .any(|f| f.kind == FindingKind::GuidChangedOutside),
             "ADR 0249 item 6: fix check equal GUID condition"
         );
         facts.read_guid = Some("pending-outside".to_owned());
         assert!(
-            !check(&feed, &facts)
+            !check(&feed, &facts, Language::En)
                 .iter()
                 .any(|f| f.kind == FindingKind::GuidChangedOutside),
             "ADR 0249 item 6: fix check placeholder condition"
@@ -1317,7 +1463,7 @@ mod tests {
         facts.read_guid = Some("B-83685084-new".to_owned());
         facts.known_guid = None;
         assert!(
-            !check(&feed, &facts)
+            !check(&feed, &facts, Language::En)
                 .iter()
                 .any(|f| f.kind == FindingKind::GuidChangedOutside),
             "ADR 0249 item 6: fix check missing-known condition"
@@ -1336,7 +1482,7 @@ mod tests {
                 Entry::new(RemoteItem::default()),
             ],
         });
-        let found: Vec<_> = check(&feed, &facts())
+        let found: Vec<_> = check(&feed, &facts(), Language::En)
             .into_iter()
             .filter(|finding| finding.kind == FindingKind::PodrollNoGuid)
             .collect();
@@ -1413,7 +1559,7 @@ mod tests {
             .push(old_guid_link(Some("old-guid"), Some("https://host/a.xml")));
         feed.remote_items
             .push(old_guid_link(Some("old-guid"), Some("https://host/a.xml")));
-        let found: Vec<_> = check(&feed, &old_link_facts())
+        let found: Vec<_> = check(&feed, &old_link_facts(), Language::En)
             .into_iter()
             .filter(|finding| finding.kind == FindingKind::LinkGuidOld)
             .collect();
@@ -1458,7 +1604,7 @@ mod tests {
         ] {
             let mut feed = clean();
             feed.remote_items.push(old_guid_link(guid, url));
-            let found = check(&feed, &facts)
+            let found = check(&feed, &facts, Language::En)
                 .iter()
                 .any(|finding| finding.kind == FindingKind::LinkGuidOld);
             assert_eq!(
@@ -1483,7 +1629,7 @@ mod tests {
                 });
             }
             assert!(
-                check(&feed, &old_link_facts())
+                check(&feed, &old_link_facts(), Language::En)
                     .iter()
                     .any(|finding| finding.kind == FindingKind::LinkGuidOld),
                 "ADR 0247 item 7: fix old_links traversal"
@@ -1558,7 +1704,7 @@ mod tests {
         let facts = old_link_facts();
         assert_eq!(old_links(&feed, &facts.link_targets), Vec::new());
         assert!(
-            !check(&feed, &facts)
+            !check(&feed, &facts, Language::En)
                 .iter()
                 .any(|f| f.kind == FindingKind::LinkGuidOld)
         );
@@ -1583,7 +1729,7 @@ mod tests {
             ..LiveItem::default()
         }));
         assert!(
-            !check(&feed, &facts())
+            !check(&feed, &facts(), Language::En)
                 .iter()
                 .any(|f| f.entry.as_deref() == Some("episode-1"))
         );
@@ -1644,7 +1790,7 @@ mod tests {
         let mut release = clean();
         release.medium = Some("music".to_owned());
         release.items.push(track("One", Some("1"), Some("1")));
-        let found = check(&release, &Facts::default());
+        let found = check(&release, &Facts::default(), Language::En);
         assert!(
             kinds(&found).contains(&FindingKind::NoArtistPage),
             "ADR 0256 item 18: add an artist page link to this release"
@@ -1697,7 +1843,10 @@ mod tests {
             Some(PageRefusal::NoPublisherPage),
             "ADR 0256 item 17: a show without a publisher link needs one"
         );
-        assert_eq!(check(&show, &Facts::default())[0].level, FindingLevel::Stop);
+        assert_eq!(
+            check(&show, &Facts::default(), Language::En)[0].level,
+            FindingLevel::Stop
+        );
         show.publisher = Some(Publisher {
             remote_items: vec![publisher_link("label")],
         });
@@ -1715,7 +1864,7 @@ mod tests {
             "ADR 0256 item 17: musicL without a publisher link needs one"
         );
         assert_eq!(
-            check(&playlist, &Facts::default())[0].level,
+            check(&playlist, &Facts::default(), Language::En)[0].level,
             FindingLevel::Stop
         );
         playlist.publisher = Some(Publisher {
@@ -1761,7 +1910,7 @@ mod tests {
             }],
             ..Facts::default()
         };
-        let finding = check(&feed, &facts)
+        let finding = check(&feed, &facts, Language::En)
             .into_iter()
             .find(|finding| finding.kind == FindingKind::NoArtistPage)
             .expect("ADR 0252 item 2: find the no-role artist page; fix check");
@@ -1818,32 +1967,32 @@ mod tests {
     fn a_feed_with_no_condition_gives_no_finding() {
         let mut feed = clean();
         feed.items.push(track("One", Some("100"), Some("3:00")));
-        assert_eq!(kinds(&check(&feed, &facts())), []);
+        assert_eq!(kinds(&check(&feed, &facts(), Language::En)), []);
     }
 
     #[test]
     fn no_self_link_needs_a_public_address() {
         let mut feed = clean();
         feed.atom_links.clear();
-        let found = check(&feed, &facts());
+        let found = check(&feed, &facts(), Language::En);
         assert_eq!(kinds(&found), [FindingKind::NoSelfLink]);
         assert_eq!(found[0].level, FindingLevel::Notice);
         assert_eq!(found[0].repair, Some(RepairKind::AddTheLink));
         assert_eq!(found[0].entry, None);
-        assert_eq!(kinds(&check(&feed, &Facts::default())), []);
+        assert_eq!(kinds(&check(&feed, &Facts::default(), Language::En)), []);
     }
 
     #[test]
     fn a_different_self_link_gives_a_finding() {
         let mut feed = clean();
         feed.set_self_url("https://other.example/feed.xml");
-        let found = check(&feed, &facts());
+        let found = check(&feed, &facts(), Language::En);
         assert_eq!(kinds(&found), [FindingKind::SelfLinkDiffers]);
         assert_eq!(found[0].repair, Some(RepairKind::UseThePublicAddress));
         // A different path is not a spelling difference.
         feed.set_self_url("https://music.example/other.xml");
         assert_eq!(
-            kinds(&check(&feed, &facts())),
+            kinds(&check(&feed, &facts(), Language::En)),
             [FindingKind::SelfLinkDiffers]
         );
         // A draft that changes the self link gives no finding. Review gives
@@ -1852,14 +2001,14 @@ mod tests {
             self_changed: true,
             ..facts()
         };
-        assert_eq!(kinds(&check(&feed, &changed)), []);
+        assert_eq!(kinds(&check(&feed, &changed, Language::En)), []);
     }
 
     #[test]
     fn a_spelling_difference_of_the_self_link_gives_its_own_finding() {
         let mut feed = clean();
         feed.set_self_url("HTTPS://Music.Example:443/feed.xml");
-        let found = check(&feed, &facts());
+        let found = check(&feed, &facts(), Language::En);
         assert_eq!(kinds(&found), [FindingKind::SelfLinkSpelling]);
         assert_eq!(found[0].repair, Some(RepairKind::UseThePublicAddress));
     }
@@ -1869,12 +2018,12 @@ mod tests {
         let mut feed = clean();
         feed.new_feed_url = Some("https://MUSIC.example/feed.xml".to_owned());
         assert_eq!(
-            kinds(&check(&feed, &facts())),
+            kinds(&check(&feed, &facts(), Language::En)),
             [FindingKind::SelfLinkSpelling]
         );
         // A tag that names the public address exactly is correct.
         feed.new_feed_url = Some(PUBLIC.to_owned());
-        assert_eq!(kinds(&check(&feed, &facts())), []);
+        assert_eq!(kinds(&check(&feed, &facts(), Language::En)), []);
     }
 
     #[test]
@@ -1907,13 +2056,13 @@ mod tests {
         feed.set_self_url(other);
         let mut facts = facts();
         facts.refused_links.push(other.to_owned());
-        assert_eq!(kinds(&check(&feed, &facts)), []);
+        assert_eq!(kinds(&check(&feed, &facts, Language::En)), []);
 
         let spelled = "https://MUSIC.example/feed.xml";
         feed.set_self_url(PUBLIC);
         feed.new_feed_url = Some(spelled.to_owned());
         facts.refused_links.push(spelled.to_owned());
-        assert_eq!(kinds(&check(&feed, &facts)), []);
+        assert_eq!(kinds(&check(&feed, &facts, Language::En)), []);
     }
 
     #[test]
@@ -1924,7 +2073,7 @@ mod tests {
         ] {
             let mut feed = clean();
             feed.items.push(track("One", length, Some("3:00")));
-            let found = check(&feed, &facts());
+            let found = check(&feed, &facts(), Language::En);
             assert_eq!(kinds(&found), [FindingKind::NoFileSize]);
             assert_eq!(found[0].title, "One has no file size");
             assert_eq!(found[0].reason, reason);
@@ -1938,7 +2087,7 @@ mod tests {
         let mut feed = clean();
         feed.items.push(track("One", Some("5"), None));
         feed.items.push(track("Two", Some("5"), Some("  ")));
-        let found = check(&feed, &facts());
+        let found = check(&feed, &facts(), Language::En);
         assert_eq!(kinds(&found), [FindingKind::NoDuration; 2]);
         assert_eq!(
             found[0].reason,
@@ -1951,7 +2100,7 @@ mod tests {
             pub_date: Some("Fri, 30 Oct 2026 20:00:00 +0000".into()),
             ..Item::default()
         }));
-        let found = check(&feed, &facts());
+        let found = check(&feed, &facts(), Language::En);
         assert_eq!(kinds(&found), [FindingKind::NoAudioFile]);
         assert_eq!(found[0].entry, None);
         assert_eq!(found[0].repair, Some(RepairKind::OpenTheTrack));
@@ -1967,7 +2116,7 @@ mod tests {
         let mut unreadable = track("Unreadable", Some("5"), Some("3:00"));
         unreadable.value.pub_date = Some("not a date".into());
         feed.items.extend([missing, unreadable]);
-        let found = check(&feed, &facts());
+        let found = check(&feed, &facts(), Language::En);
         let no_date = found
             .iter()
             .find(|finding| finding.kind == FindingKind::NoPubDate)
@@ -2020,13 +2169,13 @@ mod tests {
     fn release_findings_apply_only_to_music_releases() {
         let mut feed = clean();
         feed.medium = Some("music".into());
-        let found = check(&feed, &facts());
+        let found = check(&feed, &facts(), Language::En);
         assert!(found.iter().any(|f| f.kind == FindingKind::NoTracks));
         assert!(found.iter().any(|f| f.kind == FindingKind::NoCover));
         assert!(found.iter().any(|f| f.kind == FindingKind::NoRecipient));
         feed.live_items.push(Entry::new(LiveItem::default()));
         assert!(
-            !check(&feed, &facts())
+            !check(&feed, &facts(), Language::En)
                 .iter()
                 .any(|f| f.kind == FindingKind::NoTracks)
         );
@@ -2035,10 +2184,14 @@ mod tests {
         assert!(problems.iter().any(|problem| problem.field == "start"));
         assert!(problems.iter().any(|problem| problem.field == "stream"));
         assert_eq!(page_refusal(&feed), None);
-        assert!(!check(&feed, &facts()).iter().any(|f| matches!(
-            f.kind,
-            FindingKind::NoTracks | FindingKind::NoCover | FindingKind::NoRecipient
-        )));
+        assert!(
+            !check(&feed, &facts(), Language::En)
+                .iter()
+                .any(|f| matches!(
+                    f.kind,
+                    FindingKind::NoTracks | FindingKind::NoCover | FindingKind::NoRecipient
+                ))
+        );
     }
 
     #[test]
@@ -2054,7 +2207,7 @@ mod tests {
             recipients: vec![Entry::new(recipient)],
             ..ValueBlock::default()
         }));
-        let found = check(&feed, &facts());
+        let found = check(&feed, &facts(), Language::En);
         let finding = found
             .iter()
             .find(|f| f.kind == FindingKind::WrongAddressType)
@@ -2080,7 +2233,7 @@ mod tests {
             ..ValueBlock::default()
         }));
         assert!(
-            !check(&feed, &facts())
+            !check(&feed, &facts(), Language::En)
                 .iter()
                 .any(|finding| finding.kind == FindingKind::WrongAddressType)
         );
@@ -2091,7 +2244,7 @@ mod tests {
         for language in [None, Some(" ".to_owned())] {
             let mut feed = clean();
             feed.language = language;
-            let found = check(&feed, &facts());
+            let found = check(&feed, &facts(), Language::En);
             assert_eq!(kinds(&found), [FindingKind::NoLanguage]);
             assert_eq!(found[0].level, FindingLevel::Question);
             assert_eq!(found[0].repair, Some(RepairKind::SelectALanguage));
@@ -2106,7 +2259,7 @@ mod tests {
         item.value.image = None;
         feed.items.push(item);
         feed.locked = None;
-        assert_eq!(kinds(&check(&feed, &facts())), []);
+        assert_eq!(kinds(&check(&feed, &facts(), Language::En)), []);
     }
 
     #[test]
@@ -2123,7 +2276,7 @@ mod tests {
             recipients: vec![recipient("7"), recipient("3"), recipient("1")],
             ..ValueBlock::default()
         }));
-        assert_eq!(kinds(&check(&feed, &facts())), []);
+        assert_eq!(kinds(&check(&feed, &facts(), Language::En)), []);
     }
 
     #[test]
@@ -2136,9 +2289,9 @@ mod tests {
             ..RssImage::default()
         });
         let mut facts = facts();
-        assert_eq!(kinds(&check(&feed, &facts)), []);
+        assert_eq!(kinds(&check(&feed, &facts, Language::En)), []);
         facts.same_https.insert(url.to_owned());
-        let found = check(&feed, &facts);
+        let found = check(&feed, &facts, Language::En);
         assert_eq!(kinds(&found), [FindingKind::HttpFile]);
         assert_eq!(found[0].repair, Some(RepairKind::UseTheHttpsAddress));
     }
@@ -2158,7 +2311,7 @@ mod tests {
                 ..ValueBlock::default()
             }));
         }
-        let found = check(&feed, &facts());
+        let found = check(&feed, &facts(), Language::En);
         let reasons: Vec<_> = found
             .iter()
             .filter(|f| f.kind == FindingKind::UnknownFee)
@@ -2168,7 +2321,7 @@ mod tests {
         assert!(reasons[1].starts_with("The fee value of track 2 “Two” is “unknown”."));
         let mut podcast = feed.clone();
         podcast.medium = Some("podcast".into());
-        assert!(check(&podcast, &facts()).iter().any(|f| {
+        assert!(check(&podcast, &facts(), Language::En).iter().any(|f| {
             f.reason
                 .starts_with("The fee value of episode 1 “One” is “unknown”.")
         }));
@@ -2197,7 +2350,7 @@ mod tests {
         feed.new_feed_url = Some(chain[0].into());
         let mut facts = facts();
         facts.move_chain = Some(chain.map(str::to_owned).to_vec());
-        let found = check(&feed, &facts);
+        let found = check(&feed, &facts, Language::En);
         let reason = &found
             .iter()
             .find(|f| f.kind == FindingKind::MoveNotConfirmed)
@@ -2214,9 +2367,9 @@ mod tests {
         let mut feed = clean();
         feed.medium = Some("publisher".into());
         feed.items.push(track("One", Some("5"), None));
-        assert!(!kinds(&check(&feed, &facts())).contains(&FindingKind::NoDuration));
+        assert!(!kinds(&check(&feed, &facts(), Language::En)).contains(&FindingKind::NoDuration));
         feed.medium = Some("MUSIC".into());
-        assert!(kinds(&check(&feed, &facts())).contains(&FindingKind::NoDuration));
+        assert!(kinds(&check(&feed, &facts(), Language::En)).contains(&FindingKind::NoDuration));
     }
 
     #[test]
@@ -2226,16 +2379,16 @@ mod tests {
         feed.items.push(track("One", Some("100"), Some("3:00")));
         let url = "http://files.example/One.mp3".to_owned();
         let mut facts = facts();
-        assert_eq!(kinds(&check(&feed, &facts)), []);
+        assert_eq!(kinds(&check(&feed, &facts, Language::En)), []);
         facts.content_lengths.insert(url.clone(), 100);
-        assert_eq!(kinds(&check(&feed, &facts)), []);
+        assert_eq!(kinds(&check(&feed, &facts, Language::En)), []);
         facts.content_lengths.insert(url.clone(), 120);
         facts.same_https.insert(url);
         facts.move_chain = Some(vec![
             "https://new.example/feed.xml".to_owned(),
             "https://third.example/feed.xml".to_owned(),
         ]);
-        let found = check(&feed, &facts);
+        let found = check(&feed, &facts, Language::En);
         assert_eq!(
             kinds(&found),
             [
@@ -2245,6 +2398,8 @@ mod tests {
             ]
         );
         facts.move_chain = Some(vec!["https://new.example/feed.xml".to_owned()]);
-        assert!(!kinds(&check(&feed, &facts)).contains(&FindingKind::MoveNotConfirmed));
+        assert!(
+            !kinds(&check(&feed, &facts, Language::En)).contains(&FindingKind::MoveNotConfirmed)
+        );
     }
 }

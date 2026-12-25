@@ -26,6 +26,8 @@ ureq = "3.5"
 quick-xml = "0.42"
 rusty-s3.workspace = true
 musicindex-language.workspace = true
+fluent-bundle.workspace = true
+unic-langid.workspace = true
 ssh2.workspace = true
 nostr.workspace = true
 secp256k1.workspace = true
@@ -56,6 +58,8 @@ testing = ["dep:socket2"]
 # The integration tests use the test servers.
 studio-core = { path = ".", features = ["testing"] }
 tempfile = "3"
+# The guard tests/texts.rs reads the source files as Rust tokens.
+proc-macro2 = "1"
 
 [target.'cfg(unix)'.dev-dependencies]
 rustix = { version = "1", features = ["process"] }

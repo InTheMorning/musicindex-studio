@@ -6,12 +6,14 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use musicindex_language::Language;
 use serde::Deserialize;
 use studio_core::collection::FeedId;
 use studio_core::feed_reads::NetworkFacts;
 use studio_core::{file_address, pipeline};
 
 use crate::error::ApiError;
+use crate::language::RequestLanguage;
 use crate::routes::{
     ApiResult, Shared, blocking, blocking_unlocked, diff_after, ensure_draft, ensure_writable_draft,
 };
@@ -27,22 +29,30 @@ pub(crate) struct AddressChange {
 }
 
 pub(crate) async fn facts(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<AddressChange>,
 ) -> ApiResult {
-    read_change(shared, FeedId(id), body, false).await
+    read_change(shared, FeedId(id), body, false, language).await
 }
 
 pub(crate) async fn add(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<AddressChange>,
 ) -> ApiResult {
-    read_change(shared, FeedId(id), body, true).await
+    read_change(shared, FeedId(id), body, true, language).await
 }
 
-async fn read_change(shared: Shared, id: FeedId, body: AddressChange, add: bool) -> ApiResult {
+async fn read_change(
+    shared: Shared,
+    id: FeedId,
+    body: AddressChange,
+    add: bool,
+    language: Language,
+) -> ApiResult {
     let old = body.old.clone();
     let new = body.new.clone();
     let (inputs, key, revision, files, index) = blocking(shared.clone(), move |w| {
@@ -116,18 +126,19 @@ async fn read_change(shared: Shared, id: FeedId, body: AddressChange, add: bool)
     let Some(replaced) = replaced else {
         return Ok(Json(serde_json::json!(facts)));
     };
-    let Json(mut diff) = diff_after(shared, id, |_| Ok(())).await?;
+    let Json(mut diff) = diff_after(shared, id, language, |_| Ok(())).await?;
     diff["replaced"] = serde_json::json!(replaced);
     Ok(Json(diff))
 }
 
 pub(crate) async fn remove(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<AddressChange>,
 ) -> ApiResult {
     let id = FeedId(id);
-    diff_after(shared, id, move |w| {
+    diff_after(shared, id, language, move |w| {
         ensure_writable_draft(w, id)?;
         file_address::remove(
             &w.collection,

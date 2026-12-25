@@ -3,6 +3,7 @@
 //! `corpus/manifest.json` records the source URL, the fetch time and the
 //! SHA-256 of each file.
 
+use musicindex_language::Language;
 use std::fs;
 use std::path::PathBuf;
 
@@ -75,7 +76,11 @@ fn one_corpus_feed_has_a_bad_address() {
         .into_iter()
         .map(|(name, bytes)| {
             let feed = Feed::read(&Document::parse_bytes(&bytes).unwrap()).unwrap();
-            let fields = feed.bad_addresses().into_iter().map(|b| b.field).collect();
+            let fields = feed
+                .bad_addresses(Language::En)
+                .into_iter()
+                .map(|b| b.field)
+                .collect();
             (name, fields)
         })
         .filter(|(_, fields): &(String, Vec<String>)| !fields.is_empty())
@@ -276,7 +281,7 @@ fn the_check_of_each_corpus_feed_changes_no_byte() {
             public_address: feed.self_url().map(str::to_owned),
             ..Default::default()
         };
-        let _ = studio_core::feed_check::check(&feed, &facts);
+        let _ = studio_core::feed_check::check(&feed, &facts, Language::En);
         assert!(
             doc.write().as_bytes() == bytes,
             "{name}: the check changed the feed"

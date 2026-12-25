@@ -9,12 +9,14 @@ use crate::language::RequestLanguage;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use musicindex_language::Language;
 use serde::Deserialize;
 use serde_json::json;
 use studio_core::collection::FeedId;
 use studio_core::feed_check::{self, FindingKind, FindingLevel, RepairKind};
 use studio_core::feed_reads::{self, NetworkFacts};
 use studio_core::pipeline::{self, PipelineError};
+use studio_core::text::{self, Value};
 
 use crate::error::ApiError;
 use crate::routes::{ApiResult, Shared, blocking, blocking_unlocked, draft_json, ensure_draft};
@@ -38,7 +40,11 @@ pub(crate) fn stored<'a>(w: &'a Workspace, id: FeedId, base_key: &str) -> Option
 
 /// One finding for each page of the collection that the release names and
 /// whose written copy does not list the release (ADR 0234 item 5).
-fn unlisted_findings(w: &Workspace, id: FeedId) -> Result<Vec<serde_json::Value>, ApiError> {
+fn unlisted_findings(
+    w: &Workspace,
+    id: FeedId,
+    language: Language,
+) -> Result<Vec<serde_json::Value>, ApiError> {
     let row = w.collection.feed(id)?;
     if row.last_version.is_none() {
         return Ok(Vec::new());
@@ -66,12 +72,16 @@ fn unlisted_findings(w: &Workspace, id: FeedId) -> Result<Vec<serde_json::Value>
             let page_title = pipeline::written_copy(&w.collection, library.as_ref(), page)
                 .and_then(|feed| feed.title)
                 .or_else(|| page.title.clone())
-                .unwrap_or_else(|| format!("Page {}", page.id.0));
+                .unwrap_or_else(|| {
+                    let number = page.id.0.to_string();
+                    text::text(language, "name-page", &[("id", Value::Text(&number))])
+                });
+            let named = [("page", Value::Text(&page_title))];
             json!({
                 "kind": "unlisted_by_page",
                 "level": "notice",
-                "title": format!("{page_title} does not list this release."),
-                "reason": format!("Apps show the release below {page_title} only after a write of {page_title}."),
+                "title": text::text(language, "reason-page-does-not-list", &named),
+                "reason": text::text(language, "reason-page-shows-after-write", &named),
                 "entry": null,
                 "repair": null,
                 "url": null,
@@ -84,7 +94,7 @@ fn unlisted_findings(w: &Workspace, id: FeedId) -> Result<Vec<serde_json::Value>
 
 /// The findings of the draft: the local findings, and the last read facts
 /// from memory. A read-only feed gives each finding with no repair.
-fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
+fn check_json(w: &Workspace, id: FeedId, language: Language) -> ApiResult {
     let hosts = w.hosts()?;
     let inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
     let net = stored(w, id, &inputs.base_key);
@@ -94,6 +104,7 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
         &inputs.link_targets,
         inputs.known_guid.clone(),
         inputs.read_guid.clone(),
+        language,
     );
     if let Ok(library) = w.library() {
         studio_core::missing_file::set_repairs(
@@ -102,11 +113,16 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
             &library,
             id,
             &mut result.findings,
+            language,
         )?;
     }
     let read_only = is_read_only(w, id)?;
     if read_only {
         for finding in &mut result.findings {
+            // The reason depends on the repair, so read it before the removal.
+            if let Some(reason) = feed_check::read_only_reason(finding, language) {
+                finding.reason = reason;
+            }
             finding.repair = None;
             finding.second_repair = None;
             if matches!(
@@ -114,12 +130,6 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
                 FindingKind::NoArtistPage | FindingKind::NoPublisherPage
             ) {
                 finding.level = FindingLevel::Notice;
-                // The reason of a feed with no publisher page is only this
-                // sentence.
-                let reason = finding
-                    .reason
-                    .replace("Studio cannot write it before the link.", "");
-                finding.reason = String::from(reason.trim_end());
             }
         }
     }
@@ -143,7 +153,8 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
                 value["report"] = json!(feed_check::copy_report(
                     guid,
                     inputs.links.url.as_deref(),
-                    copy
+                    copy,
+                    language
                 ));
             }
             if finding.kind == FindingKind::MissingFile {
@@ -161,7 +172,7 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
         })
         .collect();
     let mut findings = findings;
-    findings.extend(unlisted_findings(w, id)?);
+    findings.extend(unlisted_findings(w, id, language)?);
     Ok(Json(json!({
         "revision": inputs.revision,
         "read_only": read_only,
@@ -169,17 +180,21 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
         "findings": findings,
         "release_date": inputs.links.feed.release_date(),
         "unreadable": result.unreadable,
-        "index_line": line.map(feed_check::IndexLine::text),
+        "index_line": line.map(|line| line.text(language)),
     })))
 }
 
 /// The findings of a feed, with no read. The facts of the last read come
 /// from memory (ADR 0174 items 16 and 18).
-pub(crate) async fn get_check(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+pub(crate) async fn get_check(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
     blocking(shared, move |w| {
         let id = FeedId(id);
         ensure_draft(w, id)?;
-        check_json(w, id)
+        check_json(w, id, language)
     })
     .await
 }
@@ -187,7 +202,11 @@ pub(crate) async fn get_check(State(shared): State<Shared>, Path(id): Path<i64>)
 /// Run the reads of the check, keep their facts in memory, and give the
 /// findings. The page calls this route when it opens and at **Check
 /// Again** (ADR 0174 item 16).
-pub(crate) async fn run_reads(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+pub(crate) async fn run_reads(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
     let (inputs, temporary, feeds, files, index) = blocking(shared.clone(), move |w| {
         let id = FeedId(id);
         ensure_draft(w, id)?;
@@ -221,7 +240,7 @@ pub(crate) async fn run_reads(State(shared): State<Shared>, Path(id): Path<i64>)
     blocking(shared, move |w| {
         let id = FeedId(id);
         w.check_facts.insert(id.0, (key, net));
-        check_json(w, id)
+        check_json(w, id, language)
     })
     .await
 }
@@ -293,6 +312,7 @@ pub(crate) async fn repair(
             &inputs.link_targets,
             inputs.known_guid.clone(),
             inputs.read_guid.clone(),
+            language,
         );
         if let Ok(library) = w.library() {
             studio_core::missing_file::set_repairs(
@@ -301,6 +321,7 @@ pub(crate) async fn repair(
                 &library,
                 id,
                 &mut result.findings,
+                language,
             )?;
         }
         let mut finding = result
@@ -432,7 +453,7 @@ pub(crate) async fn repair(
             pipeline::apply_check_repair(&w.collection, &hosts, id, &finding, &sent, &proof)?;
         }
         let draft = draft_json(w, id, language)?.0;
-        let check = check_json(w, id)?.0;
+        let check = check_json(w, id, language)?.0;
         Ok(Json(json!({ "draft": draft, "check": check })))
     })
     .await

@@ -2,12 +2,15 @@
 
 use std::collections::{HashMap, HashSet};
 
+use musicindex_language::Language;
+
 use crate::collection::{Collection, ConnectorId, DraftOperationKind, FeedId, LibraryFile};
 use crate::feed::Feed;
 use crate::feed_check::{Finding, FindingKind, FindingLevel, RepairKind};
 use crate::inventory::Hosts;
 use crate::library::Library;
 use crate::pipeline::PipelineError;
+use crate::text::{self, Value};
 
 #[derive(Debug)]
 struct FileField {
@@ -18,7 +21,25 @@ struct FileField {
     picker: Option<&'static str>,
 }
 
-fn fields(feed: &Feed) -> Vec<FileField> {
+/// The kind of a file of an item. The title of a finding names it.
+#[derive(Clone, Copy)]
+enum FileKind {
+    Audio,
+    Image,
+    Lyrics,
+}
+
+/// The title of the finding for a file of an item. Each kind has one message.
+fn item_title(kind: FileKind, name: &str, language: Language) -> String {
+    let name = [("name", Value::Text(name))];
+    match kind {
+        FileKind::Audio => text::text(language, "title-missing-audio", &name),
+        FileKind::Image => text::text(language, "title-missing-image", &name),
+        FileKind::Lyrics => text::text(language, "title-missing-lyrics", &name),
+    }
+}
+
+fn fields(feed: &Feed, language: Language) -> Vec<FileField> {
     let mut fields = Vec::new();
     for (field, url) in [
         ("image", feed.image.as_deref()),
@@ -34,7 +55,7 @@ fn fields(feed: &Feed) -> Vec<FileField> {
                 url: crate::media::plain_address(url).into_owned(),
                 entry: None,
                 field: field.into(),
-                title: "The cover image is not on the file host".into(),
+                title: text::text(language, "title-missing-cover", &[]),
                 picker: Some("cover"),
             });
         }
@@ -45,7 +66,7 @@ fn fields(feed: &Feed) -> Vec<FileField> {
                 url: crate::media::plain_address(url).into_owned(),
                 entry: None,
                 field: format!("images/{index}/href"),
-                title: "The cover image is not on the file host".into(),
+                title: text::text(language, "title-missing-cover", &[]),
                 picker: Some("artwork"),
             });
         }
@@ -62,14 +83,17 @@ fn fields(feed: &Feed) -> Vec<FileField> {
         .enumerate()
         .map(|(index, entry)| (format!("live_items/{index}/item"), &entry.value.item, true));
     for (prefix, item, live) in items.chain(live) {
-        let title = item.title.as_deref().unwrap_or("A track");
-        let mut add = |url: Option<&str>, suffix: String, kind: &str, picker| {
+        let name = item
+            .title
+            .clone()
+            .unwrap_or_else(|| text::text(language, "name-a-track", &[]));
+        let mut add = |url: Option<&str>, suffix: String, kind: FileKind, picker| {
             if let Some(url) = url {
                 fields.push(FileField {
                     url: crate::media::plain_address(url).into_owned(),
                     entry: item.guid.clone(),
                     field: format!("{prefix}/{suffix}"),
-                    title: format!("{title}: {kind} is not on the file host"),
+                    title: item_title(kind, &name, language),
                     picker: if podcast && !live { None } else { picker },
                 });
             }
@@ -77,20 +101,20 @@ fn fields(feed: &Feed) -> Vec<FileField> {
         add(
             item.enclosure.as_ref().and_then(|file| file.url.as_deref()),
             "enclosure/url".into(),
-            "audio file",
+            FileKind::Audio,
             (!live).then_some("track-audio"),
         );
         add(
             item.image.as_deref(),
             "image".into(),
-            "image",
+            FileKind::Image,
             Some(if live { "live-image" } else { "track-image" }),
         );
         for (index, image) in item.images.iter().enumerate() {
             add(
                 image.value.href.as_deref(),
                 format!("images/{index}/href"),
-                "image",
+                FileKind::Image,
                 Some("artwork"),
             );
         }
@@ -98,7 +122,7 @@ fn fields(feed: &Feed) -> Vec<FileField> {
             add(
                 transcript.value.url.as_deref(),
                 format!("transcripts/{index}/url"),
-                "lyrics file",
+                FileKind::Lyrics,
                 Some("lyrics"),
             );
         }
@@ -107,7 +131,7 @@ fn fields(feed: &Feed) -> Vec<FileField> {
                 add(
                     file.uri.as_deref(),
                     format!("alternate_enclosures/{index}/sources/{source}/uri"),
-                    "audio file",
+                    FileKind::Audio,
                     None,
                 );
             }
@@ -116,14 +140,16 @@ fn fields(feed: &Feed) -> Vec<FileField> {
     fields
 }
 
-/// Give the missing file findings for addresses that the feed uses.
+/// Give the missing file findings for addresses that the feed uses, with the
+/// texts in `language`.
 #[must_use]
 pub fn findings<S: std::hash::BuildHasher>(
     feed: &Feed,
     missing: &HashMap<String, u16, S>,
+    language: Language,
 ) -> Vec<Finding> {
     let mut seen = HashSet::new();
-    fields(feed)
+    fields(feed, language)
         .into_iter()
         .filter_map(|file| {
             let status = missing
@@ -136,7 +162,11 @@ pub fn findings<S: std::hash::BuildHasher>(
                 kind: FindingKind::MissingFile,
                 level: FindingLevel::Warning,
                 title: file.title,
-                reason: format!("Not on the file host ({status})"),
+                reason: text::text(
+                    language,
+                    "reason-missing-file",
+                    &[("status", Value::Text(&status.to_string()))],
+                ),
                 entry: file.entry,
                 repair: file.picker.map(|_| RepairKind::ChooseAFile),
                 second_repair: None,
@@ -272,7 +302,8 @@ fn find_address(
 }
 
 /// Set the upload repair when the library has the file bytes. A file that
-/// the next write already uploads gets a Notice with no repair.
+/// the next write already uploads gets a Notice with no repair, with the
+/// reason in `language`.
 ///
 /// # Errors
 ///
@@ -283,6 +314,7 @@ pub fn set_repairs(
     library: &Library,
     id: FeedId,
     findings: &mut [Finding],
+    language: Language,
 ) -> Result<(), PipelineError> {
     if !findings
         .iter()
@@ -303,7 +335,7 @@ pub fn set_repairs(
             // ADR 0352 item 6: the next write puts this file on the file
             // host. The check gives the level of the Review row.
             finding.level = crate::feed_check::FindingLevel::Notice;
-            "Studio uploads it with the next write.".clone_into(&mut finding.reason);
+            finding.reason = text::text(language, "reason-missing-file-planned", &[]);
             finding.repair = None;
             finding.second_repair = None;
             continue;
@@ -380,7 +412,7 @@ mod tests {
         let feed = Feed::read(&Document::parse_bytes(xml).unwrap()).unwrap();
         let urls = crate::pipeline::feed_addresses(&feed);
         let missing: HashMap<_, _> = urls.iter().map(|url| (url.to_string(), 404)).collect();
-        let findings = findings(&feed, &missing);
+        let findings = findings(&feed, &missing, Language::En);
         assert_eq!(findings.len(), 6);
         assert_eq!(findings[0].title, "The cover image is not on the file host");
         let source = findings

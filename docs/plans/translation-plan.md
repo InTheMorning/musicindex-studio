@@ -31,6 +31,8 @@ Choices of this plan:
 9. The page sends its language in the header `Accept-Language` of each API request. It contains the full tag of the
    labels. Thus the server gets one tag and not the list of the browser.
 10. The tray and the window of the desktop app use the language of the system.
+11. Packet 5 moves the simple texts of all pages in one step. The packets by page group then have only the
+    texts that need an edit by hand.
 
 ## Packets
 
@@ -40,19 +42,23 @@ Choices of this plan:
 | 2 | The vendored module, `text.js`, the loader and the guard. The date, number and duration functions use the page language. ADR 0367 item 7 changes. | The guard fails on an absent key. The walk shows the same texts. |
 | 3 | The core texts: feed check, Inbox, Review and the other shown texts (approximately 297). | A core test compares the texts with the current English texts. |
 | 4 | The titles of the common error codes, and the approximately 15 places that show a server message outside "Details". | A Node test gives a title for each listed code. |
-| 5 | The shell: `shell.js`, `welcome.js`, `account.js`, `vaultlock.js`, `signing.js` and the small shared modules. | Walk of the page group |
-| 6 | Add, move, copy, delete and upload pages. | Walk of the page group |
-| 7 | `people.js`, `peoplepages.js`, `recipients.js`, `values.js`. | Walk of the page group |
-| 8 | `review.js`, `feedcheck.js`, `outsidecheck.js`, `inbox.js`, `inboxpage.js`, `writeresult.js`. | Walk of the page group |
-| 9 | `editor.js` in two parts. | Walk of the page group |
-| 10 | `app.js` in two parts, and the desktop tray. | Full fit walk |
+| 5 | Each complete UI text with no value, in all modules (approximately 3,400 places). A script moves them. | A script puts the English texts back into the source and compares it with the old source. Full walk. |
+| 6 | The remaining texts of the shell, the small shared modules, and the add, move, copy, delete and upload pages. | Walk of the page group |
+| 7 | The remaining texts of `people.js`, `peoplepages.js`, `recipients.js` and `values.js`. | Walk of the page group |
+| 8 | The remaining texts of the Review, Feed Check and Inbox modules. | Walk of the page group |
+| 9 | The remaining texts of `editor.js`. | Walk of the page group |
+| 10 | The remaining texts of `app.js`, and the desktop tray. | Full fit walk, and a walk with a test language |
+
+The remaining texts have a value, a plural, an element or a part of a sentence. They need an edit by hand.
+There are approximately 1,000 of them. The test language changes each letter of each message, so a walk shows
+each text that is not in the file.
 
 ## Rules For Each Packet
 
 - One sentence is one message with named values (R-LANG-4).
 - A plural uses the plural selector of Fluent.
 - The English text does not change. A text change is a different commit.
-- The tests that search a UI source file for a text read `en.ftl` instead.
+- A test that searches a UI source file for a text reads the source with its English texts put back.
 - A guard finds a key with no message and a message with no use.
 - A walk compares each page of the group before and after the packet. The shown texts must be equal.
 

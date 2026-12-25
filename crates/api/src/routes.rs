@@ -6014,10 +6014,10 @@ fn draft_source(w: &Workspace, id: FeedId) -> Result<Option<Feed>, ApiError> {
 
 /// Each bad key of a draft. The hosted feed can keep its bad key, so that key
 /// has the mark `hosted` and stops no write (ADR 0378 item 5).
-fn bad_key_entries(model: &Feed, base: Option<&Feed>) -> Vec<Value> {
-    let new_bad_keys = model.new_bad_keys(|| base.cloned());
+fn bad_key_entries(model: &Feed, base: Option<&Feed>, language: Language) -> Vec<Value> {
+    let new_bad_keys = model.new_bad_keys(language, || base.cloned());
     model
-        .bad_keys()
+        .bad_keys(language)
         .into_iter()
         .map(|key| {
             let mut entry = json!(key);
@@ -6034,9 +6034,9 @@ fn bad_key_entries(model: &Feed, base: Option<&Feed>) -> Vec<Value> {
 /// ADR 0373 item 50). A field of a track or of a live item also gives the
 /// GUID of that item, so that Review can open its page. An address with only
 /// spaces is one missing address.
-fn bad_field_entries(model: &Feed, base: Option<&Feed>) -> Vec<Value> {
-    let mut missing = model.empty_support_addresses();
-    let mut addresses = model.bad_addresses();
+fn bad_field_entries(model: &Feed, base: Option<&Feed>, language: Language) -> Vec<Value> {
+    let mut missing = model.empty_support_addresses(language);
+    let mut addresses = model.bad_addresses(language);
     addresses.retain(|address| missing.iter().all(|empty| empty.field != address.field));
     for empty in &mut missing {
         empty.value.clear();
@@ -6045,10 +6045,12 @@ fn bad_field_entries(model: &Feed, base: Option<&Feed>) -> Vec<Value> {
         .into_iter()
         .chain(missing)
         .map(|address| json!(address));
-    let keys = bad_key_entries(model, base).into_iter().map(|mut key| {
-        key["key"] = json!(true);
-        key
-    });
+    let keys = bad_key_entries(model, base, language)
+        .into_iter()
+        .map(|mut key| {
+            key["key"] = json!(true);
+            key
+        });
     addresses
         .chain(keys)
         .map(|mut entry| {
@@ -6097,9 +6099,9 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId, language: Language) -> ApiRe
     let draft_state = draft_state(w, &row)?;
     let (model, revision) = pipeline::draft_model(&w.collection, id)?;
     let changed = pipeline::draft_changed(&w.collection, id)?;
-    let bad_addresses = model.bad_addresses();
+    let bad_addresses = model.bad_addresses(language);
     let base = draft_source(w, id)?;
-    let bad_keys = bad_key_entries(&model, base.as_ref());
+    let bad_keys = bad_key_entries(&model, base.as_ref(), language);
     let hidden = model.hidden();
     let live_problems = live::problems(&model);
     // Each person keeps its own list, so the panel "From People" can name the
@@ -6885,7 +6887,12 @@ fn draft_time_url(w: &Workspace, id: FeedId) -> Option<String> {
 /// Run `prepare` under the lock, and then give the diff of the draft with
 /// its build date (ADR 0127 items 4 to 12). Each route that gives a diff
 /// goes through this function.
-pub(crate) async fn diff_after<P>(shared: Shared, id: FeedId, prepare: P) -> ApiResult
+pub(crate) async fn diff_after<P>(
+    shared: Shared,
+    id: FeedId,
+    language: Language,
+    prepare: P,
+) -> ApiResult
 where
     P: FnOnce(&mut Workspace) -> Result<(), ApiError> + Send + 'static,
 {
@@ -6949,6 +6956,7 @@ where
             &AnsweredStreams(answers),
             (&revision, &missing),
             &links,
+            language,
         )
     })
     .await
@@ -6969,6 +6977,33 @@ impl studio_core::stream::StreamCheck for AnsweredStreams {
     }
 }
 
+/// The rows of Review for each missing file. A read of a different draft
+/// revision does not count, so the stored read then gives the files.
+fn review_missing_files(
+    w: &Workspace,
+    id: FeedId,
+    missing: (&str, &HashMap<String, u16>),
+    check_inputs: &pipeline::CheckInputs,
+    diff: &pipeline::Diff,
+    language: Language,
+) -> Vec<studio_core::review::MissingFileRow> {
+    Some(missing)
+        .filter(|(revision, _)| *revision == check_inputs.revision)
+        .map(|(_, missing)| missing)
+        .or_else(|| {
+            crate::feed_check::stored(w, id, &check_inputs.base_key).map(|net| &net.missing_files)
+        })
+        .map(|missing| {
+            studio_core::review::missing_file_rows(
+                &check_inputs.links.feed,
+                missing,
+                &diff.operations,
+                language,
+            )
+        })
+        .unwrap_or_default()
+}
+
 fn diff_json_with_streams(
     w: &Workspace,
     id: FeedId,
@@ -6976,13 +7011,15 @@ fn diff_json_with_streams(
     streams: &dyn studio_core::stream::StreamCheck,
     missing: (&str, &HashMap<String, u16>),
     links: &ReviewLinks,
+    language: Language,
 ) -> ApiResult {
     let hosts = w.hosts()?;
     let library = w.library()?;
     // The core sets the date one time for a change, so a second diff has
     // the same ID (ADR 0127 items 4 and 5).
     let build_date = pipeline::set_build_date(&w.collection, id, checked)?;
-    let diff = pipeline::diff_checked(&w.collection, &hosts, &library, streams, id)?;
+    let mut diff = pipeline::diff_checked(&w.collection, &hosts, &library, streams, id)?;
+    studio_core::review::word_hidden_row(&mut diff.fields, language);
     let base = w.collection.draft(id)?.map(|draft| draft.base_xml);
     let newer_writer = base
         .as_deref()
@@ -6991,7 +7028,7 @@ fn diff_json_with_streams(
         .unwrap_or(false);
     let page_refusal = feed_page_refusal(w, id)?;
     let (feed, _) = pipeline::draft_model(&w.collection, id)?;
-    let bad_fields = bad_field_entries(&feed, draft_source(w, id)?.as_ref());
+    let bad_fields = bad_field_entries(&feed, draft_source(w, id)?.as_ref(), language);
     let page_refusal_link = if page_refusal == Some("no_artist_page") {
         let targets = studio_core::feed_check::link_targets(&w.collection)?;
         studio_core::feed_check::link_with_no_role(&feed)
@@ -7003,25 +7040,13 @@ fn diff_json_with_streams(
     let guid_change = pipeline::guid_change_at(&w.collection, id, &links.index_at_address)?;
     let also_write = linked_feeds_to_write(w, &library, id)?;
     let check_inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
-    let missing_files = Some(missing)
-        .filter(|(revision, _)| *revision == check_inputs.revision)
-        .map(|(_, missing)| missing)
-        .or_else(|| {
-            crate::feed_check::stored(w, id, &check_inputs.base_key).map(|net| &net.missing_files)
-        })
-        .map(|missing| {
-            studio_core::review::missing_file_rows(
-                &check_inputs.links.feed,
-                missing,
-                &diff.operations,
-            )
-        })
-        .unwrap_or_default();
+    let missing_files = review_missing_files(w, id, missing, &check_inputs, &diff, language);
     let file_moves = studio_core::review::file_move_rows(
         &w.collection,
         &hosts,
         id,
         crate::feed_check::stored(w, id, &check_inputs.base_key),
+        language,
     )?;
     let grant_apps = serde_json::Map::<String, Value>::new();
     let mut response = json!({
@@ -7306,9 +7331,13 @@ fn feed_page_refusal(w: &Workspace, id: FeedId) -> Result<Option<&'static str>, 
     )
 }
 
-pub(crate) async fn get_diff(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+pub(crate) async fn get_diff(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
     let id = FeedId(id);
-    diff_after(shared, id, move |w| ensure_draft(w, id)).await
+    diff_after(shared, id, language, move |w| ensure_draft(w, id)).await
 }
 
 #[derive(Deserialize)]
@@ -9332,12 +9361,13 @@ pub(crate) struct SetFeedHost {
 /// `{ "connector_id": null }` removes the choice (ADR 0067 item 5). A feed
 /// with a connector refuses `null` with 422.
 pub(crate) async fn set_feed_host(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SetFeedHost>,
 ) -> ApiResult {
     let feed_id = FeedId(id);
-    diff_after(shared, feed_id, move |w| {
+    diff_after(shared, feed_id, language, move |w| {
         let id = feed_id;
         let has_connector = w.collection.feed(id)?.connector_id.is_some();
         match body.connector_id {
@@ -9616,12 +9646,13 @@ pub(crate) enum FileOperation {
 /// operation on a file (ADR 0036 items 10 and 12). Gives the new diff
 /// summary.
 pub(crate) async fn add_operation(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<FileOperation>,
 ) -> ApiResult {
     let feed_id = FeedId(id);
-    diff_after(shared, feed_id, move |w| {
+    diff_after(shared, feed_id, language, move |w| {
         let id = feed_id;
         let feed_row = w.collection.feed(id)?;
         // A feed with no file host has no hosted copy to delete. The
@@ -10311,12 +10342,13 @@ fn default_wait_days() -> u32 {
 /// "Add to the Draft" of the sheet "Move This Release…". Gives the new diff
 /// summary (ADR 0148 item 4).
 pub(crate) async fn move_release(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<MoveRelease>,
 ) -> ApiResult {
     let feed_id = FeedId(id);
-    diff_after(shared, feed_id, move |w| {
+    diff_after(shared, feed_id, language, move |w| {
         let wait_days = checked_wait(body.delete_later, body.wait_days)?;
         let hosts = w.hosts()?;
         let feed_row = w.collection.feed(feed_id)?;
@@ -10493,12 +10525,13 @@ pub(crate) struct OldCopyRecords {
 /// "Review the Deletion" and "Delete Now…": a deletion in the draft for each
 /// record. The record stays until the write (ADR 0148 items 10 to 12).
 pub(crate) async fn delete_old_copies(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<OldCopyRecords>,
 ) -> ApiResult {
     let feed_id = FeedId(id);
-    diff_after(shared, feed_id, move |w| {
+    diff_after(shared, feed_id, language, move |w| {
         writer(w, feed_id)?;
         ensure_draft(w, feed_id)?;
         let operations = w.collection.draft_operations(feed_id)?;

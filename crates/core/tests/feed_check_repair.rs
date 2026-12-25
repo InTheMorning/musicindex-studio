@@ -2,6 +2,7 @@
 //! sends a request to the network (ADR 0045). Scripted readers serve the
 //! reads.
 
+use musicindex_language::Language;
 use studio_core::collection::{Collection, FeedId};
 use studio_core::connector::{Connector, Expected, LocalFolder, Version};
 use studio_core::feed_check::{Finding, FindingKind, FindingLevel, RepairKind};
@@ -95,6 +96,7 @@ impl Env {
                 &inputs.link_targets,
                 inputs.known_guid.clone(),
                 inputs.read_guid.clone(),
+                Language::En,
             ),
             inputs.revision,
         )
@@ -267,6 +269,7 @@ fn guid_change_env() -> (Env, Finding, String) {
         &inputs.link_targets,
         inputs.known_guid.clone(),
         inputs.read_guid.clone(),
+        Language::En,
     );
     let finding = result
         .findings
@@ -839,7 +842,7 @@ fn add_https_completes_one_short_credit_address_and_leaves_the_other_credit() {
         &studio_core::xml::Document::parse_bytes(&draft.draft_xml).unwrap(),
     )
     .unwrap();
-    assert!(feed.bad_addresses().is_empty(), "{owner}");
+    assert!(feed.bad_addresses(Language::En).is_empty(), "{owner}");
     // The finding goes, and a second repair of it is refused.
     let error = e
         .repair(

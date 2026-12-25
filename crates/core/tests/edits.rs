@@ -1,5 +1,6 @@
 //! Edits through the typed model change only the edited elements (ADR 0012).
 
+use musicindex_language::Language;
 use studio_core::feed::{
     Block, Entry, Feed, Item, License, Owner, Person, Recipient, Season, Transcript,
 };
@@ -644,7 +645,11 @@ fn a_bad_rss_image_url_is_a_bad_address_with_its_model_path() {
     let feed = edit_feed(DEMU_IMAGE, |f| {
         f.rss_image.as_mut().unwrap().url = Some("m.example/a.jpg".into());
     });
-    let fields: Vec<_> = feed.bad_addresses().into_iter().map(|b| b.field).collect();
+    let fields: Vec<_> = feed
+        .bad_addresses(Language::En)
+        .into_iter()
+        .map(|b| b.field)
+        .collect();
     assert_eq!(fields, ["rss_image/url"]);
 }
 

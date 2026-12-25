@@ -17,6 +17,9 @@ studio-api = { path = "crates/api" }
 musicindex-build-info = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "7bfe14a0ccd77752da2276760314295462f42815" }
 # The language of a shown text (musicindex ADR 0162).
 musicindex-language = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "7bfe14a0ccd77752da2276760314295462f42815" }
+# The messages of the shown texts, as in musicindex-language.
+fluent-bundle = "0.16"
+unic-langid = "0.9"
 # Signing and the multipart upload body only. No default features.
 rusty-s3 = { version = "0.10", default-features = false, features = ["rustcrypto", "xml"] }
 # SSH client for the SFTP connector. The vendored OpenSSL needs no system library.

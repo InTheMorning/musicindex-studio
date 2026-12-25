@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::path::Path;
 
+use musicindex_language::Language;
 use serde::Serialize;
 use similar::TextDiff;
 
@@ -8247,7 +8248,7 @@ fn validate_granted_item(changed: &Feed, item_guid: &str) -> Result<(), Pipeline
     }
     if let Some(item) = grant::live_item(changed, item_guid) {
         for block in &item.item.values {
-            if let Some(problem) = crate::feed_check::value_problem(&block.value) {
+            if let Some(problem) = crate::feed_check::value_problem(&block.value, Language::En) {
                 return Err(PipelineError::invalid_live("value", problem));
             }
         }
@@ -8705,7 +8706,7 @@ pub(crate) fn check_written_values(
     draft: &DraftRow,
     granted: bool,
 ) -> Result<(), PipelineError> {
-    let bad = feed.bad_addresses();
+    let bad = feed.bad_addresses(Language::En);
     if !bad.is_empty() {
         // ADR 0245 item 4: the message gives the places in words. The
         // model paths go in the details of the error.
@@ -8726,7 +8727,7 @@ pub(crate) fn check_written_values(
         return Err(error);
     }
     // ADR 0309 item 3: a support link with no address stops the write.
-    let empty = feed.empty_support_addresses();
+    let empty = feed.empty_support_addresses(Language::En);
     if !empty.is_empty() {
         let places: Vec<String> = empty.iter().map(|b| b.place.clone()).collect();
         let mut error = PipelineError::new(
@@ -8739,8 +8740,9 @@ pub(crate) fn check_written_values(
         return Err(error);
     }
     // ADR 0378 item 5: an unchanged hosted key can stay.
-    let bad_keys =
-        feed.new_bad_keys(|| hosted_document(draft).and_then(|doc| Feed::read(&doc).ok()));
+    let bad_keys = feed.new_bad_keys(Language::En, || {
+        hosted_document(draft).and_then(|doc| Feed::read(&doc).ok())
+    });
     if !bad_keys.is_empty() {
         let places: Vec<String> = bad_keys
             .iter()

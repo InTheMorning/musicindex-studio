@@ -74,7 +74,7 @@ export function percentages(recipients) {
   const total = recipients.reduce((sum, r) => sum + (shares(r) ?? 0), 0);
   return recipients.map((r) => {
     const n = shares(r);
-    return n === null || !(total > 0) ? null : (n / total) * 100;
+    return n === null || !(total > 0) || !Number.isFinite(total) ? null : (n / total) * 100;
   });
 }
 
@@ -305,10 +305,16 @@ export function lookupHint(address) {
   return `Studio found no payment details for this address at ${domain}. Some apps cannot pay it.`;
 }
 
-// The text of a split in percent, as the share bar shows it (ADR 0133). It has
-// one decimal place, also below 1 % (musicindex ADR 0075 R-VALUE-5 item 1 and
-// ADR 0082 R-ROUTES-4 item 4). A missing split is a dash.
-export const percentText = (p) => (p === null || p === undefined ? '—' : `${p.toFixed(1)} %`);
+// Round the shortest decimal text of the percentage. A half rounds up.
+// Use a no-break space before % (musicindex ADR 0082 R-ROUTES-4 item 4).
+export function percentText(p) {
+  if (p === null || p === undefined) return '—';
+  const text = String(p);
+  if (/[eE]/.test(text)) return '0.0\u00a0%';
+  const [whole, fraction = ''] = text.split('.');
+  const tenths = Number(whole) * 10 + Number(fraction[0] || 0) + (fraction[1] >= '5' ? 1 : 0);
+  return `${Math.floor(tenths / 10)}.${tenths % 10}\u00a0%`;
+}
 
 // The row of a recipient: the name, the count of feeds and one line for each
 // address of the wallet (ADR 0207 item 40 and ADR 0207 item 9). The count is
@@ -402,7 +408,7 @@ export function operationLine(operation, recipientName) {
     case 'change_address': return `Change the address of ${who} to ${operation.address}.`;
     case 'rename': return `Rename ${who} to ${operation.name}.`;
     case 'remove': return `Remove ${who}.`;
-    case 'add': return `Add ${who} with ${operation.percent}%.`;
+    case 'add': return `Add ${who} with ${percentText(operation.percent)}.`;
     case 'use_lnaddress': return `Studio replaces the node key of ${who} with ${operation.address} in the selected feeds.`;
     default: return '';
   }

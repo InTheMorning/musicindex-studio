@@ -1,0 +1,316 @@
+{
+  "about": "The percentage of each recipient of one value block (musicindex ADR 0075 R-VALUE-5). Each entry in `percentages_cases` gives `shares`, the text of each split attribute, and `percentages`. A percentage of null is no percentage. Compare a percentage with a tolerance of 1e-9. Each entry in `percent_text_cases` gives `percent` and `text`: one decimal place, U+00A0 and \"%\" (musicindex ADR 0082 R-ROUTES-4 item 4). Compare the text exactly. A regular space is a defect. An exact half rounds up (operator choice, 2026-12-23). The rule applies to the shortest decimal text of the percent, so 1.15 (the share 23 of 2000) gives 1.2. In JavaScript, round the digits of `String(percent)`, because `toFixed(1)` rounds the binary value and gives 1.1. A copy that differs is a defect of the copy.",
+  "percentages_cases": [
+    {
+      "name": "item 6: the shares 100 and 100 and a fee of 10",
+      "shares": [
+        "100",
+        "100",
+        "10"
+      ],
+      "percentages": [
+        47.61904761904761,
+        47.61904761904761,
+        4.761904761904762
+      ]
+    },
+    {
+      "name": "item 6: a block with only a fee of 10",
+      "shares": [
+        "10"
+      ],
+      "percentages": [
+        100
+      ]
+    },
+    {
+      "name": "item 2: the shares 49, 46 and 5 and a fee of 1",
+      "shares": [
+        "49",
+        "46",
+        "5",
+        "1"
+      ],
+      "percentages": [
+        48.51485148514851,
+        45.54455445544555,
+        4.9504950495049505,
+        0.9900990099009901
+      ]
+    },
+    {
+      "name": "item 2: the shares 100 and 150",
+      "shares": [
+        "100",
+        "150"
+      ],
+      "percentages": [
+        40,
+        60
+      ]
+    },
+    {
+      "name": "item 5: one recipient with a share of 0",
+      "shares": [
+        "0"
+      ],
+      "percentages": [
+        100
+      ]
+    },
+    {
+      "name": "item 5: one recipient with a share that is not a number",
+      "shares": [
+        "x"
+      ],
+      "percentages": [
+        100
+      ]
+    },
+    {
+      "name": "item 5: one recipient with no share",
+      "shares": [
+        ""
+      ],
+      "percentages": [
+        100
+      ]
+    },
+    {
+      "name": "item 4: S is 0",
+      "shares": [
+        "0",
+        "0"
+      ],
+      "percentages": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "item 4: no share is valid",
+      "shares": [
+        "x",
+        "-1"
+      ],
+      "percentages": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "a block with no recipient",
+      "shares": [],
+      "percentages": []
+    },
+    {
+      "name": "a total that is not finite",
+      "shares": [
+        "1e308",
+        "1e308"
+      ],
+      "percentages": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "item 3: a share below 0",
+      "shares": [
+        "1",
+        "3",
+        "-5"
+      ],
+      "percentages": [
+        25,
+        75,
+        null
+      ]
+    },
+    {
+      "name": "item 3: a share that is not a number",
+      "shares": [
+        "1",
+        "3",
+        "x"
+      ],
+      "percentages": [
+        25,
+        75,
+        null
+      ]
+    },
+    {
+      "name": "item 3: a share that is not finite",
+      "shares": [
+        "1",
+        "3",
+        "NaN",
+        "Infinity",
+        "-Infinity",
+        "1e999"
+      ],
+      "percentages": [
+        25,
+        75,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "item 3: hexadecimal, binary and octal text is not a number",
+      "shares": [
+        "1",
+        "3",
+        "0x10",
+        "0b11",
+        "0o17"
+      ],
+      "percentages": [
+        25,
+        75,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "item 3: digits with a separator or a unit are not a number",
+      "shares": [
+        "1",
+        "3",
+        "1,000",
+        "1_000",
+        "5%",
+        "1 2"
+      ],
+      "percentages": [
+        25,
+        75,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "empty text gives no share, and text of only spaces gives 0",
+      "shares": [
+        "1",
+        "3",
+        "",
+        "   "
+      ],
+      "percentages": [
+        25,
+        75,
+        null,
+        0
+      ]
+    },
+    {
+      "name": "spaces at the ends of a share",
+      "shares": [
+        " 1 ",
+        "3"
+      ],
+      "percentages": [
+        25,
+        75
+      ]
+    },
+    {
+      "name": "a share with a decimal point, an exponent or a plus sign",
+      "shares": [
+        "12.5",
+        ".5",
+        "2.",
+        "1e1",
+        "+25"
+      ],
+      "percentages": [
+        25,
+        1,
+        4,
+        20,
+        50
+      ]
+    }
+  ],
+  "percent_text_cases": [
+    {
+      "percent": 0,
+      "text": "0.0\u00a0%"
+    },
+    {
+      "percent": 0.04,
+      "text": "0.0\u00a0%"
+    },
+    {
+      "percent": 0.06,
+      "text": "0.1\u00a0%"
+    },
+    {
+      "percent": 0.25,
+      "text": "0.3\u00a0%"
+    },
+    {
+      "percent": 0.35,
+      "text": "0.4\u00a0%"
+    },
+    {
+      "percent": 0.75,
+      "text": "0.8\u00a0%"
+    },
+    {
+      "percent": 0.99,
+      "text": "1.0\u00a0%"
+    },
+    {
+      "percent": 1.15,
+      "text": "1.2\u00a0%"
+    },
+    {
+      "percent": 4.761904761904762,
+      "text": "4.8\u00a0%"
+    },
+    {
+      "percent": 6.25,
+      "text": "6.3\u00a0%"
+    },
+    {
+      "percent": 6.75,
+      "text": "6.8\u00a0%"
+    },
+    {
+      "percent": 12.5,
+      "text": "12.5\u00a0%"
+    },
+    {
+      "percent": 33.333333333333336,
+      "text": "33.3\u00a0%"
+    },
+    {
+      "percent": 47.61904761904762,
+      "text": "47.6\u00a0%"
+    },
+    {
+      "percent": 66.66666666666667,
+      "text": "66.7\u00a0%"
+    },
+    {
+      "percent": 99.75,
+      "text": "99.8\u00a0%"
+    },
+    {
+      "percent": 99.96,
+      "text": "100.0\u00a0%"
+    },
+    {
+      "percent": 100,
+      "text": "100.0\u00a0%"
+    }
+  ]
+}

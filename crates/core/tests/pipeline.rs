@@ -1417,7 +1417,10 @@ fn a_copy_leaves_out_the_fee_of_the_source_host() {
     let values = pipeline::source_host_values(&feed, "https://feeds.wavlake.com/feed.xml");
     assert_eq!(values.len(), 1, "ADR 0346: find only the source fee.");
     assert!(values[0].fee);
-    assert_eq!(values[0].text, "Wavlake · 10 % · wavlake@wavlake.com");
+    assert_eq!(
+        values[0].text,
+        "Wavlake · 10.0\u{a0}% · wavlake@wavlake.com"
+    );
     assert_eq!(values[0].track_count, 2);
     assert_eq!(pipeline::other_recipient_count(&feed, &values), 6);
     for host in ["wavlake.com", "FEEDS.WAVLAKE.COM"] {
@@ -1484,7 +1487,10 @@ fn a_source_fee_that_matches_both_rules_shows_once() {
     let values = pipeline::source_host_values(&feed, "https://feeds.wavlake.com/feed.xml");
     assert_eq!(values.len(), 1, "ADR 0346: show each fee once.");
     assert!(values[0].fee);
-    assert_eq!(values[0].text, "Wavlake · 10 % · wavlake@wavlake.com");
+    assert_eq!(
+        values[0].text,
+        "Wavlake · 10.0\u{a0}% · wavlake@wavlake.com"
+    );
 }
 
 /// The configuration of a bucket with no base address. The bucket is on the

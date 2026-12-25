@@ -243,14 +243,14 @@ test('a payment block change shows one row for each recipient (task 182)', () =>
   const [added] = fieldRows(groups);
   assert.equal(added.label, 'Payments');
   assert.deepEqual(added.rows.map(({ label, text }) => [label, text]), [
-    ['Added: LN payer', 'pay@example.com · LNURL Address · 90.0 %'],
-    ['Added: Node payer', `${shortKey(`02${'ab'.repeat(32)}`)} · Node Address · 10.0 %`],
+    ['Added: LN payer', 'pay@example.com · LNURL Address · 90.0\u00a0%'],
+    ['Added: Node payer', `${shortKey(`02${'ab'.repeat(32)}`)} · Node Address · 10.0\u00a0%`],
   ]);
   // A track block has the path `values` in the track group.
   const [track] = fieldRows([{ kind: 'track', name: 'One', position: 1, changes: [{ op: 'removed', path: 'values', old: block([
     { name: 'Gone', recipient_type: 'lnaddress', address: 'gone@example.com', split: '1', fee: 'true' },
   ]) }] }]);
-  assert.deepEqual([track.rows[0].label, track.rows[0].text], ['Removed: Gone', 'gone@example.com · LNURL Address · 100.0 % fee']);
+  assert.deepEqual([track.rows[0].label, track.rows[0].text], ['Removed: Gone', 'gone@example.com · LNURL Address · 100.0\u00a0% fee']);
   // A recipient with no name has its address as the title, as on the Value Routes page.
   const [noName] = fieldRows([{ kind: 'list', name: 'values', changes: [{ op: 'added', path: '', new: block([
     { name: '', recipient_type: 'lnaddress', address: 'a@example.com', split: '1' },

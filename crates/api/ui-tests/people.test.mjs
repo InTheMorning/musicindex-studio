@@ -841,7 +841,7 @@ test('the review line of a change set of a person names the operation', () => {
   assert.equal(changeLine({ feeds, operation: { kind: 'use_address', address: 'ann@example.com', recipient_type: 'lnaddress' } }, 'Ann'),
     'Use LNURL address ann@example.com for Ann');
   assert.equal(changeLine({ feeds, operation: { kind: 'add_to_releases', payee: { percent: 5 }, credit: {}, support_link: null } }, 'Ann'),
-    'Add Ann as a payee with 5% and a credit in 2 feeds');
+    'Add Ann as a payee with 5.0\u00a0% and a credit in 2 feeds');
   assert.equal(changeLine({ feeds, operation: { kind: 'remove_person', payee: true, credit: true } }, 'Ann'),
     'Remove Ann as a payee and a credit from 2 feeds');
   assert.equal(changeLine({ feeds, operation: { kind: 'merge' } }, 'Ann'), '');
@@ -1490,7 +1490,7 @@ test('the start values and the rows of a fill (ADR 0117 items 9 to 12)', () => {
   assert.deepEqual(byId.href.lines, ['Already the value of this person']);
   assert.equal(byId['wallet:0'].selectable, true);
   assert.equal(byId['wallet:0'].selected, false, 'ADR 0117 item 11: a wallet starts not selected.');
-  assert.deepEqual(byId['wallet:0'].lines.slice(0, 3), ['LNURL address', 'The feed gives no name for this recipient.', 'The value block of the feed · 100%']);
+  assert.deepEqual(byId['wallet:0'].lines.slice(0, 3), ['LNURL address', 'The feed gives no name for this recipient.', 'The value block of the feed · share 100']);
   const named = fillRows({ ...values, wallets: [{ ...values.wallets[0], name: 'Music Side Project' }] }, PENDING);
   assert.ok(named.find((r) => r.id === 'wallet:0').lines.includes('Paid to: Music Side Project'),
     'ADR 0117 item 9: a wallet row names its recipient. The human test of 0.1.0-rc.19 found a row with no clue of who the recipient was.');
@@ -2179,8 +2179,8 @@ test('where this person is: the summary in words and one line for each place', (
   ];
   assert.equal(whereSummary(places, 'release'), 'Paid on the release and 2 tracks · Credited as host and vocalist on the release and 2 tracks');
   assert.equal(whereSummary([places[3]], 'release'), 'Credited as vocalist on 1 track');
-  assert.deepEqual(whereLine(places[0], 'release'), { label: 'Release', detail: '15.0 % split · Host' });
-  assert.deepEqual(whereLine(places[1], 'release'), { label: "1 It's Christmastime Again!", detail: '15.0 % split' });
+  assert.deepEqual(whereLine(places[0], 'release'), { label: 'Release', detail: '15.0\u00a0% split · Host' });
+  assert.deepEqual(whereLine(places[1], 'release'), { label: "1 It's Christmastime Again!", detail: '15.0\u00a0% split' });
   assert.deepEqual(whereLine(places[3], 'release'), { label: '3 Low Tide', detail: 'Vocalist' });
   assert.deepEqual(whereLine({ kind: 'item', title: '', pays: true, percent: null, roles: [] }, 'release'), { label: 'Untitled track', detail: 'Paid' });
   const feeds = [{ id: 7, title: 'The Heycitizen Experience', medium: 'music' }];

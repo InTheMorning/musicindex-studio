@@ -48,19 +48,19 @@ test('the payment type panel gives the texts and examples of ADR 0217 item 8', a
 });
 
 test('a percentage has one decimal place, also below 1 % (musicindex ADR 0075 R-VALUE-5 item 1)', () => {
-  const fix = 'musicindex ADR 0075 R-VALUE-5 item 1 and ADR 0082 R-ROUTES-4 item 4: one decimal place, then " %". Fix percentText in recipients.js.';
-  assert.equal(percentText(0.5), '0.5 %', fix);
-  assert.equal(percentText(0.99), '1.0 %', fix);
-  assert.equal(percentText(0.04), '0.0 %', fix);
-  assert.equal(percentText(47.619), '47.6 %', fix);
-  assert.equal(percentText(100), '100.0 %', fix);
+  const fix = 'musicindex ADR 0075 R-VALUE-5 item 1 and ADR 0082 R-ROUTES-4 item 4: one decimal place, then a no-break space and "%". Fix percentText in recipients.js.';
+  assert.equal(percentText(0.5), '0.5\u00a0%', fix);
+  assert.equal(percentText(0.99), '1.0\u00a0%', fix);
+  assert.equal(percentText(0.04), '0.0\u00a0%', fix);
+  assert.equal(percentText(47.619), '47.6\u00a0%', fix);
+  assert.equal(percentText(100), '100.0\u00a0%', fix);
   assert.equal(percentText(null), '—', fix);
 });
 
 test('the fee line names each fee and says that it comes out of the payment (musicindex ADR 0075 R-VALUE-5 item 7)', () => {
   const fix = 'musicindex ADR 0075 R-VALUE-5 item 7. Fix feeLine in recipients.js.';
-  assert.equal(feeLine(block([[100], [100], [10, true]])), 'Fee: R2 4.8 %. The fee comes out of the payment, not on top of it.', fix);
-  assert.equal(feeLine(block([[50], [50], [5, true], [5, true]])), 'Fees: R2 4.5 %, R3 4.5 %. The fees come out of the payment, not on top of it.', fix);
+  assert.equal(feeLine(block([[100], [100], [10, true]])), 'Fee: R2 4.8\u00a0%. The fee comes out of the payment, not on top of it.', fix);
+  assert.equal(feeLine(block([[50], [50], [5, true], [5, true]])), 'Fees: R2 4.5\u00a0%, R3 4.5\u00a0%. The fees come out of the payment, not on top of it.', fix);
   assert.equal(feeLine(block([[100], [100]])), null, fix);
 });
 
@@ -508,8 +508,8 @@ test('split display accepts decimal text only, and a recipient with no split has
     'ADR 0223 item 3. The share that the edit replaces does not limit the edit. Fix setPercent in crates/api/ui/recipients.js.');
   // The only recipient of a block gets 100 % with each split. Its tooltip shows no share that does not exist.
   const [only] = shareParts([{ name: 'Ann', split: 'abc' }]).all;
-  assert.equal(partDetail(only), 'Ann 100.0 %');
-  assert.equal(partDetail({ name: 'Ann', percent: 60, share: 3, fee: false }), 'Ann 60.0 % (share 3)');
-  assert.equal(partDetail({ name: 'Host', percent: 40, share: 2, fee: true }), 'Host 40.0 % (share 2, fee)');
-  assert.equal(partDetail({ name: 'Host', percent: 100, share: null, fee: true }), 'Host 100.0 % (fee)');
+  assert.equal(partDetail(only), 'Ann 100.0\u00a0%');
+  assert.equal(partDetail({ name: 'Ann', percent: 60, share: 3, fee: false }), 'Ann 60.0\u00a0% (share 3)');
+  assert.equal(partDetail({ name: 'Host', percent: 40, share: 2, fee: true }), 'Host 40.0\u00a0% (share 2, fee)');
+  assert.equal(partDetail({ name: 'Host', percent: 100, share: null, fee: true }), 'Host 100.0\u00a0% (fee)');
 });

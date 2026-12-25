@@ -1667,6 +1667,43 @@ pub fn source_host_values(feed: &Feed, source_address: &str) -> Vec<SourceHostVa
     values
 }
 
+fn percent_text(percent: f64) -> String {
+    // A split of "-0" gives a negative zero, and its text has a sign.
+    let text = format!("{}", percent.abs());
+    let (whole, fraction) = text.split_once('.').unwrap_or((&text, ""));
+    let mut tenths: u64 = whole.parse::<u64>().expect("percentage is at most 100") * 10;
+    let mut digits = fraction.bytes();
+    tenths += u64::from(digits.next().unwrap_or(b'0') - b'0');
+    if digits.next().is_some_and(|digit| digit >= b'5') {
+        tenths += 1;
+    }
+    format!("{}.{}\u{a0}%", tenths / 10, tenths % 10)
+}
+
+#[cfg(test)]
+mod percent_text_tests {
+    #[test]
+    fn a_negative_zero_has_no_sign() {
+        assert_eq!(super::percent_text(-0.0), "0.0\u{a0}%");
+    }
+
+    #[test]
+    fn percent_text_matches_shared_cases() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!(
+            "../../api/ui-tests/vectors/percentages-cases.json"
+        ))
+        .unwrap();
+        for case in cases["percent_text_cases"].as_array().unwrap() {
+            let percent = case["percent"].as_f64().unwrap();
+            assert_eq!(
+                super::percent_text(percent),
+                case["text"].as_str().unwrap(),
+                "musicindex ADR 0082 R-ROUTES-4 item 4: fix percent_text for {percent}"
+            );
+        }
+    }
+}
+
 fn add_source_host_fees(feed: &Feed, host: &str, values: &mut Vec<SourceHostValue>) {
     // The percent of a split is its share in the total of its block
     // (musicindex ADR 0075 R-VALUE-4).
@@ -1714,8 +1751,7 @@ fn add_source_host_fees(feed: &Feed, host: &str, values: &mut Vec<SourceHostValu
             continue;
         };
         let split = percent.map_or_else(String::new, |percent| {
-            let tenths = (percent * 10.0).round() / 10.0;
-            format!(" · {tenths} %")
+            format!(" · {}", percent_text(percent))
         });
         let text = format!(
             "{}{split} · {address}",

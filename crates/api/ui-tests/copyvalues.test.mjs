@@ -52,8 +52,8 @@ test('ADR 0291 item 1: the copy form names its files, size, and file host', () =
 
 test('ADR 0346: the copy form selects the source fee', () => {
   const fee = { id: 'recipient:lnaddress\0wavlake@wavlake.com\0', kind: 'recipient',
-    fee: true, text: 'Wavlake · 10 % · wavlake@wavlake.com', track_count: 2 };
-  assert.deepEqual(copyValueLabel(fee), { label: 'Leave out the fee', line: 'Wavlake · 10 % · wavlake@wavlake.com' });
+    fee: true, text: 'Wavlake · 10.0\u00a0% · wavlake@wavlake.com', track_count: 2 };
+  assert.deepEqual(copyValueLabel(fee), { label: 'Leave out the fee', line: 'Wavlake · 10.0\u00a0% · wavlake@wavlake.com' });
   assert.deepEqual(sourceHostValueIds([fee]), [fee.id]);
   assert.ok(missingRecipientLine({ source_values: [fee], other_recipients: 0 }, [fee.id]));
   assert.equal(missingRecipientLine({ source_values: [fee], other_recipients: 0 }, []), null);

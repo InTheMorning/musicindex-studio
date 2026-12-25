@@ -1935,7 +1935,7 @@ export function changeLine(set, name) {
     }
     case 'add_to_releases': {
       const parts = [];
-      if (op.payee) parts.push(`a payee with ${op.payee.percent}%`);
+      if (op.payee) parts.push(`a payee with ${percentText(op.payee.percent)}`);
       if (op.credit) parts.push('a credit');
       if (op.support_link) parts.push('a support link');
       return `Add ${who} as ${joinList(parts)} in ${feedCount(n)}`;
@@ -2728,7 +2728,7 @@ export function fillRows(values, pending) {
     if (owned) status = ALREADY_WALLET;
     else if (name !== null) status = `A wallet of ${name}`;
     else if (!wallet.key) status = NO_ADDRESS;
-    const split = /^\d+$/.test(wallet.split || '') ? ` · ${wallet.split}%` : '';
+    const split = /^\d+$/.test(wallet.split || '') ? ` · share ${wallet.split}` : '';
     const lines = [wallet.name ? `Paid to: ${wallet.name}` : NO_RECIPIENT_NAME, `The value block of the feed${split}`];
     if (wallet.lookup) lines.push(KEYSEND_WORDS[wallet.lookup]);
     lines.push(selectable ? PAYS_CHECK : status);

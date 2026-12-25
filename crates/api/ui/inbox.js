@@ -4,15 +4,21 @@ import { linkRoleChoices } from './shell.js';
 
 export const INBOX_EMPTY = 'No link waits for your side.';
 
+// The link kinds of a person feed outside the collection (ADR 0335 item 13).
+const PERSON_KINDS = ['credit_names_person', 'person_lists_release'];
+// Accept of these kinds writes the release. The kind names the missing side.
+const RELEASE_SIDE_KINDS = ['release_names_page', 'credit_names_person'];
+
 // The type line of a claim row (ADR 0333 item 7): a hollow dot in the color
 // of the first role, the kind of the other feed and the role words, then the
-// state words in the muted color. The core gives each word.
+// state words in the muted color. The core gives each word. A link of a person
+// feed has no role, and its dot has the person color.
 export function claimLine(link) {
   const words = link.link;
   if (!words) return null;
   const lead = [link.summary, words.role_text].filter(Boolean).join(' · ');
   return {
-    dot: `${(link.roles || [])[0] || 'feed'} hollow`,
+    dot: `${PERSON_KINDS.includes(link.key?.kind) ? 'person' : (link.roles || [])[0] || 'feed'} hollow`,
     lead,
     separator: lead && words.state_text ? ' · ' : '',
     state: words.state_text,
@@ -90,7 +96,7 @@ export function acceptanceBody(links) {
 
 // Accept changes the feed of the missing side, and the kind names that side.
 export function reviewFeedCount(links) {
-  return new Set(links.map((link) => (link.key.kind === 'release_names_page' ? link.release.id : link.page.id))).size;
+  return new Set(links.map((link) => (RELEASE_SIDE_KINDS.includes(link.key.kind) ? link.release.id : link.page.id))).size;
 }
 
 // The primary button of the sheet (ADR 0356 item 12).

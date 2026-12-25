@@ -534,6 +534,14 @@ fn workspace_router_with_shared(
             get(people::person_feed_sheet),
         )
         .route(
+            "/people/{id}/person-feed/known",
+            get(people::known_person_feeds),
+        )
+        .route(
+            "/people/{id}/person-feed/link",
+            post(people::link_known_person_feed),
+        )
+        .route(
             "/people/{id}/person-feed/write-list",
             post(people::person_feed_write_list),
         )

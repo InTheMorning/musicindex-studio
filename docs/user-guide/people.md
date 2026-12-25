@@ -67,6 +67,7 @@ A control with a change has a mark at its start edge.
 - **Person feed** is the first section. A person feed is a feed for one person. It lists the releases that credit the person, so that apps can show these credits as confirmed.
   - Select **Make a Person Feed…**. Read the first line, and set its check box only if it is true. Each person keeps one person feed.
   - Examine the file host, the profile, the member pages, the credits and the payment address. Then select **Review in N Feeds**. Studio writes the person feed first, then each release.
+  - The sheet can start with a warning that Music Index already has a person feed. Select **Link This Feed** if it is the feed of this person. Your credits then link to that feed, and Studio makes no new feed.
   - The splits of your releases do not change.
   - A person with an artist page needs no person feed. A credit can point to the artist page.
 - **New credits to add** shows a release that credits the person and that the person feed does not list. Select **Add to the Person Feed**, or **Not This Person** to remove the row.

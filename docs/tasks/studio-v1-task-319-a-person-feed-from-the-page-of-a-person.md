@@ -2,7 +2,7 @@
 
 Decision: [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md). Read it first. It owns each rule of this task. Also read musicindex ADR 0144 (`../musicindex/docs/adr/0144-person-feeds-and-the-link-grammar-of-people-in-rss.md`) R-PEOPLE-1 to R-PEOPLE-10. Then read [ADR 0386](../adr/0386-the-inbox-and-link-requests.md) items 9, 11 to 19, 21 and 42 to 44 and [ADR 0332](../adr/0332-people.md) items 6, 19, 44, 70 and 93. Then read [ADR 0386](../adr/0386-the-inbox-and-link-requests.md) item 36, [ADR 0381](../adr/0381-the-start-and-the-add-pages.md) items 18, 20, 30 and 32, and [ADR 0369](../adr/0369-review-and-write.md).
 
-Status: in work. The orchestrator session gave the signal of ADR 0335 item 19 on 2026-12-25. Its condition was a real answer of the public node for an indexed person feed. The section "Evidence Of The Index" has that answer.
+Status: built on 2026-12-25. This file stays while the choices below are open for the operator. The section "Evidence Of The Index" gives the answers of the public node for an indexed person feed.
 
 The task has three parts. Part a has two commits, a1 and a2. Each other part is one commit. Each commit passes `tools/gate.sh`. Part b starts after part a. Part c starts after part a, and only when the Stophammer routes of item 1 of part c are deployed.
 
@@ -76,6 +76,29 @@ Each line is open for the operator.
 - A track with no GUID shows no link state after a change of its title or position in the draft, until the write (ADR 0335 item 12). A match on the number alone can give the state of a different track.
 - The page of a person feed that no person has shows only its facts (ADR 0335 item 1). Studio has no control yet that links it to a person.
 
+Part c, the Inbox:
+
+- An equal name is no proof of a relation. A claim is in "From feeds you know" only for a shared host, an equal Nostr key or a wallet address of a person in People (ADR 0335 item 13).
+- The name in a claim is the title of the hosted person feed. A person feed with no title gives no claim.
+- A listing of one track also covers the channel credits of the release. A listing of the release covers each credit.
+- A hosted file with a medium that is not `person`, or with a different GUID, gives no row and no message.
+- The Inbox also has an outgoing row for a credit that links to a person feed outside the collection. The sentence is "{release} credits {name} with a link to this person feed." Without this row, the contact key of ADR 0335 item 18 has no sheet.
+- A person feed confirms an outgoing row only when its listings cover each credit that links to it. A listing of one track covers only the credits of that track.
+- The Accept sheet shows no roles, because the credit already has its role.
+- The Inbox shows a claim only for a release of which Studio has a copy. An outgoing row needs a copy that Studio wrote.
+- A row shows no **Accept** when the feed that gets the link is not on a connected file host. The row says "{title} is not on a connected file host, so Studio cannot add the link." This applies to each type of link.
+- An outgoing row that waits goes when its written feed leaves the collection.
+- After **Accept** of a listing of one track, a channel credit can show a new row in "Waiting for the other side". The person feed does not list the release itself.
+- **Accept** refuses when the name of the person feed or the credits of the claim changed after the last read of the Inbox.
+
+Part c, the sheet:
+
+- When Music Index does not answer, the sheet has no warning. It shows the hint "Music Index did not answer. Studio could not look for a person feed that exists." The user can continue. The search has a limit of 8 seconds.
+- With a warning, the form shows only after **Make a New Feed Anyway**. The warning then stays, and **Link This Feed** is not a primary button.
+- Each person feed that Music Index has gets its own warning and its own **Link This Feed**.
+- **Link This Feed** needs no confirmation of ADR 0335 item 4, because it makes no feed. Before the change set, Studio reads the hosted file. It refuses a different GUID and a different medium.
+- **Link This Feed** makes no link between the person and the feed in Studio, because that link needs a feed of the collection (ADR 0335 item 2). The section "Person feed" thus still shows "No person feed", and the sheet can show the warning again.
+
 ## Rules For Each Part
 
 1. Read `AGENTS.md`, then the ADRs above, then the code of the base components.
@@ -116,9 +139,9 @@ Commit a1 has items 1 and 2, the credit index, the undo data and the changed add
 1. Use only these two Stophammer routes (orchestrator message of 2026-12-12, Stophammer `ebb94ea`, Phase 2). Before the code starts, make sure that each route is in the code of Stophammer. If a route is not there, stop and report.
     - The person feeds that list a release: `GET /v1/feeds/{release_guid}?include=credit_links`. The field `credit_links` has one row for each entity feed with a half for the release: credit half A, listing half B, or both. A row gives the target and the resolved feed GUID, `target_medium`, `role_agreement`, `half_b_scope` and `link_state`. A row with only half B has `link_state` "claim".
     - A person feed for a Nostr key or a website: `GET /v1/search?type=person&npub=VALUE` and `GET /v1/search?type=person&website=URL`, with or without `q`. Each person row gives its npubs and its websites. The `npub` value must be an exact bech32 match: Studio changes a hex key to the npub form before the request. The `website` value ignores `http` against `https` and one trailing "/".
-2. The Inbox gets a row for a person feed outside the collection that lists a release of the collection, when the release has a credit with that name and no `feedGuid` (item 13). The row uses the relation, the groups and the facts of ADR 0334 items 1 to 10. The sentence is "The person feed of {name} lists {release}", and the summary line is "Person feed → your release · credit".
-3. **Accept** writes half A with the `feedGuid` and the `feedUrl` of that person feed through Review. **Decline** follows ADR 0330 item 10 (item 14).
-4. A Nostr key in `podcast:txt purpose="npub"` or in `podcast:person` of a person feed is a contact item for the request sheet of ADR 0331 items 4 and 5 (item 18).
+2. The Inbox gets a row for a person feed outside the collection that lists a release of the collection. The release has a credit with that name and no `feedGuid` (item 13). The row uses the relation, the groups and the facts of ADR 0386 items 9, 11 to 19 and 21. The sentence is "The person feed of {name} lists {release}", and the summary line is "Person feed → your release · credit".
+3. **Accept** writes half A with the `feedGuid` and the `feedUrl` of that person feed through Review. **Decline** follows ADR 0386 item 10 (item 14).
+4. A Nostr key of a person feed is a contact item for the request sheet of ADR 0386 items 25, 26 and 28 to 30 (item 18). The key is in `podcast:txt purpose="npub"` or in `podcast:person`.
 5. When the sheet opens, the core asks the index for a person feed with a Nostr key or a website of the person. When the index has one, the sheet starts with the warning and **Link This Feed** of item 20. **Link This Feed** writes half A with that feed and makes no new feed. **Make a New Feed Anyway** keeps the sheet of items 4 to 9.
 
 ## Constraints

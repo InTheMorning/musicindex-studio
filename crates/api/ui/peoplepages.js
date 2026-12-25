@@ -31,7 +31,7 @@ import {
   walletSheetReady, recipientLabel,
 } from './recipients.js';
 import {
-  personFeedSection, personFeedSheet, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker,
+  personFeedSection, personFeedSheet, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker, knownPersonFeeds,
   PEOPLE_FEED_HINT, PERSON_FEED_CONFIRM_HINT,
   peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
@@ -780,18 +780,42 @@ function PersonFeedSheet({ person, connectors, feeds, go, onMade, onClose }) {
   const [preferredHost, setHost] = useState(null);
   const [typedPath, setPath] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [known, setKnown] = useState([]);
+  const [anyway, setAnyway] = useState(false);
+  const [linking, setLinking] = useState(null);
+  const form = useRef(null);
   const { busy, error, run, clear } = useAction();
   const route = `/people/${person.id}/person-feed`;
   useEffect(() => {
     let live = true;
     run(async () => {
-      const result = await api(`${route}/sheet`);
+      // With no answer of Music Index, the sheet gives a hint and continues.
+      const [result, feeds] = await Promise.all([
+        api(`${route}/sheet`),
+        api(`${route}/known`).then((answer) => answer.feeds, () => null),
+      ]);
       if (!live) return;
       setGroups(personFeedSheet(result));
+      setKnown(feeds);
       setValues(result);
     });
     return () => { live = false; };
   }, [route]);
+  const warning = knownPersonFeeds(known, anyway);
+  // The button "Make a New Feed Anyway" goes away, so the focus moves to the form.
+  useLayoutEffect(() => {
+    if (anyway) form.current?.querySelector('input')?.focus();
+  }, [anyway]);
+  const link = (guid) => run(async () => {
+    setLinking(guid);
+    // A failed link must not stay as the busy link of the next action.
+    try {
+      const set = await api(`${route}/link`, { method: 'POST', body: { guid } });
+      await onMade(set);
+    } finally {
+      setLinking(null);
+    }
+  });
   const { id: host, showPicker } = makeHostSelection(connectors, preferredHost);
   const path = typedPath ?? freeFeedFile(values?.name || '', feeds, host);
   const body = personFeedBody(groups, { confirmed, host, path, revision: values?.revision });
@@ -834,7 +858,16 @@ function PersonFeedSheet({ person, connectors, feeds, go, onMade, onClose }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy && values != null}
         onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body">
-      ${values ? html`<fieldset class="person-feed-fields" disabled=${busy}>
+      ${values ? html`
+        ${warning.hint && html`<p class="hint" role="status">${warning.hint}</p>`}
+        ${warning.lines.map((line) => html`<div class="notice warning" role="status" key=${line.guid}>
+          <strong><${Icon} name="alert" /><span>${line.text}</span></strong>
+          <div class="actions"><button class=${`button${line.primary ? ' primary' : ''}`} type="button" aria-label=${line.name}
+            disabled=${busy} onClick=${() => link(line.guid)}>${busy && linking === line.guid ? BUSY_REVIEW : line.label}</button></div>
+        </div>`)}
+        ${warning.anyway && html`<div class="actions"><button class="button" type="button" disabled=${busy}
+          onClick=${() => { clear(); setAnyway(true); }}>${warning.anyway}</button></div>`}
+        ${warning.showForm && html`<fieldset class="person-feed-fields" ref=${form} disabled=${busy}>
         <div class="group rows"><${FeedCheckRow} title=${values.confirmation} text=${PERSON_FEED_CONFIRM_HINT}
           checked=${confirmed} onChange=${(e) => setConfirmed(e.target.checked)} /></div>
         <section class="page-section"><h2>File host</h2>
@@ -857,12 +890,12 @@ function PersonFeedSheet({ person, connectors, feeds, go, onMade, onClose }) {
         ${lines.length > 0 && html`<section class="page-section"><h2 id="person-feed-writes">Feeds to write · ${preview.result.count}</h2>
           <ul class="group rows" aria-labelledby="person-feed-writes">${lines.map((line) => html`<li class="link-row static" key=${line}>
             <span class="text"><span class="label">${line}</span></span></li>`)}</ul></section>`}
-        <${ErrorNotice} error=${preview?.key === key ? preview.error : null} />
+        <${ErrorNotice} error=${preview?.key === key ? preview.error : null} />`}
       ` : !error && html`<p class="empty" role="status">Loading the person feed values…</p>`}
       ${formError.other && html`<div ref=${errorNotice}><${ErrorNotice} error=${formError.other} /></div>`}
     </div>
-    <footer><button class="button primary" type="button" disabled=${busy || review.disabled} onClick=${submit}>
-      ${busy && values ? BUSY_REVIEW : review.label}</button></footer>
+    ${warning.showForm && html`<footer><button class="button primary" type="button" disabled=${busy || review.disabled} onClick=${submit}>
+      ${busy && values && linking === null ? BUSY_REVIEW : review.label}</button></footer>`}
   </dialog>`;
 }
 

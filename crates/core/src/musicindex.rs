@@ -181,6 +181,57 @@ pub struct WaitingLink {
     pub feed_medium: Option<String>,
 }
 
+/// One credit link of a feed, from `include=credit_links`
+/// (ADR 0335 items 13 and 20).
+#[derive(Debug, Clone, Deserialize)]
+pub struct CreditLink {
+    /// The GUID of the feed that the credit is for, or that the person feed
+    /// lists.
+    pub work_feed_guid: String,
+    /// The GUID of the feed of the person or of the publisher.
+    pub entity_feed_guid: Option<String>,
+    /// The `podcast:person` of the work. `None` when only the listing exists.
+    pub half_a: Option<CreditHalfA>,
+    /// The listing in the other feed. `None` when only the credit exists.
+    pub half_b: Option<serde::de::IgnoredAny>,
+    /// The `podcast:medium` of the target of the row. For a listing with no
+    /// credit, this is the medium of the work.
+    pub target_medium: Option<String>,
+}
+
+/// The `podcast:person` half of a [`CreditLink`].
+#[derive(Debug, Clone, Deserialize)]
+pub struct CreditHalfA {
+    /// The GUID that the credit gives.
+    pub target_feed_guid: Option<String>,
+    /// The address that the credit gives.
+    pub target_feed_url: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct CreditLinksData {
+    #[serde(default)]
+    credit_links: Vec<CreditLink>,
+}
+
+/// One person feed of a search (ADR 0335 item 20).
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+pub struct PersonHit {
+    /// The GUID of the person feed.
+    #[serde(rename = "entity_id")]
+    pub feed_guid: String,
+    /// The title of the person feed.
+    pub title: Option<String>,
+    /// The address of the person feed.
+    pub feed_url: Option<String>,
+    /// Each Nostr key of the feed, in `npub` form.
+    #[serde(default)]
+    pub npubs: Vec<String>,
+    /// Each website of the feed.
+    #[serde(default)]
+    pub websites: Vec<String>,
+}
+
 #[derive(Deserialize)]
 struct FeedProblemsPage {
     data: Vec<serde_json::Value>,
@@ -564,6 +615,7 @@ struct FeedData {
     feed_url: Option<String>,
     title: Option<String>,
     last_build_date: Option<i64>,
+    raw_medium: Option<String>,
 }
 
 /// A Music Index match for a feed address
@@ -710,6 +762,9 @@ pub struct IndexFeed {
     /// The `lastBuildDate` that musicindex read, in Unix seconds. It is
     /// none when musicindex read no date.
     pub last_build_date: Option<i64>,
+    /// The `podcast:medium` that musicindex read. It is none when the feed
+    /// gave none.
+    pub medium: Option<String>,
 }
 
 /// One copy of a feed: a different URL that gives the same feed GUID
@@ -1021,6 +1076,44 @@ impl MusicIndex {
         }
     }
 
+    /// The credit links of one feed. A feed that Music Index does not hold
+    /// gives an empty list.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`WebError`] when the read fails or the answer is invalid.
+    pub fn credit_links(&self, guid: &str) -> Result<Vec<CreditLink>, WebError> {
+        let url = format!("{}/v1/feeds/{}", self.base, filter_guid(guid));
+        match self
+            .web
+            .get_with_query(&url, &[("include", "credit_links")], MAX_RESPONSE_BYTES)
+            .map_err(WebError::for_index)
+        {
+            Ok(file) => decode_data::<CreditLinksData>(&file.bytes).map(|data| data.credit_links),
+            Err(error) if is_not_held(&error) => Ok(Vec::new()),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Each person feed that has `value` in the field `npub` or `website`
+    /// (ADR 0335 item 20).
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`WebError`] when the read fails or the answer is invalid.
+    pub fn search_persons(&self, field: &str, value: &str) -> Result<Vec<PersonHit>, WebError> {
+        let url = format!("{}/v1/search", self.base);
+        let file = self
+            .web
+            .get_with_query(
+                &url,
+                &[("type", "person"), (field, value)],
+                MAX_RESPONSE_BYTES,
+            )
+            .map_err(WebError::for_index)?;
+        decode_data::<Vec<PersonHit>>(&file.bytes)
+    }
+
     /// The base address of the API. The check of the time of a server asks
     /// it (ADR 0127 item 7).
     #[must_use]
@@ -1109,6 +1202,7 @@ impl MusicIndex {
                     url: data.feed_url,
                     title: data.title,
                     last_build_date: data.last_build_date,
+                    medium: data.raw_medium,
                 }))
             }
             Err(e) => absence(&e).ok_or(e),
@@ -2601,6 +2695,90 @@ mod tests {
         assert_eq!(index.hosts("wav").unwrap(), Vec::<String>::new());
         server.set("/v1/hosts", 500, Vec::new());
         assert!(index.hosts("wav").is_err());
+    }
+
+    #[test]
+    fn credit_links_decode_each_answer_form() {
+        let guid = "917393e3-1b1e-5cef-ace4-edaa54e1f810";
+        let body = br#"{"data":{"feed_guid":"x","credit_links":[
+            {"work_feed_guid":"w","entity_feed_guid":"p","item_guid":null,
+             "half_a":{"target_feed_guid":"p","target_feed_url":"https://a.example/p.xml","name":"Ann"},
+             "half_b":null,"target_medium":"person","link_state":"claim"},
+            {"work_feed_guid":"w","entity_feed_guid":"p","half_a":null,
+             "half_b":{"remote_feed_guid":"w","remote_item_guid":null},"target_medium":"music"}
+        ]}}"#;
+        let server = TestServer::start(vec![(
+            "/v1/feeds/917393e3-1b1e-5cef-ace4-edaa54e1f810?include=credit_links",
+            200,
+            body.to_vec(),
+        )]);
+        let index = MusicIndex::new(Web::new(), &server.url(""));
+        let links = index.credit_links(guid).unwrap();
+        assert_eq!(links.len(), 2);
+        let credit = links[0].half_a.as_ref().unwrap();
+        assert_eq!(credit.target_feed_guid.as_deref(), Some("p"));
+        assert_eq!(
+            credit.target_feed_url.as_deref(),
+            Some("https://a.example/p.xml")
+        );
+        assert!(links[0].half_b.is_none());
+        assert_eq!(links[0].target_medium.as_deref(), Some("person"));
+        assert!(links[1].half_a.is_none());
+        assert!(links[1].half_b.is_some());
+
+        // A feed that Music Index does not hold has no link, and an older
+        // answer with no list is not an error.
+        assert!(
+            index
+                .credit_links("00000000-0000-0000-0000-000000000000")
+                .unwrap()
+                .is_empty()
+        );
+        server.set(
+            "/v1/feeds/917393e3-1b1e-5cef-ace4-edaa54e1f810?include=credit_links",
+            200,
+            br#"{"data":{"feed_guid":"x"}}"#.to_vec(),
+        );
+        assert!(index.credit_links(guid).unwrap().is_empty());
+        server.set(
+            "/v1/feeds/917393e3-1b1e-5cef-ace4-edaa54e1f810?include=credit_links",
+            500,
+            Vec::new(),
+        );
+        assert!(index.credit_links(guid).is_err());
+    }
+
+    #[test]
+    fn a_person_search_sends_the_type_and_one_field() {
+        let body = br#"{"data":[{"entity_type":"person","entity_id":"p","title":"Ann","feed_url":"https://a.example/p.xml","npubs":["npub1ann"],"websites":["https://a.example/"]}]}"#;
+        let server = TestServer::start(vec![(
+            "/v1/search?type=person&npub=npub1ann",
+            200,
+            body.to_vec(),
+        )]);
+        let index = MusicIndex::new(Web::new(), &server.url(""));
+        let hits = index.search_persons("npub", "npub1ann").unwrap();
+        assert_eq!(
+            hits,
+            vec![PersonHit {
+                feed_guid: "p".to_owned(),
+                title: Some("Ann".to_owned()),
+                feed_url: Some("https://a.example/p.xml".to_owned()),
+                npubs: vec!["npub1ann".to_owned()],
+                websites: vec!["https://a.example/".to_owned()],
+            }]
+        );
+        assert!(index.search_persons("npub", "npub1other").is_err());
+
+        server.set(
+            "/v1/search?type=person&website=https%3A%2F%2Fa.example%2F",
+            200,
+            body.to_vec(),
+        );
+        let hits = index
+            .search_persons("website", "https://a.example/")
+            .unwrap();
+        assert_eq!(hits.len(), 1);
     }
 
     #[test]

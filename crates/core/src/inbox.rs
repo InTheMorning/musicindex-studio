@@ -1,4 +1,5 @@
-//! Waiting publisher links, verified against their public feeds (ADR 0356).
+//! Waiting publisher links, verified against their public feeds (ADR 0356),
+//! and waiting links of person feeds (ADR 0335 items 13, 14 and 18).
 //!
 //! Reads use the supplied network policy. The accept operation changes drafts only.
 
@@ -6,7 +7,10 @@ mod nostr;
 pub use nostr::{ContactContext, NostrWay, contact, send};
 
 use std::time::{SystemTime, UNIX_EPOCH};
-use std::{collections::HashSet, fmt};
+use std::{
+    collections::{HashMap, HashSet},
+    fmt,
+};
 
 use musicindex_publisher::link_state::LinkState;
 use musicindex_search::kind::ReleaseKind;
@@ -16,15 +20,17 @@ use crate::collection::{
     Collection, CollectionError, FeedId, FeedRow, PublisherRole, roles_from_rel,
 };
 use crate::discover;
-use crate::feed::{Feed, RemoteItem, resolve_known_release_kind};
+use crate::feed::{CreditPlace, Feed, Person as Credit, RemoteItem, resolve_known_release_kind};
 use crate::feed_check::same_but_spelling;
 use crate::guid::podcast_guid_for_url;
 use crate::library::Library;
 use crate::link_state::LinkStateWords;
-use crate::musicindex::{LinkDirection, MusicIndex};
+use crate::musicindex::{self, CreditLink, IndexFeed, LinkDirection, MusicIndex};
+use crate::person_feed::{self, FeedLink};
 use crate::pipeline::PipelineError;
 use crate::publisher::{self, PublisherError};
 use crate::web::{Web, WebError};
+use crate::xml::Document;
 
 /// The missing side of a link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
@@ -34,6 +40,12 @@ pub enum LinkKind {
     PageListsRelease,
     /// The release needs a publisher item for the page.
     ReleaseNamesPage,
+    /// A release needs a credit link to the person feed. The page of the
+    /// link is the person feed (ADR 0335 item 13).
+    CreditNamesPerson,
+    /// The person feed needs a listing of the release. The page of the link
+    /// is the person feed (ADR 0335 item 13).
+    PersonListsRelease,
 }
 
 impl LinkKind {
@@ -41,6 +53,8 @@ impl LinkKind {
         match self {
             Self::PageListsRelease => "page_lists_release",
             Self::ReleaseNamesPage => "release_names_page",
+            Self::CreditNamesPerson => "credit_names_person",
+            Self::PersonListsRelease => "person_lists_release",
         }
     }
 }
@@ -95,11 +109,27 @@ pub enum Relation {
     Stranger,
 }
 
+/// What a claim of a person feed showed at the last read.
+#[derive(Debug, Clone)]
+struct Claim {
+    /// The hosted person feed.
+    person: Feed,
+    /// The credits that Accept links.
+    credits: Vec<ClaimedCredit>,
+}
+
+/// A claimed credit: the item of the credit (`None` for the channel) and the
+/// name of the credit.
+type ClaimedCredit = (Option<String>, String);
+
 /// A verified candidate and its sentence parts.
 #[derive(Debug, Clone, Serialize)]
 pub struct WaitingLink {
     #[serde(skip)]
     own_id: FeedId,
+    /// The hosted person feed and the credits of a claim of a person feed.
+    #[serde(skip)]
+    claim: Option<Box<Claim>>,
     /// The durable link identity.
     pub key: LinkKey,
     /// The page of the link.
@@ -139,6 +169,7 @@ impl WaitingLink {
     fn candidate(own_id: FeedId, kind: LinkKind, page: LinkFeed, release: LinkFeed) -> Self {
         Self {
             own_id,
+            claim: None,
             key: LinkKey {
                 page_guid: page.guid.clone(),
                 release_guid: release.guid.clone(),
@@ -155,7 +186,9 @@ impl WaitingLink {
             proof: match kind {
                 // The kind is the missing side. The proof is the other side.
                 LinkKind::PageListsRelease => "Its hosted file names your page.",
-                LinkKind::ReleaseNamesPage => "Its hosted file lists your release.",
+                LinkKind::ReleaseNamesPage
+                | LinkKind::CreditNamesPerson
+                | LinkKind::PersonListsRelease => "Its hosted file lists your release.",
             }
             .into(),
             accept_text: String::new(),
@@ -176,14 +209,18 @@ impl WaitingLink {
     fn other(&self) -> &LinkFeed {
         match self.key.kind {
             LinkKind::PageListsRelease => &self.release,
-            LinkKind::ReleaseNamesPage => &self.page,
+            LinkKind::ReleaseNamesPage
+            | LinkKind::CreditNamesPerson
+            | LinkKind::PersonListsRelease => &self.page,
         }
     }
 
     fn other_mut(&mut self) -> &mut LinkFeed {
         match self.key.kind {
             LinkKind::PageListsRelease => &mut self.release,
-            LinkKind::ReleaseNamesPage => &mut self.page,
+            LinkKind::ReleaseNamesPage
+            | LinkKind::CreditNamesPerson
+            | LinkKind::PersonListsRelease => &mut self.page,
         }
     }
 }
@@ -396,7 +433,19 @@ pub fn refresh(
             }
         }
     }
-    refresh_outgoing(collection, library, index, web)?;
+    let claim_feeds = claim_feeds(collection, &feeds)?;
+    let credit_links = release_credit_links(collection, library, index, &claim_feeds)?;
+    let known = known_person_addresses(collection, &claim_feeds)?;
+    let mut reads = PersonReads::new(index, web, known);
+    refresh_claims(
+        &mut reads,
+        &claim_feeds,
+        &people,
+        &credit_links,
+        &mut links,
+        &mut unconfirmed,
+    );
+    refresh_outgoing(collection, library, &mut reads, &credit_links)?;
     Ok(Snapshot {
         links,
         unconfirmed,
@@ -408,6 +457,397 @@ pub fn refresh(
                 .as_secs(),
         ),
     })
+}
+
+/// The credit links of each release of the collection that has a credit, by
+/// its GUID in lower case. One read serves the claims and the outgoing links.
+fn release_credit_links(
+    collection: &Collection,
+    library: Option<&Library>,
+    index: &MusicIndex,
+    feeds: &[(FeedRow, Option<Feed>)],
+) -> Result<HashMap<String, Vec<CreditLink>>, InboxError> {
+    let has_credit = |feed: &Feed| !feed.credit_places().is_empty();
+    let mut links = HashMap::new();
+    for (row, model) in feeds {
+        let Some(own) = link_feed(row, model.as_ref()) else {
+            continue;
+        };
+        let key = own.guid.to_ascii_lowercase();
+        if !publisher::is_release(own.medium.as_deref()) || links.contains_key(&key) {
+            continue;
+        }
+        if model.as_ref().is_some_and(has_credit)
+            || crate::pipeline::written_copy(collection, library, row)
+                .as_ref()
+                .is_some_and(has_credit)
+        {
+            links.insert(key, index.credit_links(&own.guid)?);
+        }
+    }
+    Ok(links)
+}
+
+/// The feeds of the collection for the claims of person feeds. A release that
+/// Studio read and never wrote gets the model of its last recorded copy.
+fn claim_feeds(
+    collection: &Collection,
+    feeds: &[(FeedRow, Option<Feed>)],
+) -> Result<Vec<(FeedRow, Option<Feed>)>, InboxError> {
+    feeds
+        .iter()
+        .map(|(row, model)| {
+            let model = match model {
+                Some(model) => Some(model.clone()),
+                None => recorded_model(collection, row)?,
+            };
+            Ok((row.clone(), model))
+        })
+        .collect()
+}
+
+/// The model of the last recorded copy of `row`, when Studio has one.
+fn recorded_model(collection: &Collection, row: &FeedRow) -> Result<Option<Feed>, InboxError> {
+    Ok(crate::pipeline::recorded_copy(collection, row)?
+        .and_then(|bytes| Feed::read(&Document::parse_bytes(&bytes).ok()?).ok()))
+}
+
+/// The address of each person feed that a credit or a stored row gives, by
+/// its GUID in lower case.
+fn known_person_addresses(
+    collection: &Collection,
+    feeds: &[(FeedRow, Option<Feed>)],
+) -> Result<HashMap<String, String>, InboxError> {
+    let mut known = HashMap::new();
+    for model in feeds.iter().filter_map(|(_, model)| model.as_ref()) {
+        for (_, credit) in model.credit_places() {
+            if let (Some(guid), Some(url)) = (&credit.feed_guid, &credit.feed_url) {
+                known
+                    .entry(guid.to_ascii_lowercase())
+                    .or_insert_with(|| url.clone());
+            }
+        }
+    }
+    for link in collection.outgoing_links()? {
+        if link.key.kind == LinkKind::PersonListsRelease
+            && let Some(url) = link.page.url
+        {
+            known
+                .entry(link.page.guid.to_ascii_lowercase())
+                .or_insert(url);
+        }
+    }
+    Ok(known)
+}
+
+/// The reads of person feeds in one refresh. Music Index gives each GUID one
+/// time, and each address is read one time on its host.
+struct PersonReads<'a> {
+    index: &'a MusicIndex,
+    web: &'a Web,
+    /// The address from a credit or a stored row. It is the second source
+    /// after an index error.
+    known: HashMap<String, String>,
+    records: HashMap<String, Result<Option<IndexFeed>, ()>>,
+    hosted: HashMap<String, Result<Feed, String>>,
+}
+
+impl<'a> PersonReads<'a> {
+    fn new(index: &'a MusicIndex, web: &'a Web, known: HashMap<String, String>) -> Self {
+        Self {
+            index,
+            web,
+            known,
+            records: HashMap::new(),
+            hosted: HashMap::new(),
+        }
+    }
+
+    /// The record of `guid` in Music Index, or an error when the read failed.
+    fn record(&mut self, guid: &str) -> Result<Option<&IndexFeed>, ()> {
+        let index = self.index;
+        match self
+            .records
+            .entry(guid.to_ascii_lowercase())
+            .or_insert_with(|| index.feed(guid).map_err(drop))
+        {
+            Ok(record) => Ok(record.as_ref()),
+            Err(()) => Err(()),
+        }
+    }
+
+    /// The hosted feed at `url`.
+    fn hosted(&mut self, url: &str) -> Result<&Feed, &str> {
+        let web = self.web;
+        self.hosted
+            .entry(url.to_owned())
+            .or_insert_with(|| {
+                discover::read_feed(web, url)
+                    .map(|read| read.feed)
+                    .map_err(|error| error.message)
+            })
+            .as_ref()
+            .map_err(String::as_str)
+    }
+}
+
+/// The result of the read of the hosted file of a person feed.
+enum PersonRead {
+    /// The hosted person feed.
+    Feed(Box<Feed>),
+    /// The feed has a different medium, so there is no claim.
+    OtherMedium,
+    /// The cause of a failed confirmation.
+    Failed(&'static str),
+}
+
+/// Read the hosted file of the person feed `guid` at its address in Music
+/// Index. After an index error, the address comes from a credit or a stored
+/// row.
+fn read_person_feed(reads: &mut PersonReads<'_>, guid: &str) -> (Option<String>, PersonRead) {
+    let url = match reads.record(guid) {
+        // Music Index can name a publisher page. It is no claim of a person.
+        Ok(Some(record))
+            if record
+                .medium
+                .as_deref()
+                .is_some_and(|medium| !person_feed::is_person_medium(Some(medium))) =>
+        {
+            return (None, PersonRead::OtherMedium);
+        }
+        Ok(record) => match record.and_then(|record| record.url.clone()) {
+            Some(url) => url,
+            None => return (None, PersonRead::Failed("The index gives no feed address.")),
+        },
+        Err(()) => match reads.known.get(&guid.to_ascii_lowercase()) {
+            Some(url) => url.clone(),
+            None => {
+                return (
+                    None,
+                    PersonRead::Failed("Studio could not read the index record."),
+                );
+            }
+        },
+    };
+    let result = match reads.hosted(&url) {
+        Err(_) => PersonRead::Failed("Studio could not read the public feed."),
+        Ok(read) if !publisher::has_podcast_guid(read, guid) => {
+            PersonRead::Failed("The public feed does not have this link.")
+        }
+        Ok(read) if !person_feed::is_person_medium(read.medium.as_deref()) => {
+            PersonRead::OtherMedium
+        }
+        Ok(read) => PersonRead::Feed(Box::new(read.clone())),
+    };
+    (Some(url), result)
+}
+
+/// A reference to `feed` that the listings of a person feed can name.
+fn listed_reference(feed: &LinkFeed) -> RemoteItem {
+    RemoteItem {
+        feed_guid: Some(feed.guid.clone()),
+        feed_url: feed.url.clone(),
+        ..RemoteItem::default()
+    }
+}
+
+/// True when a hosted person feed lists the release `own`.
+fn person_lists(person: &Feed, own: &LinkFeed) -> bool {
+    let release = listed_reference(own);
+    person
+        .remote_items
+        .iter()
+        .any(|item| person_feed::listing_names_feed(&item.value, &release, &HashSet::new()))
+}
+
+/// Add the claim of each person feed outside the collection that lists a
+/// release (ADR 0335 item 13). The hosted person feed is the proof.
+fn refresh_claims(
+    reads: &mut PersonReads<'_>,
+    feeds: &[(FeedRow, Option<Feed>)],
+    people: &[crate::people::Person],
+    credit_links: &HashMap<String, Vec<CreditLink>>,
+    links: &mut Vec<WaitingLink>,
+    unconfirmed: &mut Vec<UnconfirmedLink>,
+) {
+    let owned = collection_guids(feeds);
+    let mut seen = HashSet::new();
+    for (row, model) in feeds {
+        let Some(release) = link_feed(row, model.as_ref()) else {
+            continue;
+        };
+        let Some(rows) = credit_links.get(&release.guid.to_ascii_lowercase()) else {
+            continue;
+        };
+        for entry in rows {
+            // A listing with no credit. `target_medium` is then the medium of
+            // the release, so only the index record and the hosted file tell
+            // the kind of the other feed.
+            if entry.half_a.is_some()
+                || entry.half_b.is_none()
+                || !entry.work_feed_guid.eq_ignore_ascii_case(&release.guid)
+            {
+                continue;
+            }
+            let Some(entity) = entry.entity_feed_guid.as_deref() else {
+                continue;
+            };
+            let entity_key = entity.to_ascii_lowercase();
+            if entity.is_empty()
+                || owned.contains(&entity_key)
+                || !seen.insert((release.guid.clone(), entity_key))
+            {
+                continue;
+            }
+            let (url, read) = read_person_feed(reads, entity);
+            let key = LinkKey {
+                page_guid: entity.to_owned(),
+                release_guid: release.guid.clone(),
+                kind: LinkKind::CreditNamesPerson,
+            };
+            let mut unconfirm = |cause| {
+                unconfirmed.push(UnconfirmedLink {
+                    other_url: address_for_log(url.as_deref()),
+                    key: key.clone(),
+                    cause,
+                });
+            };
+            let person = match read {
+                PersonRead::Feed(person) => person,
+                PersonRead::OtherMedium => continue,
+                PersonRead::Failed(cause) => {
+                    unconfirm(cause);
+                    continue;
+                }
+            };
+            if !person_lists(&person, &release) {
+                unconfirm("The public feed does not have this link.");
+                continue;
+            }
+            let Some(name) = person
+                .title
+                .as_deref()
+                .filter(|title| !title.trim().is_empty())
+            else {
+                continue;
+            };
+            let page = LinkFeed {
+                id: None,
+                guid: person
+                    .podcast_guid
+                    .clone()
+                    .unwrap_or_else(|| entity.to_owned()),
+                url: url.clone(),
+                title: name.to_owned(),
+                medium: person.medium.clone(),
+            };
+            links.push(claim_row(
+                (row, model.as_ref()),
+                page,
+                release.clone(),
+                &person,
+                feeds,
+                people,
+                &owned,
+            ));
+        }
+    }
+}
+
+/// The row of one claim of a person feed (ADR 0335 items 13 and 14).
+fn claim_row(
+    (row, model): (&FeedRow, Option<&Feed>),
+    page: LinkFeed,
+    release: LinkFeed,
+    person: &Feed,
+    feeds: &[(FeedRow, Option<Feed>)],
+    people: &[crate::people::Person],
+    owned: &HashSet<String>,
+) -> WaitingLink {
+    let mut link = WaitingLink::candidate(row.id, LinkKind::CreditNamesPerson, page, release);
+    relation_facts(&mut link, person, feeds, people);
+    "Person feed → your release · credit".clone_into(&mut link.summary);
+    link.link = claim_words(&[]);
+    link.sentence = format!(
+        "The person feed of {} lists {}.",
+        link.page.title, link.release.title
+    );
+    link.your_side = format!(
+        "The credit of {} on {} links to this person feed.",
+        link.page.title, link.release.title
+    );
+    (link.accept_text, link.decline_text) = fold_texts(&link);
+    let credits = model.map_or_else(Vec::new, |model| {
+        claimed_credits(model, row, person, link.page.url.as_deref(), owned)
+    });
+    link.claim = Some(Box::new(Claim {
+        person: person.clone(),
+        credits,
+    }));
+    link
+}
+
+/// The credits of `release` that a claim of `person` links, in a fixed
+/// sequence.
+fn claimed_credits(
+    release: &Feed,
+    row: &FeedRow,
+    person: &Feed,
+    url: Option<&str>,
+    owned: &HashSet<String>,
+) -> Vec<ClaimedCredit> {
+    let mut after = release.clone();
+    if !apply_claim(&mut after, row, person, url, owned) {
+        return Vec::new();
+    }
+    let mut credits: Vec<_> = release
+        .credit_places()
+        .into_iter()
+        .zip(after.credit_places())
+        .filter(|((_, before), (_, after))| before != after)
+        .map(|((place, credit), _)| {
+            let item = match place {
+                CreditPlace::Channel => None,
+                CreditPlace::Item { guid, number, .. } if guid.is_empty() => {
+                    Some(format!("#{number:?}"))
+                }
+                CreditPlace::Item { guid, .. } => Some(guid),
+            };
+            (item, credit.name.clone())
+        })
+        .collect();
+    credits.sort();
+    credits
+}
+
+/// Link the credits of the release that a claim of `person` names. Gives true
+/// when a credit changed.
+fn apply_claim(
+    release: &mut Feed,
+    row: &FeedRow,
+    person: &Feed,
+    url: Option<&str>,
+    owned: &HashSet<String>,
+) -> bool {
+    let Some(guid) = person.podcast_guid.clone() else {
+        return false;
+    };
+    let link = FeedLink {
+        guid,
+        url: url.map(str::to_owned),
+        unstable_url: None,
+    };
+    let reference = person_feed::reference(row, Some(release));
+    person_feed::link_claimed_credits(release, &reference, person, &link, owned)
+}
+
+/// The GUIDs of the feeds of the collection, in lower case.
+fn collection_guids(feeds: &[(FeedRow, Option<Feed>)]) -> HashSet<String> {
+    owned_guids(feeds)
+        .iter()
+        .chain(feeds.iter().filter_map(|(row, _)| row.known_guid.as_ref()))
+        .map(|guid| guid.to_ascii_lowercase())
+        .collect()
 }
 
 fn address_for_log(address: Option<&str>) -> Option<String> {
@@ -592,7 +1032,9 @@ fn verify_candidate(
     };
     kind_word(link.other(), feeds, Some(track_count)).clone_into(&mut link.summary);
     link.link = claim_words(&link.roles);
+    // The claims of person feeds get their words in `claim_row`.
     link.your_side = match link.key.kind {
+        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => String::new(),
         LinkKind::PageListsRelease => format!(
             "{} lists {}{role_phrase}.",
             link.page.title, link.release.title
@@ -604,6 +1046,7 @@ fn verify_candidate(
     };
     (link.accept_text, link.decline_text) = fold_texts(link);
     link.sentence = match link.key.kind {
+        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => String::new(),
         LinkKind::PageListsRelease => format!(
             "{} names {}{role_phrase}.",
             link.release.title, link.page.title
@@ -646,9 +1089,22 @@ fn relation_facts(
         });
     }
     let credits = feed.credit_places();
+    // ADR 0335 item 18: a name is no proof of a relation to a person feed.
+    let claim = link.key.kind == LinkKind::CreditNamesPerson;
+    let feed_keys = if claim {
+        crate::profiles::person_feed_keys(feed)
+    } else {
+        Vec::new()
+    };
     let credited = people
         .iter()
         .filter(|person| {
+            if claim {
+                return person.keys.iter().any(|known| {
+                    crate::nostr_events::npub_text(&known.npub)
+                        .is_some_and(|npub| feed_keys.contains(&npub))
+                });
+            }
             credits.iter().any(|(_, credit)| {
                 let name = crate::people::normal_name(&credit.name);
                 (!name.is_empty()
@@ -667,11 +1123,13 @@ fn relation_facts(
         link.facts
             .push("No website, no Nostr key, no person in common with you".into());
     } else {
-        link.facts.extend(
-            credited
-                .iter()
-                .map(|person| format!("Credits {} from your People list", person.name)),
-        );
+        link.facts.extend(credited.iter().map(|person| {
+            if claim {
+                format!("Has a Nostr key of {} from your People list", person.name)
+            } else {
+                format!("Credits {} from your People list", person.name)
+            }
+        }));
     }
     let recipients = feed.recipients();
     let paid = people
@@ -718,6 +1176,18 @@ fn relation_facts(
 
 fn fold_texts(link: &WaitingLink) -> (String, String) {
     let page = &link.page.title;
+    if matches!(
+        link.key.kind,
+        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease
+    ) {
+        return (
+            format!(
+                "{page} lists this release, and apps show the credit of {page} as confirmed. Accept only if this feed is the feed of the person that you credit. No payment changes."
+            ),
+            "Studio writes nothing. The person feed still lists the release, but apps show it only as a claim."
+                .into(),
+        );
+    }
     let mut accept = Vec::new();
     for role in &link.roles {
         let (word, condition) = match role {
@@ -738,6 +1208,8 @@ fn fold_texts(link: &WaitingLink) -> (String, String) {
             LinkKind::PageListsRelease => format!(
                 "This release names {page}, and apps show {page} as its {word}. Accept only if {condition}."
             ),
+            // The claim of a person feed has no role.
+            LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => continue,
         });
     }
     accept.push("No payment changes.".into());
@@ -746,9 +1218,11 @@ fn fold_texts(link: &WaitingLink) -> (String, String) {
         LinkKind::PageListsRelease => format!(
             "Studio writes nothing. The release still names {page}, but apps show it only as a claim."
         ),
-        LinkKind::ReleaseNamesPage => format!(
-            "Studio writes nothing. {page} still lists the release, but apps show it only as a claim."
-        ),
+        LinkKind::ReleaseNamesPage | LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => {
+            format!(
+                "Studio writes nothing. {page} still lists the release, but apps show it only as a claim."
+            )
+        }
     };
     (accept.join(" "), decline)
 }
@@ -775,6 +1249,8 @@ fn side_items(feed: &Feed, kind: LinkKind) -> &[crate::feed::Entry<RemoteItem>] 
             .publisher
             .as_ref()
             .map_or(&[][..], |publisher| publisher.remote_items.as_slice()),
+        // A person feed has no publisher side.
+        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => &[],
     }
 }
 
@@ -783,6 +1259,7 @@ const fn other_kind(kind: LinkKind) -> LinkKind {
     match kind {
         LinkKind::PageListsRelease => LinkKind::ReleaseNamesPage,
         LinkKind::ReleaseNamesPage => LinkKind::PageListsRelease,
+        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => kind,
     }
 }
 
@@ -794,31 +1271,37 @@ fn matches_feed(item: &RemoteItem, feed: &LinkFeed) -> bool {
         }
 }
 
+/// Read the hosted file of the other side of a link on its host.
+fn read_hosted(web: &Web, url: &str) -> Result<Feed, String> {
+    discover::read_feed(web, url)
+        .map(|read| read.feed)
+        .map_err(|error| error.message)
+}
+
 fn verify(web: &Web, link: &WaitingLink) -> Result<Option<(Feed, Vec<PublisherRole>)>, String> {
     verify_side(
-        web,
+        |url| read_hosted(web, url),
         &link.key,
         link.other(),
         match link.key.kind {
             LinkKind::PageListsRelease => &link.page,
-            LinkKind::ReleaseNamesPage => &link.release,
+            LinkKind::ReleaseNamesPage
+            | LinkKind::CreditNamesPerson
+            | LinkKind::PersonListsRelease => &link.release,
         },
         false,
     )
 }
 
 fn verify_side(
-    web: &Web,
+    read: impl FnOnce(&str) -> Result<Feed, String>,
     key: &LinkKey,
     other: &LinkFeed,
     own: &LinkFeed,
     outgoing: bool,
 ) -> Result<Option<(Feed, Vec<PublisherRole>)>, String> {
     let kind = if outgoing {
-        match key.kind {
-            LinkKind::PageListsRelease => LinkKind::ReleaseNamesPage,
-            LinkKind::ReleaseNamesPage => LinkKind::PageListsRelease,
-        }
+        other_kind(key.kind)
     } else {
         key.kind
     };
@@ -826,22 +1309,33 @@ fn verify_side(
         .url
         .as_deref()
         .ok_or_else(|| format!("The feed of {} has no address.", other.title))?;
-    let read = discover::read_feed(web, url).map_err(|error| error.message)?;
-    if !publisher::has_podcast_guid(&read.feed, &other.guid)
+    let feed = read(url)?;
+    if matches!(
+        kind,
+        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease
+    ) {
+        // The other feed is the person feed, and it lists the release.
+        let listed = publisher::has_podcast_guid(&feed, &other.guid)
+            && person_feed::is_person_medium(feed.medium.as_deref())
+            && person_lists(&feed, own);
+        return Ok(listed.then(|| (feed, Vec::new())));
+    }
+    if !publisher::has_podcast_guid(&feed, &other.guid)
         || match kind {
-            LinkKind::PageListsRelease => !publisher::has_music_medium(&read.feed),
-            LinkKind::ReleaseNamesPage => read.feed.medium.as_deref() != Some("publisher"),
+            LinkKind::PageListsRelease => !publisher::has_music_medium(&feed),
+            LinkKind::ReleaseNamesPage => feed.medium.as_deref() != Some("publisher"),
+            LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => true,
         }
     {
         return Ok(None);
     }
     let items = match kind {
-        LinkKind::PageListsRelease => read
-            .feed
+        LinkKind::PageListsRelease => feed
             .publisher
             .as_ref()
             .map_or(&[][..], |publisher| publisher.remote_items.as_slice()),
-        LinkKind::ReleaseNamesPage => &read.feed.remote_items,
+        LinkKind::ReleaseNamesPage => &feed.remote_items,
+        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => &[],
     };
     let matching = items
         .iter()
@@ -856,7 +1350,50 @@ fn verify_side(
         .collect::<Vec<_>>();
     roles.sort();
     roles.dedup();
-    Ok(Some((read.feed, roles)))
+    Ok(Some((feed, roles)))
+}
+
+/// Whether the missing side of a link is still missing. An inside link gets
+/// the ID and the kind of the other feed.
+fn still_waits(
+    link: &mut WaitingLink,
+    (row, model): (&FeedRow, Option<&Feed>),
+    own: &LinkFeed,
+    feeds: &[(FeedRow, Option<Feed>)],
+    owned: &HashSet<String>,
+) -> bool {
+    if let Some(claim) = &link.claim {
+        // ADR 0335 item 13: a claim shows while the person feed is outside
+        // the collection and the release has a credit that it can link.
+        let linked = model.is_some_and(|feed| {
+            !claimed_credits(feed, row, &claim.person, link.page.url.as_deref(), owned).is_empty()
+        });
+        return !owned.contains(&link.page.guid.to_ascii_lowercase()) && linked;
+    }
+    // ADR 0356 item 2: an inside link shows only while the model of the other
+    // feed still has its side. With no side there, Studio has a pending change
+    // that removes the link.
+    if let Some((other_row, other_model)) = feed_of_side(feeds, link.other()) {
+        let has_side = other_model.as_ref().is_some_and(|feed| {
+            side_items(feed, other_kind(link.key.kind))
+                .iter()
+                .any(|item| matches_feed(&item.value, own))
+        });
+        if !has_side {
+            return false;
+        }
+        link.other_mut().id = Some(other_row.id.0);
+        // The user can change the kind after the last read.
+        let word = kind_word(link.other(), feeds, None);
+        if !word.is_empty() {
+            word.clone_into(&mut link.summary);
+        }
+    }
+    !model.is_some_and(|feed| {
+        side_items(feed, link.key.kind)
+            .iter()
+            .any(|item| matches_feed(&item.value, link.other()))
+    })
 }
 
 /// The feed of the collection that is the side `side` of a link.
@@ -895,42 +1432,28 @@ pub fn view(
         ..Inbox::default()
     };
     let feeds = collection_feeds(collection, library)?;
+    let owned = collection_guids(&feeds);
     for original in &snapshot.links {
         let mut link = original.clone();
         let Some((row, model)) = feeds.iter().find(|(row, _)| row.id == link.feed_id()) else {
             continue;
         };
+        // A claim also reads a release that Studio read and never wrote.
+        let recorded = match model {
+            None if link.claim.is_some() => recorded_model(collection, row)?,
+            _ => None,
+        };
+        let model = recorded.as_ref().or(model.as_ref());
         let own_guid = match link.key.kind {
             LinkKind::PageListsRelease => &link.page.guid,
-            LinkKind::ReleaseNamesPage => &link.release.guid,
+            LinkKind::ReleaseNamesPage
+            | LinkKind::CreditNamesPerson
+            | LinkKind::PersonListsRelease => &link.release.guid,
         };
-        let Some(own) = link_feed(row, model.as_ref()).filter(|feed| &feed.guid == own_guid) else {
+        let Some(own) = link_feed(row, model).filter(|feed| &feed.guid == own_guid) else {
             continue;
         };
-        // ADR 0356 item 2: an inside link shows only while the model of the
-        // other feed still has its side. With no side there, Studio has a
-        // pending change that removes the link.
-        if let Some((other_row, other_model)) = feed_of_side(&feeds, link.other()) {
-            let has_side = other_model.as_ref().is_some_and(|feed| {
-                side_items(feed, other_kind(link.key.kind))
-                    .iter()
-                    .any(|item| matches_feed(&item.value, &own))
-            });
-            if !has_side {
-                continue;
-            }
-            link.other_mut().id = Some(other_row.id.0);
-            // The user can change the kind after the last read.
-            let word = kind_word(link.other(), &feeds, None);
-            if !word.is_empty() {
-                word.clone_into(&mut link.summary);
-            }
-        }
-        if let Some(feed) = model
-            && side_items(feed, link.key.kind)
-                .iter()
-                .any(|item| matches_feed(&item.value, link.other()))
-        {
+        if !still_waits(&mut link, (row, model), &own, &feeds, &owned) {
             continue;
         }
         if collection.link_declined(
@@ -949,6 +1472,12 @@ pub fn view(
             )?,
             _ => None,
         };
+        if publisher::check_connector(row).is_err() {
+            link.blocked_by = Some(format!(
+                "{} is not on a connected file host, so Studio cannot add the link.",
+                own.title
+            ));
+        }
         link.can_accept = link.cause.is_none() && link.blocked_by.is_none();
         if link.cause.is_some() {
             result.not_shown.push(link);
@@ -1051,18 +1580,20 @@ pub fn accept(
     accepted: &[Acceptance],
 ) -> Result<Vec<FeedId>, InboxError> {
     let current = view(collection, library, snapshot)?;
+    let feeds = collection_feeds(collection, library)?;
+    let owned = collection_guids(&feeds);
     let mut selected = Vec::new();
     for choice in accepted {
-        let link = current
+        let Some(link) = current
             .to_confirm
             .iter()
             .find(|link| link.key == choice.key && link.can_accept)
-            .ok_or_else(|| {
-                InboxError::Invalid("This link cannot be accepted. Refresh the Inbox.".into())
-            })?;
-        let (_, roles) = verify(web, link)
+        else {
+            return Err(refused(collection, snapshot, &choice.key, &feeds, &owned)?);
+        };
+        let (hosted, roles) = verify(web, link)
             .map_err(InboxError::Invalid)?
-            .ok_or_else(|| InboxError::Invalid("The other feed no longer has this link.".into()))?;
+            .ok_or_else(gone)?;
         if choice
             .roles
             .iter()
@@ -1072,11 +1603,24 @@ pub fn accept(
                 "Keep only roles that the other feed gives.".into(),
             ));
         }
-        selected.push((link, &choice.roles));
+        if let Some(claim) = &link.claim {
+            // Accept links only what the last read showed.
+            let credits = |person| release_credits(collection, link, person, &feeds, &owned);
+            let shown = credits(&claim.person)?;
+            if hosted.title != claim.person.title || credits(&hosted)? != shown {
+                return Err(InboxError::Invalid(
+                    "The person feed changed after the last read. Refresh the Inbox.".into(),
+                ));
+            }
+            if shown.as_ref() != Some(&claim.credits) {
+                return Err(draft_changed(link));
+            }
+        }
+        selected.push((link, &choice.roles, hosted));
     }
     collection.catalog_transaction(|| {
         let mut changed = Vec::new();
-        for (link, roles) in selected {
+        for (link, roles, hosted) in selected {
             let id = link.feed_id();
             let before = collection.draft(id)?;
             match link.key.kind {
@@ -1089,6 +1633,19 @@ pub fn accept(
                 LinkKind::ReleaseNamesPage => {
                     publisher::name_on_release(collection, id, &link.page.remote_item(), roles)?;
                 }
+                LinkKind::CreditNamesPerson => {
+                    let row = collection.feed(id)?;
+                    publisher::check_connector(&row)?;
+                    let mut linked = false;
+                    crate::pipeline::edit_draft(collection, id, |feed| {
+                        linked = apply_claim(feed, &row, &hosted, link.page.url.as_deref(), &owned);
+                    })?;
+                    if !linked {
+                        return Err(draft_changed(link));
+                    }
+                }
+                // The missing side is in a feed outside the collection.
+                LinkKind::PersonListsRelease => return Err(gone()),
             }
             if collection.draft(id)? != before && !changed.contains(&id) {
                 changed.push(id);
@@ -1096,6 +1653,66 @@ pub fn accept(
         }
         Ok(changed)
     })
+}
+
+/// The error of an accept when the other feed changed after the last read.
+fn gone() -> InboxError {
+    InboxError::Invalid("The other feed no longer has this link.".into())
+}
+
+/// The error of an accept when the draft of the release changed after the last
+/// read.
+fn draft_changed(link: &WaitingLink) -> InboxError {
+    InboxError::Invalid(format!(
+        "The draft of {} changed after the last read. Refresh the Inbox.",
+        link.release.title
+    ))
+}
+
+/// The credits that a claim of `person` links in the release of `link` now.
+/// Gives `None` when the collection does not have the release.
+fn release_credits(
+    collection: &Collection,
+    link: &WaitingLink,
+    person: &Feed,
+    feeds: &[(FeedRow, Option<Feed>)],
+    owned: &HashSet<String>,
+) -> Result<Option<Vec<ClaimedCredit>>, InboxError> {
+    let Some((row, model)) = feeds.iter().find(|(row, _)| row.id == link.feed_id()) else {
+        return Ok(None);
+    };
+    let recorded = match model {
+        None => recorded_model(collection, row)?,
+        Some(_) => None,
+    };
+    Ok(Some(
+        model
+            .as_ref()
+            .or(recorded.as_ref())
+            .map_or_else(Vec::new, |model| {
+                claimed_credits(model, row, person, link.page.url.as_deref(), owned)
+            }),
+    ))
+}
+
+/// The error of an accept of a link that the Inbox does not offer now.
+fn refused(
+    collection: &Collection,
+    snapshot: &Snapshot,
+    key: &LinkKey,
+    feeds: &[(FeedRow, Option<Feed>)],
+    owned: &HashSet<String>,
+) -> Result<InboxError, InboxError> {
+    if let Some(link) = snapshot.links.iter().find(|link| link.key == *key)
+        && let Some(claim) = &link.claim
+        && release_credits(collection, link, &claim.person, feeds, owned)?
+            .is_some_and(|credits| credits != claim.credits)
+    {
+        return Ok(draft_changed(link));
+    }
+    Ok(InboxError::Invalid(
+        "This link cannot be accepted. Refresh the Inbox.".into(),
+    ))
 }
 
 /// A written link and its request and confirmation times
@@ -1134,10 +1751,44 @@ pub struct OutgoingLink {
 impl OutgoingLink {
     fn sides(&self) -> (&LinkFeed, &LinkFeed) {
         match self.key.kind {
-            LinkKind::PageListsRelease => (&self.release, &self.page),
-            LinkKind::ReleaseNamesPage => (&self.page, &self.release),
+            LinkKind::PageListsRelease | LinkKind::PersonListsRelease => {
+                (&self.release, &self.page)
+            }
+            LinkKind::ReleaseNamesPage | LinkKind::CreditNamesPerson => (&self.page, &self.release),
         }
     }
+}
+
+/// Give each candidate with no address of the other side its address in Music
+/// Index. Gives the keys of the candidates for which the read failed.
+fn fill_other_addresses(
+    candidates: &mut [OutgoingLink],
+    person_reads: &mut PersonReads<'_>,
+) -> Vec<LinkKey> {
+    let mut failed = Vec::new();
+    for link in candidates {
+        let other = match link.key.kind {
+            LinkKind::PageListsRelease
+            | LinkKind::CreditNamesPerson
+            | LinkKind::PersonListsRelease => &mut link.page,
+            LinkKind::ReleaseNamesPage => &mut link.release,
+        };
+        if other.url.is_some() {
+            continue;
+        }
+        let url = if link.key.kind == LinkKind::PersonListsRelease {
+            person_reads
+                .record(&other.guid)
+                .map(|record| record.and_then(|record| record.url.clone()))
+        } else {
+            person_reads.index.feed_url(&other.guid).map_err(drop)
+        };
+        match url {
+            Ok(url) => other.url = url,
+            Err(()) => failed.push(link.key.clone()),
+        }
+    }
+    failed
 }
 
 fn now() -> i64 {
@@ -1153,56 +1804,46 @@ fn now() -> i64 {
 fn refresh_outgoing(
     collection: &Collection,
     library: Option<&Library>,
-    index: &MusicIndex,
-    web: &Web,
+    person_reads: &mut PersonReads<'_>,
+    credit_links: &HashMap<String, Vec<CreditLink>>,
 ) -> Result<(), InboxError> {
+    let (index, web) = (person_reads.index, person_reads.web);
     let feeds = collection_feeds(collection, library)?;
     let owned = owned_guids(&feeds);
-    let (mut candidates, read_feeds) = outgoing_candidates(collection, library, &feeds, &owned);
-    let mut lookup_failed = Vec::new();
-    for link in &mut candidates {
-        let other = match link.key.kind {
-            LinkKind::PageListsRelease => &mut link.page,
-            LinkKind::ReleaseNamesPage => &mut link.release,
-        };
-        if other.url.is_none() {
-            match index.feed_url(&other.guid) {
-                Ok(url) => other.url = url,
-                Err(_) => {
-                    lookup_failed.push(link.key.clone());
-                }
-            }
-        }
-    }
-    let mut reads = std::collections::HashMap::new();
+    let owned_lower = collection_guids(&feeds);
     let stored = collection.outgoing_links()?;
+    let written: Vec<_> = feeds
+        .iter()
+        .filter_map(|(row, _)| {
+            Some((
+                row,
+                crate::pipeline::written_copy(collection, library, row)?,
+            ))
+        })
+        .collect();
+    let (mut candidates, read_feeds) = outgoing_candidates(&written, &feeds, &owned);
+    person_candidates(
+        person_reads,
+        &written,
+        &feeds,
+        credit_links,
+        &stored,
+        &mut candidates,
+    );
+    let lookup_failed = fill_other_addresses(&mut candidates, person_reads);
+    let mut reads = HashMap::new();
     // Complete each index read before a stored row changes.
     for link in candidates
         .iter()
         .chain(stored.iter().filter(|link| link.confirmed_at.is_none()))
     {
         let (_, other) = link.sides();
-        if !reads.contains_key(&other.guid) {
+        // The credit links give the state of a listing in a person feed.
+        if link.key.kind != LinkKind::PersonListsRelease && !reads.contains_key(&other.guid) {
             reads.insert(other.guid.clone(), index.waiting_links(&other.guid)?);
         }
     }
-    let waiting = |link: &OutgoingLink| {
-        let (own, other) = link.sides();
-        reads.get(&other.guid).is_some_and(|rows| {
-            rows.iter().any(|row| {
-                row.feed_guid == own.guid
-                    && matches!(
-                        (link.key.kind, row.direction),
-                        (LinkKind::PageListsRelease, LinkDirection::MusicToPublisher)
-                            | (
-                                LinkKind::ReleaseNamesPage,
-                                LinkDirection::PublisherToMusic
-                                    | LinkDirection::PublisherToPlaylist
-                            )
-                    )
-            })
-        })
-    };
+    let waiting = |link: &OutgoingLink| still_unlisted(link, credit_links, &reads);
     // The written side gives the current facts. The stored row gives the request.
     let mut links = Vec::new();
     for mut link in candidates.iter().cloned() {
@@ -1220,17 +1861,31 @@ fn refresh_outgoing(
         if lookup_failed.contains(&link.key) || links.iter().any(|new| new.key == link.key) {
             continue;
         }
-        if owned.contains(&link.page.guid) && owned.contains(&link.release.guid) {
+        let inside = |guid: &str| {
+            owned.contains(guid)
+                || link.key.kind == LinkKind::PersonListsRelease
+                    && owned_lower.contains(&guid.to_ascii_lowercase())
+        };
+        let own = &link.sides().0.guid;
+        // The user removed the feed that has the written side.
+        let own_gone =
+            link.confirmed_at.is_none() && !owned_lower.contains(&own.to_ascii_lowercase());
+        if own_gone || inside(&link.page.guid) && inside(&link.release.guid) {
             removed.push(link.key.clone());
         } else {
             links.push(link.clone());
         }
     }
-    confirm_hosted_links(web, &mut links, &mut removed, |link| {
-        !waiting(link)
-            && read_feeds.contains(&link.sides().0.guid)
-            && !candidates.iter().any(|candidate| candidate.key == link.key)
-    });
+    confirm_hosted_links(
+        &mut links,
+        &mut removed,
+        // The written side no longer has the link.
+        |link| {
+            read_feeds.contains(&link.sides().0.guid)
+                && !candidates.iter().any(|candidate| candidate.key == link.key)
+        },
+        |link| hosted_confirms(link, &written, web, person_reads),
+    );
     collection.catalog_transaction(|| {
         for link in &links {
             collection.save_outgoing_link(link)?;
@@ -1243,14 +1898,14 @@ fn refresh_outgoing(
 }
 
 /// Confirm each link that the hosted file of the other side has (ADR 0386 item
-/// 24). `ended` tells if a link that the other side does not have can go. The
-/// function reads each hosted file before the transaction, because a slow host
-/// must not hold the database.
+/// 24). A link that the user removed from the written side goes. The function
+/// reads each hosted file before the transaction, because a slow host must not
+/// hold the database.
 fn confirm_hosted_links(
-    web: &Web,
     links: &mut Vec<OutgoingLink>,
     removed: &mut Vec<LinkKey>,
-    ended: impl Fn(&OutgoingLink) -> bool,
+    removed_by_user: impl Fn(&OutgoingLink) -> bool,
+    mut confirms: impl FnMut(&OutgoingLink) -> bool,
 ) {
     links.retain_mut(|link| {
         if let Some(time) = link.confirmed_at {
@@ -1260,39 +1915,104 @@ fn confirm_hosted_links(
             }
             return keep;
         }
-        let (own, other) = link.sides();
-        match verify_side(web, &link.key, other, own, true) {
-            // ADR 0327 item 55: the two sides have the same role.
-            Ok(Some((_, roles))) if link.roles.iter().all(|role| roles.contains(role)) => {
-                link.confirmed_at = Some(now());
-            }
-            // The user removed the link, and the other side does not have it.
-            Ok(_) if ended(link) => {
-                removed.push(link.key.clone());
-                return false;
-            }
-            _ => {}
+        if removed_by_user(link) {
+            removed.push(link.key.clone());
+            return false;
+        }
+        if confirms(link) {
+            link.confirmed_at = Some(now());
         }
         true
     });
 }
 
+/// Whether the hosted file of the other side has the link. A person feed must
+/// also list each credit of the release that links to it.
+fn hosted_confirms(
+    link: &OutgoingLink,
+    written: &[(&FeedRow, Feed)],
+    web: &Web,
+    person_reads: &mut PersonReads<'_>,
+) -> bool {
+    let (own, other) = link.sides();
+    let person = link.key.kind == LinkKind::PersonListsRelease;
+    let read = |url: &str| {
+        if person {
+            person_reads.hosted(url).cloned().map_err(str::to_owned)
+        } else {
+            read_hosted(web, url)
+        }
+    };
+    let Ok(Some((feed, roles))) = verify_side(read, &link.key, other, own, true) else {
+        return false;
+    };
+    // ADR 0327 item 55: the two sides have the same role.
+    link.roles.iter().all(|role| roles.contains(role))
+        && (!person || covers_each_credit(&feed, link, written))
+}
+
+/// True when the listings of `person` cover each credit of the written release
+/// that links to the person feed. A listing with an `itemGuid` does not cover
+/// a channel credit, because Music Index gives that credit as one side only.
+fn covers_each_credit(person: &Feed, link: &OutgoingLink, written: &[(&FeedRow, Feed)]) -> bool {
+    let release = listed_reference(&link.release);
+    let listings: Vec<_> = person
+        .remote_items
+        .iter()
+        .map(|entry| &entry.value)
+        .filter(|listing| person_feed::listing_names_feed(listing, &release, &HashSet::new()))
+        .collect();
+    let mut releases = written
+        .iter()
+        .map(|(_, feed)| feed)
+        .filter(|feed| {
+            feed.podcast_guid
+                .as_deref()
+                .is_some_and(|guid| guid.eq_ignore_ascii_case(&link.release.guid))
+        })
+        .peekable();
+    // With no written copy, Studio cannot examine the credits.
+    releases.peek().is_some()
+        && releases
+            .flat_map(Feed::credit_places)
+            .filter(|(_, credit)| {
+                credit_links_to(credit, &link.page.guid, link.page.url.as_deref())
+            })
+            .all(|(place, _)| {
+                let item = match &place {
+                    CreditPlace::Channel => None,
+                    CreditPlace::Item { guid, .. } => Some(guid.as_str()),
+                };
+                listings
+                    .iter()
+                    .any(|listing| person_feed::covers(listing, item))
+            })
+}
+
+/// Whether `credit` links to the person feed `guid` at `url`.
+fn credit_links_to(credit: &Credit, guid: &str, url: Option<&str>) -> bool {
+    match credit
+        .feed_guid
+        .as_deref()
+        .filter(|value| !value.is_empty())
+    {
+        Some(value) => value.eq_ignore_ascii_case(guid),
+        None => credit.feed_url.is_some() && credit.feed_url.as_deref() == url,
+    }
+}
+
 fn outgoing_candidates(
-    collection: &Collection,
-    library: Option<&Library>,
+    written: &[(&FeedRow, Feed)],
     feeds: &[(FeedRow, Option<Feed>)],
     owned: &HashSet<String>,
 ) -> (Vec<OutgoingLink>, HashSet<String>) {
     let mut candidates: Vec<OutgoingLink> = Vec::new();
     let mut read_feeds = HashSet::new();
-    for (row, _) in feeds {
-        let Some(model) = crate::pipeline::written_copy(collection, library, row) else {
-            continue;
-        };
-        if let Some(own) = link_feed(row, Some(&model)) {
+    for (row, model) in written {
+        if let Some(own) = link_feed(row, Some(model)) {
             read_feeds.insert(own.guid);
         }
-        feed_candidates(row, &model, feeds, owned, &mut candidates);
+        feed_candidates(row, model, feeds, owned, &mut candidates);
     }
     (candidates, read_feeds)
 }
@@ -1381,6 +2101,141 @@ fn feed_candidates(
     }
 }
 
+/// Whether the other feed of an outgoing link does not list our feed yet.
+/// `reads` has the waiting links of each other feed, and `credit_links` has
+/// the credit links of each release.
+fn still_unlisted(
+    link: &OutgoingLink,
+    credit_links: &HashMap<String, Vec<CreditLink>>,
+    reads: &HashMap<String, Vec<musicindex::WaitingLink>>,
+) -> bool {
+    let (own, other) = link.sides();
+    if link.key.kind == LinkKind::PersonListsRelease {
+        return credit_links
+            .get(&own.guid.to_ascii_lowercase())
+            .is_some_and(|rows| {
+                rows.iter().any(|row| {
+                    unlisted_credit(row, &own.guid)
+                        .is_some_and(|(guid, _)| guid.eq_ignore_ascii_case(&other.guid))
+                })
+            });
+    }
+    reads.get(&other.guid).is_some_and(|rows| {
+        rows.iter().any(|row| {
+            row.feed_guid == own.guid
+                && matches!(
+                    (link.key.kind, row.direction),
+                    (LinkKind::PageListsRelease, LinkDirection::MusicToPublisher)
+                        | (
+                            LinkKind::ReleaseNamesPage,
+                            LinkDirection::PublisherToMusic | LinkDirection::PublisherToPlaylist
+                        )
+                )
+        })
+    })
+}
+
+/// The person feed and the address of a credit that the person feed does not
+/// list, from one credit link of the release `release`.
+fn unlisted_credit<'a>(row: &'a CreditLink, release: &str) -> Option<(&'a str, Option<&'a str>)> {
+    let credit = row.half_a.as_ref()?;
+    if row.half_b.is_some()
+        || !row.work_feed_guid.eq_ignore_ascii_case(release)
+        || !person_feed::is_person_medium(row.target_medium.as_deref())
+    {
+        return None;
+    }
+    let guid = row
+        .entity_feed_guid
+        .as_deref()
+        .filter(|guid| !guid.is_empty())?;
+    Some((guid, credit.target_feed_url.as_deref()))
+}
+
+/// Add a row for a written release that credits a person feed outside the
+/// collection. Such a row shows that the feed does not list the release (ADR
+/// 0335 item 13). A stored row stays while the written release has its credit.
+fn person_candidates(
+    reads: &mut PersonReads<'_>,
+    written: &[(&FeedRow, Feed)],
+    feeds: &[(FeedRow, Option<Feed>)],
+    credit_links: &HashMap<String, Vec<CreditLink>>,
+    stored: &[OutgoingLink],
+    candidates: &mut Vec<OutgoingLink>,
+) {
+    let owned = collection_guids(feeds);
+    for (row, written) in written {
+        let Some(own) = link_feed(row, Some(written))
+            .filter(|own| publisher::is_release(own.medium.as_deref()))
+        else {
+            continue;
+        };
+        let indexed = credit_links
+            .get(&own.guid.to_ascii_lowercase())
+            .into_iter()
+            .flatten()
+            .filter_map(|link| unlisted_credit(link, &own.guid));
+        let kept = stored
+            .iter()
+            .filter(|link| {
+                link.key.kind == LinkKind::PersonListsRelease
+                    && link.key.release_guid.eq_ignore_ascii_case(&own.guid)
+            })
+            .map(|link| (link.key.page_guid.as_str(), link.page.url.as_deref()));
+        let credits = written.credit_places();
+        for (guid, url) in indexed.chain(kept) {
+            let key = LinkKey {
+                page_guid: guid.to_owned(),
+                release_guid: own.guid.clone(),
+                kind: LinkKind::PersonListsRelease,
+            };
+            if owned.contains(&guid.to_ascii_lowercase())
+                || candidates.iter().any(|link| link.key == key)
+            {
+                continue;
+            }
+            let Some((_, credit)) = credits
+                .iter()
+                .find(|(_, credit)| credit_links_to(credit, guid, url))
+            else {
+                continue;
+            };
+            let listed = reads.record(guid).ok().flatten().cloned();
+            let old = stored.iter().find(|link| link.key == key);
+            let page = LinkFeed {
+                id: None,
+                guid: guid.to_owned(),
+                url: credit
+                    .feed_url
+                    .clone()
+                    .or_else(|| url.map(str::to_owned))
+                    .or_else(|| listed.as_ref().and_then(|feed| feed.url.clone())),
+                title: listed
+                    .and_then(|feed| feed.title)
+                    .or_else(|| old.map(|link| link.page.title.clone()))
+                    .unwrap_or_else(|| credit.name.clone()),
+                medium: Some("person".into()),
+            };
+            candidates.push(OutgoingLink {
+                key,
+                sentence: format!(
+                    "{} credits {} with a link to this person feed.",
+                    own.title, credit.name
+                ),
+                summary: kind_word(&page, feeds, None).to_owned(),
+                page,
+                release: own.clone(),
+                roles: Vec::new(),
+                requested_at: None,
+                requested_way: None,
+                confirmed_at: None,
+                nostr_sent_at: None,
+                link: None,
+            });
+        }
+    }
+}
+
 /// The GUIDs of the feeds of the collection.
 fn owned_guids(feeds: &[(FeedRow, Option<Feed>)]) -> HashSet<String> {
     feeds
@@ -1399,7 +2254,9 @@ fn keep_stored(link: &mut OutgoingLink, stored: &OutgoingLink) {
     link.nostr_sent_at = stored.nostr_sent_at;
     // The index can lose the address of a link with only a GUID.
     let (new, old) = match link.key.kind {
-        LinkKind::PageListsRelease => (&mut link.page, &stored.page),
+        LinkKind::PageListsRelease | LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => {
+            (&mut link.page, &stored.page)
+        }
         LinkKind::ReleaseNamesPage => (&mut link.release, &stored.release),
     };
     if new.url.is_none() {
@@ -1489,6 +2346,7 @@ fn kind_word(
         .or_else(|| found.and_then(|(row, _)| row.medium.as_deref()));
     match medium {
         None => "",
+        Some(medium) if person_feed::is_person_medium(Some(medium)) => "Person feed",
         Some(medium) => match crate::medium_problem::edited_medium(medium) {
             Some("music") => resolve_known_release_kind(
                 found.and_then(|(row, _)| row.release_kind.as_deref()),
@@ -1614,12 +2472,17 @@ fn contact_read(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Con
         .ok_or_else(|| "The other feed has no address.".to_owned())
         .and_then(|url| discover::read_feed(web, url).map_err(|error| error.message));
     match read {
-        Ok(read) if read.feed.podcast_guid.as_deref() == Some(&other.guid) => {
+        Ok(read) if publisher::has_podcast_guid(&read.feed, &other.guid) => {
             let feed = read.feed;
-            result.receiver_key = crate::profiles::channel_keys(&feed)
-                .into_iter()
-                .next()
-                .map(|(_, key)| key);
+            // ADR 0335 item 18: a key of a person feed is a contact item.
+            result.receiver_key = if link.key.kind == LinkKind::PersonListsRelease {
+                crate::profiles::person_feed_keys(&feed).into_iter().next()
+            } else {
+                crate::profiles::channel_keys(&feed)
+                    .into_iter()
+                    .next()
+                    .map(|(_, key)| key)
+            };
             let email = [
                 feed.owner.as_ref().and_then(|owner| owner.email.as_deref()),
                 feed.managing_editor.as_deref(),

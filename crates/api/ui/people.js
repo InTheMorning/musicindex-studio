@@ -265,6 +265,32 @@ export function personFeedSection(name, section) {
 
 export const PERSON_FEED_CONFIRM_HINT = 'Each person keeps one person feed. Do not make a second feed for a person who has one.';
 
+export const KNOWN_FEED_NO_ANSWER = 'Music Index did not answer. Studio could not look for a person feed that exists.';
+
+// The warning of the sheet "Make a Person Feed" for a person feed that Music
+// Index already has (ADR 0335 item 20). `known` is null when Music Index did
+// not answer. `anyway` is true after "Make a New Feed Anyway". The form of the
+// new feed does not show before that.
+export function knownPersonFeeds(known, anyway = false) {
+  const lines = (known || []).map(({ guid, title, host }) => {
+    const name = title || 'Untitled feed';
+    return {
+      guid,
+      text: `Music Index already has a person feed for this key or website: ${name} on ${host}.`,
+      label: 'Link This Feed',
+      name: `Link This Feed: ${name} on ${host}`,
+      primary: !anyway,
+    };
+  });
+  const showForm = anyway || lines.length === 0;
+  return {
+    hint: known === null ? KNOWN_FEED_NO_ANSWER : null,
+    lines,
+    anyway: showForm ? null : 'Make a New Feed Anyway',
+    showForm,
+  };
+}
+
 export function personFeedSheet(values) {
   const row = (field, title, value = true, text = null, checked = true) =>
     ({ field, value, title, text, checked });
@@ -655,7 +681,10 @@ export function changeTitle(operation) {
     case 'add_to_releases': return 'Add to All Releases';
     // The credit of a member on its artist or label feed (ADR 0118 item 12).
     case 'credit_feed': return 'Add to the Credits';
-    case 'link_person_feed': return operation.target.new ? 'Make a Person Feed' : 'Add to the Person Feed';
+    // A target with no feed is a person feed outside the collection.
+    case 'link_person_feed':
+      if (operation.target.feed_id === null) return 'Link a Person Feed';
+      return operation.target.new ? 'Make a Person Feed' : 'Add to the Person Feed';
     case 'remove_person': return 'Remove';
     case 'correct': return 'Correct the Feeds';
     default: return 'Change';
@@ -2055,9 +2084,11 @@ export function changeLine(set, name) {
       return `Add ${who} as ${joinList(parts)} in ${feedCount(n)}`;
     }
     case 'credit_feed': return `Add ${who} as a credit in ${feedCount(n)}`;
-    case 'link_person_feed': return op.target.new
-      ? `Make the person feed of ${who} and review ${feedCount(set.changed_feed_count)}.`
-      : `Add the release to the person feed of ${who} and review ${feedCount(set.changed_feed_count)}.`;
+    case 'link_person_feed': {
+      const review = `and review ${feedCount(set.changed_feed_count)}.`;
+      if (op.target.feed_id === null) return `Link the credits of ${who} to the person feed ${review}`;
+      return op.target.new ? `Make the person feed of ${who} ${review}` : `Add the release to the person feed of ${who} ${review}`;
+    }
     case 'remove_person': {
       const parts = [op.payee && 'a payee', op.credit && 'a credit'].filter(Boolean);
       return `Remove ${who} as ${joinList(parts)} from ${feedCount(n)}`;

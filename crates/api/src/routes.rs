@@ -12012,7 +12012,7 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
 /// changed feed now, or null.
 pub(crate) fn change_set_json(w: &Workspace, set: &change_set::ChangeSet) -> Value {
     let new_person_feed = match &set.operation {
-        RecipientOperation::LinkPersonFeed { target, .. } if target.new => Some(target.feed_id),
+        RecipientOperation::LinkPersonFeed { target, .. } if target.new => target.feed_id,
         _ => None,
     };
     let rows: HashMap<_, _> = set

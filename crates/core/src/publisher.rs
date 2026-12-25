@@ -1763,7 +1763,7 @@ fn check_page_connector(collection: &Collection, row: &FeedRow) -> Result<(), Pu
     check_connector(row)
 }
 
-fn check_connector(row: &FeedRow) -> Result<(), PublisherError> {
+pub(crate) fn check_connector(row: &FeedRow) -> Result<(), PublisherError> {
     check_connectors(std::iter::once(row))
 }
 

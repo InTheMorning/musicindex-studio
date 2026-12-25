@@ -19,16 +19,13 @@ Studio reads a feed, edits it, writes it to its file host and announces it.
 
 - `studio-core` has the feed model, the secret vault, the collection, the release library, the connectors, the write pipeline and the announcement queue.
 - The file hosts are local folder, S3 and R2, SFTP, Blossom, nsite, "Upload it yourself" and a temporary area.
-- The feed types are music, music podcast, publisher and playlist. A feed can have live shows.
+- The feed types are music, music podcast, publisher, playlist and person. A feed can have live shows.
 - `studio-api` gives the JSON API and the UI. `studio-desktop` and `studio-desktop-app` run them on one computer. `studio-server` runs them for many users.
 - A connected app can change the live shows of a feed under a grant of the user.
 
 The work is in Phase 12 of the [phase plan](docs/plans/studio-v1-phase-plan.md), the server shell. The deployed version is `v0.1.0-rc.43`.
 
-These parts have an accepted decision and are not built:
-
-- The new GUID for a feed whose GUID a different address holds ([ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md), tasks 360 and 361). It also needs a Stophammer route.
-- The person feed ([ADR 0335](docs/adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), task 319). It is in work.
+This part has an accepted decision and is not built: the new GUID for a feed whose GUID a different address holds ([ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md), tasks 360 and 361). It also needs a Stophammer route.
 
 [ADR 0336](docs/adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) is a proposal. Its items 15 and 19 to 21 are accepted.
 

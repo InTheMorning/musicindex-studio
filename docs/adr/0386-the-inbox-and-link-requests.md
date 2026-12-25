@@ -27,9 +27,9 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 3. The public feed is the proof of a link. The core shows a candidate only after it finds the first side in the other feed.
     - When the index gives a `feed_medium` for a page candidate, the core accepts only `publisher`, with no difference between capital and small letters. It skips other media before the feed read.
     - If the public feed does not confirm the link, the Inbox omits the record. The shell logs one line for that record with the two GUIDs, the public address and the cause. The log address has no user name, password or query.
-4. The core does these reads at startup after the checks for external changes, and when the user selects **Refresh**. At startup, it makes one index read for each page and release of the collection. It makes one read for each hosted file of a waiting link. See [ADR 0370](0370-changes-from-outside-and-merges.md) items 31 to 33.
+4. The core does these reads at startup after the checks for external changes, and when the user selects **Refresh**. At startup, it makes one index read for each page and release of the collection. It makes one read for each hosted file of a waiting link. For a release with credits, it also makes one index read of the credit links. For each person feed, it makes one index read and one read of the hosted file. See [ADR 0370](0370-changes-from-outside-and-merges.md) items 31 to 33.
 
-    Studio makes no request to a Nostr relay during the Inbox read. Each server read and send follows the network policy. The Inbox shows the time of the last read. If the index read fails, the Inbox keeps the last result and shows the error. With no earlier result, it is empty. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 60 to 63.
+    Studio makes no request to a Nostr relay during the Inbox read. Each server read and send follows the network policy. The Inbox shows the time of the last read. If the index read fails, the Inbox keeps the last result and shows the error. A failed read of one person feed does not stop the refresh. With no earlier result, it is empty. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 60 to 63.
 5. The core supplies the two feeds, the link state, the sentences, the roles from the `rel` of the first side, and the read time. The UI displays these values and formats the time. The UI calculates no waiting link. An Inbox link keeps only known roles. Studio shows and accepts only these roles in a claim. [ADR 0383](0383-catalog-and-overview.md) items 7, 22 to 25, 73, 88 and 140.
 6. An external person feed can make a claim on a collection release. The person-feed rules give the conditions, the row text, the effect of **Accept**, and the requirement for Stophammer indexing. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) items 13, 14 and 19. Musicindex ADR 0144 owns the format.
 
@@ -66,11 +66,11 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 
 19. **Accept** opens "Accept the Link". **Accept All N…** opens "Accept N Links" with the same content for each link. The sheet shows the side in the other feed and the side that the collection feed gets. It shows the roles as check boxes that the user can clear. [ADR 0383](0383-catalog-and-overview.md) items 23, 73 and 88.
 20. The primary button is **Review in N Feeds**, or **Review in 1 Feed** for one feed. It adds the missing side with only the selected roles to each applicable draft and opens Review. Each feed write from the Inbox goes through Review. Review writes the feed and sends the podping. Accept changes no value block or split. [ADR 0369](0369-review-and-write.md).
-21. For a page that lists a release, Accept adds a `podcast:remoteItem` in `podcast:publisher` of the release. If the release has a different page for a role of the link, the row names that page. It offers **Decline** only. [ADR 0381](0381-the-start-and-the-add-pages.md).
+21. For a page that lists a release, Accept adds a `podcast:remoteItem` in `podcast:publisher` of the release. If the release has a different page for a role of the link, the row names that page. It offers **Decline** only. A row also offers only **Decline** when the feed that gets the link is not on a connected file host. The row then gives this cause. [ADR 0381](0381-the-start-and-the-add-pages.md).
 
 ### Outgoing Links And Contact Ways
 
-22. The core finds outgoing links from the written side and the same index rows in the other direction. A collection release names an external page that omits it, or a collection page lists an external release that omits the page. This section only shows links to feeds outside the collection. After a write, the core also adds each such link that the new file has and the file before the write did not have. Music Index is not necessary for that row. The next refresh confirms the link when the hosted file of the other feed has its side.
+22. The core finds outgoing links from the written side and the same index rows in the other direction. A collection release names an external page that omits it, or a collection page lists an external release that omits the page. This section only shows links to feeds outside the collection. After a write, the core also adds each such link that the new file has and the file before the write did not have. Music Index is not necessary for that row. A credit that links to a person feed gets its row only from the index. The next refresh confirms the link when the hosted file of the other feed has its side.
 23. The page of an artist shows the same state and **Ask to Confirm…** on the row of the release ([ADR 0383](0383-catalog-and-overview.md) item 73). An outgoing row in the Inbox shows its sentence, the claim summary and **Ask to Confirm…**. For example, the sentence can say "Salt Flats names Harbor Records as label." The summary starts with the type of the other feed when known. Then it gives the role words and "· claim". With no type, it starts with the role words.
 
     If the core records a request, the row shows "Asked by {way} on {date}". **Ask to Confirm…** opens "Ask {name} to Confirm".
@@ -148,7 +148,6 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 
 - The operator has an open decision on a browser signer (NIP-07) for link requests. [UI findings, finding 229](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
 - The proof line uses "at" before a date. The proposed change to "on" before a date is open. [UI findings, finding 218](../reviews/2026-11-23-ui-findings.md#finding-218-at-stands-before-a-date-in-seven-texts).
-- Person feed claims, contact keys and People markers await the person feed work and the Stophammer index. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) item 19.
 - The Inbox UI for GUID repairs awaits task 361. [ADR 0357](0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) items 9 to 12.
 
 ## How This Decision Is Checked
@@ -167,7 +166,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 - Examine the Nostr sheet before a send and after a send. Examine each message for an unavailable Nostr send. Use 390 px and the desktop width in the dark and light themes.
 - When the GUID repair UI is available, examine "To repair" with one row and with three rows. Use 390 px and 1280 px in the dark and light themes. [ADR 0357](0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) visual checks.
 - Examine the search sheet with all three levels and a help tooltip in the dark and light themes. Examine each applicable People marker in these themes at 390 px.
-- When person feeds are available, examine a person feed claim and its People markers at 390 px in the dark and light themes. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) visual criteria.
+- Examine a person feed claim and its People markers at 390 px in the dark and light themes. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) visual criteria.
 - The [operator human checks](../runbooks/operator-human-checks.md) have no open check for these rules.
 
 ## Item Map

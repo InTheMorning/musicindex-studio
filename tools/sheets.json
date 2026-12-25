@@ -821,6 +821,19 @@
       ]
     },
     {
+      "name": "Make a Person Feed, Music Index has one",
+      "source": "peoplepages.js PersonFeedSheet",
+      "title": "Make a Person Feed",
+      "data": "person-feed-known",
+      "open": [
+        { "js": "$go('People')" },
+        { "js": "$go('Ines Varga', 'main')" },
+        { "js": "$tab('Credits')" },
+        { "js": "$go('Make a Person Feed…', 'main')" },
+        { "wait": 800 }
+      ]
+    },
+    {
       "name": "Add to All Releases",
       "source": "peoplepages.js OperationSheet",
       "title": "Add to All Releases",

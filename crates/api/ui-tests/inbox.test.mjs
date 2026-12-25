@@ -126,6 +126,26 @@ test('the sheet keeps selected roles and counts each changed feed once', () => {
   assert.equal(reviewLabel(2), 'Review in 2 Feeds');
 });
 
+const personLink = (kind) => ({ ...link(1), roles: [], release: { id: 21, title: 'Album' },
+  page: { id: null, title: 'Ann' }, key: { kind, page_guid: 'person', release_guid: 'release' },
+  summary: 'Person feed → your release · credit', link: { ...link(1).link, role_text: null } });
+
+test('a claim of a person feed has a person dot, no role and one feed to review (ADR 0335 item 13)', () => {
+  const message = 'ADR 0335 item 13: fix the person kinds in crates/api/ui/inbox.js.';
+  const claim = personLink('credit_names_person');
+  const view = inboxView({ to_confirm: [claim], waiting_for_them: [personLink('person_lists_release')] });
+  assert.equal(view.rows[0].accept, true, message);
+  assert.equal(view.rows[0].line.dot, 'person hollow', message);
+  assert.equal(view.rows[0].line.lead, claim.summary, message);
+  assert.equal(view.rows[0].line.state, 'claim', message);
+  assert.equal(view.waiting[0].line.dot, 'person hollow', message);
+  const sheet = acceptSheet([claim]);
+  assert.deepEqual(sheet.links[0].choices, [], message);
+  assert.deepEqual(acceptanceBody(sheet.links).links, [{ key: claim.key, roles: [] }], message);
+  // Accept writes the release, and two claims for one release give one feed.
+  assert.equal(reviewFeedCount([claim, { ...claim, key: { ...claim.key, page_guid: 'other' } }]), 1, message);
+});
+
 test('outgoing rows have request dates and the confirmed fold count', () => {
   assert.equal(inboxView({}).showWaiting, false);
   const data = { waiting_for_them: [{ ...link(1), requested_at: 123, requested_way: 'Email' }, link(2)],

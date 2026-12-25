@@ -1103,6 +1103,7 @@ mod tests {
             url: Some(url.to_owned()),
             title: None,
             last_build_date: None,
+            medium: None,
         }
     }
 

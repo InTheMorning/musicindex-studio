@@ -4,6 +4,8 @@
 //! relay. The other routes read the lookups that the collection keeps.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use axum::extract::{Path, Query, State};
 use axum::http::{StatusCode, header};
@@ -22,7 +24,7 @@ use studio_core::people::{
     self, LinkEvidence, MakePerson, MemberFeed, Person, PersonFields, PersonId, PersonItems,
     PersonSave,
 };
-use studio_core::person_feed::{self, MakePersonFeed};
+use studio_core::person_feed::{self, KnownFeedSearch, MakePersonFeed};
 use studio_core::pipeline::{PipelineError, PipelineErrorKind};
 use studio_core::profiles;
 use studio_core::xml::Document;
@@ -274,6 +276,76 @@ pub(crate) async fn make_person_feed(
             PersonId(id),
             &body,
             connector.as_ref(),
+        )
+        .map_err(person_operation_error)?;
+        Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))
+    })
+    .await
+}
+
+/// The time limit of the complete search of Music Index for person feeds.
+const KNOWN_FEED_LIMIT: Duration = Duration::from_secs(8);
+
+/// The person feeds that Music Index has for the keys and the websites of a
+/// person (ADR 0335 item 20). The answer is `{ "feeds": [...] }`. The requests
+/// to Music Index run with no lock of the workspace. After
+/// `KNOWN_FEED_LIMIT`, the route gives an error, and the search starts no
+/// further request.
+pub(crate) async fn known_person_feeds(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    let (search, index) = blocking(shared, move |w| {
+        let person = people::person(&w.collection, PersonId(id))?;
+        let search =
+            KnownFeedSearch::new(&w.collection, &person).map_err(person_operation_error)?;
+        Ok((search, w.index.clone()))
+    })
+    .await?;
+    let deadline = Instant::now() + KNOWN_FEED_LIMIT;
+    let search = blocking_unlocked(move || Ok(search.read(&index, deadline)?));
+    let feeds = tokio::time::timeout(KNOWN_FEED_LIMIT, search)
+        .await
+        .unwrap_or(Ok(None))?
+        .ok_or_else(|| {
+            ApiError::new(
+                StatusCode::GATEWAY_TIMEOUT,
+                "index_timeout",
+                "Music Index did not answer in 8 seconds.",
+            )
+        })?;
+    Ok(Json(json!({ "feeds": feeds })))
+}
+
+/// The person feed that the user selected from Music Index.
+#[derive(Deserialize)]
+pub(crate) struct LinkKnownPersonFeed {
+    guid: String,
+}
+
+/// Link the credits of a person to a person feed outside the collection (ADR
+/// 0335 item 20). The core finds the address of the feed and reads its hosted
+/// file.
+pub(crate) async fn link_known_person_feed(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<LinkKnownPersonFeed>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let (index, web) = blocking(Arc::clone(&shared), move |w| {
+        people::person(&w.collection, PersonId(id))?;
+        Ok((w.index.clone(), w.web.clone()))
+    })
+    .await?;
+    let link = blocking_unlocked(move || {
+        person_feed::known_person_feed(&index, &web, &body.guid).map_err(person_operation_error)
+    })
+    .await?;
+    blocking(shared, move |w| {
+        let set = person_feed::link_person_feed(
+            &w.collection,
+            &mut |id| ensure_draft(w, id).map_err(|error| error.coded()),
+            PersonId(id),
+            link,
         )
         .map_err(person_operation_error)?;
         Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))

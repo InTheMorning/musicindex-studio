@@ -10542,6 +10542,7 @@ fn file_address_review_warns_only_for_a_held_feed_and_an_address_in_the_base() {
             url: None,
             title: None,
             last_build_date: None,
+            medium: None,
         });
         let index = ScriptedIndexReads::empty().with_feed(Ok(record));
         let inputs = studio_core::file_address::inputs(

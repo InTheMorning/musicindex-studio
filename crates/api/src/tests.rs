@@ -1665,7 +1665,11 @@ async fn a_bucket_with_no_public_address_gives_a_placeholder_guid_for_a_new_rele
 /// An app with a connected folder at a public address, and a library
 /// folder. Gives the app and the connector ID.
 async fn publisher_app() -> (App, i64) {
-    let app = app();
+    publisher_app_of(app()).await
+}
+
+/// [`publisher_app`] with the app of the caller.
+async fn publisher_app_of(app: App) -> (App, i64) {
     let root = app.feeds.path().to_str().unwrap().to_owned();
     let (status, connector) = call(
         &app,
@@ -19338,7 +19342,11 @@ async fn the_export_gives_each_link_with_its_evidence_and_the_keysend_addresses_
 }
 
 async fn person_feed_fixture() -> (App, i64, i64, Vec<i64>) {
-    let (app, host) = publisher_app().await;
+    person_feed_fixture_of(app()).await
+}
+
+async fn person_feed_fixture_of(app: App) -> (App, i64, i64, Vec<i64>) {
+    let (app, host) = publisher_app_of(app).await;
     let id = new_person(&app, "Ann").await;
     let credit = r#"<podcast:person role="vocalist">Ann</podcast:person>"#;
     let mut releases = Vec::new();
@@ -19678,6 +19686,98 @@ async fn person_feed_credit_states_follow_the_item_guid_after_a_title_change() {
         row["places"][0]["credit_links"][0]["state"]["label"], "Name",
         "ADR 0335 item 12. Use the stable item GUID to match the credit state."
     );
+}
+
+#[tokio::test]
+async fn a_person_feed_of_music_index_is_found_and_linked_without_a_new_feed() {
+    use studio_core::testing::TestServer;
+    const ANN_FEED: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+    let index = TestServer::start(Vec::new());
+    let (app, _, person, releases) = person_feed_fixture_of(app_with_index(&index.url(""))).await;
+    let person_path = format!("/api/v1/people/{person}");
+    let (status, added) = call(
+        &app,
+        "POST",
+        &format!("{person_path}/items"),
+        Some(json!({ "websites": ["https://ann.example"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{added}");
+    let known = format!("{person_path}/person-feed/known");
+    let link = format!("{person_path}/person-feed/link");
+
+    let hit = |website: &str| {
+        json!({
+            "entity_type": "person", "entity_id": ANN_FEED, "title": "Ann",
+            "feed_url": index.url("/ann.xml"), "npubs": [], "websites": [website]
+        })
+    };
+    index.set(
+        "/v1/search",
+        200,
+        json!({ "data": [hit("https://ann.example/")] })
+            .to_string()
+            .into_bytes(),
+    );
+    let (status, found) = call(&app, "GET", &known, None).await;
+    assert_eq!(status, StatusCode::OK, "{found}");
+    assert_eq!(
+        found["feeds"],
+        json!([{
+            "guid": ANN_FEED, "title": "Ann", "host": "127.0.0.1",
+            "url": index.url("/ann.xml")
+        }])
+    );
+
+    index.set(
+        &format!("/v1/feeds/{ANN_FEED}"),
+        200,
+        json!({ "data": { "feed_url": index.url("/ann.xml") } })
+            .to_string()
+            .into_bytes(),
+    );
+    let hosted = |guid: &str| {
+        format!(
+            "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Ann</title><podcast:guid>{guid}</podcast:guid><podcast:medium>person</podcast:medium></channel></rss>"
+        )
+        .into_bytes()
+    };
+    index.set("/ann.xml", 200, hosted("another-feed"));
+    let body = json!({ "guid": ANN_FEED });
+    let (status, refused) = call(&app, "POST", &link, Some(body.clone())).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert_eq!(
+        refused["error"]["message"],
+        "The file at this address has a different feed GUID."
+    );
+
+    index.set("/ann.xml", 200, hosted(ANN_FEED));
+    let (status, set) = call(&app, "POST", &link, Some(body)).await;
+    assert_eq!(status, StatusCode::CREATED, "{set}");
+    assert_eq!(set["operation"]["kind"], "link_person_feed");
+    assert_eq!(set["operation"]["target"]["feed_id"], Value::Null);
+    let feeds = set["feeds"].as_array().unwrap();
+    assert_eq!(
+        feeds
+            .iter()
+            .map(|feed| feed["feed_id"].as_i64().unwrap())
+            .collect::<Vec<_>>(),
+        releases,
+        "ADR 0335 item 20. Link This Feed makes no feed."
+    );
+    assert!(feeds.iter().all(|feed| feed["new_person_feed"] != true));
+    let (_, draft) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{}/draft", releases[0]),
+        None,
+    )
+    .await;
+    assert!(draft.to_string().contains(ANN_FEED), "{draft}");
+
+    index.set("/v1/search", 503, Vec::new());
+    let (status, failed) = call(&app, "GET", &known, None).await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "{failed}");
 }
 
 // ---- The change sets of a person (ADR 0203 item 26, task 064b) ----
@@ -28254,6 +28354,22 @@ async fn inbox_accept_starts_a_draft_when_the_feed_has_none() {
     let (status, result) = call(&app, "POST", "/api/v1/inbox/refresh", None).await;
     assert_eq!(status, StatusCode::OK, "{result}");
     assert_eq!(result["to_confirm"].as_array().unwrap().len(), 1);
+    assert_eq!(drafts(), 0);
+    // A batch with a link that the Inbox does not offer starts no draft.
+    let key = &result["to_confirm"][0]["key"];
+    let mut unknown = key.clone();
+    unknown["page_guid"] = json!("unknown");
+    let (status, refused) = call(
+        &app,
+        "POST",
+        "/api/v1/inbox/accept",
+        Some(json!({ "links": [
+            { "key": key, "roles": ["label"] },
+            { "key": unknown, "roles": ["label"] }
+        ] })),
+    )
+    .await;
+    assert!(status.is_client_error(), "{refused}");
     assert_eq!(drafts(), 0);
     let (status, accepted) = call(
         &app,

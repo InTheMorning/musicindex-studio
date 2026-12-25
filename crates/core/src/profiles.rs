@@ -21,6 +21,7 @@ use crate::feed::{Entry, Feed, Person};
 use crate::musicindex::MusicIndex;
 use crate::net::NetPolicy;
 use crate::nostr_events::{npub_text, parse_public_key};
+use crate::people::normal_name;
 use crate::web::{Web, host_of};
 
 /// The time limit of each source and of each lookup (ADR 0074 item 10).
@@ -255,6 +256,24 @@ pub fn channel_keys(feed: &Feed) -> Vec<(String, String)> {
         }
     }
     out
+}
+
+/// The Nostr keys of a person feed (ADR 0335 item 18). First come the keys of
+/// `podcast:txt purpose="npub"`. Then come the keys of each channel
+/// `podcast:person` that has the title of the feed as its name.
+#[must_use]
+pub fn person_feed_keys(feed: &Feed) -> Vec<String> {
+    let title = normal_name(feed.title.as_deref().unwrap_or_default());
+    channel_keys(feed)
+        .into_iter()
+        .map(|(_, npub)| npub)
+        .chain(
+            feed.persons
+                .iter()
+                .filter(|person| !title.is_empty() && normal_name(&person.name) == title)
+                .filter_map(|person| person.npub.as_deref().and_then(npub_text)),
+        )
+        .collect()
 }
 
 /// The person keys and the feed key of a feed, as a name and an `npub`.

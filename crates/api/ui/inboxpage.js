@@ -131,14 +131,14 @@ function AcceptLinksSheet({ sheet, onAccept, onClose }) {
           <div class="inbox-side"><span class="eyebrow">Their feed · already written</span><span>${link.sentence}</span></div>
           <div class="inbox-side"><span class="eyebrow">Your feed · after Accept</span><span>${link.your_side}</span></div>
         </div>
-        <div class="role-choices" role="group" aria-label=${`Roles for ${link.release.title}`}>
+        ${link.choices.length > 0 && html`<div class="role-choices" role="group" aria-label=${`Roles for ${link.release.title}`}>
           ${link.choices.map((choice) => html`<label class="check" key=${choice.role}><input type="checkbox" checked=${choice.checked} disabled=${action.busy}
             onChange=${(event) => {
               const checked = event.target.checked;
               setLinks((before) => before.map((entry, i) => i === index
                 ? { ...entry, choices: entry.choices.map((item) => item.role === choice.role ? { ...item, checked } : item) } : entry));
             }} /> ${choice.label}</label>`)}
-        </div>
+        </div>`}
       </section>`)}
       <p class="hint">Accept changes no payment and no split. Review shows each change before the write.</p>
       <${ErrorNotice} error=${action.error} />

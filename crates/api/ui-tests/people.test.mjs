@@ -227,7 +227,7 @@ test('Make a Person starts an item with a different name not selected', () => {
   assert.equal(start.memberOf, '');
 });
 
-import { websiteRows } from '../ui/people.js';
+import { websiteRows, knownPersonFeeds } from '../ui/people.js';
 test('websiteRows counts selected credit websites, keeps checks, and omits existing and empty websites', () => {
   const credits = [
     { name: 'A', website: 'https://a.example' }, { name: 'B', website: 'https://a.example' },
@@ -2781,4 +2781,37 @@ test('a line in Where this person is shows the link states from the API', () => 
     { text: 'Confirmed · person feed', help: 'Both feeds have the link.' },
     { text: 'Name', help: 'The credit has a name only.' },
   ]);
+});
+
+test('the sheet warns about a person feed that Music Index already has (ADR 0335 item 20)', () => {
+  const message = 'ADR 0335 item 20: fix knownPersonFeeds in crates/api/ui/people.js.';
+  const none = knownPersonFeeds([]);
+  assert.deepEqual([none.hint, none.lines, none.anyway, none.showForm], [null, [], null, true], message);
+  const silent = knownPersonFeeds(null);
+  assert.equal(silent.hint, 'Music Index did not answer. Studio could not look for a person feed that exists.', message);
+  assert.deepEqual([silent.lines, silent.anyway, silent.showForm], [[], null, true], message);
+  const feeds = [{ guid: 'one', title: 'Ann', host: 'a.example', url: 'https://a.example/ann.xml' },
+    { guid: 'two', title: '', host: 'b.example', url: 'https://b.example/ann.xml' }];
+  const warned = knownPersonFeeds(feeds);
+  assert.equal(warned.showForm, false, message);
+  assert.equal(warned.anyway, 'Make a New Feed Anyway', message);
+  assert.deepEqual(warned.lines.map((line) => line.text), [
+    'Music Index already has a person feed for this key or website: Ann on a.example.',
+    'Music Index already has a person feed for this key or website: Untitled feed on b.example.',
+  ], message);
+  assert.deepEqual(warned.lines.map((line) => [line.guid, line.label, line.name, line.primary]), [
+    ['one', 'Link This Feed', 'Link This Feed: Ann on a.example', true],
+    ['two', 'Link This Feed', 'Link This Feed: Untitled feed on b.example', true],
+  ], message);
+  const anyway = knownPersonFeeds(feeds, true);
+  assert.deepEqual([anyway.showForm, anyway.anyway, anyway.lines.map((line) => line.primary)], [true, null, [false, false]], message);
+});
+
+test('a change set for a person feed outside the collection has its own words (ADR 0335 item 20)', () => {
+  const operation = { kind: 'link_person_feed', target: { feed_id: null, new: false } };
+  assert.equal(changeTitle(operation), 'Link a Person Feed');
+  assert.equal(changeLine({ operation, feeds: [{}, {}], changed_feed_count: 2 }, 'Ann'),
+    'Link the credits of Ann to the person feed and review 2 feeds.');
+  assert.equal(changeTitle({ kind: 'link_person_feed', target: { feed_id: 4, new: true } }), 'Make a Person Feed');
+  assert.equal(changeTitle({ kind: 'link_person_feed', target: { feed_id: 4, new: false } }), 'Add to the Person Feed');
 });

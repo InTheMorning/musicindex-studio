@@ -1084,7 +1084,7 @@ pub fn public_comparison_base(
     }))
 }
 
-fn read_public_feed(
+pub(crate) fn read_public_feed(
     web: &crate::web::Web,
     url: &str,
 ) -> Result<crate::discover::PublicFeed, PipelineError> {

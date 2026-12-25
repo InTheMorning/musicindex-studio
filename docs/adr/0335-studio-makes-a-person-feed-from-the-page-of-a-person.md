@@ -71,7 +71,7 @@ Terms:
 ### A Person Feed Of Another Person
 
 13. A person feed outside the collection that lists a release of the collection is a claim in the Inbox. The release has a credit with the same name and with no `feedGuid`. The row uses the groups and the relation of [ADR 0386](0386-the-inbox-and-link-requests.md) items 9, 11 to 19 and 21. The sentence is "The person feed of {name} lists {release}", and the summary line is "Person feed → your release · credit".
-14. **Accept** writes half A: the `feedGuid` and the `feedUrl` of that person feed on the credit, through Review ([ADR 0386](0386-the-inbox-and-link-requests.md) items 19 and 20). **Decline** follows [ADR 0386](0386-the-inbox-and-link-requests.md) item 10. The core gets these rows from the index read of Stophammer that indexes person feeds. Until that read exists, the Inbox has no such row.
+14. **Accept** writes half A: the `feedGuid` and the `feedUrl` of that person feed on the credit, through Review ([ADR 0386](0386-the-inbox-and-link-requests.md) items 19 and 20). **Decline** follows [ADR 0386](0386-the-inbox-and-link-requests.md) item 10. The core gets these rows from the credit links of the index.
 
 ### People Markers
 
@@ -88,11 +88,11 @@ Terms:
 
 ### The Sequence
 
-19. Studio writes no person feed and reads no person feed claim before Stophammer indexes person feeds (R-PEOPLE-12 item 1). The orchestrator session tells when the index step is deployed. The task file of this ADR starts after that signal.
+19. The claims and the warning of item 20 need an index that reads person feeds (R-PEOPLE-12 item 1). An index with no such read gives no claim and no warning.
 
 ### A Person Feed That Music Index Already Has
 
-20. When the sheet opens, the core asks the index for a person feed with a Nostr key or a website of the person. When the index has one, the sheet starts with the warning "Music Index already has a person feed for this key or website: {title} on {host}." and **Link This Feed** (primary). **Link This Feed** writes half A of item 6 with the GUID and the URL of that feed, through Review. It makes no new feed. **Make a New Feed Anyway** keeps the sheet of items 4 to 9. Until the index read exists, the sheet has no warning.
+20. When the sheet opens, the core asks the index for a person feed with a Nostr key or a website of the person. When the index has one, the sheet starts with the warning "Music Index already has a person feed for this key or website: {title} on {host}." and **Link This Feed** (primary). **Link This Feed** writes half A of item 6 with the GUID and the URL of that feed, through Review. It makes no new feed. **Make a New Feed Anyway** keeps the sheet of items 4 to 9.
 
 ### Discard, Merge, Removal And A Changed Address
 

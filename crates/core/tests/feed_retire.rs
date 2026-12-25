@@ -16,6 +16,7 @@ fn removal_at(
         url: index_url.map(str::to_owned),
         title: None,
         last_build_date: None,
+        medium: None,
     };
     let reads = ScriptedIndexReads::empty().with_feed(Ok(Some(record)));
     read_removal(Some("g"), own, movement, &reads)
@@ -96,6 +97,7 @@ fn the_read_gives_removed_not_yet_failed_or_no_guid() {
         url: Some("https://music.example/a.xml".to_owned()),
         title: None,
         last_build_date: None,
+        medium: None,
     };
     let reads = ScriptedIndexReads::empty().with_feed(Ok(None));
     assert_eq!(

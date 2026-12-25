@@ -10,9 +10,12 @@ use studio_core::inventory::Hosts;
 use studio_core::keysend::{Lookup, LookupStatus};
 use studio_core::library::Library;
 use studio_core::move_link::ScriptedReader;
+use studio_core::musicindex::MusicIndex;
 use studio_core::people::{self, LinkEvidence, PageMarker, Person, PersonFields, PersonId};
 use studio_core::person_feed::{self, FeedLink, MakePersonFeed, PersonFeedChange, Section};
 use studio_core::pipeline::{self, AddressCheck, PipelineError, PipelineErrorKind};
+use studio_core::testing::TestServer;
+use studio_core::web::Web;
 use studio_core::xml::Document;
 
 const ANN: &str = r#"<podcast:person role="vocalist" group="music">Ann</podcast:person>"#;
@@ -1304,7 +1307,7 @@ fn a_new_target_needs_an_unwritten_draft_without_a_base_version() {
 
         let operation = change_set::PersonOperation::LinkPersonFeed {
             target: PersonFeedChange {
-                feed_id: id,
+                feed_id: Some(id),
                 new: true,
                 link: FeedLink {
                     guid: feed.podcast_guid.unwrap(),
@@ -1974,4 +1977,141 @@ fn a_merge_replaces_a_link_that_does_not_count() {
     people::undo_merge(&studio.collection, studio.person).unwrap();
     assert_eq!(kept(studio.person), Some(old));
     assert_eq!(kept(lee), Some(feed));
+}
+
+// ---- A person feed that Music Index has (ADR 0335 item 20) ----
+
+const KNOWN_GUID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+
+fn hit(guid: &str, npubs: &[&str], websites: &[&str]) -> serde_json::Value {
+    serde_json::json!({
+        "entity_type": "person", "entity_id": guid, "title": "Ann",
+        "feed_url": "https://feeds.example/ann.xml", "npubs": npubs, "websites": websites
+    })
+}
+
+#[test]
+fn a_known_person_feed_has_a_key_or_a_website_of_the_person() {
+    let mut studio = Studio::new();
+    studio.add("album", "music", "");
+    let npub = studio_core::nostr_events::npub_text(&"01".repeat(32)).unwrap();
+    people::add_key(&studio.collection, studio.person, &npub).unwrap();
+    let hits = serde_json::json!({ "data": [
+        hit("by-key", &[&npub], &[]),
+        hit("by-website", &[], &["http://music.example/ann/"]),
+        hit("BY-KEY", &[], &["https://music.example/ann"]),
+        hit("album-guid", &[&npub], &[]),
+        hit("other", &["npub1other"], &["https://other.example/"]),
+    ]});
+    let server = TestServer::start(vec![("/v1/search", 200, hits.to_string().into_bytes())]);
+    let index = MusicIndex::new(Web::new(), &server.url(""));
+    let search = person_feed::KnownFeedSearch::new(&studio.collection, &studio.person()).unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let found = search.read(&index, deadline).unwrap().unwrap();
+    assert_eq!(
+        found
+            .iter()
+            .map(|feed| (feed.guid.as_str(), feed.host.as_str()))
+            .collect::<Vec<_>>(),
+        [("by-key", "feeds.example"), ("by-website", "feeds.example")],
+        "ADR 0335 item 20. Keep one row for each feed outside the collection."
+    );
+
+    server.set("/v1/search", 503, Vec::new());
+    assert!(search.read(&index, deadline).is_err());
+}
+
+#[test]
+fn link_this_feed_links_the_credits_and_makes_no_feed() {
+    let mut studio = Studio::new();
+    let album = studio.add("album", "music", "<podcast:person>Ann</podcast:person>");
+    studio.add("other", "music", "<podcast:person>Bob</podcast:person>");
+    let server = TestServer::start(Vec::new());
+    let web = Web::new();
+    let index = MusicIndex::new(web.clone(), &server.url(""));
+    let address = server.url("/ann.xml");
+    server.set(
+        &format!("/v1/feeds/{KNOWN_GUID}"),
+        200,
+        serde_json::json!({ "data": { "feed_url": address } })
+            .to_string()
+            .into_bytes(),
+    );
+    let hosted = |guid: &str, medium: &str| {
+        server.set("/ann.xml", 200, format!("<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Ann</title><podcast:guid>{guid}</podcast:guid><podcast:medium>{medium}</podcast:medium></channel></rss>").into_bytes());
+        person_feed::known_person_feed(&index, &web, KNOWN_GUID)
+    };
+    assert_eq!(
+        hosted("another-guid", "person").unwrap_err().to_string(),
+        "The file at this address has a different feed GUID."
+    );
+    assert_eq!(
+        hosted(KNOWN_GUID, "music").unwrap_err().to_string(),
+        "The file at this address is not a person feed."
+    );
+    let link = hosted(KNOWN_GUID, "person").unwrap();
+
+    let feeds = studio.collection.feeds().unwrap().len();
+    let set = person_feed::link_person_feed(
+        &studio.collection,
+        &mut |id| studio.start(id),
+        studio.person,
+        link,
+    )
+    .unwrap();
+    assert_eq!(studio.collection.feeds().unwrap().len(), feeds);
+    assert_eq!(
+        set.feeds
+            .iter()
+            .map(|feed| feed.feed_id)
+            .collect::<Vec<_>>(),
+        [album]
+    );
+    let credit = &studio.draft(album).persons[0].value;
+    assert_eq!(credit.feed_guid.as_deref(), Some(KNOWN_GUID));
+    assert_eq!(credit.feed_url.as_deref(), Some(address.as_str()));
+    studio.write(album);
+    assert_eq!(
+        studio.hosted(album).persons[0].value.feed_guid.as_deref(),
+        Some(KNOWN_GUID)
+    );
+}
+
+#[test]
+fn a_search_past_its_time_limit_sends_no_request() {
+    let mut studio = Studio::new();
+    studio.add("album", "music", "");
+    let npub = studio_core::nostr_events::npub_text(&"01".repeat(32)).unwrap();
+    people::add_key(&studio.collection, studio.person, &npub).unwrap();
+    let server = TestServer::start(Vec::new());
+    let index = MusicIndex::new(Web::new(), &server.url(""));
+    let search = person_feed::KnownFeedSearch::new(&studio.collection, &studio.person()).unwrap();
+    assert_eq!(
+        search.read(&index, std::time::Instant::now()).unwrap(),
+        None
+    );
+    assert_eq!(server.total_requests(), 0);
+}
+
+#[test]
+fn link_this_feed_refuses_a_feed_of_the_collection() {
+    let mut studio = Studio::new();
+    studio.add("album", "music", "<podcast:person>Ann</podcast:person>");
+    studio.add("page", "person", "");
+    let link = person_feed::FeedLink {
+        guid: "PAGE-guid".to_owned(),
+        url: Some("https://feeds.example/ann.xml".to_owned()),
+        unstable_url: None,
+    };
+    let error = person_feed::link_person_feed(
+        &studio.collection,
+        &mut |id| studio.start(id),
+        studio.person,
+        link,
+    )
+    .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "The collection has this feed. Close this sheet and open it again."
+    );
 }

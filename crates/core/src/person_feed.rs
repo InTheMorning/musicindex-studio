@@ -1,6 +1,7 @@
 //! Person feed drafts, credit links, confirmations, and declined credits.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::time::Instant;
 
 use musicindex_publisher::link_state::LinkState;
 use rusqlite::{OptionalExtension, params};
@@ -21,9 +22,11 @@ use crate::feed::{
 use crate::library::Library;
 use crate::link_state::LinkStateWords;
 use crate::manual_upload::link_url;
+use crate::musicindex::MusicIndex;
 use crate::people::{self, Person, PersonId, check_person, clear_merge_undo};
 use crate::pipeline::{self, FirstValues, PipelineError, PipelineErrorKind};
 use crate::roles;
+use crate::web::{Web, WebError, host_of};
 use crate::xml::Document;
 
 /// The link from a person to a feed.
@@ -229,12 +232,14 @@ fn unwritten_targets(
         else {
             continue;
         };
+        // A person feed outside the collection has no file that Studio
+        // writes.
+        let Some(feed_id) = target.feed_id else {
+            continue;
+        };
         let set = change_set::find_change_set(collection, saved.id)?;
         if set.is_open() {
-            changes
-                .entry(target.feed_id.0)
-                .or_default()
-                .push((target, set));
+            changes.entry(feed_id.0).or_default().push((target, set));
         }
     }
     let ids: std::collections::BTreeSet<_> = names.keys().chain(changes.keys()).copied().collect();
@@ -427,8 +432,9 @@ pub struct MakePersonFeed {
 /// The identity and address of the feed that gets the listings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PersonFeedChange {
-    /// The feed that gets the listings.
-    pub feed_id: FeedId,
+    /// The feed that gets the listings. `None` for a person feed that is not
+    /// in the collection. The change set then changes only the releases.
+    pub feed_id: Option<FeedId>,
     /// Marks a feed that this change set made.
     pub new: bool,
     /// The link for the credits.
@@ -683,7 +689,9 @@ fn same_feed(left: &RemoteItem, right: &RemoteItem) -> bool {
     }
 }
 
-fn covers(listing: &RemoteItem, item_guid: Option<&str>) -> bool {
+/// Whether a listing covers the item with `item_guid`. A channel credit has
+/// no item GUID.
+pub(crate) fn covers(listing: &RemoteItem, item_guid: Option<&str>) -> bool {
     listing
         .item_guid
         .as_deref()
@@ -885,16 +893,7 @@ fn sheet_with_models(
         })
         .collect();
     let member_pages = member_pages(collection, person, &matches, accepts, model)?;
-    let mut websites: Vec<_> = person
-        .websites
-        .iter()
-        .map(|value| value.value.clone())
-        .collect();
-    if let Some(default) = optional_text(&person.href)
-        && !websites.iter().any(|value| value == default)
-    {
-        websites.insert(0, default.to_owned());
-    }
+    let websites = person_websites(person);
     let lookups = change_set::lookup_map(collection)?;
     let mut unread = Vec::new();
     for id in people::uses(collection, person, &lookups)?.credited {
@@ -908,11 +907,7 @@ fn sheet_with_models(
     }
     let picture = optional_text(&person.img).map(str::to_owned);
     let website = optional_text(&person.href).map(str::to_owned);
-    let npubs: Vec<_> = person
-        .keys
-        .iter()
-        .filter_map(|key| crate::nostr_events::npub_text(&key.npub))
-        .collect();
+    let npubs = person_npubs(person);
     let payment = people::default_address(person, &lookups);
     let payment_type = payment
         .as_ref()
@@ -942,6 +937,30 @@ fn sheet_with_models(
         payment,
         payment_type,
     })
+}
+
+/// Each website of the person, with the default website first when it is not
+/// in the list.
+fn person_websites(person: &Person) -> Vec<String> {
+    let mut websites: Vec<_> = person
+        .websites
+        .iter()
+        .map(|value| value.value.clone())
+        .collect();
+    if let Some(default) = optional_text(&person.href)
+        && !websites.iter().any(|value| value == default)
+    {
+        websites.insert(0, default.to_owned());
+    }
+    websites
+}
+
+fn person_npubs(person: &Person) -> Vec<String> {
+    person
+        .keys
+        .iter()
+        .filter_map(|key| crate::nostr_events::npub_text(&key.npub))
+        .collect()
 }
 
 fn member_pages(
@@ -1147,7 +1166,7 @@ pub fn make_person_feed(
             .collect();
         let operation = PersonOperation::LinkPersonFeed {
             target: PersonFeedChange {
-                feed_id: id,
+                feed_id: Some(id),
                 new: true,
                 link,
                 member_pages: request.member_pages.clone(),
@@ -1178,7 +1197,7 @@ pub fn add_to_person_feed(
         )?;
         let operation = PersonOperation::LinkPersonFeed {
             target: PersonFeedChange {
-                feed_id: row.id,
+                feed_id: Some(row.id),
                 new: false,
                 link,
                 member_pages: Vec::new(),
@@ -1206,6 +1225,263 @@ pub fn add_to_person_feed(
         }
         Ok(set)
     })
+}
+
+/// A person feed of Music Index that can be the feed of a person
+/// (ADR 0335 item 20).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct KnownPersonFeed {
+    /// The GUID of the person feed.
+    pub guid: String,
+    /// The title of the person feed.
+    pub title: String,
+    /// The host of the address of the person feed.
+    pub host: String,
+    /// The address of the person feed.
+    pub url: String,
+}
+
+/// The values of a person that a person feed of Music Index can have, and the
+/// GUIDs of the collection. A caller reads Music Index with no lock on the
+/// collection.
+#[derive(Debug, Clone)]
+pub struct KnownFeedSearch {
+    npubs: Vec<String>,
+    websites: Vec<String>,
+    own_guids: HashSet<String>,
+}
+
+impl KnownFeedSearch {
+    /// Take the keys and the websites of `person`.
+    ///
+    /// # Errors
+    ///
+    /// Gives an error when a collection read fails.
+    pub fn new(collection: &Collection, person: &Person) -> Result<Self, PipelineError> {
+        Ok(Self {
+            npubs: person_npubs(person),
+            websites: person_websites(person),
+            own_guids: known_guids(&collection_references(collection, &collection.feeds()?)?),
+        })
+    }
+
+    /// Each person feed that has a key or a website of the person, and that
+    /// is not in the collection. Gives `None` when `deadline` passed before
+    /// a search. No search starts after `deadline`.
+    ///
+    /// # Errors
+    ///
+    /// Gives an error when a read of Music Index fails.
+    pub fn read(
+        &self,
+        index: &MusicIndex,
+        deadline: Instant,
+    ) -> Result<Option<Vec<KnownPersonFeed>>, WebError> {
+        let mut hits = Vec::new();
+        for npub in &self.npubs {
+            if Instant::now() >= deadline {
+                return Ok(None);
+            }
+            hits.extend(
+                index
+                    .search_persons("npub", npub)?
+                    .into_iter()
+                    .filter(|hit| {
+                        hit.npubs
+                            .iter()
+                            .any(|value| value.eq_ignore_ascii_case(npub))
+                    }),
+            );
+        }
+        for website in &self.websites {
+            if Instant::now() >= deadline {
+                return Ok(None);
+            }
+            hits.extend(
+                index
+                    .search_persons("website", website)?
+                    .into_iter()
+                    .filter(|hit| {
+                        hit.websites
+                            .iter()
+                            .any(|value| website_key(value) == website_key(website))
+                    }),
+            );
+        }
+        let mut seen = self.own_guids.clone();
+        let found = hits
+            .into_iter()
+            .filter(|hit| seen.insert(hit.feed_guid.to_ascii_lowercase()))
+            .filter_map(|hit| {
+                let url = hit.feed_url?;
+                Some(KnownPersonFeed {
+                    guid: hit.feed_guid,
+                    title: hit
+                        .title
+                        .filter(|title| !title.trim().is_empty())
+                        .unwrap_or_else(|| "Untitled feed".into()),
+                    host: host_of(&url)?,
+                    url,
+                })
+            })
+            .collect();
+        Ok(Some(found))
+    }
+}
+
+/// A website address with no scheme and no `/` at its end, as Music Index
+/// compares it.
+fn website_key(address: &str) -> &str {
+    let address = address.trim();
+    let address = address
+        .strip_prefix("https://")
+        .or_else(|| address.strip_prefix("http://"))
+        .unwrap_or(address);
+    address.strip_suffix('/').unwrap_or(address)
+}
+
+/// Find the address of the person feed `guid` in Music Index, and read its
+/// hosted file (ADR 0335 item 20).
+///
+/// # Errors
+///
+/// Gives an error when Music Index or the address gives no answer, or when the
+/// hosted file is not the person feed with this GUID.
+pub fn known_person_feed(
+    index: &MusicIndex,
+    web: &Web,
+    guid: &str,
+) -> Result<FeedLink, PipelineError> {
+    let listed = index
+        .feed(guid)
+        .map_err(|error| PipelineError::new(PipelineErrorKind::Network, error.to_string()))?
+        .and_then(|feed| feed.url)
+        .ok_or_else(|| invalid("Music Index gives no address for this person feed."))?;
+    let read = pipeline::read_public_feed(web, &listed)?;
+    let hosted = read
+        .feed
+        .podcast_guid
+        .as_deref()
+        .filter(|hosted| same_guid(hosted, guid))
+        .ok_or_else(|| invalid("The file at this address has a different feed GUID."))?;
+    if !is_person_medium(read.feed.medium.as_deref()) {
+        return Err(invalid("The file at this address is not a person feed."));
+    }
+    Ok(FeedLink {
+        guid: hosted.to_owned(),
+        url: Some(listed),
+        unstable_url: None,
+    })
+}
+
+/// Draft the credit of each release of the person, with a link to a person
+/// feed that is not in the collection (ADR 0335 item 20). This makes no feed.
+///
+/// # Errors
+///
+/// Gives an error when the person has a person feed, or when the collection
+/// has the feed of `link`. An error also occurs when no release has a credit
+/// that Studio can link, or when a draft fails.
+pub fn link_person_feed(
+    collection: &Collection,
+    start: &mut dyn FnMut(FeedId) -> Result<(), String>,
+    person: PersonId,
+    link: FeedLink,
+) -> Result<ChangeSet, PipelineError> {
+    collection.feed_creation_transaction(|| {
+        if current_person_feed(collection, person)?.is_some() {
+            return Err(invalid("This person has a person feed."));
+        }
+        // The user can add the feed after the sheet showed it.
+        let own_guids = known_guids(&collection_references(collection, &collection.feeds()?)?);
+        if own_guids.contains(&link.guid.to_ascii_lowercase()) {
+            return Err(invalid(
+                "The collection has this feed. Close this sheet and open it again.",
+            ));
+        }
+        let profile = people::person(collection, person)?;
+        let matches = CorrectMatch::for_person(&profile);
+        let releases: Vec<_> =
+            credited_models(collection, &matches, &mut cached_models(collection))?
+                .into_iter()
+                .filter(|(_, feed)| {
+                    matched_credits(feed, &matches).any(|(_, credit)| link.changes(credit))
+                })
+                .map(|(row, _)| row.id)
+                .collect();
+        if releases.is_empty() {
+            return Err(invalid("No release has a credit that needs this link."));
+        }
+        let operation = PersonOperation::LinkPersonFeed {
+            target: PersonFeedChange {
+                feed_id: None,
+                new: false,
+                link,
+                member_pages: Vec::new(),
+            },
+        };
+        let set =
+            change_set::make_person_change_set(collection, start, person, &operation, &releases)?;
+        if set.changed_feed_count() == 0 {
+            return Err(invalid("Studio cannot start this credit change."));
+        }
+        Ok(set)
+    })
+}
+
+/// Link each credit that a claim of the person feed `person` names
+/// (ADR 0335 items 13 and 14). Gives true when a credit changed.
+///
+/// A credit matches when it has the name of the person feed and no link. A
+/// listing with no `itemGuid` covers each credit of the release. A listing
+/// with an `itemGuid` covers the credits of the channel and of that item.
+pub(crate) fn link_claimed_credits(
+    release: &mut Feed,
+    reference: &RemoteItem,
+    person: &Feed,
+    link: &FeedLink,
+    known_guids: &HashSet<String>,
+) -> bool {
+    let name = people::normal_name(person.title.as_deref().unwrap_or_default());
+    let listings: Vec<_> = person
+        .remote_items
+        .iter()
+        .map(|entry| &entry.value)
+        .filter(|listing| listing_names_feed(listing, reference, known_guids))
+        .collect();
+    if name.is_empty() || listings.is_empty() {
+        return false;
+    }
+    let set = |persons: &mut Vec<Entry<Credit>>| {
+        let mut changed = false;
+        for entry in persons {
+            let unlinked = [&entry.value.feed_guid, &entry.value.feed_url]
+                .iter()
+                .all(|value| value.as_deref().and_then(optional_text).is_none());
+            if unlinked && people::normal_name(&entry.value.name) == name {
+                changed |= link.set(&mut entry.value);
+            }
+        }
+        changed
+    };
+    let mut changed = set(&mut release.persons);
+    let items = release
+        .items
+        .iter_mut()
+        .map(|entry| &mut entry.value)
+        .chain(
+            release
+                .live_items
+                .iter_mut()
+                .map(|entry| &mut entry.value.item),
+        );
+    for item in items {
+        let guid = item.guid.as_deref().and_then(optional_text);
+        if listings.iter().any(|listing| covers(listing, guid)) {
+            changed |= set(&mut item.persons);
+        }
+    }
+    changed
 }
 
 /// The list of planned writes that the sheet shows.
@@ -1645,7 +1921,7 @@ pub(crate) fn known_guids(references: &[RemoteItem]) -> HashSet<String> {
         .collect()
 }
 
-fn listing_names_feed(
+pub(crate) fn listing_names_feed(
     listing: &RemoteItem,
     feed: &RemoteItem,
     known_guids: &HashSet<String>,

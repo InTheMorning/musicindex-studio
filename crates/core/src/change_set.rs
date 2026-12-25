@@ -11,7 +11,7 @@ use std::hash::BuildHasher;
 
 use serde::{Deserialize, Serialize};
 
-use crate::collection::{ChangeSetFeedRow, Collection, FeedId, now};
+use crate::collection::{ChangeSetFeedRow, Collection, FeedId, FeedRow, now};
 use crate::feed::{AtomLink, Entry, FeeReading, Feed, Funding, Person, Recipient, ValueBlock};
 use crate::keysend::{self, Lookup};
 use crate::people::{self, Identity, PersonId};
@@ -2053,7 +2053,7 @@ impl ChangeSet {
     #[must_use]
     pub fn write_plan<'a>(&self, medium: impl Fn(FeedId) -> Option<&'a str>) -> ChangeSetWritePlan {
         let new_person = match &self.operation {
-            RecipientOperation::LinkPersonFeed { target, .. } if target.new => Some(target.feed_id),
+            RecipientOperation::LinkPersonFeed { target, .. } if target.new => target.feed_id,
             _ => None,
         };
         let mut order: Vec<_> = self
@@ -2895,13 +2895,38 @@ pub fn person_operation<S: BuildHasher>(
     Ok((wallet, snapshot))
 }
 
+/// A member link needs a publisher page with a GUID. A credit link needs a
+/// release.
+fn check_credit_target(
+    target: &PersonFeedChange,
+    row: &FeedRow,
+    model: &Feed,
+) -> Result<(), PipelineError> {
+    if target.member_pages.contains(&row.id) {
+        if model.medium.as_deref() != Some("publisher") || model.podcast_guid.is_none() {
+            return Err(invalid(
+                "The member page needs medium publisher and a GUID.",
+            ));
+        }
+    } else if !person_feed::is_release(row, model) {
+        return Err(invalid("Select a release for a credit link."));
+    }
+    Ok(())
+}
+
 fn check_person_feed_target(
     collection: &Collection,
     target: &PersonFeedChange,
     person: Option<PersonId>,
     feeds: &[FeedId],
 ) -> Result<(), PipelineError> {
-    let id = target.feed_id;
+    let Some(id) = target.feed_id else {
+        // The person feed is not in the collection (ADR 0335 item 20).
+        if person.is_none() || target.new || !target.member_pages.is_empty() || feeds.is_empty() {
+            return Err(invalid("The change needs a person and a release."));
+        }
+        return Ok(());
+    };
     if person.is_none()
         || !feeds.contains(&id)
         || person != person_feed::person_of_feed(collection, id)?
@@ -2958,7 +2983,7 @@ fn build_change_set(
                     Ok(apply(model, wallet, operation))
                 });
             };
-            if feed_id == target.feed_id && target.new {
+            if Some(feed_id) == target.feed_id && target.new {
                 return Ok(Outcome::channel_changed());
             }
             let row = collection.feed(feed_id)?;
@@ -2967,11 +2992,11 @@ fn build_change_set(
                     "The feed is read-only.".into(),
                 )));
             }
-            if feed_id == target.feed_id && listings.is_empty() {
+            if Some(feed_id) == target.feed_id && listings.is_empty() {
                 return Ok(Outcome::not_changed(Cause::NoCredit));
             }
             change_feed(collection, start, feed_id, had_draft, |model| {
-                if feed_id == target.feed_id {
+                if Some(feed_id) == target.feed_id {
                     if !target.link.names(model) {
                         return Err(invalid("The identity of the person feed changed."));
                     }
@@ -2987,15 +3012,10 @@ fn build_change_set(
                         },
                     );
                 }
-                if target.member_pages.contains(&feed_id) {
-                    if model.medium.as_deref() != Some("publisher") || model.podcast_guid.is_none()
-                    {
-                        return Err(invalid(
-                            "The member page needs medium publisher and a GUID.",
-                        ));
-                    }
-                } else if !person_feed::is_release(&row, model) {
-                    return Err(invalid("Select a release for a credit link."));
+                check_credit_target(target, &row, model)?;
+                // A person feed outside the collection gets no listing.
+                if target.feed_id.is_none() {
+                    return Ok(apply(model, wallet, operation));
                 }
                 let address = person_feed::listing_address(collection, &row, model)?;
                 if address.feed_guid.is_none() && address.feed_url.is_none() {
@@ -3016,9 +3036,10 @@ fn build_change_set(
     )?;
     if let RecipientOperation::LinkPersonFeed { target, .. } = operation
         && target.new
+        && let Some(id) = target.feed_id
         && !listings.is_empty()
     {
-        pipeline::edit_draft(collection, target.feed_id, |feed| {
+        pipeline::edit_draft(collection, id, |feed| {
             person_feed::add_listings(feed, listings, &known_guids);
         })?;
     }
@@ -3090,7 +3111,7 @@ fn record_change_set(
             collection.files_connector_snapshot(feed_id)?;
         let outcome = change(feed_id, had_draft)?;
         let is_new = matches!(operation, RecipientOperation::LinkPersonFeed { target, .. }
-            if target.new && target.feed_id == feed_id);
+            if target.new && target.feed_id == Some(feed_id));
         let had_draft = had_draft && !is_new;
         let kept = if outcome.is_changed() && had_draft {
             before
@@ -3271,7 +3292,7 @@ fn change_set(collection: &Collection, id: i64) -> Result<ChangeSet, PipelineErr
     if let RecipientOperation::LinkPersonFeed { target, .. } = &operation
         && target.new
     {
-        feeds.sort_by_key(|feed| feed.feed_id != target.feed_id);
+        feeds.sort_by_key(|feed| Some(feed.feed_id) != target.feed_id);
     }
     Ok(ChangeSet {
         id,
@@ -3328,7 +3349,9 @@ fn can_remove_person_feed(
     target: &PersonFeedChange,
     feeds: &[ChangeSetFeed],
 ) -> Result<bool, PipelineError> {
-    let id = target.feed_id;
+    let Some(id) = target.feed_id else {
+        return Ok(false);
+    };
     // The user can remove the person feed before Discard.
     let Some(row) = collection.feeds()?.into_iter().find(|row| row.id == id) else {
         return Ok(false);
@@ -3363,7 +3386,7 @@ fn discard_change_set_inner(collection: &Collection, id: i64) -> Result<(), Pipe
     let set = change_set(collection, id)?;
     let is_file_move = matches!(set.operation, RecipientOperation::MoveReleases { .. });
     let new_person_feed = match &set.operation {
-        RecipientOperation::LinkPersonFeed { target, .. } if target.new => Some(target.feed_id),
+        RecipientOperation::LinkPersonFeed { target, .. } if target.new => target.feed_id,
         _ => None,
     };
     let remove_person_feed = match &set.operation {

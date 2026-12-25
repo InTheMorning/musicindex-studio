@@ -30,6 +30,10 @@ Select **Decline** to move a link into **Declined**. This changes no feed.
 Select **Show Again** in **Declined** to show a declined link in **To confirm** again.
 When your feed already has a page for the same role, the row has no **Accept**.
 
+A person feed can also list one of your releases.
+Accept that link only if the feed is the feed of the person that you credit.
+Studio then links your credit to that feed. No payment changes.
+
 The section **Waiting for the other side** lists links that your written feeds have.
 Each link waits for the other feed to confirm it.
 A request shows its way and date below the link.

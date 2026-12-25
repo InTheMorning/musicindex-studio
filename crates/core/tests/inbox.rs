@@ -5,7 +5,7 @@ use studio_core::address::AddressSource;
 use studio_core::change_set;
 use studio_core::collection::{Collection, ConnectorId, FeedId, PublisherRole};
 use studio_core::connector::{LocalFolder, Version};
-use studio_core::feed::{Entry, Feed, Item, Publisher, RemoteItem};
+use studio_core::feed::{Entry, Feed, Item, LiveItem, Publisher, RemoteItem};
 use studio_core::guid::podcast_guid_for_url;
 use studio_core::inbox::{self, Acceptance, LinkKind, Relation};
 use studio_core::inventory::Hosts;
@@ -16,6 +16,7 @@ use studio_core::pipeline;
 use studio_core::publisher::{self, MusicIndexRelease};
 use studio_core::testing::TestServer;
 use studio_core::web::Web;
+use studio_core::xml::Document;
 
 struct Setup {
     dir: tempfile::TempDir,
@@ -340,13 +341,12 @@ fn inbox_finds_both_kinds_from_outside() {
     assert_eq!(result.to_confirm[1].link.label, "Claim");
     assert_eq!(result.to_confirm[1].link.state_text, "claim");
     for link in &result.to_confirm {
-        let (writer, other) = match link.key.kind {
-            LinkKind::PageListsRelease => (&link.page.title, &link.release.title),
-            LinkKind::ReleaseNamesPage => (&link.release.title, &link.page.title),
-        };
-        let verb = match link.key.kind {
-            LinkKind::PageListsRelease => "lists",
-            LinkKind::ReleaseNamesPage => "names",
+        let (writer, other, verb) = match link.key.kind {
+            LinkKind::PageListsRelease => (&link.page.title, &link.release.title, "lists"),
+            LinkKind::ReleaseNamesPage => (&link.release.title, &link.page.title, "names"),
+            LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => {
+                panic!("the collection has no person feed")
+            }
         };
         assert!(
             link.your_side
@@ -2606,4 +2606,696 @@ fn a_write_with_a_placeholder_guid_stores_no_link() {
         );
         s.start(page);
     }
+}
+
+// ---- The links of person feeds (ADR 0335 items 13, 14 and 18) ----
+
+const PERSON_GUID: &str = "22222222-2222-4222-8222-222222222222";
+const RELEASE_GUID: &str = "33333333-3333-4333-8333-333333333333";
+
+fn credit(name: &str) -> Entry<studio_core::feed::Person> {
+    Entry::new(studio_core::feed::Person {
+        name: name.into(),
+        ..studio_core::feed::Person::default()
+    })
+}
+
+/// A release with a credit of Ann Lee on the channel and on each of two
+/// tracks, a credit of Bob, and a value block.
+fn credited_release(s: &mut Setup) -> FeedId {
+    let id = s.feed("release.xml", "music");
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.podcast_guid = Some(RELEASE_GUID.into());
+        feed.persons = vec![credit("Ann Lee"), credit("Bob")];
+        feed.items = ["t1", "t2"]
+            .map(|guid| {
+                Entry::new(Item {
+                    guid: Some(guid.into()),
+                    persons: vec![credit("ann  lee")],
+                    ..Item::default()
+                })
+            })
+            .into();
+        feed.values = vec![Entry::new(studio_core::feed::ValueBlock::default())];
+    })
+    .unwrap();
+    id
+}
+
+impl Setup {
+    /// The answer of `include=credit_links` for the release.
+    fn credit_links(&self, rows: &[serde_json::Value]) {
+        self.server.set(
+            &format!("/v1/feeds/{RELEASE_GUID}?include=credit_links"),
+            200,
+            serde_json::to_vec(&json!({ "data": { "credit_links": rows } })).unwrap(),
+        );
+    }
+
+    /// The record of the person feed in Music Index.
+    fn person_record(&self) {
+        self.server.set(
+            &format!("/v1/feeds/{PERSON_GUID}"),
+            200,
+            serde_json::to_vec(&json!({
+                "data": { "feed_url": self.server.url("/ann"), "title": "Ann Lee" }
+            }))
+            .unwrap(),
+        );
+    }
+
+    /// The hosted person feed. `extra` goes into its channel.
+    fn person_file(&self, guid: &str, medium: &str, title: &str, extra: &str) {
+        self.server.set(
+            "/ann",
+            200,
+            format!("<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>{title}</title><podcast:guid>{guid}</podcast:guid><podcast:medium>{medium}</podcast:medium>{extra}</channel></rss>").into_bytes(),
+        );
+    }
+}
+
+fn listing(item: Option<&str>) -> String {
+    let item = item
+        .map(|guid| format!(" itemGuid=\"{guid}\""))
+        .unwrap_or_default();
+    format!("<podcast:remoteItem feedGuid=\"{RELEASE_GUID}\"{item}/>")
+}
+
+/// The index row of a listing that has no credit. Its `target_medium` is the
+/// medium of the release.
+fn claim_link() -> serde_json::Value {
+    json!({
+        "work_feed_guid": RELEASE_GUID, "entity_feed_guid": PERSON_GUID, "half_a": null,
+        "half_b": { "remote_feed_guid": RELEASE_GUID }, "target_medium": "music"
+    })
+}
+
+fn claimed_release(s: &mut Setup, extra: &str) -> FeedId {
+    let id = credited_release(s);
+    s.credit_links(&[claim_link()]);
+    s.person_record();
+    s.person_file(PERSON_GUID, "person", "Ann Lee", extra);
+    id
+}
+
+fn view(s: &Setup) -> inbox::Inbox {
+    inbox::view(&s.collection, None, &s.snapshot()).unwrap()
+}
+
+#[test]
+fn inbox_shows_and_accepts_the_claim_of_a_person_feed() {
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(Some("t1")));
+    let before = s.model(id);
+    let snapshot = s.snapshot();
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(result.count, 1);
+    let link = &result.to_confirm[0];
+    assert_eq!(link.key.kind, LinkKind::CreditNamesPerson);
+    assert_eq!(link.key.page_guid, PERSON_GUID);
+    assert_eq!(link.key.release_guid, RELEASE_GUID);
+    assert_eq!(link.page.title, "Ann Lee");
+    assert_eq!(
+        link.sentence,
+        "The person feed of Ann Lee lists release.xml."
+    );
+    assert_eq!(link.summary, "Person feed → your release · credit");
+    assert_eq!(link.link.state_text, "claim");
+    assert_eq!(link.proof, "Its hosted file lists your release.");
+    assert_eq!(
+        link.your_side,
+        "The credit of Ann Lee on release.xml links to this person feed."
+    );
+    assert_eq!(
+        link.accept_text,
+        "Ann Lee lists this release, and apps show the credit of Ann Lee as confirmed. Accept only if this feed is the feed of the person that you credit. No payment changes."
+    );
+    assert_eq!(
+        link.decline_text,
+        "Studio writes nothing. The person feed still lists the release, but apps show it only as a claim."
+    );
+    assert!(link.roles.is_empty() && link.can_accept);
+    assert_eq!(link.relation, Relation::Stranger);
+    assert!(
+        link.facts
+            .contains(&"No website, no Nostr key, no person in common with you".into())
+    );
+
+    let changed = inbox::accept(
+        &s.collection,
+        None,
+        &snapshot,
+        &s.web,
+        &[Acceptance {
+            key: link.key.clone(),
+            roles: Vec::new(),
+        }],
+    )
+    .unwrap();
+    assert_eq!(changed, [id]);
+    let after = s.model(id);
+    let linked = |person: &studio_core::feed::Person| {
+        person.feed_guid.as_deref() == Some(PERSON_GUID)
+            && person.feed_url.as_deref() == Some(s.server.url("/ann").as_str())
+    };
+    assert!(linked(&after.persons[0].value), "the channel credit");
+    assert_eq!(after.persons[1], before.persons[1], "a different name");
+    assert!(linked(&after.items[0].value.persons[0].value), "track t1");
+    assert_eq!(
+        after.items[1].value.persons, before.items[1].value.persons,
+        "ADR 0335 item 13. A listing with an itemGuid covers that track."
+    );
+    assert_eq!(after.values, before.values, "no payment changes");
+    assert!(view(&s).to_confirm.is_empty());
+}
+
+#[test]
+fn inbox_shows_no_claim_without_a_matching_credit_or_a_proof() {
+    // A different name.
+    let mut s = Setup::new();
+    claimed_release(&mut s, &listing(None));
+    s.person_file(PERSON_GUID, "person", "Someone Else", &listing(None));
+    let result = view(&s);
+    assert!(result.to_confirm.is_empty() && result.not_shown.is_empty());
+
+    // Each credit of the name has a link.
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(Some("t1")));
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.persons[0].value.feed_guid = Some("other".into());
+        feed.items[0].value.persons[0].value.feed_url = Some("https://other.example/a".into());
+    })
+    .unwrap();
+    assert!(view(&s).to_confirm.is_empty());
+
+    // A person feed of the collection.
+    let mut s = Setup::new();
+    claimed_release(&mut s, &listing(None));
+    let person = s.feed("person.xml", "person");
+    pipeline::edit_draft(&s.collection, person, |feed| {
+        feed.podcast_guid = Some(PERSON_GUID.to_ascii_uppercase());
+    })
+    .unwrap();
+    assert!(view(&s).to_confirm.is_empty());
+    assert_eq!(s.server.requests("/ann"), 0);
+
+    // A hosted file with a different GUID.
+    let mut s = Setup::new();
+    claimed_release(&mut s, &listing(None));
+    s.person_file(HELD_GUID, "person", "Ann Lee", &listing(None));
+    let snapshot = s.snapshot();
+    assert!(snapshot.links.is_empty());
+    assert_eq!(
+        snapshot.unconfirmed[0].cause,
+        "The public feed does not have this link."
+    );
+
+    // A hosted file with a different medium gives no line in the log.
+    let mut s = Setup::new();
+    claimed_release(&mut s, &listing(None));
+    s.person_file(PERSON_GUID, "publisher", "Ann Lee", &listing(None));
+    let snapshot = s.snapshot();
+    assert!(snapshot.links.is_empty() && snapshot.unconfirmed.is_empty());
+}
+
+#[test]
+fn inbox_knows_a_person_feed_by_a_nostr_key_and_not_by_a_name() {
+    let mut s = Setup::new();
+    let keys = nostr_keys(7);
+    let extra = format!(
+        "<podcast:txt purpose=\"npub\">{}</podcast:txt>{}",
+        npub(&keys),
+        listing(None)
+    );
+    claimed_release(&mut s, &extra);
+    let person = |name: &str| {
+        studio_core::people::add_person(
+            &s.collection,
+            &studio_core::people::PersonFields {
+                name: name.into(),
+                nickname: String::new(),
+                usual_role: String::new(),
+                usual_group: String::new(),
+                img: String::new(),
+                href: String::new(),
+                source: None,
+            },
+        )
+        .unwrap()
+    };
+    person("Ann Lee");
+    let friend = person("Friend");
+    assert_eq!(
+        view(&s).to_confirm[0].relation,
+        Relation::Stranger,
+        "ADR 0335 item 18. A name is no proof of a relation."
+    );
+    studio_core::people::add_key(&s.collection, friend, &npub(&keys)).unwrap();
+    let result = view(&s);
+    let link = &result.to_confirm[0];
+    assert_eq!(link.relation, Relation::Known);
+    assert!(
+        link.facts
+            .contains(&"Has a Nostr key of Friend from your People list".into()),
+        "{:?}",
+        link.facts
+    );
+}
+
+#[test]
+fn inbox_declines_and_shows_again_the_claim_of_a_person_feed() {
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(None));
+    let before = s.model(id);
+    let key = view(&s).to_confirm[0].key.clone();
+    inbox::decline(&s.collection, &key, true).unwrap();
+    let declined = view(&s);
+    assert_eq!(declined.count, 0);
+    assert_eq!(declined.not_shown[0].cause.as_deref(), Some("Declined"));
+    inbox::decline(&s.collection, &key, false).unwrap();
+    assert_eq!(view(&s).to_confirm.len(), 1);
+    assert_eq!(s.model(id), before);
+}
+
+/// A written release whose channel credit of Ann Lee links to a person feed
+/// that does not list it.
+fn half_credit(s: &mut Setup, medium: &str) -> FeedId {
+    let id = credited_release(s);
+    let url = s.server.url("/ann");
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.persons[0].value.feed_guid = Some(PERSON_GUID.into());
+        feed.persons[0].value.feed_url = Some(url.clone());
+    })
+    .unwrap();
+    let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection.record_feed_write(id, 1, None).unwrap();
+    s.collection.record_written_xml(id, &xml).unwrap();
+    s.credit_links(&[json!({
+        "work_feed_guid": RELEASE_GUID, "entity_feed_guid": PERSON_GUID,
+        "half_a": { "target_feed_guid": PERSON_GUID, "target_feed_url": url },
+        "half_b": null, "target_medium": medium
+    })]);
+    s.person_record();
+    s.person_file(PERSON_GUID, "person", "Ann Lee", "");
+    id
+}
+
+#[test]
+fn outgoing_waits_for_a_person_feed_until_it_lists_the_release() {
+    let mut s = Setup::new();
+    half_credit(&mut s, "publisher");
+    assert!(view(&s).waiting_for_them.is_empty());
+
+    let mut s = Setup::new();
+    half_credit(&mut s, "person");
+    let keys = nostr_keys(9);
+    let result = view(&s);
+    let link = &result.waiting_for_them[0];
+    assert_eq!(link.key.kind, LinkKind::PersonListsRelease);
+    assert_eq!(link.key.page_guid, PERSON_GUID);
+    assert_eq!(link.page.title, "Ann Lee");
+    assert_eq!(
+        link.sentence,
+        "release.xml credits Ann Lee with a link to this person feed."
+    );
+    assert_eq!(link.summary, "Person feed");
+    assert_eq!(link.roles, Vec::new());
+
+    let txt = format!(
+        "<podcast:txt purpose=\"npub\">{}</podcast:txt>",
+        npub(&keys)
+    );
+    s.person_file(PERSON_GUID, "person", "Ann Lee", &txt);
+    let context = inbox::ContactContext::new(&s.collection, &s.web, &s.index);
+    let contact = inbox::contact(&context, &link.key).unwrap();
+    assert_eq!(
+        contact.nostr_reason.as_deref(),
+        Some("Add a publisher page to release.xml to send by Nostr."),
+        "ADR 0335 item 18. The key of the person feed is a contact item."
+    );
+    let request = serde_json::to_value(&contact.request).unwrap();
+    assert_eq!(request["version"], 1);
+    assert_eq!(request["feedGuid"], RELEASE_GUID);
+    assert_eq!(request["otherFeedGuid"], PERSON_GUID);
+
+    s.person_file(PERSON_GUID, "person", "Ann Lee", &listing(None));
+    s.credit_links(&[]);
+    let result = view(&s);
+    assert!(result.waiting_for_them.is_empty());
+    assert!(result.confirmed[0].confirmed_at.is_some());
+}
+
+/// Accept the first link of `snapshot`.
+fn accept_first(s: &Setup, snapshot: &inbox::Snapshot) -> Result<Vec<FeedId>, inbox::InboxError> {
+    inbox::accept(
+        &s.collection,
+        None,
+        snapshot,
+        &s.web,
+        &[Acceptance {
+            key: snapshot.links[0].key.clone(),
+            roles: Vec::new(),
+        }],
+    )
+}
+
+/// The refusal of an accept that changes no draft.
+fn refusal(s: &Setup, snapshot: &inbox::Snapshot, id: FeedId) -> String {
+    let before = s.model(id);
+    let message = accept_first(s, snapshot).unwrap_err().to_string();
+    assert_eq!(s.model(id), before, "a refusal changes no draft");
+    message
+}
+
+#[test]
+fn accept_refuses_a_person_feed_that_changed_after_the_last_read() {
+    const CHANGED: &str = "The person feed changed after the last read. Refresh the Inbox.";
+    // The new title would link the credit of Bob.
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(None));
+    let snapshot = s.snapshot();
+    s.person_file(PERSON_GUID, "person", "Bob", &listing(None));
+    assert_eq!(refusal(&s, &snapshot, id), CHANGED);
+
+    // The new listing covers each track, and the old listing covered one.
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(Some("t1")));
+    let snapshot = s.snapshot();
+    s.person_file(PERSON_GUID, "person", "Ann Lee", &listing(None));
+    assert_eq!(refusal(&s, &snapshot, id), CHANGED);
+}
+
+#[test]
+fn accept_names_a_change_of_the_draft_of_the_release() {
+    const CHANGED: &str =
+        "The draft of release.xml changed after the last read. Refresh the Inbox.";
+    // One credit of the claim got a different link.
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(None));
+    let snapshot = s.snapshot();
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.persons[0].value.feed_guid = Some("other".into());
+    })
+    .unwrap();
+    assert_eq!(refusal(&s, &snapshot, id), CHANGED);
+
+    // No credit of the claim can get the link.
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(None));
+    let snapshot = s.snapshot();
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.persons.clear();
+        for item in &mut feed.items {
+            item.value.persons.clear();
+        }
+    })
+    .unwrap();
+    assert_eq!(refusal(&s, &snapshot, id), CHANGED);
+}
+
+#[test]
+fn accept_of_a_listing_with_no_item_guid_links_the_channel_and_each_track() {
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(None));
+    let snapshot = s.snapshot();
+    assert_eq!(accept_first(&s, &snapshot).unwrap(), [id]);
+    let after = s.model(id);
+    let linked = [
+        &after.persons[0],
+        &after.items[0].value.persons[0],
+        &after.items[1].value.persons[0],
+    ];
+    assert!(
+        linked
+            .iter()
+            .all(|credit| credit.value.feed_guid.as_deref() == Some(PERSON_GUID))
+    );
+    assert_eq!(after.persons[1].value.feed_guid, None, "a different name");
+}
+
+#[test]
+fn accept_links_the_credit_of_a_live_item() {
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(Some("live")));
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.live_items = vec![Entry::new(LiveItem {
+            status: Some("pending".into()),
+            start: Some("2026-12-31T20:00:00Z".into()),
+            end: Some("2026-12-31T21:00:00Z".into()),
+            item: Item {
+                guid: Some("live".into()),
+                persons: vec![credit("Ann Lee")],
+                ..Item::default()
+            },
+            content_links: Vec::new(),
+            live_values: Vec::new(),
+        })];
+    })
+    .unwrap();
+    let snapshot = s.snapshot();
+    assert_eq!(accept_first(&s, &snapshot).unwrap(), [id]);
+    let after = s.model(id);
+    assert_eq!(
+        after.live_items[0].value.item.persons[0]
+            .value
+            .feed_guid
+            .as_deref(),
+        Some(PERSON_GUID)
+    );
+    assert_eq!(after.items[0].value.persons[0].value.feed_guid, None);
+}
+
+/// A written release whose credits of Ann Lee link to a person feed.
+/// `channel` selects the channel credit, and `tracks` selects the credit of
+/// each track. The person feed has `listings`.
+fn linked_release(s: &mut Setup, channel: bool, tracks: bool, listings: &str) -> FeedId {
+    let id = credited_release(s);
+    let url = s.server.url("/ann");
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        let link = |person: &mut studio_core::feed::Person| {
+            person.feed_guid = Some(PERSON_GUID.into());
+            person.feed_url = Some(url.clone());
+        };
+        if channel {
+            link(&mut feed.persons[0].value);
+        }
+        if tracks {
+            for item in &mut feed.items {
+                link(&mut item.value.persons[0].value);
+            }
+        }
+    })
+    .unwrap();
+    let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection.record_feed_write(id, 1, None).unwrap();
+    s.collection.record_written_xml(id, &xml).unwrap();
+    s.credit_links(&[json!({
+        "work_feed_guid": RELEASE_GUID, "entity_feed_guid": PERSON_GUID,
+        "half_a": { "target_feed_guid": PERSON_GUID, "target_feed_url": url },
+        "half_b": null, "target_medium": "person"
+    })]);
+    s.person_record();
+    s.person_file(PERSON_GUID, "person", "Ann Lee", listings);
+    id
+}
+
+#[test]
+fn a_person_feed_confirms_a_row_only_when_it_lists_each_linked_credit() {
+    let one = listing(Some("t1"));
+    let both = format!("{one}{}", listing(Some("t2")));
+    let all = listing(None);
+    for (channel, tracks, listings, confirmed) in [
+        (false, true, &one, false),
+        (false, true, &both, true),
+        (true, false, &one, false),
+        (true, true, &both, false),
+        (true, true, &all, true),
+    ] {
+        let mut s = Setup::new();
+        linked_release(&mut s, channel, tracks, listings);
+        let result = view(&s);
+        assert_eq!(
+            (result.confirmed.len(), result.waiting_for_them.len()),
+            if confirmed { (1, 0) } else { (0, 1) },
+            "channel {channel}, tracks {tracks}, listings {listings}"
+        );
+    }
+}
+
+#[test]
+fn a_link_that_the_user_removed_is_not_confirmed() {
+    // A credit link to a person feed.
+    let mut s = Setup::new();
+    let id = linked_release(&mut s, true, false, "");
+    assert_eq!(view(&s).waiting_for_them.len(), 1);
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.persons[0].value.feed_guid = None;
+        feed.persons[0].value.feed_url = None;
+    })
+    .unwrap();
+    let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection.record_written_xml(id, &xml).unwrap();
+    s.person_file(PERSON_GUID, "person", "Ann Lee", &listing(None));
+    let result = view(&s);
+    assert!(result.waiting_for_them.is_empty() && result.confirmed.is_empty());
+
+    // A publisher link, while Music Index still reports it as waiting.
+    let mut s = Setup::new();
+    let id = s.outgoing("publisher");
+    assert_eq!(view(&s).waiting_for_them.len(), 1);
+    pipeline::edit_draft(&s.collection, id, |feed| feed.remote_items.clear()).unwrap();
+    let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection.record_written_xml(id, &xml).unwrap();
+    s.hosted(id, "outside", "/outside", "artist", true);
+    let result = view(&s);
+    assert!(result.waiting_for_them.is_empty() && result.confirmed.is_empty());
+}
+
+#[test]
+fn a_failed_index_record_does_not_stop_the_refresh() {
+    const OTHER_GUID: &str = "44444444-4444-4444-8444-444444444444";
+    let mut s = Setup::new();
+    claimed_release(&mut s, &listing(None));
+    let mut other = claim_link();
+    other["entity_feed_guid"] = json!(OTHER_GUID);
+    s.credit_links(&[other, claim_link()]);
+    s.server.set(
+        &format!("/v1/feeds/{OTHER_GUID}"),
+        503,
+        b"Unavailable".to_vec(),
+    );
+    let snapshot = s.snapshot();
+    assert_eq!(snapshot.links.len(), 1);
+    assert_eq!(snapshot.unconfirmed.len(), 1);
+    assert_eq!(
+        snapshot.unconfirmed[0].cause,
+        "Studio could not read the index record."
+    );
+
+    // A different credit of the release gives the address of the person feed.
+    let mut s = Setup::new();
+    let id = claimed_release(&mut s, &listing(None));
+    let url = s.server.url("/ann");
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.persons[0].value.feed_guid = Some(PERSON_GUID.into());
+        feed.persons[0].value.feed_url = Some(url);
+    })
+    .unwrap();
+    s.server.set(
+        &format!("/v1/feeds/{PERSON_GUID}"),
+        503,
+        b"Unavailable".to_vec(),
+    );
+    let snapshot = s.snapshot();
+    assert_eq!(snapshot.links.len(), 1);
+    assert!(snapshot.unconfirmed.is_empty());
+}
+
+#[test]
+fn a_refresh_reads_each_person_feed_one_time() {
+    const OTHER_RELEASE: &str = "55555555-5555-4555-8555-555555555555";
+    let mut s = Setup::new();
+    linked_release(&mut s, true, false, "");
+    let id = s.feed("other.xml", "music");
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.podcast_guid = Some(OTHER_RELEASE.into());
+        feed.persons = vec![credit("Ann Lee")];
+    })
+    .unwrap();
+    s.server.set(
+        &format!("/v1/feeds/{OTHER_RELEASE}?include=credit_links"),
+        200,
+        serde_json::to_vec(&json!({ "data": { "credit_links": [{
+            "work_feed_guid": OTHER_RELEASE, "entity_feed_guid": PERSON_GUID, "half_a": null,
+            "half_b": { "remote_feed_guid": OTHER_RELEASE }, "target_medium": "music"
+        }] } }))
+        .unwrap(),
+    );
+    s.person_file(
+        PERSON_GUID,
+        "person",
+        "Ann Lee",
+        &format!("<podcast:remoteItem feedGuid=\"{OTHER_RELEASE}\"/>"),
+    );
+    let result = view(&s);
+    assert_eq!(result.to_confirm.len(), 1);
+    assert_eq!(result.waiting_for_them.len(), 1);
+    assert_eq!(s.server.requests(&format!("/v1/feeds/{PERSON_GUID}")), 1);
+    assert_eq!(s.server.requests("/ann"), 1);
+}
+
+#[test]
+fn a_publisher_record_of_music_index_is_no_claim_and_gets_no_read() {
+    let mut s = Setup::new();
+    claimed_release(&mut s, &listing(None));
+    s.server.set(
+        &format!("/v1/feeds/{PERSON_GUID}"),
+        200,
+        serde_json::to_vec(&json!({
+            "data": { "feed_url": s.server.url("/ann"), "raw_medium": "publisher" }
+        }))
+        .unwrap(),
+    );
+    let snapshot = s.snapshot();
+    assert!(snapshot.links.is_empty() && snapshot.unconfirmed.is_empty());
+    assert_eq!(s.server.requests("/ann"), 0);
+}
+
+#[test]
+fn a_release_that_studio_read_and_never_wrote_gets_a_claim() {
+    let mut s = Setup::new();
+    let id = s
+        .collection
+        .add_feed(Some(&s.server.url("/release.xml")), None)
+        .unwrap();
+    let xml = format!(
+        "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Old</title><podcast:guid>{RELEASE_GUID}</podcast:guid><podcast:medium>music</podcast:medium><podcast:person>Ann Lee</podcast:person></channel></rss>"
+    );
+    let feed = Feed::read(&Document::parse_bytes(xml.as_bytes()).unwrap()).unwrap();
+    let version = Version::new("read");
+    s.collection.record_state(id, &feed, &version).unwrap();
+    s.collection
+        .add_snapshot(id, &version, xml.as_bytes())
+        .unwrap();
+    s.credit_links(&[claim_link()]);
+    s.person_record();
+    s.person_file(PERSON_GUID, "person", "Ann Lee", &listing(None));
+    let result = view(&s);
+    assert_eq!(result.to_confirm.len(), 1);
+    let link = &result.to_confirm[0];
+    assert_eq!(link.feed_id(), id);
+    // The feed is on no file host, so Studio cannot accept the link.
+    assert!(!link.can_accept);
+    assert_eq!(
+        link.blocked_by.as_deref(),
+        Some("Old is not on a connected file host, so Studio cannot add the link.")
+    );
+}
+
+#[test]
+fn an_outgoing_row_goes_with_its_release() {
+    for person in [true, false] {
+        let mut s = Setup::new();
+        let id = if person {
+            linked_release(&mut s, true, false, "")
+        } else {
+            s.outgoing("music")
+        };
+        assert_eq!(view(&s).waiting_for_them.len(), 1);
+        s.collection.delete_feed(id).unwrap();
+        assert_eq!(view(&s).waiting_for_them.len(), 0, "person {person}");
+    }
+}
+
+#[test]
+fn an_index_error_keeps_the_title_of_an_outgoing_person_row() {
+    let mut s = Setup::new();
+    linked_release(&mut s, true, false, "");
+    let record = format!("/v1/feeds/{PERSON_GUID}");
+    let body = json!({ "data": { "feed_url": s.server.url("/ann"), "title": "Ann Lee Music" } });
+    s.server
+        .set(&record, 200, serde_json::to_vec(&body).unwrap());
+    assert_eq!(view(&s).waiting_for_them[0].page.title, "Ann Lee Music");
+    s.server.set(&record, 503, b"Unavailable".to_vec());
+    assert_eq!(view(&s).waiting_for_them[0].page.title, "Ann Lee Music");
 }

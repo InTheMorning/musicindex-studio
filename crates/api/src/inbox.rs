@@ -151,19 +151,20 @@ pub(crate) async fn accept(
             .collect::<Result<Vec<_>, ApiError>>()?;
         let library = w.library().ok();
         let current = inbox::view(&w.collection, library.as_ref(), &w.inbox)?;
-        for choice in &accepted {
-            let link = current
-                .to_confirm
-                .iter()
-                .find(|link| link.key == choice.key && link.can_accept)
-                .ok_or_else(|| {
-                    ApiError::new(
-                        StatusCode::UNPROCESSABLE_ENTITY,
-                        "invalid_link",
-                        "This link cannot be accepted. Refresh the Inbox.",
-                    )
-                })?;
-            ensure_writable_draft(w, link.feed_id())?;
+        let offered: Option<Vec<_>> = accepted
+            .iter()
+            .map(|choice| {
+                current
+                    .to_confirm
+                    .iter()
+                    .find(|link| link.key == choice.key && link.can_accept)
+                    .map(inbox::WaitingLink::feed_id)
+            })
+            .collect();
+        // When the Inbox does not offer one link now, no draft starts. The
+        // core then refuses the batch.
+        for id in offered.into_iter().flatten() {
+            ensure_writable_draft(w, id)?;
         }
         let changed = inbox::accept(&w.collection, library.as_ref(), &w.inbox, &w.web, &accepted)?;
         Ok(Json(

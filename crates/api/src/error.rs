@@ -298,6 +298,7 @@ fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
         PipelineErrorKind::FeedFileMoveRefused => (StatusCode::CONFLICT, "feed_file_move_refused"),
         PipelineErrorKind::ReadOnly => (StatusCode::CONFLICT, "read_only"),
         PipelineErrorKind::NotFound => (StatusCode::NOT_FOUND, "not_found"),
+        PipelineErrorKind::FeedFileMissing => (StatusCode::NOT_FOUND, "feed_file_missing"),
         PipelineErrorKind::Network => (StatusCode::BAD_GATEWAY, "network"),
         PipelineErrorKind::NoDraft => (StatusCode::CONFLICT, "no_draft"),
         PipelineErrorKind::GuidChangeUnconfirmed => {

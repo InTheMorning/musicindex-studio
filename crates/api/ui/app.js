@@ -1785,7 +1785,7 @@ function HostTypeForm({ feeds, connectors = [], onAdded, start, showType = true,
 function ParentCard({ card, onChange }) {
   const [shown, setShown] = useState(false);
   const missing = shown && !card;
-  return html`<section class="page-section"><div class=${missing ? 'group missing-card' : 'group'}><div class="link-row static parent-card">
+  return html`<section class="page-section"><div class=${missing ? 'group rows missing-card' : 'group rows'}><div class="link-row static parent-card">
     ${card && html`<${FeedArt} art=${card.art} glow=${card.glow} dot=${card.dot} />`}
     <span class="text"><span class="label">${card ? card.title : 'No artist page'}</span>
       ${!card || card.typeLabel ? html`<span class="summary">${card ? card.typeLabel : 'A release needs an artist page.'}</span>` : null}</span>
@@ -2207,7 +2207,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     && (!isRelease || parentId !== null);
   const hostField = showPicker && html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${connectorId} Icon=${Icon}
     onChange=${(entry) => setConnectorId(Number(entry.id))} />`;
-  const feedFile = html`<div class="group"><details class="disclosure" open=${pathOpen} onToggle=${(e) => setPathOpen(e.currentTarget.open)}>
+  const feedFile = html`<div class="group rows"><details class="disclosure" open=${pathOpen} onToggle=${(e) => setPathOpen(e.currentTarget.open)}>
       <summary class="link-row"><span class="label">Feed file</span>
         <span class="summary">${path || 'From the title'}</span></summary>
       <div class="form">
@@ -2908,6 +2908,7 @@ function dropMergeRequest(view, go) {
 // A feed that the editor cannot open yet: the full hero and the facts, as
 // before ADR 0029.
 function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged, mergeRequest, onMergeOpened }) {
+  const { feeds } = useContext(OutsideContext);
   const narrow = useNarrow();
   const { busy, error, run } = useAction();
   const [medium, setMedium] = useState('');
@@ -2993,7 +2994,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged, mergeRequest,
       </dl>
       ${feed.connector_id && html`<p class="hint">The editor for this feed type comes in a later phase.</p>`}
     </section>
-    ${merging && html`<${OutsideReview} key=${feed.id} feedId=${feed.id} merge
+    ${merging && html`<${OutsideReview} key=${feed.id} feedId=${feed.id} feeds=${feeds} merge
       onClose=${() => setMerging(false)} onChanged=${onChanged} />`}
   </div>`;
 }
@@ -3169,7 +3170,9 @@ export function useFeedCheck(feedId, draft) {
 
   // A failure stays until the same request succeeds (ADR 0388 item 70).
   const failure = localError || readError;
-  return { check, failed: Boolean(failure), reading, repairing, error: error || failure, refused, readAgain, repair };
+  // A draft that did not open gives no check, so the check does not run.
+  const closed = draft.status === 'load_failed' && !check;
+  return { check, failed: Boolean(failure) || closed, reading, repairing, error: error || failure, refused, readAgain, repair };
 }
 
 // The width of the column that holds the tabs, and the width of each label on
@@ -3393,10 +3396,10 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const release = !isPublisher(feed) && !isPlaylist(feed) && !isPodcast(feed);
   const pageStatus = pageStateView(feed, draft);
   const eyebrow = [kind.label, pageStatus.head].filter(Boolean).join(' · ');
-  const checklist = release ? releaseChecklist(check.check, { failed: check.failed, reading: check.reading, deleted: pageStatus.checklist === 'deleted' }) : null;
+  const checklist = release ? releaseChecklist(check.check, { failed: check.failed, reading: check.reading, opened: Boolean(draft.model), deleted: pageStatus.checklist === 'deleted' }) : null;
   const feedRow = release ? checklist.feed : pageStatus.checklist === 'deleted'
     ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
-    : feedCheckRow(check.check, { failed: check.failed, reading: check.reading });
+    : feedCheckRow(check.check, { failed: check.failed, reading: check.reading, opened: Boolean(draft.model) });
   const narrowCheck = narrowFeedCheckLine(feedRow);
   const markLabel = (mark) => (mark === 'check' ? 'Done' : mark === 'cross' ? 'Not done' : 'Not checked yet');
   useEffect(() => {
@@ -5139,7 +5142,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       <${ReviewPanels} findings=${findings} feeds=${feeds} busy=${busy || writing} proposals=${proposalAnswer} onUseAll=${useAllPeople} onRepair=${repairShortAddresses}
         onUse=${(group) => setCorrecting({ personId: group.personId, feedIds: group.feedIds })} />
       <${AnnounceChoice} choice=${announce} writing=${writing} folder=${folderReview.rows.length > 0} />
-      ${folderReview.rows.length > 0 && html`<section class="group"><p class="hint">${folderReview.text}</p>
+      ${folderReview.rows.length > 0 && html`<section class="group rows"><p class="hint">${folderReview.text}</p>
         ${folderReview.rows.map((row) => html`<div class="change-row" key=${row.id}><span class="title">${row.label}</span>
           <span class="sub" data-fit-allow-break>${breakableText(row.path)}</span></div>`)}</section>`}
       <section class="page-section"><h2>${catalog ? catalog.feedsTitle : 'Feeds'}</h2><div class="group">${set.feeds.map((feed) => {
@@ -5554,7 +5557,7 @@ function SwitchCollectionSheet({ open, collections, go, onClose, onDone }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
-      <div class="group collection-rows">
+      <div class="group rows collection-rows">
           ${rows.map((row) => html`<div class="link-row static" key=${row.folder}>
           <span class="text"><span class="label">${row.name}</span></span>
           ${row.open
@@ -7690,7 +7693,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged, 
   const loadNumber = useRef(0);
   // False until the first read of this feed gives its answer.
   const [loaded, setLoaded] = useState(false);
-  const { results, remember, limited, version } = useContext(OutsideContext);
+  const { feeds, results, remember, limited, version } = useContext(OutsideContext);
   const [reads, setReads] = useState(0);
   const confirmedHere = useRef(false);
   // The `written_at` of the write that the user dismissed. A new write shows
@@ -7888,7 +7891,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged, 
       </div>
       <${ErrorNotice} error=${error} />
     </div>`}
-    ${comparing === feed.id && html`<${OutsideReview} key=${feed.id} feedId=${feed.id} onClose=${() => setComparing(null)} />`}
+    ${comparing === feed.id && html`<${OutsideReview} key=${feed.id} feedId=${feed.id} onClose=${() => setComparing(null)} feeds=${feeds} />`}
     ${newer && html`<div class="notice warning" role="status"><strong><${Icon} name="alert" />${newer.strong}</strong></div>`}
     ${readOnly && html`<div class="notice" role="status">${readOnly.text}<div class="actions"><button class="button action" type="button" disabled=${busy || sending} onClick=${readOnly.use ? useHost : () => nav.go({ name: 'hosts' })}>${readOnly.button}</button></div><${ErrorNotice} error=${error} /></div>`}
     ${deleted && html`<div class="notice" role="status">${deleted.text}<div class="actions">
@@ -7996,7 +7999,7 @@ function CollectionSheet({ kind, openName, onDone, onClose }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <form class="body" id="collection-form" onSubmit=${make}>
-      <div class="group"><${Field} id="collection-name" label="Name" value=${name} onInput=${(e) => setName(e.target.value)} /></div>
+      <div class="group rows"><${Field} id="collection-name" label="Name" value=${name} onInput=${(e) => setName(e.target.value)} /></div>
       ${words.lines.map((line) => html`<p class="hint" key=${line}>${line}</p>`)}
       ${words.warning && html`<div class="notice error" role="alert"><strong>${words.warning.strong}</strong> ${words.warning.text}</div>`}
       <${ErrorNotice} error=${error} />
@@ -8044,7 +8047,7 @@ function CollectionActionSheet({ kind, collection, onDone, onClose }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <form class="body" id="collection-action-form" onSubmit=${submit}>
-      ${kind === 'rename' && html`<div class="group"><${Field} id="collection-name" label="Name" value=${name} onInput=${(e) => setName(e.target.value)} /></div>`}
+      ${kind === 'rename' && html`<div class="group rows"><${Field} id="collection-name" label="Name" value=${name} onInput=${(e) => setName(e.target.value)} /></div>`}
       ${words.lines.map((line) => html`<p class="hint" key=${line}>${line}</p>`)}
       ${words.file && html`<input ref=${picker} type="file" accept=".tar,application/x-tar" hidden
         onChange=${(e) => setFile(e.target.files[0] || null)} />

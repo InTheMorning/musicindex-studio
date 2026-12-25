@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { ERROR_STEPS, errorStep, retryHelps } from '../ui/errors.js';
+import { ERROR_STEPS, errorStep, retryHelps, cannotOpen } from '../ui/errors.js';
 
 test('each known code has its task step', () => {
-  assert.equal(Object.keys(ERROR_STEPS).length, 33);
+  assert.equal(Object.keys(ERROR_STEPS).length, 34);
   for (const [code, row] of Object.entries(ERROR_STEPS)) {
     assert.equal(errorStep({ code }), row.step);
   }
@@ -155,4 +155,23 @@ test('a missing Music Index feed shows the GUID in the error notice', async () =
   const { errorStep } = await import('../ui/errors.js');
   const message = 'Music Index has no feed example-page';
   assert.equal(errorStep({ code: 'not_in_index', message }), message);
+});
+
+test('a missing hosted file has its own open error, and a failed save keeps its status', async () => {
+  const { draftOpenFailureTitle } = await import('../ui/errors.js');
+  const { toolbarStatus } = await import('../ui/shell.js');
+  const error = { code: 'feed_file_missing' };
+  const load = { status: 'load_failed', error };
+  const save = { status: 'failed', error };
+  assert.equal(cannotOpen(load), true);
+  assert.equal(draftOpenFailureTitle(load), 'Studio could not open the feed file.');
+  assert.equal(draftOpenFailureTitle(load, true), 'Studio could not open the release file.', 'ADR 0374 item 68: a music feed is a release.');
+  assert.equal(errorStep(error), 'The file host has no file at the path of this feed. Put the file back, then select Try Again.');
+  for (const code of ['offline', 'not_found']) {
+    assert.equal(draftOpenFailureTitle({ status: 'load_failed', error: { code } }, true), 'Studio could not open the draft.', code);
+  }
+  assert.deepEqual(toolbarStatus(load), { text: 'Not open', error: true });
+  assert.deepEqual(toolbarStatus({ status: 'load_failed', error: { code: 'folder_not_read' } }), { text: 'No edits in Studio' });
+  assert.equal(cannotOpen(save), false);
+  assert.deepEqual(toolbarStatus(save), { text: 'Not saved', error: true });
 });

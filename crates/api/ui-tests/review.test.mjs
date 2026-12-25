@@ -555,3 +555,60 @@ test('a draft with the bytes of the hosted feed has no write and no upload (ADR 
   assert.equal(diffHasWork({ ...diff, operations: [{}] }), true);
   assert.equal(diffHasWork({ ...diff, feed_move: {} }), true);
 });
+
+test('each merge list shows linked page titles, roles, and link addresses', () => {
+  const publisher = { remote_items: [
+    { feed_guid: 'artist-guid', rel: 'artist' },
+    { title: 'Label page', rel: 'label' },
+  ] };
+  const atom = [{ href: 'https://example.test/feed.xml', rel: 'self' }];
+  const remote = [{ feed_url: 'https://example.test/other.xml', rel: 'hosting' }];
+  const rows = mergeRows({
+    kept: [{ id: 'publisher', key: 'publisher', mine: publisher }],
+    incoming: [{ id: 'atom_links', key: 'atom_links', hosted: atom }],
+    conflicts: [{ id: 'podroll', key: 'podroll', mine: { remote_items: remote }, hosted: null }],
+  }, [{ podcast_guid: 'artist-guid', title: 'Artist page' }]);
+  assert.equal(rows.kept[0].mine, 'Artist page (Artist), Label page (Label)');
+  assert.equal(rows.incoming[0].hosted, 'https://example.test/feed.xml');
+  assert.equal(rows.conflicts[0].mine, 'https://example.test/other.xml (Publisher)');
+  assert.equal(rows.conflicts[0].hosted, 'none');
+});
+
+test('the two sides of a merge conflict never read the same', () => {
+  const pair = (key, mine, hosted, roles) => {
+    const [row] = mergeRows({ conflicts: [{ id: key, key, mine, hosted }] }, [], roles).conflicts;
+    assert.notEqual(row.mine, row.hosted, `ADR 0129 item 5: the user compares the two values of "${key}". Fix mergeEntryText in review.js.`);
+    return row;
+  };
+  const block = (split) => [{ value_type: 'lightning', method: 'keysend', recipients: [{ name: 'Ann', recipient_type: 'lnaddress', address: 'ann@example.test', split }], time_splits: [] }];
+  assert.match(pair('values', block('50'), block('60')).mine, /Ann: ann@example\.test · .* · share 50/);
+  const split = (start) => [{ start_time: start, duration: '60', remote_percentage: '95', remote_items: [{ feed_guid: 'g', title: 'Song' }], recipients: [] }];
+  assert.equal(pair('time_splits', split('10'), split('20')).mine, 'Start time: 10, Duration: 60, Remote percentage: 95, Remote items: Song');
+  const person = (href) => [{ name: 'Ann', role: 'Vocals', group: null, href, img: null, npub: null }];
+  assert.equal(pair('persons', person('https://a.test'), person(null)).mine, 'Ann (Vocals) · Website: https://a.test');
+  const transcript = (language) => [{ url: 'https://a.test/t.vtt', media_type: 'text/vtt', language, rel: null }];
+  assert.equal(pair('transcripts', transcript('en'), transcript('fr')).hosted, 'https://a.test/t.vtt · File type: text/vtt · Language: fr');
+  assert.equal(pair('fundings', [{ label: 'Tip', url: 'https://a.test' }], [{ label: 'Give', url: 'https://a.test' }]).mine, 'https://a.test · Label: Tip');
+  assert.equal(pair('atom_links', [{ href: 'https://a.test', rel: 'self' }], [{ href: 'https://a.test', rel: 'hub' }]).mine, 'https://a.test · Relation: self');
+  assert.equal(pair('images', [{ href: 'https://a.test/i.png', aspect_ratio: '1/1' }], [{ href: 'https://a.test/i.png', aspect_ratio: '16/9' }]).mine,
+    'Address: https://a.test/i.png, Aspect ratio: 1/1');
+  assert.equal(pair('remote_items', [{ feed_guid: 'g', item_guid: 'one' }], [{ feed_guid: 'g', item_guid: 'two' }]).mine, 'g · Track GUID: one');
+  const link = (rel) => ({ remote_items: [{ feed_guid: 'g', title: 'Page', rel }] });
+  const roles = { 'artist hosting': { roles: ['artist', 'hosting'] }, artist: { roles: ['artist'] } };
+  assert.equal(pair('publisher', link('artist hosting'), link('artist'), roles).mine, 'Page (Artist, Publisher)');
+  pair('publisher', link('artist'), link('Artist'), { artist: { roles: ['artist'] }, Artist: { roles: ['Artist'] } });
+  const node = (middle) => `02${'a'.repeat(30)}${middle}${'b'.repeat(33)}`;
+  const keysend = (middle) => [{ value_type: 'lightning', method: 'keysend', recipients: [
+    { name: 'Ann', recipient_type: 'node', address: node(middle), split: '50' }], time_splits: [] }];
+  assert.match(pair('values', keysend('1'), keysend('2')).mine, new RegExp(node('1')));
+  const song = (guid) => [{ start_time: '10', duration: '60', remote_items: [{ feed_guid: 'g', item_guid: guid, title: 'Song' }], recipients: [] }];
+  assert.match(pair('time_splits', song('one'), song('two')).mine, /Track GUID: one/);
+  pair('persons', [{ name: 'Ann (Vocals)' }], [{ name: 'Ann', role: 'Vocals' }]);
+  const key = (middle) => `npub1${'q'.repeat(25)}${middle}${'p'.repeat(32)}`;
+  pair('persons', [{ name: 'Ann', npub: key('2') }], [{ name: 'Ann', npub: key('3') }]);
+  pair('description', null, 'none');
+  pair(null, null, { title: 'No track' });
+  const [named] = mergeRows({ conflicts: [{ id: 'p', key: 'publisher', mine: { remote_items: [{ feed_guid: 'g', title: 'P', rel: 'artist' }] },
+    hosted: { remote_items: [{ feed_guid: 'g', rel: 'artist' }] } }] }, [{ podcast_guid: 'g', title: 'P' }]).conflicts;
+  assert.notEqual(named.mine, named.hosted);
+});

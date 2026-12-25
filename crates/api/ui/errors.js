@@ -22,6 +22,7 @@ export const ERROR_STEPS = Object.freeze({
   draft_not_saved: { step: 'Studio could not save the edits of the page. Close this sheet, save the edits, then try again.', needsUser: true },
   stale_revision: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
   folder_copy_not_uploaded: { step: 'Select Keep My Copy or Use the Hosted File.', needsUser: true },
+  feed_file_missing: { step: 'The file host has no file at the path of this feed. Put the file back, then select Try Again.', needsUser: true },
   folder_not_read: { step: 'Read the feed again with Read Again on the page, then do the change again.', needsUser: true },
   diff_not_approved: { step: 'The draft changed after Review. Review the feed again.', needsUser: true },
   conflict: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
@@ -62,7 +63,11 @@ export function retryHelps(error) {
 // The errors that stop the draft from opening (ADR 0287 item 5, ADR 0360
 // item 11). Studio did not try to save, so no status says that a save failed.
 export const OPEN_ERRORS = new Set(['folder_copy_not_uploaded', 'folder_not_read', 'host_path_has_other_file']);
-export const cannotOpen = (draft) => OPEN_ERRORS.has(draft?.error?.code);
+export const cannotOpen = (draft) => draft?.status === 'load_failed' || OPEN_ERRORS.has(draft?.error?.code);
+// A draft that did not load can hold edits, so no text says that it has none.
+export const draftOpenFailureTitle = (draft, music = false) => (draft?.error?.code === 'feed_file_missing'
+  ? `Studio could not open the ${music ? 'release' : 'feed'} file.`
+  : 'Studio could not open the draft.');
 
 // The codes whose step refers to the path or the address of the core message,
 // so the text shows the message before the step (ADR 0360 items 11 and 16).

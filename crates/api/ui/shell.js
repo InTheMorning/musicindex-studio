@@ -11,7 +11,7 @@ import { moveAmong } from './order.js';
 import { compareKeys, foldMatchText, headingLetter, orderKey, sortKey } from './name-keys.mjs';
 import { catalogChangeCount, catalogRowMenu } from './movepages.js';
 import { writableIds } from './recipients.js';
-import { cannotOpen } from './errors.js';
+import { cannotOpen, OPEN_ERRORS } from './errors.js';
 import { hasSpace } from './feedfacts.js';
 
 // The nine roles of a publisher feed, in the sequence of musicindex ADR
@@ -578,8 +578,9 @@ export function toolbarStatus(draft, changeSet = null, unwrittenCount = 0) {
   if (draft.stepError) return { text: draft.stepError, error: true };
   if (draft.status === 'idle' || draft.status === 'loading') return { text: 'Loading…' };
   if (draft.status === 'waiting' || draft.status === 'saving') return { text: 'Saving…' };
+  if (draft.status === 'load_failed' && !OPEN_ERRORS.has(draft.error?.code)) return { text: 'Not open', error: true };
   // A draft that cannot open did not fail a save (ADR 0287 item 5).
-  if (draft.status === 'failed' && cannotOpen(draft)) return { text: 'No edits in Studio' };
+  if (cannotOpen(draft)) return { text: 'No edits in Studio' };
   if (draft.status === 'failed') return { text: 'Not saved', error: true };
   return draft.changed ? { text: 'Saved, not written' } : { text: 'No edits in Studio' };
 }

@@ -4216,6 +4216,7 @@ pub(crate) async fn outside_comparison(
         .map_err(ApiError::internal)?
         .plan;
         Ok(Json(json!({
+            "link_role_values": merge_role_values(&plan),
             "plan": plan,
             "track_order_changed": outside::track_order_changed(&base, &public.feed),
         })))
@@ -6594,14 +6595,7 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
         .iter()
         .chain(model.publisher.iter().flat_map(|links| &links.remote_items))
         .filter_map(|item| item.rel.as_deref())
-        .map(|rel| {
-            let roles = studio_core::collection::PublisherRoles::from_rel(rel);
-            let label = publisher::role_kind(&roles).map(|(_, label)| label);
-            (
-                rel,
-                json!({ "roles": roles.words().collect::<Vec<_>>(), "label": label }),
-            )
-        })
+        .map(|rel| (rel, link_role_value(rel)))
         .collect();
     Ok(Json(json!({
         "revision": revision,
@@ -6792,6 +6786,38 @@ pub(crate) async fn put_back_draft_place(
     .await
 }
 
+/// The roles of a `rel` value and their label.
+fn link_role_value(rel: &str) -> serde_json::Value {
+    let roles = studio_core::collection::PublisherRoles::from_rel(rel);
+    let label = publisher::role_kind(&roles).map(|(_, label)| label);
+    json!({ "roles": roles.words().collect::<Vec<_>>(), "label": label })
+}
+
+/// The roles of each publisher link in a merge plan, for both sides.
+fn merge_role_values(
+    plan: &studio_core::merge::MergePlan,
+) -> std::collections::BTreeMap<String, serde_json::Value> {
+    plan.kept
+        .iter()
+        .chain(&plan.incoming)
+        .chain(&plan.conflicts)
+        .flat_map(|field| {
+            [&field.mine, &field.hosted]
+                .into_iter()
+                .flatten()
+                .map(|value| match field.key.as_str() {
+                    "remote_items" => value,
+                    "publisher" | "podroll" => &value["remote_items"],
+                    _ => &serde_json::Value::Null,
+                })
+        })
+        .filter_map(serde_json::Value::as_array)
+        .flatten()
+        .filter_map(|link| link["rel"].as_str())
+        .map(|rel| (rel.to_owned(), link_role_value(rel)))
+        .collect()
+}
+
 /// What a merge of the hosted file into the draft does (ADR 0129 item 2).
 pub(crate) async fn get_draft_merge(
     State(shared): State<Shared>,
@@ -6807,7 +6833,7 @@ pub(crate) async fn get_draft_merge(
             pipeline::merge_plan(&w.collection, writer(w, id)?.as_ref(), id)?
         };
         Ok(Json(
-            json!({ "plan": plan, "version": version, "revision": revision }),
+            json!({ "link_role_values": merge_role_values(&plan), "plan": plan, "version": version, "revision": revision }),
         ))
     })
     .await

@@ -516,7 +516,7 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
       </div></section>
       <${ErrorNotice} error=${indexLoad.error} />
       ${view === 'hits' && html`<${SearchResults} query=${fields.query} search=${search} listOpen=${fields.open} disabled=${indexLoad.busy} onPick=${(row) => openFeed(row.feed_guid)} />`}
-      ${view === 'feed' && feedData && html`<div class="group">
+      ${view === 'feed' && feedData && html`<div class="group rows">
           <button class="link-row" type="button" onClick=${backToHits}>
             <span class="go" aria-hidden="true">‹</span><span class="title">Search results</span></button>
         </div>
@@ -526,19 +526,19 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
         </button>`)} />
         <section class="page-section"><h2>${feedName}</h2>
           ${feedData.recipients.length === 0 && html`<p class="hint">This feed has no recipients.</p>`}
-          ${feedData.recipients.length > 0 && html`<div class="group">${copyRows(feedData.recipients, taken, indexSelected, toggleIndex, feedName)}</div>`}
+          ${feedData.recipients.length > 0 && html`<div class="group rows">${copyRows(feedData.recipients, taken, indexSelected, toggleIndex, feedName)}</div>`}
           <p class="hint">${copyRecipientNote}</p></section>`}
-      ${view === 'track' && trackData && html`<div class="group">
+      ${view === 'track' && trackData && html`<div class="group rows">
           <button class="link-row" type="button" onClick=${backToFeed}>
             <span class="go" aria-hidden="true">‹</span><span class="title">${feedName}</span></button>
         </div>
         <section class="page-section"><h2>${trackHeading(trackName, feedName)}</h2>
           ${trackData.recipients.length === 0 && html`<p class="hint">This track has no recipients.</p>`}
-          ${trackData.recipients.length > 0 && html`<div class="group">${copyRows(trackData.recipients, taken, indexSelected, toggleIndex, trackPlace)}</div>`}
+          ${trackData.recipients.length > 0 && html`<div class="group rows">${copyRows(trackData.recipients, taken, indexSelected, toggleIndex, trackPlace)}</div>`}
           <p class="hint">${copyRecipientNote}</p></section>`}
     </div>
     <footer class="pick-footer">
-      ${showSelected && selectedRows.length > 0 && html`<div class="group pick-selected" id="picker-selected">
+      ${showSelected && selectedRows.length > 0 && html`<div class="group rows pick-selected" id="picker-selected">
         ${selectedRows.map((row) => html`<${PickRow} key=${`s-${row.key}`}
           name=${row.recipient.name || row.recipient.address || 'Recipient'} line=${memberText(row.recipient)}
           note=${row.from} checked=${true} taken=${false} onToggle=${row.clear} />`)}

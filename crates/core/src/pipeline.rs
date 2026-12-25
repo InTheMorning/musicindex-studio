@@ -59,8 +59,10 @@ pub enum PipelineErrorKind {
     FeedFileMoveRefused,
     /// The feed has no connector or no path, so Studio cannot write it.
     ReadOnly,
-    /// The feed file does not exist on the host.
+    /// The collection has no such feed, copy or record, or the host has no such file.
     NotFound,
+    /// A draft cannot start, because the host has no file at the path of the feed.
+    FeedFileMissing,
     /// A web read failed.
     Network,
     /// The feed has no draft.
@@ -1420,7 +1422,11 @@ pub fn start_draft(
     }
     .ok_or_else(|| {
         PipelineError::new(
-            PipelineErrorKind::NotFound,
+            if connector.is_manual() {
+                PipelineErrorKind::NotFound
+            } else {
+                PipelineErrorKind::FeedFileMissing
+            },
             if connector.is_manual() {
                 "the collection has no saved copy of the manual feed".to_owned()
             } else {

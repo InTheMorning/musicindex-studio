@@ -71,6 +71,11 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
   return { rows: all, done, count: all.length, progress: MANUAL_UPLOAD_TEXT.progress(done, all.length) };
 }
 
+export function uploadProgress(view, progress) {
+  if (!view) return 'Loading…';
+  return view.keeps_names ? null : progress;
+}
+
 // Give the actions and instructions for the two upload modes.
 export function uploadSheetModel(view = {}, desktop = false) {
   const keepsNames = Boolean(view.keeps_names);

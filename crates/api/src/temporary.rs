@@ -141,7 +141,11 @@ fn keep_drafts(
             {
                 w.collection.clear_feed_location(feed.id)?;
             }
-            Err(error) if error.kind() == PipelineErrorKind::NotFound => {}
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    PipelineErrorKind::NotFound | PipelineErrorKind::FeedFileMissing
+                ) => {}
             Err(error) => return Err(error.into()),
         }
     }

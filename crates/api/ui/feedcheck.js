@@ -306,9 +306,10 @@ export function checkCount(check, { release = false } = {}) {
 }
 
 // The row "Feed check" follows ADR 0316 items 2 and 3.
-export function feedCheckRow(check, { failed = false, release = false, reading = false } = {}) {
+// `opened` is false when the draft did not open: the page then has no sheet.
+export function feedCheckRow(check, { failed = false, release = false, reading = false, opened = true } = {}) {
   if (reading || (!check && !failed)) return { mark: 'none', symbol: '–', text: 'Checking…', show: false };
-  if (failed) return { mark: 'none', symbol: '–', text: 'Not checked', show: true };
+  if (failed) return { mark: 'none', symbol: '–', text: 'Not checked', show: opened };
   const count = checkCount(check, { release });
   if (count > 0) return { mark: 'cross', symbol: '×', text: `${count} ${count === 1 ? 'finding' : 'findings'}`, show: true };
   const unread = unreadableRows(check).length;
@@ -337,7 +338,7 @@ export const OPEN_ACTIONS = ['open-track', 'open-tracks', 'open-cover', 'open-re
 // The release list: five rows from the findings of the draft and the row
 // "Feed check", at all times (ADR 0302 items 47 to 49, 51 and 79). While the draft has
 // the finding `no_tracks`, the audio row shows "–" and has no button.
-export function releaseChecklist(check, { failed = false, deleted = false, reading = false } = {}) {
+export function releaseChecklist(check, { failed = false, deleted = false, reading = false, opened = true } = {}) {
   const findings = check && Array.isArray(check.findings) ? check.findings.filter((finding) => RELEASE_KINDS.includes(finding.kind)) : [];
   const first = (kind) => findings.find((finding) => finding.kind === kind);
   const noAudio = findings.filter((finding) => finding.kind === 'no_audio_file').length;
@@ -367,7 +368,7 @@ export function releaseChecklist(check, { failed = false, deleted = false, readi
   const title = deleted ? 'The feed file is deleted. Put the file back to check this release.'
     : !check ? (failed && !reading ? 'Studio could not check this release.' : 'Checking this release…') : count === 0 ? 'This release has each thing it needs.' : `This release needs ${count} ${count === 1 ? 'thing' : 'things'}`;
   const feed = deleted ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
-    : feedCheckRow(check, { failed, release: true, reading });
+    : feedCheckRow(check, { failed, release: true, reading, opened });
   return { title, rows, feed };
 }
 

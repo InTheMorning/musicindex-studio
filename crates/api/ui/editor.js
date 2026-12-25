@@ -2,7 +2,7 @@ import { outsideReviewPath } from './outsidecheck.js';
 import { displayDateTime, TRACK_PUBLICATION_NOTE } from './datetime.js';
 import { missingFileFinding, addressLine } from './fileaddress.js';
 import { SaveNotice } from './savenoticeview.js';
-import { uploadSheetModel, folderUploadView } from './manualupload.js';
+import { uploadSheetModel, folderUploadView, uploadProgress } from './manualupload.js';
 // The album editor (task 011, ADR 0022), its pages (task 014c, ADR 0029
 // items 5 to 10) and its toolbar and sheets (task 014b, ADR 0029). The UI
 // edits the typed model of the draft. Each list entry carries its key, and
@@ -12,7 +12,7 @@ import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, cancelOnEnter, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice, diffHasWork, SAME_DRAFT } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
-import { cannotOpen } from './errors.js';
+import { cannotOpen, draftOpenFailureTitle } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
@@ -889,7 +889,7 @@ export function NostrSheet({ open, value, feedId, person, startQuery, offerPeopl
             <span>Use the profile picture</span></label>
         </div>`}
         <section class="page-section"><h2>From Music Index</h2>
-          <div class="group"><button class="link-row" type="button" onClick=${() => setFinding(true)}>
+          <div class="group rows"><button class="link-row" type="button" onClick=${() => setFinding(true)}>
             <${Icon} name="search" />
             <span class="text"><span class="label">Fill From a Feed</span>
               <span class="summary">Use the Nostr key of a feed. Few feeds have one.</span></span>
@@ -1276,7 +1276,7 @@ export function HostFolderTree({ tree, selected, onSelect, menu, attrs }) {
   const node = { folders: [tree], files: [] };
   const rows = pickerTreeRows(node);
   const currentIndex = Math.min(current, rows.rows.length - 1);
-  return html`<div class="group host-folder-tree" role="tree" aria-label="Folders"
+  return html`<div class="group rows host-folder-tree" role="tree" aria-label="Folders"
       onKeyDown=${(event) => { if (!event.target.closest('.sort')) onTreeKey(event, currentIndex, setCurrent); }}>
     <${PickerTree} node=${node} indexes=${rows.indexes} parentIndex=${null} current=${currentIndex} opened=${opened}
       onFolder=${(path, open) => setOpened((now) => { const next = new Set(now); if (open) next.add(path); else next.delete(path); return next; })}
@@ -1301,7 +1301,7 @@ function PickerList({ path, kind, byName, onSelect }) {
   const node = hostTree(files);
   const tree = pickerTreeRows(node);
   const currentIndex = Math.min(current, tree.rows.length - 1);
-  return html`${files.length > 0 && html`<div class="group" role="tree" aria-label="Files"
+  return html`${files.length > 0 && html`<div class="group rows" role="tree" aria-label="Files"
       onKeyDown=${(event) => onTreeKey(event, currentIndex, setCurrent)}>
     <${PickerTree} node=${node} kind=${kind} onSelect=${onSelect} indexes=${tree.indexes}
       parentIndex=${null} current=${currentIndex} opened=${opened} onFolder=${onFolder} />
@@ -1348,7 +1348,7 @@ function FilePicker({ pick, id = null }) {
       ${source === 'hosts' && host && html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)}
           value=${host.connectorId} Icon=${Icon} label="File host" onChange=${(entry) => setHostId(entry.connectorId)} />
         <${PickerList} key=${host.connectorId} path=${path} kind=${pick.kind} onSelect=${(file) => pick.choose(file, 'hosts')} />`}
-      ${source === 'computer' && html`<div class="group">
+      ${source === 'computer' && html`<div class="group rows">
           <div class=${dropAreaClass(pick.areaDrop.over, pick.busy)} ...${pick.areaDrop.handlers}>
             <p class="hint drop-text">Drop a file here.</p>
             <input id=${inputId} class="visually-hidden" type="file" disabled=${pick.busy} accept=${list[2].accept}
@@ -1809,7 +1809,7 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
       ${!assetMode().holdAssets && html`<div class="notice" role="status">${ADD_TRACKS_NOTICE}</div>`}
       ${rows.length === 0 && html`<button class="button link" type="button" onClick=${onAddress}>The Audio Is Already Online</button>`}
       ${rows.length === 0 && html`<p class="hint">Select the files to import.</p>`}
-      ${rows.length > 0 && html`<div class="group">
+      ${rows.length > 0 && html`<div class="group rows">
         ${rows.map((row) => html`<${ImportRow} key=${row.id} row=${row} audioOptions=${audioOptions} busy=${adding.busy}
           onRemove=${removeRow} onRetry=${(failed) => { updateRow(failed.id, { state: 'waiting', error: null }); sendQueue(); }} onImageUseChange=${changeImageUse} onNameChange=${(row, value) => updateRow(row.id, { typedName: value })} />`)}
       </div>`}
@@ -1898,11 +1898,11 @@ function FieldView({ diff }) {
     ${g.fold && html`<details class="disclosure" key=${`f${i}`}><summary class="link-row"><span class="summary">${g.fold.summary}</span></summary>
       <div class="form">${g.fold.names.map((name, j) => html`<div class="link-row static" key=${j}><span class="text">${name}</span></div>`)}</div></details>`}`;
   return html`<section class="page-section fieldview"><h2>What changes</h2>
-    ${cards.map((card, c) => html`<div class="group" key=${c}>
+    ${cards.map((card, c) => html`<div class="group rows" key=${c}>
       ${card.parts.map(part)}
       ${lastPlain && c === cards.length - 1 && guardView}
     </div>`)}
-    ${guard && !lastPlain && html`<div class="group">${guardView}</div>`}
+    ${guard && !lastPlain && html`<div class="group rows">${guardView}</div>`}
   </section>`;
 }
 
@@ -1959,14 +1959,14 @@ export function DiffView({ diff }) {
 // plan. A field that both sides changed shows the two values as text, and a
 // short select menu with no start value, so a long value cannot make the
 // menu wider than the screen.
-function MergePanel({ merge, busy, onChoose, onApply }) {
-  const rows = mergeRows(merge.plan);
+function MergePanel({ merge, feeds, busy, onChoose, onApply }) {
+  const rows = mergeRows(merge.plan, feeds, merge.link_role_values);
   return html`<div class="merge-panel">
     <div class="notice" role="status"><strong>${MERGE_TITLE}</strong>${MERGE_INTRO}</div>
     <${MergeFieldList} title=${MERGE_HEADINGS.kept} items=${rows.kept} value="mine" />
     <${MergeFieldList} title=${MERGE_HEADINGS.incoming} items=${rows.incoming} value="hosted" />
     ${rows.conflicts.length > 0 && html`<section class="page-section"><h2>${MERGE_HEADINGS.conflicts}</h2>
-      <div class="group">${rows.conflicts.map((row) => html`<div class="field" key=${row.id}>
+      <div class="group rows">${rows.conflicts.map((row) => html`<div class="field" key=${row.id}>
         <label for=${`merge-${row.id}`}>${row.label}</label>
         <div class="field-body"><span class="hint">Your edit: ${row.mine}</span>
           <span class="hint">Hosted file: ${row.hosted}</span>
@@ -1984,12 +1984,12 @@ function MergePanel({ merge, busy, onChoose, onApply }) {
 function MergeFieldList({ title, items, value }) {
   if (items.length === 0) return null;
   return html`<section class="page-section"><h2>${title}</h2>
-    <div class="group">${items.map((row) => html`<div class="link-row static" key=${row.id}><span class="text">
+    <div class="group rows">${items.map((row) => html`<div class="link-row static" key=${row.id}><span class="text">
       <span class="label" data-fit-allow-break>${row.label}</span>
       <span class="summary" data-fit-allow-break>${row[value]}</span></span></div>`)}</div></section>`;
 }
 
-export function OutsideReview({ feedId, merge, onClose, onChanged }) {
+export function OutsideReview({ feedId, feeds, merge, onClose, onChanged }) {
   const ref = useSheet(true);
   const [result, setResult] = useState(null);
   const { busy, error, run, retry } = useAction();
@@ -2003,7 +2003,7 @@ export function OutsideReview({ feedId, merge, onClose, onChanged }) {
     });
     return () => { live = false; };
   }, [path]);
-  const rows = result && !merge ? mergeRows(result.plan).incoming : [];
+  const rows = result && !merge ? mergeRows(result.plan, feeds, result.link_role_values).incoming : [];
   const apply = () => run(async () => {
     const { version, revision, choices } = result;
     await api(path, { method: 'POST', body: { version, revision, choices } });
@@ -2017,7 +2017,7 @@ export function OutsideReview({ feedId, merge, onClose, onChanged }) {
       ${busy && !result && html`<p class="hint" role="status">Studio reads the public feed…</p>`}
       <${ErrorNotice} error=${error} onRetry=${result ? apply : retry} />
       ${result && (merge
-        ? html`<${MergePanel} merge=${result} busy=${busy} onApply=${apply}
+        ? html`<${MergePanel} merge=${result} feeds=${feeds} busy=${busy} onApply=${apply}
             onChoose=${(id, side) => setResult({ ...result, choices: { ...result.choices, [id]: side } })} />`
         : html`${result.track_order_changed && html`<p class="hint">The track order changed.</p>`}
           ${rows.length ? html`<${MergeFieldList} title=${MERGE_HEADINGS.incoming} items=${rows} value="hosted" />`
@@ -2192,7 +2192,7 @@ export function HostOperations({ diff, connectors, onRemove, onUndoMove, busy = 
   const count = diff.operations.length + diff.blocked.length + (diff.feed_move ? 1 : 0);
   return html`<details class="disclosure host-ops-fold">
     <summary class="link-row"><span class="label">File operations (${count})</span></summary>
-    <div class="group host-ops">
+    <div class="group rows host-ops">
     ${diff.feed_move && html`<${FeedMoveRow} move=${diff.feed_move} addressMove=${Boolean(diff.host_address_move)} connectors=${connectors} onUndo=${onUndoMove} busy=${busy} fromConnectorId=${fromConnectorId} />`}
     ${diff.operations.map((op) => html`<${HostOperationRow}
       key=${`${op.kind}-${op.connector_id}-${op.path}`} op=${op} connectors=${connectors} onRemove=${onRemove} busy=${busy} />`)}
@@ -2417,8 +2417,8 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
     const started = visit.current;
     const current = () => started !== null && visit.current === started;
     if (!(await draft.flush())) return;
-    await draft.load(true);
-    if (!current()) return;
+    // The notice of the draft gives the error of a failed read.
+    if (!(await draft.load(true)) || !current()) return;
     const read = updatedDiff || await api(`/feeds/${feedId}/diff`);
     if (!current()) return;
     setDiff(read);
@@ -2982,13 +2982,13 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
         ? html`<div class="notice error" role="alert"><strong>The draft changed in a different window.</strong>
             Load the draft again to continue. Studio then discards the changes that this window made since the last save.
             <div class="actions"><button class="button" type="button" onClick=${draft.load}>Load the Draft Again</button></div></div>`
-        : html`<${DraftErrorNotice} feedId=${feedId} draft=${draft} />`}
+        : html`<${DraftErrorNotice} feedId=${feedId} draft=${draft} music=${isMusic(feeds.find((f) => f.id === feedId) || {})} />`}
       ${conflict && html`<div class="notice error" role="alert"><strong>${conflictText.heading}</strong>
         ${conflictText.times.map((line) => html`<div>${line}</div>`)}
         <p>${conflictText.cause}</p>
         ${conflictText.showAction && html`<div class="actions"><button class="button" type="button" disabled=${busy}
           onClick=${() => openMerge(conflict)}>Apply My Edits to the New File</button></div>`}</div>`}
-      ${merge && html`<${MergePanel} merge=${merge} busy=${busy} onApply=${applyMerge}
+      ${merge && html`<${MergePanel} merge=${merge} feeds=${feeds} busy=${busy} onApply=${applyMerge}
             onChoose=${(id, side) => setMerge((m) => {
               const choices = { ...m.choices };
               if (side) choices[id] = side; else delete choices[id];
@@ -3033,7 +3033,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
         : !deleted && !hasWork && !pageRefusal && !linkedStop && !addressPanel && html`<p>${SAME_DRAFT}</p>`)}
       ${deleted && html`<div class="notice" role="status"><p>The feed file is deleted from its file host.</p>
         <div class="actions"><button class="button action" type="button" disabled=${busy} onClick=${() => run(async () => { await restoreDeletedFile(feedId, onListChanged); await refreshReviewDiff(); })}>Put the File Back</button></div></div>`}
-      ${diff && hasWork && folderReview.rows.length > 0 && html`<section class="group">
+      ${diff && hasWork && folderReview.rows.length > 0 && html`<section class="group rows">
         <p class="hint">${folderReview.text}</p>
         ${folderReview.rows.map((row) => html`<div class="change-row" key=${row.id}><span class="title">${row.label}</span>
           <span class="sub" data-fit-allow-break>${breakableText(row.path)}</span></div>`)}
@@ -3121,7 +3121,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
     </div>
     <footer>
       ${!deleted && !result && html`
-      <div class="footer-error">${writeError}</div>
+      <div class="footer-error" role="group" tabindex="0" aria-label="Write error">${writeError}</div>
       ${diff && hasWork && !addressesBlocked && !choosing && html`<${AnnounceFooterChoice} choice=${announce} writing=${busy} skip=${announceSkipLine(diff, manualHost)} />`}
       ${deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button destructive" type="button" disabled=${writeBlocked} onClick=${write}>
         ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : deletion.label}</button>`}
@@ -3334,6 +3334,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
   const model = manualUploadRows(view?.folder_upload ? view.rows.map((row) => ({ ...row, temporary: view.temporary,
     matches: checked?.rows.find((check) => check.feed_id === row.feed_id && check.path === row.path && check.address === row.address)?.matches,
   })) : view?.rows, shownUploadFeed(view?.feed, approvedDiff.current, sheet.keepsNames), hostName);
+  const progressText = uploadProgress(view, model.progress);
   // A draft with the bytes of the hosted feed has no upload (ADR 0366 item 25).
   const sameDraft = Boolean(newDiff) && !diffHasWork(newDiff);
   const guidUnconfirmed = error?.code === 'guid_change_unconfirmed';
@@ -3351,13 +3352,13 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
     onCancel=${(event) => { if (writing) event.preventDefault(); }}>
     <header><h2 id="manual-upload-title">${sheet.title || MANUAL_UPLOAD_TEXT.title(view?.host_name || hostName)}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${writing} onClick=${() => ref.current.close()}>✕</button></header>
-    <div class="body"><p class="hint" role="status">${sheet.keepsNames ? '' : model.progress}</p>
+    <div class="body">${progressText && (view || !error) && html`<p class="hint" role="status">${progressText}</p>`}
       <${ErrorNotice} error=${error?.code === 'new_address' || moveRefusal || guidUnconfirmed ? null : error} />
       ${guidUnconfirmed && html`<div class="notice error" role="alert"><strong>This write changes the feed GUID.</strong><p>Type the feed title in Review.</p></div>`}
       ${moveRefusal && html`<${LinkRefusal} refusal=${moveRefusal} uploaded=${true} />`}
       ${sheet.keepsNames && addressNotice}
       <${SaveNotice} saved=${savedPath} showFolder=${view?.show_folder} />
-      ${view && html`<section class="group">
+      ${view && html`<section class="group rows">
         <div class="upload-intro"><p>${sheet.instruction}</p>
         <div class="actions">
           ${sheet.saveFolder ? html`${sheet.saveFiles && html`<button class="button" type="button" disabled=${busy} onClick=${saveAll}>${sheet.save}</button>`}
@@ -3368,9 +3369,9 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
         ${checked && sheet.showCheckCount && html`<p role="status">${checked.matched} of ${checked.count} match</p>
           ${!sheet.folderUpload && checked.rows.filter((row) => !row.matches).map((row) => html`<p key=${row.path}>${breakableText(row.path)} · ${sheet.notAtAddress}</p>`)}`}
         </div>
-        ${sheet.needsAddress && html`<p>${sheet.addressHint}</p><button class="button" type="button" onClick=${() => { ref.current.close(); nav?.go({ name: 'hosts', edit: view.connector_id }); }}>Edit</button>`}
+        ${sheet.needsAddress && html`<p class="hint">${sheet.addressHint}</p><div class="actions"><button class="button" type="button" onClick=${() => { ref.current.close(); nav?.go({ name: 'hosts', edit: view.connector_id }); }}>Edit</button></div>`}
         ${!sheet.keepsNames && html`<${AreaField} id="manual-addresses" label="Addresses" value=${addressText} onInput=${(event) => setAddressText(event.target.value)} />
-          <button class="button action" type="button" disabled=${busy || !addressText.trim()} onClick=${matchAddresses}>Check Addresses</button>
+          <div class="actions"><button class="button action" type="button" disabled=${busy || !addressText.trim()} onClick=${matchAddresses}>Check Addresses</button></div>
           ${unmatched.map((entry) => html`<div key=${entry.address} class="notice">
             <p>${breakableText(entry.address)}</p><p>${entry.readable ? sheet.noMatch : MANUAL_UPLOAD_TEXT.readFailed}</p>
             <div class="actions"><button class="button" type="button" onClick=${() => { setAddressText(entry.address); document.getElementById('manual-addresses')?.focus(); }}>Paste Again</button>
@@ -4824,7 +4825,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
               <span class=${opened && opened.guid === h.feed_guid ? 'go open' : 'go'} aria-hidden="true">›</span>
             </button>
             ${!wholeFeeds && opened && opened.guid === h.feed_guid && html`<div>
-              ${opened.tracks.length === 0 && html`<p class="hint">This feed has no tracks.</p>`}
+              ${opened.tracks.length === 0 && html`<p class="hint group-text">This feed has no tracks.</p>`}
               ${opened.tracks.map((t) => html`<${PickerTrack} key=${t.track_guid} pick=${pickFromIndex(opened, t)}
                 remoteItems=${remoteItems} onAdd=${onAdd} />`)}
             </div>`}
@@ -4835,8 +4836,8 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
         ${mine === null && !own.error && html`<p class="hint" role="status">Loading your releases…</p>`}
         ${mine && mine.length === 0 && html`<p class="hint">${wholeFeeds ? 'Your collection has no feeds.' : 'Your collection has no release with tracks.'}</p>`}
         ${wholeFeeds && mine && mine.length > 0 && ownFeeds.length === 0 && html`<p class="hint">Your collection has no other feed with a feed GUID.</p>`}
-        ${ownFeeds.length > 0 && html`<div class="group">${ownFeeds.map(feedRow)}</div>`}
-        ${groups.map((g) => html`<div class="group" key=${g.key}>
+        ${ownFeeds.length > 0 && html`<div class="group rows">${ownFeeds.map(feedRow)}</div>`}
+        ${groups.map((g) => html`<div class="group rows" key=${g.key}>
           <h3 class="pick-head">${g.title}</h3>
           ${g.tracks.map((pick) => html`<${PickerTrack} key=${pick.item_guid} pick=${pick} remoteItems=${remoteItems} onAdd=${onAdd} />`)}
         </div>`)}
@@ -6617,7 +6618,7 @@ function LibraryFolderSheet({ open, path, defaultPath, onMove, onClose }) {
     <header><h2 id="library-folder-title">Change Library Folder</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body form">
-      <div class="group">
+      <div class="group rows">
         <div class="link-row static"><span class="text"><span class="label">Selected folder</span>
           <span class="summary mono address-text" data-fit-allow-break aria-live="polite">${target}</span></span></div>
       </div>
@@ -6626,14 +6627,14 @@ function LibraryFolderSheet({ open, path, defaultPath, onMove, onClose }) {
         <button class="button" type="button" disabled=${action.busy} onClick=${() => setTarget(defaultPath || '')}>Default</button>
         ${!desktopApp && !addingFolder && html`<button class="button" type="button" onClick=${() => setAddingFolder(true)}>New Folder</button>`}
       </div>
-      ${!desktopApp && addingFolder && html`<div class="group">
+      ${!desktopApp && addingFolder && html`<div class="group rows">
         <div class="field"><label for="new-library-folder">${parent ? `New folder in ${parent}` : 'New folder'}</label>
           <input id="new-library-folder" value=${newFolderName} onInput=${(event) => setNewFolderName(event.target.value)} /></div>
         <div class="actions"><button class="button" type="button" onClick=${() => { setAddingFolder(false); setNewFolderName(''); }}>Cancel</button>
           <button class="button" type="button" disabled=${action.busy || !newFolderName.trim()} onClick=${makeFolder}>Create Folder</button></div>
       </div>`}
       ${!desktopApp && html`<section class="page-section"><h2>${parent ? `In ${parent}` : 'In the library folder'}</h2>
-        <div class="group folder-browser">
+        <div class="group rows folder-browser">
           ${parent && html`<button class="link-row" type="button" onClick=${() => setParent(parent.split('/').slice(0, -1).join('/'))}>
             <span class="go" aria-hidden="true">‹</span><span class="text"><span class="label">Up One Level</span></span></button>`}
           ${folders.map((folder) => {
@@ -7081,7 +7082,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
       <${ErrorNotice} error=${check.error} />
       ${texts.reading && (!check.error || check.reading) && html`<p class="hint" role="status">${texts.reading}</p>`}
       ${texts.none && !check.failed && html`<p class="hint">${texts.none}</p>`}
-      ${(duration || pubDate) && html`<div class="group host-ops">
+      ${(duration || pubDate) && html`<div class="group rows host-ops">
         ${duration && html`<div class="host-op-row">
           <span class="text"><span class="title">${duration.title}</span>${duration.text && html`<span class="sub" role="status">${duration.text}</span>`}</span>
           ${duration.button && html`<button class="button" type="button" disabled=${busy || actionBusy || readingDurations}
@@ -7094,7 +7095,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
         </div>`}
       </div>`}
       ${!duration && durationResult && html`<p class="hint" role="status">${durationReadText(durationResult)}</p>`}
-      ${(rows.length > 0 || unreadable.length > 0) && html`<div class="group host-ops">
+      ${(rows.length > 0 || unreadable.length > 0) && html`<div class="group rows host-ops">
         ${rows.map((row) => html`<div class="host-op-row" key=${row.key}>
           <span class=${`kind${row.warning ? ' warning' : ''}${row.stop ? ' stop' : ''}`}>${row.level}</span>
           <span class="text">
@@ -7121,13 +7122,13 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
 // A draft that cannot open shows no save status above its notice.
 const draftStatusText = (draft) => (cannotOpen(draft) ? null : STATUS[draft.status]);
 
-function DraftErrorNotice({ feedId, draft }) {
+function DraftErrorNotice({ feedId, draft, music }) {
   if (draft.error?.code === 'folder_copy_not_uploaded') return html`<${FolderCopyNotice} feedId=${feedId} draft=${draft} />`;
   if (cannotOpen(draft)) {
-    return html`<${ErrorNotice} error=${draft.error} action="Studio could not open the draft." onRetry=${draft.load} />`;
+    return html`<${ErrorNotice} error=${draft.error} action=${draftOpenFailureTitle(draft, music)} alwaysRetry=${draft.error?.code === 'feed_file_missing'} onRetry=${() => draft.load(true)} />`;
   }
   return html`<${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? draft.error.message : 'Studio could not save the change.'}
-    onRetry=${draft.error?.code === 'put_back_failed' ? draft.load : () => draft.flush()} />`;
+    onRetry=${draft.error?.code === 'put_back_failed' ? () => draft.load(true) : () => draft.flush()} />`;
 }
 
 function FolderCopyNotice({ feedId, draft }) {
@@ -7203,7 +7204,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   useEffect(() => { if (staleArtwork) onArtwork(null); }, [staleArtwork]);
   if (!model) {
     return html`<div class="page">${draftStatusText(draft) && html`<p class="hint" role="status">${draftStatusText(draft)}</p>`}
-      <${DraftErrorNotice} feedId=${feed.id} draft=${draft} /></div>`;
+      <${DraftErrorNotice} feedId=${feed.id} draft=${draft} music=${isMusic(feed)} /></div>`;
   }
   // A publisher feed has the publisher page and the Files page only (ADR
   // 0041 item 3).

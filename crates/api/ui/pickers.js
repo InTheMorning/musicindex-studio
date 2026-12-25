@@ -15,7 +15,7 @@ import { searchFeedWords } from './addfeeds.js';
 // `PickFillRow`. `mode` 'grid' gives the keys of the tiles view (item 3,
 // musicindex ADR 0078 R-GRIDKEY-1).
 const ROWS = ':scope > button.link-row, :scope > .link-row.static > button.link-row';
-export function RowList({ children, className = 'group', selector = ROWS, mode = 'list', as = 'div' }) {
+export function RowList({ children, className = 'group rows', selector = ROWS, mode = 'list', as = 'div' }) {
   const [current, setCurrent] = useState(0);
   const ref = useRef(null);
   const sync = (node) => {
@@ -279,7 +279,7 @@ export function PickerLayout({ id, onSubmit, fields, notice, musicindex, lists, 
     if (form.current && e.target.closest('button.link-row:not(:disabled)')) form.current.scrollIntoView({ block: 'nearest' });
   };
   const indexSection = html`<section class="page-section"><h2>From Music Index</h2>
-      <div class="group"><button class="link-row" type="button" onClick=${musicindex.onOpen}>
+      <div class="group rows"><button class="link-row" type="button" onClick=${musicindex.onOpen}>
         <${Icon} name="search" />
         <span class="text"><span class="label">${musicindex.title}</span>
           <span class="summary">${musicindex.summary}</span></span>
@@ -394,7 +394,7 @@ function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }
       <${ErrorNotice} error=${problem} />
       ${none && html`<p class="hint" role="status">${empty}</p>`}
       ${options === null && html`<${SearchResults} query=${fields.query} search=${search} listOpen=${fields.open} onPick=${open} />`}
-      ${options !== null && html`<div class="group">${options.map((option) => html`<button class="link-row" type="button" key=${option.id} onClick=${() => onPick(option.values)}>
+      ${options !== null && html`<div class="group rows">${options.map((option) => html`<button class="link-row" type="button" key=${option.id} onClick=${() => onPick(option.values)}>
         <span class="text"><span class="label">${option.title}</span><span class="summary">${option.line}</span></span></button>`)}</div>`}
     </div>
     <footer>${options !== null && html`<button class="button" type="button" onClick=${() => setOptions(null)}>Back</button>`}

@@ -21590,6 +21590,47 @@ async fn the_temporary_start_step_merges_a_public_track_and_detects_a_title_conf
 }
 
 #[tokio::test]
+async fn a_draft_of_a_missing_hosted_file_has_its_own_error_code() {
+    let app = app();
+    let id = set_up(&app).await;
+    std::fs::remove_file(app.feeds.path().join("album.xml")).unwrap();
+    let path = format!("/api/v1/feeds/{id}/draft");
+    let (status, body) = call(&app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+    assert_eq!(body["error"]["code"], "feed_file_missing");
+    let (_, body) = call(&app, "GET", "/api/v1/feeds/99999/draft", None).await;
+    assert_eq!(
+        body["error"]["code"], "not_found",
+        "ADR 0370: the UI must not tell the user to put back the file of an unknown feed."
+    );
+}
+
+#[tokio::test]
+async fn a_merge_gives_the_roles_of_each_publisher_link() {
+    let (app, web, id, _) = linked_temporary_feed().await;
+    rename_through_route(&app, id, "Draft title").await;
+    let podroll = "<podcast:podroll><podcast:remoteItem feedGuid=\"5b8e1d8c-3f0a-5d0c-9d3b-2f1f6d1e7a11\" rel=\"label hosting\"/></podcast:podroll><item>";
+    let linked = FEED
+        .replace("rel=\"artist\"", "rel=\"artist hosting\"")
+        .replacen("<item>", podroll, 1);
+    assert!(linked.contains("artist hosting") && linked.contains("label hosting"));
+    web.set(TEMPORARY_PUBLIC_FEED, 200, linked.into_bytes());
+    let path = format!("/api/v1/feeds/{id}/draft/merge");
+    let (status, merge) = call(&app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::OK, "{merge}");
+    assert_eq!(
+        merge["link_role_values"]["artist hosting"]["roles"],
+        json!(["artist", "hosting"]),
+        "ADR 0367: the core gives the roles of a link, and the UI gives only the words. {merge}"
+    );
+    assert_eq!(
+        merge["link_role_values"]["label hosting"]["roles"],
+        json!(["label", "hosting"]),
+        "ADR 0367: a recommended feed also gets its roles from the core. {merge}"
+    );
+}
+
+#[tokio::test]
 async fn a_public_change_after_review_stops_the_first_temporary_write() {
     let (app, web, id, connector) = linked_temporary_feed().await;
     let bytes = std::fs::read(media_path("tagged.mp3")).unwrap();
@@ -24736,6 +24777,15 @@ async fn the_outside_check_finds_a_folder_pointer_when_the_public_address_alread
         body["new_host"], host["name"],
         "ADR 0211 item 3. Fix: name the connected host for the new address."
     );
+
+    let path = format!("/api/v1/feeds/{id}/outside");
+    let (status, kept) = call(&app, "POST", &format!("{path}/keep"), None).await;
+    assert_eq!(status, StatusCode::OK, "{kept}");
+
+    let (status, hidden) = call(&app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::OK, "{hidden}");
+    assert_eq!(hidden["read"], json!(true), "{hidden}");
+    assert_eq!(hidden["state"], Value::Null, "ADR 0370 item 14: {hidden}");
 }
 
 #[tokio::test]

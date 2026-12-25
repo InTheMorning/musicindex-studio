@@ -474,7 +474,7 @@ function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, o
     <${Field} id="add-person-picture" label="Picture address" value=${fields.img} onInput=${(event) => update('img', event.target.value)} />
     <${Field} id="add-person-information" label="Website" value=${fields.href} onInput=${(event) => update('href', event.target.value)} />
   </div>
-  ${pendingLink && html`<div class="group"><div class="link-row static"><span class="text"><span class="label">${pendingLink.title}</span>
+  ${pendingLink && html`<div class="group rows"><div class="link-row static"><span class="text"><span class="label">${pendingLink.title}</span>
     <span class="summary">Page to link</span></span>
     <button class="button action" type="button" aria-label=${`Remove the link to ${pendingLink.title}`} onClick=${() => setPendingLink(null)}>Remove</button></div></div>`}`;
   return html`<header><h2 id="add-person-title">Add a Person</h2>
@@ -521,11 +521,11 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
     // A collapsed list has no heading: its summary line names the values
     // (ADR 0113 item 6).
     if (list.state === 'collapsed') {
-      return html`<div class="group suggest-gap"><details class="disclosure">
+      return html`<div class="group rows suggest-gap"><details class="disclosure">
         <summary class="link-row"><span class="summary">${list.collapsedLine}</span></summary>
         <div class="form">${rows}</div></details></div>`;
     }
-    return html`<p class="hint suggest-heading">${list.heading}</p><div class="group">${rows}</div>`;
+    return html`<p class="hint suggest-heading">${list.heading}</p><div class="group rows">${rows}</div>`;
   };
   const valueGroup = (kind, title, key, field, empty, art) => {
     const list = values[key] || [];
@@ -589,10 +589,10 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
       onChange=${(role, group) => update({ usual_role: role, usual_group: group })} />
     </div>`;
   return html`${valueGroup('picture', 'Pictures', 'pictures', 'img', 'No picture yet.', true)}
-    ${pageRows.img.length > 0 && html`<div class="group suggest-gap">${pageRows.img}</div>`}
+    ${pageRows.img.length > 0 && html`<div class="group rows suggest-gap">${pageRows.img}</div>`}
     ${suggestions('img')}
     <div class="suggest-gap">${valueGroup('website', 'Websites', 'websites', 'href', 'No website yet.', false)}</div>
-    ${pageRows.href.length > 0 && html`<div class="group suggest-gap">${pageRows.href}</div>`}
+    ${pageRows.href.length > 0 && html`<div class="group rows suggest-gap">${pageRows.href}</div>`}
     ${suggestions('href')}`;
 }
 
@@ -850,7 +850,7 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
       ${mode === 'search' && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-query" label="Name" type="search" value=${query}
         ...${fields.input} onInput=${(event) => { setEdited(true); fields.input.onInput(event); }}>${fields.list}<//></div><p class="hint">${FIND_HINT}</p></section>`}
       <section class="page-section"><h2>${pages.matchingTitle}</h2>
-        ${pages.matching.length ? html`<div class="group">${pages.matching.map(pageRow)}</div>`
+        ${pages.matching.length ? html`<div class="group rows">${pages.matching.map(pageRow)}</div>`
           : html`<p class="empty">${pages.emptyText}</p>`}</section>
       <${PickFold} id=${`other-person-pages-${personId}`} title=${pages.otherTitle} startOpen=${false}
         rows=${pages.other.map(pageRow)} />
@@ -859,7 +859,7 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
       <${ErrorNotice} error=${error} />
       ${(rows === null ? [] : lookupGroups(rows)).map((group, index) => html`<section class="page-section" key=${`${group.level}-${index}`}>
           <h2>${group.heading}</h2><p class="hint">${group.note}</p>
-          <div class="group">${group.rows.map((row) => html`<${LookupRow} key=${row.feed_guid} row=${row} onClick=${() => onPick(row)} />`)}</div>
+          <div class="group rows">${group.rows.map((row) => html`<${LookupRow} key=${row.feed_guid} row=${row} onClick=${() => onPick(row)} />`)}</div>
         </section>`)}
       ${rows === null && html`<p class="empty" role="status">${FIND_WAIT}</p>`}
       ${note && html`<p class="hint" role="status">${note.message}</p>`}
@@ -926,7 +926,7 @@ function ValuesForm({ personId, row, feeds, shown, onBack, onFill }) {
   const title = row.title || 'Untitled feed';
   return html`<header><h2 id="values-title">${`From Music Index: ${title}`}</h2></header>
     <div class="body">
-      <div class="group"><div class="link-row static"><${PersonArt} person=${{ img: row.image_url, name: title }} />
+      <div class="group rows"><div class="link-row static"><${PersonArt} person=${{ img: row.image_url, name: title }} />
         <span class="text"><span class="label">${title}</span>
           <span class="summary" title=${kind.help || undefined} aria-description=${kind.help || undefined}><span class=${`dot ${kind.dot}`} aria-hidden="true"></span>${kind.text}</span>
           <a class="button link index-link" href=${musicindexFeedUrl(row.feed_guid)} target="_blank" rel="noopener">Open on musicindex.org</a></span></div></div>
@@ -1471,7 +1471,7 @@ function CreditAddForm({ person, feedId, title, position, onMade, close }) {
       <div class="group rows"><${RoleMenu} id="credit-role" label="Role" role=${role} group=${group}
         onChange=${(nextRole, nextGroup) => { setRole(nextRole); setGroup(nextGroup); }} /></div>
       <section class="page-section"><h2>The credit</h2>
-        <div class="group"><div class="link-row static key-line">
+        <div class="group rows"><div class="link-row static key-line">
           <${PersonArt} person=${person} />
           <span class="text"><span class="label">${person.name}</span>
             ${roleLine && html`<span class="summary">${roleLine}</span>`}
@@ -1809,7 +1809,7 @@ export function ReviewPanels({ findings, feeds, busy, onRepair, onUse, proposals
             .map((block, i) => html`<${DifferenceBlock} key=${i} block=${block} />`)}</div>
         </details>`;
         })}</div></div>`)}</div>`}
-    ${fromPeople && html`<section class="page-section"><h2>${fromPeople.title}</h2><div class="group">
+    ${fromPeople && html`<section class="page-section"><h2>${fromPeople.title}</h2><div class="group rows">
       ${fromPeople.groups.map((group) => html`<div class="link-row static" key=${group.personId}>
         <span class="text"><span class="label">${group.name}</span><span class="summary">${group.summary}</span></span>
         <button class="button action" type="button" disabled=${busy || acting} onClick=${() => onUseAll(group)}>${group.button}</button>
@@ -1939,7 +1939,7 @@ function WalletForm({ kind, recipient, uses, feeds, go }) {
           placeholder="Select an artist or label" options=${memberChoices(feeds)} />
         <${Field} id="op-percent" label="Percentage" type="number" min="1" max="99" step="1" required
           hint="The share of the new recipient, from 1 to 99." value=${fields.percent} onInput=${(e) => set({ percent: e.target.value })} /></div>
-        <div class="group"><details class="disclosure">
+        <div class="group rows"><details class="disclosure">
           <summary class="link-row"><span class="label">Recipient</span><span class="summary">${walletDetailsLine(fields)}</span></summary>
           <div class="form">${typeMenu}
             <${Field} id="op-name" label="Name" value=${fields.name} onInput=${(e) => set({ name: e.target.value })} />
@@ -2029,7 +2029,7 @@ function WalletPersonForm({ recipient, go, onCancel }) {
         ${state.personId === NEW_PERSON && html`<${Field} id="wallet-person-name" label="Name" required mark=${!!state.showPerson} value=${state.name}
           onInput=${(e) => setState({ ...state, name: e.target.value })} />`}</div>
       `}
-      <div class="group">${row.lines.map((line, i) => html`<div class="link-row static" key=${i}><span class="text">
+      <div class="group rows">${row.lines.map((line, i) => html`<div class="link-row static" key=${i}><span class="text">
         <span class="label">${line}</span>${i === 0 && html`<span class="summary">${row.count}</span>`}</span></div>`)}</div>
       ${state && html`<p class="hint">${WALLET_TO_PERSON_HINT}</p>`}
       <${ErrorNotice} error=${error} />

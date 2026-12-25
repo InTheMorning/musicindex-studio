@@ -1,7 +1,7 @@
 // The upload sheet model (ADR 0293 items 14 to 22).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { folderUploadView, manualUploadRows, shownUploadFeed, manualNewAddressWarning, uploadSheetModel, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
+import { folderUploadView, manualUploadRows, shownUploadFeed, manualNewAddressWarning, uploadSheetModel, uploadProgress, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
 
 test('a manual replacement names the old audio file (ADR 0351)', () => {
   const model = manualUploadRows([{ file_id: 1, path: 'New.mp3', status: 'open', replaces: 'https://example.test/Old.mp3' }], {}, 'Bandzoogle');
@@ -188,4 +188,11 @@ test('ADR 0366 item 25: a session of a different diff needs a review', () => {
   assert.equal(row(shownUploadFeed(open, 'first', true)), 'review_required', owner);
   const changed = manualUploadRows([], shownUploadFeed({ ...open, approved: false }, 'later', true), 'Site').rows[0];
   assert.deepEqual([changed.status, changed.text], ['review_required', 'The draft changed after Review. Review the feed again before the upload.'], owner);
+});
+
+test('upload progress waits for the session', () => {
+  const { progress } = manualUploadRows([], null);
+  assert.equal(uploadProgress(null, progress), 'Loading…');
+  assert.equal(uploadProgress({ rows: [] }, progress), '0 of 0');
+  assert.equal(uploadProgress({ keeps_names: true }, progress), null);
 });

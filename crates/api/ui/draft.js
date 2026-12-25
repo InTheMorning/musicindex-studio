@@ -126,6 +126,8 @@ const newWork = (feedId) => ({
   received: { current: 0 },
   // The number of edits, for a read that is in progress.
   touched: { current: 0 },
+  // The number of reads. An earlier read that fails late changes nothing.
+  reads: { current: 0 },
 });
 
 function workFor(feedId) {
@@ -200,7 +202,7 @@ export function useDraft(feedId) {
   const own = workFor(feedId);
   const active = useRef(own);
   active.current = own;
-  const { current, revision, dirty, inflight, timer, pendingChanges, late, received, touched } = own;
+  const { current, revision, dirty, inflight, timer, pendingChanges, late, received, touched, reads } = own;
 
   const show = (draft) => {
     received.current += 1;
@@ -260,17 +262,20 @@ export function useDraft(feedId) {
   // A load after Write, Discard or a route other than the draft save clears
   // the undo history (ADR 0227 items 8 and 10). The first load of the page
   // gives `keepHistory` true, so that the history stays when the user comes
-  // back to the feed (ADR 0227 item 7).
+  // back to the feed (ADR 0227 item 7). The answer is true when the draft shows.
   const load = useCallback(async (keepHistory = false) => {
     if (feedId === null) {
       setStatus('idle');
-      return;
+      return false;
     }
-    if (active.current !== own) return;
+    if (active.current !== own) return false;
     if (keepHistory !== true) history.clear();
     setCanUndo(history.canUndo);
     setCanRedo(history.canRedo);
+    const read = ++reads.current;
     setStatus('loading');
+    // The error of an earlier read or save is not the state of this read.
+    setError(null);
     try {
       let seen = received.current;
       const before = touched.current;
@@ -281,15 +286,18 @@ export function useDraft(feedId) {
       // save.
       while (active.current === own && (received.current !== seen
         || ((keepHistory === true || touched.current !== before) && (dirty.current || inflight.current)))) {
-        if (!(await flush())) return;
+        if (!(await flush())) return false;
         seen = received.current;
         draft = await api(`/feeds/${feedId}/draft`);
       }
-      if (active.current === own) show(draft);
+      if (active.current !== own) return false;
+      show(draft);
+      return true;
     } catch (e) {
-      if (active.current !== own) return;
+      if (active.current !== own || read !== reads.current) return false;
       setError(e);
-      setStatus('failed');
+      setStatus('load_failed');
+      return false;
     }
   }, [feedId, history]);
 

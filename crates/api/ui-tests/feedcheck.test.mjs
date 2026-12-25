@@ -21,6 +21,7 @@ test('ADR 0326 item 69: the narrow Feed check line is a button only when the she
   for (const [row, mark, symbol, text, button] of [
     [feedCheckRow(check([finding('no_language', null)])), 'cross', '×', 'Feed check · 1 finding', true],
     [feedCheckRow(null, { failed: true }), 'none', '–', 'Feed check · Not checked', true],
+    [feedCheckRow(null, { failed: true, opened: false }), 'none', '–', 'Feed check · Not checked', false],
     [feedCheckRow(check([])), 'check', '✓', 'Feed check', false],
     [feedCheckRow(null), 'none', '–', 'Feed check · Checking…', false],
   ]) {

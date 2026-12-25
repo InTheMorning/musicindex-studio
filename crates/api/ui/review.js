@@ -7,7 +7,7 @@
 import { shortKey } from './nostrkey.js';
 import { guidChangeView } from './feedcheck.js';
 import { feedFieldTab, trackFieldTab } from './pages.js';
-import { pageTabs, trackKey } from './shell.js';
+import { entryFeed, pageTabs, roleWord, trackKey } from './shell.js';
 import { liveKey } from './live.js';
 import { profileName, keyWarning, openLabel } from './people.js';
 import { percentages, percentText, isFee, recipientTitle, WALLET_TYPES, NODE_ADDRESS } from './recipients.js';
@@ -201,6 +201,9 @@ export const KEY_WORDS = {
   values: 'Payments', web_master: 'Webmaster', last_build_date: 'Build date', generator: 'Generator', publisher: 'Artist or label',
   // Keys of the entries that the list above does not name.
   npub: 'Nostr key', role: 'Role', group: 'Group', href: 'Website', img: 'Picture',
+  alt: 'Description', aspect_ratio: 'Aspect ratio', width: 'Width', height: 'Height', id: 'ID', identifier: 'Name',
+  item_guid: 'Track GUID', custom_key: 'Custom key', custom_value: 'Custom value', uri: 'Address',
+  content_type: 'File type', protocol: 'Protocol', label: 'Label',
   address: 'Address', recipient_type: 'Type', feed_url: 'Address', feed_guid: 'Feed GUID', split: 'Split', fee: 'Fee', type: 'Type', purpose: 'Purpose', text: 'Text',
 };
 
@@ -470,30 +473,105 @@ const mergeLabel = (field) => {
   return field.track ? `${field.track} · ${word}` : word;
 };
 
-// A whole track shows its title, or that it is gone.
-const mergeValue = (field, value) => {
-  if (!field.key) return value ? (value.title || 'Track') : 'No track';
-  // A list, such as the credits, shows one short text for each entry.
-  if (Array.isArray(value)) {
-    if (!value.length) return 'none';
-    return value.map((entry) => {
-      // An entry with no text at all shows as 'No name', not as JSON.
-      const name = brief(entry) || 'No name';
-      const role = entry && typeof entry === 'object' && entry.role && entry.role !== name ? ` (${entry.role})` : '';
-      return `${name}${role}`;
-    }).join(', ');
-  }
-  return valueText(value, field.key, {});
+// `href` is the website of a credit, and the address of each other entry.
+const mergeWord = (key, name) => (name === 'href' && key !== 'persons' ? 'Address' : keyWord(name));
+
+// The fields of an entry that `used` does not name, each with its label.
+function mergeFieldTexts(entry, key, context, used = []) {
+  return Object.entries(entry).filter(([name]) => name !== 'key' && !used.includes(name)).flatMap(([name, value]) => {
+    const text = mergeDataText(name, value, context);
+    return text ? [`${mergeWord(key, name)}: ${text}`] : [];
+  });
+}
+
+// The core gives the roles of a `rel` value.
+const relWords = (rel, context) => {
+  const roles = context.roles[rel]?.roles || [];
+  return roles.length ? roles.map(roleWord).join(', ') : roleWord(rel);
 };
 
-// The rows of a plan of the core, with the words of each value.
-export function mergeRows(plan) {
-  const row = (field) => ({
-    id: field.id,
-    label: mergeLabel(field),
-    mine: mergeValue(field, field.mine),
-    hosted: mergeValue(field, field.hosted),
+// The text of one entry, and the fields that the text shows.
+function mergeEntryParts(entry, key, context) {
+  if (key === 'remote_items') {
+    const feed = entryFeed(context.feeds, entry)?.title;
+    const name = entry.title || feed || entry.feed_url || entry.feed_guid;
+    const track = !entry.title && entry.item_guid ? `${keyWord('item_guid')}: ${entry.item_guid}` : null;
+    const text = [name, track].filter(Boolean).join(' · ');
+    const role = entry.rel && relWords(entry.rel, context);
+    const shown = entry.title ? ['title'] : feed ? [] : entry.feed_url ? ['feed_url'] : ['feed_guid'];
+    return { text: [text, role && (text ? `(${role})` : role)].filter(Boolean).join(' ') || 'No name',
+      used: [...shown, 'rel', ...(track ? ['item_guid'] : [])] };
+  }
+  if (key === 'atom_links') return { text: pendingText(entry.href) || 'No address', used: ['href'] };
+  if (isRecipient(entry)) {
+    const used = ['name', 'address', 'recipient_type', 'split', 'fee'];
+    return { text: [`${recipientTitle(entry) || 'No name'}: ${recipientText(entry, `share ${entry.split ?? '—'}`)}`,
+      ...mergeFieldTexts(entry, key, context, used)].join(' · '), used: Object.keys(entry) };
+  }
+  const field = ['name', 'title', 'url', 'address', 'role', 'guid'].find((name) => typeof entry[name] === 'string' && entry[name]);
+  if (!field) return { text: mergeFieldTexts(entry, key, context).join(', ') || 'No name', used: Object.keys(entry) };
+  const name = pendingText(entry[field]);
+  return entry.role && field !== 'role' ? { text: `${name} (${entry.role})`, used: [field, 'role'] } : { text: name, used: [field] };
+}
+
+// The texts of an entry, from the shortest to the longest. The last one gives
+// each field with its full value.
+const ENTRY_TEXTS = [
+  (entry, key, context) => mergeEntryParts(entry, key, context).text,
+  (entry, key, context) => {
+    const { text, used } = mergeEntryParts(entry, key, context);
+    return [text, ...mergeFieldTexts(entry, key, context, used)].join(' · ');
+  },
+  (entry, key, context) => mergeFieldTexts(entry, key, { ...context, full: true }).join(' · ') || 'No name',
+];
+
+// `other` is the list of the other side. An entry gets the shortest text that
+// no different entry there has, so that the user can compare the two sides.
+function mergeEntryText(entry, key, context, other) {
+  const longest = ENTRY_TEXTS.at(-1);
+  if (context.full) return longest(entry, key, context);
+  const different = other.filter((found) => JSON.stringify(found) !== JSON.stringify(entry));
+  const textOf = ENTRY_TEXTS.find((of) => different.every((found) => of(found, key, context) !== of(entry, key, context)));
+  return (textOf || longest)(entry, key, context);
+}
+
+// The text of one value. The full text is not shortened.
+const mergeScalar = (key, value, context) => (context.full && key !== 'recipient_type' ? String(value) : valueText(value, key, {}));
+
+const isObject = (value) => Boolean(value) && typeof value === 'object';
+function mergeDataText(key, value, context, other = null) {
+  if (value == null) return null;
+  if (value === '') return context.full ? 'empty' : null;
+  if (Array.isArray(value)) {
+    const others = Array.isArray(other) ? other.filter(isObject) : [];
+    return value.map((entry) => (isObject(entry) ? mergeEntryText(entry, key, context, others) : mergeScalar(key, entry, context)))
+      .join(', ') || null;
+  }
+  if (typeof value !== 'object') return mergeScalar(key, value, context);
+  // These two values hold only a list of links.
+  if (key === 'publisher' || key === 'podroll') return mergeDataText('remote_items', value.remote_items, context, other?.remote_items);
+  return mergeFieldTexts(value, key, context).join(', ') || null;
+}
+
+// A whole track shows its title, or that it is gone.
+const mergeValue = (field, value, other, context) => {
+  if (!field.key) return value ? `${context.full ? 'Title: ' : ''}${value.title || 'Track'}` : 'No track';
+  return mergeDataText(field.key, value, context, other) ?? (context.full ? 'Not set' : 'none');
+};
+
+// The rows of a plan of the core, with the words of each value. `roles` gives
+// the roles of each `rel` value, as the answer of the core has them.
+export function mergeRows(plan, feeds = [], roles = {}) {
+  const context = { feeds, roles: roles || {} };
+  const sides = (field, words) => ({
+    mine: mergeValue(field, field.mine, field.hosted, words),
+    hosted: mergeValue(field, field.hosted, field.mine, words),
   });
+  const row = (field) => {
+    const short = sides(field, context);
+    const same = short.mine === short.hosted && JSON.stringify(field.mine ?? null) !== JSON.stringify(field.hosted ?? null);
+    return { id: field.id, label: mergeLabel(field), ...(same ? sides(field, { ...context, full: true }) : short) };
+  };
   return {
     kept: (plan.kept || []).map(row),
     incoming: (plan.incoming || []).map(row),

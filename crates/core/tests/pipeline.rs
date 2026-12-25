@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex};
 use sha2::Digest as _;
 
 use studio_core::announce::{self, AnnounceSkip, AnnouncementState};
-use studio_core::collection::{Collection, ConnectorId, DraftOperationKind, FeedId, LibraryFileId};
+use studio_core::collection::{
+    Collection, ConnectorId, DraftOperationKind, DraftRow, FeedId, LibraryFileId,
+};
 use studio_core::connector::{
     self, Connector, ConnectorError, ConnectorErrorKind, Expected, FileList, FileRead, HostChanges,
     KeptBlob, ListedFile, LocalFolder, NsiteHost, PlannedEvent, S3Bucket, S3Config, S3Credentials,
@@ -6380,6 +6382,10 @@ struct PublicSetup {
 }
 
 fn public_setup() -> PublicSetup {
+    public_setup_with_folder(false)
+}
+
+fn public_setup_with_folder(initial_folder: bool) -> PublicSetup {
     let dir = tempfile::tempdir().unwrap();
     let probe = feed_server("");
     let url = format!("{}/album.xml", probe.address);
@@ -6398,8 +6404,13 @@ fn public_setup() -> PublicSetup {
         .set_setting("library_root", &serde_json::json!(library.root()))
         .unwrap();
     let feed = collection.add_feed(Some(&url), None).unwrap();
+    if initial_folder {
+        collection.set_feed_folder(feed, "album").unwrap();
+    }
     pipeline::refresh_public(&mut collection, &web, feed).unwrap();
-    collection.set_feed_folder(feed, "album").unwrap();
+    if !initial_folder {
+        collection.set_feed_folder(feed, "album").unwrap();
+    }
     library
         .write_feed_xml("album", "album.xml", xml.as_bytes())
         .unwrap();
@@ -6622,6 +6633,7 @@ fn the_write_of_a_moved_public_draft_puts_the_feed_on_the_target_and_nothing_at_
 #[test]
 fn a_moved_public_draft_that_fails_stage_2_keeps_a_placed_file_and_the_next_write_replaces_it() {
     let mut s = public_setup();
+    let snapshots = s.collection.snapshots(s.feed).unwrap();
     pipeline::start_public_draft(&s.collection, &s.library, s.feed).unwrap();
     public_edit(&s);
     pipeline::set_feed_host(&s.collection, &s.hosts, None, s.feed, s.target).unwrap();
@@ -6649,7 +6661,11 @@ fn a_moved_public_draft_that_fails_stage_2_keeps_a_placed_file_and_the_next_writ
     );
     assert!(s.collection.feed(s.feed).unwrap().connector_id.is_none());
     assert!(s.collection.draft_feed_move(s.feed).unwrap().is_some());
-    assert_eq!(s.collection.snapshots(s.feed).unwrap().len(), 0);
+    assert_eq!(
+        s.collection.snapshots(s.feed).unwrap(),
+        snapshots,
+        "ADR 0370 item 22. Keep the first public snapshot after the failed move."
+    );
     assert!(
         s.collection
             .is_placed_feed_file(s.target, "album/album.xml", s.feed)
@@ -8399,6 +8415,7 @@ fn public_read_preserves_a_written_copy_and_the_user_selects_its_draft() {
         FolderCopyChoice::UseHostedFile,
     ] {
         let mut s = public_setup();
+        let initial_snapshots = s.collection.snapshots(s.feed).unwrap();
         let copy_version = s.collection.feed(s.feed).unwrap().last_version.unwrap();
         s.collection.record_feed_write(s.feed, 1, None).unwrap();
         s.collection
@@ -8411,6 +8428,18 @@ fn public_read_preserves_a_written_copy_and_the_user_selects_its_draft() {
             s.library.read_feed_xml("album", "album.xml").unwrap(),
             s.xml.as_bytes()
         );
+        let row = s.collection.feed(s.feed).unwrap();
+        assert_eq!(
+            pipeline::public_comparison_base(&s.collection, Some(&s.library), &row)
+                .unwrap()
+                .and_then(|feed| feed.title)
+                .as_deref(),
+            Some("Hosted Album"),
+            "ADR 0370 item 22. Keep the public version when the release folder keeps the written copy."
+        );
+        let earlier_snapshots = initial_snapshots;
+        let initial_snapshots = s.collection.snapshots(s.feed).unwrap();
+        assert_eq!(initial_snapshots.len(), earlier_snapshots.len() + 1);
         let error = pipeline::start_public_draft(&s.collection, &s.library, s.feed).unwrap_err();
         assert_eq!(error.kind(), PipelineErrorKind::FolderCopyNotUploaded);
         assert!(s.collection.draft(s.feed).unwrap().is_none());
@@ -8435,9 +8464,17 @@ fn public_read_preserves_a_written_copy_and_the_user_selects_its_draft() {
         );
         let snapshots = s.collection.snapshots(s.feed).unwrap();
         match choice {
-            FolderCopyChoice::KeepMyCopy => assert_eq!(snapshots, Vec::new()),
+            FolderCopyChoice::KeepMyCopy => assert_eq!(
+                snapshots, initial_snapshots,
+                "ADR 0370 item 22. Keep the first public snapshot when the user keeps the written copy."
+            ),
             FolderCopyChoice::UseHostedFile => {
-                assert_eq!(snapshots.len(), 1);
+                assert_eq!(
+                    snapshots.len(),
+                    initial_snapshots.len() + 1,
+                    "ADR 0370 item 22. Keep both the first public snapshot and the recovery copy."
+                );
+                assert_eq!(snapshots[1..], initial_snapshots);
                 assert_eq!(snapshots[0].version, copy_version);
                 assert_eq!(
                     s.collection.snapshot_xml(s.feed, snapshots[0].id).unwrap(),
@@ -11041,4 +11078,131 @@ fn f230_a_role_change_keeps_a_hosted_bad_key_but_an_added_credit_cannot_repeat_i
     let error = write_s(&mut s, &diff.id).unwrap_err();
     assert_eq!(error.kind(), PipelineErrorKind::BadKey);
     assert!(error.to_string().contains("items/0/persons/1/npub"));
+}
+
+#[test]
+fn f230_5b_public_read_saves_the_first_and_unchanged_comparison_base() {
+    for unchanged in [false, true] {
+        let server = feed_server(FEED);
+        let url = format!("{}/album.xml", server.address);
+        let web = studio_core::web::Web::new();
+        let mut collection = Collection::open_in_memory().unwrap();
+        let id = collection.add_feed(Some(&url), None).unwrap();
+        if unchanged {
+            let read = studio_core::discover::read_public(&web, &url).unwrap();
+            collection
+                .record_state(id, &read.feed, &read.version)
+                .unwrap();
+        }
+        for _ in 0..2 {
+            pipeline::refresh_public(&mut collection, &web, id).unwrap();
+            let row = collection.feed(id).unwrap();
+            assert!(
+                pipeline::public_comparison_base(&collection, None, &row)
+                    .unwrap()
+                    .is_some(),
+                "ADR 0370 item 22. Save the comparison base for the first and unchanged reads."
+            );
+            assert_eq!(
+                collection.snapshots(id).unwrap().len(),
+                1,
+                "ADR 0370 item 22. Keep one snapshot of each public version."
+            );
+        }
+    }
+}
+
+#[test]
+fn f230_5b_public_read_saves_the_folder_copy_before_replacement() {
+    let mut s = public_setup();
+    let edited = s.xml.replace("Album", "Local Album");
+    s.library
+        .write_feed_xml("album", "album.xml", edited.as_bytes())
+        .unwrap();
+    let hosted = s.xml.replace("Album", "Hosted Album");
+    *s.server.body.lock().unwrap() = hosted.as_bytes().to_vec();
+    pipeline::refresh_public(&mut s.collection, &s.web, s.feed).unwrap();
+    let snapshots = s.collection.snapshots(s.feed).unwrap();
+    assert!(
+        snapshots.iter().any(
+            |snapshot| s.collection.snapshot_xml(s.feed, snapshot.id).unwrap() == edited.as_bytes()
+        ),
+        "ADR 0370 item 22. Save the local bytes before replacing the folder copy."
+    );
+    assert_eq!(
+        s.library.read_feed_xml("album", "album.xml").unwrap(),
+        hosted.as_bytes()
+    );
+}
+
+#[test]
+fn f230_5b_comparison_uses_the_base_of_the_last_version() {
+    let s = public_setup_with_folder(true);
+    let mut row = s.collection.feed(s.feed).unwrap();
+    let library = Some(&s.library);
+    let base = |row: &studio_core::collection::FeedRow| {
+        pipeline::public_comparison_base(&s.collection, library, row).unwrap()
+    };
+    assert_eq!(base(&row).unwrap().title.as_deref(), Some("Album"));
+
+    let changed = s.xml.replace("Album", "Local Album");
+    let draft = pipeline::start_public_draft(&s.collection, &s.library, s.feed).unwrap();
+    s.library
+        .write_feed_xml("album", "album.xml", changed.as_bytes())
+        .unwrap();
+    assert_eq!(
+        base(&row).unwrap().title.as_deref(),
+        Some("Album"),
+        "ADR 0370 item 22. Use the matching draft base when the library copy changed."
+    );
+
+    row.last_version = Some(studio_core::connector::Version::new("\"opaque-etag\""));
+    assert!(
+        base(&row).is_none(),
+        "ADR 0370 item 22. Refuse a stale draft and a library copy without the last version."
+    );
+    s.collection
+        .save_draft(
+            s.feed,
+            &DraftRow {
+                base_version: row.last_version.clone(),
+                ..draft
+            },
+        )
+        .unwrap();
+    s.collection
+        .add_snapshot(
+            s.feed,
+            row.last_version.as_ref().unwrap(),
+            changed.as_bytes(),
+        )
+        .unwrap();
+    assert_eq!(
+        base(&row).unwrap().title.as_deref(),
+        Some("Local Album"),
+        "ADR 0370 item 22. Prefer the snapshot with the last version."
+    );
+}
+
+#[test]
+fn f230_5b_comparison_checks_the_written_copy_version() {
+    let s = public_setup_with_folder(true);
+    let mut row = s.collection.feed(s.feed).unwrap();
+    s.collection.record_feed_write(s.feed, 1, None).unwrap();
+    s.collection
+        .record_written_xml(s.feed, s.xml.as_bytes())
+        .unwrap();
+    assert!(
+        pipeline::public_comparison_base(&s.collection, None, &row)
+            .unwrap()
+            .is_some(),
+        "ADR 0370 item 22. Accept the written copy with the last version."
+    );
+    row.last_version = Some(studio_core::connector::Version::new("\"opaque-etag\""));
+    assert!(
+        pipeline::public_comparison_base(&s.collection, None, &row)
+            .unwrap()
+            .is_none(),
+        "ADR 0370 item 22. Refuse a written copy without a verified version."
+    );
 }

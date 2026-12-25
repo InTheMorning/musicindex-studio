@@ -99,6 +99,17 @@ pub(crate) fn recorded_xml(
     if let Some(bytes) = collection.written_xml(row.id)? {
         return Ok(Some(bytes));
     }
+    if let Some(bytes) = collection.recorded_snapshot_xml(row)? {
+        return Ok(Some(bytes));
+    }
+    if let Some(draft) = collection.draft(row.id)?
+        && draft.base_version.is_some()
+        && draft.base_version == row.last_version
+    {
+        return Ok(Some(draft.base_xml));
+    }
+    // A read of a connected feed can record a version with no snapshot. The
+    // newest snapshot then still gives the folders of the host.
     collection
         .snapshots(row.id)?
         .first()
@@ -1361,6 +1372,14 @@ mod tests {
         collection
             .add_snapshot(id, &version, xml.as_bytes())
             .unwrap();
+        let recovery = xml.replace("audio/kulture_collection", "local");
+        collection
+            .add_snapshot(
+                id,
+                &crate::digest::content_version(recovery.as_bytes()),
+                recovery.as_bytes(),
+            )
+            .unwrap();
         let row = collection.feed(id).unwrap();
         assert_eq!(row.connector_id, Some(host));
         assert_eq!(row.path.as_deref(), Some("kulture_collection/feed.xml"));
@@ -1369,7 +1388,43 @@ mod tests {
             (
                 "kulture_collection/feed.xml".to_owned(),
                 "audio/kulture_collection/new.mp3".to_owned()
-            )
+            ),
+            "ADR 0370 item 22. Use the hosted audio folder when the newest snapshot is a recovery copy."
+        );
+    }
+
+    #[test]
+    fn a_recorded_version_with_no_snapshot_keeps_the_hosted_audio_folder() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = host(&collection);
+        let id = collection
+            .add_feed(None, Some((host, "artist/album.xml")))
+            .unwrap();
+        let xml = r#"<rss><channel><title>Album</title><item><enclosure url="https://files.example/audio/song.mp3"/></item></channel></rss>"#;
+        let model = Feed::read(&crate::xml::Document::parse(xml).unwrap()).unwrap();
+        let version = crate::digest::content_version(xml.as_bytes());
+        collection
+            .add_snapshot(id, &version, xml.as_bytes())
+            .unwrap();
+        let next = crate::connector::Version::new("next");
+        collection.record_state(id, &model, &next).unwrap();
+        let row = collection.feed(id).unwrap();
+        assert_eq!(
+            recorded_xml(&collection, &row).unwrap().as_deref(),
+            Some(xml.as_bytes()),
+            "ADR 0370 item 22. Use the newest snapshot when no snapshot has the recorded version."
+        );
+        let base = xml.replace("/audio/", "/new/");
+        let draft = crate::collection::DraftRow {
+            base_version: Some(next),
+            base_xml: base.clone().into_bytes(),
+            draft_xml: xml.as_bytes().to_vec(),
+        };
+        collection.save_draft(id, &draft).unwrap();
+        assert_eq!(
+            recorded_xml(&collection, &row).unwrap().as_deref(),
+            Some(base.as_bytes()),
+            "ADR 0370 item 22. Use the draft base with the recorded version before an older snapshot."
         );
     }
 

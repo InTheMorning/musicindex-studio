@@ -21,32 +21,42 @@ export const undoNoticeText = Object.freeze({
 export function makeDeleteUndo(api, { changed = () => {}, done = () => {} } = {}) {
   const history = makeHistory({ limit: 1 });
   let text = '';
+  let destination = null;
   let failure = null;
   let lineSeen = false;
-  const model = () => ({
-    text: failure !== null ? failure : (history.canUndo ? text : ''),
-    line: failure !== null ? failure : (lineSeen || !history.canUndo ? '' : text),
-    error: failure !== null,
-    canUndo: history.canUndo,
-    canRedo: history.canRedo,
-  });
+  let running = false;
+  const model = (page = destination) => {
+    if (page !== destination) return { text: '', line: '', error: false, canUndo: false, canRedo: false };
+    return {
+      text: failure !== null ? failure : (history.canUndo ? text : ''),
+      line: failure !== null ? failure : (lineSeen || !history.canUndo ? '' : text),
+      error: failure !== null,
+      canUndo: !running && history.canUndo,
+      canRedo: !running && history.canRedo,
+    };
+  };
   const run = async (direction) => {
+    if (running) return;
     const step = direction === 'undo' ? history.undo(null) : history.redo(null);
     if (step === null) return;
     failure = null;
+    running = true;
     changed();
     try {
       await history.perform(step, direction);
       done();
     } catch (error) {
       failure = (error && error.message) || 'Studio could not undo this action.';
+    } finally {
+      running = false;
+      changed();
     }
-    changed();
   };
   return {
     model,
     // `redo` sends the same delete again. It asks for no confirmation.
-    record(statusText, redo) {
+    record(statusText, redo, page = null) {
+      destination = page;
       history.clear();
       failure = null;
       text = statusText;
@@ -103,6 +113,6 @@ export function DeleteUndoProvider({ api, children }) {
   if (actions.current === null) {
     actions.current = Object.fromEntries(DELETE_UNDO_ACTIONS.map((name) => [name, (...args) => control.current[name](...args)]));
   }
-  const value = { model, ...actions.current };
+  const value = { model, forPage: (page) => control.current.model(page), ...actions.current };
   return html`<${DeleteUndoContext.Provider} value=${value}>${children}<//>`;
 }

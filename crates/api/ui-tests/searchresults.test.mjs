@@ -41,3 +41,17 @@ test('each search input has the button "Clear" of musicindex ADR 0026 R-SEARCH-1
   assert.match(styles, /input\[type="search"\]::-webkit-search-cancel-button \{ display: none; \}/,
     'musicindex ADR 0026 R-SEARCH-1 item 1: the cancel button of the browser has no name. Hide it in styles.css, because SearchInput has the button "Clear".');
 });
+
+test('feed searches use the completed query and field list for empty results', async () => {
+  for (const [file, name] of [['app.js', 'FindFeeds'], ['editor.js', 'PlaylistPickerSheet']]) {
+    const source = await readFile(new URL(`../ui/${file}`, import.meta.url), 'utf8');
+    const form = source.slice(source.indexOf(`function ${name}(`)).split('\n}\n')[0];
+    assert.match(form, /searchedFor/);
+    assert.match(form, /listOpen=\$\{fields.open\}/);
+  }
+  const { showFindEmpty } = await import('../ui/people.js');
+  const result = { rows: [], searched: true, searchedFor: 'old' };
+  assert.equal(showFindEmpty({ ...result, query: 'new' }), false);
+  assert.equal(showFindEmpty({ ...result, query: 'old', listOpen: true }), false);
+  assert.equal(showFindEmpty({ ...result, query: 'old' }), true);
+});

@@ -48,9 +48,8 @@ export function propertyRows(enclosure, duration) {
   return rows;
 }
 
-// The text below the read-only rows, or null. `errors` lists the fields with
-// an error: `length` and `media_type`.
-export function propertiesNotice(enclosure, duration, errors) {
+// The facts that Studio could not read. `errors` lists any invalid fields.
+function unreadFacts(enclosure, duration, errors) {
   const { length, media_type: mediaType } = enclosure || {};
   const list = errors || [];
   const wrong = [];
@@ -59,7 +58,17 @@ export function propertiesNotice(enclosure, duration, errors) {
   if (duration && duration.failed && duration.seconds == null) wrong.push('duration');
   if (wrong.length === 0) return null;
   const names = wrong.length > 1 ? `${wrong.slice(0, -1).join(', ')} and ${wrong[wrong.length - 1]}` : wrong[0];
-  return `Studio could not read the ${names}. To type a value, select Advanced.`;
+  return `Studio could not read the ${names}.`;
+}
+
+export function propertiesNotice(enclosure, duration, errors) {
+  const facts = unreadFacts(enclosure, duration, errors);
+  return facts && `${facts} To type a value, select Advanced.`;
+}
+
+export function trackAudioNotice(enclosure, duration) {
+  const facts = unreadFacts(enclosure, duration);
+  return facts && `${facts} To type a value, open the track. Then select Properties and Advanced.`;
 }
 
 const isEmpty = (value) => value === null || value === undefined || String(value).trim() === '';

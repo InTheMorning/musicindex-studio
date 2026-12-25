@@ -1,7 +1,8 @@
 // The model of the add forms (ADR 0297, ADR 0042). These functions have no
 // Preact and no browser state. `app.js` shows their rows and forms.
-import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole, nameMatches, nameMatchKey, releaseKindLabel } from './shell.js';
+import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole, nameMatches, nameMatchKey, releaseKindLabel, feedCover } from './shell.js';
 import { foldMarks } from './name-keys.mjs';
+import { hostOf } from './failures.js';
 
 // The entries of the add menu of Releases and of a page head (ADR 0261 items
 // 1 to 3, ADR 0240 items 1 and 4). `release` is the add action of the artist
@@ -119,29 +120,33 @@ export function pageSearchPickStep(group, row) {
 export function foundReleaseStep(role, found = {}, pages = [], feeds = []) {
   const title = found.title || '';
   const page = (pages || []).find((item) => item && item.feed_guid);
-  const collectionPage = page && (feeds || []).find((feed) => String(feed.podcast_guid || '').toLocaleLowerCase() === String(page.feed_guid).toLocaleLowerCase());
+  const collectionPage = page && foundPageInCollection(page, feeds);
   const lowerRole = roleWord(role).toLocaleLowerCase();
   const makeButton = `Make a New ${roleWord(role)} Page`;
-  if (collectionPage && collectionPage.connector_id == null) return {
-    line: `${title} names a publisher feed that Studio cannot write. Make a new ${lowerRole} page.`,
-    card: null,
-    makeNew: Boolean(page.title),
-    button: page.title ? makeButton : null,
-    typeName: false,
-    back: { label: '‹ Results', summary: title },
-  };
+  const startTitle = page ? (page.title || collectionPage?.title || page.indexTitle || '')
+    : role === 'artist' ? (found.artist || found.author || '') : '';
   if (page) return {
     line: `${title} names this publisher feed. Use it as the ${lowerRole} page, or make a new ${lowerRole} page.`,
-    card: { ...page, roleLabel: page.role_label },
-    makeNew: Boolean(page.title),
-    button: page.title ? makeButton : null,
+    card: {
+      ...page,
+      title: startTitle,
+      roleLabel: page.role_label,
+      ...(collectionPage ? {
+        image_url: feedCover(collectionPage),
+        host: collectionPage.address_host || hostOf(collectionPage.public_url),
+        stateLine: pageStepState(collectionPage),
+        roleLabel: hasRole(collectionPage) ? (collectionPage.role_kind?.label || page.role_label) : null,
+      } : {}),
+    },
+    makeNew: Boolean(startTitle),
+    button: startTitle ? makeButton : null,
+    startTitle,
     typeName: false,
     back: { label: '‹ Results', summary: title },
   };
-  const startName = role === 'artist' ? (found.artist || found.author || '') : '';
   const roleName = lowerRole;
-  return startName
-    ? { line: `Makes a new ${roleName} page from ${title}.`, card: null, makeNew: true, button: makeButton, typeName: false, back: { label: '‹ Results', summary: title } }
+  return startTitle
+    ? { line: `Makes a new ${roleName} page from ${title}.`, card: null, makeNew: true, button: makeButton, startTitle, typeName: false, back: { label: '‹ Results', summary: title } }
     : { line: `${title} names no publisher feed and no ${roleName}. Go back and select a different result, or type the name.`, card: null, makeNew: false, button: 'Type the Name', typeName: true, back: { label: '‹ Results', summary: title } };
 }
 
@@ -169,6 +174,7 @@ export function addFoundValues(row, preview = {}, values = {}) {
     description: values.description || '',
     image: values.image || values.image_url || row?.image_url || '',
     website: values.website || '',
+    ...(preview.failed && ['album', 'ep', 'single'].includes(row?.kind_shown) ? { kind: row.kind_shown } : {}),
   };
   return Object.fromEntries(Object.entries(found).filter(([, value]) => value !== ''));
 }
@@ -450,4 +456,23 @@ export function toggleSelection(feeds, chosen, path) {
   const others = feed.same_guid_group == null ? [] : feeds
     .filter((item) => item.same_guid_group === feed.same_guid_group).map((item) => item.path);
   return [...chosen.filter((item) => !others.includes(item)), path];
+}
+
+export const releaseFindSummary = 'Fill the form from a release.';
+
+export function makeHostSelection(connectors, preferred) {
+  const host = connectors.find((entry) => entry.id === preferred) || connectors[0];
+  return { id: host?.id ?? null, showPicker: connectors.length > 1 };
+}
+
+export function foundPageInCollection(page, feeds) {
+  const guid = String(page.feed_guid || '').toLowerCase();
+  return feeds.find((feed) => (guid && String(feed.podcast_guid || '').toLowerCase() === guid)
+    || (page.in_studio_id != null && page.in_studio_id === feed.id));
+}
+
+export function foundPageAction(page, feeds) {
+  const feed = foundPageInCollection(page, feeds);
+  if (feed) return pageStepState(feed) ? { type: 'step', feed } : { type: 'open', id: feed.id };
+  return { type: 'copy' };
 }

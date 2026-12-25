@@ -41,14 +41,14 @@ import {
   NEW_MEMBER_HINT, NEW_PERSON_HINT, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson,
   checkSheetLabel, checkSheetReady, websiteRows, NEW_PERSON, SELECT_PERSON, WALLET_TO_PERSON_HINT, walletToPersonStart, walletToPersonReady,
   walletToPersonLabel, correctCount, correctButtonLabel, correctTitle, correctFeedIds, correctStart, correctKeyStart, correctOptions, shownCorrection,
-  correctKeyChoices, correctBody, correctAnySelected, correctRows, CORRECT_OMITTED, correctOfferIds, correctEmptyText,
+  correctKeyChoices, correctBody, cachedCorrectionRows, correctEmptyText,
   moreRows, NO_OTHER_TEXT, mergeTitle, mergeHint, mergeLinks, mergeResult, mergeBody, afterMissing,
   detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabCount, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
   addPersonValue, removePersonValue, editPersonValue, personValueLine, addressMenu,
   CHECK_TITLE, checkSummary, differenceBlocks, openLabel, useValuesLabel,
   recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl, restorePersonControl,
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation, REMOVE_CREDIT_OPERATION,
-  addressErrorView, lookupAddress, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
+  addressErrorView, lookupAddress, personLookupQuery, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
 } from './people.js';
 import { addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView } from './feedcheck.js';
 import { reviewChecksCurrent, reviewChecksReady } from './review.js';
@@ -560,7 +560,7 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
         const pending = !savedList.has(item.value) || (isDefault && isPending(saved, values, field));
         return html`<div class=${`link-row static address-row${pending ? ' pending' : ''}`} key=${item.value}>
           ${art && html`<${PersonArt} person=${{ img: item.value, name: '' }} />`}
-          <span class="text"><span class="summary mono address-text" data-fit-allow-break>${item.value}</span><span class="summary">${personValueLine(item.source, item.profile, profiles)}</span></span>
+          <span class="text"><span class="summary mono address-text" data-fit-allow-break>${item.value}</span><span class="summary" data-fit-allow-break=${item.source ? true : undefined}>${personValueLine(item.source, item.profile, profiles)}</span></span>
           <button class="button destructive" type="button" aria-label=${`Remove ${item.value}`} onClick=${() => update(removePersonValue(values, kind, item.value))}>Remove</button>
           <button class="button action" type="button" aria-label=${`Edit ${item.value}`} onClick=${() => { setNewValue(item.value); setValueEditor({ kind, address: item.value }); setValueError(null); }}>Edit</button>
           ${isDefault
@@ -801,7 +801,7 @@ function FindSheet({ open, personId, name, feeds, person, values, mode, query, o
 // The rows of a search. It runs at the start, and 300 ms after each change of
 // the text. `rows` is null while the first search runs. `searchedFor` is the
 // text of the last finished search.
-export function useLookup(query, path) {
+export function useLookup(query, path, plain = null) {
   const [rows, setRows] = useState(null);
   const [feeds, setFeeds] = useState([]);
   const [note, setNote] = useState(null);
@@ -820,19 +820,21 @@ export function useLookup(query, path) {
     first.current = false;
     if (text === '') { setRows([]); setFeeds([]); setNote(null); setSearched(false); setSearchedFor(null); setError(null); return undefined; }
     let live = true;
-    const load = () => api(lookupAddress(path, text, !edited.current)).then(
+    const load = () => api(lookupAddress(path, text, plain ?? !edited.current)).then(
       (result) => { if (live) { setRows(result.rows || []); setFeeds(result.feeds || []); setNote(result.note || null); setSearched(result.searched === true); setSearchedFor(text); setError(null); } },
       (e) => { if (live) { setRows([]); setFeeds([]); setNote(null); setSearched(false); setSearchedFor(null); setError(e); } },
     );
     const timer = setTimeout(load, wait);
     return () => { live = false; clearTimeout(timer); };
-  }, [query]);
+  }, [query, plain, path]);
   return { rows, feeds, note, searched, searchedFor, error };
 }
 
 function FindForm({ personId, name, feeds, person, values, mode, query, onQuery, onSearch, onCancel, onPick, onLink }) {
+  const [edited, setEdited] = useState(false);
   const fields = useFieldList({ id: 'find-query', value: query, setValue: onQuery, scope: 'publisher' });
-  const { rows, note, searched, searchedFor, error } = useLookup(mode === 'search' ? fields.query : '', `/people/${personId}/musicindex`);
+  const [lookup, plain] = personLookupQuery(name, fields.query, edited);
+  const { rows, note, searched, searchedFor, error } = useLookup(lookup, `/people/${personId}/musicindex`, plain);
   const pages = personPageLinkModel(person, feeds, values.members);
   const selectPage = async (page) => {
     if (personPageNeedsConfirmation(page, pages.matching)
@@ -846,7 +848,7 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button></header>
     <div class="body">
       ${mode === 'search' && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-query" label="Name" type="search" value=${query}
-        ...${fields.input}>${fields.list}<//></div><p class="hint">${FIND_HINT}</p></section>`}
+        ...${fields.input} onInput=${(event) => { setEdited(true); fields.input.onInput(event); }}>${fields.list}<//></div><p class="hint">${FIND_HINT}</p></section>`}
       <section class="page-section"><h2>${pages.matchingTitle}</h2>
         ${pages.matching.length ? html`<div class="group">${pages.matching.map(pageRow)}</div>`
           : html`<p class="empty">${pages.emptyText}</p>`}</section>
@@ -909,12 +911,16 @@ function ValuesForm({ personId, row, feeds, shown, onBack, onFill }) {
   const count = rows.filter((r) => r.selectable && checked.includes(r.id)).length;
   // The box "Link this page" (ADR 0163 items 5 to 7).
   const linking = linkRow(row, feeds, shown);
-  const linkOn = linking.selectable && link;
+  const linkOn = values !== null && linking.selectable && link;
   const loading = values === null && error === null;
-  const button = linkFillButton({ loading, link: linkOn, count });
+  const button = linkFillButton({ loading, error, link: linkOn, count });
   // The link and the fill go to the page in one patch, so that both stay
   // pending until Save (ADR 0163 item 11).
-  const apply = () => onFill({ ...fillPatch(rows, checked, shown), ...(linkOn ? pickLink(row, feeds, shown) : {}) }, fillSource(row));
+  const apply = () => {
+    if (button.disabled) return;
+    const source = { feed_guid: row.feed_guid, title: values.title || row.title || '', host: values.host || row.host || '' };
+    onFill({ ...fillPatch(rows, checked, shown, source), ...(linkOn ? pickLink(row, feeds, shown) : {}) }, fillSource(row));
+  };
   const toggle = (id) => setChecked((current) => (current.includes(id) ? current.filter((c) => c !== id) : [...current, id]));
   const kind = lookupKind(row);
   const title = row.title || 'Untitled feed';
@@ -1209,7 +1215,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     if (!await askConfirm(CONFIRMS.deletePerson(person.name))) return;
     const result = await api(`/people/${id}`, { method: 'DELETE' });
     if (result.undoable) deleteUndo.record(undoNoticeText.personDeleted(person.name),
-      () => api(`/people/${id}`, { method: 'DELETE' }));
+      () => api(`/people/${id}`, { method: 'DELETE' }), 'people');
     else deleteUndo.clear();
     go({ name: 'people' });
   });
@@ -1326,8 +1332,8 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
       return html`<section class="page-section">${parts.heading && html`<h2>Linked artist and label pages</h2>`}${parts.hint && html`<p class="hint">${LINK_HINT}</p>`}
       ${pageNotesError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${() => api(`/people/${id}/page-suggestions`).then((r) => { setPageNotes(r.pages || []); setPageNotesError(null); }, setPageNotesError)} />`}
       ${rows.length > 0 && html`<div class="group">${rows.map((row) => html`<div class="link-row static" key=${row.id}><span class=${`dot ${row.dot}`} aria-hidden="true"></span>
-          <span class="text"><span class="label">${row.title}</span><span class="summary">${row.line}</span>${row.hostLine && html`<span class="summary">${row.hostLine}</span>`}</span>
-          <button class="button destructive" type="button" aria-label=${`Remove the link to ${row.title}`}
+          <span class="text"><span class="label" data-fit-allow-break>${row.title}</span><span class="summary">${row.line}</span>${row.hostLine && html`<span class="summary">${row.hostLine}</span>`}</span>
+          <button class="button" type="button" aria-label=${`Remove the link to ${row.title}`}
             onClick=${() => update(row.page ? { pages: shown.pages.filter((p) => p.feed_guid !== row.page) } : { members: shown.members.filter((feedId) => feedId !== row.id) })}>Remove</button></div>`)}</div>`}
       ${hasPageSuggestions(fromPages) && html`<div class="actions">
         <button class="button action" type="button" onClick=${() => update(addAllPageSuggestions(pageNotes, shown))}>Add All Suggestions</button>
@@ -1647,7 +1653,7 @@ function CorrectSheet({ open, person, check, titles, go, onClose, feedIds = null
 
 function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onApplied = null, start = null }) {
   const [fields, setFields] = useState(() => correctStart(person, start === 'key'));
-  const [list, setList] = useState(null);
+  const [choicesByFeed, setChoicesByFeed] = useState({});
   const [possible, setPossible] = useState(null);
   const [previewError, setPreviewError] = useState(null);
   const { busy, error, run } = useAction();
@@ -1664,27 +1670,17 @@ function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onAp
   useEffect(() => {
     let live = true;
     setPossible(null);
+    setPreviewError(null);
     api(`/people/${person.id}/changes/possible`, {
       method: 'POST', body: { key: fields.npub || null, feed_ids: feedIds },
     }).then((result) => { if (live) setPossible(result); },
       (e) => { if (live) { setPossible({ feeds: [] }); setPreviewError(e); } });
     return () => { live = false; };
   }, [fields.npub, JSON.stringify(feedIds)]);
-  // After each change of a selection, the core gives the outcome of each feed.
-  useEffect(() => {
-    if (!possible) { setList(null); return undefined; }
-    if (!correctAnySelected(fields) || feedIds.length === 0) { setList({ rows: [], omitted: 0 }); setPreviewError(null); return undefined; }
-    let live = true;
-    const timer = setTimeout(() => {
-      api(`/people/${person.id}/changes/preview`, { method: 'POST', body: { operation: correctBody(fields), feed_ids: feedIds } })
-        .then((result) => { if (live) { setList((before) => correctRows(result, titles, possible, before ? before.rows : [], fields, person.name)); setPreviewError(null); } },
-          (e) => { if (live) { setList({ rows: [], omitted: 0 }); setPreviewError(e); } });
-    }, 250);
-    return () => { live = false; clearTimeout(timer); };
-  }, [JSON.stringify(fields), JSON.stringify(possible)]);
-  const rows = list ? list.rows : [];
+  const offeredIds = (possible?.feeds || []).map((feed) => feed.feed_id).filter((id) => choicesByFeed[id] !== false);
+  const options = correctOptions(person, fields, profiles, check, possible, offeredIds);
+  const rows = cachedCorrectionRows(possible, fields, choicesByFeed, person.name);
   const ids = checkedIds(rows);
-  const options = correctOptions(person, fields, profiles, check, possible, correctOfferIds(possible, rows));
   // ADR 0245 item 12: in a review, the button applies the corrections to the
   // drafts and makes no change set. The review then reads the diffs again.
   const submit = () => run(async () => {
@@ -1709,10 +1705,9 @@ function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onAp
           onChange=${(npub) => set({ npub })} />`}
         ${options.map((o) => html`<${FeedCheckRow} key=${o.id} title=${o.label} text=${o.line}
           checked=${fields[o.id]} onChange=${() => set({ [o.id]: !fields[o.id] })} />`)}</div></section>
-      ${list === null && !previewError && html`<p class="empty" role="status">Checking the feeds…</p>`}
-      ${list !== null && rows.length === 0 && !previewError && html`<p class="empty">${correctEmptyText(fields, options)}</p>`}
-      ${rows.length > 0 && html`<${FeedChecks} rows=${rows} setRows=${(next) => setList({ ...list, rows: next })} empty="" separate />`}
-      ${rows.length > 0 && list.omitted > 0 && html`<p class="hint">${CORRECT_OMITTED}</p>`}
+      ${possible === null && !previewError && html`<p class="empty" role="status">Checking the feeds…</p>`}
+      ${possible !== null && rows.length === 0 && !previewError && html`<p class="empty">${correctEmptyText(fields, options)}</p>`}
+      ${rows.length > 0 && html`<${FeedChecks} rows=${rows} setRows=${(next) => setChoicesByFeed({ ...choicesByFeed, ...Object.fromEntries(next.map((row) => [row.id, row.checked])) })} empty="" separate />`}
       <${ErrorNotice} error=${previewError || error} />
     </div>
     <footer>

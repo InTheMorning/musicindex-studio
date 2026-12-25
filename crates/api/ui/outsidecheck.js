@@ -471,3 +471,11 @@ export function mergeFeedView(id, details = null) {
 export function canRefreshFeed(feed, result) {
   return feed.last_version != null && result?.state !== 'changed';
 }
+
+export function followMoveReview(feedId, result) {
+  return result.draft_edited ? { feedId } : null;
+}
+
+export function outsideReviewPath(feedId) {
+  return `/feeds/${feedId}/outside/comparison`;
+}

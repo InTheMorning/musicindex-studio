@@ -290,7 +290,7 @@ export function addPersonPlan(fields, link = null, feeds = []) {
   // Only a selected Music Index page supplies a source (ADR 0199 item 5).
   // The source data stays in the link, so a removed link sends no source.
   const own = { name: fields.name, img: fields.img, href: fields.href };
-  const createFields = link && link.feed_id === undefined && link.feed_url
+  const createFields = link && link.feed_id === undefined && link.feed_guid
     ? { ...own, feed_guid: link.feed_guid, title: link.title, feed_url: link.feed_url, page_img: link.page_img, page_href: link.page_href }
     : own;
   const create = { method: 'POST', path: '/people', body: addPersonBody(createFields) };
@@ -722,8 +722,8 @@ export const addPersonBody = (fields) => {
   const values = typeof fields === 'object' && fields !== null ? fields : { name: fields };
   const img = String(values.img ?? '').trim();
   const href = String(values.href ?? '').trim();
-  const source = values.feed_guid && values.title && values.feed_url ? {
-    feed_guid: values.feed_guid, title: values.title, feed_url: values.feed_url,
+  const source = values.feed_guid && values.title ? {
+    feed_guid: values.feed_guid, title: values.title, feed_url: values.feed_url || '',
     img_source: img === String(values.page_img ?? '').trim(),
     href_source: href === String(values.page_href ?? '').trim(),
   } : null;
@@ -1962,7 +1962,6 @@ export const correctCount = (check) => ((check && check.feeds) || []).filter((f)
 
 export const correctButtonLabel = (n) => `Correct ${plural(n, 'Feed', 'Feeds')}`;
 export const correctTitle = (name) => `Correct the Feeds: ${name}`;
-export const CORRECT_OMITTED = 'A feed with no change is not in the list.';
 export const CORRECT_EMPTY = 'Each selected feed is correct.';
 export const CORRECT_NO_CHANGE = 'Select a change to see its feeds.';
 
@@ -2017,14 +2016,6 @@ export function otherPayeesLine(name, defaultAddress, count) {
 export const otherWalletCount = (check) => ((check && check.feeds) || [])
   .reduce((n, f) => n + (f.findings || []).filter((x) => x.kind === 'other_wallet').length, 0);
 
-// The feeds that give the options of the sheet: each feed with a possible
-// change, without the rows that the user cleared. A feed with no row stays,
-// because its row comes back with its change (UI finding 155).
-export function correctOfferIds(possible, rows) {
-  const cleared = new Set(rows.filter((row) => !row.checked).map((row) => row.id));
-  return ((possible && possible.feeds) || []).map((feed) => feed.feed_id).filter((id) => !cleared.has(id));
-}
-
 // The text of the sheet with no feed row.
 export const correctEmptyText = (fields, options) => (
   options.length > 0 && !options.some((option) => fields[option.id]) ? CORRECT_NO_CHANGE : CORRECT_EMPTY);
@@ -2073,16 +2064,6 @@ export function correctBody(fields) {
   };
 }
 
-// True when the sheet selects one change at least.
-export const correctAnySelected = (fields) => !!(fields.key || fields.payment || fields.picture || fields.website || fields.role || fields.other_payees);
-
-// The feeds of the preview that the core changes, as the rows of the sheet.
-// A feed with the cause `no_credit`, `no_recipient` or `has_new_address` is
-// "Not changed", and the sheet leaves it out (ADR 0203 item 72). Any other
-// feed that the core does not change is also left out, and `omitted` counts
-// them. `possible` is the answer of the possible changes (ADR 0294 item
-// 15a). `before` is the list of the rows now, so that a selection stays after
-// a new preview.
 // The action words of each kind of change (ADR 0294 items 17 and 19).
 const CORRECTION_ACTION = {
   key: 'put their Nostr key', payment: 'pay their default address', picture: 'put their picture',
@@ -2100,28 +2081,9 @@ export function correctPlaceLine(place, kind, name = '') {
   return '';
 }
 
-// The rows of the sheet "Correct the Feeds" use only the core places.
-export function correctRows(preview, titles, possible, before = [], fields = {}, name = '') {
-  const kept = new Map(before.map((r) => [r.id, r.checked]));
-  const rows = [];
-  let omitted = 0;
-  for (const entry of (preview && preview.feeds) || []) {
-    const outcome = entry.outcome || {};
-    if (outcome.outcome !== 'changed') {
-      omitted += 1;
-      continue;
-    }
-    const place = ((possible && possible.feeds) || []).find((feed) => feed.feed_id === entry.feed_id);
-    const lines = (place && place.changes || []).filter((change) => fields[change.kind])
-      .flatMap((change) => change.places.map((item) => correctPlaceLine(item, change.kind, name))).filter(Boolean);
-    rows.push({
-      id: entry.feed_id,
-      title: place ? place.title : titleOf(titles, entry.feed_id),
-      checked: kept.has(entry.feed_id) ? kept.get(entry.feed_id) : true,
-      lines,
-    });
-  }
-  return { rows, omitted };
+function correctionLines(feed, fields, name) {
+  return (feed?.changes || []).filter((change) => fields[change.kind])
+    .flatMap((change) => change.places.map((item) => correctPlaceLine(item, change.kind, name))).filter(Boolean);
 }
 
 // ---- The recipient picker (ADR 0203 item 86, task 066a) ----
@@ -2692,8 +2654,7 @@ const isWebAddress = (value) => typeof value === 'string' && /^https?:\/\//i.tes
 
 // The rows of the values sheet (ADR 0117 items 9 to 12). `pending` gives the
 // values of the page: a picture or an information address starts selected
-// when its field is empty, and a wallet or a Nostr key starts selected when a
-// fill has added it already.
+// when its field is empty. Wallet and Nostr key check boxes start clear.
 export function fillRows(values, pending) {
   const rows = [];
   // The title of the page replaces the name, and the row starts selected
@@ -2734,7 +2695,7 @@ export function fillRows(values, pending) {
     lines.push(selectable ? PAYS_CHECK : status);
     rows.push({
       id: `wallet:${index}`, title: 'Wallet', value: wallet.value, lines: [WALLET_WORDS[wallet.recipient_type] || 'Wallet', ...lines],
-      selectable, selected: selectable && pending.wallets.some((w) => keyValue(w.key) === keyValue(wallet.key)),
+      selectable, selected: false,
       wallet: { key: wallet.key, recipient_type: wallet.recipient_type },
       other: wallet.matches !== true,
     });
@@ -2752,7 +2713,7 @@ export function fillRows(values, pending) {
       id: 'npub', title: 'Nostr key', value: npub.value, mono: true, npub: npub.value, lines,
       // A key of a different person has no check box, as a wallet of a
       // different person (ADR 0117 item 12). The core refuses it at the save.
-      selectable: !current && name === null, selected: !current && name === null && pending.keys.includes(npub.value),
+      selectable: !current && name === null, selected: false,
     });
   }
   return rows;
@@ -2789,11 +2750,10 @@ export const VALUES_WAIT = 'Reading the page on Music Index…';
 
 // The main button of the sheet "From Music Index". While the values load,
 // the button is not available, so that a click cannot link the page before
-// the user sees the Fill rows. After an error, a link with no fill stays
-// available.
-export const linkFillButton = ({ loading, link, count }) => {
+// the user sees the Fill rows. A failed lookup disables the button.
+export const linkFillButton = ({ loading, error, link, count }) => {
   const label = linkFillLabel(link, count);
-  return { label: label || 'Fill', disabled: loading || label === null };
+  return { label: label || 'Fill', disabled: loading || Boolean(error) || label === null };
 };
 
 // The words of the row "Link this page" (ADR 0163 items 6 and 7).
@@ -2819,7 +2779,7 @@ export function linkRow(row, feeds, values) {
 // The rows that a fill adds to the pending values (ADR 0117 item 14). `checked`
 // gives the IDs of the checked rows. A picture or website joins its list.
 // A wallet or Nostr key joins its list once.
-export function fillPatch(rows, checked, pending) {
+export function fillPatch(rows, checked, pending, source = null) {
   const on = rows.filter((row) => row.selectable && checked.includes(row.id));
   const patch = {};
   const name = on.find((row) => row.id === 'name');
@@ -2827,8 +2787,8 @@ export function fillPatch(rows, checked, pending) {
   const picture = on.find((row) => row.id === 'img');
   const website = on.find((row) => row.id === 'href');
   let next = pending;
-  if (picture) next = addPersonValue(next, 'picture', picture.value);
-  if (website) next = addPersonValue(next, 'website', website.value);
+  if (picture) next = addPersonValue(next, 'picture', picture.value, source);
+  if (website) next = addPersonValue(next, 'website', website.value, source);
   if (next.pictures !== pending.pictures) patch.pictures = next.pictures;
   if (next.websites !== pending.websites) patch.websites = next.websites;
   if (next.img !== pending.img) patch.img = next.img;
@@ -2870,3 +2830,18 @@ export function feedWords(noun = 'Feed') {
 }
 
 export { saveNotice as peopleExportNotice } from './savenotice.js';
+
+export function personLookupQuery(name, query, edited) {
+  return [edited ? query : name, !edited];
+}
+
+// The feed rows of the sheet "Correct the Feeds" from the possible changes of
+// the core. A row stays selected until the user clears it (ADR 0379 item 94).
+export function cachedCorrectionRows(possible, fields, choices, name = '') {
+  return (possible?.feeds || []).flatMap((feed) => {
+    const lines = correctionLines(feed, fields, name);
+    return lines.length ? [{
+      id: feed.feed_id, title: feed.title, checked: choices[feed.feed_id] !== false, lines,
+    }] : [];
+  });
+}

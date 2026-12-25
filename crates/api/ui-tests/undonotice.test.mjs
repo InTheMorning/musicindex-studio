@@ -112,3 +112,26 @@ test('ADR 0320 items 2 and 9: errors survive page changes and a successful undo 
   assert.equal(success.model().canRedo, true, 'ADR 0320 item 2: enable Redo after a successful undo.');
   assert.equal(success.model().line, '', 'ADR 0320 item 6: clear the delete text after Undo.');
 });
+
+test('a People delete step appears on People only', () => {
+  const step = makeDeleteUndo(async () => {});
+  step.record('Ann is deleted.', async () => {}, 'people');
+  assert.equal(step.model('people').canUndo, true);
+  assert.equal(step.model('overview').canUndo, false);
+  assert.equal(step.model('group').line, '');
+});
+
+test('ADR 0375 item 17. Redo waits for Undo to finish.', async () => {
+  let resolve;
+  let calls = 0;
+  const undo = makeDeleteUndo(() => new Promise((done) => { calls += 1; resolve = done; }));
+  undo.record('Feed removed.', () => { calls += 1; });
+  const pending = undo.undo();
+  const during = undo.model();
+  await undo.redo();
+  resolve();
+  await pending;
+  assert.deepEqual([during.canUndo, during.canRedo, calls], [false, false, 1],
+    'ADR 0375 item 17. Hide Undo and Redo while Undo runs.');
+  assert.equal(undo.model().canRedo, true);
+});

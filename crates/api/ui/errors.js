@@ -32,6 +32,8 @@ export const ERROR_STEPS = Object.freeze({
   address_not_public: { step: 'Give this file host a public address in File hosts.', needsUser: true },
   too_large: { step: 'The file is too large. Use a smaller file.', needsUser: true },
   download_limit: { step: 'The file is too large. Use a smaller file, or change "Largest download, in MB" in Settings.', needsUser: true },
+  public_read_failed: { step: 'Studio could not read the feed at its public address. Try again later.', needsUser: false },
+  move_read_failed: { step: 'Studio could not read the feed at its new address. Try again later.', needsUser: false },
   index_unreachable: { step: 'Studio cannot read Music Index now. Try again.', needsUser: false },
 });
 
@@ -45,7 +47,7 @@ export function canTryAgain(error) {
 // that has the role and the place to change it (ADR 0257 item 10). The
 // message of `no_index_match` names the address that Music Index does not
 // have (ADR 0268 item 16).
-const MESSAGE_IS_STEP = new Set(['bad_address', 'role_taken', 'no_index_match', 'folder_move_failed']);
+const MESSAGE_IS_STEP = new Set(['bad_address', 'role_taken', 'no_index_match', 'not_in_index', 'folder_move_failed']);
 
 export function errorStep(error) {
   if (MESSAGE_IS_STEP.has(error?.code) && error.message) return error.message;

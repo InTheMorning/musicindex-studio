@@ -438,6 +438,24 @@ pub fn media_host(
     host
 }
 
+/// Compare the order of the track GUIDs that both feeds contain.
+#[must_use]
+pub fn track_order_changed(base: &Feed, public: &Feed) -> bool {
+    fn guids(feed: &Feed) -> Vec<&str> {
+        feed.items
+            .iter()
+            .filter_map(|item| item.value.guid.as_deref())
+            .collect()
+    }
+    let base = guids(base);
+    let public = guids(public);
+    let base_guids: std::collections::HashSet<_> = base.iter().copied().collect();
+    let public_guids: std::collections::HashSet<_> = public.iter().copied().collect();
+    base.into_iter()
+        .filter(|guid| public_guids.contains(guid))
+        .ne(public.into_iter().filter(|guid| base_guids.contains(guid)))
+}
+
 /// Why Studio refused to follow a move.
 #[derive(Debug)]
 pub enum FollowMoveError {
@@ -488,16 +506,18 @@ pub fn follow_move_read(
         collection
             .clear_feed_location(row.id)
             .map_err(FollowMoveError::Collection)?;
-        collection
-            .set_address(row.id, crate::address::AddressSource::Read, Some(&read.url))
-            .map_err(FollowMoveError::Collection)?;
     }
+    collection
+        .set_address(row.id, crate::address::AddressSource::Read, Some(&read.url))
+        .map_err(FollowMoveError::Collection)?;
     collection
         .record_state(row.id, &read.feed, &read.version)
         .map_err(FollowMoveError::Collection)?;
     record_read(collection, row.id, &read.bytes).map_err(FollowMoveError::Collection)?;
     crate::pipeline::sync_public_folder(collection, row.id, &read.bytes)
         .map_err(FollowMoveError::Pipeline)?;
+    crate::pipeline::save_public_snapshot(collection, row.id, read)
+        .map_err(FollowMoveError::Collection)?;
     crate::pipeline::move_unedited_draft(collection, row.id, &read.bytes, &read.version)
         .map_err(FollowMoveError::Pipeline)?;
     Ok(new_host.is_none())
@@ -856,6 +876,34 @@ mod tests {
     }
 
     #[test]
+    fn a_read_only_follow_keeps_the_snapshot_when_the_bytes_match() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let id = collection
+            .add_feed(Some("https://old.example/album.xml"), None)
+            .unwrap();
+        let bytes = body("");
+        let feed = Feed::read(&Document::parse_bytes(&bytes).unwrap()).unwrap();
+        let read = crate::discover::PublicFeed {
+            version: crate::digest::content_version(&bytes),
+            url: "https://new.example/album.xml".to_owned(),
+            bytes,
+            feed,
+        };
+        collection
+            .record_state(id, &read.feed, &read.version)
+            .unwrap();
+        let row = collection.feed(id).unwrap();
+        assert!(follow_move_read(&mut collection, &row, &read).unwrap());
+        let snapshots = collection.snapshots(id).unwrap();
+        assert_eq!(
+            snapshots.len(),
+            1,
+            "ADR 0370 item 17. Save the public copy even when its bytes did not change."
+        );
+        assert_eq!(snapshots[0].version, read.version);
+    }
+
+    #[test]
     fn writer_compares_studio_versions_and_reads_the_build_date() {
         let xml = |generator: &str| {
             format!(
@@ -986,14 +1034,15 @@ mod tests {
         let old_base = server.url("/old");
         let new_base = server.url("/new");
         let new_url = format!("{new_base}/album.xml");
-        server.set("/new/album.xml", 200, move_bytes("g-1", &new_url));
+        let old_url = format!("{old_base}/album.xml");
+        let xml = format!(
+            r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Album</title><podcast:guid>g-1</podcast:guid><atom:link rel="self" href="{old_url}"/></channel></rss>"#
+        );
+        server.set("/new/album.xml", 200, xml.into_bytes());
         let (old_id, _) = linked_feed(&collection, old_root.path(), "Old", &old_base);
         let (new_id, _) = linked_feed(&collection, new_root.path(), "New", &new_base);
         let id = collection
-            .add_feed(
-                Some(&format!("{old_base}/album.xml")),
-                Some((old_id, "album.xml")),
-            )
+            .add_feed(Some(&old_url), Some((old_id, "album.xml")))
             .unwrap();
         let read = crate::discover::read_public(&Web::new(), &new_url).unwrap();
         collection
@@ -1007,6 +1056,11 @@ mod tests {
             "ADR 0211 item 13. Fix: report an editable feed when the new host is connected."
         );
         let followed = collection.feed(id).unwrap();
+        assert_eq!(
+            followed.public_url.as_deref(),
+            Some(new_url.as_str()),
+            "ADR 0370 item 17. Use the read address when the self link names the old file."
+        );
         assert_eq!(
             followed.connector_id,
             Some(new_id),

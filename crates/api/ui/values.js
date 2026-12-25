@@ -3,7 +3,7 @@
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
 import { TextField, set, setAt, withCids, startOpen, openOnce, useSheet } from './editor.js';
 import { CONFIRMS } from './confirms.js';
-import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, CUSTOM_KEY_HINT, percentages, feeLine, isFee, shares, shareParts, partDetail, splitOrder, recipientFields, recipientFromFields, setPercent, startSplits } from './recipients.js';
+import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, CUSTOM_KEY_HINT, percentages, feeLine, isFee, shares, shareParts, partDetail, splitOrder, recipientFields, recipientFromFields, setPercent, startSplits, copyRecipientNote } from './recipients.js';
 import { recipientPickRows, recipientChoices, recipientIdentity, personKeys, memberText, addRecipientsLabel, trackHeading, recipientAddressMenu } from './people.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, SearchResults, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, TypePanel, UseTypeButton, useLookup } from './peoplepages.js';
@@ -422,8 +422,6 @@ function copyRows(recipients, taken, selected, toggle, from) {
   });
 }
 
-const COPY_NOTE = 'A percent is the share in this source. A new recipient gets no split, and you give it in the editor.';
-
 // The sheet that copies many recipients of a feed on musicindex (ADR 0207
 // items 5 to 7, ADR 0030, ADR 0145 items 9 to 13).
 function PickerSheet({ open, recipients, onAdd, onClose }) {
@@ -529,7 +527,7 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
         <section class="page-section"><h2>${feedName}</h2>
           ${feedData.recipients.length === 0 && html`<p class="hint">This feed has no recipients.</p>`}
           ${feedData.recipients.length > 0 && html`<div class="group">${copyRows(feedData.recipients, taken, indexSelected, toggleIndex, feedName)}</div>`}
-          <p class="hint">${COPY_NOTE}</p></section>`}
+          <p class="hint">${copyRecipientNote}</p></section>`}
       ${view === 'track' && trackData && html`<div class="group">
           <button class="link-row" type="button" onClick=${backToFeed}>
             <span class="go" aria-hidden="true">‹</span><span class="title">${feedName}</span></button>
@@ -537,7 +535,7 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
         <section class="page-section"><h2>${trackHeading(trackName, feedName)}</h2>
           ${trackData.recipients.length === 0 && html`<p class="hint">This track has no recipients.</p>`}
           ${trackData.recipients.length > 0 && html`<div class="group">${copyRows(trackData.recipients, taken, indexSelected, toggleIndex, trackPlace)}</div>`}
-          <p class="hint">${COPY_NOTE}</p></section>`}
+          <p class="hint">${copyRecipientNote}</p></section>`}
     </div>
     <footer class="pick-footer">
       ${showSelected && selectedRows.length > 0 && html`<div class="group pick-selected" id="picker-selected">

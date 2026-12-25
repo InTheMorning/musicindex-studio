@@ -36,3 +36,10 @@ test('People loads cached recipients before it starts lookups', () => {
   assert.ok(person.includes('refreshLookups(api)'),
     'ADR 0201: the person page must run lookups after GET /recipients; call refreshLookups.');
 });
+
+test('a person lookup uses the stored name until the first input edit', async () => {
+  const { personLookupQuery, lookupAddress } = await import('../ui/people.js');
+  const path = '/people/3/musicindex';
+  assert.equal(lookupAddress(path, ...personLookupQuery('In:Flux', 'In:Flux', false)), path + '?q=In%3AFlux&plain=true');
+  assert.equal(lookupAddress(path, ...personLookupQuery('In:Flux', 'In:Flux', true)), path + '?q=In%3AFlux');
+});

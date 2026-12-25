@@ -513,3 +513,9 @@ test('split display accepts decimal text only, and a recipient with no split has
   assert.equal(partDetail({ name: 'Host', percent: 40, share: 2, fee: true }), 'Host 40.0\u00a0% (share 2, fee)');
   assert.equal(partDetail({ name: 'Host', percent: 100, share: null, fee: true }), 'Host 100.0\u00a0% (fee)');
 });
+
+test('the copy sheet explains the first recipient split', async () => {
+  const { copyRecipientNote, startSplits } = await import('../ui/recipients.js');
+  assert.equal(startSplits([], [{ split: '' }])[0].split, '100');
+  assert.match(copyRecipientNote, /empty block.*100/);
+});

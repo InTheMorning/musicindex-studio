@@ -109,3 +109,10 @@ test('the search keeps the previous query until the person changes the inserted 
   assert.equal(searchQuery('', placeholder), '');
   assert.equal(searchQuery(placeholder.text, { ...placeholder, query: '' }), '');
 });
+
+test('an inserted example blocks submission until an input edit', async () => {
+  const { submittedSearch } = await import('../ui/fieldlist.js');
+  const text = 'release:"Example"';
+  assert.equal(submittedSearch(text, { text, query: 'rel' }), '');
+  assert.equal(submittedSearch(text, null), text);
+});

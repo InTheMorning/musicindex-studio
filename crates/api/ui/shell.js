@@ -1849,3 +1849,8 @@ export function navAtWidth(nav, narrow, feeds = null) {
 export function readAgainClass(mediumView) {
   return mediumView?.menu ? 'button' : 'button primary';
 }
+
+export function discoveredHostView(group) {
+  if (group.service) return { text: `${group.service}: Studio can read these feeds only.`, connect: false };
+  return { text: 'You can add these feeds as read-only or connect their file host.', connect: true };
+}

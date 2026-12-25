@@ -92,3 +92,16 @@ test('the first empty track support link opens when track support links are sele
   assert.deepEqual(run([]), ['open', 'blank'], message);
   assert.deepEqual(run(['a', 'b']), ['closed', 'a', 'b'], message);
 });
+
+test('Music Index replacements are below the fields that they change', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const fields = editor.slice(editor.indexOf('${(renderReplacement) => html'), editor.indexOf('${npubProposal &&'));
+  const order = Array.from(fields.matchAll(/<\$\{(?:TextField|RoleMenu|NostrRow)\} id=\$\{`\$\{id\}-(\w+)`\}|renderReplacement\('(\w+)'\)/g),
+    ([, field, replacement]) => field || `replace:${replacement}`);
+  assert.deepEqual(order, [
+    'name', 'replace:name', 'role', 'replace:role', 'replace:group',
+    'img', 'replace:img', 'href', 'replace:href', 'npub', 'replace:npub',
+  ], 'ADR 0378. Put each Replace control below its own field.');
+  assert.doesNotMatch(editor, /title: 'Values from Music Index', rows: replacementRows/);
+});

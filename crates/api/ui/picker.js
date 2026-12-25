@@ -231,3 +231,14 @@ export function uploadOptions(field, subject) {
   const kind = fieldKind(field);
   return { replace: kind === 'audio', replaces: replacedAddresses(field, subject, '')[0] || null };
 }
+
+export function pickerListNotices(files, truncated) {
+  const notices = [];
+  if (files.length === 0) notices.push('No file of this kind is here.');
+  if (truncated) notices.push('The list stops at the limit of Studio. The file host has more files.');
+  return notices;
+}
+
+export function selectedFactsRequest(kind, file) {
+  return kind === 'audio' && selectedFacts(file).size === null ? { url: file.address } : null;
+}

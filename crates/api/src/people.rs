@@ -946,11 +946,7 @@ fn feed_marks(collection: &Collection) -> Result<FeedMarks, ApiError> {
             let bytes = if let Some(draft) = collection.draft(row.id)? {
                 Some(draft.draft_xml)
             } else {
-                let snapshots = collection.snapshots(row.id)?;
-                snapshots
-                    .first()
-                    .map(|snapshot| collection.snapshot_xml(row.id, snapshot.id))
-                    .transpose()?
+                collection.recorded_snapshot_xml(&row)?
             };
             // A collection feed can have no draft or snapshot (ADR 0350 item 11).
             let has_copy = bytes.is_some();
@@ -983,6 +979,44 @@ fn feed_marks(collection: &Collection) -> Result<FeedMarks, ApiError> {
         })
         .collect::<Result<Vec<_>, ApiError>>()?;
     Ok(FeedMarks { connectors, feeds })
+}
+
+#[cfg(test)]
+#[test]
+fn f230_5b_feed_marks_use_the_snapshot_of_the_recorded_version() {
+    use studio_core::connector::Version;
+
+    let mut collection = Collection::open_in_memory().unwrap();
+    let current = Version::new("current");
+    let recovery = Version::new("recovery");
+    let xml = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><podcast:guid>row-guid</podcast:guid></channel></rss>"#;
+    let model = Feed::read(&Document::parse(xml).unwrap()).unwrap();
+    for with_current in [true, false] {
+        let id = collection.add_feed(None, None).unwrap();
+        collection.record_state(id, &model, &current).unwrap();
+        if with_current {
+            let snapshot = xml.replace("row-guid", "snapshot-guid");
+            collection
+                .add_snapshot(id, &current, snapshot.as_bytes())
+                .unwrap();
+        }
+        let local = xml.replace("row-guid", "local-guid");
+        collection
+            .add_snapshot(id, &recovery, local.as_bytes())
+            .unwrap();
+        let marks = feed_marks(&collection).unwrap();
+        let mark = marks.feeds.iter().find(|mark| mark.id == id.0).unwrap();
+        let expected = if with_current {
+            "snapshot-guid"
+        } else {
+            "row-guid"
+        };
+        assert_eq!(
+            mark.guid.as_deref(),
+            Some(expected),
+            "ADR 0370 item 22. Use the GUID of the matching snapshot or feed row."
+        );
+    }
 }
 
 fn mark_feed_hits(

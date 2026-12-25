@@ -895,6 +895,7 @@ pub fn refresh_public(
     crate::outside::record_read(collection, id, &read.bytes)?;
     collection.set_address(id, AddressSource::Read, Some(&read.url))?;
     sync_public_folder(collection, id, &read.bytes)?;
+    save_public_snapshot(collection, id, &read)?;
     if row.connector_id.is_some() && collection.draft(id)?.is_none() {
         // The next draft of this feed starts from the connector copy, and that
         // copy can differ from the public file (ADR 0370 items 22 and 23).
@@ -910,6 +911,93 @@ pub fn refresh_public(
         move_unedited_draft(collection, id, &read.bytes, &read.version)?;
     }
     Ok(read.feed)
+}
+
+/// Keep a snapshot of the public version when no snapshot, release folder or
+/// written copy has that version (ADR 0370 item 22).
+///
+/// # Errors
+///
+/// Gives an error when the collection cannot read the feed or save the snapshot.
+pub(crate) fn save_public_snapshot(
+    collection: &Collection,
+    id: FeedId,
+    read: &crate::discover::PublicFeed,
+) -> Result<(), CollectionError> {
+    let row = collection.feed(id)?;
+    if collection
+        .snapshots(id)?
+        .iter()
+        .any(|snapshot| snapshot.version == read.version)
+    {
+        return Ok(());
+    }
+    let library = collection
+        .library_root()?
+        .and_then(|root| Library::open(root).ok());
+    if content_copy(collection, library.as_ref(), &row, &read.version)?.is_none() {
+        collection.add_snapshot(id, &read.version, &read.bytes)?;
+    }
+    Ok(())
+}
+
+/// The copy in the release folder, or else the written copy, whose bytes have
+/// the content version `version`. The public reader and each host except S3
+/// and R2 use a content version.
+fn content_copy(
+    collection: &Collection,
+    library: Option<&Library>,
+    row: &FeedRow,
+    version: &crate::connector::Version,
+) -> Result<Option<Vec<u8>>, CollectionError> {
+    let matches = |bytes: &Vec<u8>| crate::digest::content_version(bytes) == *version;
+    let library_copy = library
+        .zip(row.folder.as_deref())
+        .and_then(|(library, folder)| {
+            let path_name = row
+                .path
+                .as_deref()
+                .map(|path| path.rsplit('/').next().unwrap_or(path));
+            [path_name, public_file_name(row)]
+                .into_iter()
+                .flatten()
+                .filter_map(|name| library.read_feed_xml(folder, name).ok())
+                .find(matches)
+        });
+    match library_copy {
+        Some(bytes) => Ok(Some(bytes)),
+        None => Ok(collection.written_xml(row.id)?.filter(matches)),
+    }
+}
+
+/// Read the saved model of the last recorded version (ADR 0370 item 22).
+///
+/// # Errors
+///
+/// Gives an error when the collection cannot give its saved data.
+pub fn public_comparison_base(
+    collection: &Collection,
+    library: Option<&Library>,
+    row: &FeedRow,
+) -> Result<Option<Feed>, CollectionError> {
+    let Some(version) = row.last_version.as_ref() else {
+        return Ok(None);
+    };
+    let bytes = if let Some(bytes) = collection.recorded_snapshot_xml(row)? {
+        Some(bytes)
+    } else if let Some(draft) = collection
+        .draft(row.id)?
+        .filter(|draft| draft.base_version.as_ref() == Some(version))
+    {
+        Some(draft.base_xml)
+    } else {
+        // An S3 or R2 ETag needs a snapshot or draft base with that ETag.
+        content_copy(collection, library, row, version)?
+    };
+    Ok(bytes.and_then(|bytes| {
+        let document = Document::parse_bytes(&bytes).ok()?;
+        Feed::read(&document).ok()
+    }))
 }
 
 fn read_public_feed(
@@ -963,6 +1051,9 @@ pub(crate) fn sync_public_folder(
         || draft_edited(collection, id)?
     {
         return Ok(());
+    }
+    if let Some(copy) = copy {
+        collection.add_snapshot(id, &crate::digest::content_version(&copy), &copy)?;
     }
     library
         .write_feed_xml(folder, file_name, bytes)

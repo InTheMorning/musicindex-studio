@@ -468,3 +468,16 @@ test('A draft save error stops the picture step and makes no child', async () =>
   assert.equal(args.pictureDone, undefined);
   assert.deepEqual(calls.map(([step]) => step), ['new', 'upload', 'read']);
 });
+
+test('unknown discovered hosts offer a connection and keep the add action', async () => {
+  const { discoveredHostView } = await import('../ui/shell.js');
+  assert.equal(discoveredHostView({}).connect, true);
+  assert.equal(discoveredHostView({ service: 'Fountain' }).connect, false);
+});
+
+test('Find feeds uses shared result rows with check boxes', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const find = app.slice(app.indexOf('function FindFeeds'), app.indexOf('function FoundFeeds'));
+  assert.match(find, /<\$\{SearchResults\}[^]*?selection=/);
+});

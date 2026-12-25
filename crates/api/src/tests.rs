@@ -6391,7 +6391,8 @@ async fn a_copy_brings_files_to_its_file_host_before_the_first_write() {
 }
 
 async fn found_draft(app: &App, id: &Value) -> Value {
-    let (_, draft) = call(app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    let (status, draft) = call(app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
     draft
 }
 
@@ -6508,6 +6509,125 @@ async fn a_second_artist_page_from_a_found_release_is_refused_without_draft_chan
         ids.len(),
         "ADR 0257 item 10: a refusal makes no page. Call check_role_available before new_feed_with."
     );
+}
+
+/// Two written releases with one GUID and no draft: the new page links the
+/// release at the selected address.
+#[tokio::test]
+async fn a_page_from_a_found_release_links_the_release_at_the_selected_address() {
+    let source = web_feeds();
+    let app = app_with_index(&source.url(""));
+    let base = source.url("");
+    let (_, connector) = call(
+        &app,
+        "POST",
+        "/api/v1/connectors",
+        Some(json!({"kind":"local","name":"Music","root":app.feeds.path(),"base_url":base})),
+    )
+    .await;
+    let mut ids = Vec::new();
+    for name in ["first.xml", "second.xml"] {
+        let xml = FOUND_FEED.replace("FOUND_GUID", "found-guid");
+        std::fs::write(app.feeds.path().join(name), &xml).unwrap();
+        source.set(&format!("/{name}"), 200, xml.into_bytes());
+        let (status, feed) = call(
+            &app,
+            "POST",
+            "/api/v1/feeds",
+            Some(json!({ "connector_id": connector["id"], "path": name })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{feed}");
+        let id = feed["id"].as_i64().unwrap();
+        let (status, read) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+        assert_eq!(status, StatusCode::OK, "{read}");
+        ids.push(studio_core::collection::FeedId(id));
+        assert!(
+            collection_of(&app)
+                .draft(ids[ids.len() - 1])
+                .unwrap()
+                .is_none()
+        );
+    }
+    let page = make_feed(&app, json!({
+        "connector_id": connector["id"], "path":"artist.xml", "title":"Found Artist", "author":"Found Artist",
+        "medium":"publisher", "role":"artist", "from_found": format!("{base}/second.xml")
+    })).await;
+    let page_guid = found_draft(&app, &page["id"]).await["model"]["podcast_guid"].clone();
+    assert!(page_guid.is_string(), "{page}");
+    let second = found_draft(&app, &json!(ids[1].0)).await;
+    assert_eq!(
+        second["model"]["publisher"]["remote_items"][0]["feed_guid"], page_guid,
+        "ADR 0381 item 69. Link the draft of the selected release: {second}"
+    );
+    assert!(
+        collection_of(&app).draft(ids[0]).unwrap().is_none(),
+        "ADR 0381 item 69. Do not change a different release with the same GUID."
+    );
+}
+
+/// A written release that cannot take the link keeps no draft. With the role
+/// taken, Studio makes no page. With a new GUID in the hosted file, the page
+/// links only the found feed.
+#[tokio::test]
+async fn a_page_from_a_found_release_leaves_no_draft_when_the_release_takes_no_link() {
+    for role_taken in [true, false] {
+        let source = web_feeds();
+        let app = app_with_index(&source.url(""));
+        let base = source.url("");
+        let (_, connector) = call(
+            &app,
+            "POST",
+            "/api/v1/connectors",
+            Some(json!({"kind":"local","name":"Music","root":app.feeds.path(),"base_url":base})),
+        )
+        .await;
+        let mut xml = FOUND_FEED.replace("FOUND_GUID", "found-guid");
+        if role_taken {
+            xml = xml.replace(
+                "<podcast:medium>",
+                r#"<podcast:publisher><podcast:remoteItem medium="publisher" feedGuid="other-page" rel="artist" title="Other Page"/></podcast:publisher><podcast:medium>"#,
+            );
+        }
+        let file = app.feeds.path().join("release.xml");
+        std::fs::write(&file, &xml).unwrap();
+        source.set("/release.xml", 200, xml.clone().into_bytes());
+        let (status, feed) = call(
+            &app,
+            "POST",
+            "/api/v1/feeds",
+            Some(json!({ "connector_id": connector["id"], "path": "release.xml" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{feed}");
+        let id = feed["id"].as_i64().unwrap();
+        let (status, read) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+        assert_eq!(status, StatusCode::OK, "{read}");
+        if !role_taken {
+            std::fs::write(&file, xml.replace("found-guid", "changed-guid")).unwrap();
+        }
+        let (status, page) = call(&app, "POST", "/api/v1/feeds/new", Some(json!({
+            "connector_id": connector["id"], "path":"artist.xml", "title":"Found Artist", "author":"Found Artist",
+            "medium":"publisher", "role":"artist", "from_found": format!("{base}/release.xml")
+        }))).await;
+        let release = studio_core::collection::FeedId(id);
+        assert!(
+            collection_of(&app).draft(release).unwrap().is_none(),
+            "ADR 0381 item 69. A release with no link keeps no new draft: {page}"
+        );
+        if role_taken {
+            assert_eq!(status, StatusCode::CONFLICT, "{page}");
+            assert_eq!(page["error"]["code"], "role_taken");
+            assert_eq!(collection_of(&app).feeds().unwrap().len(), 1);
+        } else {
+            assert_eq!(status, StatusCode::CREATED, "{page}");
+            let draft = found_draft(&app, &page["id"]).await;
+            assert_eq!(
+                draft["model"]["remote_items"][0]["feed_guid"], "found-guid",
+                "{draft}"
+            );
+        }
+    }
 }
 
 /// ADR 0297 item 16: a found feed makes only a publisher page, and not with a copy.
@@ -16156,6 +16276,41 @@ async fn the_draft_of_a_read_only_feed_has_no_host_and_a_saved_edit_gives_a_diff
     assert_eq!(body["error"]["code"], "read_only");
 }
 
+/// A replaced file of a feed with no file host is complete, because no
+/// hosted copy of that feed exists.
+#[tokio::test]
+async fn a_replaced_file_of_a_read_only_feed_gives_no_error_and_no_deletion() {
+    let server = web_feeds();
+    let app = app_with_index(&server.url(""));
+    set_library_root(&app);
+    let id = read_only_with_folder(&app, &server.url("/a.xml"));
+    let (status, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let operations = format!("/api/v1/feeds/{id}/operations");
+    let (status, diff) = call(
+        &app,
+        "POST",
+        &operations,
+        Some(json!({ "op": "delete_unused", "urls": ["https://music.example/old.mp3"] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0371 item 42. Propose no deletion for a feed with no file host: {diff}"
+    );
+    assert_eq!(diff["operations"], json!([]));
+    let (status, body) = call(
+        &app,
+        "POST",
+        &operations,
+        Some(json!({ "op": "delete", "connector_id": 1, "path": "old.mp3" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "read_only");
+}
+
 #[tokio::test]
 async fn a_host_choice_of_a_read_only_draft_gives_a_feed_move_and_a_write_moves_the_feed() {
     let server = web_feeds();
@@ -19257,7 +19412,11 @@ async fn the_preview_of_a_person_operation_changes_no_draft_and_the_change_set_l
         Some(body.clone()),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "{preview}");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0379. Restore the person operation preview. {preview}"
+    );
     let rows = preview["feeds"].as_array().unwrap();
     assert_eq!(rows.len(), 2, "{preview}");
     for row in rows {
@@ -23908,6 +24067,102 @@ async fn an_outside_check_names_a_difference_of_more_than_www() {
 }
 
 #[tokio::test]
+async fn f230_5b_follow_rejects_changes_during_the_public_read() {
+    use studio_core::collection::{Collection, FeedId};
+    use studio_core::{connector::Version, feed::Feed, outside};
+
+    for change in ["kept move", "move address", "location", "GUID", "version"] {
+        let (app, server, id) = outside_app().await;
+        let held = held_response(1, "application/rss+xml", FEED.as_bytes());
+        let url = format!("{}/album.xml", held.url);
+        outside_set_move(&app, &server, id, &url, 200, Vec::new()).await;
+        let router = app.router.clone();
+        let path = format!("/api/v1/feeds/{id}/outside/follow");
+        let follow =
+            tokio::spawn(
+                async move { router.oneshot(request("POST", &path, None)).await.unwrap() },
+            );
+        let received = held.received;
+        tokio::task::spawn_blocking(move || {
+            received.recv_timeout(std::time::Duration::from_secs(10))
+        })
+        .await
+        .unwrap()
+        .expect("ADR 0370 item 17. Read the destination before applying the move.");
+
+        let mut collection = Collection::open(&app.data.path().join("collection.sqlite")).unwrap();
+        let feed = FeedId(id);
+        let row = collection.feed(feed).unwrap();
+        match change {
+            "kept move" => {
+                let (status, body) = call(
+                    &app,
+                    "POST",
+                    &format!("/api/v1/feeds/{id}/outside/keep"),
+                    None,
+                )
+                .await;
+                assert_eq!(status, StatusCode::OK, "{body}");
+            }
+            "move address" => {
+                let mut check = collection.outside_check(feed).unwrap().unwrap();
+                check.moved_url = Some(server.url("/another/album.xml"));
+                collection.set_outside_check(feed, &check).unwrap();
+            }
+            "location" => collection
+                .set_feed_location(
+                    feed,
+                    row.connector_id.unwrap(),
+                    "other.xml",
+                    row.public_url.as_deref(),
+                )
+                .unwrap(),
+            "GUID" | "version" => {
+                let mut model =
+                    Feed::read(&studio_core::xml::Document::parse(FEED).unwrap()).unwrap();
+                let version = if change == "GUID" {
+                    model.podcast_guid = Some("other-guid".into());
+                    row.last_version.unwrap()
+                } else {
+                    Version::new("other-version")
+                };
+                collection.record_state(feed, &model, &version).unwrap();
+            }
+            _ => unreachable!(),
+        }
+        let before = collection.feed(feed).unwrap();
+        let moved = outside::stored_move_address(&collection, feed).unwrap();
+        let draft = collection.draft(feed).unwrap();
+        let snapshots = collection.snapshots(feed).unwrap();
+        held.release.send(()).unwrap();
+        let response = follow.await.unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::CONFLICT,
+            "ADR 0370 item 17. Refuse a move after a change to {change}."
+        );
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(
+            body["error"]["code"], "move_read_failed",
+            "ADR 0370 item 17. Give the conflict code for a stale move."
+        );
+        let after = collection.feed(feed).unwrap();
+        assert_eq!(after.connector_id, before.connector_id);
+        assert_eq!(after.path, before.path);
+        assert_eq!(after.public_url, before.public_url);
+        assert_eq!(after.podcast_guid, before.podcast_guid);
+        assert_eq!(after.last_version, before.last_version);
+        assert_eq!(collection.draft(feed).unwrap(), draft);
+        assert_eq!(collection.snapshots(feed).unwrap(), snapshots);
+        assert_eq!(
+            outside::stored_move_address(&collection, feed).unwrap(),
+            moved
+        );
+    }
+}
+
+#[tokio::test]
 async fn the_outside_follow_route_uses_a_connected_file_host() {
     let (app, server, id) = outside_app().await;
     let new_url = server.url("/new/album.xml");
@@ -24829,22 +25084,28 @@ async fn a_read_and_a_write_give_the_outside_check_a_new_start() {
     );
 }
 
-/// A local index that holds its first answer until the test releases it. The
-/// answer gives one feed, and each later request gets the same answer at once.
-struct HeldIndex {
+/// A local server that holds its first answer until the test releases it.
+struct HeldResponse {
     url: String,
     received: std::sync::mpsc::Receiver<()>,
     release: std::sync::mpsc::Sender<()>,
 }
 
-fn held_index(requests: usize) -> HeldIndex {
+fn held_index(requests: usize) -> HeldResponse {
+    held_response(
+        requests,
+        "application/json",
+        br#"{"data":[{"entity_type":"feed","entity_id":"b-1","title":"Album B","release_artist":"Ann"}]}"#,
+    )
+}
+
+fn held_response(requests: usize, content_type: &'static str, body: &'static [u8]) -> HeldResponse {
     use std::io::{Read as _, Write as _};
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     let (received_sender, received) = std::sync::mpsc::channel();
     let (release, released) = std::sync::mpsc::channel::<()>();
     std::thread::spawn(move || {
-        let body = br#"{"data":[{"entity_type":"feed","entity_id":"b-1","title":"Album B","release_artist":"Ann"}]}"#;
         for number in 0..requests {
             let Ok((mut stream, _)) = listener.accept() else {
                 return;
@@ -24862,14 +25123,14 @@ fn held_index(requests: usize) -> HeldIndex {
                 let _ = released.recv_timeout(std::time::Duration::from_secs(30));
             }
             let head = format!(
-                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                "HTTP/1.1 200 OK\r\ncontent-type: {content_type}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
                 body.len()
             );
             let _ = stream.write_all(head.as_bytes());
             let _ = stream.write_all(body);
         }
     });
-    HeldIndex {
+    HeldResponse {
         url,
         received,
         release,
@@ -28969,4 +29230,168 @@ async fn f230_draft_gives_the_place_of_invalid_credit_keys() {
     )
     .await;
     assert_eq!(saved["bad_keys"][0]["place"], "Credit · Ann · Nostr key");
+}
+
+#[tokio::test]
+async fn person_page_source_can_have_no_feed_address() {
+    let app = app();
+    let (status, added) = call(
+        &app,
+        "POST",
+        "/api/v1/people",
+        Some(json!({
+            "name": "Ann",
+            "img": "https://img.example/ann.jpg",
+            "source": { "feed_guid": "ann-guid", "title": "Ann Music", "img_source": true }
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{added}");
+    let (_, person) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/people/{}", added["id"]),
+        None,
+    )
+    .await;
+    assert_eq!(person["pictures"][0]["source"]["feed_guid"], "ann-guid");
+    assert_eq!(person["pictures"][0]["source"]["title"], "Ann Music");
+    assert_eq!(person["pictures"][0]["source"]["host"], "");
+}
+
+#[tokio::test]
+async fn a_public_comparison_of_an_imported_feed_creates_no_draft() {
+    let (app, server, _) = outside_app().await;
+    let mut original = FEED.replace("g-1", "readonly");
+    original = original.replace("</channel>", "<description>First</description></channel>");
+    server.set("/readonly.xml", 200, original.as_bytes().to_vec());
+    let (_, imported) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({ "urls": [server.url("/readonly.xml")] })),
+    )
+    .await;
+    let id = imported["added"][0]["id"].as_i64().unwrap();
+    server.set(
+        "/readonly.xml",
+        200,
+        original.replace("First", "Second").into_bytes(),
+    );
+    let (status, comparison) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/outside/comparison"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{comparison}");
+    assert_eq!(comparison["plan"]["incoming"][0]["hosted"], "Second");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert!(
+        collection
+            .draft(studio_core::collection::FeedId(id))
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn f230_5b_follow_without_a_host_keeps_the_new_public_snapshot() {
+    use studio_core::collection::FeedId;
+
+    let (app, server, id) = outside_app().await;
+    let url = server.url("/new/album.xml");
+    let target = FEED.replace("Album", "Moved Album").into_bytes();
+    outside_set_move(&app, &server, id, &url, 200, target.clone()).await;
+    let collection = collection_of(&app);
+    collection.clear_feed_location(FeedId(id)).unwrap();
+    let (status, answer) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/outside/follow"),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0370 item 17. Follow without a file host. {answer}"
+    );
+    let row = collection.feed(FeedId(id)).unwrap();
+    assert_eq!(row.public_url.as_deref(), Some(url.as_str()));
+    let snapshot = collection
+        .snapshots(row.id)
+        .unwrap()
+        .into_iter()
+        .find(|snapshot| Some(&snapshot.version) == row.last_version.as_ref())
+        .expect("ADR 0370 item 17. Save the new public version without a file host or folder.");
+    assert_eq!(
+        collection.snapshot_xml(row.id, snapshot.id).unwrap(),
+        target
+    );
+}
+
+#[tokio::test]
+async fn f230_5b_comparison_refuses_a_written_copy_of_another_version() {
+    use studio_core::collection::FeedId;
+    let (app, _, id) = outside_app().await;
+    let collection = collection_of(&app);
+    collection.record_feed_write(FeedId(id), 1, None).unwrap();
+    collection
+        .record_written_xml(
+            FeedId(id),
+            b"<rss><channel><title>Old</title></channel></rss>",
+        )
+        .unwrap();
+    let (status, answer) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/outside/comparison"),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::NOT_FOUND,
+        "ADR 0370 item 22. Require a base of the last version. {answer}"
+    );
+}
+
+#[tokio::test]
+async fn f230_5b_comparison_reports_track_order() {
+    use studio_core::collection::FeedId;
+    let (app, server, id) = outside_app().await;
+    let tracks = |first, second| {
+        FEED.replace("</channel>", &format!(
+        "<item><title>{first}</title><guid>{first}</guid></item><item><title>{second}</title><guid>{second}</guid></item></channel>"
+    ))
+    };
+    let before = tracks("A", "B");
+    let after = tracks("B", "A");
+    std::fs::write(app.feeds.path().join("album.xml"), &before).unwrap();
+    let (status, refreshed) =
+        call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{refreshed}");
+    let collection = collection_of(&app);
+    let row = collection.feed(FeedId(id)).unwrap();
+    let version = row.last_version.unwrap();
+    collection
+        .add_snapshot(row.id, &version, before.as_bytes())
+        .unwrap();
+    server.set("/album.xml", 200, after.into_bytes());
+    let (status, answer) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/outside/comparison"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(
+        answer["track_order_changed"], true,
+        "ADR 0370 item 22. Report a change in track order."
+    );
 }

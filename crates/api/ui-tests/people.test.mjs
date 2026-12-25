@@ -1164,7 +1164,7 @@ test('the merge sheet gives the links of the other person and the result line', 
 import {
   NEW_PERSON, SELECT_PERSON, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson, checkSheetLabel, checkSheetReady,
   walletToPersonStart, walletToPersonReady, walletToPersonLabel, correctCount, correctButtonLabel, correctFeedIds,
-  correctStart, correctKeyStart, correctOptions, shownCorrection, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, correctAnySelected, correctRows, correctPlaceLine, CORRECT_EMPTY, correctOfferIds, correctEmptyText,
+  correctStart, correctKeyStart, correctOptions, shownCorrection, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, cachedCorrectionRows, correctPlaceLine, CORRECT_EMPTY, correctEmptyText,
 } from '../ui/people.js';
 import { addWalletSections, walletBodyOf } from '../ui/recipients.js';
 
@@ -1233,7 +1233,6 @@ test('the sheet Correct the Feeds starts with the payees of the name not selecte
     'Nostr key', 'Payment address', 'Picture', 'Role', 'Replace other addresses named "HeyCitizen"']);
   assert.deepEqual(correctBody(start), { kind: 'correct', key: 'npub1a', payment: true, picture: true, website: false, role: true, other_payees: false });
   assert.equal(correctBody({ ...start, key: false }).key, null);
-  assert.equal(correctAnySelected({ ...start, key: false, payment: false, picture: false, website: false, role: false }), false);
 });
 
 test('the correction sheet uses only changes with places and keeps the key menu', () => {
@@ -1259,31 +1258,22 @@ test('the count and the feeds of the correction come from the check', () => {
 });
 
 test('the correction rows show each selected action at its core place', () => {
-  const changed = { outcome: 'changed', channel: false, items: 2, live_items: 0 };
-  const none = (cause) => ({ outcome: 'not_changed', cause: { cause } });
-  const preview = { feeds: [
-    { feed_id: 1, outcome: changed }, { feed_id: 2, outcome: none('no_credit') }, { feed_id: 3, outcome: none('no_recipient') },
-    { feed_id: 4, outcome: none('has_new_address') }, { feed_id: 5, outcome: changed },
-  ] };
   const possible = { feeds: [
     { feed_id: 1, title: 'One', changes: [{ kind: 'key', places: [{ kind: 'channel' }, { kind: 'item', number: 2, title: 'Lies' }] }] },
     { feed_id: 5, title: 'Five', changes: [{ kind: 'picture', places: [{ kind: 'live_item', title: 'Session' }] }] },
   ] };
   const fields = { key: true, picture: true };
-  const { rows, omitted } = correctRows(preview, new Map([[5, 'Five']]), possible, [], fields, 'Ann');
-  assert.deepEqual(rows, [
+  assert.deepEqual(cachedCorrectionRows(possible, fields, {}, 'Ann'), [
     { id: 1, title: 'One', checked: true, lines: ['Release: put their Nostr key', 'Track 2 "Lies": put their Nostr key'] },
     { id: 5, title: 'Five', checked: true, lines: ['Live show "Session": put their picture'] },
   ]);
-  assert.equal(omitted, 3);
-  // A new preview keeps the selection of the user.
-  const again = correctRows(preview, new Map(), possible, [{ id: 1, checked: false }], fields, 'Ann');
-  assert.equal(again.rows[0].checked, false);
+  assert.equal(cachedCorrectionRows(possible, fields, { 1: false }, 'Ann')[0].checked, false,
+    'ADR 0379 item 94: keep the row that the user cleared. Fix cachedCorrectionRows.');
   assert.equal(correctPlaceLine({ kind: 'channel' }, 'website'), 'Release: put their website');
   assert.equal(correctPlaceLine({ kind: 'item', number: 4, title: 'Song' }, 'role'), 'Track 4 "Song": give their usual role');
   assert.equal(correctPlaceLine({ kind: 'channel' }, 'other_payees', 'Ann'), 'Release: replace the address named "Ann"');
-  assert.deepEqual(correctRows({ feeds: [] }, new Map(), possible, [], fields, 'Ann').rows, [],
-    'ADR 0294 item 21: no possible correction gives no feed row. Fix correctRows.');
+  assert.deepEqual(cachedCorrectionRows({ feeds: [] }, fields, {}, 'Ann'), [],
+    'ADR 0294 item 21: no possible correction gives no feed row. Fix cachedCorrectionRows.');
   assert.equal(CORRECT_EMPTY, 'Each selected feed is correct.');
 });
 
@@ -1302,14 +1292,13 @@ test('a correction sends only the changes that the sheet shows (UI finding 149)'
 });
 
 test('an option of the correction sheet stays after the user clears it (UI finding 155)', () => {
-  const owner = 'ADR 0294 item 15: give correctOptions the feeds of correctOfferIds in CorrectForm, not the feed rows of the preview.';
+  const owner = 'ADR 0294 item 15: give correctOptions each possible feed that the user did not clear, not only the feeds with a row.';
   const place = [{ kind: 'channel' }];
   const possible = { feeds: [{ feed_id: 1, changes: [{ kind: 'key', places: place }] }, { feed_id: 2, changes: [{ kind: 'role', places: place }] }] };
   const start = correctStart(CORRECT_PERSON);
-  const ids = (rows) => correctOptions(CORRECT_PERSON, start, null, null, possible, correctOfferIds(possible, rows)).map((o) => o.id);
-  assert.deepEqual(ids([]), ['key', 'role'], owner);
-  assert.deepEqual(ids([{ id: 2, checked: true }]), ['key', 'role'], owner);
-  assert.deepEqual(ids([{ id: 1, checked: false }, { id: 2, checked: true }]), ['role'], owner);
+  const ids = (offered) => correctOptions(CORRECT_PERSON, start, null, null, possible, offered).map((o) => o.id);
+  assert.deepEqual(ids([1, 2]), ['key', 'role'], owner);
+  assert.deepEqual(ids([2]), ['role'], owner);
   const options = [{ id: 'key' }];
   assert.equal(correctEmptyText({ key: false, picture: true }, options), 'Select a change to see its feeds.', 'ADR 0294 item 21: the feeds are not correct while no shown change is selected.');
   assert.equal(correctEmptyText({ key: true }, options), CORRECT_EMPTY);
@@ -2631,4 +2620,47 @@ test('A saved People export gives a notice and a folder action', () => {
     text: 'Studio saved studio-people.json.', action: 'Show in Folder', path: '/Downloads/studio-people.json',
   });
   assert.equal(peopleExportNotice({ path: null }), null);
+});
+
+test('the pending link uses a normal Remove button', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  assert.match(source, /class="button" type="button" aria-label=\$\{`Remove the link to/);
+});
+
+test('a reopened Fill sheet starts with wallets and keys clear', () => {
+  const key = { address: 'ann@host.example' };
+  const rows = fillRows({ wallets: [{ key }], npub: { value: 'npub1ann' } }, {
+    ...PENDING, wallets: [{ key }], keys: ['npub1ann'],
+  });
+  assert.deepEqual(rows.map((row) => [row.id, row.selected]), [['wallet:0', false], ['npub', false]]);
+});
+
+test('a non-default picture and website keep their Music Index source', () => {
+  const source = { feed_guid: 'g', title: 'Ann', host: 'host.example' };
+  const pending = { ...PENDING, img: 'https://old.example/p.jpg', href: 'https://old.example' };
+  const rows = fillRows({ picture: { value: 'https://host.example/p.jpg' }, website: { value: 'https://host.example' } }, pending);
+  const patch = fillPatch(rows, ['img', 'href'], pending, source);
+  assert.deepEqual(patch.pictures.at(-1).source, source);
+  assert.deepEqual(patch.websites.at(-1).source, source);
+  const body = saveBody(pending, { ...pending, ...patch });
+  assert.deepEqual(body.pictures.at(-1).source, source);
+  assert.deepEqual(body.websites.at(-1).source, source);
+  assert.equal(patch.img, undefined);
+  assert.equal(patch.href, undefined);
+});
+
+test('a failed Fill lookup disables the pending patch', () => {
+  assert.equal(linkFillButton({ loading: false, error: Error('Lookup failed'), link: true, count: 0 }).disabled, true);
+});
+
+test('a new person can keep a page source with no feed address', async () => {
+  const { addPersonBody } = await import('../ui/people.js');
+  const img = 'https://host.example/p.jpg';
+  const body = addPersonBody({ name: 'Ann', img, page_img: img, feed_guid: 'g', title: 'Ann' });
+  assert.equal(body.source?.feed_guid, 'g');
+  assert.equal(body.source.title, 'Ann');
+  assert.equal(body.source.img_source, true);
+  const plan = addPersonPlan({ name: 'Ann', img }, { feed_guid: 'g', title: 'Ann', page_img: img }, []);
+  assert.deepEqual(plan.create.body.source, body.source);
 });

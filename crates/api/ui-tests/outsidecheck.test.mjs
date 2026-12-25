@@ -623,3 +623,34 @@ test('the editor offers Refresh for a hosted version with no waiting change from
   assert.equal(canRefreshFeed(feed, { state: 'changed' }), false, fix);
   for (const state of ['moved', 'same', 'failed']) assert.equal(canRefreshFeed(feed, { state }), true, fix);
 });
+
+test('following a move with edits requests Review for that feed', async () => {
+  const { followMoveReview } = await import('../ui/outsidecheck.js');
+  assert.deepEqual(followMoveReview(7, { draft_edited: true }), { feedId: 7 });
+  assert.equal(followMoveReview(7, { draft_edited: false }), null);
+
+  const { mergeFeedView } = await import('../ui/outsidecheck.js');
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const start = app.indexOf('  const follow =', app.indexOf('function OutsideNotices('));
+  const handler = app.slice(start, app.indexOf('  // "Move It Back', start));
+  for (const draft_edited of [false, true]) {
+    const calls = [];
+    const follow = new Function('run', 'draft', 'stillHere', 'api', 'remember', 'onChanged',
+      'followMoveReview', 'mergeFeedView', 'nav', 'feed', 'load', handler + '\nreturn follow;')(
+      (step) => step(), null, () => true, async () => ({ draft_edited }), () => {}, () => {},
+      followMoveReview, mergeFeedView, { go: (view) => calls.push(view) }, { id: 7 }, () => {});
+    await follow();
+    assert.deepEqual(calls, draft_edited ? [mergeFeedView(7)] : [],
+      'ADR 0370 item 17. Use followMoveReview to open Review only for a draft with edits.');
+  }
+});
+
+test('Show What Changed requests only public changes on each feed page', async () => {
+  const { outsideReviewPath } = await import('../ui/outsidecheck.js');
+  assert.equal(outsideReviewPath(7), '/feeds/7/outside/comparison');
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const notices = app.slice(app.indexOf('function OutsideNotices'));
+  const fix = 'ADR 0370 item 22: Show What Changed opens the comparison, not the merge of the draft. Fix OutsideNotices in app.js.';
+  assert.match(notices, /onClick=\$\{\(\) => setComparing\(feed\.id\)\}>Show What Changed</, fix);
+  assert.match(notices, /<\$\{OutsideReview\} key=\$\{feed\.id\} feedId=\$\{feed\.id\} onClose=/, fix);
+});

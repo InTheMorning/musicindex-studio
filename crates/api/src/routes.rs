@@ -3001,8 +3001,14 @@ fn found_remote_item(
 }
 
 /// The release of the collection that has `guid` (ADR 0297 item 21). The
-/// GUID of a draft comes from the draft.
-fn collection_release_with_guid(w: &Workspace, guid: &str) -> Result<Option<FeedId>, ApiError> {
+/// GUID of a draft comes from the draft. When two releases have the GUID, the
+/// release at `address` is the selected one.
+fn collection_release_with_guid(
+    w: &Workspace,
+    guid: &str,
+    address: &str,
+) -> Result<Option<FeedId>, ApiError> {
+    let mut first = None;
     for row in w.collection.feeds()? {
         if !matches!(row.medium.as_deref(), Some("music" | "musicL")) {
             continue;
@@ -3015,10 +3021,13 @@ fn collection_release_with_guid(w: &Workspace, guid: &str) -> Result<Option<Feed
             row.podcast_guid.clone()
         };
         if row_guid.as_deref() == Some(guid) {
-            return Ok(Some(row.id));
+            if row.public_url.as_deref() == Some(address) {
+                return Ok(Some(row.id));
+            }
+            first = first.or(Some(row.id));
         }
     }
-    Ok(None)
+    Ok(first)
 }
 
 fn copy_counts(feed: &Feed) -> (usize, usize) {
@@ -3204,19 +3213,39 @@ fn copy_asset_summary(feed: &Feed) -> (usize, usize, Option<u64>) {
     (audio_urls.len(), image_urls.len(), total_length)
 }
 
+/// Start the draft of a found release. The release can be a written feed with
+/// no draft, and its hosted file can have a different GUID now. Gives `false`
+/// and changes nothing when the release cannot take the link.
+fn start_found_release(w: &Workspace, release: FeedId, guid: &str) -> bool {
+    w.collection
+        .feed_creation_transaction(|| -> Result<_, ApiError> {
+            ensure_draft(w, release)?;
+            let (feed, _) = pipeline::draft_model(&w.collection, release)?;
+            if feed.podcast_guid.as_deref() == Some(guid) {
+                Ok(())
+            } else {
+                Err(ApiError::new(
+                    StatusCode::CONFLICT,
+                    "other_guid",
+                    "the hosted file of the release has a different GUID",
+                ))
+            }
+        })
+        .is_ok()
+}
+
 /// Link a new page and a found release of the collection (ADR 0297 item 21).
-/// The release can be a written feed with no draft. When the link fails, the
-/// page gets a remote item.
+/// With no release, or when the link fails, the page gets a remote item.
 fn link_found_release(
     w: &Workspace,
     page: FeedId,
-    release: FeedId,
+    release: Option<FeedId>,
     role: PublisherRole,
     address: &str,
     feed: Option<&Feed>,
     body: &NewAlbumFeed,
 ) -> Result<(), ApiError> {
-    let linked = if ensure_draft(w, release).is_ok() {
+    let linked = if let Some(release) = release {
         match publisher::link(&w.collection, page, release, None) {
             Ok(()) => true,
             Err(error) if error.kind() == publisher::PublisherErrorKind::RoleTaken => {
@@ -3249,7 +3278,7 @@ fn first_values_of(
     let copied = copy.is_some();
     if let (Some(address), Some(role)) = (&body.from_found, role) {
         let linked = match found_guid(found.feed.as_ref(), body) {
-            Some(guid) => collection_release_with_guid(w, &guid)?,
+            Some(guid) => collection_release_with_guid(w, &guid, address)?,
             None => None,
         };
         let first = found_first_values(role, address, found, body, linked.is_none());
@@ -3362,32 +3391,43 @@ pub(crate) async fn new_album_feed(
         // found feed file (ADR 0297 item 9).
         check_bring_files_library(w, body.bring_files, copy.feed.as_ref())?;
         let (first, linked_release) = first_values_of(w, &body, copy.feed, &found, role)?;
-        // A second page of one role is refused before the page exists, so a
-        // refusal makes no page (ADR 0257 item 10).
-        if let (Some(release), Some(role)) = (linked_release, role) {
-            publisher::check_role_available(&w.collection, release, None, &[role])?;
-        }
-        let id = w
-            .collection
-            .feed_creation_transaction(|| -> Result<_, ApiError> {
-                let id = pipeline::new_feed_with(
-                    &w.collection,
-                    made.as_ref(),
-                    row.id,
-                    &body.path,
-                    title,
-                    author,
-                    medium,
-                    &first,
-                )?;
-                finish_new_feed(w, id, medium, kind, role, artist_id)?;
-                Ok(id)
-            })?;
+        let release_guid = found_guid(found.feed.as_ref(), &body).unwrap_or_default();
+        let (id, ready_release) =
+            w.collection
+                .feed_creation_transaction(|| -> Result<_, ApiError> {
+                    let ready_release = linked_release
+                        .filter(|release| start_found_release(w, *release, &release_guid));
+                    // A second page of one role is refused before the page exists.
+                    // A refusal makes no page and no draft (ADR 0257 item 10).
+                    if let (Some(release), Some(role)) = (ready_release, role) {
+                        publisher::check_role_available(&w.collection, release, None, &[role])?;
+                    }
+                    let id = pipeline::new_feed_with(
+                        &w.collection,
+                        made.as_ref(),
+                        row.id,
+                        &body.path,
+                        title,
+                        author,
+                        medium,
+                        &first,
+                    )?;
+                    finish_new_feed(w, id, medium, kind, role, artist_id)?;
+                    Ok((id, ready_release))
+                })?;
         queue_copied_files_if_selected(w, id, &body)?;
-        if let (Some(release), Some(role), Some(address)) =
+        if let (Some(_), Some(role), Some(address)) =
             (linked_release, role, body.from_found.as_deref())
         {
-            link_found_release(w, id, release, role, address, found.feed.as_ref(), &body)?;
+            link_found_release(
+                w,
+                id,
+                ready_release,
+                role,
+                address,
+                found.feed.as_ref(),
+                &body,
+            )?;
         }
         if let Some(upper) = below_id {
             w.collection.add_kept_level(upper, id)?;
@@ -4124,10 +4164,52 @@ pub(crate) async fn outside_keep(State(shared): State<Shared>, Path(id): Path<i6
     .await
 }
 
+pub(crate) async fn outside_comparison(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    let id = FeedId(id);
+    let (base, url, web) = blocking(shared, move |w| {
+        let row = w.collection.feed(id)?;
+        let library = w.library().ok();
+        let base = pipeline::public_comparison_base(&w.collection, library.as_ref(), &row)?;
+        let Some((base, url)) = base.zip(row.public_url) else {
+            return Err(ApiError::new(
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "Studio has no saved public feed to compare.",
+            ));
+        };
+        Ok((base, url, w.web.clone()))
+    })
+    .await?;
+    blocking_unlocked(move || {
+        let public = studio_core::discover::read_public(&web, &url).map_err(|_| {
+            ApiError::new(
+                StatusCode::BAD_GATEWAY,
+                "public_read_failed",
+                "Studio could not read the public feed.",
+            )
+        })?;
+        let plan = studio_core::merge::merge(
+            &base,
+            &base,
+            &public.feed,
+            &std::collections::BTreeMap::new(),
+        )
+        .map_err(ApiError::internal)?
+        .plan;
+        Ok(Json(json!({
+            "plan": plan,
+            "track_order_changed": outside::track_order_changed(&base, &public.feed),
+        })))
+    })
+    .await
+}
+
 pub(crate) async fn outside_follow(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
     let feed_id = FeedId(id);
-    let (row, web, url) = blocking(Arc::clone(&shared), move |w| {
-        writer_check(w, feed_id)?;
+    let (previous, web, url) = blocking(Arc::clone(&shared), move |w| {
         Ok((
             w.collection.feed(feed_id)?,
             w.web.clone(),
@@ -4142,19 +4224,42 @@ pub(crate) async fn outside_follow(State(shared): State<Shared>, Path(id): Path<
             "no moved address is available",
         ));
     };
-    let read = blocking_unlocked(move || {
-        studio_core::discover::read_public(&web, &url).map_err(|_| {
+    let (url, read) = blocking_unlocked(move || {
+        let read = studio_core::discover::read_public(&web, &url).map_err(|_| {
             ApiError::new(
                 StatusCode::CONFLICT,
                 "move_read_failed",
                 "the feed could not be read",
             )
-        })
+        })?;
+        Ok((url, read))
     })
     .await?;
     blocking(shared, move |w| {
+        let row = w.collection.feed(feed_id)?;
+        let moved = outside::stored_move_address(&w.collection, feed_id)?;
+        if moved.as_deref() != Some(url.as_str())
+            || row.connector_id != previous.connector_id
+            || row.path != previous.path
+            || row.public_url != previous.public_url
+            || row.host_deleted != previous.host_deleted
+            || row.podcast_guid != previous.podcast_guid
+            || row.known_guid != previous.known_guid
+            || row.last_version != previous.last_version
+        {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "move_read_failed",
+                "The feed or its move changed during the read.",
+            ));
+        }
         match outside::follow_move_read(&mut w.collection, &row, &read) {
-            Ok(read_only) => Ok(Json(json!({ "read_only": read_only }))),
+            Ok(read_only) => {
+                let draft_edited = pipeline::draft_edited(&w.collection, feed_id)?;
+                Ok(Json(
+                    json!({ "read_only": read_only, "draft_edited": draft_edited }),
+                ))
+            }
             Err(outside::FollowMoveError::OtherGuid) => Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "move_other_guid",
@@ -4621,11 +4726,17 @@ pub(crate) async fn search(
     .await
 }
 
-/// The model of a feed for the profile search: its draft, or else its
-/// newest snapshot. A feed with neither gives `None`.
+/// The search for profiles uses the draft, then the snapshot of the recorded version.
+/// With no draft and no matching snapshot, the search uses the newest snapshot.
 fn recorded_model(w: &Workspace, id: FeedId) -> Option<Feed> {
     let xml = if let Some(draft) = w.collection.draft(id).ok()? {
         draft.draft_xml
+    } else if let Some(xml) = w
+        .collection
+        .recorded_snapshot_xml(&w.collection.feed(id).ok()?)
+        .ok()?
+    {
+        xml
     } else {
         let newest = w.collection.snapshots(id).ok()?.into_iter().next()?;
         w.collection.snapshot_xml(id, newest.id).ok()?
@@ -9727,9 +9838,14 @@ pub(crate) async fn add_operation(
     let feed_id = FeedId(id);
     diff_after(shared, feed_id, move |w| {
         let id = feed_id;
+        let feed_row = w.collection.feed(id)?;
+        // A feed with no file host has no hosted copy to delete. The
+        // replacement of its file is complete (ADR 0371 item 42).
+        if feed_row.connector_id.is_none() && matches!(body, FileOperation::DeleteUnused { .. }) {
+            return Ok(());
+        }
         writer(w, id)?;
         let hosts = w.hosts()?;
-        let feed_row = w.collection.feed(id)?;
         match body {
             FileOperation::Reference {
                 file,
@@ -13642,6 +13758,42 @@ pub(crate) async fn sign_with_signer(
 mod tests {
     use super::*;
     use studio_core::feed::RssImage;
+
+    #[test]
+    fn f230_5b_recorded_model_prefers_the_snapshot_of_the_recorded_version() {
+        use studio_core::connector::Version;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut workspace = Workspace::open(dir.path()).unwrap();
+        let current = Version::new("current");
+        let recovery = Version::new("recovery");
+        let xml = "<rss><channel><title>Current</title></channel></rss>";
+        let model = Feed::read(&studio_core::xml::Document::parse(xml).unwrap()).unwrap();
+        for with_current in [true, false] {
+            let id = workspace.collection.add_feed(None, None).unwrap();
+            workspace
+                .collection
+                .record_state(id, &model, &current)
+                .unwrap();
+            if with_current {
+                workspace
+                    .collection
+                    .add_snapshot(id, &current, xml.as_bytes())
+                    .unwrap();
+            }
+            let local = xml.replace("Current", "Local");
+            workspace
+                .collection
+                .add_snapshot(id, &recovery, local.as_bytes())
+                .unwrap();
+            let title = if with_current { "Current" } else { "Local" };
+            assert_eq!(
+                recorded_model(&workspace, id).unwrap().title.as_deref(),
+                Some(title),
+                "ADR 0370 item 22. Prefer the recorded version before using the newest snapshot."
+            );
+        }
+    }
 
     #[test]
     fn new_feed_address_is_new_only_when_the_hosted_value_differs() {

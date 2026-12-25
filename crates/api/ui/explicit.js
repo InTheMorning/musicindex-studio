@@ -9,3 +9,8 @@ export function isExplicit(text) {
   const value = text.trim().toLowerCase();
   return value === 'true' || value === 'yes';
 }
+
+export function savedExplicit(local, saved, sent) {
+  return sent && local.explicit === sent.explicit && Object.hasOwn(saved, 'explicit')
+    ? { explicit: saved.explicit } : {};
+}

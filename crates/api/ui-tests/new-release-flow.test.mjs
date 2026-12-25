@@ -16,3 +16,13 @@ test('a copy that has its tracks does not open Add tracks', () => {
   assert.equal(shouldAddTracksAfterNewRelease({ type: 'album', copied: true }), false, owner);
   assert.equal(shouldAddTracksAfterNewRelease({ type: 'album', copied: true, copyFailed: true }), true, owner);
 });
+
+test('the release Find row describes how it fills the form', async () => {
+  const { releaseFindSummary } = await import('../ui/addfeeds.js');
+  assert.equal(releaseFindSummary, 'Fill the form from a release.');
+});
+
+test('an unreadable release uses the kind supplied by Music Index', async () => {
+  const { addFoundValues } = await import('../ui/addfeeds.js');
+  assert.equal(addFoundValues({ kind_shown: 'single' }, { failed: true }).kind, 'single');
+});

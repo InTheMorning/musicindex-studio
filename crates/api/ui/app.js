@@ -10,8 +10,8 @@ import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uisc
 import { QUIET_BAR_LABEL, QUIET_BAR_HINT, quietBarOn, storeQuietBar } from './quietbar.js';
 import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
-import { failedLine } from './failures.js';
-import { mergeIsNecessary, OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, useAnnounceChoice, InvalidValues, GuidChangePanel, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, HostOperations, breakableText } from './editor.js';
+import { failedLine, hostOf } from './failures.js';
+import { mergeIsNecessary, OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, OutsideReview, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, useAnnounceChoice, InvalidValues, GuidChangePanel, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, HostOperations, breakableText } from './editor.js';
 import { removeLabel, folderWriteReview } from './writeresult.js';
 import {
   recipientKey,
@@ -28,7 +28,7 @@ import {
   checkedNostrWrapper, finishNostrSignIn, signInRecovery, REPLACED_RECOVERY_TEXT,
   strengthAdvice, nip46WaitText,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, makeHostSelection, releaseFindSummary, foundPageAction, foundPageInCollection, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
 import { hostCardModel, hostLinkNotice, hostTestModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
@@ -49,7 +49,7 @@ const settingsHistory = makeHistory();
 import { InboxPage } from './inboxpage.js';
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, mergeFeedView, canRefreshFeed } from './outsidecheck.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, mergeFeedView, canRefreshFeed, followMoveReview } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -70,7 +70,7 @@ import {
   mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, noFileNotice, trackKey, isTrack,
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, artistMenuItems, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushView, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
-  isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, tabEdgeFades, narrowHeadText, hasRole, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder, readAgainClass } from './shell.js';
+  isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, tabEdgeFades, narrowHeadText, hasRole, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder, readAgainClass, discoveredHostView } from './shell.js';
 import { pageActions, catalogRowMenu, headMenuItems, narrowHeadMenuItems, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
@@ -1828,7 +1828,8 @@ function MakePageStepSheet({ feed, role, connectors, onDone, onConnect, onClose 
     await onDone(feed.id);
     ref.current?.close();
   });
-  return html`<dialog ref=${ref} class="sheet" aria-labelledby="make-page-step-title" onClose=${onClose}>
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby="make-page-step-title" onClose=${onClose}
+    onCancel=${(event) => { if (busy) event.preventDefault(); }}>
     <header><h2 id="make-page-step-title">${model.title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy} onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body form">
@@ -1845,7 +1846,7 @@ function MakePageStepSheet({ feed, role, connectors, onDone, onConnect, onClose 
   </dialog>`;
 }
 
-function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors, connectorId, onPick, onAdded, onOpen, onImport, onConnect, onClose, embedded = false, query: sharedQuery }) {
+function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors, connectorId, onPick, onAdded, onImported, onOpen, onImport, onConnect, onClose, embedded = false, parentOpen, query: sharedQuery }) {
   const ref = useSheet(open && !embedded);
   const [stepFeed, setStepFeed] = useState(null);
   const [localQuery, setQuery] = useState('');
@@ -1858,53 +1859,80 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
   const fields = useFieldList({ id: 'add-find-query', value: query, setValue: setQuery });
   const search = useLookup(fields.query, '/musicindex/search');
   const address = /^https?:\/\//i.test(query.trim());
-  useEffect(() => {
-    if (open) { setArtist(null); setPages(null); setProblem(null); }
+  const selection = useRef(0);
+  const invalidate = () => { selection.current += 1; };
+  useLayoutEffect(() => {
+    if (open) { setArtist(null); setPages(null); setProblem(null); setBusy(false); }
+    return invalidate;
   }, [open]);
-  const close = () => { if (!embedded) ref.current?.close(); };
+  const close = () => {
+    invalidate();
+    if (!embedded) ref.current?.close();
+  };
   const working = async (step) => {
+    const number = ++selection.current;
+    const current = () => selection.current === number && (embedded ? parentOpen() : ref.current?.open === true);
+    if (!current()) return;
     setProblem(null);
     setBusy(true);
-    try { await step(); } catch (error) { setProblem(error); } finally { setBusy(false); }
+    try {
+      await step(current);
+    } catch (error) {
+      if (current()) setProblem(error);
+    } finally {
+      if (current()) setBusy(false);
+    }
   };
   // ADR 0297 items 4 and 6: an address, or a found feed that is yours, is added as it is.
-  const addAddress = (url) => working(async () => {
+  const importAddress = async (url, current) => {
     const result = await api('/feeds/import', { method: 'POST', body: { urls: [url] } });
     const added = result.added?.[0];
     // ADR 0249 item 10: an address of the collection with a different GUID gives its Notice.
     if (!added) throw new Error(result.notices?.[0] || result.failed?.[0]?.message || 'Studio could not add the feed at this address.');
-    await onAdded(added, { type, copied: true });
-    close();
-  });
+    await onImported();
+    if (!current()) return;
+    await onAdded(added, { type, copied: true, collectionLoaded: true });
+    if (current()) close();
+  };
+  const addAddress = (url) => working((current) => importAddress(url, current));
+  const readValues = async (row) => {
+    try {
+      return await api(`/musicindex/values/${encodeURIComponent(row.feed_guid)}`);
+    } catch (_) {
+      return {};
+    }
+  };
   // ADR 0297 items 8 and 14: a different feed is copied. When Studio cannot
   // read its feed file, the form gets the values of Music Index.
-  const copy = (row) => working(async () => {
-    let values = {};
-    let url = row.feed_url;
-    if (!url || !row.artist) {
-      try { values = await api(`/musicindex/values/${encodeURIComponent(row.feed_guid)}`); } catch (_) { values = {}; }
-      url = url || values.feed_url;
-    }
+  const copy = (row) => working(async (current) => {
+    const readFirst = !row.feed_url || !row.artist;
+    let values = readFirst ? await readValues(row) : {};
+    if (!current()) return;
+    const url = row.feed_url || values.feed_url;
     const title = row.title || values.title || url || '';
     let preview;
     try {
       if (!url) throw Object.assign(new Error('no address'), { code: 'copy_failed' });
       const hostQuery = connectorId == null ? '' : `&connector_id=${encodeURIComponent(connectorId)}`;
       preview = { ...(await api(`/feeds/copy-preview?url=${encodeURIComponent(url)}${hostQuery}`)), title };
-      if (preview.yours) { await addAddress(url); return; }
+      if (!current()) return;
+      if (preview.yours) { await importAddress(url, current); return; }
     } catch (error) {
       if (error.code !== 'copy_failed') throw error;
-      preview = { author: row.artist || '', title, failed: true };
+      if (!current()) return;
+      if (!readFirst) values = await readValues(row);
+      preview = { author: row.artist || '', title: row.title || values.title || url || '', failed: true };
     }
+    if (!current()) return;
     onPick({ row: { ...row, feed_url: url }, preview, values });
     close();
   });
   // ADR 0297 items 16, 17 and 22: in a page form, a found feed makes a new page
   // of the role. A page that the feed names shows first.
-  const found = (row) => working(async () => {
-    // The values of Music Index also give the page of the feed (ADR 0297 item 17).
-    let values = {};
-    try { values = await api(`/musicindex/values/${encodeURIComponent(row.feed_guid)}`); } catch (_) { values = {}; }
+  const found = (row) => working(async (current) => {
+    // Music Index also gives the page of the feed (ADR 0381 item 66).
+    const values = await readValues(row);
+    if (!current()) return;
     const url = row.feed_url || values.feed_url;
     const title = row.title || values.title || url || '';
     let preview;
@@ -1915,28 +1943,50 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
       if (error.code !== 'copy_failed') throw error;
       preview = { author: row.artist || '', title, url, failed: true };
     }
-    const picked = { found: { url, guid: row.feed_guid, title, artist: row.artist || '' }, preview, values };
+    if (!current()) return;
+    const picked = { found: { url, guid: row.feed_guid, title, artist: row.artist || '', author: preview.author }, preview, values };
     const indexPage = foundIndexPage(values, row.artist || preview.author);
-    const named = (preview.pages || []).some((page) => indexPage && page.feed_guid === indexPage.feed_guid);
+    const named = indexPage && (preview.pages || []).some((page) => page.feed_guid === indexPage.feed_guid);
     const list = foundPages([...(indexPage && !named ? [indexPage] : []), ...(preview.pages || [])], role);
+    const cardIndex = list.findIndex((page) => page.feed_guid);
+    const page = list[cardIndex];
+    if (page) {
+      const collectionPage = foundPageInCollection(page, feeds);
+      const indexTitle = page.feed_guid === indexPage?.feed_guid ? indexPage.title : '';
+      const needsValues = !collectionPage || !(collectionPage.title || page.title || indexTitle);
+      const detail = needsValues ? (page.feed_guid === row.feed_guid ? values : await readValues(page)) : {};
+      if (!current()) return;
+      list[cardIndex] = {
+        ...page,
+        indexTitle: detail.title || indexTitle,
+        ...(!collectionPage ? {
+          image_url: detail.image_url,
+          host: hostOf(detail.feed_url),
+          feed_url: detail.feed_url || page.feed_url,
+        } : {}),
+      };
+    }
     setPages({ list, picked });
   });
+  const pageSearch = type === 'publisher' && role;
   const pick = (row, isFeed, group = 'releases') => {
+    const next = pageSearch && isFeed ? pageSearchPickStep(group, row) : null;
+    if (next === 'found') { found(row); return; }
     if (embedded && row.in_studio_id != null) { working(() => onOpen(Number(row.in_studio_id))); return; }
     if (embedded && row.yours && row.feed_url) { addAddress(row.feed_url); return; }
-    if (type === 'publisher' && role && isFeed && row.yours && row.feed_url) { addAddress(row.feed_url); return; }
-    if (type === 'publisher' && role && isFeed) {
-      const next = pageSearchPickStep(group, row);
-      if (next === 'add' && row.feed_url) addAddress(row.feed_url);
-      else if (next === 'found') found(row);
+    if (next) {
+      if ((row.yours || next === 'add') && row.feed_url) addAddress(row.feed_url);
       else copy(row);
       return;
     }
-    if (row.in_studio_id != null) { onOpen(Number(row.in_studio_id)); close(); return; }
+    if (row.in_studio_id != null) { close(); onOpen(Number(row.in_studio_id)); return; }
     if (row.yours && row.feed_url) { addAddress(row.feed_url); return; }
     // ADR 0297 item 13: an artist row of the form of a release gives the releases of that artist.
     if (!isFeed && type === 'album' && addRowIsArtist(row)) {
-      working(async () => setArtist({ row, feeds: (await api(`/musicindex/releases/${encodeURIComponent(row.feed_guid)}`)).feeds || [] }));
+      working(async (current) => {
+        const { feeds } = await api(`/musicindex/releases/${encodeURIComponent(row.feed_guid)}`);
+        if (current()) setArtist({ row, feeds: feeds || [] });
+      });
       return;
     }
     copy(row);
@@ -1944,29 +1994,49 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
   const shown = artist
     ? { rows: [], feeds: artist.feeds, note: null, searched: true, searchedFor: fields.query, error: null }
     : { ...search, rows: search.rows === null ? null : addSearchRows(search.rows, type, role) };
-  const pageSearch = type === 'publisher' && role;
   const step = pages && pageSearch ? foundReleaseStep(role, pages.picked.found, pages.list, feeds) : null;
   // The Add sheet of a page has its own group "In your collection", so the
   // group of the collection pages does not show there (ADR 0298 item 14).
   const searchGroups = (pageSearch && !pages && search.rows !== null
     ? addPageSearchGroups(search.rows, search.feeds, feeds, role, fields.query) : [])
     .filter((group) => !(embedded && group.id === 'collection'));
+  const openPage = (id) => working(async (current) => {
+    await onOpen(Number(id));
+    if (current()) close();
+  });
+  const useNamedPage = (page) => {
+    const action = foundPageAction(page, feeds);
+    if (action.type === 'step') {
+      invalidate();
+      setStepFeed(action.feed);
+    } else if (action.type === 'open') {
+      openPage(action.id);
+    } else {
+      copy(page);
+    }
+  };
+  const backToResults = (clear) => {
+    invalidate();
+    clear(null);
+    setProblem(null);
+    setBusy(false);
+  };
   const content = html`
-      ${step && html`<section class="page-section found-release-step"><button class="link-row" type="button" onClick=${() => { setPages(null); setProblem(null); }}>
+      ${step && html`<section class="page-section found-release-step"><button class="link-row" type="button" onClick=${() => backToResults(setPages)}>
         <span class="text"><span class="label">${step.back.label}</span><span class="summary">${step.back.summary}</span></span></button>
         ${step.line && html`<p class="hint">${step.line}</p>`}
         ${step.card && html`<button class="link-row found-release-card" type="button" disabled=${busy}
-          onClick=${() => { onPick({ ...pages.picked, startTitle: step.card.title }); close(); }}>
+          onClick=${() => useNamedPage(step.card)}>
           <${PersonArt} person=${{ img: step.card.image_url, name: step.card.title || '' }} />
-          <span class="text"><span class="label">${step.card.title}</span><span class="summary">${[step.card.roleLabel, step.card.host].filter(Boolean).join(' · ')}</span></span><span class="go" aria-hidden="true">›</span></button>`}
+          <span class="text"><span class="label" data-fit-allow-break>${step.card.title}</span><span class="summary" data-fit-allow-break>${[step.card.roleLabel, step.card.host, step.card.stateLine].filter(Boolean).join(' · ')}</span></span><span class="go" aria-hidden="true">›</span></button>`}
         ${step.button && html`<div class="group rows"><button class="link-row" type="button" disabled=${busy} onClick=${() => {
           if (step.typeName) onPick({ ...pages.picked, typeName: true });
-          else onPick({ ...pages.picked, startTitle: pages.list.find((page) => page.title)?.title || (role === 'artist' ? pages.picked.found.artist : '') });
+          else onPick({ ...pages.picked, startTitle: step.startTitle });
           close();
         }}><span class="text"><span class="label">${step.button}</span></span><span class="go" aria-hidden="true">›</span></button></div>`}
       </section>`}
       ${pages ? null : artist
-        ? html`<section class="page-section"><${RowList}><button class="link-row" type="button" onClick=${() => { setArtist(null); setProblem(null); }}>
+        ? html`<section class="page-section"><${RowList}><button class="link-row" type="button" onClick=${() => backToResults(setArtist)}>
             <span class="text"><span class="label">‹ Results</span><span class="summary">${artist.row.title || ''}</span></span></button><//></section>`
         : !embedded && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="add-find-query" label="Name or feed address" type="search" autofocus value=${query} ...${fields.input}>${fields.list}<//></div>
           ${address && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => addAddress(query.trim())}>Add This Address</button></div>`}</section>`}
@@ -1976,7 +2046,10 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
       ${!pages && pageSearch && searchGroups.map((group) => html`<section class="page-section add-find-group" key=${group.id}><h2>${group.title}</h2>
         <${SearchResults} query=${fields.query} search=${{ rows: [], feeds: group.rows, note: null, error: null, searched: true, searchedFor: fields.query }}
           listOpen=${fields.open} disabled=${busy} markOf=${addResultMark}
-          renderFeed=${group.id === 'collection' ? (row) => html`<button class="link-row" type="button" key=${row.id} disabled=${busy} onClick=${() => row.action === 'make-page-step' ? setStepFeed(row) : onOpen(Number(row.id))}>
+          renderFeed=${group.id === 'collection' ? (row) => html`<button class="link-row" type="button" key=${row.id} disabled=${busy} onClick=${() => {
+            if (row.action === 'make-page-step') { invalidate(); setStepFeed(row); }
+            else openPage(row.id);
+          }}>
             <span class="text"><span class="label">${row.title}</span>${(row.stateLine || row.typeLabel) && html`<span class="summary">${row.stateLine || row.typeLabel}</span>`}
               ${row.button && html`<span class="summary">${row.button}</span>`}</span><span class="go" aria-hidden="true">›</span></button>`
             : group.id === 'publishers' ? (row) => html`<button class="link-row" type="button" key=${row.feed_guid} disabled=${busy} onClick=${() => pick(row, true, group.id)}>
@@ -1995,10 +2068,10 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
       <//></section>`}`;
   const stepSheet = stepFeed && html`<${MakePageStepSheet} feed=${stepFeed} role=${role} connectors=${connectors}
     onClose=${() => setStepFeed(null)} onConnect=${() => { close(); onConnect(); }}
-    onDone=${async (id) => { await onOpen(id); close(); }} />`;
+    onDone=${openPage} />`;
   if (embedded) return html`${stepSheet}${address && html`<button class="button" type="button" disabled=${busy}
       onClick=${() => addAddress(query.trim())}>Add This Address</button>`}${content}`;
-  return html`${stepSheet}<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="add-find-title" onClose=${onClose}>
+  return html`${stepSheet}<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="add-find-title" onClose=${() => { invalidate(); onClose(); }}>
     <header><h2 id="add-find-title">${title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${close}>✕</button></header>
     <div class="body">${content}</div>
@@ -2014,8 +2087,10 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
 // Music Index" fills the form from a release (ADR 0261 items 9 to 15).
 // `onKind` gets the type, the role and the name of the parent, for the title of the sheet.
 function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKind, onConnect }) {
+  const { reloadCollection } = useContext(NavContext);
   const [type, setType] = useState(startType);
-  const [connectorId, setConnectorId] = useState(connectors[0] ? connectors[0].id : null);
+  const [preferredHost, setConnectorId] = useState(null);
+  const { id: connectorId, showPicker } = makeHostSelection(connectors, preferredHost);
   const [title, setTitle] = useState(start.title || '');
   const parentStart = parentCard(feeds, start.publisher_id);
   const [author, setAuthor] = useState(start.author || (parentStart ? parentStart.title : ''));
@@ -2061,17 +2136,15 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       // ADR 0297 items 19 and 21: the page takes the values of its role. It
       // copies no tracks and keeps no copy address.
       const page = foundPageValues(role, preview, { artist: found.artist });
-      setTitle(page.title);
+      setTitle(typeName ? '' : startTitle || page.title);
       setAuthorTyped(true);
       setCopyFrom(null);
       setCopyPreview(null);
       setFoundValues(page.website ? { website: page.website } : {});
       setFoundPage({ found, page });
-      if (startTitle) setTitle(startTitle);
       // ADR 0298 item 12: **Type the Name** keeps the link of the found feed,
       // and puts the line that asks for the name next to the field "Name".
       if (typeName) {
-        setTitle('');
         setTypeNameLine(page.emptyLine || foundPageValues(role, { title: found.title }, {}).emptyLine);
         setTypeNameFocus(true);
       }
@@ -2080,6 +2153,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     setFoundPage(null);
     const values = addFoundValues(row, preview, indexValues);
     if (values.title) setTitle(values.title);
+    if (isRelease && values.kind) setReleaseKind(values.kind);
     if (values.author) { setAuthor(values.author); setAuthorTyped(true); }
     setCopyFrom(row.feed_url);
     setCopyPreview(preview);
@@ -2120,7 +2194,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const ready = connectorId !== null && path.trim() && title.trim()
     && (fields.authorLabel === null || author.trim()) && (!fields.role || role !== null)
     && (!isRelease || parentId !== null);
-  const hostField = html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${connectorId} Icon=${Icon}
+  const hostField = showPicker && html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${connectorId} Icon=${Icon}
     onChange=${(entry) => setConnectorId(Number(entry.id))} />`;
   const feedFile = html`<div class="group"><details class="disclosure" open=${pathOpen} onToggle=${(e) => setPathOpen(e.currentTarget.open)}>
       <summary class="link-row"><span class="label">Feed file</span>
@@ -2166,13 +2240,13 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     <${Icon} name="search" />
     <span class="text"><span class="label">${find.button}</span></span><span class="go">›</span></button>`;
   const findSheet = html`<${AddFindSheet} open=${finding} type=${type} role=${role} title=${find.title} parent=${card?.title} feeds=${feeds} connectors=${connectors} connectorId=${connectorId}
-    onPick=${pick} onAdded=${onAdded} onConnect=${onConnect} onOpen=${(id) => onAdded({ id }, { openId: id })}
+    onPick=${pick} onAdded=${onAdded} onImported=${reloadCollection} onConnect=${onConnect} onOpen=${(id) => onAdded({ id }, { openId: id })}
     onImport=${setImportMode} onClose=${() => setFinding(false)} />`;
   if (isRelease) {
     return html`<${PickerLayout} id="make-release-form" onSubmit=${submit}
         lead=${html`<${ParentCard} card=${card} onChange=${() => setChoosing(true)} />`}
         musicindexFirst=${true}
-        musicindex=${{ title: find.button, summary: '', onOpen: () => setFinding(true) }}
+        musicindex=${{ title: find.button, summary: releaseFindSummary, onOpen: () => setFinding(true) }}
         fields=${html`<div class="form">${titleField}
           <${ChoiceSelect} id="make-kind" label="Kind" value=${releaseKind} options=${RELEASE_KINDS}
             hint="Studio shows this kind. The feed file has no tag for it." onChange=${setReleaseKind} />
@@ -2276,6 +2350,7 @@ function FindFeeds({ onFound }) {
   const [addresses, setAddresses] = useState('');
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState(null);
+  const [searchedFor, setSearchedFor] = useState(null);
   const fields = useFieldList({ id: 'search', value: query, setValue: setQuery });
   const [note, setNote] = useState(null);
   const [guids, setGuids] = useState([]);
@@ -2286,12 +2361,14 @@ function FindFeeds({ onFound }) {
 
   const runSearch = (event) => {
     event.preventDefault();
-    if (!query.trim()) return;
+    const submitted = fields.submission;
+    if (!submitted) return;
     setHits(null);
     setNote(null);
     search.run(async () => {
-      const found = await api(`/search?q=${encodeURIComponent(query.trim())}`);
+      const found = await api(`/search?q=${encodeURIComponent(submitted)}`);
       setHits(found.feeds);
+      setSearchedFor(submitted);
       setNote(found.note);
     });
   };
@@ -2309,19 +2386,12 @@ function FindFeeds({ onFound }) {
         <label for="search">Or search Music Index by name</label>
         <div class="inline"><${SearchInput} id="search" value=${query} ...${fields.input}
           placeholder="Artist or release name" />
-          <${SubmitButton} busy=${search.busy} off=${!query.trim()} className="button">${search.busy ? 'Searching…' : 'Search'}<//></div>
+          <${SubmitButton} busy=${search.busy} off=${!fields.submission} className="button">${search.busy ? 'Searching…' : 'Search'}<//></div>
         ${fields.list}
       </div>
-      <${ErrorNotice} error=${search.error} />
-      ${note && html`<p class="hint" role="status">${note.message}</p>`}
-      ${hits && hits.length === 0 && !note && html`<p class="empty">Music Index found no feed with that name.</p>`}
-      ${hits && hits.length > 0 && html`<fieldset class="choices"><legend>Select the ones to add</legend>
-        ${hits.map((h) => html`<label class="choice">
-          <input type="checkbox" checked=${guids.includes(h.feed_guid)} onChange=${() => toggle(h.feed_guid)} />
-          <span class="dot feed"></span>
-          <span class="text"><span class="title">${h.title || h.feed_guid}</span>
-            <span class="sub">${h.artist || 'Unknown artist'}</span></span></label>`)}
-      </fieldset>`}
+      <${SearchResults} query=${query} listOpen=${fields.open}
+        search=${{ rows: [], feeds: hits || [], note, error: search.error, searched: hits !== null, searchedFor }}
+        selection=${{ legend: 'Select the ones to add', selected: guids, toggle }} />
     </form>
     <${ErrorNotice} error=${find.error} />
     <div class="actions"><button class="button primary" type="button" disabled=${find.busy || count === 0} onClick=${runFind}>
@@ -2329,13 +2399,8 @@ function FindFeeds({ onFound }) {
   </div>`;
 }
 
-function hostLabel(group) {
-  if (group.service) return `${group.service}: Studio can read these feeds only.`;
-  return 'Studio can write these feeds when you connect the folder that holds them.';
-}
-
 // The feeds that discovery found, grouped by host (ADR 0020 items 7 to 12).
-function FoundFeeds({ found, onAdded, onNothingToAdd }) {
+function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd }) {
   const addable = found.feeds.filter((f) => !f.in_collection);
   const [chosen, setChosen] = useState(addable.map((f) => f.url));
   const { busy, error, run } = useAction();
@@ -2350,9 +2415,12 @@ function FoundFeeds({ found, onAdded, onNothingToAdd }) {
   const add = () => run(async () => onAdded(await api('/feeds/import', { method: 'POST', body: { urls: chosen } }), groups));
   return html`<div class="form">
     <p>${found.feeds.length === 0 ? 'Studio found no feeds.' : `Studio found ${found.feeds.length} feed${found.feeds.length > 1 ? 's' : ''}.`}</p>
-    ${groups.map((g) => html`<fieldset class="choices">
-      <legend>${g.host}</legend>
-      <p class="hint">${hostLabel(g)}</p>
+    ${groups.map((g) => {
+      const host = discoveredHostView(g);
+      return html`<fieldset class="choices">
+      <legend data-fit-allow-break>${g.host}</legend>
+      <p class="hint">${host.text}</p>
+      ${host.connect && html`<div class="actions"><button class="button action" type="button" disabled=${busy} onClick=${onConnect}>Connect a File Host</button></div>`}
       ${g.feeds.map((f) => {
         const kind = feedKind(f);
         const summary = [kind.label, f.medium_problem && mediumProblemCause(f.medium_problem), f.in_collection && 'in your collection'].filter(Boolean).join(' · ');
@@ -2360,11 +2428,11 @@ function FoundFeeds({ found, onAdded, onNothingToAdd }) {
           <input type="checkbox" disabled=${f.in_collection} checked=${f.in_collection || chosen.includes(f.url)}
             onChange=${() => toggle(f.url)} />
           <span class=${`dot ${kind.dot}`}></span>
-          <span class="text"><span class="title">${f.title || f.url}</span>
+          <span class="text"><span class="title" data-fit-allow-break>${f.title || f.url}</span>
             ${summary && html`<span class="sub">${summary}</span>`}
             ${f.guid_notice && html`<span class="sub" role="status">${f.guid_notice}</span>`}</span></label>`;
       })}
-    </fieldset>`)}
+    </fieldset>`; })}
     ${found.truncated && html`<p class="hint">Studio stopped at 100 feeds. Add the others in a second search.</p>`}
     ${found.failed.length > 0 && html`<div class="field"><span class="field-error">Studio could not read:</span>
       <ul class="failed">${found.failed.map((f) => html`<${FailedLine} failed=${f} />`)}</ul></div>`}
@@ -2817,12 +2885,20 @@ export function useLeaveGuard(active, guard) {
   }, [active, setGuard]);
 }
 
+function dropMergeRequest(view, go) {
+  const { mergeRequest, ...next } = view;
+  go(next, { replace: true });
+}
+
 // A feed that the editor cannot open yet: the full hero and the facts, as
 // before ADR 0029.
-function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
+function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged, mergeRequest, onMergeOpened }) {
   const narrow = useNarrow();
   const { busy, error, run } = useAction();
   const [medium, setMedium] = useState('');
+  const [merging, setMerging] = useState(false);
+  // The view drops the request, so that a return to the page opens no sheet.
+  useEffect(() => { if (mergeRequest) { setMerging(true); onMergeOpened(); } }, [mergeRequest]);
   const [revision, setRevision] = useState(feed.revision || null);
   const [mediumProblem, setMediumProblem] = useState(null);
   const deleteUndo = useDeleteUndo();
@@ -2867,7 +2943,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
       art=${html`<${ImageThumb} url=${feedCover(feed)} glow=${glow} className="cover" always />`} /></div>`}
     <section class=${narrow ? 'section' : 'hero'} style=${{ '--glow': glow }}>
       ${!narrow && html`<${ImageThumb} url=${feedCover(feed)} glow=${glow} className="hero-cover" always />`}
-      <div>
+      <div class="read-only-head">
         ${!narrow && html`${eyebrow && html`<span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${eyebrow}</span>`}
         <h1>${feed.title || 'Untitled feed'}</h1>
         <p class="summary" data-fit-allow-break=${feed.public_url ? true : undefined}>${feed.public_url || 'This feed has no public address yet.'}</p>`}
@@ -2882,7 +2958,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
               : html`<p>${mediumView.hostLine}</p>`}
           </div>`
           : html`<p class="hint">${otherFeedText(feed)}</p>`}
-        <${OutsideNotices} feed=${feed} busy=${busy} onChanged=${onChanged} />
+        <${OutsideNotices} key=${feed.id} feed=${feed} busy=${busy} onChanged=${onChanged} onMerge=${() => setMerging(true)} />
         <div class="actions">
           <button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${removeLabel(feed)}</button>
           <button class=${readAgainClass(mediumView)} type="button" disabled=${busy || !(feed.connector_id || feed.public_url)} onClick=${refresh}>
@@ -2902,6 +2978,8 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
       </dl>
       ${feed.connector_id && html`<p class="hint">The editor for this feed type comes in a later phase.</p>`}
     </section>
+    ${merging && html`<${OutsideReview} key=${feed.id} feedId=${feed.id} merge
+      onClose=${() => setMerging(false)} onChanged=${onChanged} />`}
   </div>`;
 }
 
@@ -3438,10 +3516,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
     <${Bar}>
       <${Crumb} feed=${feed} view=${view} draft=${draft} />
       <${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'}
-        mergeRequest=${view.mergeRequest} onMergeOpened=${() => {
-          const { mergeRequest, ...next } = view;
-          go(next, { replace: true });
-        }} headStatus=${publisher && (!narrow || hasRole(feed)) ? draftLabel(feed) : null}
+        mergeRequest=${view.mergeRequest} onMergeOpened=${() => dropMergeRequest(view, go)} headStatus=${publisher && (!narrow || hasRole(feed)) ? draftLabel(feed) : null}
         onOpenHosts=${() => go({ name: 'hosts' })}
         onOpsChanged=${() => { opsChanged(); reloadFiles(); }} onOpsCleared=${reloadFiles} go=${go} />
     <//>
@@ -3478,7 +3553,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
         Open Review and write the draft to make the file.
       </div>`}
       <${AddressDifferences} feed=${feed} />
-      <${OutsideNotices} feed=${feed} draft=${draft} busy=${busy} onChanged=${onChanged} onCheck=${onOutsideCheck} onListChanged=${onListChanged} />
+      <${OutsideNotices} key=${feed.id} feed=${feed} draft=${draft} busy=${busy} onChanged=${onChanged} onCheck=${onOutsideCheck} onListChanged=${onListChanged} />
       ${narrow ? release ? html`<${NarrowReleaseChecklist} key=${JSON.stringify([feed.id, view.page, view.track, view.tab])}
         line=${narrowReleaseChecklistLine(checklist)}>
         ${releaseRows}<//>` : html`<${NarrowCheckLine} line=${narrowCheck} onPress=${narrowCheck.button ? () => setCheckOpen(true) : null} />`
@@ -3507,7 +3582,7 @@ function FeedDetail({ feed, feeds, draft, view, go, adding, onAdding, importing,
       onChanged=${onChanged} onListChanged=${onListChanged} onRemoved=${onRemoved} connectors=${connectors}
       differences=${differences} onRescan=${onRescan} />`;
   }
-  return html`<${ReadOnlyFeed} feed=${feed} onChanged=${onChanged} onRemoved=${onRemoved} onListChanged=${onListChanged} />`;
+  return html`<${ReadOnlyFeed} feed=${feed} mergeRequest=${view.mergeRequest} onMergeOpened=${() => dropMergeRequest(view, go)} onChanged=${onChanged} onRemoved=${onRemoved} onListChanged=${onListChanged} />`;
 }
 
 // The report of the folders that Studio could not read (task 327).
@@ -4761,6 +4836,7 @@ function SettingsUndo({ pending, label, target, onUndo }) {
 // The title of a make form follows its type and role (ADR 0164 item 7).
 function AddFeedSheet({ open, title, connectors, feeds, found, setFound, start, onAdded, onConnect, onClose }) {
   const ref = useSheet(open !== null);
+  const connect = () => { ref.current?.close(); onConnect(); };
   const makeType = ['album', 'publisher', 'show', 'playlist'].includes(open) ? open : null;
   // The type and the role of the open form. A value of an earlier row is not used.
   const [kind, setKind] = useState(null);
@@ -4770,13 +4846,13 @@ function AddFeedSheet({ open, title, connectors, feeds, found, setFound, start, 
   let body = null;
   if (makeType && connectors.length === 0) {
     body = html`<div class="form"><p class="hint">Connect a file host to add this feed.</p>
-      <div class="actions"><button class="button action" type="button" onClick=${onConnect}>Connect a File Host</button></div></div>`;
+      <div class="actions"><button class="button action" type="button" onClick=${connect}>Connect a File Host</button></div></div>`;
   } else if (makeType) {
     body = html`<${MakeFeedForm} key=${open} connectors=${connectors} feeds=${feeds} startType=${makeType} start=${start}
-      onAdded=${onAdded} onConnect=${onConnect} onKind=${(k) => setKind({ ...k, open })} />`;
+      onAdded=${onAdded} onConnect=${connect} onKind=${(k) => setKind({ ...k, open })} />`;
   } else if (open === 'find') {
     body = found
-      ? html`<${FoundFeeds} found=${found} onAdded=${(result) => onAdded(result.added[0])} />
+      ? html`<${FoundFeeds} found=${found} onConnect=${connect} onAdded=${(result) => onAdded(result.added[0])} />
         <div class="actions"><button class="button link" type="button" onClick=${() => setFound(null)}>Search Again</button></div>`
       : html`<${FindFeeds} onFound=${setFound} />`;
   } else if (open === 'folder') {
@@ -5082,7 +5158,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
         </details>`, status?.details && html`<details class="disclosure write-details" key=${`details-${feed.feed_id}`}><summary class="link-row"><span class="summary">Details</span></summary><p data-fit-allow-break>${status.details}</p></details>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
           <button class="button primary" type="button" disabled=${uploadBlocked(feed.feed_id) || status?.state === 'written'
             || (feed.medium !== 'music' && set.feeds.some((item) => item.medium === 'music' && item.outcome?.outcome === 'changed' && statuses[item.feed_id]?.state !== 'written'))}
-            onClick=${() => run(async () => openManualUpload(feed.feed_id))}>Upload by Hand…</button></div>`,
+            onClick=${() => run(async () => openManualUpload(feed.feed_id))}>Upload It Yourself…</button></div>`,
         html`<${IndexWarning} key=${`warning-${feed.feed_id}`} reason=${shown?.diff ? shown.diff.index_warning : feed.index_warning} title=${feed.title} />`,
         html`<${InvalidValues} key=${`invalid-${feed.feed_id}`} view=${badValues.get(feed.feed_id)} busy=${writing || busy} onOpen=${go} />`];
       })}</div></section>
@@ -5554,10 +5630,9 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
   const hasRows = releases.rows.length > 0;
   const groups = group === 'none' ? artistNameGroups(releases.rows, feeds) : [{ key: 'all', rows: releases.rows }];
   return html`<div>
-    <${Bar}><span class="bar-title">${title}</span><${DeleteUndoBar} />
+    <${Bar}><span class="bar-title">${title}</span>
       ${catalogUndo?.canUndo && html`<${UndoButtons} hideRedo=${true} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}<//>
     <section class="releases">
-      <${DeleteUndoLine} />
       <div class="releases-head">
         <h1>${title}</h1>
       </div>
@@ -5623,7 +5698,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
   const [sameGuidList, setSameGuidList] = useState(false);
   const notice = startNotice(feeds, takes);
   const [adding, setAdding] = useState(null);
-  if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} onEditHost=${onEditHost} />`;
+  if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} onEditHost=${onEditHost} onConnect=${onConnect} />`;
   const model = overviewModel({ feeds, filter, query, marked });
   const unwrittenCount = notWrittenFeeds(feeds).length;
   const more = releaseAdd(null, null);
@@ -5748,14 +5823,15 @@ function AddMenu({ release, head, from, onOpenForm }) {
 
 // The Welcome page of a collection with no feed (ADR 0260 items 1 to 3). Each
 // row opens a sheet. The page writes nothing.
-function WelcomePage({ connectors, feeds, onAdded, onEditHost }) {
+function WelcomePage({ connectors, feeds, onAdded, onEditHost, onConnect }) {
   const [sheet, setSheet] = useState(null);
   const [importing, setImporting] = useState(false);
   // The import is offered where the shell permits it (ADR 0260 item 3).
   const canImport = !assetMode().server;
   return html`<div>
-    <${Bar}><span class="bar-title">Welcome</span><//>
+    <${Bar}><span class="bar-title">Welcome</span><${DeleteUndoBar} /><//>
     <section class="section welcome">
+      <${DeleteUndoLine} />
       <h1>${WELCOME.title}</h1>
       <p class="welcome-intro">${WELCOME.intro}</p>
       <div class="group welcome-group">
@@ -5775,7 +5851,7 @@ function WelcomePage({ connectors, feeds, onAdded, onEditHost }) {
     ${(sheet === 'music' || sheet === 'label' || sheet === 'hosting') && html`<${StartSheet} key=${sheet} path=${sheet}
       connectors=${connectors} feeds=${feeds} onAdded=${onAdded} onEditHost=${onEditHost} onClose=${() => setSheet(null)} />`}
     ${(sheet === 'find' || sheet === 'msp') && html`<${AddFeedRowSheet} open=${sheet} connectors=${connectors} feeds=${feeds}
-      onAdded=${onAdded} onClose=${() => setSheet(null)} />`}
+      onAdded=${onAdded} onConnect=${onConnect} onClose=${() => setSheet(null)} />`}
     ${importing && html`<${ImportFlow} onBack=${() => setImporting(false)} />`}
   </div>`;
 }
@@ -6329,7 +6405,7 @@ function Shell({ vault, onLock, version }) {
 
   // A new feed opens its page. The list is loaded before the page opens.
   const addedFeed = async (f, makeInfo, from = view.from) => {
-    await load();
+    if (!makeInfo?.collectionLoaded) await load();
     if (makeInfo?.copyFailed) setCopyNotice(`Studio could not read the feed file of ${makeInfo.copyTitle || f?.title || 'the found feed'}. No tracks and no payment recipients are copied.`);
     if (f && shouldAddTracksAfterNewRelease(makeInfo)) setPendingAddTracks(f.id);
     if (f && from) setOpenRows((open) => revealRows(open, from));
@@ -6474,8 +6550,8 @@ function Shell({ vault, onLock, version }) {
       onAddedFeed=${addedFeed} onEditHost=${(id) => { load(); go({ name: 'hosts', edit: id }); }} onListChanged=${() => load()} onConnect=${() => go({ name: 'hosts' })} />`;
   }
 
-  const navValue = { coarse, canBack: canBack(nav), canForward: canForward(nav), back, forward, setLeaveGuard,
-    rootButtons: showsRootButtons(nav, narrow), toRoot, go, addCatalogPage: setGather, catalogChanged,
+  const navValue = { destination: view.name, coarse, canBack: canBack(nav), canForward: canForward(nav), back, forward, setLeaveGuard,
+    rootButtons: showsRootButtons(nav, narrow), toRoot, go, reloadCollection: load, addCatalogPage: setGather, catalogChanged,
     prepareFileMove: async () => { if (draftFeedId !== null) await draft.saveFirst(); },
     fileMovesChanged: async (answer) => {
       await load();
@@ -6524,11 +6600,11 @@ function Shell({ vault, onLock, version }) {
     ${gather && feeds.find((feed) => feed.id === gather.id) && html`<${GatherPagesSheet} page=${feeds.find((feed) => feed.id === gather.id)} role=${gather.role}
       feeds=${feeds} prepare=${draftFeedId !== null ? draft.saveFirst : undefined} onMoved=${gathered}
       onMake=${(title) => makeCatalogPage(title)}
-      renderSearch=${(query) => html`<${AddFindSheet} open=${true} embedded=${true} query=${query}
+      renderSearch=${(query, parentOpen) => html`<${AddFindSheet} open=${true} embedded=${true} parentOpen=${parentOpen} query=${query}
         type=${'publisher'} role=${gather.role} feeds=${feeds} connectors=${connectors}
         onConnect=${() => { setGather(null); go({ name: 'hosts' }); }}
         onPick=${(pick) => makeCatalogPage('', pick)}
-        onAdded=${(feed) => gatherFoundPage(feed.id)}
+        onAdded=${(feed) => gatherFoundPage(feed.id)} onImported=${load}
         onOpen=${(id) => { setGather(null); go(openFeedView(id, false, view)); }} />`}
       onAddHost=${() => { setGather(null); go({ name: 'hosts', add: true }); }}
       onOpenChanges=${(id) => { setGather(null); openChangeSet(id); }}
@@ -7563,8 +7639,10 @@ function useOutsideChecks(feeds, key, onListChanged, onStartDone) {
 // The notices of the check on a feed page (ADR 0343 items 2 to 5 and 14 to 18). Each new
 // read of the feed checks again.
 
-function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }) {
+function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged, onMerge }) {
   const [check, setCheck] = useState(null);
+  // The feed whose public changes the comparison shows (ADR 0370 item 22).
+  const [comparing, setComparing] = useState(null);
   const [localWrite, setLocalWrite] = useState(null);
   const loadNumber = useRef(0);
   // False until the first read of this feed gives its answer.
@@ -7589,6 +7667,12 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
   // the user left goes only to the panel.
   const shownFeed = useRef(feed.id);
   shownFeed.current = feed.id;
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const stillHere = () => mounted.current && shownFeed.current === feed.id;
   const load = (local = false) => {
     const number = ++loadNumber.current;
     readsRef.current += 1;
@@ -7698,21 +7782,42 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
     setReads(0);
     load();
   };
+  const openMerge = () => {
+    if (onMerge) onMerge();
+    else window.dispatchEvent(new CustomEvent(OPEN_MERGE, { detail: { feedId: feed.id } }));
+  };
   const follow = () => run(async () => {
-    await api(`/feeds/${feed.id}/outside/follow`, { method: 'POST' });
+    if (draft && !(await draft.flush())) return;
+    if (!stillHere()) return;
+    const result = await api(`/feeds/${feed.id}/outside/follow`, { method: 'POST' });
+    if (!stillHere()) return;
     remember(feed.id, null);
     await onChanged();
-    await load();
+    if (!stillHere()) return;
+    const review = followMoveReview(feed.id, result);
+    if (review) {
+      nav.go(mergeFeedView(review.feedId), { replace: true });
+    } else {
+      await draft?.reload();
+      if (stillHere()) await load();
+    }
   });
   // "Move It Back…" follows the move, then opens the usual move sheet with
   // the old file host as the target. The write is a return, with the usual
   // review (ADR 0211 item 17).
   const moveBack = () => run(async () => {
     const oldHost = feed.connector_id;
+    if (draft && !(await draft.flush())) return;
+    if (!stillHere()) return;
     await api(`/feeds/${feed.id}/outside/follow`, { method: 'POST' });
+    if (!stillHere()) return;
     remember(feed.id, null);
     await onChanged();
+    if (!stillHere()) return;
+    await draft?.reload();
+    if (!stillHere()) return;
     await load();
+    if (!stillHere()) return;
     window.dispatchEvent(new CustomEvent(OPEN_FEED_MOVE, { detail: { id: feed.id, start: oldHost } }));
   });
   const readOnly = readOnlyHostNotice(feed);
@@ -7731,15 +7836,16 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
       <div class="actions">
         ${notice.follow && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${follow}>Follow the Move</button>`}
         ${notice.back && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${moveBack}>Move It Back…</button>`}
-        ${notice.difference && html`<button class="button action" type="button" onClick=${() => window.dispatchEvent(new Event(OPEN_MERGE))}>Show the Difference</button>`}
+        ${notice.difference && html`<button class="button action" type="button" onClick=${openMerge}>Show the Difference</button>`}
         ${notice.buttons?.includes('Take the New File') && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${takeNewFile}>Take the New File</button>`}
-        ${notice.buttons?.includes('Show What Changed') && html`<button class="button" type="button" disabled=${busy || sending} onClick=${() => window.dispatchEvent(new Event(OPEN_MERGE))}>Show What Changed</button>`}
-        ${notice.buttons?.includes('Merge My Edits…') && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${() => window.dispatchEvent(new Event(OPEN_MERGE))}>Merge My Edits…</button>`}
+        ${notice.buttons?.includes('Show What Changed') && html`<button class="button" type="button" disabled=${busy || sending} onClick=${() => setComparing(feed.id)}>Show What Changed</button>`}
+        ${notice.buttons?.includes('Merge My Edits…') && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${openMerge}>Merge My Edits…</button>`}
         ${notice.buttons?.includes('Take the New File, Discard My Edits…') && html`<button class="button" type="button" disabled=${busy || sending} onClick=${takeNewFile}>Take the New File, Discard My Edits…</button>`}
         ${notice.keep && html`<button class="button" type="button" disabled=${busy || sending} onClick=${keep}>${notice.buttons ? 'Keep My Draft' : 'Keep This File Host'}</button>`}
       </div>
       <${ErrorNotice} error=${error} />
     </div>`}
+    ${comparing === feed.id && html`<${OutsideReview} key=${feed.id} feedId=${feed.id} onClose=${() => setComparing(null)} />`}
     ${newer && html`<div class="notice warning" role="status"><strong><${Icon} name="alert" />${newer.strong}</strong></div>`}
     ${readOnly && html`<div class="notice" role="status">${readOnly.text}<div class="actions"><button class="button action" type="button" disabled=${busy || sending} onClick=${readOnly.use ? useHost : () => nav.go({ name: 'hosts' })}>${readOnly.button}</button></div><${ErrorNotice} error=${error} /></div>`}
     ${deleted && html`<div class="notice" role="status">${deleted.text}<div class="actions">

@@ -5829,6 +5829,25 @@ impl Collection {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
+    /// Give the bytes of the snapshot that matches the last recorded version.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn recorded_snapshot_xml(&self, row: &FeedRow) -> Result<Option<Vec<u8>>, CollectionError> {
+        let Some(version) = &row.last_version else {
+            return Ok(None);
+        };
+        Ok(self
+            .db
+            .query_row(
+                "SELECT xml FROM snapshots WHERE feed_id = ?1 AND version = ?2 ORDER BY id DESC LIMIT 1",
+                params![row.id.0, version.as_str()],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
     /// The bytes of a snapshot of a feed.
     ///
     /// # Errors

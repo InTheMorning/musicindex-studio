@@ -110,3 +110,23 @@ test('a closed entry shows the pencil when only a list below it lost an entry', 
   assert.equal(isChangedEntry('items/track-b', places), false, message);
   assert.equal(isChangedEntry('items/track-a/persons', places), false, message);
 });
+
+test('correction check boxes use cached places and retain a cleared feed', async () => {
+  const { cachedCorrectionRows } = await import('../ui/people.js');
+  const { readFileSync } = await import('node:fs');
+  const people = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const start = people.indexOf('function CorrectForm(');
+  const form = people.slice(start, people.indexOf('// ---- The panels of a review', start));
+  const message = 'ADR 0375 item 32. Give the cached rows to the correction check boxes in CorrectForm.';
+  assert.match(form, /const rows = cachedCorrectionRows\(possible, fields, choicesByFeed, person.name\)/, message);
+  assert.match(form, /<\$\{FeedChecks\} rows=\$\{rows\} setRows=\$\{\(next\) => setChoicesByFeed/, message);
+  const possible = { feeds: [{ feed_id: 7, title: 'Release', changes: [
+    { kind: 'picture', places: [{ kind: 'channel' }] },
+    { kind: 'website', places: [{ kind: 'item', number: 2, title: 'Track' }] },
+  ] }] };
+  const choices = { 7: false };
+  assert.deepEqual(cachedCorrectionRows(possible, {}, choices), []);
+  assert.deepEqual(cachedCorrectionRows(possible, { website: true }, choices), [
+    { id: 7, title: 'Release', checked: false, lines: ['Track 2 "Track": put their website'] },
+  ]);
+});

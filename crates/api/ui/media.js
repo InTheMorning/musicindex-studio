@@ -124,3 +124,8 @@ export function playerError(source) {
 export function canPlay(source) {
   return source.kind === 'direct' || source.kind === 'held';
 }
+
+export function metadataRead(reading, source) {
+  if (!reading || source.reason === 'loading') return null;
+  return canPlay(source) ? 'load' : 'unavailable';
+}

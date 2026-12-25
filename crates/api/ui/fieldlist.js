@@ -85,3 +85,7 @@ export function listKey({ open, selected }, key, count) {
       return pass;
   }
 }
+
+export function submittedSearch(text, placeholder) {
+  return placeholder?.text === text ? '' : text.trim();
+}

@@ -639,6 +639,10 @@ fn workspace_router_with_shared(
         )
         .route("/feeds/{id}/outside/follow", post(routes::outside_follow))
         .route(
+            "/feeds/{id}/outside/comparison",
+            get(routes::outside_comparison),
+        )
+        .route(
             "/feeds/{id}/outside/use-host",
             post(routes::outside_use_host),
         )

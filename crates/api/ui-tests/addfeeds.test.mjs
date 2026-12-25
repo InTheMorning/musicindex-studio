@@ -256,8 +256,8 @@ test('the found release step gives a line, card, or name action (ADR 0298 items 
   const unavailable = foundReleaseStep('artist', { title: 'Album C' }, [{ feed_guid: 'LOCKED', title: 'My old artist page', rel: 'artist' }], [
     { podcast_guid: 'locked', connector_id: null },
   ]);
-  assert.equal(unavailable.card, null, owner(9, 'Match the read-only collection page by podcast_guid without case differences and hide its card.'));
-  assert.match(unavailable.line, /cannot write/, owner(9, 'Explain why the page card is absent.'));
+  assert.equal(unavailable.card.stateLine, 'No role · No file host',
+    'ADR 0381 items 63 and 66. Show the missing parts on the named page card.');
   const noName = foundReleaseStep('label', { title: 'Album D' }, []);
   assert.match(noName.line, /names no publisher feed and no label/, owner(11, 'Explain that the release gives no name.'));
   assert.equal(noName.makeNew, false, owner(11, 'Hide the new page action without a start name.'));
@@ -465,4 +465,18 @@ test('the search line uses the kind and artist when available', () => {
   assert.equal(searchFeedWords({ kind_shown: null, artist }).line, 'Ann Walker', fix);
   assert.equal(searchFeedWords({ kind_shown: 'playlist', artist }).line, 'Playlist · Ann Walker', fix);
   assert.equal(searchFeedWords({ kind_shown: null }).line, '', fix);
+});
+
+test('the new feed form uses its only host and offers a choice with two', async () => {
+  const { makeHostSelection } = await import('../ui/addfeeds.js');
+  assert.deepEqual(makeHostSelection([], 2), { id: null, showPicker: false });
+  assert.deepEqual(makeHostSelection([{ id: 1 }], 2), { id: 1, showPicker: false });
+  assert.deepEqual(makeHostSelection([{ id: 1 }, { id: 2 }], 2), { id: 2, showPicker: true });
+});
+
+test('a named page opens in Studio or uses the page result action', async () => {
+  const { foundPageAction } = await import('../ui/addfeeds.js');
+  assert.deepEqual(foundPageAction({ feed_guid: 'g' }, [{ id: 7, podcast_guid: 'g', connector_id: 3, publisher_roles: ['artist'] }]), { type: 'open', id: 7 });
+  assert.equal(foundPageAction({ feed_guid: 'g', yours: true }, []).type, 'copy');
+  assert.equal(foundPageAction({ feed_guid: 'g' }, []).type, 'copy');
 });

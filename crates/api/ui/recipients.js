@@ -746,3 +746,5 @@ export function addWalletSections(recipients) {
     ...(payees.length > 0 ? [{ id: 'payees', title: 'Payees with no person', rows: payees }] : []),
   ];
 }
+
+export const copyRecipientNote = 'The percent is the share in the source. One recipient copied into an empty block starts at 100.';

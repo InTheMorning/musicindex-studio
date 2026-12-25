@@ -198,3 +198,19 @@ test('a cover upload names the replaced address without an audio replacement', (
   const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
   assert.match(editor, /sendInParts\(feedId, file, \{ \.\.\.uploadOptions\(field, subject\)/);
 });
+
+test('an empty partial file list still shows the limit notice', async () => {
+  const { pickerListNotices } = await import('../ui/picker.js');
+  assert.deepEqual(pickerListNotices([], true), [
+    'No file of this kind is here.',
+    'The list stops at the limit of Studio. The file host has more files.',
+  ]);
+});
+
+test('only audio selections with unknown size request media facts', async () => {
+  const { selectedFactsRequest } = await import('../ui/picker.js');
+  const file = { address: 'https://host.example/track.mp3', size: null };
+  assert.deepEqual(selectedFactsRequest('audio', file), { url: file.address });
+  assert.equal(selectedFactsRequest('audio', { ...file, size: 42 }), null);
+  assert.equal(selectedFactsRequest('image', file), null);
+});

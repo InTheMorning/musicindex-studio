@@ -19,7 +19,7 @@ export const FAIL_TEXT = {
 };
 
 // The host of an address, or null.
-function hostOf(address) {
+export function hostOf(address) {
   try {
     return new URL(address).host || null;
   } catch {

@@ -167,3 +167,9 @@ test('the temporary upload sheet disables the download without a ticket', () => 
   });
   assert.equal(model.download, false);
 });
+
+test('batch Review uses Upload It Yourself', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  assert.match(app, /openManualUpload\(feed.feed_id\).*?>Upload It Yourself…<\/button>/);
+});

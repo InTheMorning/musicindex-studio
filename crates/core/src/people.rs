@@ -367,7 +367,7 @@ fn insert_person(db: &Connection, fields: &PersonFields) -> Result<PersonId, Col
     )?;
     let id = PersonId(db.last_insert_rowid());
     let source = fields.source.as_ref().and_then(|source| {
-        let host = feed_host(&source.feed_url)?;
+        let host = feed_host(&source.feed_url).unwrap_or_default();
         (!source.feed_guid.trim().is_empty()).then(|| ValueSource {
             feed_guid: source.feed_guid.clone(),
             title: source.title.clone(),
@@ -4255,7 +4255,8 @@ fn delete_snapshot(
             _ => "",
         };
         let query = if predicate.is_empty() {
-            format!("SELECT * FROM {table} WHERE {key} = ?1")
+            // The sequence of the rows gives the sequence of new IDs.
+            format!("SELECT * FROM {table} WHERE {key} = ?1 ORDER BY rowid")
         } else {
             format!("SELECT * FROM {table} WHERE {predicate}")
         };
@@ -4291,6 +4292,40 @@ fn delete_snapshot(
     Ok(serde_json::Value::Object(snapshot))
 }
 
+/// The first new ID for the rows of `table`, when the ID of `row` is in use.
+///
+/// SQLite can give the ID of a removed row to a new row. No table refers to the
+/// ID of a snapshot or of a draft operation, so a row whose ID is in use gets a
+/// new one. The rows after it also get new IDs, to keep the sequence. Each new
+/// ID is higher than each ID of the record: an open page can still ask for an
+/// old ID, and that ID must not give a different version.
+fn first_new_id(
+    tx: &rusqlite::Transaction<'_>,
+    table: &str,
+    names: &[&str],
+    rows: &[serde_json::Value],
+    row: &[serde_json::Value],
+) -> Result<Option<i64>, CollectionError> {
+    let id_index = names
+        .iter()
+        .position(|name| *name == "id")
+        .ok_or_else(|| CollectionError::invalid("invalid delete undo snapshot"))?;
+    let (used, highest): (bool, i64) = tx.query_row(
+        &format!(
+            "SELECT EXISTS (SELECT 1 FROM {table} WHERE id = ?1), \
+             (SELECT COALESCE(MAX(id), 0) FROM {table})"
+        ),
+        [row.get(id_index).and_then(serde_json::Value::as_i64)],
+        |found| Ok((found.get(0)?, found.get(1)?)),
+    )?;
+    let recorded = rows
+        .iter()
+        .filter_map(|row| row.get(id_index).and_then(serde_json::Value::as_i64))
+        .max()
+        .unwrap_or(0);
+    Ok(used.then(|| highest.max(recorded) + 1))
+}
+
 fn restore_delete_snapshot(
     tx: &rusqlite::Transaction<'_>,
     tables: &[(&str, &str)],
@@ -4323,6 +4358,7 @@ fn restore_delete_snapshot(
                 .collect::<Vec<_>>()
                 .join(",")
         );
+        let mut new_id: Option<i64> = None;
         for row in rows {
             let row = row
                 .as_array()
@@ -4345,9 +4381,19 @@ fn restore_delete_snapshot(
                 )?;
                 continue;
             }
+            if let Some(id) = new_id.as_mut() {
+                *id += 1;
+            } else if matches!(*table, "snapshots" | "draft_operations") {
+                new_id = first_new_id(tx, table, &names, rows, row)?;
+            }
             let values = row
                 .iter()
-                .map(|value| match value {
+                .zip(&names)
+                .map(|(value, name)| match value {
+                    _ if new_id.is_some() && *name == "id" => new_id.map_or(
+                        rusqlite::types::Value::Null,
+                        rusqlite::types::Value::Integer,
+                    ),
                     serde_json::Value::Null | serde_json::Value::Object(_) => {
                         rusqlite::types::Value::Null
                     }
@@ -7146,6 +7192,113 @@ mod tests {
     }
 
     #[test]
+    fn a_snapshot_after_a_removal_does_not_stop_the_undo() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let other = collection.add_feed(None, None).unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        for version in ["v1", "v2"] {
+            collection
+                .add_snapshot(
+                    feed,
+                    &crate::connector::Version::new(version),
+                    version.as_bytes(),
+                )
+                .unwrap();
+        }
+        remove_feed(&collection, feed).unwrap();
+        collection
+            .add_snapshot(other, &crate::connector::Version::new("other"), b"other")
+            .unwrap();
+        undo_delete(&collection).expect(
+            "ADR 0384. Give each restored snapshot a new ID, because SQLite can use the old ID again.",
+        );
+        let versions: Vec<_> = collection
+            .snapshots(feed)
+            .unwrap()
+            .iter()
+            .map(|snapshot| snapshot.version.as_str().to_owned())
+            .collect();
+        assert_eq!(
+            versions,
+            ["v2", "v1"],
+            "Keep the sequence of the snapshots."
+        );
+    }
+
+    #[test]
+    fn an_undo_keeps_the_snapshot_ids_that_are_not_in_use() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        let other = collection.add_feed(None, None).unwrap();
+        for (id, version) in [(feed, "v1"), (other, "other"), (feed, "v2")] {
+            collection
+                .add_snapshot(
+                    id,
+                    &crate::connector::Version::new(version),
+                    version.as_bytes(),
+                )
+                .unwrap();
+        }
+        let ids = |collection: &Collection| {
+            collection
+                .snapshots(feed)
+                .unwrap()
+                .iter()
+                .map(|snapshot| (snapshot.id, snapshot.version.as_str().to_owned()))
+                .collect::<Vec<_>>()
+        };
+        let before = ids(&collection);
+        remove_feed(&collection, feed).unwrap();
+        undo_delete(&collection).unwrap();
+        assert_eq!(ids(&collection), before, "ADR 0375 item 13. Keep each ID.");
+    }
+
+    #[test]
+    fn an_undo_never_gives_the_old_id_of_a_version_to_a_different_version() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        let other = collection.add_feed(None, None).unwrap();
+        let add = |collection: &mut Collection, id, version: &str| {
+            collection
+                .add_snapshot(
+                    id,
+                    &crate::connector::Version::new(version),
+                    version.as_bytes(),
+                )
+                .unwrap();
+        };
+        add(&mut collection, feed, "v1");
+        add(&mut collection, feed, "v2");
+        let versions = |collection: &Collection| {
+            let mut rows = collection
+                .snapshots(feed)
+                .unwrap()
+                .iter()
+                .map(|snapshot| (snapshot.id.0, snapshot.version.as_str().to_owned()))
+                .collect::<Vec<_>>();
+            rows.sort();
+            rows
+        };
+        let before = versions(&collection);
+        remove_feed(&collection, feed).unwrap();
+        // The new version of the other feed gets the ID of the version v1.
+        add(&mut collection, other, "other");
+        undo_delete(&collection).unwrap();
+        let after = versions(&collection);
+        assert_eq!(
+            after.iter().map(|row| row.1.as_str()).collect::<Vec<_>>(),
+            ["v1", "v2"],
+            "ADR 0375 item 13. Keep the sequence of the versions."
+        );
+        let other_id = collection.snapshots(other).unwrap()[0].id.0;
+        let highest = before.iter().map(|row| row.0).max().unwrap().max(other_id);
+        assert!(
+            after.iter().all(|row| row.0 > highest),
+            "ADR 0375 item 13. Give a restored row a new ID that no row had."
+        );
+    }
+
+    #[test]
     fn a_feed_delete_undo_restores_its_kept_paths_on_each_host() {
         let mut collection = Collection::open_in_memory().unwrap();
         let feed = collection.add_feed(None, None).unwrap();
@@ -7228,6 +7381,7 @@ mod tests {
 
     fn values() -> PublisherValues {
         PublisherValues {
+            description: None,
             title: Some("Ann Bell Music".to_owned()),
             feed_url: None,
             image_url: Some("https://img.example/a.png".to_owned()),

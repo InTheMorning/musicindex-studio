@@ -1,3 +1,4 @@
+import { outsideReviewPath } from './outsidecheck.js';
 import { displayDateTime, TRACK_PUBLICATION_NOTE } from './datetime.js';
 import { missingFileFinding, addressLine } from './fileaddress.js';
 import { SaveNotice } from './savenoticeview.js';
@@ -16,7 +17,7 @@ import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { onListKey, onTreeKey } from './listkeys.js';
-import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
+import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isMusic, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
@@ -56,11 +57,11 @@ import { op3Hint, op3Page } from './op3.js';
 import { shortKey, keyRowView, feedKey, withFeedKey, sourceText, withPersonKey } from './nostrkey.js';
 import { usesAlbumCredits, withTrackCredits, withAlbumCredits, usesAlbumFundings, withTrackFundings, withAlbumFundings, creditNameChange, creditSummary } from './credits.js';
 import { readDuration, durationText } from './duration.js';
-import { mediaSource, playerNotice, canPlay, playerError, isPlaceholderAddress, PLAYER_STARTING, PLAYER_STARTING_DELAY_MS, playerMark, playWasReplaced, playerProgress } from './media.js';
-import { shortType as formatLabel, propertiesSummary, propertiesOpen, propertyRows, propertiesNotice, needsMetadataRead, clockText } from './audio.js';
+import { mediaSource, metadataRead, playerNotice, canPlay, playerError, isPlaceholderAddress, PLAYER_STARTING, PLAYER_STARTING_DELAY_MS, playerMark, playWasReplaced, playerProgress } from './media.js';
+import { shortType as formatLabel, propertiesSummary, propertiesOpen, propertyRows, propertiesNotice, trackAudioNotice, needsMetadataRead, clockText } from './audio.js';
 import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, deleteAllLabel, DELETE_NOTE_ON, DELETE_NOTE_OFF, waitLabel, waitingView, readyNotice, partMoveNotice, existsRefusalView, addDisabled, replacesCopyNote, replaceWarning, indexNeedsRead, INDEX_READ_AGAIN_MS } from './releasemove.js';
 import { PURPOSES, purposeTokens, withPurpose, imageFacts, artworkSummary, artworkPreview } from './artwork.js';
-import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText, wrongKindText, replacedAddresses, selectedFacts, uploadOptions, TRACK_FILES_ACCEPT } from './picker.js';
+import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText, wrongKindText, replacedAddresses, selectedFacts, selectedFactsRequest, pickerListNotices, uploadOptions, TRACK_FILES_ACCEPT } from './picker.js';
 import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, deletePoints, operationNote, refusedDelete, manualDeleteView, retireCheckWindow, deleteFileList } from './feeddelete.js';
 import { folderWriteReview, writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
@@ -270,15 +271,19 @@ function CreditForm({ persons, feedId, onAdd, onCancel }) {
 
 // An open credit takes missing values from a selected Music Index page.
 // Different values stay visible until the user selects Replace (ADR 0169).
-function CreditIndexFill({ person, onChange }) {
+function CreditIndexFill({ person, onChange, children }) {
   const [finding, setFinding] = useState(false);
   const [replacements, setReplacements] = useState([]);
   const [note, setNote] = useState(null);
-  const replacementRows = replacements.map((row) => html`<${PickFillRow} key=${row.id} title=${CREDIT_FIELD_LABELS[row.id] || row.id}
-    line=${row.value} after=${html`<button class="button action" type="button" onClick=${() => {
-      onChange({ ...person, [row.id]: creditFillValue(person, row) });
-      setReplacements((current) => current.filter((item) => item.id !== row.id));
-    }}>Replace</button>`} />`);
+  const renderReplacement = (field) => {
+    const row = replacements.find((item) => item.id === field);
+    if (!row || creditFillRows(person, { [field]: row.value })[0]?.action !== 'replace') return null;
+    return html`<div class="link-row static"><span class="text"><span class="summary" data-fit-allow-break>${row.value}</span></span>
+      <button class="button action" type="button" onClick=${() => {
+        onChange({ ...person, [field]: creditFillValue(person, row) });
+        setReplacements((current) => current.filter((item) => item.id !== field));
+      }}>Replace</button></div>`;
+  };
   const select = (page) => {
     const rows = creditFillRows(person, page);
     const fill = rows.filter((row) => row.action === 'fill');
@@ -287,9 +292,9 @@ function CreditIndexFill({ person, onChange }) {
     setNote(creditFillNote(fill, after));
     setReplacements(rows.filter((row) => row.action === 'replace'));
   };
-  return html`<${PickerLayout} id=${`credit-find-${person._cid}`} onSubmit=${(event) => event.preventDefault()}
+  return html`${children(renderReplacement)}<${PickerLayout} id=${`credit-find-${person._cid}`} onSubmit=${(event) => event.preventDefault()}
     fields=${null} musicindex=${{ title: 'Fill From a Feed', summary: 'Fill empty fields and review other values.', note: creditFillNoteText(note, person), onOpen: () => setFinding(true) }}
-    lists=${replacements.length ? [{ title: 'Values from Music Index', rows: replacementRows }] : []} />
+    lists=${[]} />
     <${FindOneSheet} open=${finding} title="Fill this credit from a feed" start=${person.name} choices=${creditChoices} credits=${true} empty="Music Index has no values of this feed."
       onPick=${select} onClose=${() => setFinding(false)} />`;
 }
@@ -361,16 +366,22 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
       const currentIndex = Math.min(current, Math.max(0, persons.length - 1));
       return html`<${EntryRow} key=${p._cid} group=${`${prefix}-persons`} cid=${p._cid} summary=${summary} changedPath=${`${proposalPath}/${p._cid}`} changedLabel="Credit"
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
+        <${CreditIndexFill} person=${p} onChange=${(next) => onChange(setAt(persons, i, next))}>
+        ${(renderReplacement) => html`
         <${TextField} id=${`${id}-name`} label="Name" path=${`${proposalPath}/${p._cid}/name`} required value=${refusedNames[p._cid]?.text ?? p.name} error=${refusedNames[p._cid]?.error} onChange=${changeName} />
+        ${renderReplacement('name')}
         <${RoleMenu} id=${`${id}-role`} role=${p.role} group=${p.group}
           changed=${isChangedField(`${proposalPath}/${p._cid}/role`, changeState.changedPlaces) || isChangedField(`${proposalPath}/${p._cid}/group`, changeState.changedPlaces)}
           mark=${html`<${ChangedMark} label="Role" target=${`${id}-role`}
             path=${isChangedField(`${proposalPath}/${p._cid}/role`, changeState.changedPlaces) ? `${proposalPath}/${p._cid}/role` : `${proposalPath}/${p._cid}/group`} />`}
           onChange=${(role, group) => onChange(setAt(persons, i, { ...p, role: role || null, group: group || null }))} />
+        ${renderReplacement('role')}${renderReplacement('group')}
         <${TextField} id=${`${id}-img`} label="Picture address" type="url" address=${`${path}/${i}/img`} path=${`${proposalPath}/${p._cid}/img`} bad=${bad} value=${p.img} onChange=${change('img')} />
+        ${renderReplacement('img')}
         ${(() => { const proposal = nostrPictureProposal(p.img, nostrProfiles[p._cid]); return proposal && html`<${NostrPictureProposal} proposal=${proposal} onUse=${() => change('img')(proposal.address)} />`; })()}
         <${TextField} id=${`${id}-href`} label="Website" type="url" address=${`${path}/${i}/href`} path=${`${proposalPath}/${p._cid}/href`} bad=${bad} value=${p.href} onChange=${change('href')}
           proposal=${hrefProposal} onUseProposal=${() => onUseProposal(hrefProposal)} />
+        ${renderReplacement('href')}
         <div class=${isChangedField(`${proposalPath}/${p._cid}/npub`, changeState.changedPlaces) ? 'changed-field' : undefined}>
         <${NostrRow} id=${`${id}-npub`} label="Nostr" name=${p.name} value=${p.npub} feedId=${feedId}
           onProfile=${(profile) => setNostrProfiles((currentProfiles) => ({ ...currentProfiles, [p._cid]: profile }))}
@@ -379,10 +390,11 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
           onSet=${(npub, picked) => onChange(setAt(persons, i, withPersonKey(p, npub, picked)))} />
         ${isChangedField(`${proposalPath}/${p._cid}/npub`, changeState.changedPlaces) && html`<${ChangedMark} path=${`${proposalPath}/${p._cid}/npub`} label="Nostr" target=${`${id}-npub`} />`}
         </div>
+        ${renderReplacement('npub')}
         ${npubProposal && html`<div class="link-row static"><span class="text"><span class="label">From People</span>
           <span class="summary mono">${shortKey(npubProposal.value)}</span></span>
           <button class="button action" type="button" aria-label=${`Use the Nostr key ${shortKey(npubProposal.value)}`} onClick=${() => onUseProposal(npubProposal)}>Use</button></div>`}
-        <${CreditIndexFill} person=${p} onChange=${(next) => onChange(setAt(persons, i, next))} />
+        `}<//>
         <${EntryActions} list=${persons} index=${i} name=${p.name || 'this person'} onChange=${onChange} />
       <//>`;
     })}
@@ -542,10 +554,11 @@ function AudioPlayer({ id, url, pick }) {
     setError(null);
     setStarting(false);
   }, [url]);
+  const metadata = metadataRead(reading, source);
   useEffect(() => {
-    if (!reading || !usable) return;
-    load().catch(() => pick.metadataDone(null));
-  }, [url, pick.metadataFor, usable]);
+    if (metadata === 'unavailable') pick.metadataDone(null);
+    if (metadata === 'load') load().catch(() => pick.metadataDone(null));
+  }, [url, metadata]);
   useEffect(() => {
     if (!starting) { setSlowStart(false); return undefined; }
     const timer = setTimeout(() => setSlowStart(true), PLAYER_STARTING_DELAY_MS);
@@ -1114,7 +1127,18 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
   const choose = (file, source) => {
     setOpen(false);
     setDropError(null);
-    run(() => finish(file.address, selectedFacts(file), source));
+    addressChanged();
+    const ticket = addressTurn.current;
+    run(async () => {
+      const facts = selectedFacts(file);
+      const request = selectedFactsRequest(kind, file);
+      if (request) {
+        const found = await api('/media/facts', { method: 'POST', body: request }).catch(() => null);
+        facts.size = found?.length ?? null;
+        facts.media_type ??= found?.media_type ?? null;
+      }
+      if (current(ticket)) await finish(file.address, facts, source);
+    });
   };
   // A file from this computer: the button of the sheet and the drop. A file
   // of the wrong kind is removed again.
@@ -1274,16 +1298,15 @@ function PickerList({ path, kind, byName, onSelect }) {
   if (list.loading) return html`<p class="hint" role="status">Studio reads the list…</p>`;
   if (list.error) return html`<${ErrorNotice} error=${list.error} />`;
   const files = byName ? list.files.map((f) => ({ ...f, path: f.name })) : list.files;
-  if (files.length === 0) return html`<p class="hint">No file of this kind is here.</p>`;
   const node = hostTree(files);
   const tree = pickerTreeRows(node);
   const currentIndex = Math.min(current, tree.rows.length - 1);
-  return html`<div class="group" role="tree" aria-label="Files"
+  return html`${files.length > 0 && html`<div class="group" role="tree" aria-label="Files"
       onKeyDown=${(event) => onTreeKey(event, currentIndex, setCurrent)}>
     <${PickerTree} node=${node} kind=${kind} onSelect=${onSelect} indexes=${tree.indexes}
       parentIndex=${null} current=${currentIndex} opened=${opened} onFolder=${onFolder} />
-  </div>
-    ${list.truncated && html`<p class="hint">The list stops at the limit of Studio. The file host has more files.</p>`}`;
+  </div>`}
+    ${pickerListNotices(files, list.truncated).map((text) => html`<p class="hint" key=${text}>${text}</p>`)}`;
 }
 
 // The sheet of the picker (ADR 0062 item 2). It has the three sources as
@@ -1938,13 +1961,10 @@ export function DiffView({ diff }) {
 // menu wider than the screen.
 function MergePanel({ merge, busy, onChoose, onApply }) {
   const rows = mergeRows(merge.plan);
-  const list = (title, items, text) => items.length > 0 && html`<section class="page-section"><h2>${title}</h2>
-    <div class="group">${items.map((row) => html`<div class="link-row static" key=${row.id}><span class="text">
-      <span class="label">${row.label}</span><span class="summary">${text(row)}</span></span></div>`)}</div></section>`;
   return html`<div class="merge-panel">
     <div class="notice" role="status"><strong>${MERGE_TITLE}</strong>${MERGE_INTRO}</div>
-    ${list(MERGE_HEADINGS.kept, rows.kept, (row) => row.mine)}
-    ${list(MERGE_HEADINGS.incoming, rows.incoming, (row) => row.hosted)}
+    <${MergeFieldList} title=${MERGE_HEADINGS.kept} items=${rows.kept} value="mine" />
+    <${MergeFieldList} title=${MERGE_HEADINGS.incoming} items=${rows.incoming} value="hosted" />
     ${rows.conflicts.length > 0 && html`<section class="page-section"><h2>${MERGE_HEADINGS.conflicts}</h2>
       <div class="group">${rows.conflicts.map((row) => html`<div class="field" key=${row.id}>
         <label for=${`merge-${row.id}`}>${row.label}</label>
@@ -1959,6 +1979,52 @@ function MergePanel({ merge, busy, onChoose, onApply }) {
     <div class="actions"><button class="button primary" type="button"
       disabled=${busy || !mergeReady(merge.plan, merge.choices)} onClick=${onApply}>Apply to the Draft</button></div>
   </div>`;
+}
+
+function MergeFieldList({ title, items, value }) {
+  if (items.length === 0) return null;
+  return html`<section class="page-section"><h2>${title}</h2>
+    <div class="group">${items.map((row) => html`<div class="link-row static" key=${row.id}><span class="text">
+      <span class="label" data-fit-allow-break>${row.label}</span>
+      <span class="summary" data-fit-allow-break>${row[value]}</span></span></div>`)}</div></section>`;
+}
+
+export function OutsideReview({ feedId, merge, onClose, onChanged }) {
+  const ref = useSheet(true);
+  const [result, setResult] = useState(null);
+  const { busy, error, run, retry } = useAction();
+  const path = merge ? `/feeds/${feedId}/draft/merge` : outsideReviewPath(feedId);
+  useEffect(() => {
+    let live = true;
+    setResult(null);
+    run(async () => {
+      const answer = await api(path);
+      if (live) setResult({ ...answer, choices: {} });
+    });
+    return () => { live = false; };
+  }, [path]);
+  const rows = result && !merge ? mergeRows(result.plan).incoming : [];
+  const apply = () => run(async () => {
+    const { version, revision, choices } = result;
+    await api(path, { method: 'POST', body: { version, revision, choices } });
+    await onChanged();
+    ref.current?.close();
+  });
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby="outside-review-title" onClose=${onClose}>
+    <header><h2 id="outside-review-title">Review</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body">
+      ${busy && !result && html`<p class="hint" role="status">Studio reads the public feed…</p>`}
+      <${ErrorNotice} error=${error} onRetry=${result ? apply : retry} />
+      ${result && (merge
+        ? html`<${MergePanel} merge=${result} busy=${busy} onApply=${apply}
+            onChoose=${(id, side) => setResult({ ...result, choices: { ...result.choices, [id]: side } })} />`
+        : html`${result.track_order_changed && html`<p class="hint">The track order changed.</p>`}
+          ${rows.length ? html`<${MergeFieldList} title=${MERGE_HEADINGS.incoming} items=${rows} value="hosted" />`
+            : !result.track_order_changed && html`<p class="hint">The public feed has no field changes.</p>`}`)}
+    </div>
+    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
+  </dialog>`;
 }
 
 // ---- Host operations, in the diff sheet and the Files page (task 021g,
@@ -2197,7 +2263,7 @@ export async function removeFeedFromCollection(feed, deleteUndo, onRemoved) {
   if (!await askConfirm(confirmation)) return false;
   const result = await api(`/feeds/${feed.id}`, { method: 'DELETE' });
   if (result.undoable) deleteUndo.record(undoNoticeText.feedRemoved(feed.title || 'Untitled feed'),
-    () => api(`/feeds/${feed.id}`, { method: 'DELETE' }));
+    () => api(`/feeds/${feed.id}`, { method: 'DELETE' }), 'overview');
   else deleteUndo.clear();
   await onRemoved?.();
   return true;
@@ -3380,7 +3446,11 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
       event.detail?.opened?.();
     };
     window.addEventListener(OPEN_REVIEW, openReview);
-    const openMerge = () => { setOpen('review'); setMergeRequest({}); };
+    const openMerge = (event) => {
+      if (event.detail?.feedId != null && event.detail.feedId !== feedIdRef.current) return;
+      setOpen('review');
+      setMergeRequest({});
+    };
     window.addEventListener(OPEN_MERGE, openMerge);
     const openVersions = (event) => { if (event.detail?.feedId === feedIdRef.current) setOpen('versions'); };
     window.addEventListener(OPEN_VERSIONS, openVersions);
@@ -3408,7 +3478,8 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
       feeds=${feeds} onListChanged=${onListChanged} onMakeArtist=${setMaking} linkedPage=${linkedPage} setLinkedPage=${setLinkedPage}
       onOpsChanged=${onOpsChanged} onOpsCleared=${onOpsCleared} go=${go} />
     ${making && html`<${AddFeedRowSheet} open=${ARTIST_PAGE_FORM} connectors=${connectors} feeds=${feeds || []}
-      start=${{ title: making.credits ? draft.model?.author || '' : '', role: 'artist' }} onAdded=${madeArtist} onClose=${() => setMaking(null)} />`}
+      start=${{ title: making.credits ? draft.model?.author || '' : '', role: 'artist' }} onAdded=${madeArtist}
+      onConnect=${onOpenHosts} onClose=${() => setMaking(null)} />`}
     <${VersionsSheet} feedId=${feedId} draft=${draft} open=${open === 'versions'} onClose=${() => setOpen(null)} />
   </div>`;
 }
@@ -3439,7 +3510,7 @@ export function useUndoKeys(undo, redo, enabled = true) {
 // The bar shows nothing while no delete step exists.
 export function DeleteUndoBar() {
   const step = useDeleteUndo();
-  const { model } = step;
+  const model = step.forPage(useContext(NavContext)?.destination);
   const shown = model.canUndo || model.canRedo || model.text !== '';
   useUndoKeys(step.undo, step.redo, model.canUndo || model.canRedo);
   if (!shown) return null;
@@ -3449,7 +3520,8 @@ export function DeleteUndoBar() {
 
 // The page status of a delete stays until the page closes (ADR 0320 items 6 to 9).
 export function DeleteUndoLine() {
-  const { model, leaveLine } = useDeleteUndo();
+  const { forPage, leaveLine } = useDeleteUndo();
+  const model = forPage(useContext(NavContext)?.destination);
   const shown = useRef(false);
   if (model.line) shown.current = true;
   useEffect(() => () => {
@@ -3897,7 +3969,7 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
       </section>`)}
       ${!releases && html`<section class="page-section" aria-labelledby="catalog-add-index">
         <h3 id="catalog-add-index" class="page-change-heading">On Music Index</h3>
-        ${renderSearch(query)}
+        ${renderSearch(query, () => ref.current?.open === true)}
       </section>`}
       <section class="page-section" aria-labelledby=${releases ? undefined : 'catalog-add-new'} aria-label=${releases ? 'New' : undefined}>
         ${!releases && html`<h3 id="catalog-add-new" class="page-change-heading">New</h3>`}
@@ -4489,8 +4561,11 @@ function AlbumTrackRow({ item, i, count, cover, onMove, onOpen, proposalState, c
   const number = item.episode || item.itunes_episode || String(i + 1);
   const title = item.title || 'Untitled track';
   const duration = item.duration_seconds != null ? durationText(item.duration_seconds) : item.duration;
-  return html`<div key=${trackKey(item)} class=${`track-row${drag.drag && drag.drag.from === i ? ' dragging' : ''}${drag.markOf(i)}`} ...${drag.dropTargets(i)}>
-    <span class="drag-handle" aria-label=${`Drag ${title}`} ...${drag.dragHandle(i, true, title)}><${Icon} name="grip" /></span>
+  const notice = pick.metadataFailed && item.duration_seconds == null
+    ? trackAudioNotice(item.enclosure, { failed: true })
+    : null;
+  return html`<div key=${trackKey(item)} class=${`track-row${notice ? ' track-row-with-status' : ''}${drag.drag && drag.drag.from === i ? ' dragging' : ''}${drag.markOf(i)}`} ...${drag.dropTargets(i)}>
+    <span class="drag-handle" aria-hidden="true" ...${drag.dragHandle(i, true, title)}><${Icon} name="grip" /></span>
     <span class="track-number">${number}</span>
     <${ImageThumb} url=${art.url} glow="var(--c-track)" className=${`releases-cover track-art${art.fallback ? ' track-art-fallback' : ''}`} always />
     <button class="link-row track-open" type="button" onClick=${() => onOpen(item)}>
@@ -4506,6 +4581,7 @@ function AlbumTrackRow({ item, i, count, cover, onMove, onOpen, proposalState, c
       }} />
     <${FilePicker} pick=${pick} id=${`row-${item._cid}`} />
     ${pick.metadataFor && html`<div hidden><${AudioPlayer} id=${`track-row-${item._cid}`} url=${pick.metadataFor} pick=${pick} /></div>`}
+    ${notice && html`<p class="hint track-row-status" role="status">${notice}</p>`}
     ${pick.errorText && html`<span class="field-error" role="alert">${pick.errorText}</span>`}
   </div>`;
 }
@@ -4582,6 +4658,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
   const [tab, setTab] = useState('index');
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState(null);
+  const [searchedFor, setSearchedFor] = useState(null);
   const fields = useFieldList({ id: 'playlist-search', value: query, setValue: setQuery });
   const [note, setNote] = useState(null);
   const [opened, setOpened] = useState(null);
@@ -4603,13 +4680,15 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
   }, [open, tab]);
   const runSearch = (event) => {
     event.preventDefault();
-    if (!query.trim()) return;
+    const submitted = fields.submission;
+    if (!submitted) return;
     search.run(async () => {
       setOpened(null);
       setHits(null);
       setNote(null);
-      const found = await api(`/search?q=${encodeURIComponent(query.trim())}`);
+      const found = await api(`/search?q=${encodeURIComponent(submitted)}`);
       setHits(found.feeds);
+      setSearchedFor(submitted);
       setNote(found.note);
     });
   };
@@ -4653,18 +4732,17 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
             <div class="inline">
               <${SearchInput} id="playlist-search" value=${query} placeholder="Artist or feed name"
                 ...${fields.input} />
-              <${SubmitButton} busy=${search.busy} off=${!query.trim()} className="button">
+              <${SubmitButton} busy=${search.busy} off=${!fields.submission} className="button">
                 ${search.busy ? 'Searching…' : 'Search'}<//>
             </div>
             ${fields.list}
           </div>
         </form></section>
       <section class="page-section">
-        <${ErrorNotice} error=${search.error} />
         <${ErrorNotice} error=${load.error} />
-        ${note && html`<p class="hint" role="status">${note.message}</p>`}
-        ${hits && hits.length === 0 && !note && html`<p class="hint">Music Index found no feed with that name.</p>`}
-        ${hits && hits.length > 0 && html`<${SearchResults} query=${query} search=${{ rows: [], feeds: hits.filter((h) => !excluded(h)), note: null, error: null }} listOpen=${false}
+        <${SearchResults} query=${query} listOpen=${fields.open}
+            search=${{ rows: [], feeds: (hits || []).filter((h) => !excluded(h)), note, error: search.error,
+              searched: hits?.length === 0, searchedFor }}
             onPick=${(h) => wholeFeeds
               ? onAdd({ feed_guid: h.feed_guid, feed_url: h.feed_url, title: h.title })
               : openFeed(h.feed_guid)}
@@ -4674,7 +4752,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
             <button class="link-row playlist-feed" type="button" disabled=${load.busy} aria-expanded=${opened && opened.guid === h.feed_guid ? 'true' : 'false'}
               onClick=${() => openFeed(h.feed_guid)}>
               <${PersonArt} person=${{ img: h.image_url, name: h.title || '' }} />
-              <span class="text"><span class="title">${h.title || h.feed_guid}</span><span class="summary">${h.artist || ''}</span></span>
+              <span class="text"><span class="title" data-fit-allow-break>${h.title || h.feed_guid}</span><span class="summary" data-fit-allow-break>${h.artist || ''}</span></span>
               <span class=${opened && opened.guid === h.feed_guid ? 'go open' : 'go'} aria-hidden="true">›</span>
             </button>
             ${!wholeFeeds && opened && opened.guid === h.feed_guid && html`<div>
@@ -4682,7 +4760,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
               ${opened.tracks.map((t) => html`<${PickerTrack} key=${t.track_guid} pick=${pickFromIndex(opened, t)}
                 remoteItems=${remoteItems} onAdd=${onAdd} />`)}
             </div>`}
-          </div>`} />`}
+          </div>`} />
       </section>`}
       ${tab === 'mine' && html`<section class="page-section">
         <${ErrorNotice} error=${own.error} />
@@ -5717,6 +5795,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   const [chosen, setChosen] = useState('');
   // The row of the Add feeds page that is open, from the first steps (ADR 0260).
   const [addOpen, setAddOpen] = useState(null);
+  const openHosts = () => go({ name: 'hosts' });
   // The start role of the form that a row of a new hosting page opens (ADR 0240 item 3).
   const [addRole, setAddRole] = useState(null);
   // The start values of the form that the menu ＋ Add or the add row of a
@@ -5976,9 +6055,9 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       prepare=${draft.saveFirst} onMoved=${(answer) => nav.catalogChanged(answer)}
       onMake=${() => openReleaseForm(addStart || (more && more.start))} onClose=${closeAdd} />`}
     ${addOpen === 'release-form' && html`<${AddFeedRowSheet} open="album" connectors=${connectors} feeds=${feeds}
-      start=${addStart || {}} onAdded=${addedFeed} onClose=${closeAdd} />`}
+      start=${addStart || {}} onAdded=${addedFeed} onConnect=${openHosts} onClose=${closeAdd} />`}
     ${addOpen && addOpen !== 'release-form' && addOpen !== 'artist-releases' && html`<${AddFeedRowSheet} open=${addOpen} connectors=${connectors} feeds=${feeds}
-      start=${addStart || firstStart(first, addOpen, model, feed.id, addRole)} onAdded=${addedFeed} onClose=${closeAdd} />`}
+      start=${addStart || firstStart(first, addOpen, model, feed.id, addRole)} onAdded=${addedFeed} onConnect=${openHosts} onClose=${closeAdd} />`}
     ${!addInGroup && html`<div class="page-tools">${addMenu}</div>`}
     ${groups.map((group, index) => html`<${PageGroup} key=${group.id} group=${group} busy=${linkAction.busy} onMove=${moveInGroup}
       addMenu=${addInGroup && index === 0 ? addMenu : null}

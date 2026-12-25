@@ -3,6 +3,7 @@
 // change. Each list entry carries a client ID for the life of the page.
 import { useState, useEffect, useRef, useCallback } from './vendor/htm-preact-standalone.module.js';
 import { api } from './app.js';
+import { savedExplicit } from './explicit.js';
 import { withSavedCover } from './cover.js';
 import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, restoreKeys, restoreGuids, carryCids, carryCidsByContent, clearHistories as clearHistoryMap } from './undohistory.js';
 import { changedPlacesWithCids, proposalsWithCids } from './people.js';
@@ -75,6 +76,7 @@ export function copyServerFields(local, saved, found, sent = null) {
   const url = (item) => (item.enclosure ? item.enclosure.url : undefined);
   return {
     ...local,
+    ...savedExplicit(local, saved, sent),
     ...(sent && local.op3 === sent.op3 ? { op3: saved.op3 } : {}),
     live_items: (local.live_items || []).map((live) => {
       const index = found.get(live._cid);
@@ -89,6 +91,7 @@ export function copyServerFields(local, saved, found, sent = null) {
       const before = sentItems.get(item._cid);
       const next = {
         ...item,
+        ...savedExplicit(item, from, before),
         guid: item.guid || from.guid,
         episode: from.episode,
         itunes_episode: from.itunes_episode,

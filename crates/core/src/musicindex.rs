@@ -113,6 +113,8 @@ pub struct PublisherHit {
 pub struct PublisherValues {
     /// The feed title.
     pub title: Option<String>,
+    /// The feed description.
+    pub description: Option<String>,
     /// The feed address.
     pub feed_url: Option<String>,
     /// The address of the feed image.
@@ -822,6 +824,7 @@ struct LinkData {
 #[derive(Deserialize)]
 struct PublisherFeedData {
     title: Option<String>,
+    description: Option<String>,
     feed_url: Option<String>,
     image_url: Option<String>,
     source_links: Option<Vec<LinkData>>,
@@ -855,6 +858,7 @@ impl From<PublisherFeedData> for PublisherValues {
     fn from(data: PublisherFeedData) -> Self {
         Self {
             title: data.title,
+            description: data.description,
             feed_url: data.feed_url,
             image_url: data.image_url,
             website: data
@@ -2013,7 +2017,7 @@ mod tests {
         let server = TestServer::start(vec![(
             "/v1/feeds/c0ffee-01",
             200,
-            br#"{"data":{"title":"Ann","feed_url":"https://feed.example/ann.xml","image_url":"https://img.example/a.png",
+            br#"{"data":{"title":"Ann","description":"About Ann","feed_url":"https://feed.example/ann.xml","image_url":"https://img.example/a.png",
                 "source_links":[{"link_type":"other","url":"https://x.example"},{"link_type":"website","url":"https://ann.example"}],
                 "source_ids":[{"scheme":"other","value":"x"},{"scheme":"nostr_npub","value":"npub1ann"}],
                 "payment_routes":[{"recipient_name":"Ann","route_type":"node","address":"02aa","split":100,"fee":false}]}}"#
@@ -2022,6 +2026,11 @@ mod tests {
         let index = MusicIndex::new(Web::new(), &server.url(""));
         let values = index.publisher_values("c0ffee-01").unwrap().unwrap();
         assert_eq!(values.title.as_deref(), Some("Ann"));
+        assert_eq!(
+            serde_json::to_value(&values).unwrap()["description"],
+            "About Ann",
+            "ADR 0381 item 62. Include the feed description in the values."
+        );
         assert_eq!(
             values.feed_url.as_deref(),
             Some("https://feed.example/ann.xml")

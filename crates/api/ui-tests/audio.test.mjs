@@ -84,3 +84,11 @@ test('the notice names each value that Studio could not read and points to Advan
   assert.match(propertiesNotice(good, null, ['length']), /the size\./);
 });
 
+
+test('a selected HTTP file completes the metadata read as unavailable', async () => {
+  const { metadataRead, mediaSource } = await import('../ui/media.js');
+  assert.equal(metadataRead(true, mediaSource('http://host.example/track.mp3', null)), 'unavailable');
+  assert.equal(metadataRead(true, mediaSource('https://host.example/track.mp3', null)), null);
+  assert.equal(metadataRead(true, mediaSource('https://host.example/track.mp3', new Map())), 'load');
+  assert.equal(metadataRead(false, { kind: 'none', reason: 'http' }), null);
+});

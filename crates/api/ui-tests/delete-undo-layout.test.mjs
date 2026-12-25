@@ -27,7 +27,6 @@ test('ADR 0320 item 6: each delete destination puts the status line first', asyn
   const people = await source('peoplepages.js');
   for (const [text, section, page] of [
     [people.slice(people.indexOf('<${DeleteUndoBar}')), 'section', 'People'],
-    [app.slice(app.indexOf('function GroupPage')), 'releases', 'GroupPage'],
     [app.slice(app.indexOf('function OverviewPage')), 'releases overview', 'OverviewPage'],
   ]) {
     assert.match(text, new RegExp(`<section class="${section}">\\s*<\\$\\{DeleteUndoLine\\} />`),
@@ -38,4 +37,13 @@ test('ADR 0320 item 6: each delete destination puts the status line first', asyn
   assert.match(line, /role="status"/, 'ADR 0320 item 8: give the page line role="status".');
   assert.match(line, /if \(shown.current\) leaveLine\(\)/, 'ADR 0320 item 7: clear a shown line when its page closes.');
   assert.match(line, /}, \[\]\)/, 'ADR 0320 item 7: run the cleanup only when the page closes.');
+});
+
+test('ADR 0375 item 17. Welcome offers Undo after removal of the last feed.', async () => {
+  const app = await source('app.js');
+  const welcome = app.slice(app.indexOf('function WelcomePage('), app.indexOf('function WelcomeRow('));
+  assert.match(welcome, /<\$\{Bar\}>[^\n]*<\$\{DeleteUndoBar\} \/>/,
+    'ADR 0375 item 17. Put the Undo controls in the Welcome bar.');
+  assert.match(welcome, /<section class="section welcome">\s*<\$\{DeleteUndoLine\} \/>/,
+    'ADR 0375 item 17. Put the status first on Welcome.');
 });

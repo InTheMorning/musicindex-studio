@@ -744,6 +744,10 @@ fn workspace_router_with_shared(
             post(media::pointer_ticket),
         )
         .route(
+            "/feeds/{id}/host-address-move/check",
+            post(routes::check_host_address_pointer),
+        )
+        .route(
             "/feeds/{id}/delete/restore",
             post(feed_retire::restore_draft),
         )

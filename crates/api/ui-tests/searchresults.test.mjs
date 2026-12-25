@@ -20,6 +20,13 @@ test('each module that sends a Music Index search renders the hits with SearchRe
   assert.ok(searching.length >= 3, 'The search pattern of this test found too few modules. Correct SEARCH in this test.');
 });
 
+test('FindForm uses the shared search results and its own empty text', async () => {
+  const source = await readFile(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const form = source.slice(source.indexOf('function FindForm(')).split('\n}\n')[0];
+  assert.match(form, /<\$\{SearchResults\}[^>]*emptyText=\$\{FIND_EMPTY\}/);
+  assert.doesNotMatch(form, /lookupGroups\(|<\$\{LookupRow\}/);
+});
+
 test('each search input has the button "Clear" of musicindex ADR 0026 R-SEARCH-1 item 1', async () => {
   const folder = new URL('../ui/', import.meta.url);
   const app = await readFile(new URL('app.js', folder), 'utf8');

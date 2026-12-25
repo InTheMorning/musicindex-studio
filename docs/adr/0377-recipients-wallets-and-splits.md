@@ -114,7 +114,7 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 
 ### Wallet rows and pages
 
-47. A wallet row opens the wallet page. It shows the name as its title and the feed count at the right. Each address appears only on its own line, which names its type. The editor summary rule of [ADR 0373](0373-editor-pages-and-fields.md) item 17 does not apply.
+47. A wallet row opens the wallet page. It shows the name as its title and the feed count at the right. A wallet with no name has the title "No name". Each address appears only on its own line, which names its type. The editor summary rule of [ADR 0373](0373-editor-pages-and-fields.md) item 17 does not apply.
 48. The lines use the type words of [ADR 0332](0332-people.md) item 83. A node with a custom value includes "· account {value}" with or without a provider. The custom value distinguishes accounts of one shared node. A node without a custom value has no account part. A node key in the row uses musicindex ADR 0076 R-ADDRESS-1.
 
     Below the name, the wallet page shows the same address lines with the full node key. Only the operation sheets list the feeds of the wallet.

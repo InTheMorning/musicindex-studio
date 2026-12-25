@@ -503,6 +503,8 @@ pub enum UploadError {
         /// The pasted address.
         now: String,
     },
+    /// Music Index holds a different GUID at the first pasted feed address.
+    GuidChangeUnconfirmed(Box<pipeline::GuidChange>),
     /// A step of the pipeline or of the collection failed.
     Pipeline(PipelineError),
 }
@@ -1040,6 +1042,48 @@ pub fn feed_download(
         .unwrap_or("feed.xml")
         .to_owned();
     Ok((session.feed_xml, name))
+}
+
+/// Tell the caller if the first feed write uses an address that Review did not examine.
+///
+/// # Errors
+/// Gives an upload error when the feed or host cannot be read.
+pub fn uses_first_pasted_address(
+    collection: &Collection,
+    hosts: &Hosts,
+    feed: FeedId,
+    address: &str,
+) -> Result<bool, UploadError> {
+    let examined = pipeline::time_url(collection, hosts, feed)?;
+    Ok(examined.as_deref() != Some(address)
+        && collection.feed(feed)?.last_version.is_none()
+        && collection.feed_write(feed)?.is_none())
+}
+
+/// Require confirmation for a GUID change at the first pasted feed address (ADR 0368 item 18).
+///
+/// # Errors
+/// Gives an upload error when the draft cannot be read or the title needs confirmation.
+pub fn confirm_first_pasted_guid(
+    collection: &Collection,
+    hosts: &Hosts,
+    feed: FeedId,
+    address: &str,
+    index: &pipeline::IndexAtAddress,
+    confirmation: Option<&str>,
+) -> Result<(), UploadError> {
+    if !uses_first_pasted_address(collection, hosts, feed, address)? {
+        return Ok(());
+    }
+    if matches!(index, pipeline::IndexAtAddress::NotAsked) {
+        return Err(UploadError::DiffNotApproved);
+    }
+    if let Some(change) = pipeline::pasted_guid_change(collection, feed, index)?
+        && pipeline::check_guid_confirmation(Some(&change), confirmation).is_err()
+    {
+        return Err(UploadError::GuidChangeUnconfirmed(Box::new(change)));
+    }
+    Ok(())
 }
 
 /// Verify the pasted feed address and record the write (items 19 to 22, 26

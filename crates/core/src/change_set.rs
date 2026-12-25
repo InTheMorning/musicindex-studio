@@ -1611,6 +1611,80 @@ fn add_to_releases(feed: &mut Feed, wallet: &Wallet, operation: &RecipientOperat
     Outcome::NotChanged { cause, parts }
 }
 
+/// The recipients of the channel, each track and each live item.
+/// This list excludes recipients in `podcast:valueTimeSplit` (ADR 0207 item 17).
+pub struct RecipientPlaces<'a> {
+    channel: Vec<&'a Recipient>,
+    items: Vec<Vec<&'a Recipient>>,
+    live_items: Vec<Vec<&'a Recipient>>,
+}
+
+impl<'a> RecipientPlaces<'a> {
+    /// All recipients of the channel, tracks and live items.
+    pub fn all(&self) -> impl Iterator<Item = &'a Recipient> + '_ {
+        self.channel
+            .iter()
+            .chain(self.items.iter().flatten())
+            .chain(self.live_items.iter().flatten())
+            .copied()
+    }
+}
+
+/// Give the recipients of the feed, in groups by position.
+#[must_use]
+pub fn recipient_places(feed: &Feed) -> RecipientPlaces<'_> {
+    fn of_blocks(blocks: &[Entry<ValueBlock>]) -> Vec<&Recipient> {
+        blocks
+            .iter()
+            .flat_map(|block| block.value.recipients.iter().map(|r| &r.value))
+            .collect()
+    }
+    RecipientPlaces {
+        channel: of_blocks(&feed.values),
+        items: feed
+            .items
+            .iter()
+            .map(|item| of_blocks(&item.value.values))
+            .collect(),
+        live_items: feed
+            .live_items
+            .iter()
+            .map(|live| of_blocks(&live.value.item.values))
+            .collect(),
+    }
+}
+
+/// The feed type and places where a feed pays a wallet.
+pub struct WalletFeedUse<'a> {
+    /// The value of `podcast:medium` in the feed model.
+    pub feed_type: Option<&'a str>,
+    /// `true` if the channel pays the wallet.
+    pub channel: bool,
+    /// The number of tracks that pay the wallet.
+    pub items: usize,
+    /// The number of live items that pay the wallet.
+    pub live_items: usize,
+    /// `true` if the feed pays a node address of the wallet.
+    pub node: bool,
+}
+
+/// Find the places of a wallet in a feed (ADR 0377 item 52).
+#[must_use]
+pub fn wallet_feed_use<'a>(feed: &'a Feed, wallet: &Wallet) -> Option<WalletFeedUse<'a>> {
+    let places = recipient_places(feed);
+    let uses = |list: &[&Recipient]| list.iter().any(|recipient| wallet.matches(recipient));
+    let channel = uses(&places.channel);
+    let items = places.items.iter().filter(|list| uses(list)).count();
+    let live_items = places.live_items.iter().filter(|list| uses(list)).count();
+    (channel || items > 0 || live_items > 0).then(|| WalletFeedUse {
+        feed_type: feed.medium.as_deref(),
+        channel,
+        items,
+        live_items,
+        node: has_node_recipient(places.all(), wallet),
+    })
+}
+
 /// True when the list has a recipient of the wallet that is not an
 /// `lnaddress` recipient (ADR 0243 item 16).
 #[must_use]

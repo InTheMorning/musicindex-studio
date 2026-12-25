@@ -16824,6 +16824,7 @@ async fn recipient_uses_gives_the_places_of_a_recipient_and_not_a_value_time_spl
     assert_eq!(row(a)["live_items"], 0);
     assert_eq!(row(a)["writable"], true);
     assert_eq!(row(a)["title"], "A");
+    assert_eq!(row(a)["feed_type"], "music");
     assert_eq!(row(b)["channel"], false);
     assert_eq!(row(b)["items"], 1);
     assert!(feeds.iter().all(|r| r["feed_id"] != c), "{body}");
@@ -28602,6 +28603,188 @@ async fn f230_an_upload_session_asks_the_index_for_the_first_address() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{started}");
+}
+
+async fn first_pasted_feed_upload() -> (App, studio_core::testing::TestServer, i64, Value) {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let (status, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config = '{\"keeps_address_on_replace\":false}'",
+        [],
+    )
+    .unwrap();
+    db.execute("DELETE FROM feed_addresses WHERE feed_id = ?1", [id])
+        .unwrap();
+    db.execute(
+        "UPDATE feeds SET public_url = NULL, last_version = NULL, known_guid = NULL WHERE id = ?1",
+        [id],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE drafts SET base_version = NULL, base_xml = X'', draft_xml = ?2 WHERE feed_id = ?1",
+        rusqlite::params![id, b"<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Album</title><podcast:guid>g-1</podcast:guid><podcast:medium>music</podcast:medium></channel></rss>"],
+    )
+    .unwrap();
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let session = format!("/api/v1/feeds/{id}/upload-session");
+    let (status, started) = call(&app, "POST", &session, Some(json!({"diff_id":diff["id"]}))).await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    let (_, shown) = call(&app, "GET", &session, None).await;
+    let ticket = shown["feed"]["ticket"].as_str().unwrap();
+    let (status, _, bytes) = send_raw(&app, download_request(ticket)).await;
+    assert_eq!(status, StatusCode::OK);
+    server.set("/uploaded.xml", 200, bytes);
+    (app, server, id, diff["id"].clone())
+}
+
+#[tokio::test]
+async fn f230_a_first_pasted_feed_address_needs_its_own_guid_confirmation() {
+    let (app, server, id, diff_id) = first_pasted_feed_upload().await;
+    let address = server.url("/uploaded.xml");
+    server.set(
+        "/index/v1/feeds/by-url",
+        200,
+        serde_json::to_vec(&json!({"data": {
+            "feed_guid": "other-guid", "href": "/v1/feeds/other-guid",
+            "match": "feed_url", "matched_url": address
+        }}))
+        .unwrap(),
+    );
+    let path = format!("/api/v1/feeds/{id}/upload-session/feed/address");
+    let body =
+        |title| Some(json!({"address":address, "diff_id":diff_id, "confirm_guid_change":title}));
+    let new_path = format!("/api/v1/feeds/{id}/upload-session/feed/new-address");
+    for (path, title) in [
+        (&path, None),
+        (&path, Some("Wrong title")),
+        (&new_path, None),
+    ] {
+        let (status, error) = call(&app, "POST", path, body(title)).await;
+        assert_eq!(status, StatusCode::CONFLICT, "{error}");
+        assert_eq!(error["error"]["code"], "guid_change_unconfirmed");
+        assert_eq!(
+            error["error"]["details"]["guid_change"]["known"],
+            "other-guid"
+        );
+        assert_eq!(error["error"]["details"]["guid_change"]["title"], "Album");
+        let collection =
+            studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+                .unwrap();
+        assert!(
+            collection
+                .feed_write(studio_core::collection::FeedId(id))
+                .unwrap()
+                .is_none()
+        );
+    }
+    let (status, written) = call(&app, "POST", &path, body(Some("Album"))).await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    assert_eq!(written["feed"]["public_url"], address);
+}
+
+#[tokio::test]
+async fn f230_a_first_pasted_feed_address_asks_again_only_for_a_third_guid() {
+    for (held, asks) in [("known-guid", false), ("third-guid", true)] {
+        let (app, server, id, _) = first_pasted_feed_upload().await;
+        rusqlite::Connection::open(app.data.path().join("collection.sqlite"))
+            .unwrap()
+            .execute(
+                "UPDATE feeds SET known_guid = 'known-guid' WHERE id = ?1",
+                [id],
+            )
+            .unwrap();
+        let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+        assert_eq!(status, StatusCode::OK, "{diff}");
+        let session = format!("/api/v1/feeds/{id}/upload-session");
+        let start = json!({"diff_id":diff["id"], "confirm_guid_change":"Album"});
+        let (status, started) = call(&app, "POST", &session, Some(start)).await;
+        assert_eq!(status, StatusCode::OK, "{started}");
+        let (_, shown) = call(&app, "GET", &session, None).await;
+        let ticket = shown["feed"]["ticket"].as_str().unwrap();
+        let (_, _, bytes) = send_raw(&app, download_request(ticket)).await;
+        server.set("/uploaded.xml", 200, bytes);
+        let address = server.url("/uploaded.xml");
+        server.set(
+            "/index/v1/feeds/by-url",
+            200,
+            serde_json::to_vec(&json!({"data": {
+                "feed_guid": held, "href": format!("/v1/feeds/{held}"),
+                "match": "feed_url", "matched_url": address
+            }}))
+            .unwrap(),
+        );
+        let body = json!({"address":address, "diff_id":diff["id"]});
+        let path = format!("{session}/feed/address");
+        let (status, answer) = call(&app, "POST", &path, Some(body)).await;
+        if asks {
+            assert_eq!(status, StatusCode::CONFLICT, "{answer}");
+            let change = &answer["error"]["details"]["guid_change"];
+            assert_eq!(change["known"], "third-guid");
+        } else {
+            assert_eq!(status, StatusCode::OK, "{answer}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn f230_a_first_address_that_differs_from_the_host_address_asks_the_index() {
+    for saved in [false, true] {
+        let (app, server, id, diff_id) = first_pasted_feed_upload().await;
+        let base = if saved { "" } else { "/site" };
+        let config = json!({"keeps_names": true, "keeps_address_on_replace": true, "base_url": server.url(base)}).to_string();
+        let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+        db.execute("UPDATE connectors SET config = ?1", [config])
+            .unwrap();
+        if saved {
+            // Review examines the saved address before the address of the host.
+            db.execute(
+                "UPDATE feeds SET public_url = ?1, path = 'uploaded.xml'",
+                [server.url("/earlier.xml")],
+            )
+            .unwrap();
+        }
+        let address = server.url("/uploaded.xml");
+        let record = json!({"data": {
+            "feed_guid": "other-guid", "href": "/v1/feeds/other-guid",
+            "match": "feed_url", "matched_url": address
+        }});
+        server.set(
+            "/index/v1/feeds/by-url",
+            200,
+            serde_json::to_vec(&record).unwrap(),
+        );
+        let (status, error) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{id}/upload-session/feed/new-address"),
+            Some(json!({"address":address, "diff_id":diff_id})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CONFLICT, "{error}");
+        assert_eq!(error["error"]["code"], "guid_change_unconfirmed", "{error}");
+    }
+}
+
+#[tokio::test]
+async fn f230_a_first_pasted_feed_address_writes_when_the_index_read_fails() {
+    let (app, server, id, diff_id) = first_pasted_feed_upload().await;
+    server.set("/index/v1/feeds/by-url", 503, Vec::new());
+    let address = server.url("/uploaded.xml");
+    let (status, written) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/feed/address"),
+        Some(json!({"address":address, "diff_id":diff_id})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    assert_eq!(written["feed"]["public_url"], address);
+    assert!(server.requests("/index/v1/feeds/by-url") > 0);
+    assert_eq!(written["index_unread"], true);
 }
 
 #[tokio::test]

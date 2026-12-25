@@ -4916,7 +4916,7 @@ async function writeChangeSetFeed(feedId, diff, confirmGuidChange) {
   const toSign = eventsToSign(diff);
   const choice = await currentSignerChoice(toSign);
   const signedEvents = await signPlanned(toSign, choice, () => {});
-  await api(`/feeds/${feedId}/write`, {
+  return api(`/feeds/${feedId}/write`, {
     method: 'POST', body: { diff_id: diff.id, signed_events: signedEvents, confirm_guid_change: confirmGuidChange },
   });
 }
@@ -4953,8 +4953,10 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   const [writing, setWriting] = useState(false);
   const [manualUpload, setManualUpload] = useState(null);
   const [folderUploads, setFolderUploads] = useState([]);
+  const [addressMoves, setAddressMoves] = useState({});
   const { busy, error, run } = useAction();
   useEffect(() => {
+    setAddressMoves({});
     run(async () => {
       const loaded = await api(`/change-sets/${id}`);
       setSet(loaded);
@@ -5084,8 +5086,11 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
           });
           if (!uploaded) failure = 'Upload by hand was not completed.';
         } else {
-          await writeChangeSetFeed(feedId, diff, guidText(guidTexts, feedId, diff.guid_change));
+          const written = await writeChangeSetFeed(feedId, diff, guidText(guidTexts, feedId, diff.guid_change));
           if (diff.folder_upload) writtenFolders.push(feedId);
+          if (written.host_address_move) {
+            setAddressMoves((before) => ({ ...before, [feedId]: written.host_address_move }));
+          }
         }
         if (failure) throw new Error(failure);
         window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feedId } }));
@@ -5182,15 +5187,16 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
                 setGuidTexts((before) => ({ ...before, [guidTextKey(feed.feed_id, guidChange)]: '' }));
                 await readAgain();
               })} />
-            <${HostAddressReview} diff=${shown?.diff} feedId=${feed.feed_id} busy=${writing || busy}
-              onError=${(problem) => run(async () => { throw problem; })} />
+            <${HostAddressReview} movement=${addressMoves[feed.feed_id] ? null : shown?.diff?.host_address_move} feedId=${feed.feed_id} busy=${writing || busy} />
             ${shown && shown.diff && (shown.diff.changed
               ? html`<${DiffView} diff=${shown.diff} />`
               : html`<p class="hint">The draft is the same as the hosted file.</p>`)}
             ${shown?.diff && html`<${HostOperations} diff=${shown.diff} connectors=${connectors || []}
               fromConnectorId=${(feeds || []).find((item) => item.id === feed.feed_id)?.connector_id} />`}
           </div>
-        </details>`, status?.details && html`<details class="disclosure write-details" key=${`details-${feed.feed_id}`}><summary class="link-row"><span class="summary">Details</span></summary><p data-fit-allow-break>${status.details}</p></details>`, status?.conflict && html`<div class="actions" key=${`merge-${feed.feed_id}`}>
+        </details>`, addressMoves[feed.feed_id] && html`<${HostAddressReview} key=${`address-move-${feed.feed_id}`} movement=${addressMoves[feed.feed_id]}
+          feedId=${feed.feed_id} completed busy=${writing || busy} />`,
+        status?.details && html`<details class="disclosure write-details" key=${`details-${feed.feed_id}`}><summary class="link-row"><span class="summary">Details</span></summary><p data-fit-allow-break>${status.details}</p></details>`, status?.conflict && html`<div class="actions" key=${`merge-${feed.feed_id}`}>
           <button class="button" type="button" data-fit-allow-break disabled=${writing}
             onClick=${() => go(conflictFeedView((feeds || []).find((item) => item.id === feed.feed_id), { pageId: feed.feed_id, details: status.conflict }))}>Open ${feed.title || 'Untitled feed'}</button></div>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
           <button class="button primary" type="button" disabled=${uploadBlocked(feed.feed_id) || status?.state === 'written'

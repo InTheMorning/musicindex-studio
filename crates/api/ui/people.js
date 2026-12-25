@@ -7,7 +7,7 @@ import { shortKey } from './nostrkey.js';
 import { titleCase } from './casing.js';
 import { feedKind, isPublisher, isPodcast, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches } from './shell.js';
 import { sortKey } from './name-keys.mjs';
-import { placesText, recipientTitle, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
+import { placesText, recipientLabel, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
 
 // The People proposals of a draft (ADR 0280 items 2 to 5). These functions
 // have no Preact and no browser state (ADR 0042), and they know no feed rule.
@@ -493,12 +493,11 @@ export const filterPeople = (people, query) => (people || []).filter((p) => pers
 export const filterPayees = (payees, query) => (payees || []).filter((p) => payeeMatches(p, query));
 
 // The wallets of `GET /recipients` that have no person (ADR 0203 item 37), by
-// name. A wallet with no name comes after the names, by the address that its
-// row shows (musicindex ADR 0053 R-LIST-12).
+// name. A wallet with no name comes after the names, by its first address (musicindex ADR 0053 R-LIST-12).
 export function payeesWithNoPerson(recipients) {
   const named = (r) => (r.name && r.name.trim() !== '' ? 0 : 1);
   return (recipients || []).filter((r) => r.saved_id === null || r.saved_id === undefined)
-    .sort((a, b) => named(a) - named(b) || compareNames(recipientTitle(a), recipientTitle(b)));
+    .sort((a, b) => named(a) - named(b) || compareNames(recipientLabel(a), recipientLabel(b)));
 }
 
 // The sorts of the People list. The first sort is the default (musicindex

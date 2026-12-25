@@ -10,7 +10,7 @@ import { feedFieldTab, trackFieldTab } from './pages.js';
 import { entryFeed, pageTabs, roleWord, trackKey } from './shell.js';
 import { liveKey } from './live.js';
 import { profileName, keyWarning, openLabel } from './people.js';
-import { percentages, percentText, isFee, recipientTitle, WALLET_TYPES, NODE_ADDRESS } from './recipients.js';
+import { percentages, percentText, isFee, recipientLabel, WALLET_TYPES, NODE_ADDRESS } from './recipients.js';
 
 const rowText = (row) => row.parts.map((part) => part.text).join('');
 
@@ -299,7 +299,7 @@ function rowsOf(group, change, profiles) {
   const verb = change.op === 'added' ? 'Added' : 'Removed';
   const percent = percentages(value.recipients);
   return value.recipients.map((recipient, i) => ({
-    label: `${verb}: ${recipientTitle(recipient) || 'No name'}`,
+    label: `${verb}: ${recipientLabel(recipient) || 'No name'}`,
     text: recipientText(recipient, percentText(percent[i])),
     warning: null,
   }));
@@ -505,7 +505,7 @@ function mergeEntryParts(entry, key, context) {
   if (key === 'atom_links') return { text: pendingText(entry.href) || 'No address', used: ['href'] };
   if (isRecipient(entry)) {
     const used = ['name', 'address', 'recipient_type', 'split', 'fee'];
-    return { text: [`${recipientTitle(entry) || 'No name'}: ${recipientText(entry, `share ${entry.split ?? '—'}`)}`,
+    return { text: [`${recipientLabel(entry) || 'No name'}: ${recipientText(entry, `share ${entry.split ?? '—'}`)}`,
       ...mergeFieldTexts(entry, key, context, used)].join(' · '), used: Object.keys(entry) };
   }
   const field = ['name', 'title', 'url', 'address', 'role', 'guid'].find((name) => typeof entry[name] === 'string' && entry[name]);

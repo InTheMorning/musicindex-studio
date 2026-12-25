@@ -2352,19 +2352,39 @@ export async function currentSignerChoice(toSign) {
 }
 
 // Show the addresses and the pointer file of a file host move.
-export function HostAddressReview({ diff, feedId, busy = false, onError }) {
-  const movement = diff?.host_address_move;
-  if (!movement) return null;
+export function HostAddressReview({ movement: initial, feedId, completed = false, busy = false }) {
+  const [checked, setChecked] = useState(null);
+  const [working, setWorking] = useState(false);
+  // The result of a write hides the errors of its sheet, so each error shows here.
+  const [failure, setFailure] = useState(null);
+  if (!(checked ?? initial)) return null;
+  // After a failed check, the last result is not sure. No pointer step shows.
+  const movement = { ...(checked ?? initial), ...(failure?.check ? { pointer: false } : {}) };
+  const checkAgain = async () => {
+    setWorking(true); setFailure(null);
+    try {
+      setChecked(await api(`/feeds/${feedId}/host-address-move/check`, { method: 'POST' }));
+    } catch (problem) { setFailure({ problem, check: true }); }
+    finally { setWorking(false); }
+  };
   return html`<div class="notice" role="status">
-    <p>${movement.pointer ? 'Upload the pointer file at the earlier address.'
+    <p>${movement.pointer
+      ? completed ? 'The earlier address gives a different file. A cache can cause this for some time.' : 'Upload the pointer file at the earlier address.'
       : 'Apps that use the old address find the new address only while the old address gives these files.'}</p>
     <p data-fit-allow-break>${breakableText(movement.from_url)}</p>
-    ${movement.pointer && html`<button class="button action" type="button" disabled=${busy} onClick=${async () => {
-      try {
-        const answer = await api(`/feeds/${feedId}/pointer-file-ticket`, { method: 'POST' });
-        saveTicket(answer.ticket);
-      } catch (problem) { onError(problem); }
-    }}>Save the Pointer File</button>`}
+    ${completed && movement.pointer && html`<p>Check again before you upload the pointer file. Upload it only when the earlier address has its own folder.</p>`}
+    <${ErrorNotice} error=${failure?.problem} />
+    <div class="actions">
+      ${completed && html`<button class="button" type="button" disabled=${busy || working} onClick=${checkAgain}>Check Again</button>`}
+      ${movement.pointer && html`<button class="button action" type="button" disabled=${busy || working} onClick=${async () => {
+        setWorking(true); setFailure(null);
+        try {
+          const answer = await api(`/feeds/${feedId}/pointer-file-ticket`, { method: 'POST' });
+          saveTicket(answer.ticket);
+        } catch (problem) { setFailure({ problem, check: false }); }
+        finally { setWorking(false); }
+      }}>Save the Pointer File</button>`}
+    </div>
   </div>`;
 }
 
@@ -2737,7 +2757,8 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
       if (writtenConnector) {
         setResultHostId(writtenConnectorId);
         const outcome = writeResult(writtenFeed, writtenConnector, linkedPage, [...beforeFeeds, ...pageFeeds].map((item) => item.id));
-        setResult(outcome);
+        const addressMoves = [writtenFeed, ...beforeFeeds, ...pageFeeds].filter((item) => item.host_address_move);
+        setResult({ ...outcome, addressMoves });
         if (outcome.upload || folderReview.rows.length) setManualUploadOpen(true);
         setLinkedPage(null);
       }
@@ -2986,6 +3007,8 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
           <button class="button" type="button" onClick=${() => { ref.current.close(); go({ name: 'feed', id: result.changedPage.id }); }}>Open ${result.changedPage.title}</button></div>`}
         ${result.address && html`<div class="write-result-address"><div class="notice-label">Public address</div>
           <div class="write-result-url"><span class="mono" data-fit-allow-break>${result.address}</span><${CopyButton} text=${result.address} label="the public address" /></div></div>`}
+        ${result.addressMoves.map((item) => html`<${HostAddressReview} key=${item.id} movement=${item.host_address_move}
+          feedId=${item.id} completed busy=${busy} />`)}
         ${result.warning && html`<div class="notice warning" role="status"><strong><${Icon} name="alert" />${result.warning.title}</strong>
           <p>${result.warning.text}</p><div class="actions"><button class="button action" type="button" onClick=${() => {
             ref.current.close();
@@ -3108,8 +3131,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
       </div>`}
       ${diff && host.kind === 'move' && html`<div class="notice" role="status">
         The file at the address before the move stays and does not change. Apps that read that address continue to get the version from before the move.</div>`}
-      <${HostAddressReview} diff=${diff} feedId=${feedId} busy=${busy}
-        onError=${(problem) => run(async () => { throw problem; })} />
+      <${HostAddressReview} movement=${diff?.host_address_move} feedId=${feedId} busy=${busy} />
       ${diff?.feed_move && manualSourceHost && html`<div class="notice" role="status">
         <p><strong>The old files stay on ${manualSourceHost.name}.</strong> Studio cannot change or delete them. If ${manualSourceHost.name} can replace a file, save the pointer file and upload it in place of the old feed file. The pointer file tells apps the new address.</p>
         <button class="button action" type="button" disabled=${busy} onClick=${async () => {
@@ -3169,6 +3191,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
   const ref = useSheet(open);
   const [view, setView] = useState(null);
   const [addresses, setAddresses] = useState({});
+  const [pastedGuidText, setPastedGuidText] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [savedPath, setSavedPath] = useState(null);
@@ -3193,7 +3216,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
   const [newDiff, setNewDiff] = useState(null);
   const newBad = badValuesView((feeds || []).find((feed) => feed.id === feedId) || { id: feedId }, newDiff);
   useEffect(() => {
-    if (open) { setNewDiff(null); setChecked(null); setError(null); setSavedPath(null); setAddresses({}); setAddressText(''); setUnmatched([]); setSelectedFiles({}); setBusy(false); setWriting(false); }
+    if (open) { setNewDiff(null); setChecked(null); setError(null); setSavedPath(null); setAddresses({}); setPastedGuidText(''); setAddressText(''); setUnmatched([]); setSelectedFiles({}); setBusy(false); setWriting(false); }
     approvedDiff.current = null;
     opening.current += 1;
     return () => { opening.current += 1; };
@@ -3279,7 +3302,11 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
   const writeFeed = async (path, address) => {
     setBusy(true); setWriting(true); setError(null);
     try {
-      const answer = await api(`/feeds/${feedId}/upload-session/feed/${path}`, { method: 'POST', body: { address, diff_id: shownDiff() } });
+      const answer = await api(`/feeds/${feedId}/upload-session/feed/${path}`, { method: 'POST', body: {
+        address, diff_id: shownDiff(), confirm_guid_change: pastedGuidText,
+      } });
+      // The write is complete. The sheet stays open for the warning of ADR 0368 item 18.
+      if (answer.index_unread) { setView(null); setChecked({ written: true, feed: answer.feed, index_unread: true }); return; }
       await onWritten(answer.feed);
       ref.current?.close();
     }
@@ -3356,7 +3383,8 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
   const progressText = uploadProgress(view, model.progress);
   // A draft with the bytes of the hosted feed has no upload (ADR 0366 item 25).
   const sameDraft = Boolean(newDiff) && !diffHasWork(newDiff);
-  const guidUnconfirmed = error?.code === 'guid_change_unconfirmed';
+  const pastedGuidChange = error?.code === 'guid_change_unconfirmed' ? error.details?.guid_change : null;
+  const guidUnconfirmed = error?.code === 'guid_change_unconfirmed' && !pastedGuidChange;
   const moveRefusal = refusalOfError(error);
   const addressWarning = manualNewAddressWarning(error?.code === 'new_address' ? error.details : null, hostName);
   // The address of a host that keeps names comes from its settings, so
@@ -3371,8 +3399,9 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
     onCancel=${(event) => { if (writing) event.preventDefault(); }}>
     <header><h2 id="manual-upload-title">${sheet.title || MANUAL_UPLOAD_TEXT.title(view?.host_name || hostName)}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${writing} onClick=${() => ref.current.close()}>✕</button></header>
-    <div class="body">${progressText && (view || !error) && html`<p class="hint" role="status">${progressText}</p>`}
-      <${ErrorNotice} error=${error?.code === 'new_address' || moveRefusal || guidUnconfirmed ? null : error} />
+    <div class="body">${checked?.index_unread && html`<div class="notice" role="status"><strong>The feed is written.</strong><p>Studio could not ask Music Index about this address.</p></div>`}
+      ${progressText && !checked?.index_unread && (view || !error) && html`<p class="hint" role="status">${progressText}</p>`}
+      <${ErrorNotice} error=${error?.code === 'new_address' || moveRefusal || guidUnconfirmed || pastedGuidChange ? null : error} />
       ${guidUnconfirmed && html`<div class="notice error" role="alert"><strong>This write changes the feed GUID.</strong><p>Type the feed title in Review.</p></div>`}
       ${moveRefusal && html`<${LinkRefusal} refusal=${moveRefusal} uploaded=${true} />`}
       ${sheet.keepsNames && addressNotice}
@@ -3425,8 +3454,14 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
               onOpen=${(target) => { ref.current.close(); (onOpen || nav?.go)?.(target); }} />`}
             ${row.status === 'review_required' && !sameDraft && html`<div class="actions"><button class="button primary" type="button" disabled=${busy || Boolean(newBad)}
               onClick=${newDiff ? () => start(newDiff) : review}>${newDiff ? MANUAL_UPLOAD_TEXT.approve : MANUAL_UPLOAD_TEXT.review}</button></div>`}
-            ${row.status === 'ready' && html`<${Field} id=${`manual-feed-address-${feedId}`} label="Address" type="url" value=${addresses.feed || ''} onInput=${(event) => setAddresses({ ...addresses, feed: event.target.value })} />
-              <div class="actions"><button class="button primary" type="button" disabled=${busy || !(addresses.feed || '').trim()} onClick=${saveFeed}>Save the Feed</button></div>`}
+            ${row.status === 'ready' && html`<${Field} id=${`manual-feed-address-${feedId}`} label="Address" type="url" readOnly=${busy} value=${addresses.feed || ''} onInput=${(event) => {
+              setAddresses({ ...addresses, feed: event.target.value });
+              setPastedGuidText('');
+              if (pastedGuidChange) setError(null);
+            }} />
+              <${GuidChangePanel} change=${pastedGuidChange} id=${`manual-guid-confirm-${feedId}`} text=${pastedGuidText} onText=${setPastedGuidText} busy=${busy} />
+              <div class="actions"><button class="button primary" type="button" disabled=${busy || !(addresses.feed || '').trim()
+                || (pastedGuidChange && !guidChangeView(pastedGuidChange, pastedGuidText).confirmed)} onClick=${saveFeed}>Save the Feed</button></div>`}
       </section>`)}
     </div><footer><button class="button" type="button" disabled=${writing} onClick=${() => ref.current.close()}>Close</button></footer>
   </dialog>`;

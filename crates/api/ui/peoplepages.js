@@ -15,7 +15,7 @@ function personHistory(id) {
   if (!personHistories.has(key)) personHistories.set(key, makeHistory());
   return personHistories.get(key);
 }
-import { PickerLayout, FindOneSheet, PickFold, RowList, TakenTag, useFieldList } from './pickers.js';
+import { PickerLayout, FindOneSheet, PickFold, RowList, SearchResults, TakenTag, useFieldList } from './pickers.js';
 import { LoadErrorNotice, canSavePeople, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, Field, SearchField, useAction, useImage, PageTabs, SubmitButton } from './app.js';
 import { AddressRow } from './addressrow.js';
 import { CONFIRMS } from './confirms.js';
@@ -26,7 +26,7 @@ import { onListKey } from './listkeys.js';
 import {
   recipientKey, recipientRow, addWalletSections, walletBodyOf, PERSON_SECTION_TITLE, PERSON_SECTION_LINE, breakParts, addressLines, lnaddressOf, suggestionField, OTHER_ADDRESS, walletActions, WALLET_TYPES, addressProblem, addressField, takeOtherType, ADDRESS_HINTS, refreshLookups,
   CUSTOM_KEY_HINT, removeWalletHint, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody,
-  walletSheetReady, recipientTitle,
+  walletSheetReady, recipientLabel,
 } from './recipients.js';
 import {
   peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
@@ -46,9 +46,9 @@ import {
   detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabCount, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
   addPersonValue, removePersonValue, editPersonValue, personValueLine, addressMenu,
   CHECK_TITLE, checkSummary, differenceBlocks, openLabel, useValuesLabel,
-  recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl, restorePersonControl,
+  recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FILL_NOTE, lookupKind, hasLine, fillRows, splitFillRows, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl, restorePersonControl,
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation, REMOVE_CREDIT_OPERATION,
-  addressErrorView, lookupAddress, personLookupQuery, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
+  addressErrorView, lookupAddress, personLookupQuery, addPersonView, addPersonSelection, addPersonPlan, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
 } from './people.js';
 import { addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView } from './feedcheck.js';
 import { reviewChecksCurrent, reviewChecksReady } from './review.js';
@@ -834,7 +834,7 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
   const [edited, setEdited] = useState(false);
   const fields = useFieldList({ id: 'find-query', value: query, setValue: onQuery, scope: 'publisher' });
   const [lookup, plain] = personLookupQuery(name, fields.query, edited);
-  const { rows, note, searched, searchedFor, error } = useLookup(lookup, `/people/${personId}/musicindex`, plain);
+  const search = useLookup(lookup, `/people/${personId}/musicindex`, plain);
   const pages = personPageLinkModel(person, feeds, values.members);
   const selectPage = async (page) => {
     if (personPageNeedsConfirmation(page, pages.matching)
@@ -855,15 +855,8 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
       <${PickFold} id=${`other-person-pages-${personId}`} title=${pages.otherTitle} startOpen=${false}
         rows=${pages.other.map(pageRow)} />
       ${mode === 'link' && html`<div class="group"><button class="button link" type="button" onClick=${() => onSearch(name)}>Find a Page for ${name}</button></div>`}
-      ${mode === 'search' && html`
-      <${ErrorNotice} error=${error} />
-      ${(rows === null ? [] : lookupGroups(rows)).map((group, index) => html`<section class="page-section" key=${`${group.level}-${index}`}>
-          <h2>${group.heading}</h2><p class="hint">${group.note}</p>
-          <div class="group rows">${group.rows.map((row) => html`<${LookupRow} key=${row.feed_guid} row=${row} onClick=${() => onPick(row)} />`)}</div>
-        </section>`)}
-      ${rows === null && html`<p class="empty" role="status">${FIND_WAIT}</p>`}
-      ${note && html`<p class="hint" role="status">${note.message}</p>`}
-      ${showFindEmpty({ rows, error, searched, query: fields.query, searchedFor, listOpen: fields.open }) && html`<p class="empty">${FIND_EMPTY}</p>`}`}
+      ${mode === 'search' && html`<${SearchResults} query=${fields.query} search=${search}
+        listOpen=${fields.open} onPick=${onPick} emptyText=${FIND_EMPTY} />`}
     </div>
     <footer><button class="button" type="button" onClick=${onCancel}>Cancel</button></footer>`;
 }
@@ -1923,7 +1916,7 @@ function WalletForm({ kind, recipient, uses, feeds, go }) {
       ${kind === 'use_lnaddress' && warning && html`<${ClosedNodeNotice} warning=${warning} />
         <p class="hint">Use <strong>Change Address</strong> with the new address of the artist.</p>
         ${addressLines(recipient).map((line) => html`<p class="hint">${line.label}${line.address && html` <span class="mono" data-fit-allow-break>${line.address}</span>`}${line.account && ` · account ${line.account}`}${line.suffix || ''}</p>`)}`}
-      ${kind === 'remove' && html`<p class="hint">${removeWalletHint(recipientTitle(recipient))}</p>`}
+      ${kind === 'remove' && html`<p class="hint">${removeWalletHint(recipientLabel(recipient))}</p>`}
       ${kind === 'rename' && html`<div class="group rows"><${Field} id="op-name" label="Name" value=${fields.name}
         onInput=${(e) => set({ name: e.target.value })} /></div>`}
       ${kind === 'use_lnaddress' && html`<div class="group rows">
@@ -1999,7 +1992,7 @@ function WalletPersonSheet({ open, recipient, go, onClose }) {
 }
 
 function WalletPersonForm({ recipient, go, onCancel }) {
-  const title = recipientTitle(recipient);
+  const title = recipientLabel(recipient);
   const [state, setState] = useState(null);
   const [people, setPeople] = useState(null);
   const { busy, error, run } = useAction();

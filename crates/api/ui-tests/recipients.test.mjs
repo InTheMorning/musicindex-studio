@@ -9,6 +9,19 @@ import {
 } from '../ui/recipients.js';
 import { memberLine } from '../ui/people.js';
 
+test('wallet operations show the feed type before its uses', () => {
+  const uses = [
+    { feed_id: 1, feed_type: 'music', role_kind: { label: 'Artist', dot: 'artist' }, channel: true, items: 12, writable: true },
+    { feed_id: 2, feed_type: 'podcast', live_items: 1, writable: false },
+    { feed_id: 3, feed_type: 'publisher', role_kind: { label: 'Artist', dot: 'artist' }, channel: true, writable: true },
+    { feed_id: 4, feed_type: 'publisher', role_kind: null, channel: true, writable: true },
+    { feed_id: 5, feed_type: 'publisher', role_kind: { label: 'Studio', dot: 'feed' }, channel: true, writable: true },
+  ];
+  assert.deepEqual(walletSheet('rename', uses).rows.map((row) => row.lines), [
+    ['Release · Channel · 12 tracks'], ['Podcast · 1 live item · Read-only'], ['Artist · Channel'], ['Feed · Channel'], ['Studio · Channel'],
+  ]);
+});
+
 const equalParts = (count) => Array.from({ length: count }, (_, i) => ({ name: `R${i}`, address: `r${i}`, split: '1' }));
 const VALUE_5 = 'musicindex ADR 0075 R-VALUE-5: each recipient gets n / S x 100, and S includes the fee shares. Fix percentages in recipients.js.';
 const block = (rows) => rows.map(([split, fee], i) => ({ name: `R${i}`, split: split === null ? null : String(split), fee: fee ? 'true' : null }));
@@ -211,7 +224,7 @@ const wallet = {
 };
 
 test('a wallet of two addresses gives its title, row and lines', () => {
-  assert.equal(recipientTitle(wallet), 'tj@getalby.com');
+  assert.equal(recipientTitle(wallet), 'No name');
   assert.deepEqual(addressLines(wallet), [
     { label: 'LNURL address', address: 'tj@getalby.com', account: null },
     { label: 'Node address', address: '02ab12cd34ef5678', account: '01abc' }],

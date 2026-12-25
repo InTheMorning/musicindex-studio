@@ -2968,6 +2968,36 @@ pub fn guid_change_at(
     ))
 }
 
+/// Find the GUID that the index holds at a pasted address (ADR 0368 item 18).
+/// The GUID of a change that the user confirmed in Review does not count again.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the feed has no readable draft.
+pub(crate) fn pasted_guid_change(
+    collection: &Collection,
+    id: FeedId,
+    index_at_address: &IndexAtAddress,
+) -> Result<Option<GuidChange>, PipelineError> {
+    let IndexAtAddress::Read(records) = index_at_address else {
+        return Ok(None);
+    };
+    let confirmed = guid_change(collection, id)?.map(|change| change.known);
+    let records = records
+        .iter()
+        .filter(|(guid, _)| confirmed.as_ref() != Some(guid))
+        .cloned()
+        .collect();
+    let draft = one_cover(current_draft(collection, id)?)?;
+    let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+    Ok(guid_change_of(
+        None,
+        &feed,
+        None,
+        &IndexAtAddress::Read(records),
+    ))
+}
+
 pub(crate) fn check_guid_confirmation(
     change: Option<&GuidChange>,
     confirm: Option<&str>,

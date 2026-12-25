@@ -317,14 +317,14 @@ export function PickFillRow({ title, line, lead, after, taken, selected, onSelec
 // it gets `true` as its second argument. `listOpen` is true while the field
 // list of the search field is open. `markOf` gives the mark of a feed row, or
 // null (ADR 0297 items 6 and 7).
-export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, feedDisabled = () => false, renderFeed = null, selection = null, noun = 'Feed' }) {
+export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, feedDisabled = () => false, renderFeed = null, selection = null, noun = 'Feed', emptyText = FIND_ONE_EMPTY }) {
   const words = feedWords(noun);
   const { rows, feeds, note, error } = search;
   const searching = query.trim() !== '';
   return html`<${ErrorNotice} error=${error} />
     ${searching && rows === null && html`<p class="empty" role="status">${FIND_WAIT}</p>`}
     ${note && html`<p class="hint" role="status">${note.message}</p>`}
-    ${feeds.length === 0 && !note && showFindEmpty({ ...search, query, listOpen }) && html`<p class="empty">${FIND_ONE_EMPTY}</p>`}
+    ${feeds.length === 0 && !note && showFindEmpty({ ...search, query, listOpen }) && html`<p class="empty">${emptyText}</p>`}
     ${rows !== null && lookupGroups(rows).map((group) => html`<section class="page-section" key=${group.level}>
       <h2>${group.heading}</h2><p class="hint">${group.note}</p>
       <${RowList}>${group.rows.map((row) => html`<${LookupRow} key=${row.feed_guid} row=${row} onClick=${() => onPick(row, false)} />`)}<//>

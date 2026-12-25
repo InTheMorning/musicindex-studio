@@ -96,7 +96,7 @@ pub fn differences(addresses: &[Address]) -> Vec<Address> {
 }
 
 /// The addresses of a reviewed file host move.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct HostAddressMove {
     /// The file host.
     pub connector_id: i64,
@@ -145,6 +145,73 @@ pub(crate) fn pending_host_address_move(
     feed: FeedId,
 ) -> Result<Option<HostAddressMove>, crate::pipeline::PipelineError> {
     Ok(host_address_move(collection, feed)?.filter(|movement| !movement.completed))
+}
+
+/// The addresses and written bytes of a completed SFTP or S3 address move.
+#[derive(PartialEq, Eq)]
+pub struct RemotePointerCheck {
+    movement: HostAddressMove,
+    written: Vec<u8>,
+}
+
+impl RemotePointerCheck {
+    /// Prepare a check after the reviewed write (ADR 0366 item 46).
+    ///
+    /// # Errors
+    /// Gives an error when the collection data cannot be read.
+    pub fn for_feed(
+        collection: &Collection,
+        feed: FeedId,
+    ) -> Result<Option<Self>, crate::pipeline::PipelineError> {
+        let Some(movement) = host_address_move(collection, feed)?.filter(|value| value.completed)
+        else {
+            return Ok(None);
+        };
+        let row = collection.feed(feed)?;
+        let host = ConnectorId(movement.connector_id);
+        if row.connector_id != Some(host)
+            || row.public_url.as_deref() != Some(movement.url.as_str())
+            || !matches!(
+                collection.connector(host)?.kind.as_str(),
+                S3Bucket::KIND | SftpHost::KIND
+            )
+        {
+            return Ok(None);
+        }
+        Ok(collection
+            .written_xml(feed)?
+            .map(|written| Self { movement, written }))
+    }
+
+    /// Read the earlier address. A different file gives a pointer.
+    #[must_use]
+    pub fn read(&self, web: &crate::web::Web) -> bool {
+        crate::outside::read_hosted(web, &self.movement.from_url)
+            .is_some_and(|bytes| bytes != self.written)
+    }
+
+    /// Record the result if the current move and written bytes agree with the check.
+    ///
+    /// # Errors
+    /// Gives an error when the collection data cannot be read or saved.
+    pub fn record(
+        mut self,
+        collection: &Collection,
+        feed: FeedId,
+        pointer: bool,
+    ) -> Result<Option<HostAddressMove>, crate::pipeline::PipelineError> {
+        if Self::for_feed(collection, feed)?.as_ref() != Some(&self) {
+            return Ok(None);
+        }
+        if self.movement.pointer != pointer {
+            self.movement.pointer = pointer;
+            collection.set_setting(
+                &format!("host_address_move_{}", feed.0),
+                &serde_json::json!(self.movement),
+            )?;
+        }
+        Ok(Some(self.movement))
+    }
 }
 
 /// The feeds that Studio wrote to this file host.

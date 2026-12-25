@@ -137,7 +137,9 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
 45. For a folder file host, Review uses **Write to the Folder**, then **Check the Addresses**. See [ADR 0336](0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) items 19 to 21. Studio announces only feeds whose new address passes the check. Review offers **Save the Pointer File** for each feed. It gives the last written feed with `itunes:new-feed-url` set to the new address. The user uploads the pointer to the old address.
 
     The check sheet lists the pointer at the old address and shows "✓ Points to the new address" when it names the destination.
-46. The public address move also applies to SFTP and S3 file hosts, with the same pointer steps when the addresses give separate files. If the two addresses give the same stored file, Studio writes the new self link and `itunes:new-feed-url` at the existing path. It needs no separate pointer file. Review says "Apps that use the old address find the new address only while the old address gives these files." See [ADR 0365](0365-file-host-connectors.md) items 22 to 24 for collisions, rollback and retry.
+46. The public address move also applies to SFTP and S3 file hosts, with the same pointer steps when the addresses give separate files. If the two addresses give the same stored file, Studio writes the new self link and `itunes:new-feed-url` at the existing path. It needs no separate pointer file.
+
+    After the write, Studio reads the earlier address. A different file there gives the pointer steps, and a failed read gives none. A cache can also give a different file, so the result has **Check Again**. Review says "Apps that use the old address find the new address only while the old address gives these files." See [ADR 0365](0365-file-host-connectors.md) items 22 to 24 for collisions, rollback and retry.
 47. A folder or public address edit does not provide an HTTP redirect. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 168.
 
 ### Setup And Connection Test

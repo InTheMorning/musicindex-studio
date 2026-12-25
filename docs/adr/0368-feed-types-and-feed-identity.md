@@ -81,6 +81,8 @@ A feed GUID identifies the feed when its address changes. Other music feeds use 
 
 18. Before the first write of a feed that Studio has never read from its host or written, Studio sends `GET /v1/feeds/by-url` with the public address (Stophammer ADR 0088). A `feed_url` match with a `feed_guid` that differs from the draft gives a Stop panel in Review. The panel shows "Music Index has a different feed at this address" with the GUID that Music Index holds. The write needs the typed title of item 11.
 
+    On a host that does not keep file names, Review does not know the first address. The sheet "Upload it yourself" then shows the same panel below the pasted address. It does not ask again about a GUID change that the user confirmed in Review. After a failed read, the sheet stays open after the write and shows the text below.
+
     If the read fails, Review shows "Studio could not ask Music Index about this address." This result does not stop the write.
 
 19. Add by address shows a Notice for each address in the collection with a different GUID. It says "{address} is in the collection already with a different GUID." Studio adds nothing for that address.

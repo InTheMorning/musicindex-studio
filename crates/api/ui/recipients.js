@@ -4,6 +4,7 @@
 // calculates each split and finds each place (ADR 0065).
 
 import { shortKey } from './nostrkey.js';
+import { typeWord } from './writeresult.js';
 import { closedNodeWarning, memberLine, memberText, withFee, reviewLabel, checkedIds, payeesWithNoPerson } from './people.js';
 
 // Run due Lightning address lookups after the page reads the cached recipients (ADR 0201).
@@ -184,8 +185,6 @@ export function recipientKey(recipient) {
   };
 }
 
-// The name of a row: the name, or else the address of the first member of the
-// wallet, or else the address (ADR 0207).
 // The parts of a title for its line breaks: the text up to and with each
 // "@", then the rest. The page puts a break point between the parts, so a
 // heading wraps an address after its "@", not in its domain.
@@ -194,6 +193,12 @@ export function breakParts(text) {
 }
 
 export function recipientTitle(recipient) {
+  if (recipient.addresses?.length && !recipient.name?.trim()) return 'No name';
+  return recipientLabel(recipient);
+}
+
+// When a wallet has no name, its address identifies it in a label.
+export function recipientLabel(recipient) {
   if (recipient.name && recipient.name.trim() !== '') return recipient.name;
   const first = (recipient.addresses || [])[0];
   return first ? first.address : recipient.address;
@@ -420,7 +425,7 @@ export function nameOf(list, key) {
   const same = (a, b) => (a || '') === (b || '');
   const found = (list || []).find((r) => r.address === key.address
     && same(r.custom_key, key.custom_key) && same(r.custom_value, key.custom_value));
-  return found ? recipientTitle(found) : key.address;
+  return found ? recipientLabel(found) : key.address;
 }
 
 // ---- The write of a change set (ADR 0207 items 30 and 31) ----
@@ -596,7 +601,9 @@ export const removeWalletHint = (title) => `Studio removes ${title} from each va
 export function walletFeedRows(uses) {
   return (uses || []).map((use) => {
     const row = useRow(use);
-    return { id: use.feed_id, title: row.title, lines: row.text ? [row.text] : [], checked: true };
+    const type = Object.hasOwn(use, 'feed_type') ? (use.feed_type === 'publisher' && use.role_kind?.label.split(' · ')[0]) || typeWord({ medium: use.feed_type }) : null;
+    const text = [type, row.text].filter(Boolean).join(' · ');
+    return { id: use.feed_id, title: row.title, lines: text ? [text] : [], checked: true };
   });
 }
 

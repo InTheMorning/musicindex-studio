@@ -220,3 +220,9 @@ test('Escape does not close a sheet that refuses it', async () => {
   assert.deepEqual(press(false, { key: 'Enter' }), [0, 0], fix);
   assert.match(readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8'), /addEventListener\('keydown', askSheetOnEscape\)/, fix);
 });
+
+test('vault replacement warns when a connected app has a grant', () => {
+  const warning = 'Each connected app must connect again.';
+  assert.equal(CONFIRMS.replaceVault(true).text.endsWith(warning), true);
+  assert.equal(CONFIRMS.replaceVault(false).text.includes(warning), false);
+});

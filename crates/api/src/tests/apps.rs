@@ -2115,7 +2115,7 @@ async fn a_granted_status_change_validates_the_stream_before_the_probe() {
         })
         .await;
     let path = format!("/app/v1/feeds/{grant}/live-items/{}/status", created.guid);
-    let bytes = br#"{"status":"live"}"#;
+    let bytes = br#"{"grant_key":"key","status":"live"}"#;
     let header = header_of(&signer, &signed(&live, "POST", &path, bytes));
     let (status, error, _) = raw(&live, "POST", &path, Some(header), bytes).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
@@ -2149,7 +2149,7 @@ async fn a_granted_write_preserves_validation_fields_of_other_live_items() {
                 _ => unreachable!(),
             }
         });
-        let bytes = br#"{"title":"Changed"}"#;
+        let bytes = br#"{"grant_key":"key","title":"Changed"}"#;
         let header = header_of(&signer, &signed(&live, "PATCH", &path, bytes));
         let (status, error, _) = raw(&live, "PATCH", &path, Some(header), bytes).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
@@ -2256,4 +2256,166 @@ async fn a_created_item_returns_201_when_the_host_refuses_reads_after_the_write(
         })
         .await
         .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn f230_6a_malformed_granted_writes_enter_only_the_app_own_grant_history() {
+    let live = live_app().await;
+    live.handle
+        .with_workspace(|w| {
+            w.server_time = crate::workspace::ServerTimeSource(Arc::new(
+                studio_core::checked_time::ScriptedServerTime::empty(),
+            ));
+        })
+        .await;
+    let feed = set_up(&live.app).await;
+    let (_, app, signer) = paired(&live, "Tool").await;
+    let (_, _, other) = paired(&live, "Other").await;
+    let grant = approve(&live, feed, app).await;
+    let items = format!("/app/v1/feeds/{grant}/live-items");
+    let item = format!("{items}/item-guid");
+    let status_path = format!("{item}/status");
+    let value_path = format!("{item}/live-value");
+    for (method, path, bytes) in [
+        ("POST", items.as_str(), br#"{"title":1}"#.as_slice()),
+        ("POST", &status_path, br#"{"status":1}"#),
+        ("PUT", &value_path, br#"{"uri":1}"#),
+        ("DELETE", &value_path, br#"{"protocol":1}"#),
+        ("DELETE", &item, br#"{"grant_key":1}"#),
+    ] {
+        for key in [&signer, &other] {
+            let header = header_of(key, &signed(&live, method, path, bytes));
+            let (status, error, _) = raw(&live, method, path, Some(header), bytes).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+            assert_eq!(error["error"]["code"], "invalid_body");
+        }
+    }
+    let (_, rows) = call(
+        &live.app,
+        "GET",
+        &format!("/api/v1/feeds/{feed}/grants"),
+        None,
+    )
+    .await;
+    let writes = rows[0]["writes"].as_array().unwrap();
+    assert_eq!(writes.len(), 5, "{rows}");
+    assert!(
+        writes
+            .iter()
+            .all(|record| record["cause"] == "invalid_body")
+    );
+    assert!(writes.iter().any(|record| record["change"] == "create"));
+    assert_eq!(
+        writes
+            .iter()
+            .filter(|record| record["item_guid"] == "item-guid")
+            .count(),
+        4
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn f230_6a_only_app_created_pending_items_count() {
+    let live = live_app().await;
+    live.handle
+        .with_workspace(|w| {
+            w.server_time = crate::workspace::ServerTimeSource(Arc::new(
+                studio_core::checked_time::ScriptedServerTime::empty(),
+            ));
+        })
+        .await;
+    let feed = set_up(&live.app).await;
+    let (client, app, _) = paired(&live, "Show tool").await;
+    let path = live.app.feeds.path().join("album.xml");
+    granted_show(&live.app, feed, app, &|| {
+        std::fs::read_to_string(&path).unwrap()
+    })
+    .await;
+    let grant = on(&client, Client::feeds).await.unwrap()[0].grant_id;
+    for _ in 0..20 {
+        on(&client, move |c| c.create_live_item(grant, &live_fields()))
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        on(&client, move |c| c.live_items(grant))
+            .await
+            .unwrap()
+            .len(),
+        21
+    );
+    // The file host has the item although a later step failed.
+    rusqlite::Connection::open(live.app.data.path().join("collection.sqlite"))
+        .unwrap()
+        .execute(
+            "UPDATE grant_writes SET cause = 'write_not_verified'
+             WHERE id = (SELECT MAX(id) FROM grant_writes WHERE change = 'create')",
+            [],
+        )
+        .unwrap();
+    assert_eq!(
+        on(&client, move |c| c.create_live_item(grant, &live_fields())).await,
+        Err(ClientError::TooManyPending)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn f230_6a_granted_write_places_new_metadata_after_existing_metadata() {
+    let live = live_app().await;
+    live.handle
+        .with_workspace(|w| {
+            w.server_time = crate::workspace::ServerTimeSource(Arc::new(
+                studio_core::checked_time::ScriptedServerTime::empty(),
+            ));
+        })
+        .await;
+    let feed = set_up(&live.app).await;
+    let (client, app, _) = paired(&live, "Tool").await;
+    let grant = approve(&live, feed, app).await;
+    let xml = album_xml(&live).replace("<item>", "<copyright>Example</copyright><item>");
+    std::fs::write(live.app.feeds.path().join("album.xml"), xml).unwrap();
+    live.handle
+        .with_workspace(|w| {
+            let mut keeper = w.time_keeper.lock().unwrap();
+            keeper.record(w.index.base_url(), real_now(), real_now());
+        })
+        .await;
+    on(&client, move |c| c.create_live_item(grant, &live_fields()))
+        .await
+        .unwrap();
+    let xml = album_xml(&live);
+    let copyright = xml.find("<copyright>").unwrap();
+    let generator = xml.find("<generator>").unwrap();
+    let date = xml.find("<lastBuildDate>").unwrap();
+    let item = xml.find("<item>").unwrap();
+    assert!(
+        copyright < generator && generator < date && date < item,
+        "{xml}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_granted_write_without_the_grant_key_is_refused_for_a_host_with_no_secret() {
+    let live = live_app().await;
+    let feed = set_up(&live.app).await;
+    let (_, app, signer) = paired(&live, "Tool").await;
+    let grant = approve(&live, feed, app).await;
+    let before = album_xml(&live);
+    let path = format!("/app/v1/feeds/{grant}/live-items");
+    let bytes = serde_json::to_vec(&live_fields()).unwrap();
+    let header = header_of(&signer, &signed(&live, "POST", &path, &bytes));
+    let (_, error, _) = raw(&live, "POST", &path, Some(header), &bytes).await;
+    assert_eq!(
+        error["error"]["code"], "grant_key_stale",
+        "ADR 0364 item 41: a granted write needs grant_key. Check it in open_grant_vault. {error}"
+    );
+    assert_eq!(album_xml(&live), before);
+    let (_, rows) = call(
+        &live.app,
+        "GET",
+        &format!("/api/v1/feeds/{feed}/grants"),
+        None,
+    )
+    .await;
+    assert_eq!(rows[0]["writes"][0]["cause"], "grant_key_stale", "{rows}");
 }

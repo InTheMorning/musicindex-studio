@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord, codePieces, codeRuns, replacedGeneratorNotice } from '../ui/review.js';
 import { setLiveStreamType } from '../ui/live.js';
-import { audioReplacementRows, badFieldNotice } from '../ui/review.js';
+import { audioReplacementRows, badFieldNotice, diffHasWork } from '../ui/review.js';
 
 test('same-address replacements have the Review warning (ADR 0351)', () => {
   assert.deepEqual(audioReplacementRows(), []);
@@ -545,4 +545,13 @@ test('a bad key of the hosted feed stops no write (ADR 0378 item 5)', () => {
   });
   assert.equal(badFieldNotice([address]).text, 'Correct the fields with red text. Each address starts with https:// or http://.');
   assert.deepEqual(badFieldNotice([address, key]).rows, [address, key]);
+});
+
+test('a draft with the bytes of the hosted feed has no write and no upload (ADR 0366 item 25)', () => {
+  const diff = { changed: false, operations: [], blocked: [], feed_move: null };
+  assert.equal(diffHasWork(null), false);
+  assert.equal(diffHasWork(diff), false);
+  assert.equal(diffHasWork({ ...diff, changed: true }), true);
+  assert.equal(diffHasWork({ ...diff, operations: [{}] }), true);
+  assert.equal(diffHasWork({ ...diff, feed_move: {} }), true);
 });

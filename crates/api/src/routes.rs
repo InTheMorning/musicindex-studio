@@ -55,7 +55,7 @@ use studio_core::xml::Document;
 use zeroize::Zeroizing;
 
 use crate::error::ApiError;
-use crate::workspace::Workspace;
+use crate::workspace::{TimePurpose, Workspace};
 
 /// The shared workspace of the local API.
 pub(crate) type Shared = Arc<Mutex<Workspace>>;
@@ -143,6 +143,7 @@ pub(crate) async fn status(State(shared): State<Shared>) -> ApiResult {
             }),
             "vault": w.vault_state(),
             "start_unlock_failed": w.start_unlock_failed(),
+            "has_app_grants": !grant::open_grants(&w.collection)?.is_empty(),
             "connectors": w.collection.connectors()?.len(),
             "feeds": w.collection.feeds()?.len(),
         })))
@@ -2272,9 +2273,8 @@ pub(crate) async fn keep_connector(
 /// Change the name or the public address of a connector (ADR 0021,
 /// ADR 0036 item 11). The caller can send one field or both.
 ///
-/// Only a local folder host has a public address. An empty `base_url`
-/// removes the address. A `base_url` that is not an `http` or `https`
-/// address gives 422 `invalid_address`, with no change of the connector.
+/// A folder, S3 or SFTP host with written feeds keeps its public address.
+/// An invalid public address gives 422 `invalid_address`.
 pub(crate) async fn update_connector(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
@@ -2293,6 +2293,17 @@ pub(crate) async fn update_connector(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "invalid_address",
                 "Type the public address of the folder.",
+            ));
+        }
+        if body.base_url.as_deref().is_some_and(|url| url.trim().is_empty())
+            && host_moves_with_address(&row)
+            && studio_core::address::folder_url(&row).is_some()
+            && !studio_core::address::written_host_feeds(&w.collection, id)?.is_empty()
+        {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "host_has_written_feeds",
+                "Studio wrote feeds on this file host. Move them to a different file host before you remove its public address.",
             ));
         }
         if let Some(layout) = &body.folder_layout {
@@ -2376,6 +2387,10 @@ pub(crate) async fn update_connector(
     .await
 }
 
+fn host_moves_with_address(row: &ConnectorRow) -> bool {
+    [LocalFolder::KIND, S3Bucket::KIND, SftpHost::KIND].contains(&row.kind.as_str())
+}
+
 fn connector_address_move(
     w: &Workspace,
     row: &ConnectorRow,
@@ -2384,7 +2399,7 @@ fn connector_address_move(
     let Some(new_url) = connector_base_url(base_url)? else {
         return Ok(None);
     };
-    if ![LocalFolder::KIND, S3Bucket::KIND, SftpHost::KIND].contains(&row.kind.as_str()) {
+    if !host_moves_with_address(row) {
         return Ok(None);
     }
     let Some(previous) = studio_core::address::folder_url(row) else {
@@ -2463,19 +2478,7 @@ fn accept_host_key(w: &mut Workspace, row: &ConnectorRow, host_key: &str) -> Res
     Ok(())
 }
 
-/// Give a local folder host, an S3 host or an SFTP host a new public
-/// address. An empty `base_url` removes the address (ADR 0021, ADR 0036
-/// item 11). The address is typed, not inferred, so Studio does not
-/// replace it after this. Each feed address of the folder then changes,
-/// as after a folder match.
-///
-/// A connector of another kind has no public address, so the function
-/// does nothing for it.
-///
-/// # Errors
-///
-/// Gives 422 `invalid_address` when `base_url` is not empty and is not
-/// an `http` or `https` address.
+/// Set or remove the public address of a file host (ADR 0366 item 44).
 fn set_connector_base_url(
     w: &mut Workspace,
     row: &ConnectorRow,
@@ -3314,7 +3317,7 @@ fn check_found_request(body: &NewAlbumFeed) -> Result<(), ApiError> {
 /// (ADR 0032 items 6 to 9, ADR 0303 items 1 and 2).
 #[expect(
     clippy::too_many_lines,
-    reason = "the request keeps creation and page links in one rollback boundary"
+    reason = "the request handles release and page creation"
 )]
 pub(crate) async fn new_album_feed(
     State(shared): State<Shared>,
@@ -3392,7 +3395,7 @@ pub(crate) async fn new_album_feed(
         check_bring_files_library(w, body.bring_files, copy.feed.as_ref())?;
         let (first, linked_release) = first_values_of(w, &body, copy.feed, &found, role)?;
         let release_guid = found_guid(found.feed.as_ref(), &body).unwrap_or_default();
-        let (id, ready_release) =
+        let (id, ready_release, link_error) =
             w.collection
                 .feed_creation_transaction(|| -> Result<_, ApiError> {
                     let ready_release = linked_release
@@ -3412,10 +3415,37 @@ pub(crate) async fn new_album_feed(
                         medium,
                         &first,
                     )?;
-                    finish_new_feed(w, id, medium, kind, role, artist_id)?;
-                    Ok((id, ready_release))
+                    if let Some(role) = role {
+                        w.collection.set_publisher_roles(id, &[role], true)?;
+                    }
+                    if medium == "music" {
+                        w.collection.set_release_kind(id, kind)?;
+                    }
+                    let link_error = artist_id.and_then(|artist| {
+                        w.collection
+                            .feed_creation_transaction(|| link_new_release_pages(w, artist, id))
+                            .err()
+                    });
+                    if link_error.is_none() {
+                        place_new_feed(w, id)?;
+                    }
+                    Ok((id, ready_release, link_error))
                 })?;
-        queue_copied_files_if_selected(w, id, &body)?;
+        let queued = queue_copied_files_if_selected(w, id, &body);
+        if let Some(error) = link_error {
+            // The release stays, so its files start too. The link error is
+            // the answer, because the page of the artist needs a correction.
+            let cause = error.warning();
+            let files = queued.err().map(|error| error.warning());
+            return Err(error.with_details(json!({
+                "release_id": id.0,
+                "artist_id": artist_id.map(|id| id.0),
+                "cause": cause,
+                "copy_failed": copy.failed,
+                "files_refusal": files,
+            })));
+        }
+        queued?;
         if let (Some(_), Some(role), Some(address)) =
             (linked_release, role, body.from_found.as_deref())
         {
@@ -3659,23 +3689,7 @@ fn validate_below_page(
     Ok(Some(upper_id))
 }
 
-fn finish_new_feed(
-    w: &Workspace,
-    id: FeedId,
-    medium: &str,
-    kind: Option<&str>,
-    role: Option<PublisherRole>,
-    artist_id: Option<FeedId>,
-) -> Result<(), ApiError> {
-    if let Some(role) = role {
-        w.collection.set_publisher_roles(id, &[role], true)?;
-    }
-    if medium == "music" {
-        w.collection.set_release_kind(id, kind)?;
-    }
-    if let Some(artist_id) = artist_id {
-        link_new_release_pages(w, artist_id, id)?;
-    }
+fn place_new_feed(w: &Workspace, id: FeedId) -> Result<(), ApiError> {
     let row = w.collection.feed(id)?;
     if let Some(host) = row.connector_id {
         pipeline::place_new_feed(
@@ -4135,7 +4149,9 @@ fn outside_apply_result(
         .map(|(bytes, url)| outside::compare_folder(row, bytes, url));
     if let Some(result @ outside::OutsideResult::Moved { .. }) = folder_result {
         let bytes = folder_hosted.unwrap_or_default();
-        return Ok(outside::apply_result(collection, id, bytes, result)?);
+        return Ok(outside::apply_folder_result(
+            collection, id, bytes, hosted, result,
+        )?);
     }
     match hosted {
         Some(bytes) => Ok(outside::apply_read(collection, row, bytes)?),
@@ -5005,6 +5021,7 @@ pub(crate) async fn import_feeds(
                     version: found.version.clone(),
                     url: found.url.clone(),
                     bytes: found.bytes.clone(),
+                    last_modified: None,
                 },
                 None => match studio_core::discover::read_feed(&w.web, &url) {
                     Ok(read) => read,
@@ -7218,13 +7235,12 @@ fn review_apps(w: &Workspace) -> Result<Vec<Value>, ApiError> {
 /// 13). The steps are:
 ///
 /// 1. Under the lock, `prepare` does the work of the route and gives the URL
-///    of the draft. The workspace then names the servers with no current
-///    answer.
-/// 2. With no lock, the source asks each server.
-/// 3. Under the lock, the workspace keeps the answers, and `finish` gets the
-///    checked time.
+///    of the draft.
+/// 2. With no lock of the workspace, the source asks each server with no
+///    current answer.
+/// 3. Under the lock, `finish` gets the checked time.
 ///
-/// No mutex is held during a request. A route that dates a change goes
+/// The workspace is not locked during a request. A route that dates a change goes
 /// through this function, so that it cannot miss a step.
 async fn with_checked_time<T, P, F>(shared: Shared, prepare: P, finish: F) -> Result<T, ApiError>
 where
@@ -7233,26 +7249,18 @@ where
     F: FnOnce(&mut Workspace, Option<CheckedTime>) -> Result<T, ApiError> + Send + 'static,
 {
     let request = blocking(shared.clone(), move |w| {
-        Ok(match prepare(w)? {
-            TimeNeed::Servers { feed_url } => w.time_request(feed_url),
-            TimeNeed::None => w.time_request_none(),
-        })
+        let need = prepare(w)?;
+        Ok(w.time_request(need.feed_url, need.purpose))
     })
     .await?;
-    let answers = blocking_unlocked(move || Ok(request.ask())).await?;
-    blocking(shared, move |w| {
-        let checked = w.checked_time(&answers);
-        finish(w, checked)
-    })
-    .await
+    let checked = blocking_unlocked(move || Ok(request.ask())).await?;
+    blocking(shared, move |w| finish(w, checked)).await
 }
 
-/// Whether a route needs the time of a server.
-enum TimeNeed {
-    /// The route dates no change, so it sends no request.
-    None,
-    /// The route dates a change. `feed_url` is the URL of the draft.
-    Servers { feed_url: Option<String> },
+/// The time that a route needs. `feed_url` is the URL of the draft.
+struct TimeNeed {
+    feed_url: Option<String>,
+    purpose: TimePurpose,
 }
 
 /// The URL of the draft of a feed for the check of the time of a server.
@@ -7274,14 +7282,15 @@ where
             shared.clone(),
             move |w| {
                 prepare(w)?;
-                // A draft with no change, or with its new date, needs no time
-                // (ADR 0127 items 4 and 5).
-                Ok(if pipeline::needs_build_date(&w.collection, id)? {
-                    TimeNeed::Servers {
-                        feed_url: draft_time_url(w, id),
-                    }
-                } else {
-                    TimeNeed::None
+                // A draft with no change, or with its new date, needs no
+                // request (ADR 0127 items 4 and 5).
+                Ok(TimeNeed {
+                    feed_url: draft_time_url(w, id),
+                    purpose: if pipeline::needs_build_date(&w.collection, id)? {
+                        TimePurpose::Review
+                    } else {
+                        TimePurpose::Known
+                    },
                 })
             },
             move |w, checked| {
@@ -7535,7 +7544,13 @@ impl LinkRequest {
 }
 
 impl ReviewLinks {
-    fn check_upload(&self, w: &Workspace, hosts: &Hosts, id: FeedId) -> Result<(), ApiError> {
+    fn check_upload(
+        &self,
+        w: &Workspace,
+        hosts: &Hosts,
+        id: FeedId,
+        starting: bool,
+    ) -> Result<(), ApiError> {
         if !self
             .checked
             .matches(&pipeline::stage_one_for(&w.collection, hosts, id)?)
@@ -7543,7 +7558,7 @@ impl ReviewLinks {
             return Err(stale_links());
         }
         if let Some(refusal) = &self.checked.report().refusal
-            && refusal.condition == move_link::Condition::IndexGuid
+            && (starting || refusal.condition == move_link::Condition::IndexGuid)
         {
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
@@ -7710,10 +7725,6 @@ pub(crate) fn upload_error(error: manual_upload::UploadError) -> ApiError {
             "live_feed_unavailable",
             "Studio could not read the live feed; check its address and try again",
         ),
-        E::LiveChanged => conflict(
-            "live_feed_changed",
-            "the live feed changed after the draft started; review the feed again",
-        ),
         E::RowNotFound => ApiError::new(
             StatusCode::NOT_FOUND,
             "upload_row_not_found",
@@ -7769,11 +7780,12 @@ pub(crate) async fn start_manual_upload_session(
         let id = FeedId(id);
         let hosts = w.hosts()?;
         if let Some(links) = &links {
-            links.check_upload(w, &hosts, id)?;
+            links.check_upload(w, &hosts, id, true)?;
         }
         let library = w.library()?;
+        let streams = w.stream_checker();
         let rows = manual_upload::start_confirmed(
-            &w.collection, &hosts, &library, &w.web, id, &body.diff_id, body.confirm_guid_change.as_deref(),
+            &w.collection, &hosts, &library, &w.web, streams.as_ref(), id, &body.diff_id, body.confirm_guid_change.as_deref(),
             links.as_ref().map_or(&pipeline::IndexAtAddress::NotAsked, |links| &links.index_at_address),
         ).map_err(upload_error)?;
         Ok(Json(json!({
@@ -7944,9 +7956,59 @@ pub(crate) async fn get_manual_upload_session(
                 "ticket": feed_ticket,
                 "files_done": view.files_done,
                 "review_required": view.files_done && !view.feed_ready,
+                "approved": view.approved,
                 "diff_id": view.diff_id,
             }
         })))
+    })
+    .await
+}
+
+/// The download that the upload sheet asks for: the feed file, or the .zip.
+#[derive(Deserialize)]
+pub(crate) struct UploadDownload {
+    diff_id: String,
+    #[serde(default)]
+    feed_file: bool,
+}
+
+/// Make the checks of an upload download before the browser starts it. The
+/// page cannot read the answer of a download, so this answer gives the
+/// conflict and its times (ADR 0366 items 15 and 23). The check of the feed
+/// file is the check of its ticket. The answer gives a new ticket, because the
+/// ticket of an open sheet can expire.
+pub(crate) async fn check_manual_upload_download(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<UploadDownload>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let hosts = w.hosts()?.with_temporary_root(w.temporary_root());
+        let library = w.library()?;
+        let id = FeedId(id);
+        let now = std::time::Instant::now();
+        let ticket = if body.feed_file {
+            manual_upload::feed_download(
+                &w.collection,
+                &hosts,
+                &library,
+                &w.web,
+                id,
+                &body.diff_id,
+            )
+            .map_err(upload_error)?;
+            w.tickets.issue_manual_feed(id.0, body.diff_id, now)?
+        } else {
+            let files = manual_upload::package(&w.collection, &hosts, &library, &w.web, id, true)
+                .map_err(upload_error)?;
+            // The .zip has the feed file only after the approval of its diff.
+            if files.iter().any(|file| file.bytes.is_some()) {
+                manual_upload::check_shown_diff(&w.collection, id, &body.diff_id)
+                    .map_err(upload_error)?;
+            }
+            w.tickets.issue_upload(vec![id.0], now)?
+        };
+        Ok(Json(json!({ "ticket": ticket })))
     })
     .await
 }
@@ -8067,18 +8129,34 @@ pub(crate) async fn save_manual_upload_files(
     .await
 }
 
-/// Check the public files of a folder or a manual file host.
-pub(crate) async fn check_upload(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
-    let links = read_upload_links(shared.clone(), FeedId(id), false).await?;
+/// The approved diff that the upload sheet shows.
+#[derive(Deserialize)]
+pub(crate) struct ShownDiff {
+    diff_id: Option<String>,
+}
+
+/// Check the public files of a folder or a manual file host. The check records
+/// the write of a session only for the diff that the page shows (ADR 0377
+/// item 73).
+pub(crate) async fn check_upload(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    body: Option<Json<ShownDiff>>,
+) -> ApiResult {
+    let diff_id = body.and_then(|Json(body)| body.diff_id);
+    let links = match &diff_id {
+        Some(_) => read_upload_links(shared.clone(), FeedId(id), false).await?,
+        None => None,
+    };
     blocking(shared, move |w| {
         let _work = w.work().write();
         let hosts = w.hosts()?;
         // The check can record the write (ADR 0382 item 36).
         if let Some(links) = &links {
-            links.check_upload(w, &hosts, FeedId(id))?;
+            links.check_upload(w, &hosts, FeedId(id), false)?;
         }
         let library = w.library()?;
-        let result = manual_upload::check_upload(&mut w.collection, hosts, &library, &w.web, w.link_reader.0.as_ref(), FeedId(id)).map_err(upload_error)?;
+        let result = manual_upload::check_upload(&mut w.collection, hosts, &library, &w.web, w.link_reader.0.as_ref(), FeedId(id), diff_id.as_deref()).map_err(upload_error)?;
         w.announcer.wake();
         Ok(Json(json!({ "rows": result.rows, "matched": result.matched, "count": result.count, "written": result.written,
             "feed": w.collection.feed(FeedId(id))? })))
@@ -8142,7 +8220,7 @@ pub(crate) async fn write_manual_upload_feed(
         let _work = w.work().write();
         let hosts = w.hosts()?;
         if let Some(links) = &links {
-            links.check_upload(w, &hosts, FeedId(id))?;
+            links.check_upload(w, &hosts, FeedId(id), false)?;
         }
         let library = w.library()?;
         manual_upload::write_feed(
@@ -8176,7 +8254,7 @@ pub(crate) async fn use_new_manual_upload_address(
         let _work = w.work().write();
         let hosts = w.hosts()?;
         if let Some(links) = &links {
-            links.check_upload(w, &hosts, FeedId(id))?;
+            links.check_upload(w, &hosts, FeedId(id), false)?;
         }
         let library = w.library()?;
         manual_upload::use_new_address(
@@ -13302,7 +13380,10 @@ async fn granted_change_timed(
                 .ok()
                 .and_then(|g| w.collection.feed(g.feed_id).ok())
                 .and_then(|r| r.public_url);
-            Ok(TimeNeed::Servers { feed_url })
+            Ok(TimeNeed {
+                feed_url,
+                purpose: TimePurpose::GrantedWrite,
+            })
         },
         move |w, checked| granted_change(w, id, &guid, &app, &key, &change, checked),
     )
@@ -13405,6 +13486,29 @@ fn record_app_refusal(
     Ok(())
 }
 
+async fn record_invalid_app_body<T>(
+    shared: &Shared,
+    id: i64,
+    guid: &str,
+    app: &ConnectedApp,
+    change: grant::GrantChange,
+    parsed: Result<T, ApiError>,
+) -> Result<T, ApiError> {
+    match parsed {
+        Ok(body) => Ok(body),
+        Err(error) => {
+            let guid = guid.to_owned();
+            let app = app.clone();
+            let error = blocking(shared.clone(), move |w| {
+                record_app_refusal(w, id, &guid, &app, &change, &error)?;
+                Ok(error)
+            })
+            .await?;
+            Err(error)
+        }
+    }
+}
+
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 struct GrantedFields {
@@ -13421,11 +13525,19 @@ pub(crate) async fn create_granted_live_item(
     Path(id): Path<i64>,
     body: axum::body::Bytes,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
-    let body: GrantedFields = app_body(&body)?;
     let guid = studio_core::live::new_live_item("", "")
         .item
         .guid
         .expect("a new item has a GUID");
+    let body: GrantedFields = record_invalid_app_body(
+        &shared,
+        id,
+        &guid,
+        &app,
+        grant::GrantChange::Create(Box::default()),
+        app_body(&body),
+    )
+    .await?;
     let answer = granted_change_timed(
         shared,
         id,
@@ -13466,23 +13578,15 @@ pub(crate) async fn change_granted_live_item(
             .with_details(serde_json::json!({ "field": field }))),
             None => Ok(body),
         });
-    let body = match parsed {
-        Ok(body) => body,
-        Err(error) => {
-            return blocking(shared, move |w| {
-                record_app_refusal(
-                    w,
-                    id,
-                    &guid,
-                    &app,
-                    &grant::GrantChange::Change(Box::default()),
-                    &error,
-                )?;
-                Err(error)
-            })
-            .await;
-        }
-    };
+    let body = record_invalid_app_body(
+        &shared,
+        id,
+        &guid,
+        &app,
+        grant::GrantChange::Change(Box::default()),
+        parsed,
+    )
+    .await?;
     granted_change_timed(
         shared,
         id,
@@ -13514,7 +13618,15 @@ pub(crate) async fn set_live_item_status(
     Path((id, guid)): Path<(i64, String)>,
     body: axum::body::Bytes,
 ) -> ApiResult {
-    let body: GrantedBody = app_body(&body)?;
+    let body: GrantedBody = record_invalid_app_body(
+        &shared,
+        id,
+        &guid,
+        &app,
+        grant::GrantChange::InvalidStatus,
+        app_body(&body),
+    )
+    .await?;
     let change = match body.status.as_str() {
         "live" => grant::GrantChange::GoLive,
         "ended" => grant::GrantChange::End,
@@ -13530,7 +13642,18 @@ pub(crate) async fn put_live_item_value(
     Path((id, guid)): Path<(i64, String)>,
     body: axum::body::Bytes,
 ) -> ApiResult {
-    let body: GrantedBody = app_body(&body)?;
+    let body: GrantedBody = record_invalid_app_body(
+        &shared,
+        id,
+        &guid,
+        &app,
+        grant::GrantChange::SetLiveValue {
+            uri: String::new(),
+            protocol: String::new(),
+        },
+        app_body(&body),
+    )
+    .await?;
     granted_change_timed(
         shared,
         id,
@@ -13552,7 +13675,15 @@ pub(crate) async fn delete_live_item_value(
     Path((id, guid)): Path<(i64, String)>,
     body: axum::body::Bytes,
 ) -> ApiResult {
-    let body: GrantedBody = app_body(&body)?;
+    let body: GrantedBody = record_invalid_app_body(
+        &shared,
+        id,
+        &guid,
+        &app,
+        grant::GrantChange::RemoveLiveValue { protocol: None },
+        app_body(&body),
+    )
+    .await?;
     granted_change_timed(
         shared,
         id,
@@ -13573,7 +13704,15 @@ pub(crate) async fn delete_granted_live_item(
     Path((id, guid)): Path<(i64, String)>,
     body: axum::body::Bytes,
 ) -> ApiResult {
-    let body: GrantedBody = app_body(&body)?;
+    let body: GrantedBody = record_invalid_app_body(
+        &shared,
+        id,
+        &guid,
+        &app,
+        grant::GrantChange::Delete,
+        app_body(&body),
+    )
+    .await?;
     granted_change_timed(
         shared,
         id,

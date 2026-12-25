@@ -4328,6 +4328,7 @@ fn a_temporary_area_keeps_unchecked_audio_across_writes_until_it_matches() {
         &web,
         &reader,
         s.feed,
+        None,
     )
     .unwrap();
     assert!(
@@ -4558,6 +4559,7 @@ fn a_temporary_area_with_a_final_address_writes_locally_and_announces_after_chec
             &web,
             &reader,
             s.feed,
+            None,
         )
         .unwrap();
         assert_eq!(result.matched, expected);
@@ -9776,6 +9778,7 @@ fn a_host_address_move_checks_the_new_file_before_its_announcement() {
             &web,
             &ScriptedReader::empty(),
             s.feed,
+            None,
         )
         .unwrap();
     };
@@ -11205,4 +11208,26 @@ fn f230_5b_comparison_checks_the_written_copy_version() {
             .is_none(),
         "ADR 0370 item 22. Refuse a written copy without a verified version."
     );
+}
+
+#[test]
+fn f230_6a_public_write_conflict_reports_both_times() {
+    let mut s = public_setup();
+    pipeline::start_public_draft(&s.collection, &s.library, s.feed).unwrap();
+    public_edit(&s);
+    pipeline::set_feed_host(&s.collection, &s.hosts, None, s.feed, s.target).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let build_date = "Fri, 30 Oct 2026 20:00:00 +0000";
+    *s.server.body.lock().unwrap() = s
+        .xml
+        .replace(
+            "</channel>",
+            &format!("<lastBuildDate>{build_date}</lastBuildDate></channel>"),
+        )
+        .into_bytes();
+    let started = s.collection.draft_started_at(s.feed).unwrap();
+    assert!(started.is_some());
+    let error = public_write(&mut s, &diff.id).unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::Conflict);
+    assert_eq!(error.conflict_times(), Some((started, Some(1_793_390_400))));
 }

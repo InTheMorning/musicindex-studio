@@ -1,5 +1,7 @@
 //! Feed grants and granted write records (ADR 0328).
 
+use std::collections::BTreeSet;
+
 use crate::collection::{Collection, CollectionError, FeedId};
 use crate::feed::{Feed, LiveItem};
 use crate::live::LiveStatus;
@@ -307,6 +309,23 @@ pub fn writes(c: &Collection, id: i64) -> Result<Vec<GrantWrite>, CollectionErro
         })
     })?
     .collect::<Result<_, _>>()?)
+}
+
+/// Give the GUIDs of items that apps created with grants for this feed. A
+/// failed creation counts: the host can have the item although a later step
+/// failed. The GUID of a refused creation is on no item.
+pub(crate) fn created_item_guids(
+    c: &Collection,
+    feed: FeedId,
+) -> Result<BTreeSet<String>, CollectionError> {
+    let mut query = c.db().prepare(
+        "SELECT DISTINCT w.item_guid FROM grant_writes w
+         JOIN feed_grants g ON g.id = w.feed_grant_id
+         WHERE g.feed_id = ?1 AND w.change = 'create'",
+    )?;
+    Ok(query
+        .query_map([feed.0], |row| row.get(0))?
+        .collect::<Result<_, _>>()?)
 }
 
 /// Find a live item by GUID.

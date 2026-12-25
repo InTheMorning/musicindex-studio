@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from '../ui/addfeeds.js';
+import { copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine, openReleaseLinkError } from '../ui/addfeeds.js';
 
 test('ADR 0292 items 1 and 2: the copy form names a missing recipient', () => {
   const owner = 'ADR 0292 items 1 and 2: show the hint only when all grouped recipients are left out and no other recipients remain. Fix missingRecipientLine in crates/api/ui/addfeeds.js.';
@@ -57,4 +57,33 @@ test('ADR 0346: the copy form selects the source fee', () => {
   assert.deepEqual(sourceHostValueIds([fee]), [fee.id]);
   assert.ok(missingRecipientLine({ source_values: [fee], other_recipients: 0 }, [fee.id]));
   assert.equal(missingRecipientLine({ source_values: [fee], other_recipients: 0 }, []), null);
+});
+
+test('the notice of a copy names each part that is not complete', async () => {
+  const { copyNoticeText } = await import('../ui/addfeeds.js');
+  const owner = 'ADR 0363 item 77 and ADR 0381 item 62: a copy names the unread source and the refused download. Fix copyNoticeText in crates/api/ui/addfeeds.js.';
+  assert.equal(copyNoticeText({}), null, owner);
+  assert.equal(copyNoticeText({ copyFailed: true, copyTitle: 'Album B' }),
+    'Studio could not read the feed file of Album B. No tracks and no payment recipients are copied.', owner);
+  assert.equal(copyNoticeText({ title: 'Album C', filesRefusal: { message: 'the file has 17 bytes, more than the download_max_file_bytes setting of 1 bytes' } }),
+    'Studio did not download the files of Album C. The file has 17 bytes, more than the download_max_file_bytes setting of 1 bytes.', owner);
+});
+
+test('ADR 0381 item 35: the link error ends when its artist page has the release', () => {
+  const shown = { artistId: 1, error: { details: { release_id: 2 } } };
+  const list = (publisher_ids) => [{ id: 1 }, { id: 2, publisher_ids }];
+  const text = 'ADR 0381 item 35: compare the artist and the release of the error with the feed list in openReleaseLinkError.';
+  assert.equal(openReleaseLinkError(shown, list([])), shown, text);
+  assert.equal(openReleaseLinkError(shown, list([3])), shown, `${text} A link to a label does not end the error.`);
+  assert.equal(openReleaseLinkError(shown, list([3, 1])), null, text);
+  assert.equal(openReleaseLinkError(shown, [{ id: 1 }]), null, `${text} A removed release has no error.`);
+  const roles = (names) => [{ id: 1 }, { id: 2, publisher_ids: [1], publisher_link_roles: [names] }];
+  assert.equal(openReleaseLinkError(shown, roles(['label'])), shown, `${text} The page has the release as a label only.`);
+  assert.equal(openReleaseLinkError(shown, roles(['label', 'artist'])), null, text);
+  const custom = [{ id: 1 }, { id: 2, publisher_ids: [1], publisher_link_roles: [[]], no_artist: true }];
+  assert.equal(openReleaseLinkError(shown, custom), shown, `${text} A link with only a custom role gives no artist.`);
+  const both = (first) => [{ id: 1 }, { id: 2, publisher_ids: [1, 3], publisher_link_roles: [first, ['artist']], no_artist: false }];
+  assert.equal(openReleaseLinkError(shown, both([])), shown, `${text} A different page is the artist.`);
+  assert.equal(openReleaseLinkError(shown, both(['artist'])), null, text);
+  assert.equal(openReleaseLinkError(null, list([])), null);
 });

@@ -682,15 +682,19 @@ fn a_new_public_address_gives_the_real_guid_to_a_written_feed_with_no_draft() {
 /// the draft. Gives the address of the track in the draft.
 fn add_track(s: &mut Setup, id: FeedId, folder: &str) -> String {
     s.collection.set_feed_folder(id, folder).unwrap();
-    let source = s.dir.path().join("01 Song.mp3");
-    fs::write(&source, b"music!!").unwrap();
+    add_named_track(s, id, "01 Song.mp3", b"music!!")
+}
+
+fn add_named_track(s: &mut Setup, id: FeedId, name: &str, bytes: &[u8]) -> String {
+    let source = s.dir.path().join(name);
+    fs::write(&source, bytes).unwrap();
     let imported = pipeline::import_into_library(
         &s.collection,
         &s.library,
         &s.hosts,
         id,
         &source,
-        "01 Song.mp3",
+        name,
         "audio/mpeg",
         None,
     )
@@ -700,7 +704,7 @@ fn add_track(s: &mut Setup, id: FeedId, folder: &str) -> String {
         title: Some("Song".to_owned()),
         enclosure: Some(Enclosure {
             url: Some(url.clone()),
-            length: Some("7".to_owned()),
+            length: Some(bytes.len().to_string()),
             media_type: Some("audio/mpeg".to_owned()),
         }),
         ..Item::default()
@@ -1282,7 +1286,8 @@ fn a_new_named_manual_feed_starts_and_downloads_without_a_web_read() {
             feed,
             diff.id.as_str()
         ),
-        Err(studio_core::manual_upload::UploadError::LiveChanged)
+        Err(studio_core::manual_upload::UploadError::Pipeline(error))
+            if error.kind() == studio_core::pipeline::PipelineErrorKind::Conflict
     ));
     assert!(matches!(
         studio_core::manual_upload::start(
@@ -1293,7 +1298,8 @@ fn a_new_named_manual_feed_starts_and_downloads_without_a_web_read() {
             feed,
             diff.id.as_str()
         ),
-        Err(studio_core::manual_upload::UploadError::LiveChanged)
+        Err(studio_core::manual_upload::UploadError::Pipeline(error))
+            if error.kind() == studio_core::pipeline::PipelineErrorKind::Conflict
     ));
 }
 
@@ -1781,13 +1787,13 @@ fn the_upload_check_names_the_only_file_that_does_not_match() {
     );
 }
 
-#[test]
-fn a_complete_named_upload_records_the_write_and_a_partial_upload_does_not() {
+/// Start the session of a host that keeps names, and serve each of its files.
+fn start_named_upload(
+    s: &Setup,
+    server: &studio_core::testing::TestServer,
+    feed: FeedId,
+) -> (String, Vec<studio_core::manual_upload::PackageFile>) {
     use studio_core::manual_upload;
-    let server = studio_core::testing::TestServer::start(vec![]);
-    let mut s = setup();
-    let feed = new_named_manual_album(&mut s, &server.url(""));
-    add_track(&mut s, feed, "album");
     let web = studio_core::web::Web::new();
     let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
     manual_upload::start(
@@ -1818,6 +1824,174 @@ fn a_complete_named_upload_records_the_write_and_a_partial_upload_does_not() {
             bytes,
         );
     }
+    (diff.id.as_str().to_owned(), files)
+}
+
+#[test]
+fn f230_6a_a_check_with_no_diff_reads_the_last_upload_and_records_no_write() {
+    use studio_core::manual_upload;
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    add_track(&mut s, feed, "album");
+    add_named_track(&mut s, feed, "02 Song.mp3", b"more music");
+    let (shown, files) = start_named_upload(&s, &server, feed);
+    let web = studio_core::web::Web::new();
+    let row = s.collection.feed(feed).unwrap();
+    let connector = s.collection.connector(row.connector_id.unwrap()).unwrap();
+    let mut check = |diff_id: Option<&str>| {
+        let mut hosts = Hosts::new();
+        hosts.insert(
+            connector.id,
+            Box::new(ManualHost::from_config(&connector.config).unwrap()),
+        );
+        let reader = ScriptedReader::empty();
+        let (collection, library) = (&mut s.collection, &s.library);
+        manual_upload::check_upload(collection, hosts, library, &web, &reader, feed, diff_id)
+            .unwrap()
+    };
+    let owner = "ADR 0366 item 39: a check with no shown diff compares the last written files. Use last_upload in manual_upload::check_upload.";
+    let result = check(None);
+    assert_eq!((result.count, result.written), (0, false), "{owner}");
+    assert!(check(Some(&shown)).written);
+    let result = check(None);
+    assert_eq!(
+        (result.matched, result.count, result.written),
+        (files.len(), files.len(), false),
+        "{owner}"
+    );
+    let audio = files[0].address.as_ref().unwrap();
+    let path = audio.strip_prefix(&server.url("")).unwrap();
+    server.set(path, 200, b"different".to_vec());
+    let result = check(None);
+    assert_eq!(
+        (result.matched, result.count),
+        (files.len() - 1, files.len()),
+        "{owner}"
+    );
+}
+
+#[test]
+fn f230_6a_a_repeated_check_reads_each_file_again_until_the_write() {
+    use studio_core::manual_upload;
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    add_track(&mut s, feed, "album");
+    add_named_track(&mut s, feed, "02 Song.mp3", b"more music");
+    let (shown, files) = start_named_upload(&s, &server, feed);
+    let web = studio_core::web::Web::new();
+    let row = s.collection.feed(feed).unwrap();
+    let connector = s.collection.connector(row.connector_id.unwrap()).unwrap();
+    let new_hosts = || {
+        let mut hosts = Hosts::new();
+        hosts.insert(
+            connector.id,
+            Box::new(ManualHost::from_config(&connector.config).unwrap()),
+        );
+        hosts
+    };
+    let view = manual_upload::view(&s.collection, &new_hosts(), &s.library, feed).unwrap();
+    let address = files[0].address.as_ref().unwrap();
+    let first = view
+        .rows
+        .iter()
+        .find(|row| row.planned_address.as_ref() == Some(address))
+        .unwrap();
+    manual_upload::paste(
+        &s.collection,
+        &new_hosts(),
+        &s.library,
+        &web,
+        feed,
+        first.file_id,
+        address,
+    )
+    .unwrap();
+    // The user changes the address of the track and puts it back.
+    for url in ["https://other.example/song.mp3", address] {
+        let url = url.to_owned();
+        pipeline::edit_draft(&s.collection, feed, move |feed| {
+            feed.items[0].value.enclosure.as_mut().unwrap().url = Some(url);
+        })
+        .unwrap();
+        manual_upload::view(&s.collection, &new_hosts(), &s.library, feed).unwrap();
+    }
+    server.set(
+        address.strip_prefix(&server.url("")).unwrap(),
+        404,
+        Vec::new(),
+    );
+    let result = manual_upload::check_upload(
+        &mut s.collection,
+        new_hosts(),
+        &s.library,
+        &web,
+        &ScriptedReader::empty(),
+        feed,
+        Some(&shown),
+    )
+    .unwrap();
+    assert_eq!(
+        (result.matched, result.count, result.written),
+        (files.len() - 1, files.len(), false),
+        "ADR 0366 item 15: a file that passed an earlier check needs a match again before the write. Keep applied_address in manual_upload::record_check."
+    );
+}
+
+#[test]
+fn f230_6a_a_discard_ends_the_upload_session() {
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    add_track(&mut s, feed, "album");
+    start_named_upload(&s, &server, feed);
+    assert!(s.collection.manual_upload_session(feed).unwrap().is_some());
+    pipeline::discard_draft(&s.collection, feed).unwrap();
+    assert!(
+        s.collection.manual_upload_session(feed).unwrap().is_none(),
+        "ADR 0366 item 25: a discard of the draft ends the upload session. Remove the session in pipeline::discard_draft."
+    );
+}
+
+#[test]
+fn f230_6a_the_last_upload_has_the_hash_of_an_accepted_file() {
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let (feed, _) = accepted_named_manual_write(&mut s, &server);
+    let row = s.collection.feed(feed).unwrap();
+    let connector = s.collection.connector(row.connector_id.unwrap()).unwrap();
+    let mut hosts = Hosts::new();
+    hosts.insert(
+        connector.id,
+        Box::new(ManualHost::from_config(&connector.config).unwrap()),
+    );
+    let result = studio_core::manual_upload::check_upload(
+        &mut s.collection,
+        hosts,
+        &s.library,
+        &studio_core::web::Web::new(),
+        &ScriptedReader::empty(),
+        feed,
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        (result.matched, result.count),
+        (2, 2),
+        "ADR 0366 items 8 and 15: compare an accepted file with its hosted SHA-256. Use actual_sha256 in manual_upload::uploaded_files."
+    );
+}
+
+#[test]
+fn a_complete_named_upload_records_the_write_and_a_partial_upload_does_not() {
+    use studio_core::manual_upload;
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    add_track(&mut s, feed, "album");
+    let web = studio_core::web::Web::new();
+    let (shown, files) = start_named_upload(&s, &server, feed);
     let (collection, library) = (&mut s.collection, &s.library);
     let mut hosts = Hosts::new();
     let row = collection.feed(feed).unwrap();
@@ -1843,6 +2017,7 @@ fn a_complete_named_upload_records_the_write_and_a_partial_upload_does_not() {
         &web,
         &ScriptedReader::empty(),
         feed,
+        Some(&shown),
     )
     .unwrap();
     assert!(!result.written);
@@ -1870,6 +2045,7 @@ fn a_complete_named_upload_records_the_write_and_a_partial_upload_does_not() {
         &web,
         &ScriptedReader::empty(),
         feed,
+        Some(&shown),
     )
     .unwrap();
     assert!(result.written);

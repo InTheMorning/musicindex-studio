@@ -215,6 +215,35 @@ export function copyLine(preview) {
   return `Copies ${tracks} and ${recipients} from ${preview.title || ''}.`;
 }
 
+// The link error of a new release, or null when the artist page has the
+// release, or when the release is gone (ADR 0381 item 35).
+export function openReleaseLinkError(shown, feeds) {
+  const release = shown && feeds.find((feed) => feed.id === shown.error.details?.release_id);
+  if (!release) return null;
+  // A page with two roles can have the release as a label only. A link with no
+  // role is a link of the page. The list of roles has no custom role. Such a
+  // link counts when the release has an artist and no other page is its artist.
+  const place = (release.publisher_ids || []).indexOf(shown.artistId);
+  const links = release.publisher_link_roles || [];
+  const roles = links[place] || [];
+  const linked = roles.length ? roles.includes('artist')
+    : !release.no_artist && !links.some((names) => names.includes('artist'));
+  return place >= 0 && linked ? null : shown;
+}
+
+// The notice of a copy that is not complete, or null: the source file that
+// Studio could not read (ADR 0381 item 62) and the refused download of the
+// files (ADR 0363 item 77).
+export function copyNoticeText({ copyFailed = false, copyTitle = null, title = null, filesRefusal = null }) {
+  const lines = [];
+  if (copyFailed) lines.push(`Studio could not read the feed file of ${copyTitle || title || 'the found feed'}. No tracks and no payment recipients are copied.`);
+  if (filesRefusal) {
+    const cause = filesRefusal.message || '';
+    lines.push(`Studio did not download the files of ${title || copyTitle || 'the copy'}. ${cause.charAt(0).toUpperCase()}${cause.slice(1)}.`);
+  }
+  return lines.length > 0 ? lines.join(' ') : null;
+}
+
 // The checkbox of a copy that brings its files, and the line below it
 // (ADR 0291 item 1). Null when the copy has no file or no file host.
 export function bringFilesLabel(preview) {

@@ -128,13 +128,25 @@ impl CheckedTime {
     }
 }
 
+/// The server of a URL: the scheme and the host with its port. Two files of
+/// one host have one clock.
+fn server_of(url: &str) -> String {
+    url::Url::parse(url).map_or_else(
+        |_| url.to_owned(),
+        |parsed| parsed.origin().ascii_serialization(),
+    )
+}
+
 /// The differences between the servers and the computer clock, in memory
 /// only (ADR 0127 item 13). A new start requests the time again.
 #[derive(Debug, Clone, Default)]
 pub struct TimeKeeper {
-    /// For each URL: the server seconds minus the computer seconds, and the
-    /// computer seconds of the measure.
+    /// For each server: the server seconds minus the computer seconds, and
+    /// the computer seconds of the measure.
     differences: BTreeMap<String, (i64, i64)>,
+    /// For each server: the computer seconds of the last request with no
+    /// answer.
+    failures: BTreeMap<String, i64>,
 }
 
 impl TimeKeeper {
@@ -145,28 +157,51 @@ impl TimeKeeper {
     }
 
     fn current(&self, url: &str, now: i64) -> Option<i64> {
-        let (difference, measured) = self.differences.get(url)?;
+        let (difference, measured) = self.differences.get(&server_of(url))?;
         (now.saturating_sub(*measured) < KEEP_SECONDS).then_some(*difference)
     }
 
-    /// The URLs of `urls` that have no current difference, in the sequence
-    /// of the list and with no repeat.
+    /// The URLs of `urls` whose server has no current difference, in the
+    /// sequence of the list and with one URL for each server.
     #[must_use]
     pub fn missing<'a>(&self, urls: &[&'a str], now: i64) -> Vec<&'a str> {
         let mut missing: Vec<&str> = Vec::new();
         for url in urls {
-            if self.current(url, now).is_none() && !missing.contains(url) {
+            if self.current(url, now).is_none()
+                && !missing
+                    .iter()
+                    .any(|other| server_of(other) == server_of(url))
+            {
                 missing.push(url);
             }
         }
         missing
     }
 
+    /// The URLs of `urls` that had no request in the time that an answer
+    /// stays current. A request with no answer counts (ADR 0367 item 58).
+    #[must_use]
+    pub fn not_asked<'a>(&self, urls: &[&'a str], now: i64) -> Vec<&'a str> {
+        let mut urls = self.missing(urls, now);
+        urls.retain(|url| {
+            self.failures
+                .get(&server_of(url))
+                .is_none_or(|asked| now.saturating_sub(*asked) >= KEEP_SECONDS)
+        });
+        urls
+    }
+
+    /// Keep the time of a request that got no answer.
+    pub fn record_failure(&mut self, url: &str, now: i64) {
+        self.failures.insert(server_of(url), now);
+    }
+
     /// Keep the answer of a server: its time `server_seconds` at the
-    /// computer time `now`. A server that did not answer records nothing.
+    /// computer time `now`.
     pub fn record(&mut self, url: &str, server_seconds: i64, now: i64) {
+        self.failures.remove(&server_of(url));
         self.differences
-            .insert(url.to_owned(), (server_seconds - now, now));
+            .insert(server_of(url), (server_seconds - now, now));
     }
 
     /// The checked time at `now`, or `None` when no difference is current
@@ -174,9 +209,18 @@ impl TimeKeeper {
     /// server at `now`.
     #[must_use]
     pub fn checked(&self, now: i64) -> Option<CheckedTime> {
-        let earliest = self
-            .differences
-            .keys()
+        self.checked_for(self.differences.keys().map(String::as_str), now)
+    }
+
+    /// Give the checked time for the selected servers.
+    #[must_use]
+    pub fn checked_for<'a>(
+        &self,
+        urls: impl IntoIterator<Item = &'a str>,
+        now: i64,
+    ) -> Option<CheckedTime> {
+        let earliest = urls
+            .into_iter()
             .filter_map(|url| self.current(url, now))
             .map(|difference| now + difference)
             .min()?;
@@ -493,5 +537,25 @@ mod tests {
             new_build_date(Some("yesterday"), checked(at)),
             BuildDateOutcome::Write(text.to_owned())
         );
+    }
+
+    #[test]
+    fn two_files_of_one_server_have_one_difference_and_one_request() {
+        let mut keeper = TimeKeeper::new();
+        let urls = [
+            "https://Music.example/a.xml",
+            "https://music.example/b/c.xml?x=1",
+            "https://music.example:8443/a.xml",
+            "https://music.example:443/d.xml",
+        ];
+        assert_eq!(
+            keeper.missing(&urls, NOW),
+            [urls[0], urls[2]],
+            "ADR 0367 item 58: ask each server one time. Compare server_of in TimeKeeper::missing."
+        );
+        keeper.record(urls[0], NOW - 600, NOW);
+        assert_eq!(keeper.missing(&urls, NOW), [urls[2]]);
+        keeper.record_failure(urls[2], NOW);
+        assert_eq!(keeper.not_asked(&urls, NOW), Vec::<&str>::new());
     }
 }

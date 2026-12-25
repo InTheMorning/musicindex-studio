@@ -28,7 +28,8 @@ import {
   checkedNostrWrapper, finishNostrSignIn, signInRecovery, REPLACED_RECOVERY_TEXT,
   strengthAdvice, nip46WaitText,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, makeHostSelection, releaseFindSummary, foundPageAction, foundPageInCollection, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, makeHostSelection, releaseFindSummary, foundPageAction, foundPageInCollection, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine, copyNoticeText, openReleaseLinkError } from './addfeeds.js';
+import { conflictNotice } from './conflict.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
 import { hostCardModel, hostLinkNotice, hostTestModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
@@ -49,7 +50,7 @@ const settingsHistory = makeHistory();
 import { InboxPage } from './inboxpage.js';
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, mergeFeedView, canRefreshFeed, followMoveReview } from './outsidecheck.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, conflictFeedView, mergeFeedView, canRefreshFeed, followMoveReview } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -188,6 +189,8 @@ async function withUnlock(work) {
     try {
       return await work();
     } catch (error) {
+      // The release of this request exists. A second request makes it again.
+      if (error.details?.release_id != null) throw error;
       if (!serverMode && vaultStepFor(error) && attempt === 0 && await askUnlock(null, 'create')) continue;
       if (error.status === 423 && error.code === 'vault_locked' && attempt === 0 && await unlockLockedVault()) continue;
       if (needsRecentUnlock(error) && attempt === 0 && await askUnlock(UNLOCK_AGAIN_TEXT)) continue;
@@ -558,7 +561,7 @@ const FIELD_MESSAGES = {
 
 // Split an API error into a field message and an error for a notice.
 function splitError(error, codes) {
-  if (error && codes.includes(error.code)) return { field: FIELD_MESSAGES[error.code], other: null };
+  if (error && codes.includes(error.code)) return { field: FIELD_MESSAGES[error.code] ?? error.message, other: null };
   return { field: null, other: error };
 }
 
@@ -2187,7 +2190,15 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
         body.found_guid = foundPage.found.guid;
         body.found_title = foundPage.found.title;
       }
-      const result = await api('/feeds/new', { method: 'POST', body });
+      let result;
+      try {
+        result = await api('/feeds/new', { method: 'POST', body });
+      } catch (error) {
+        if (error.details?.release_id == null) throw error;
+        await onAdded(null, { linkError: error, artistId: error.details.artist_id, title: title.trim(),
+          copyFailed: error.details.copy_failed === true, copyTitle: copyPreview?.title, filesRefusal: error.details.files_refusal });
+        return;
+      }
       onAdded(result, { type, copied: Boolean(copyFrom), copyFailed: result.copy_failed === true, copyTitle: copyPreview?.title });
     });
   };
@@ -2634,9 +2645,13 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
     });
   };
   const select = async (next) => {
-    if (next === 'replace' && !await askConfirm(CONFIRMS.replaceVault())) return;
-    setSecret('');
-    setMode(next);
+    const show = () => { setSecret(''); setMode(next); };
+    if (next !== 'replace') { show(); return; }
+    // The vault can be locked for a long time, so read the grants now.
+    await run(async () => {
+      const status = await api('/status');
+      if (await askConfirm(CONFIRMS.replaceVault(status.has_app_grants))) show();
+    });
   };
   const unlockError = splitError(error, ['wrong_key']);
   if (mode === 'collections') return html`${heading}<${CollectionsPanel} />
@@ -4331,6 +4346,7 @@ function KeepHostSheet({ connector, baseUrl, onClose, onSaved }) {
 }
 
 function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, onLinked, edit = false, foundList = false, addedTest, onTestShown }) {
+  const nav = useContext(NavContext);
   const [test, setTest] = useState(null);
   useEffect(() => {
     if (addedTest) {
@@ -4410,7 +4426,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     const result = await api('/choose-folder', { method: 'POST', body: { start: root } });
     if (result.path) setRoot(result.path);
   });
-  const addressError = splitError(error, ['invalid_address']);
+  const addressError = splitError(error, ['invalid_address', 'host_has_written_feeds']);
   const nostrErrors = nostrFormErrors(error, ['relays', 'servers', 'gateway']);
   // The state of the relays of an nsite site: `GET /connectors/{id}/site`.
   const site = useAction();
@@ -4491,7 +4507,13 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     <${MoveAllSheet} open=${movingAll} connector=${connector} connectors=${connectors} onMoved=${onMoved} onClose=${() => setMovingAll(false)} />
     <${HostFilesSheet} connector=${connector} open=${showFiles} onOpen=${onOpen} onOpenChanges=${onMoved} onClose=${() => setShowFiles(false)} />
     ${uploadFeed && html`<${ManualUploadSheet} feedId=${uploadFeed} hostName=${connector.name} open afterWrite
-      onReview=${() => onOpen(uploadFeed)} onWritten=${onChanged} onClose=${() => setUploadFeed(null)} />`}
+      onWritten=${() => { setUploadFeed(null); onChanged(); }} onClose=${() => setUploadFeed(null)}
+      onConflict=${(problem) => {
+        const feed = feeds.find((item) => item.id === uploadFeed);
+        setUploadFeed(null);
+        mergeIsNecessary(uploadFeed, feed);
+        nav.go(conflictFeedView(feed, { pageId: uploadFeed, details: problem.details }));
+      }} />`}
     ${areaUpload && html`<${ManualUploadSheet} key=${areaUpload.join(',')} feedId=${areaUpload[0]} feedIds=${areaUpload} hostName=${connector.name}
       open afterWrite checkAtOpen onWritten=${() => { setAreaUpload(null); onChanged(); }} onClose=${() => setAreaUpload(null)} />`}
     <header class="host-head">
@@ -4919,7 +4941,6 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   const [guidTexts, setGuidTexts] = useState({});
   const [writing, setWriting] = useState(false);
   const [manualUpload, setManualUpload] = useState(null);
-  const manualFinish = useRef(null);
   const [folderUploads, setFolderUploads] = useState([]);
   const { busy, error, run } = useAction();
   useEffect(() => {
@@ -4994,6 +5015,9 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     const owner = (feeds || []).find((feed) => feed.id === feedId);
     return (connectors || []).find((connector) => connector.id === owner?.connector_id && connector.kind === 'manual');
   };
+  // Each upload has its own result. A late answer of an earlier upload does
+  // not end the sheet of the next feed.
+  const endUpload = (upload) => setManualUpload((shown) => (shown === upload ? null : shown));
   const openManualUpload = async (feedId) => {
     const host = manualHostFor(feedId);
     if (uploadBlocked(feedId)) return;
@@ -5044,9 +5068,8 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
         const host = manualHostFor(feedId);
         const diff = diffs[feedId].diff;
         if (host?.kind === 'manual') {
-          const uploaded = await new Promise((resolve) => {
-            manualFinish.current = resolve;
-            setManualUpload({ feedId, diff, hostName: host.name, batch: true });
+          const uploaded = await new Promise((resolve, reject) => {
+            setManualUpload({ feedId, diff, hostName: host.name, batch: true, resolve, reject });
           });
           if (!uploaded) failure = 'Upload by hand was not completed.';
         } else {
@@ -5061,7 +5084,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
         failure = e.message === 'Upload by hand was not completed.' ? { text: e.message, details: null } : writeFailParts(e, signErrorText(e.code));
         if (['plan_expired', 'diff_not_approved', 'bad_address'].includes(e.code)) await loadDiff(feedId);
       }
-      current = finishWrite(current, feedId, failure?.text || null, failure?.details || null);
+      current = finishWrite(current, feedId, failure?.text || null, failure?.details || null, failure?.conflict || null);
       setStatuses(current);
     }
     setWriting(false);
@@ -5126,7 +5149,8 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
         const cause = [blocked, statusError(status)].filter(Boolean);
         const summary = html`<span class="text"><span class="label">${feed.title || 'Untitled feed'}</span>
             <span class="summary">${outcome.text}</span>
-            ${cause.map((text) => html`<span class="summary field-error">${breakableText(text)}</span>`)}</span>
+            ${cause.map((text) => html`<span class="summary field-error">${breakableText(text)}</span>`)}
+            ${status?.conflict && conflictNotice(status.conflict).times.map((line) => html`<span class="summary" key=${line}>${line}</span>`)}</span>
           ${status && html`<span class=${`status ${status.state}`} role="status">${statusText(status)}</span>`}`;
         if (!outcome.changed) return html`<div key=${feed.feed_id} class="link-row static">${summary}</div>`;
         const shown = diffs[feed.feed_id];
@@ -5155,7 +5179,9 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
             ${shown?.diff && html`<${HostOperations} diff=${shown.diff} connectors=${connectors || []}
               fromConnectorId=${(feeds || []).find((item) => item.id === feed.feed_id)?.connector_id} />`}
           </div>
-        </details>`, status?.details && html`<details class="disclosure write-details" key=${`details-${feed.feed_id}`}><summary class="link-row"><span class="summary">Details</span></summary><p data-fit-allow-break>${status.details}</p></details>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
+        </details>`, status?.details && html`<details class="disclosure write-details" key=${`details-${feed.feed_id}`}><summary class="link-row"><span class="summary">Details</span></summary><p data-fit-allow-break>${status.details}</p></details>`, status?.conflict && html`<div class="actions" key=${`merge-${feed.feed_id}`}>
+          <button class="button" type="button" data-fit-allow-break disabled=${writing}
+            onClick=${() => go(conflictFeedView((feeds || []).find((item) => item.id === feed.feed_id), { pageId: feed.feed_id, details: status.conflict }))}>Open ${feed.title || 'Untitled feed'}</button></div>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
           <button class="button primary" type="button" disabled=${uploadBlocked(feed.feed_id) || status?.state === 'written'
             || (feed.medium !== 'music' && set.feeds.some((item) => item.medium === 'music' && item.outcome?.outcome === 'changed' && statuses[item.feed_id]?.state !== 'written'))}
             onClick=${() => run(async () => openManualUpload(feed.feed_id))}>Upload It Yourself…</button></div>`,
@@ -5173,21 +5199,26 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       `}
       ${addressBlocked && html`<p class="hint" role="status">${findings.address.write}</p>`}
       <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${() => findings.act(readAgain)} onClose=${() => setCorrecting(null)} />
-      ${manualUpload && html`<${ManualUploadSheet} feedId=${manualUpload.feedId} hostName=${manualUpload.hostName} diff=${manualUpload.diff} guidTexts=${guidTexts}
-        feeds=${feeds} onOpen=${go} open=${true} onClose=${() => { setManualUpload(null); manualFinish.current?.(false); manualFinish.current = null; }}
+      ${manualUpload && html`<${ManualUploadSheet} feedId=${manualUpload.feedId} key=${manualUpload.feedId} hostName=${manualUpload.hostName} diff=${manualUpload.diff} guidTexts=${guidTexts}
+        feeds=${feeds} onOpen=${go} open=${true} onClose=${() => { endUpload(manualUpload); manualUpload.resolve?.(false); }}
         onReview=${async () => { await loadDiff(manualUpload.feedId); }}
+        onConflict=${(problem) => {
+          endUpload(manualUpload);
+          if (manualUpload.batch) { manualUpload.reject(problem); return; }
+          mergeIsNecessary(manualUpload.feedId, (feeds || []).find((feed) => feed.id === manualUpload.feedId));
+          const { text, details, conflict } = writeFailParts(problem, null);
+          setStatuses((before) => finishWrite(before, manualUpload.feedId, text, details, conflict));
+        }}
         onWritten=${async () => {
           window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: manualUpload.feedId } }));
           window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
           if (!manualUpload.batch) {
-            const current = statuses;
-            setStatuses(finishWrite(current, manualUpload.feedId, null));
+            setStatuses((before) => finishWrite(before, manualUpload.feedId, null));
             await onChanged();
             setSet(await setAfterWrite(set, () => api(`/change-sets/${id}`)));
           }
-          setManualUpload(null);
-          manualFinish.current?.(true);
-          manualFinish.current = null;
+          endUpload(manualUpload);
+          manualUpload.resolve?.(true);
         }} />`}`}
   </section>
     ${folderUploads.length > 0 && html`<${ManualUploadSheet} feedId=${folderUploads[0]} feedIds=${folderUploads}
@@ -6070,6 +6101,7 @@ function Shell({ vault, onLock, version }) {
   // The Add a track sheet, by the left panel and by the album page (ADR 0029 item 7).
   const [adding, setAdding] = useState(false);
   const [addingFeed, setAddingFeed] = useState(null);
+  const [releaseLinkError, setReleaseLinkError] = useState(null);
   const [gather, setGather] = useState(null);
   // The sheet of a page action that is open, or null: `{ id, action, above }`.
   const [pageSheet, setPageSheet] = useState(null);
@@ -6403,10 +6435,20 @@ function Shell({ vault, onLock, version }) {
     collectionCount: collectionState.count, open: openRows, inboxCount: inbox?.to_confirm.length || 0,
   });
 
+  const showReleaseLinkError = async (makeInfo) => {
+    const { linkError, artistId } = makeInfo;
+    setCopyNotice(copyNoticeText(makeInfo));
+    if (view.name !== 'feed' || view.id !== artistId) go(newFeedView(artistId));
+    // The error compares with the list, so the list must have the release.
+    try { await load(); } finally { setReleaseLinkError({ artistId, error: linkError }); }
+  };
+  useEffect(() => { if (feeds) setReleaseLinkError((shown) => openReleaseLinkError(shown, feeds)); }, [feeds]);
+
   // A new feed opens its page. The list is loaded before the page opens.
   const addedFeed = async (f, makeInfo, from = view.from) => {
+    if (makeInfo?.linkError) return showReleaseLinkError(makeInfo);
     if (!makeInfo?.collectionLoaded) await load();
-    if (makeInfo?.copyFailed) setCopyNotice(`Studio could not read the feed file of ${makeInfo.copyTitle || f?.title || 'the found feed'}. No tracks and no payment recipients are copied.`);
+    if (makeInfo?.copyFailed) setCopyNotice(copyNoticeText({ ...makeInfo, title: f?.title }));
     if (f && shouldAddTracksAfterNewRelease(makeInfo)) setPendingAddTracks(f.id);
     if (f && from) setOpenRows((open) => revealRows(open, from));
     go(f ? newFeedView(f.id, from) : { name: 'overview' });
@@ -6559,7 +6601,8 @@ function Shell({ vault, onLock, version }) {
       if (draftFeedId !== null && (!answer || answer.feeds.some((feed) => feed.id === draftFeedId))) await draft.load(true);
     },
     // A new release opens with the import sheet "Add tracks" (ADR 0224 item 7).
-    addTracksNext: setPendingAddTracks };
+    addTracksNext: setPendingAddTracks, showReleaseLinkError, releaseLinkError,
+    clearReleaseLinkError: () => setReleaseLinkError(null) };
   const panelProps = { panel, draft, changedFeeds, go, showReleases, onAdding: setAdding, onImporting: setImporting, onAddFeedRow: openAddFeedRow,
     collections: collectionState.collections,
     onLock: lock };

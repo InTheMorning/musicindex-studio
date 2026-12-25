@@ -50,7 +50,7 @@ pub fn writer_for_version(bytes: &[u8], running_version: &str) -> Option<Writer>
     let newer = studio_version.as_ref().and_then(|version| {
         semver::Version::parse(running_version)
             .ok()
-            .map(|running| version > &running)
+            .map(|running| version.cmp_precedence(&running).is_gt())
     });
     Some(Writer {
         text: feed.generator,
@@ -527,17 +527,17 @@ pub fn follow_move_read(
 /// stays (ADR 0259 item 7).
 #[must_use]
 pub fn read_hosted(web: &Web, url: &str) -> Option<Vec<u8>> {
-    read_hosted_file(web, url).ok()
+    read_hosted_file(web, url).ok().map(|file| file.bytes)
 }
 
-/// Read the hosted file, and keep the cause of a failed read.
+/// Read the hosted file with its time, and keep the cause of a failed read.
 ///
 /// # Errors
 ///
 /// Gives the [`crate::web::WebError`] of the read.
-pub fn read_hosted_file(web: &Web, url: &str) -> Result<Vec<u8>, crate::web::WebError> {
+pub fn read_hosted_file(web: &Web, url: &str) -> Result<crate::web::WebFile, crate::web::WebError> {
     let limit = u64::try_from(MAX_FEED_BYTES).unwrap_or(u64::MAX);
-    web.get(url, limit).map(|file| file.bytes)
+    web.get(url, limit)
 }
 
 /// Record the bytes that Studio read from a host. The result of an earlier
@@ -584,6 +584,26 @@ pub fn record_write(
     )
 }
 
+/// End the choice **Keep This File Host** when the public file changed again
+/// (ADR 0370 item 14). A later return to the kept file is a new change. The
+/// stored choice is `PUBLIC`, `FOLDER:PUBLIC` or `FOLDER:`. The last form has no
+/// public file, so it covers the public file that Studio knew.
+fn end_old_choice(check: &mut OutsideRow, public_sha: &str) {
+    let known = check.seen_sha.is_none()
+        || check.seen_sha.as_deref() == Some(public_sha)
+        || check.previous_sha.as_deref() == Some(public_sha);
+    if check
+        .kept_sha
+        .as_deref()
+        .is_some_and(|kept| match kept.rsplit(':').next() {
+            Some("") => !known,
+            kept_public => kept_public != Some(public_sha),
+        })
+    {
+        check.kept_sha = None;
+    }
+}
+
 /// Compare the hosted bytes with the last file that Studio knows, and keep the
 /// result. A feed with no record takes these bytes as its start.
 ///
@@ -597,10 +617,15 @@ pub fn apply_read(
 ) -> Result<OutsideResult, CollectionError> {
     let sha = sha256_hex(&[bytes]);
     let mut check = collection.outside_check(row.id)?.unwrap_or_default();
+    end_old_choice(&mut check, &sha);
     let known = check.seen_sha.is_none()
         || check.seen_sha.as_deref() == Some(sha.as_str())
         || check.previous_sha.as_deref() == Some(sha.as_str())
-        || check.kept_sha.as_deref() == Some(sha.as_str());
+        || check.kept_sha.as_deref().is_some_and(|kept| {
+            // A choice for a folder file also names the public file. It
+            // stays when the next read of the folder fails (ADR 0370 item 14).
+            kept.rsplit(':').next() == Some(sha.as_str())
+        });
     if check.seen_sha.is_none() {
         check.seen_sha = Some(sha.clone());
         check.seen_date = build_date(bytes);
@@ -635,8 +660,54 @@ pub fn apply_result(
     bytes: &[u8],
     result: OutsideResult,
 ) -> Result<OutsideResult, CollectionError> {
+    apply_folder_result(collection, id, bytes, None, result)
+}
+
+/// Keep a folder result with the version of the public file, when available.
+///
+/// # Errors
+///
+/// Gives a collection error when SQLite fails.
+pub fn apply_folder_result(
+    collection: &Collection,
+    id: FeedId,
+    bytes: &[u8],
+    public_bytes: Option<&[u8]>,
+    result: OutsideResult,
+) -> Result<OutsideResult, CollectionError> {
     let mut check = collection.outside_check(id)?.unwrap_or_default();
-    let sha = sha256_hex(&[bytes]);
+    let folder_sha = sha256_hex(&[bytes]);
+    let sha = if let Some(public_bytes) = public_bytes {
+        let sha = format!("{folder_sha}:{}", sha256_hex(&[public_bytes]));
+        // The user kept the host while the public file had no answer. The
+        // choice covers the public file that Studio knew at that time.
+        let public_sha = sha256_hex(&[public_bytes]);
+        let known = check.seen_sha.is_none()
+            || check.seen_sha.as_deref() == Some(public_sha.as_str())
+            || check.previous_sha.as_deref() == Some(public_sha.as_str());
+        if known && check.kept_sha == Some(format!("{folder_sha}:")) {
+            check.kept_sha = Some(sha.clone());
+        }
+        end_old_choice(&mut check, &public_sha);
+        // The choice covers this public file, and the folder reports the same
+        // move. The folder had no answer at the choice, or its file changed.
+        let same_move = matches!(&result, OutsideResult::Moved { url }
+            if new_address(public_bytes).is_some_and(|kept| plain_address(&kept) == plain_address(url.trim())));
+        let covers = |kept: &str| kept.rsplit(':').next() == Some(public_sha.as_str());
+        if same_move && check.kept_sha.as_deref().is_some_and(covers) {
+            check.kept_sha = Some(sha.clone());
+        }
+        sha
+    } else {
+        [check.result_sha.as_deref(), check.kept_sha.as_deref()]
+            .into_iter()
+            .flatten()
+            .find(|sha| {
+                sha.strip_prefix(&folder_sha)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(':'))
+            })
+            .map_or_else(|| format!("{folder_sha}:"), str::to_owned)
+    };
     // "Keep This File Host" hides the result until the file changes again
     // (ADR 0343 item 5).
     let result = if check.kept_sha.as_deref() == Some(sha.as_str()) {
@@ -645,8 +716,9 @@ pub fn apply_result(
         result
     };
     if check.seen_sha.is_none() {
-        check.seen_sha = Some(sha.clone());
-        check.seen_date = build_date(bytes);
+        let seen = public_bytes.unwrap_or(bytes);
+        check.seen_sha = Some(sha256_hex(&[seen]));
+        check.seen_date = build_date(seen);
     }
     let result = match result {
         OutsideResult::Changed { .. } => changed(build_date(bytes), check.seen_date),
@@ -706,13 +778,17 @@ pub fn keep(collection: &Collection, id: FeedId) -> Result<(), CollectionError> 
     collection.set_outside_check(id, &check)
 }
 
+/// Give the address in the move link of a feed file.
+fn new_address(bytes: &[u8]) -> Option<String> {
+    let document = Document::parse_bytes(bytes).ok()?;
+    let url = Feed::read(&document).ok()?.new_feed_url?;
+    Some(url.trim().to_owned())
+}
+
 /// Compare public feed bytes with the feed state.
 #[must_use]
 pub fn compare(row: &FeedRow, bytes: &[u8]) -> OutsideResult {
-    let new_url = Document::parse_bytes(bytes)
-        .ok()
-        .and_then(|doc| Feed::read(&doc).ok())
-        .and_then(|feed| feed.new_feed_url);
+    let new_url = new_address(bytes);
     let plain = |text: &str| plain_address(text.trim()).into_owned();
     let Some(new_url) = new_url else {
         return changed(build_date(bytes), None);
@@ -739,11 +815,7 @@ pub fn compare_folder(row: &FeedRow, bytes: &[u8], folder_url: &str) -> OutsideR
     if let OutsideResult::Moved { url } = compare(row, bytes) {
         return OutsideResult::Moved { url };
     }
-    let new_url = Document::parse_bytes(bytes)
-        .ok()
-        .and_then(|doc| Feed::read(&doc).ok())
-        .and_then(|feed| feed.new_feed_url);
-    match new_url {
+    match new_address(bytes) {
         Some(url) if plain_address(url.trim()) != plain_address(folder_url.trim()) => {
             OutsideResult::Moved { url }
         }
@@ -886,6 +958,7 @@ mod tests {
         let read = crate::discover::PublicFeed {
             version: crate::digest::content_version(&bytes),
             url: "https://new.example/album.xml".to_owned(),
+            last_modified: None,
             bytes,
             feed,
         };
@@ -1559,4 +1632,18 @@ mod tests {
             "ADR 0259 item 8"
         );
     }
+}
+
+#[cfg(test)]
+#[test]
+fn f230_6a_writer_uses_semver_precedence() {
+    let xml = b"<rss><channel><generator>Music Index Studio 1.2.3+z</generator></channel></rss>";
+    assert_eq!(
+        writer_for_version(xml, "1.2.3+a").unwrap().newer,
+        Some(false)
+    );
+    assert_eq!(
+        writer_for_version(xml, "1.2.3-rc.1").unwrap().newer,
+        Some(true)
+    );
 }

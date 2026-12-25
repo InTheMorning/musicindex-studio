@@ -799,7 +799,16 @@ impl<'s> Parser<'s> {
                         cdata: true,
                     }))?;
                 }
-                Event::Comment(_) | Event::Decl(_) | Event::PI(_) | Event::DocType(_) => {
+                Event::Decl(declaration) => {
+                    if let Some(encoding) = declaration.encoding() {
+                        let encoding = encoding.map_err(|error| self.error(error.to_string()))?;
+                        if !encoding.eq_ignore_ascii_case("UTF-8") {
+                            return Err(self.error("the feed is not UTF-8"));
+                        }
+                    }
+                    self.attach(Node::Markup(raw.to_owned()))?;
+                }
+                Event::Comment(_) | Event::PI(_) | Event::DocType(_) => {
                     self.attach(Node::Markup(raw.to_owned()))?;
                 }
                 Event::Eof => break,

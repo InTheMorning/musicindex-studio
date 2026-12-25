@@ -28,3 +28,15 @@ fn new_remote_item_uses_later_source_attribute_order() {
         "observation 5 of the 2026-11-23 walk: xml::attribute_orders must merge later source order"
     );
 }
+
+#[test]
+fn f230_6a_xml_requires_a_utf8_declaration() {
+    for encoding in ["UTF-8", "utf-8", "ISO-8859-1", "UTF-16"] {
+        let xml = format!("<?xml version=\"1.0\" encoding=\"{encoding}\"?><rss/>");
+        assert_eq!(
+            studio_core::xml::Document::parse_bytes(xml.as_bytes()).is_ok(),
+            encoding.eq_ignore_ascii_case("UTF-8"),
+            "{encoding}"
+        );
+    }
+}

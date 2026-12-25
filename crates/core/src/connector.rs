@@ -530,7 +530,7 @@ impl PublicFeedReads {
 
     fn read(web: Option<&crate::web::Web>, address: &str) -> Result<FileRead, ConnectorError> {
         let web = web.ok_or_else(manual_unsupported)?;
-        let bytes = crate::outside::read_hosted_file(web, address).map_err(|error| {
+        let file = crate::outside::read_hosted_file(web, address).map_err(|error| {
             // ADR 0360 items 16 and 17: an answer with an HTTP status is not
             // a host that does not answer.
             if error.kind() == crate::web::WebErrorKind::Status {
@@ -543,9 +543,9 @@ impl PublicFeedReads {
             }
         })?;
         Ok(FileRead {
-            version: crate::digest::content_version(&bytes),
-            bytes,
-            last_modified: None,
+            version: crate::digest::content_version(&file.bytes),
+            bytes: file.bytes,
+            last_modified: file.last_modified,
         })
     }
 }

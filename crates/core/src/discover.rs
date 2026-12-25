@@ -300,6 +300,8 @@ pub struct PublicFeed {
     pub url: String,
     /// The bytes of the feed file that Studio read (ADR 0204 item 4).
     pub bytes: Vec<u8>,
+    /// The HTTP Last-Modified time, in Unix seconds.
+    pub last_modified: Option<i64>,
 }
 
 /// Read one public feed by its address.
@@ -334,6 +336,7 @@ pub fn read_feed(web: &Web, url: &str) -> Result<PublicFeed, ReadFailure> {
         version: content_version(&file.bytes),
         url: file.final_url,
         bytes: file.bytes,
+        last_modified: file.last_modified,
     })
 }
 
@@ -472,6 +475,7 @@ pub fn from_sources(
             version,
             url: read_url,
             bytes,
+            ..
         } = match read_feed(web, &url) {
             Ok(read) => read,
             Err(failure) => {

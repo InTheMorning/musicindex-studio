@@ -8537,8 +8537,8 @@ async fn retiring_a_manual_feed_starts_the_upload_session_for_its_hide_update() 
     );
 }
 
-#[tokio::test]
-async fn a_manual_feed_ticket_rechecks_the_local_live_feed_before_saving() {
+/// A feed on a manual file host with an approved change and its session.
+async fn manual_feed_session() -> (App, studio_core::testing::TestServer, i64, Value, Value) {
     let (app, server, id) = outside_app().await;
     set_library_root(&app);
     let (_, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
@@ -8577,7 +8577,26 @@ async fn a_manual_feed_ticket_rechecks_the_local_live_feed_before_saving() {
         None,
     )
     .await;
+    (app, server, id, diff, session)
+}
+
+#[tokio::test]
+async fn a_manual_feed_ticket_rechecks_the_local_live_feed_before_saving() {
+    let (app, server, id, diff, session) = manual_feed_session().await;
     let ticket = session["feed"]["ticket"].as_str().unwrap();
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/download-check"),
+        Some(json!({ "diff_id": diff["id"], "feed_file": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_ne!(
+        body["ticket"], ticket,
+        "ADR 0366 item 23: the ticket of an open sheet can expire. Issue a new ticket in check_manual_upload_download. {body}"
+    );
+    let ticket = body["ticket"].as_str().unwrap();
     let (saved_status, _, saved) = send_raw(&app, download_request(ticket)).await;
     assert_eq!(saved_status, StatusCode::OK);
     server.set("/new.xml", 200, saved.clone());
@@ -8606,13 +8625,108 @@ async fn a_manual_feed_ticket_rechecks_the_local_live_feed_before_saving() {
         200,
         b"<rss><channel><title>Outside</title></channel></rss>".to_vec(),
     );
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/download-check"),
+        Some(json!({ "diff_id": diff["id"], "feed_file": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "conflict", "{body}");
+    assert!(
+        body["error"]["details"]["draft_started"].is_i64(),
+        "ADR 0366 items 15 and 23: the page needs the conflict and its times before the browser starts the download. Run manual_upload::package in check_manual_upload_download. {body}"
+    );
     let (status, body, _) = send(&app, download_request(ticket)).await;
     assert_eq!(
         status,
         StatusCode::CONFLICT,
         "ADR 0293 item 19: a feed ticket must repeat the live-file check. Stop when it changed. {body}"
     );
-    assert_eq!(body["error"]["code"], "live_feed_changed");
+    assert_eq!(body["error"]["code"], "conflict");
+    assert!(
+        body["error"]["details"]["draft_started"].is_i64(),
+        "ADR 0370 items 38 to 40: the conflict of an upload by hand must give its times. Use pipeline::hosted_conflict in manual_upload::check_live. {body}"
+    );
+}
+
+#[tokio::test]
+async fn f230_6a_an_action_of_the_upload_sheet_needs_its_own_diff() {
+    let (app, server, id, diff, _) = manual_feed_session().await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    let later = FEED.replace("<title>Album</title>", "<title>Later</title>");
+    db.execute(
+        "UPDATE drafts SET draft_xml = ?2 WHERE feed_id = ?1",
+        rusqlite::params![id, later.as_bytes()],
+    )
+    .unwrap();
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/download-check"),
+        Some(json!({ "diff_id": diff["id"], "feed_file": true })),
+    )
+    .await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (StatusCode::CONFLICT, &json!("diff_not_approved")),
+        "ADR 0366 items 23 and 25: a feed with no approval has no download. Run manual_upload::feed_download in check_manual_upload_download. {body}"
+    );
+    db.execute(
+        "UPDATE connectors SET config = ?1 WHERE kind = 'manual'",
+        [json!({ "keeps_address_on_replace": true, "keeps_names": true, "base_url": server.url("") }).to_string()],
+    )
+    .unwrap();
+    let (_, newer) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    let start = format!("/api/v1/feeds/{id}/upload-session");
+    let (status, body) = call(
+        &app,
+        "POST",
+        &start,
+        Some(json!({ "diff_id": newer["id"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let zip = format!("{start}/download-check");
+    let old = json!({ "diff_id": diff["id"], "feed_file": true });
+    let (_, body) = call(&app, "POST", &zip, Some(old)).await;
+    assert_eq!(
+        body["error"]["code"], "diff_not_approved",
+        "ADR 0366 item 25: Save File of an earlier approval says that the draft changed. Give DiffNotApproved in manual_upload::approved_session. {body}"
+    );
+    let (status, body) = call(&app, "POST", &zip, Some(json!({ "diff_id": diff["id"] }))).await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (StatusCode::CONFLICT, &json!("diff_not_approved")),
+        "ADR 0366 item 15: the .zip has the feed file of the shown diff. Run manual_upload::check_shown_diff in check_manual_upload_download. {body}"
+    );
+    server.set("/album.xml", 200, later.into_bytes());
+    let check = format!("{start}/check");
+    let (status, body) = call(&app, "POST", &check, Some(json!({ "diff_id": diff["id"] }))).await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (StatusCode::CONFLICT, &json!("diff_not_approved")),
+        "ADR 0377 item 73: a check must not record a diff that the page does not show. Run manual_upload::check_shown_diff in check_upload. {body}"
+    );
+    let (status, body) = call(&app, "POST", &check, None).await;
+    assert_eq!(
+        (status, &body["written"]),
+        (StatusCode::OK, &json!(false)),
+        "ADR 0366 item 39: a check with no diff records no write. {body}"
+    );
+    let (status, body) = call(
+        &app,
+        "POST",
+        &check,
+        Some(json!({ "diff_id": newer["id"] })),
+    )
+    .await;
+    assert_eq!(
+        (status, &body["count"]),
+        (StatusCode::OK, &json!(1)),
+        "{body}"
+    );
 }
 
 #[tokio::test]
@@ -22846,6 +22960,13 @@ impl TimeLog {
 /// `BUILD_T0`, and the source of server time is a [`TimeProbe`] with
 /// `answer`.
 async fn app_with_time_probe(answer: Option<i64>) -> (App, i64, TimeLog) {
+    app_with_time_probe_configured(answer, |_| {}).await
+}
+
+async fn app_with_time_probe_configured(
+    answer: Option<i64>,
+    configure: impl FnOnce(&mut Workspace) + Send + 'static,
+) -> (App, i64, TimeLog) {
     let data = tempfile::tempdir().unwrap();
     let feeds = tempfile::tempdir().unwrap();
     let workspace = Workspace::open(data.path())
@@ -22872,6 +22993,7 @@ async fn app_with_time_probe(answer: Option<i64>) -> (App, i64, TimeLog) {
     handle
         .with_workspace(move |w| {
             w.server_time = crate::workspace::ServerTimeSource(std::sync::Arc::new(probe));
+            configure(w);
         })
         .await;
     let app = App {
@@ -22970,6 +23092,14 @@ async fn a_server_that_does_not_answer_gives_the_state_no_server_and_the_write_c
     assert_eq!(diff["build_date"]["no_server"], true);
     assert_eq!(diff["build_date"]["set"], false);
     assert_eq!(log.requests().len(), 2);
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert_eq!(diff["build_date"]["no_server"], true);
+    assert_eq!(
+        log.requests().len(),
+        2,
+        "ADR 0367 item 58: Review asked a server again in 10 minutes. Count a request with no answer in TimeKeeper::not_asked."
+    );
     let (status, body) = write_through_routes(&app, id).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let written = std::fs::read_to_string(app.feeds.path().join("a.xml")).unwrap();
@@ -28878,7 +29008,7 @@ async fn f230_the_address_check_of_an_upload_asks_the_index_for_a_followed_url()
         &app,
         "POST",
         &format!("/api/v1/feeds/{id}/upload-session/check"),
-        None,
+        Some(json!({ "diff_id": "any" })),
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
@@ -29393,5 +29523,481 @@ async fn f230_5b_comparison_reports_track_order() {
     assert_eq!(
         answer["track_order_changed"], true,
         "ADR 0370 item 22. Report a change in track order."
+    );
+}
+
+#[tokio::test]
+async fn f230_6a_checked_time_uses_only_the_two_servers_of_this_feed() {
+    // Two feeds of one host have one clock (ADR 0367 item 58).
+    let (app, connector, _) = app_with_time_probe_configured(Some(BUILD_T0), |w| {
+        let mut keeper = w.time_keeper.lock().unwrap();
+        keeper.record(w.index.base_url(), BUILD_T0 - 300, BUILD_T0);
+        keeper.record("https://music.example/album.xml", BUILD_T0 - 301, BUILD_T0);
+        keeper.record("https://other.example/album.xml", BUILD_T0 - 900, BUILD_T0);
+    })
+    .await;
+    let xml = paid_feed("A", "ga", &[ANN, BOB], &[], "");
+    for (path, guid) in [("index.xml", "gi"), ("album.xml", "ga")] {
+        let id = add_paid_feed(&app, connector, path, &xml.replace("ga", guid)).await;
+        call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+        rename_through_route(&app, id, "Changed").await;
+        let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+        assert_eq!(status, StatusCode::OK, "{diff}");
+        assert_eq!(diff["build_date"]["clock_ahead_seconds"], 301, "{diff}");
+    }
+}
+
+#[tokio::test]
+async fn f230_6a_a_second_review_keeps_the_clock_notice_and_sends_no_request() {
+    let (app, connector, log) = app_with_time_probe(Some(BUILD_T0 - 600)).await;
+    let xml = paid_feed("A", "ga", &[ANN, BOB], &[], "");
+    let id = add_paid_feed(&app, connector, "a.xml", &xml).await;
+    call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    rename_through_route(&app, id, "A (Deluxe)").await;
+    let path = format!("/api/v1/feeds/{id}/diff");
+    for review in 1..=2 {
+        let (status, diff) = call(&app, "GET", &path, None).await;
+        assert_eq!(status, StatusCode::OK, "{diff}");
+        assert_eq!(
+            diff["build_date"]["clock_ahead_seconds"], 600,
+            "ADR 0367 item 57: Review {review} must give the clock notice. Give TimePurpose::Known the current answers. {diff}"
+        );
+        assert_eq!(log.requests().len(), 2, "Review {review}");
+    }
+}
+
+#[tokio::test]
+async fn f230_6a_a_kept_host_covers_only_the_public_file_that_studio_knew() {
+    let (app, server, id) = outside_app().await;
+    let address = server.url("/new/album.xml");
+    server.set("/new/album.xml", 200, FEED.as_bytes().to_vec());
+    let collection = Workspace::open(app.data.path()).unwrap().collection;
+    collection
+        .set_address(
+            studio_core::collection::FeedId(id),
+            studio_core::address::AddressSource::Read,
+            Some(&address),
+        )
+        .unwrap();
+    let path = format!("/api/v1/feeds/{id}/outside");
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], Value::Null);
+    server.set("/album.xml", 200, outside_move_xml("g-1", &address));
+    server.set("/new/album.xml", 503, Vec::new());
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], "moved");
+    let (status, body) = call(&app, "POST", &format!("{path}/keep"), None).await;
+    assert!(status.is_success(), "{body}");
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], Value::Null);
+    server.set(
+        "/new/album.xml",
+        200,
+        FEED.replace("Album", "Public change").into_bytes(),
+    );
+    assert_eq!(
+        call(&app, "GET", &path, None).await.1["state"],
+        "moved",
+        "ADR 0370 item 14: a changed public file ends the choice. Compare it with seen_sha in outside::apply_folder_result."
+    );
+}
+
+#[tokio::test]
+async fn f230_6a_a_kept_host_stays_when_the_folder_read_fails() {
+    let (app, server, id) = outside_app().await;
+    let address = server.url("/new/album.xml");
+    server.set("/new/album.xml", 200, FEED.as_bytes().to_vec());
+    let collection = Workspace::open(app.data.path()).unwrap().collection;
+    collection
+        .set_address(
+            studio_core::collection::FeedId(id),
+            studio_core::address::AddressSource::Read,
+            Some(&address),
+        )
+        .unwrap();
+    let path = format!("/api/v1/feeds/{id}/outside");
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], Value::Null);
+    let changed = FEED.replace("Album", "Public change").into_bytes();
+    server.set("/new/album.xml", 200, changed.clone());
+    server.set("/album.xml", 200, outside_move_xml("g-1", &address));
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], "moved");
+    let (status, body) = call(&app, "POST", &format!("{path}/keep"), None).await;
+    assert!(status.is_success(), "{body}");
+    server.set("/album.xml", 503, Vec::new());
+    let (status, body) = call(&app, "GET", &path, None).await;
+    assert_eq!(
+        (status, body.get("state")),
+        (StatusCode::OK, Some(&Value::Null)),
+        "ADR 0370 items 8 and 14: a failed read of the folder does not end the choice. Compare the public part of kept_sha in outside::apply_read."
+    );
+    server.set(
+        "/new/album.xml",
+        200,
+        FEED.replace("Album", "Second change").into_bytes(),
+    );
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], "changed");
+    server.set("/new/album.xml", 200, changed);
+    assert_eq!(
+        call(&app, "GET", &path, None).await.1["state"],
+        "changed",
+        "ADR 0370 item 14: the choice ended when the public file changed again. Clear kept_sha in outside::end_old_choice."
+    );
+}
+
+#[tokio::test]
+async fn f230_6a_a_public_choice_stays_when_the_folder_answers_again() {
+    let (app, server, id) = outside_app().await;
+    let address = server.url("/new/album.xml");
+    server.set("/new/album.xml", 200, FEED.as_bytes().to_vec());
+    let collection = Workspace::open(app.data.path()).unwrap().collection;
+    collection
+        .set_address(
+            studio_core::collection::FeedId(id),
+            studio_core::address::AddressSource::Read,
+            Some(&address),
+        )
+        .unwrap();
+    let path = format!("/api/v1/feeds/{id}/outside");
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], Value::Null);
+    let moved = outside_move_xml("g-1", &server.url("/third/album.xml"));
+    server.set("/new/album.xml", 200, moved.clone());
+    server.set("/album.xml", 503, Vec::new());
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], "moved");
+    let (status, body) = call(&app, "POST", &format!("{path}/keep"), None).await;
+    assert!(status.is_success(), "{body}");
+    let mut folder = moved.clone();
+    folder.push(b'\n');
+    for file in [folder, moved] {
+        server.set("/album.xml", 200, file);
+        assert_eq!(
+            call(&app, "GET", &path, None).await.1["state"],
+            Value::Null,
+            "ADR 0370 item 14: the public file did not change, so the choice stays. Give kept_sha the folder form in outside::apply_folder_result."
+        );
+    }
+}
+
+#[tokio::test]
+async fn f230_6a_a_public_choice_ends_when_the_earlier_file_comes_back() {
+    let (app, server, id) = outside_app().await;
+    let path = format!("/api/v1/feeds/{id}/outside");
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], Value::Null);
+    let moved = outside_move_xml("g-1", &server.url("/new/album.xml"));
+    server.set("/album.xml", 200, moved.clone());
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], "moved");
+    let (status, body) = call(&app, "POST", &format!("{path}/keep"), None).await;
+    assert!(status.is_success(), "{body}");
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], Value::Null);
+    server.set("/album.xml", 200, FEED.as_bytes().to_vec());
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], Value::Null);
+    server.set("/album.xml", 200, moved);
+    assert_eq!(
+        call(&app, "GET", &path, None).await.1["state"],
+        "moved",
+        "ADR 0370 item 14: the public file changed after the choice. Clear a public kept_sha in outside::end_old_choice."
+    );
+}
+
+#[tokio::test]
+async fn f230_6a_keep_host_expires_when_the_public_copy_changes() {
+    let (app, server, id) = outside_app().await;
+    let address = server.url("/new/album.xml");
+    server.set("/new/album.xml", 200, FEED.as_bytes().to_vec());
+    server.set("/album.xml", 200, outside_move_xml("g-1", &address));
+    let collection = Workspace::open(app.data.path()).unwrap().collection;
+    collection
+        .set_address(
+            studio_core::collection::FeedId(id),
+            studio_core::address::AddressSource::Read,
+            Some(&address),
+        )
+        .unwrap();
+    let path = format!("/api/v1/feeds/{id}/outside");
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], "moved");
+    let (status, body) = call(&app, "POST", &format!("{path}/keep"), None).await;
+    assert!(status.is_success(), "{body}");
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], Value::Null);
+    server.set("/new/album.xml", 503, Vec::new());
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], Value::Null);
+    server.set(
+        "/new/album.xml",
+        200,
+        FEED.replace("Album", "Public change").into_bytes(),
+    );
+    assert_eq!(call(&app, "GET", &path, None).await.1["state"], "moved");
+}
+
+#[tokio::test]
+async fn f230_6a_artist_link_failure_keeps_the_new_release() {
+    let (app, connector) = publisher_app().await;
+    let artist = make_feed(
+        &app,
+        new_feed_body(
+            connector,
+            "artist.xml",
+            "Artist",
+            Some("publisher"),
+            Some("artist"),
+        ),
+    )
+    .await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE feeds SET connector_id = NULL WHERE id = ?1",
+        [artist["id"].as_i64().unwrap()],
+    )
+    .unwrap();
+    let mut body = new_feed_body(connector, "release.xml", "Release", Some("music"), None);
+    body["publisher_id"] = artist["id"].clone();
+    let (status, error) = call(&app, "POST", "/api/v1/feeds/new", Some(body)).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "read_only");
+    let collection = Workspace::open(app.data.path()).unwrap().collection;
+    let release = collection
+        .feeds()
+        .unwrap()
+        .into_iter()
+        .find(|row| row.title.as_deref() == Some("Release"))
+        .unwrap();
+    assert_eq!(error["error"]["details"]["release_id"], release.id.0);
+    assert!(collection.draft(release.id).unwrap().is_some());
+}
+
+#[tokio::test]
+async fn f230_6a_a_link_failure_still_starts_the_copied_files() {
+    let source = web_feeds();
+    source.set("/track.mp3", 200, b"local audio bytes".to_vec());
+    source.set(
+        "/copy.xml",
+        200,
+        format!(
+            "<rss version=\"2.0\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Source</title><podcast:guid>source-guid</podcast:guid><podcast:medium>music</podcast:medium><item><title>Track</title><enclosure url=\"{}/track.mp3\" type=\"audio/mpeg\" length=\"17\"/></item></channel></rss>",
+            source.url("")
+        )
+        .into_bytes(),
+    );
+    let app = app_with_index(&source.url(""));
+    let host_root = tempfile::tempdir().unwrap();
+    let host_id = add_host(&app, "Music", host_root.path(), "https://music.example").await;
+    let artist = make_artist_page(&app, host_id, "artist.xml", "Artist").await;
+    set_library_root(&app);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE feeds SET connector_id = NULL WHERE id = ?1",
+        [artist["id"].as_i64().unwrap()],
+    )
+    .unwrap();
+    let (status, error) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/new",
+        Some(json!({
+            "connector_id": host_id,
+            "path": "copied.xml",
+            "title": "Copied Release",
+            "author": "Artist",
+            "publisher_id": artist["id"],
+            "copy_from": source.url("/copy.xml"),
+            "bring_files": true
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    let id = error["error"]["details"]["release_id"].as_i64().unwrap();
+    let (_, downloads) = call(&app, "GET", &format!("/api/v1/feeds/{id}/downloads"), None).await;
+    assert_eq!(
+        downloads["downloads"].as_array().unwrap().len(),
+        1,
+        "ADR 0381 items 35 and 61: the release stays, so its files must start. Queue them before the link error in new_album_feed. {downloads}"
+    );
+}
+
+#[tokio::test]
+async fn f230_6a_a_link_failure_keeps_the_other_causes_of_a_copy() {
+    let source = web_feeds();
+    let feed = format!(
+        "<rss version=\"2.0\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Source</title><podcast:guid>source-guid</podcast:guid><podcast:medium>music</podcast:medium><item><title>Track</title><enclosure url=\"{}/track.mp3\" type=\"audio/mpeg\" length=\"17\"/></item></channel></rss>",
+        source.url("")
+    );
+    source.set("/copy.xml", 200, feed.into_bytes());
+    let app = app_with_index(&source.url(""));
+    let host_root = tempfile::tempdir().unwrap();
+    let host_id = add_host(&app, "Music", host_root.path(), "https://music.example").await;
+    let artist = make_artist_page(&app, host_id, "artist.xml", "Artist").await;
+    set_library_root(&app);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE feeds SET connector_id = NULL WHERE id = ?1",
+        [artist["id"].as_i64().unwrap()],
+    )
+    .unwrap();
+    let (status, body) = call(
+        &app,
+        "PUT",
+        "/api/v1/library/limits",
+        Some(json!({ "download_max_file_bytes": 1, "download_min_free_bytes": 1 })),
+    )
+    .await;
+    assert!(status.is_success(), "{body}");
+    let copy = |path: &str, from: &str| {
+        json!({
+            "connector_id": host_id, "path": path, "title": path, "author": "Artist",
+            "publisher_id": artist["id"], "copy_from": source.url(from), "bring_files": true
+        })
+    };
+    let (_, large) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/new",
+        Some(copy("large.xml", "/copy.xml")),
+    )
+    .await;
+    let details = &large["error"]["details"];
+    assert_eq!(details["copy_failed"], false, "{large}");
+    assert!(
+        details["files_refusal"]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("download_max_file_bytes")),
+        "ADR 0363 item 77: a link failure must not hide the refused download. Give files_refusal in new_album_feed. {large}"
+    );
+    source.set("/copy.xml", 503, Vec::new());
+    let (_, unread) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/new",
+        Some(copy("unread.xml", "/copy.xml")),
+    )
+    .await;
+    assert_eq!(
+        unread["error"]["details"]["copy_failed"], true,
+        "ADR 0381 items 35 and 62: a link failure must not hide a source that Studio could not read. Give copy_failed in new_album_feed. {unread}"
+    );
+}
+
+#[tokio::test]
+async fn f230_6a_a_host_with_written_feeds_keeps_its_public_address() {
+    let (app, connector) = publisher_app().await;
+    let feed = make_feed(
+        &app,
+        new_feed_body(connector, "release.xml", "Release", Some("music"), None),
+    )
+    .await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "INSERT INTO feed_writes (feed_id, written_at, written_xml) VALUES (?1, 1, ?2)",
+        rusqlite::params![feed["id"].as_i64().unwrap(), FEED.as_bytes()],
+    )
+    .unwrap();
+    let path = format!("/api/v1/connectors/{connector}");
+    let (status, error) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({"base_url":"", "name":"Changed"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "host_has_written_feeds");
+    assert_eq!(
+        error["error"]["message"],
+        "Studio wrote feeds on this file host. Move them to a different file host before you remove its public address."
+    );
+    let collection = Workspace::open(app.data.path()).unwrap().collection;
+    let row = collection
+        .connector(studio_core::collection::ConnectorId(connector))
+        .unwrap();
+    assert_eq!(row.name, "Home");
+    assert_eq!(
+        studio_core::address::folder_url(&row).as_deref(),
+        Some("https://music.example")
+    );
+}
+
+#[tokio::test]
+async fn f230_6a_manual_upload_checks_the_changed_stream_before_it_starts() {
+    let app = app();
+    let (base, _, draft) = draft_with_stream(&app, "http://127.0.0.1:9/stream").await;
+    let mut model = draft["model"].clone();
+    model["live_items"][0]["item"]["enclosure"]["media_type"] = json!("audio/aac");
+    let (status, body) = call(
+        &app,
+        "PUT",
+        &format!("{base}/draft"),
+        Some(json!({
+            "revision": draft["revision"], "model": model
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind='manual', config='{\"keeps_address_on_replace\":false}'",
+        [],
+    )
+    .unwrap();
+    db.execute("UPDATE feeds SET public_url=NULL, address_source=NULL", [])
+        .unwrap();
+    db.execute("DELETE FROM feed_addresses", []).unwrap();
+    let (status, diff) = call(&app, "GET", &format!("{base}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let path = format!("{base}/upload-session");
+    let (status, error) = call(&app, "POST", &path, Some(json!({"diff_id":diff["id"]}))).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert_eq!(error["error"]["code"], "bad_live_item");
+}
+
+#[tokio::test]
+async fn f230_6a_manual_upload_start_refuses_a_bad_followed_link() {
+    let (app, server, id) = outside_app_with(|server| {
+        studio_core::move_link::ScriptedReader::empty().with_failure(
+            &server.url("/followed.xml"),
+            studio_core::discover::FailKind::Gone,
+        )
+    })
+    .await;
+    set_library_root(&app);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind='manual', config=json_object('keeps_names', json('true'), 'keeps_address_on_replace', json('true'), 'base_url', ?1)",
+        [server.url("")],
+    ).unwrap();
+    let base = format!("/api/v1/feeds/{id}");
+    let (_, draft) = call(&app, "GET", &format!("{base}/draft"), None).await;
+    let mut model = draft["model"].clone();
+    model["new_feed_url"] = json!(server.url("/followed.xml"));
+    let (status, body) = call(
+        &app,
+        "PUT",
+        &format!("{base}/draft"),
+        Some(json!({
+            "revision": draft["revision"], "model": model
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, diff) = call(&app, "GET", &format!("{base}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let path = format!("{base}/upload-session");
+    let (status, error) = call(&app, "POST", &path, Some(json!({"diff_id":diff["id"]}))).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert_eq!(error["error"]["code"], "bad_move_link");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn two_reviews_at_the_same_time_send_two_time_requests_and_give_one_diff() {
+    let (app, connector, log) = app_with_time_probe(Some(BUILD_T0)).await;
+    let xml = paid_feed("A", "ga", &[ANN, BOB], &[], "");
+    let id = add_paid_feed(&app, connector, "a.xml", &xml).await;
+    call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    rename_through_route(&app, id, "A (Deluxe)").await;
+    let path = format!("/api/v1/feeds/{id}/diff");
+    let ((_, first), (_, second)) = tokio::join!(
+        call(&app, "GET", &path, None),
+        call(&app, "GET", &path, None)
+    );
+    assert_eq!(first["build_date"]["no_server"], false, "{first}");
+    assert_eq!(second["build_date"]["no_server"], false, "{second}");
+    assert_eq!(first["id"], second["id"]);
+    assert_eq!(
+        log.requests().len(),
+        2,
+        "ADR 0367 item 58: let TimeRequest::ask run one at a time."
     );
 }

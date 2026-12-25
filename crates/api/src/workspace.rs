@@ -724,19 +724,74 @@ fn default_server_time() -> ServerTimeSource {
 /// The URLs that a route asks for the time of a server, taken under the lock
 /// of the workspace (ADR 0127 item 13). The route asks them with no lock.
 pub(crate) struct TimeRequest {
-    urls: Vec<String>,
+    wanted: Vec<String>,
+    purpose: TimePurpose,
     source: ServerTimeSource,
+    keeper: Arc<Mutex<TimeKeeper>>,
+    gate: Arc<Mutex<()>>,
+    clock: Option<WallClock>,
+}
+
+/// The work that needs the time of a server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TimePurpose {
+    /// Review asks each server one time in 10 minutes, also when the server
+    /// gave no answer (ADR 0367 item 58).
+    Review,
+    /// The write of a connected app asks again after a failed request.
+    GrantedWrite,
+    /// The route dates no change. It uses the current answers and sends no
+    /// request, so that the clock notice stays.
+    Known,
 }
 
 impl TimeRequest {
-    /// Ask each server and give its answer: the URL and the Unix seconds of
-    /// the server. A server that does not answer gives nothing. This
-    /// function holds no lock.
-    pub(crate) fn ask(&self) -> Vec<(String, i64)> {
-        self.urls
-            .iter()
-            .filter_map(|url| Some((url.clone(), self.source.0.server_time(url)?)))
-            .collect()
+    /// Ask each server with no current answer, and give the checked time.
+    /// Gives `None` when no server has a current answer. This function holds
+    /// no lock of the workspace. A second request waits for the first one and
+    /// then uses its answers.
+    pub(crate) fn ask(&self) -> Option<CheckedTime> {
+        let refs: Vec<&str> = self.wanted.iter().map(String::as_str).collect();
+        if self.purpose == TimePurpose::Known {
+            return locked(&self.keeper).checked_for(refs, self.now());
+        }
+        let _one_at_a_time = locked(&self.gate);
+        let missing = {
+            let keeper = locked(&self.keeper);
+            match self.purpose {
+                TimePurpose::Review => keeper.not_asked(&refs, self.now()),
+                TimePurpose::GrantedWrite | TimePurpose::Known => keeper.missing(&refs, self.now()),
+            }
+        };
+        for url in missing {
+            let answer = self.source.0.server_time(url);
+            let now = self.now();
+            let mut keeper = locked(&self.keeper);
+            match answer {
+                Some(seconds) => keeper.record(url, seconds, now),
+                None => keeper.record_failure(url, now),
+            }
+        }
+        locked(&self.keeper).checked_for(refs, self.now())
+    }
+
+    fn now(&self) -> i64 {
+        i64::try_from(wall_seconds(self.clock.as_ref())).unwrap_or(i64::MAX)
+    }
+}
+
+fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+fn wall_seconds(clock: Option<&WallClock>) -> u64 {
+    match clock {
+        Some(clock) => (clock.0)(),
+        None => std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs()),
     }
 }
 
@@ -887,6 +942,8 @@ pub struct Workspace {
     /// source that asks them (ADR 0127 item 13). The lock of the keeper is
     /// never held during a request.
     pub(crate) time_keeper: Arc<Mutex<TimeKeeper>>,
+    /// Lets one time request run at a time.
+    time_gate: Arc<Mutex<()>>,
     pub(crate) server_time: ServerTimeSource,
     pub(crate) index: MusicIndex,
     pub(crate) inbox: studio_core::inbox::Snapshot,
@@ -1106,6 +1163,7 @@ impl Workspace {
             inbox: studio_core::inbox::Snapshot::default(),
             inbox_error: None,
             time_keeper: Arc::new(Mutex::new(TimeKeeper::new())),
+            time_gate: Arc::new(Mutex::new(())),
             server_time: default_server_time(),
             index: MusicIndex::new(Web::with_policy(&NetPolicy::Open), DEFAULT_API),
             lookup_relays: LOOKUP_RELAYS.iter().map(|r| (*r).to_owned()).collect(),
@@ -1388,59 +1446,27 @@ impl Workspace {
     /// The time for the signed requests of the apps, in seconds since the
     /// Unix epoch.
     pub(crate) fn now_secs(&self) -> u64 {
-        match &self.wall_clock {
-            Some(clock) => (clock.0)(),
-            None => std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |d| d.as_secs()),
-        }
+        wall_seconds(self.wall_clock.as_ref())
     }
 
     /// The servers to ask for the time before a route dates a change, and
     /// their source (ADR 0127 item 13). `feed_url` is the URL of the draft.
     /// A server with a current difference is not asked again.
-    pub(crate) fn time_request(&self, feed_url: Option<String>) -> TimeRequest {
+    pub(crate) fn time_request(
+        &self,
+        feed_url: Option<String>,
+        purpose: TimePurpose,
+    ) -> TimeRequest {
         let mut wanted = vec![self.index.base_url().to_owned()];
         wanted.extend(feed_url);
-        let now = i64::try_from(self.now_secs()).unwrap_or(i64::MAX);
-        let urls = {
-            let keeper = self
-                .time_keeper
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let refs: Vec<&str> = wanted.iter().map(String::as_str).collect();
-            keeper
-                .missing(&refs, now)
-                .into_iter()
-                .map(str::to_owned)
-                .collect()
-        };
         TimeRequest {
-            urls,
+            wanted,
+            purpose,
             source: self.server_time.clone(),
+            keeper: Arc::clone(&self.time_keeper),
+            gate: Arc::clone(&self.time_gate),
+            clock: self.wall_clock.clone(),
         }
-    }
-
-    /// A request for no server: a route that dates no change.
-    pub(crate) fn time_request_none(&self) -> TimeRequest {
-        TimeRequest {
-            urls: Vec::new(),
-            source: self.server_time.clone(),
-        }
-    }
-
-    /// Keep the answers of the servers and give the checked time (ADR 0127
-    /// items 7 and 13). Gives `None` when no server has a current answer.
-    pub(crate) fn checked_time(&self, answers: &[(String, i64)]) -> Option<CheckedTime> {
-        let now = i64::try_from(self.now_secs()).unwrap_or(i64::MAX);
-        let mut keeper = self
-            .time_keeper
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        for (url, seconds) in answers {
-            keeper.record(url, *seconds, now);
-        }
-        keeper.checked(now)
     }
 
     /// Use `clock` for the rule of the recent unlock (ADR 0106 item 2).
@@ -2305,12 +2331,17 @@ impl Workspace {
     /// The user vault is not read.
     ///
     /// # Errors
-    /// Gives `grant_key_stale` for a wrong key and `grant_vault_incomplete` for a missing secret or file.
+    /// Gives `grant_key_stale` for a missing or wrong key and `grant_vault_incomplete` for a missing secret or file.
     pub(crate) fn open_grant_vault(
         &self,
         show: &FeedGrant,
         key: &str,
     ) -> Result<Option<OpenVault>, ApiError> {
+        // ADR 0364 item 41: each granted write sends the key, also for a host
+        // with no secret.
+        if key.is_empty() {
+            return Err(ApiError::grant_key_stale());
+        }
         let secret_ids = self.grant_secret_ids(show.feed_id)?;
         if secret_ids.is_empty() {
             return Ok(None);

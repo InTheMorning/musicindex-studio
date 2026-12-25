@@ -21,38 +21,30 @@ use crate::pipeline::{self, PipelineError, PipelineErrorKind};
 use crate::web::{HashedFile, Web};
 use crate::xml::Document;
 
-/// The outcome of the live feed check for an upload session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LiveCheckError {
-    /// Studio could not read the live feed.
-    ReadFailed,
-    /// The live feed bytes differ from the saved session bytes.
-    Changed,
-}
-
-/// Check the live feed bytes for an upload session.
-///
-/// # Errors
-///
-/// Gives `ReadFailed` when the address cannot be read. Gives `Changed` when
-/// the current bytes differ from the expected bytes.
-pub fn check_live(
+/// Check the live feed bytes for an upload session. A changed feed gives the
+/// conflict of a write, with its times, so that Review opens the merge (ADR
+/// 0366 item 18, ADR 0370 items 38 to 40).
+fn check_live(
+    collection: &Collection,
     web: &Web,
+    feed: FeedId,
     address: Option<&str>,
     expected: Option<&[u8]>,
-) -> Result<Option<Vec<u8>>, LiveCheckError> {
-    match (address, expected) {
-        (None, None) => Ok(None),
-        (None, Some(_)) => Err(LiveCheckError::Changed),
-        (Some(address), expected) => {
-            let bytes =
-                crate::outside::read_hosted(web, address).ok_or(LiveCheckError::ReadFailed)?;
-            if expected.is_some_and(|expected| expected != bytes) {
-                return Err(LiveCheckError::Changed);
-            }
-            Ok(Some(bytes))
-        }
+) -> Result<Option<Vec<u8>>, UploadError> {
+    const CHANGED: &str = "the live feed changed after the draft started";
+    let Some(address) = address else {
+        return match expected {
+            None => Ok(None),
+            Some(_) => Err(pipeline::hosted_conflict(collection, feed, CHANGED, None)?.into()),
+        };
+    };
+    let file = crate::outside::read_hosted_file(web, address)
+        .map_err(|_unread| UploadError::LiveReadFailed)?;
+    if expected.is_some_and(|expected| expected != file.bytes) {
+        let read = Some((file.bytes.as_slice(), file.last_modified));
+        return Err(pipeline::hosted_conflict(collection, feed, CHANGED, read)?.into());
     }
+    Ok(Some(file.bytes))
 }
 
 /// The condition of one file in a manual upload session.
@@ -379,8 +371,19 @@ pub fn refresh_rows(
         Feed::read(&Document::parse_bytes(&draft.base_xml)?)?
     };
     let model = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+    let used = pipeline::feed_addresses(&model);
     let mut planner = inventory::ReleasePlanner::new(collection, hosts, &feed_row)?;
     for row in &mut rows {
+        // The user can remove the file from the draft after its check, and put
+        // it back. A checked file of the draft always needs a check again.
+        let in_draft = |address: &String| {
+            let plain = crate::media::plain_address(address);
+            used.iter().any(|value| value.as_ref() == plain)
+        };
+        if row.applied_address.is_none() && row.status == RowStatus::Checked {
+            row.applied_address.clone_from(&row.planned_address);
+        }
+        row.applied_address = row.applied_address.take().filter(in_draft);
         let file = collection.library_file(LibraryFileId(row.file_id))?;
         if row.replaces.is_none() && file.media_type.starts_with("audio/") {
             let target = planner.plan(&file)?;
@@ -478,8 +481,6 @@ pub enum UploadError {
     DiffNotApproved,
     /// Studio could not read the live feed (items 13 and 19).
     LiveReadFailed,
-    /// The live feed changed (items 13 and 19).
-    LiveChanged,
     /// The row is not in the session.
     RowNotFound,
     /// **Use It Anyway** needs a row with different bytes (item 17).
@@ -518,15 +519,6 @@ impl From<CollectionError> for UploadError {
     }
 }
 
-impl From<LiveCheckError> for UploadError {
-    fn from(error: LiveCheckError) -> Self {
-        match error {
-            LiveCheckError::ReadFailed => Self::LiveReadFailed,
-            LiveCheckError::Changed => Self::LiveChanged,
-        }
-    }
-}
-
 /// The result of a paste or of **Use It Anyway** on one row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RowResult {
@@ -546,6 +538,8 @@ pub struct SessionView {
     /// True when each file row is done and the approved diff is the current
     /// diff. Only then can the person save the feed file (items 18 and 19).
     pub feed_ready: bool,
+    /// True when the approved diff is the current diff.
+    pub approved: bool,
     /// The ID of the approved diff of the session.
     pub diff_id: String,
 }
@@ -714,6 +708,7 @@ pub fn start(
         hosts,
         library,
         web,
+        web,
         feed,
         diff_id,
         None,
@@ -735,6 +730,7 @@ pub fn start_confirmed(
     hosts: &Hosts,
     library: &Library,
     web: &Web,
+    streams: &dyn crate::stream::StreamCheck,
     feed: FeedId,
     diff_id: &str,
     confirm_guid_change: Option<&str>,
@@ -750,12 +746,14 @@ pub fn start_confirmed(
     let model = Feed::read(&Document::parse_bytes(&draft.draft_xml).map_err(PipelineError::from)?)
         .map_err(PipelineError::from)?;
     pipeline::check_written_values(&model, &draft, false)?;
+    pipeline::check_changed_streams(&draft, streams, false)?;
     let row = collection.feed(feed)?;
     let address = row
         .public_url
         .as_deref()
         .filter(|_| !draft.base_xml.is_empty());
-    let live = check_live(web, address, address.map(|_| draft.base_xml.as_slice()))?;
+    let base = address.map(|_| draft.base_xml.as_slice());
+    let live = check_live(collection, web, feed, address, base)?;
     if let Some(live) = &live {
         collection.add_snapshot(feed, &version(live), live)?;
     }
@@ -795,13 +793,13 @@ pub fn view(
     let rows = refresh_rows(collection, hosts, feed, previous)?;
     save_session(collection, &mut session, &rows)?;
     let done = files_done(&rows);
-    let feed_ready = done
-        && current_diff_id(collection, hosts, library, feed)? == session.approved_diff_id
+    let approved = current_diff_id(collection, hosts, library, feed)? == session.approved_diff_id
         && session_confirmation(collection, feed, &session).is_ok();
     Ok(SessionView {
         rows,
         files_done: done,
-        feed_ready,
+        feed_ready: done && approved,
+        approved,
         diff_id: session.approved_diff_id,
     })
 }
@@ -853,6 +851,28 @@ pub fn paste(
         connector_id,
         [(address, check.status == RowStatus::Checked)],
     )?;
+    record_check(
+        collection, hosts, library, feed, &mut rows, index, address, &check,
+    )
+}
+
+/// Keep the result of one address check in the session.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the check, its row and the stores are separate values"
+)]
+fn record_check(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    feed: FeedId,
+    rows: &mut [UploadRow],
+    index: usize,
+    address: &str,
+    check: &AddressCheck,
+) -> Result<RowResult, UploadError> {
+    let (mut session, _) = load_session(collection, feed)?;
+    let (connector_id, _) = manual_host(collection, feed)?;
     let row = &mut rows[index];
     row.address = Some(address.to_owned());
     row.status = check.status;
@@ -867,9 +887,14 @@ pub fn paste(
     if check.status == RowStatus::Checked
         && let Some(hosted) = &check.hosted
     {
+        // The check of a host that keeps names reads each file again until the
+        // write is complete. The host record alone ends `needed`.
+        if row.planned_address.is_some() {
+            row.applied_address = Some(address.to_owned());
+        }
         collection.put_manual_host_file(
             connector_id,
-            LibraryFileId(row_id),
+            LibraryFileId(row.file_id),
             address,
             hosted.size,
             &row.media_type,
@@ -877,11 +902,11 @@ pub fn paste(
         )?;
     }
     let diff_id = if check.status == RowStatus::Checked {
-        settle_rows(collection, hosts, library, feed, &mut rows)?
+        settle_rows(collection, hosts, library, feed, rows)?
     } else {
         None
     };
-    save_session(collection, &mut session, &rows)?;
+    save_session(collection, &mut session, rows)?;
     Ok(RowResult {
         status: check.status,
         diff_id,
@@ -960,7 +985,7 @@ fn approved_session(
 ) -> Result<(ManualUploadSession, Option<String>), UploadError> {
     let (session, rows) = load_session(collection, feed)?;
     if session.approved_diff_id != diff_id {
-        return Err(UploadError::NoSession);
+        return Err(UploadError::DiffNotApproved);
     }
     if !files_done(&rows) {
         return Err(UploadError::FilesNotChecked);
@@ -1006,7 +1031,7 @@ pub fn feed_download(
         .public_url
         .as_deref()
         .filter(|_| session.live_xml.is_some());
-    check_live(web, address, session.live_xml.as_deref())?;
+    check_live(collection, web, feed, address, session.live_xml.as_deref())?;
     let path = upload_feed_path(collection, feed)?;
     let name = path
         .rsplit('/')
@@ -1355,6 +1380,19 @@ fn write_feed_verified(
     let verified = ManualHost::from_config(&connector_row.config)
         .map_err(PipelineError::from)?
         .verified(path.clone(), live, approved_sha);
+    // The write ends the session, so collect its files first.
+    let uploaded = if hosts
+        .get(connector_id)
+        .map_err(PipelineError::from)?
+        .keeps_file_names()
+    {
+        Some(LastUpload {
+            connector: connector_id.0,
+            files: uploaded_files(collection, &hosts, &row, &session)?,
+        })
+    } else {
+        None
+    };
     hosts.insert(connector_id, Box::new(verified));
     let approved = pipeline::DiffId::new(diff_id.to_owned());
     // The write removes the draft, so read the visibility change first.
@@ -1374,6 +1412,12 @@ fn write_feed_verified(
     )?;
     collection.set_feed_location(feed, connector_id, &path, Some(address))?;
     collection.record_manual_feed_address(feed, address)?;
+    if let Some(uploaded) = uploaded {
+        collection.set_setting(
+            &format!("manual_upload_{}", feed.0),
+            &serde_json::to_value(uploaded).map_err(package_error)?,
+        )?;
+    }
     if allow_new_address && before.as_deref().is_some_and(|before| before != address) {
         collection.record_written_feed_move(feed, before.as_deref(), unix_seconds())?;
     }
@@ -1548,6 +1592,103 @@ fn package_error(error: impl std::fmt::Display) -> PipelineError {
     PipelineError::new(PipelineErrorKind::InvalidOperation, error.to_string())
 }
 
+/// Give the package file of each row that the draft needs.
+fn planned_files(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    row: &FeedRow,
+    uploads: &[UploadRow],
+) -> Result<Vec<PackageFile>, UploadError> {
+    let mut planner =
+        inventory::ReleasePlanner::new(collection, hosts, row).map_err(PipelineError::from)?;
+    let mut files = Vec::new();
+    for upload in uploads.iter().filter(|upload| counts(upload)) {
+        let folder = row.folder.as_deref().ok_or(UploadError::RowNotFound)?;
+        let file = collection.library_file(LibraryFileId(upload.file_id))?;
+        let plan = planner.plan(&file).map_err(PipelineError::from)?;
+        files.push(PackageFile {
+            pointer_url: None,
+            path: plan.path,
+            source: Some(library.path(folder, &file.path)),
+            bytes: None,
+            sha256: upload.sha256.clone(),
+            address: plan.url,
+        });
+    }
+    Ok(files)
+}
+
+/// The library files of the last upload to a host that keeps names. **Check
+/// the Upload** outside a session reads them again (ADR 0366 items 15 and 39).
+#[derive(Serialize, Deserialize)]
+struct LastUpload {
+    connector: i64,
+    files: Vec<PackageFile>,
+}
+
+/// Give each file of the approved feed that passed its check in the session.
+/// An accepted file has the SHA-256 of the hosted file (ADR 0366 item 8).
+fn uploaded_files(
+    collection: &Collection,
+    hosts: &Hosts,
+    row: &FeedRow,
+    session: &ManualUploadSession,
+) -> Result<Vec<PackageFile>, UploadError> {
+    let document = Document::parse_bytes(&session.feed_xml).map_err(PipelineError::from)?;
+    let model = Feed::read(&document).map_err(PipelineError::from)?;
+    let used = pipeline::feed_addresses(&model);
+    let mut planner =
+        inventory::ReleasePlanner::new(collection, hosts, row).map_err(PipelineError::from)?;
+    let mut files = Vec::new();
+    for upload in rows_of(session)? {
+        let Some(address) = upload.address else {
+            continue;
+        };
+        if !matches!(upload.status, RowStatus::Checked | RowStatus::Accepted)
+            || !used.iter().any(|value| value.as_ref() == address)
+        {
+            continue;
+        }
+        let file = collection.library_file(LibraryFileId(upload.file_id))?;
+        files.push(PackageFile {
+            pointer_url: None,
+            path: planner.plan(&file).map_err(PipelineError::from)?.path,
+            source: None,
+            bytes: None,
+            sha256: upload.actual_sha256.unwrap_or(upload.sha256),
+            address: Some(address),
+        });
+    }
+    Ok(files)
+}
+
+/// Give the files of the last write to a host that keeps names.
+fn last_upload(collection: &Collection, row: &FeedRow) -> Result<Vec<PackageFile>, UploadError> {
+    let mut files = collection
+        .setting(&format!("manual_upload_{}", row.id.0))?
+        .map(serde_json::from_value::<LastUpload>)
+        .transpose()
+        .map_err(package_error)?
+        .filter(|last| Some(last.connector) == row.connector_id.map(|id| id.0))
+        .map_or_else(Vec::new, |last| last.files);
+    let written = match collection.written_xml(row.id)? {
+        Some(bytes) => Some(bytes),
+        None => collection.recorded_snapshot_xml(row)?,
+    };
+    if let (Some(bytes), Some(path)) = (written, row.path.clone()) {
+        files.push(PackageFile {
+            pointer_url: None,
+            path,
+            source: None,
+            sha256: sha256(&bytes),
+            bytes: Some(bytes),
+            address: row.public_url.clone(),
+        });
+    }
+    Ok(files)
+}
+
 /// Collect the new files of an upload package.
 ///
 /// # Errors
@@ -1581,26 +1722,7 @@ pub fn package(
     let config: crate::connector::ManualHostConfig =
         serde_json::from_str(&connector.config).map_err(package_error)?;
     let view = view(collection, hosts, library, feed)?;
-    let mut planner =
-        inventory::ReleasePlanner::new(collection, hosts, &row).map_err(PipelineError::from)?;
-    let mut files = Vec::new();
-    for upload in view
-        .rows
-        .iter()
-        .filter(|row| row.needed || row.applied_address.is_some())
-    {
-        let folder = row.folder.as_deref().ok_or(UploadError::RowNotFound)?;
-        let file = collection.library_file(LibraryFileId(upload.file_id))?;
-        let plan = planner.plan(&file).map_err(PipelineError::from)?;
-        files.push(PackageFile {
-            pointer_url: None,
-            path: plan.path,
-            source: Some(library.path(folder, &file.path)),
-            bytes: None,
-            sha256: upload.sha256.clone(),
-            address: plan.url,
-        });
-    }
+    let mut files = planned_files(collection, hosts, library, &row, &view.rows)?;
     if config.keeps_names || view.feed_ready {
         let bytes = if config.keeps_names {
             let (session, _) = load_session(collection, feed)?;
@@ -1609,7 +1731,9 @@ pub fn package(
             }
             if verify_live {
                 check_live(
+                    collection,
                     web,
+                    feed,
                     row.public_url
                         .as_deref()
                         .filter(|_| session.live_xml.is_some()),
@@ -2137,7 +2261,28 @@ fn record_host_checks<'a>(
     collection.set_setting(&key, &recorded)
 }
 
-/// Check an upload and record a complete manual write.
+/// Make sure that the session of a feed has the diff that the page shows. A
+/// different window can approve a later diff (ADR 0377 item 73).
+///
+/// # Errors
+///
+/// Gives an upload error when the feed has no session or a different diff.
+pub fn check_shown_diff(
+    collection: &Collection,
+    feed: FeedId,
+    diff_id: &str,
+) -> Result<(), UploadError> {
+    let (session, _) = load_session(collection, feed)?;
+    if session.approved_diff_id == diff_id {
+        Ok(())
+    } else {
+        Err(UploadError::DiffNotApproved)
+    }
+}
+
+/// Check an upload. With the diff that the page shows, a complete check of a
+/// manual host records the write of its session. With no diff, it compares the
+/// files of the last write and records no write (ADR 0366 item 39).
 ///
 /// # Errors
 ///
@@ -2149,7 +2294,11 @@ pub fn check_upload(
     web: &Web,
     reader: &dyn FeedReader,
     feed: FeedId,
+    diff_id: Option<&str>,
 ) -> Result<CheckResult, UploadError> {
+    if let Some(diff_id) = diff_id {
+        check_shown_diff(collection, feed, diff_id)?;
+    }
     let row = collection.feed(feed)?;
     let connector = row.connector_id.ok_or(UploadError::NotManualHost)?;
     let host = collection.connector(connector)?;
@@ -2163,8 +2312,10 @@ pub fn check_upload(
     }
     let files = if folder {
         saved_folder_package(collection, feed)?
-    } else {
+    } else if diff_id.is_some() {
         package(collection, &hosts, library, web, feed, false)?
+    } else {
+        last_upload(collection, &row)?
     };
     let checks = check_package(web, &files);
     let matched = checks.iter().filter(|check| check.matches).count();
@@ -2193,19 +2344,29 @@ pub fn check_upload(
     if folder {
         announce_checked_folder(collection, feed, &files, &checks)?;
     }
-    let complete = !checks.is_empty() && matched == checks.len();
-    if complete && !folder {
-        let session_view = view(collection, &hosts, library, feed)?;
-        for upload in session_view.rows {
-            let address = upload.planned_address.ok_or(UploadError::AddressMissing)?;
-            paste(
-                collection,
-                &hosts,
-                library,
-                web,
-                feed,
-                upload.file_id,
-                &address,
+    let written = !folder && diff_id.is_some() && !checks.is_empty() && matched == checks.len();
+    if written {
+        // Each file passed the check above, so its row needs no second read.
+        let mut rows = view(collection, &hosts, library, feed)?.rows;
+        for index in 0..rows.len() {
+            let upload = &rows[index];
+            if !counts(upload) {
+                continue;
+            }
+            let address = upload
+                .planned_address
+                .clone()
+                .ok_or(UploadError::AddressMissing)?;
+            let check = AddressCheck {
+                status: RowStatus::Checked,
+                hosted: Some(HashedFile {
+                    size: upload.size,
+                    sha256: upload.sha256.clone(),
+                    media_type: None,
+                }),
+            };
+            record_check(
+                collection, &hosts, library, feed, &mut rows, index, &address, &check,
             )?;
         }
         let view = view(collection, &hosts, library, feed)?;
@@ -2231,6 +2392,6 @@ pub fn check_upload(
         count: checks.len(),
         rows: checks,
         matched,
-        written: complete && !folder,
+        written,
     })
 }

@@ -127,6 +127,8 @@ pub struct HashedFile {
 pub struct WebFile {
     /// The address after each redirect.
     pub final_url: String,
+    /// The time of the Last-Modified header, in Unix seconds.
+    pub last_modified: Option<i64>,
     /// The bytes of the file.
     pub bytes: Vec<u8>,
 }
@@ -254,6 +256,12 @@ impl Web {
         } else {
             final_url
         };
+        let last_modified = response
+            .headers()
+            .get("last-modified")
+            .and_then(|value| value.to_str().ok())
+            .and_then(crate::datetime::parse_rfc2822)
+            .map(|time| time.seconds);
         let bytes = response
             .body_mut()
             .with_config()
@@ -266,7 +274,11 @@ impl Web {
                 ),
                 other => WebError::new(WebErrorKind::Network, format!("{url}: {other}")),
             })?;
-        Ok(WebFile { final_url, bytes })
+        Ok(WebFile {
+            final_url,
+            last_modified,
+            bytes,
+        })
     }
 }
 

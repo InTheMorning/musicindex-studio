@@ -23,6 +23,7 @@ export const ERROR_STEPS = Object.freeze({
   stale_revision: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
   folder_copy_not_uploaded: { step: 'Select Keep My Copy or Use the Hosted File.', needsUser: true },
   folder_not_read: { step: 'Read the feed again with Read Again on the page, then do the change again.', needsUser: true },
+  diff_not_approved: { step: 'The draft changed after Review. Review the feed again.', needsUser: true },
   conflict: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
   host_path_has_other_file: { step: 'In File hosts, select Show All Files… in the menu of the file host. Delete the file at the path of this feed, then try again.', needsUser: true },
   host_path_of_feed: { step: 'Give the file a different name, then try again.', needsUser: true },
@@ -85,5 +86,5 @@ export function writeFailParts(error, signText) {
   // A failed check after the write also comes here, and the files are then on the file host.
   else text = `Studio did not finish the write of this feed. ${step}`;
   const shown = raw === step || (namesPlace && raw === error.message);
-  return { text, details: raw && !shown ? raw : null };
+  return { text, details: raw && !shown ? raw : null, ...(error?.code === 'conflict' ? { conflict: error.details || {} } : {}) };
 }

@@ -446,6 +446,13 @@ export function guardRow(uncovered) {
     : { title: `${uncovered} more changes in the XML`, text: 'This list does not show them. Select the detailed view to see each changed line.' };
 }
 
+export const SAME_DRAFT = 'The draft is the same as the hosted file.';
+
+// True when a write of the diff does something on the file host.
+export function diffHasWork(diff) {
+  return Boolean(diff) && (diff.changed || diff.operations.length > 0 || diff.blocked.length > 0 || Boolean(diff.feed_move));
+}
+
 // ---- A merge of the hosted file into the draft (ADR 0129). The core gives
 // each field and its side, and applies the choices. This model only gives
 // the words. ----

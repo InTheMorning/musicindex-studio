@@ -3006,27 +3006,27 @@ The code does not follow the rule:
 - ADR 0362 item 24, `crates/api/ui/app.js:970`: The one-time display has no copy button, so the user must reveal the recovery key to copy it. Corrected on 2026-12-24.
 - ADR 0362 item 27, `crates/server/src/config.rs:253`: A higher initial timeout raises the maximum, so an idle vault can stay open beyond the specified limit. (in the code) Corrected on 2026-12-24. The server refuses these arguments at its start.
 - ADR 0362 item 42, `crates/api/src/workspace.rs:1226`: After a timed lock, device unlock leaves the unlock time unset, so Studio can refuse a passphrase change. (in the code) Closed on 2026-12-24 with no code change. The archived ADR 0235 item 11 and the user guide say that the keyring unlock is not a recent unlock. The text of item 42 was incorrect, and it now agrees with them.
-- ADR 0362 item 50, `crates/api/ui/confirms.js:9`: The vault replacement warning covers host keys but omits the need to reconnect apps with grants.
+- ADR 0362 item 50, `crates/api/ui/confirms.js:9`: The vault replacement warning covers host keys but omits the need to reconnect apps with grants. Corrected on 2026-12-24.
 - ADR 0363 item 25, `crates/api/ui/app.js:6624`: The signer page omits the five-minute limit, so the user cannot tell when the wait ends. Corrected on 2026-12-24.
 - ADR 0363 item 50, `crates/server/src/auth.rs:519`, `crates/server/src/session.rs:396`: Sign-out leaves the vault open for a different active session of the same account. Closed on 2026-12-24 with no code change. Operator choice (made by the main session, open for a reversal): the vault locks at the sign-out of the last session, as the user guide and a test give. The text of item 50 now says so.
 - ADR 0363 item 57, `crates/server/src/auth.rs:2379`: Passkey failures use a separate account counter, so the combined sign-in limit can exceed the stated maximum. Corrected on 2026-12-24.
 - ADR 0363 item 76, `crates/api/src/workspace.rs:2685`: Startup resumes only queued downloads, so the user must restart failed downloads.
 - ADR 0364 item 14, `crates/server/src/apps.rs:136`: The server reads the pairing code before the body hash check, so a malformed request can give a code error. Corrected on 2026-12-24.
-- ADR 0364 item 29, `crates/api/src/routes.rs:13042,13135`: Some invalid requests fail before Studio records the refusal, so the grant history can omit failed changes.
-- ADR 0364 item 39, `crates/core/src/pipeline.rs:7377`: Studio counts pending shows that the user created, so an app can reach its limit before it creates 20 shows.
-- ADR 0364 item 41, `crates/api/src/routes.rs:13029`, `crates/api/src/workspace.rs:2315`: A host without secrets accepts a signed write without a grant key, while a host with secrets refuses it.
+- ADR 0364 item 29, `crates/api/src/routes.rs:13042,13135`: Some invalid requests fail before Studio records the refusal, so the grant history can omit failed changes. Corrected on 2026-12-24.
+- ADR 0364 item 39, `crates/core/src/pipeline.rs:7377`: Studio counts pending shows that the user created, so an app can reach its limit before it creates 20 shows. Corrected on 2026-12-24.
+- ADR 0364 item 41, `crates/api/src/routes.rs:13029`, `crates/api/src/workspace.rs:2315`: A host without secrets accepts a signed write without a grant key, while a host with secrets refuses it. Corrected on 2026-12-24.
 - ADR 0364 item 55, `crates/app-client/src/client.rs:442`: The client reports a clock correction only through an optional callback, so the app can miss the warning. Decided on 2026-12-24: the callback stays optional, and the item says so.
 - ADR 0365 item 19, `crates/core/src/pipeline.rs:7678`: Studio saves each host record immediately, so a later failure can leave changed blob records with an unwritten draft. Corrected on 2026-12-24.
 - ADR 0365 item 32, `crates/api/ui/app.js:1364`: The server form offers `ssh-agent` and tells the user that Studio can use keys on this computer. Corrected on 2026-12-24. The server also does not use its own ssh-agent for a stored host.
 - ADR 0365 item 55, `crates/core/src/connector/nsite.rs:781`: For deletions alone, nsite publishes only the final manifest, so no publication occurs before confirmation. Decided on 2026-12-24: the code stays, and the item says so.
-- ADR 0366 item 44, `crates/api/src/routes.rs:2379,2496`: Clearing the public address skips Review, so the user can save the change without seeing its effect on written feeds. Operator choice of 2026-12-24, open for a reversal: Studio refuses an empty address when the host has a written feed.
+- ADR 0366 item 44, `crates/api/src/routes.rs:2379,2496`: Clearing the public address skips Review, so the user can save the change without seeing its effect on written feeds. Operator choice of 2026-12-24, open for a reversal: Studio refuses an empty address when the host has a written feed. Corrected on 2026-12-24.
 - ADR 0366 items 13 and 28, `crates/api/ui/app.js:5007`: The manual feed button says "Upload by Hand…" and gives the same action a different name. Corrected on 2026-12-24.
 - ADR 0367 item 15, `crates/api/ui/draft.js:73,269`: The editor keeps the local `explicit` text, so the displayed model can differ from the saved XML. Corrected on 2026-12-24.
-- ADR 0367 item 24, `crates/core/src/xml.rs:673,788`: Studio rejects invalid UTF-8 bytes but accepts a different encoding declaration, so other readers can interpret text differently.
+- ADR 0367 item 24, `crates/core/src/xml.rs:673,788`: Studio rejects invalid UTF-8 bytes but accepts a different encoding declaration, so other readers can interpret text differently. Corrected on 2026-12-24.
 - ADR 0367 item 25, `crates/core/src/xml.rs:486`, `crates/core/src/feed/sync.rs:759`: Changing a text field replaces all children, so the write can delete comments and extension elements. (in the code) Corrected on 2026-12-24.
-- ADR 0367 item 52, `crates/core/src/feed.rs:280`, `crates/core/src/pipeline.rs:7508`: A granted write can insert the build date before the generator, so the XML has the wrong element order.
-- ADR 0367 item 54, `crates/core/src/checked_time.rs:177`: A slow clock on a different feed's host can set an earlier build time for the current feed.
-- ADR 0367 item 58, `crates/api/src/workspace.rs:738,1413`: Studio keeps only successful time results, so subsequent reviews can send more requests in ten minutes.
+- ADR 0367 item 52, `crates/core/src/feed.rs:280`, `crates/core/src/pipeline.rs:7508`: A granted write can insert the build date before the generator, so the XML has the wrong element order. Corrected on 2026-12-24.
+- ADR 0367 item 54, `crates/core/src/checked_time.rs:177`: A slow clock on a different feed's host can set an earlier build time for the current feed. Corrected on 2026-12-24.
+- ADR 0367 item 58, `crates/api/src/workspace.rs:738,1413`: Studio keeps only successful time results, so subsequent reviews can send more requests in ten minutes. Corrected on 2026-12-24.
 - ADR 0368 items 11 and 12, `crates/api/ui/editor.js:2485`: Review can include a linked page with a changed GUID, but its write lacks confirmation and fails. Corrected on 2026-12-24.
 - ADR 0368 items 11 and 12, `crates/core/src/manual_upload.rs:1258`: Studio omits the title confirmation after manual upload, so the core refuses to record the write. (in the code) Corrected on 2026-12-24.
 - ADR 0369 item 19, `crates/core/src/publisher.rs:136`: Review shows role changes as additions and omits title changes, so the user can mistake a changed role for a new link. Corrected on 2026-12-24.
@@ -3037,11 +3037,11 @@ The code does not follow the rule:
 - ADR 0369 item 41, `crates/api/ui/editor.js:2789`: Review shows the internal field path without an Open action, so the user must find the field themselves. Corrected on 2026-12-24.
 - ADR 0369 item 51, `crates/api/ui/editor.js:2585,2751`: A failed discard of a new feed can show a write error, so the user can misunderstand which action failed. Corrected on 2026-12-24.
 - ADR 0369 items 38 and 43, `crates/api/ui/editor.js:2367`: Review checks only the open feed, so the user can miss address and People findings for linked drafts. Corrected on 2026-12-24.
-- ADR 0370 item 14, `crates/api/src/routes.rs:4081`: Studio remembers the folder pointer, so a change to the public file alone can leave the warning hidden.
+- ADR 0370 item 14, `crates/api/src/routes.rs:4081`: Studio remembers the folder pointer, so a change to the public file alone can leave the warning hidden. Corrected on 2026-12-24.
 - ADR 0370 item 17, `crates/api/ui/app.js:7589`: Follow the Move keeps draft edits and loads the page again, so the user must open the merge separately. Corrected on 2026-12-24.
 - ADR 0370 item 22, `crates/api/src/routes.rs:3790`: Take the New File reads the connector path, so the user can receive a different copy from the public file. Corrected on 2026-12-24.
 - ADR 0370 item 22, `crates/api/ui/app.js:7623,2876`: On read-only pages without an editor, Show What Changed sends an event that no comparison control receives. Corrected on 2026-12-24.
-- ADR 0370 item 28, `crates/core/src/outside.rs:53`: The comparison includes build metadata, so Studio can report a newer version with equal SemVer precedence.
+- ADR 0370 item 28, `crates/core/src/outside.rs:53`: The comparison includes build metadata, so Studio can report a newer version with equal SemVer precedence. Corrected on 2026-12-24.
 - ADR 0370 item 35, `crates/api/ui/app.js:5612`: Changed Feeds opens the feed page, so the user must open Review separately to see merge choices. Corrected on 2026-12-24.
 - ADR 0370 items 38 to 40, `crates/api/ui/editor.js:2915`: The merge panel hides the conflict notice, so the user cannot compare the draft and file times there. Corrected on 2026-12-24.
 - ADR 0371 item 17, `crates/core/src/pipeline.rs:3336`: With the same track order, the API keeps submitted numbers, so a client can overwrite the source numbers. Corrected on 2026-12-24.
@@ -3107,7 +3107,7 @@ The code does not follow the rule:
 - ADR 0381 item 16, `crates/api/ui/app.js:2329`: The list of found feeds gives no action to connect an unknown host. (in the code) Corrected on 2026-12-24.
 - ADR 0381 item 28, `crates/api/ui/app.js:2114`: "File host" shows also when only one file host is connected. (in the code) Corrected on 2026-12-24.
 - ADR 0381 item 34, `crates/api/ui/app.js:2166`: The row **Find a Release to Copy** has no summary. (in the code) Corrected on 2026-12-24.
-- ADR 0381 item 35, `crates/api/src/routes.rs`: The make route and the artist link are one transaction, so a failed link also removes the new release. No second model examined this line.
+- ADR 0381 item 35, `crates/api/src/routes.rs`: The make route and the artist link are one transaction, so a failed link also removes the new release. No second model examined this line. Corrected on 2026-12-24.
 - ADR 0381 item 55, `crates/api/ui/app.js:2266`: The search of Welcome has its own result rows with no cover. No second model examined this line. Corrected on 2026-12-24.
 - ADR 0381 item 62, `crates/api/ui/app.js:2013`: Studio does not set "Kind" from the track count of Music Index. (in the code) Corrected on 2026-12-24.
 - ADR 0381 item 66, `crates/api/ui/app.js:1839`: The card of a named page starts a new page. It does not open, add or copy that page. No second model examined this line. Corrected on 2026-12-24.

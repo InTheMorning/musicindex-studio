@@ -277,8 +277,6 @@ impl Feed {
         c.text(Ns::None, "managingEditor", self.managing_editor.as_ref());
         c.text(Ns::None, "webMaster", self.web_master.as_ref());
         c.text(Ns::None, "pubDate", self.pub_date.as_ref());
-        c.text(Ns::None, "lastBuildDate", self.last_build_date.as_ref());
-        c.text(Ns::None, "generator", self.generator.as_ref());
         c.one(self.rss_image.as_ref());
         c.text(Ns::Podcast, "guid", self.podcast_guid.as_ref());
         c.text(Ns::Podcast, "medium", self.medium.as_ref());
@@ -301,6 +299,8 @@ impl Feed {
         c.one(self.podroll.as_ref());
         c.list(&self.remote_items);
         c.list(&self.values);
+        c.text(Ns::None, "generator", self.generator.as_ref());
+        c.text(Ns::None, "lastBuildDate", self.last_build_date.as_ref());
         c.list_before(&self.items, &[(Ns::Podcast, "liveItem")]);
         c.list_before(&self.live_items, &[]);
         names.finish(doc.root_mut());

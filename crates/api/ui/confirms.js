@@ -4,9 +4,9 @@
 const destructive = (title, text, action) => ({ title, text, action, role: 'destructive' });
 
 export const CONFIRMS = {
-  replaceVault: () => destructive(
+  replaceVault: (hasAppGrants) => destructive(
     'Make a new vault?',
-    'Your releases, feeds and drafts stay. The keys of your file hosts are lost. Each file host asks for its key again. Studio keeps the old vault file, in case you find the passphrase.',
+    `Your releases, feeds and drafts stay. The keys of your file hosts are lost. Each file host asks for its key again. Studio keeps the old vault file, in case you find the passphrase.${hasAppGrants ? ' Each connected app must connect again.' : ''}`,
     'Make a New Vault'),
   restoreHostedCopy: (name) => destructive(
     `Restore the hosted copy of “${name}”?`,

@@ -796,6 +796,10 @@ fn workspace_router_with_shared(
             post(routes::check_upload),
         )
         .route(
+            "/feeds/{id}/upload-session/download-check",
+            post(routes::check_manual_upload_download),
+        )
+        .route(
             "/feeds/{id}/upload-session/save-all",
             post(routes::save_manual_upload_files),
         )

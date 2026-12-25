@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { ERROR_STEPS, errorStep, retryHelps } from '../ui/errors.js';
 
 test('each known code has its task step', () => {
-  assert.equal(Object.keys(ERROR_STEPS).length, 32);
+  assert.equal(Object.keys(ERROR_STEPS).length, 33);
   for (const [code, row] of Object.entries(ERROR_STEPS)) {
     assert.equal(errorStep({ code }), row.step);
   }
@@ -145,6 +145,10 @@ test('a failed write shows one step, and the raw text is only in the fold "Detai
   const sign = writeFailParts({ code: 'signature_required', message: 'raw sign error' }, 'Connect your Nostr signer.');
   assert.deepEqual(sign, { text: 'Connect your Nostr signer.', details: 'raw sign error' }, rule);
   assert.match(writeFailParts({ code: 'conflict' }, null).text, /^The hosted file changed/, rule);
+  const times = { draft_started: 1, file_changed: 2 };
+  assert.deepEqual(writeFailParts({ code: 'conflict', details: times }, null).conflict, times,
+    'ADR 0370 items 38 to 40: the row of a change set shows the conflict times. Keep the details in writeFailParts of errors.js.');
+  assert.equal(writeFailParts({ code: 'unknown' }, null).conflict, undefined, rule);
 });
 
 test('a missing Music Index feed shows the GUID in the error notice', async () => {

@@ -3972,6 +3972,25 @@ fn hosted_change_seconds(bytes: &[u8], last_modified: Option<i64>) -> Option<i64
     feed_build_seconds(bytes).or(last_modified)
 }
 
+/// The conflict of a hosted file that changed after the draft started, with
+/// its two times (ADR 0370 item 40). `file` has the bytes and the
+/// `Last-Modified` time.
+pub(crate) fn hosted_conflict(
+    collection: &Collection,
+    id: FeedId,
+    message: impl Into<String>,
+    file: Option<(&[u8], Option<i64>)>,
+) -> Result<PipelineError, CollectionError> {
+    let mut error = PipelineError::new(PipelineErrorKind::Conflict, message);
+    if let Some((bytes, last_modified)) = file {
+        error.conflict_times = Some((
+            collection.draft_started_at(id)?,
+            hosted_change_seconds(bytes, last_modified),
+        ));
+    }
+    Ok(error)
+}
+
 /// Read the current feed identity and title (ADR 0246 item 5).
 pub(crate) fn feed_identity(
     collection: &Collection,
@@ -4307,6 +4326,24 @@ fn changed_live_items<'a>(
             .find(|old| old.value.item.guid.as_deref() == guid)
             .is_none_or(|old| old.value != entry.value)
     })
+}
+
+pub(crate) fn check_changed_streams(
+    draft: &DraftRow,
+    streams: &dyn crate::stream::StreamCheck,
+    granted: bool,
+) -> Result<(), PipelineError> {
+    let refusal = changed_stream_problems(&draft.base_xml, &draft.draft_xml, streams)
+        .into_iter()
+        .find(|problem| problem.level == crate::live::LiveProblemLevel::Refusal);
+    match refusal {
+        Some(problem) if granted => Err(PipelineError::invalid_live(problem.field, problem.text)),
+        Some(problem) => Err(PipelineError::new(
+            PipelineErrorKind::BadLiveItem,
+            problem.text,
+        )),
+        None => Ok(()),
+    }
 }
 
 fn changed_stream_problems(
@@ -6961,18 +6998,8 @@ fn write_draft_signed_inner(
         ));
     }
     check_written_values(&feed, &draft, granted)?;
-    if let Some(streams) = streams
-        && let Some(problem) = changed_stream_problems(&draft.base_xml, &draft.draft_xml, streams)
-            .into_iter()
-            .find(|problem| problem.level == crate::live::LiveProblemLevel::Refusal)
-    {
-        if granted {
-            return Err(PipelineError::invalid_live(problem.field, problem.text));
-        }
-        return Err(PipelineError::new(
-            PipelineErrorKind::BadLiveItem,
-            problem.text,
-        ));
+    if let Some(streams) = streams {
+        check_changed_streams(&draft, streams, granted)?;
     }
     // ADR 0122 item 10: the file of an expired temporary area is gone, so
     // the draft of its feed has no file to compare with.
@@ -7008,16 +7035,13 @@ fn write_draft_signed_inner(
                         == Some(&crate::digest::content_version(&file.bytes))
             })
         {
-            let mut error = PipelineError::new(
-                PipelineErrorKind::Conflict,
+            return Err(hosted_conflict(
+                collection,
+                id,
                 format!("{path} changed on the file host after the draft started"),
-            );
-            if let Some(file) = live.as_ref() {
-                let draft_started = collection.draft_started_at(id)?;
-                let changed = hosted_change_seconds(&file.bytes, file.last_modified);
-                error.conflict_times = Some((draft_started, changed));
-            }
-            return Err(error);
+                live.as_ref()
+                    .map(|file| (file.bytes.as_slice(), file.last_modified)),
+            )?);
         }
         if deleting_feed {
             // The delete needs the stamp of the inventory (ADR 0036 item 16).
@@ -7043,7 +7067,7 @@ fn write_draft_signed_inner(
                 })
             })
         {
-            check_public_base(&row, web, &draft)?;
+            check_public_base(collection, &row, web, &draft)?;
         }
         // A placed file of this feed is replaced (ADR 0126 item 19). A file
         // that still matches the mark of the user is replaced too (ADR 0178
@@ -7499,46 +7523,57 @@ pub fn write_granted(
     now: u64,
 ) -> Result<Version, PipelineError> {
     let streams = CachedStreamCheck::new(streams);
-    let apply = |feed: &mut Feed| apply_grant_change(feed, item_guid, change, &streams, now);
     let written_at = i64::try_from(now).unwrap_or(i64::MAX);
     // ADR 0110 item 26: the live value check is in the core. It runs
     // before the host read, with the origin that the grant keeps.
     let value_check = check_granted_change(collection, grant_id, change);
-    let version =
-        match value_check.and_then(|()| {
-            write_granted_with(
-                collection,
-                hosts,
-                library,
-                addresses,
-                Some(&streams),
-                grant_id,
-                item_guid,
-                apply,
-                checked,
-                now,
-            )
-        }) {
-            Ok(version) => version,
-            Err(error) => {
-                // ADR 0110 item 43: a refused write adds its cause to the list.
-                if let Some(grant) = grant::grant(collection, grant_id)? {
-                    grant::add_record(
-                        collection,
-                        grant.id,
-                        item_guid,
-                        app_name,
-                        change,
-                        Some(refusal_of(error.kind()).map_or_else(
+    let version = match value_check.and_then(|()| {
+        let app_items = if let GrantChange::Create(_) = change
+            && let Some(grant) = grant::grant(collection, grant_id)?
+        {
+            grant::created_item_guids(collection, grant.feed_id)?
+        } else {
+            std::collections::BTreeSet::new()
+        };
+        let apply = |feed: &mut Feed| match change {
+            GrantChange::Create(fields) => create_granted_item(feed, item_guid, fields, &app_items),
+            _ => apply_grant_change(feed, item_guid, change, &streams, now),
+        };
+        write_granted_with(
+            collection,
+            hosts,
+            library,
+            addresses,
+            Some(&streams),
+            grant_id,
+            item_guid,
+            apply,
+            checked,
+            now,
+        )
+    }) {
+        Ok(version) => version,
+        Err(error) => {
+            // ADR 0110 item 43: a refused write adds its cause to the list.
+            if let Some(grant) = grant::grant(collection, grant_id)? {
+                grant::add_record(
+                    collection,
+                    grant.id,
+                    item_guid,
+                    app_name,
+                    change,
+                    Some(
+                        refusal_of(error.kind()).map_or_else(
                             || granted_error_code(error.kind()),
                             grant::Refusal::as_str,
-                        )),
-                        written_at,
-                    )?;
-                }
-                return Err(error);
+                        ),
+                    ),
+                    written_at,
+                )?;
             }
-        };
+            return Err(error);
+        }
+    };
     let grant = grant::grant(collection, grant_id)?.ok_or_else(|| {
         PipelineError::new(PipelineErrorKind::GrantNotActive, "the grant is not there")
     })?;
@@ -7619,10 +7654,8 @@ fn apply_grant_change(
     streams: &dyn crate::stream::StreamCheck,
     now: u64,
 ) -> Result<(), PipelineError> {
-    match change {
-        GrantChange::Create(fields) => return create_granted_item(feed, item_guid, fields),
-        GrantChange::Delete => return delete_granted_item(feed, item_guid),
-        _ => {}
+    if matches!(change, GrantChange::Delete) {
+        return delete_granted_item(feed, item_guid);
     }
     let index = feed
         .live_items
@@ -7727,11 +7760,18 @@ fn create_granted_item(
     feed: &mut Feed,
     item_guid: &str,
     fields: &live::LiveItemFields,
+    app_items: &std::collections::BTreeSet<String>,
 ) -> Result<(), PipelineError> {
     if feed
         .live_items
         .iter()
-        .filter(|e| e.status.as_deref().and_then(LiveStatus::parse) == Some(LiveStatus::Pending))
+        .filter(|e| {
+            e.status.as_deref().and_then(LiveStatus::parse) == Some(LiveStatus::Pending)
+                && e.item
+                    .guid
+                    .as_ref()
+                    .is_some_and(|guid| app_items.contains(guid))
+        })
         .count()
         >= 20
     {
@@ -8466,16 +8506,19 @@ pub(crate) fn check_written_values(
 /// Gives [`PipelineErrorKind::Conflict`] when the bytes differ from the
 /// base, and [`PipelineErrorKind::Network`] when the read fails.
 fn check_public_base(
+    collection: &Collection,
     row: &FeedRow,
     web: &crate::web::Web,
     draft: &DraftRow,
 ) -> Result<(), PipelineError> {
     let read = read_public_base(row, web)?;
     if Some(&read.version) != draft.base_version.as_ref() {
-        return Err(PipelineError::new(
-            PipelineErrorKind::Conflict,
+        return Err(hosted_conflict(
+            collection,
+            row.id,
             "the feed changed at its public address after the draft started",
-        ));
+            Some((&read.bytes, read.last_modified)),
+        )?);
     }
     Ok(())
 }
@@ -9109,6 +9152,7 @@ pub fn discard_draft(collection: &Collection, id: FeedId) -> Result<(), Pipeline
     collection.remove_draft_feed_delete(id)?;
     collection.remove_signing_plan(id)?;
     collection.remove_draft_grants(id)?;
+    collection.remove_manual_upload_session(id)?;
     // A move of the draft changed the file host of the release. The discard
     // puts back the earlier value (ADR 0261 item 21).
     collection.restore_files_connector(id)?;

@@ -10,6 +10,7 @@ export const MANUAL_UPLOAD_TEXT = {
   feedDifferent: 'The file at this address is not the file that Studio saved. Upload the saved file again.',
   review: 'Review the Feed',
   approve: 'Approve the Changes',
+  changedHint: 'The draft changed after Review. Review the feed again before the upload.',
   reviewHint: 'Each file is on the file host. Studio put their addresses into the feed. Review the feed, then save it.',
   filesNotChecked: 'Check each file row before you save the feed.',
   addressBefore: (address) => `Before: ${address}`,
@@ -31,6 +32,17 @@ export function manualNewAddressWarning(details, host = '') {
   };
 }
 
+// The feed of the upload sheet. With an approval in this opening, a session
+// of a different diff needs Review the Feed (ADR 0366 item 25). A host that
+// keeps names has no feed row, except when the draft has no approval.
+export function shownUploadFeed(feed, approvedDiff, keepsNames = false) {
+  if (!feed) return feed;
+  const different = Boolean(approvedDiff) && feed.diff_id !== approvedDiff;
+  if (keepsNames) return different || feed.approved === false ? { ...feed, files_done: true, review_required: true, ticket: null, changed: true } : null;
+  if (!different || !feed.files_done) return feed;
+  return { ...feed, review_required: true, ticket: null, changed: true };
+}
+
 // Give each upload row its text and status (ADR 0293 items 14 to 22).
 export function manualUploadRows(rows = [], feed = {}, host = '') {
   const all = rows.map((row) => ({ ...row, kind: row.kind || 'file', label: row.path,
@@ -48,12 +60,12 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
         : row.status === 'open' ? MANUAL_UPLOAD_TEXT.upload(host) : null }));
   // The feed row waits for the file rows. When they are done, the draft has
   // new addresses, and the person reviews the feed before its file is ready
-  // (ADR 0293 item 18).
+  // (ADR 0293 item 18). With no file rows, only a changed draft needs it.
   const feedStatus = (state) => (!state.files_done ? 'waiting' : state.review_required ? 'review_required' : 'ready');
   if (feed?.path) {
     const status = feedStatus(feed);
     all.push({ ...feed, kind: 'feed', label: feed.path, status,
-      text: status === 'waiting' ? MANUAL_UPLOAD_TEXT.filesNotChecked : status === 'review_required' ? MANUAL_UPLOAD_TEXT.reviewHint : MANUAL_UPLOAD_TEXT.upload(host) });
+      text: status === 'waiting' ? MANUAL_UPLOAD_TEXT.filesNotChecked : status === 'review_required' ? (feed.changed || !rows.length ? MANUAL_UPLOAD_TEXT.changedHint : MANUAL_UPLOAD_TEXT.reviewHint) : MANUAL_UPLOAD_TEXT.upload(host) });
   }
   const done = rows.filter((row) => ['checked', 'accepted'].includes(row.status)).length;
   return { rows: all, done, count: all.length, progress: MANUAL_UPLOAD_TEXT.progress(done, all.length) };

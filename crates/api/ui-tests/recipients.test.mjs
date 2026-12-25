@@ -185,6 +185,8 @@ test('the write status after one failure keeps the next feed Waiting', () => {
   assert.equal(statusError(statuses[1]), 'The hosted file changed.');
   assert.equal(statusText(statuses[2]), 'Waiting');
   assert.equal(nextToWrite(statuses, [1, 2]), 2);
+  assert.deepEqual(finishWrite(statuses, 1, 'The hosted file changed.', null, { draft_started: 1 })[1].conflict, { draft_started: 1 },
+    'ADR 0370 items 38 to 40: the failed row keeps the conflict, which opens the merge. Correct finishWrite in recipients.js.');
   statuses = finishWrite(startWrite(statuses, 2), 2, null);
   assert.equal(statusText(statuses[2]), 'Written');
   assert.equal(nextToWrite(statuses, [1, 2]), null);

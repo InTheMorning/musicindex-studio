@@ -480,8 +480,12 @@ export function startWrite(statuses, id) {
 
 // A failure sets the status of that feed only. The next feed stays `waiting`
 // and the write goes on with it.
-export function finishWrite(statuses, id, error, details = null) {
-  return { ...statuses, [id]: error ? { state: 'failed', error, ...(details ? { details } : {}) } : { state: 'written' } };
+// `conflict` is the detail of a conflict, or null. It gives the times and the
+// merge of the row (ADR 0370 items 38 to 40).
+export function finishWrite(statuses, id, error, details = null, conflict = null) {
+  return { ...statuses, [id]: error
+    ? { state: 'failed', error, ...(details ? { details } : {}), ...(conflict ? { conflict } : {}) }
+    : { state: 'written' } };
 }
 
 export function statusText(status) {

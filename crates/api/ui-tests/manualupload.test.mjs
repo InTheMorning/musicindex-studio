@@ -1,7 +1,7 @@
 // The upload sheet model (ADR 0293 items 14 to 22).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { folderUploadView, manualUploadRows, manualNewAddressWarning, uploadSheetModel, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
+import { folderUploadView, manualUploadRows, shownUploadFeed, manualNewAddressWarning, uploadSheetModel, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
 
 test('a manual replacement names the old audio file (ADR 0351)', () => {
   const model = manualUploadRows([{ file_id: 1, path: 'New.mp3', status: 'open', replaces: 'https://example.test/Old.mp3' }], {}, 'Bandzoogle');
@@ -172,4 +172,20 @@ test('batch Review uses Upload It Yourself', async () => {
   const { readFile } = await import('node:fs/promises');
   const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
   assert.match(app, /openManualUpload\(feed.feed_id\).*?>Upload It Yourself…<\/button>/);
+});
+
+test('ADR 0366 item 25: a session of a different diff needs a review', () => {
+  const owner = 'ADR 0366 item 25: only the diff that the person approved in this sheet gives Save File. Fix shownUploadFeed in crates/api/ui/manualupload.js.';
+  const feed = { path: 'album.xml', files_done: true, review_required: false, diff_id: 'later', ticket: 't' };
+  const row = (shown) => manualUploadRows([], shown, 'Bandzoogle').rows[0].status;
+  assert.equal(row(shownUploadFeed(feed, 'first')), 'review_required', owner);
+  assert.equal(row(shownUploadFeed(feed, 'later')), 'ready', owner);
+  assert.equal(row(shownUploadFeed(feed, null)), 'ready', `${owner} A saved session shows its own diff.`);
+  assert.equal(row(shownUploadFeed({ ...feed, files_done: false }, 'first')), 'waiting', owner);
+  assert.equal(manualUploadRows([], { ...feed, review_required: true }, 'Site').rows[0].text, 'The draft changed after Review. Review the feed again before the upload.', `${owner} A session with no files has no new address in its feed.`);
+  const open = { ...feed, files_done: false, approved: true };
+  assert.equal(shownUploadFeed(open, 'later', true), null, `${owner} A host that keeps names shows no feed row with an approval.`);
+  assert.equal(row(shownUploadFeed(open, 'first', true)), 'review_required', owner);
+  const changed = manualUploadRows([], shownUploadFeed({ ...open, approved: false }, 'later', true), 'Site').rows[0];
+  assert.deepEqual([changed.status, changed.text], ['review_required', 'The draft changed after Review. Review the feed again before the upload.'], owner);
 });

@@ -1289,6 +1289,7 @@ async fn a_manual_layout_move_checks_the_new_path_after_adding_a_public_address(
             &studio_core::net::NetPolicy::Open,
         )),
         feed,
+        Some(diff.id.as_str()),
     )
     .unwrap();
     assert!(result.written);
@@ -1397,6 +1398,7 @@ async fn discard_restores_the_unwritten_manual_feed_address() {
             &studio_core::net::NetPolicy::Open,
         )),
         feed,
+        Some(diff.id.as_str()),
     )
     .unwrap();
     assert!(result.written);

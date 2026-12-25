@@ -2551,6 +2551,7 @@ impl Collection {
         // move or the waiting announcement of that feed.
         for key in [
             "folder_upload_",
+            "manual_upload_",
             "folder_announcement_",
             "host_address_move_",
             "hide_announce_",
@@ -6874,6 +6875,7 @@ mod tests {
         let old = collection.add_feed(None, None).unwrap();
         let keys = [
             "folder_upload_",
+            "manual_upload_",
             "folder_announcement_",
             "host_address_move_",
             "hide_announce_",

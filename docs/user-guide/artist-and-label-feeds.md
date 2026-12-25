@@ -13,7 +13,7 @@ With no links, the dot is hollow until you select the roles in **Role**. With li
 
 You need a file host. Without a public address, Studio gives the feed a placeholder GUID. See [Connect a file host](hosts.md).
 
-1. Select **Overview**, then **＋ Add**, then **Artist** or **Label**.
+1. Select **Overview**, then **+ Add**, then **Artist** or **Label**.
 2. Select the file host in **File host** if you have more than one.
 3. Type the name in **Name**.
 4. Under **Role**, select **Artist**, **Label** or **Publisher**.
@@ -50,14 +50,14 @@ Studio does not put these recipients into the releases of the feed.
 ## Make a new release for an artist feed or a label feed
 
 1. Open an artist page.
-2. In **Releases**, select **＋ Add release**. On a new artist page, select **Add a Release** at the top.
-3. If the sheet opens, select **＋ Make a new release**.
+2. In **Releases**, select **+ Add release**. On a new artist page, select **Add a Release** at the top.
+3. If the sheet opens, select **+ Make a new release**.
 4. Type the title. **Artist name** starts with the name of the artist.
 5. Select **Make the Release**.
 
 A new label page with no release shows the row **Add a release**. Select it to make a release that the label puts out.
 
-You can also select **Overview**, then **＋ Add**, then **Release**. In the form, select the artist page in **Artist page**.
+You can also select **Overview**, then **+ Add**, then **Release**. In the form, select the artist page in **Artist page**.
 
 Studio adds the new release to **Releases** of the feed, and opens the page of the release.
 This change also changes two drafts. Write both feeds through Review.
@@ -65,7 +65,7 @@ This change also changes two drafts. Write both feeds through Review.
 ## Add a release to an artist feed or a label feed
 
 1. Open the artist page.
-2. In **Releases**, select **＋ Add release**.
+2. In **Releases**, select **+ Add release**.
 3. Select the releases to add. Studio selects releases in "Same artist name" at the start.
 4. Select the button that shows the number of releases to add.
 
@@ -74,7 +74,7 @@ It also lists other releases with no artist page below "In your collection".
 When no release is available, Studio opens the sheet for a new release.
 To change the artist page of a release, open **Artist and label** on the release.
 
-On a label page, select **＋ Link a Release**. Select a release in **Release**, then select **Add the Release**.
+On a label page, select **+ Link a Release**. Select a release in **Release**, then select **Add the Release**.
 
 The list shows only releases from your collection that have a file host. A release is an album or a playlist.
 A release that is not in your collection shows "Not in your collection". Other rows show other summaries.

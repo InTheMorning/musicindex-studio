@@ -6,7 +6,7 @@ Studio needs a file host to write a feed. See [How Studio works](how-studio-work
 Select **File hosts** at the bottom of the left panel.
 The page lists the file hosts that you connected.
 If you have no file host, the page shows the form "Connect your first file host".
-Otherwise select **＋ Add a File Host**.
+Otherwise select **+ Add a File Host**.
 The form shows setup steps for the selected file host or provider.
 
 On a server, the **Upload it yourself** form has no **Folder** field.

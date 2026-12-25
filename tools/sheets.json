@@ -1483,7 +1483,7 @@
         },
         {
           "wait": 1200,
-          "js": "$go('＋ Sign an artist', 'main')"
+          "js": "$go('+ Sign an artist', 'main')"
         },
         {
           "wait": 800

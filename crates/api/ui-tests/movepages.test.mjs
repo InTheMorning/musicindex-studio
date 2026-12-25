@@ -61,15 +61,15 @@ test('the Add sheet lists writable pages with no start selection (ADR 0254 items
   assert.equal(selected.note, 'A page with no role gets the role Artist.', ownerAdd);
   assert.equal(selected.result, 'All releases of the selected artists are then published by Publisher A.', ownerAdd);
   assert.equal(selected.hint, 'For only some releases, use Change publisher… in the ⋯ menu of the artist.', ownerAdd);
-  assert.equal(model.newLabel, '＋ Make a new artist page', ownerAdd);
-  assert.equal(selected.newLabel, '＋ Make a new artist page "ARTIST"', ownerAdd);
+  assert.equal(model.newLabel, '+ Make a new artist page', ownerAdd);
+  assert.equal(selected.newLabel, '+ Make a new artist page "ARTIST"', ownerAdd);
   assert.equal(gatherPagesModel(all, level, 'label').title, 'Publish a label on Publisher A', ownerAdd);
   const labels = gatherPagesModel(all, level, 'label', [2]);
   assert.deepEqual(labels.rows.map((row) => row.id), [5, 2], ownerAdd);
   assert.equal(labels.note, 'A page with no role gets the role Label.', ownerAdd);
   assert.equal(labels.result, 'All releases of the selected labels are then published by Publisher A.', ownerAdd);
   assert.equal(labels.hint, 'For only some releases, use Change publisher… in the ⋯ menu of the label.', ownerAdd);
-  assert.equal(labels.newLabel, '＋ Make a new label page', ownerAdd);
+  assert.equal(labels.newLabel, '+ Make a new label page', ownerAdd);
   const sign = gatherPagesModel(all, candidates[4], 'artist', [1]);
   assert.equal(sign.title, 'Sign an artist to Label A', ownerAdd);
   assert.equal(sign.button, 'Sign', ownerAdd);
@@ -421,7 +421,7 @@ test('ADR 0267 items 2 to 5: page lists start with New', () => {
         const groups = pageChoiceRows(candidates, byId(1), action, query);
         assert.deepEqual(groups.map((group) => group.title), ['New', title], message);
         assert.deepEqual(groups[0].rows, [{ id: `new:${role}`, make: true,
-          title: `＋ Make a new ${role === 'label' ? 'label' : 'publisher'} page` }], message);
+          title: `+ Make a new ${role === 'label' ? 'label' : 'publisher'} page` }], message);
       }
     }
   }

@@ -264,7 +264,7 @@ function Recipients({ id, recipients, defaultType, onChange, openAdd = false, on
     ...feeRows,
     feeRows.length === 0 && !recipients.some(isFee) && html`<p class="hint" key="no-fees">No fees.</p>`,
     feeLine(recipients) && html`<p class="hint" key="fee-line">${feeLine(recipients)}</p>`,
-    html`<button class="link-row add" type="button" key="add" onClick=${() => setSheet({})}><span class="num">＋</span><span class="title">Add a recipient</span></button>`,
+    html`<button class="link-row add" type="button" key="add" onClick=${() => setSheet({})}><span class="num">+</span><span class="title">Add a recipient</span></button>`,
   ].filter(Boolean);
   return html`${list}
     <${RecipientSheet} open=${sheet !== null} recipient=${changing || null} recipients=${recipients}
@@ -602,7 +602,7 @@ export function AlbumPayments({ model, update, openAdd = false, onAddOpened, wro
         : model.values.length === 0
         ? html`<p class="hint">This feed has no recipients.</p>
           <button class="link-row add" type="button"
-            onClick=${() => setAdding(true)}><span class="num">＋</span><span class="title">Add a recipient</span></button>`
+            onClick=${() => setAdding(true)}><span class="num">+</span><span class="title">Add a recipient</span></button>`
         : html`<${Payments} id="ch-pay" blocks=${model.values} onChange=${onChange} openAdd=${openAdd} onAddOpened=${onAddOpened} wrongAddresses=${wrongAddresses} />`}
     </div>
   </section>`;

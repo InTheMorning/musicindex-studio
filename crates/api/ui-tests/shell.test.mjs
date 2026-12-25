@@ -1121,20 +1121,20 @@ test('a publisher page gives the groups of its level roles, from the highest ran
   const message = 'ADR 0254 item 13: a publisher gives "Labels and artists published here", a label gives "Artists on this label" then Releases, an artist gives Releases. Fix publisherGroups in crates/api/ui/shell.js.';
   const groups = publisherGroups(host, tree);
   assert.deepEqual(groups.map((g) => [g.heading, g.add.map((a) => a.label), g.rows.map((r) => r.title)]), [
-    ['Labels and artists published here', ['＋ Publish a label', '＋ Publish an artist'], ['Label A', 'Label B']],
+    ['Labels and artists published here', ['+ Publish a label', '+ Publish an artist'], ['Label A', 'Label B']],
   ], message);
   const label = publisherGroups(labelA, tree);
   assert.deepEqual(label.map((g) => [g.heading, g.add.map((a) => a.label), g.rows.map((r) => r.title)]), [
-    ['Artists on this label', ['＋ Sign an artist'], ['Artist X']],
+    ['Artists on this label', ['+ Sign an artist'], ['Artist X']],
     ['Releases', [], ['Album 1']],
     ['Other roles', [], ['Beat Lab']],
   ], message);
   const curator = { ...artistX, id: 70, publisher_roles: ['curator'], release_ids: [51] };
   assert.deepEqual(publisherGroups(curator, [...tree, curator]).map((g) => [g.id, g.add.length]), [['releases', 0]], message);
   assert.deepEqual(publisherGroups(artistX, tree).map((g) => [g.id, g.add.map((a) => [a.label, a.ready])]),
-    [['releases', [['＋ Add release', false]]]], 'An artist with no connector has no start parent, so its add row is not ready.');
+    [['releases', [['+ Add release', false]]]], 'An artist with no connector has no start parent, so its add row is not ready.');
   const writable = { ...artistX, connector_id: 'c1' };
-  assert.deepEqual(publisherGroups(writable, tree)[0].add, [{ id: 'add-release', label: '＋ Add release', ready: true }], message);
+  assert.deepEqual(publisherGroups(writable, tree)[0].add, [{ id: 'add-release', label: '+ Add release', ready: true }], message);
 });
 
 test('a feed with the roles artist and hosting gives the publisher group, then Releases (ADR 0254 item 6b)', () => {

@@ -499,7 +499,7 @@ function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, o
 
 // A row that adds something: a plus sign and a title.
 const AddRow = ({ title, onClick }) => html`<button class="link-row add" type="button" onClick=${onClick}>
-  <span class="num">＋</span><span class="title">${title}</span></button>`;
+  <span class="num">+</span><span class="title">${title}</span></button>`;
 
 // The fields and value groups of a person. Each change stays pending until
 // Save. A page suggestion adds a value to its list (ADR 0196 items 6 to 13).

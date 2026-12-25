@@ -184,7 +184,7 @@ export function pageChoiceRows(feeds, page, action, query = '') {
     if (nameMatches([label], query)) rows.unshift({ id: null, title: label, dot: null, sub: '', now: none });
   }
   return [
-    { title: 'New', rows: [{ id: `${NEW_PAGE_PREFIX}${sheet.pick}`, make: true, title: `＋ Make a new ${sheet.pick === 'label' ? 'label' : 'publisher'} page` }] },
+    { title: 'New', rows: [{ id: `${NEW_PAGE_PREFIX}${sheet.pick}`, make: true, title: `+ Make a new ${sheet.pick === 'label' ? 'label' : 'publisher'} page` }] },
     { title: sheet.pick === 'label' ? 'Labels' : 'Publishers', rows },
   ];
 }
@@ -314,7 +314,7 @@ export function gatherPagesModel(feeds, level, role, selected = [], query = '') 
     note: rows.some((row) => row.checked && row.noRole) ? `A page with no role gets the role ${word}.` : null,
     result: count ? `All releases of the selected ${role === 'artist' ? 'artists' : 'labels'} ${signing ? 'then come out on' : 'are then published by'} ${pageTitle(level)}.` : null,
     hint: count ? `For only some releases, use ${signing ? 'Change label…' : 'Change publisher…'} in the ⋯ menu of the ${role}.` : null,
-    newLabel: `＋ Make a new ${role} page${text ? ` "${text}"` : ''}`,
+    newLabel: `+ Make a new ${role} page${text ? ` "${text}"` : ''}`,
   };
 }
 

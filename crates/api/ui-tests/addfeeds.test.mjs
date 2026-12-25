@@ -76,7 +76,7 @@ test('no label of an add control has the word "feed" except "feed file"', () => 
   ];
   for (const label of labels) assert.doesNotMatch(label.replace(/feed file/gi, ''), /feed/i, `${owner} Label: ${label}`);
   const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /＋ Add a Feed|>Add a Feed<|Open the Feed/, owner);
+  assert.doesNotMatch(source, /\+ Add a Feed|>Add a Feed<|Open the Feed/, owner);
 });
 
 test('makeFields gives the fields of each type', () => {
@@ -377,7 +377,7 @@ test('a card and a publisher feed row give the role words (ADR 0298 items 3 and 
 });
 
 test('deepFolderReport names the skipped folders and gives a next step', () => {
-  const owner = 'ADR 0322 items 2 and 3: give the deep folder report. Give the folder count, paths, remaining count and the hint that names ＋ Add a File Host.';
+  const owner = 'ADR 0322 items 2 and 3: give the deep folder report. Give the folder count, paths, remaining count and the hint that names + Add a File Host.';
   assert.equal(deepFolderReport(), null, owner);
   assert.equal(deepFolderReport({ deep_folder_count: 0 }), null, owner);
   for (const [count, limited, words] of [
@@ -390,8 +390,8 @@ test('deepFolderReport names the skipped folders and gives a next step', () => {
     assert.equal(report.heading, `Studio did not look in ${words}, because ${one ? 'it is' : 'they are'} too deep below the start folder:`, owner);
     assert.deepEqual(report.paths, paths, owner);
     assert.equal(report.more, count > 1 ? `and ${count - 1} more` : null, owner);
-    assert.equal(report.action, '＋ Add a File Host', owner);
-    assert.equal(report.hint, `To see the feeds in ${one ? 'it' : 'them'}, select ＋ Add a File Host and give the folder that holds the feeds.`, owner);
+    assert.equal(report.action, '+ Add a File Host', owner);
+    assert.equal(report.hint, `To see the feeds in ${one ? 'it' : 'them'}, select + Add a File Host and give the folder that holds the feeds.`, owner);
   }
   const paths = Array.from({ length: 20 }, (_, index) => `${index}/b/c/d/e/f`);
   const report = deepFolderReport({ deep_folder_count: 25, deep_folders: paths });

@@ -21,7 +21,7 @@ test('titleCase gives the title style of the Apple HIG', () => {
   assert.equal(titleCase('Add to an artist or label'), 'Add to an Artist or Label');
   assert.equal(titleCase('Set up a file host'), 'Set Up a File Host');
   assert.equal(titleCase('Choose a file to'), 'Choose a File To');
-  assert.equal(titleCase('＋ Add the track'), '＋ Add the Track');
+  assert.equal(titleCase('+ Add the track'), '+ Add the Track');
   assert.equal(titleCase('Import from msp 2.0'), 'Import from MSP 2.0');
   assert.equal(titleCase('Add the nsite'), 'Add the nsite');
 });
@@ -248,4 +248,14 @@ test('each label that a model gives to a button is in title case', () => {
   labels.push([signProgressLabel({ done: 1, total: 2 }), 'signProgressLabel']);
   const problems = labels.filter(([label]) => !isTitleCase(label)).map(([label, where]) => fail(label, where));
   assert.deepEqual(problems, []);
+});
+
+test('the UI has no full-width plus sign', () => {
+  const root = new URL('../ui/', import.meta.url);
+  const files = readdirSync(root).filter((name) => /\.(js|css|html)$/.test(name));
+  assert.ok(files.length > 0);
+  for (const name of files) {
+    assert.ok(!readFileSync(new URL(name, root), 'utf8').includes('\uFF0B'),
+      `Finding 237: ${name} has the full-width plus sign U+FF0B. The Studio font does not have it. Use the usual plus sign "+".`);
+  }
 });

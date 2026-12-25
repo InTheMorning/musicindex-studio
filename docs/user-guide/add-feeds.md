@@ -1,6 +1,6 @@
 # Add feeds that you already have
 
-Select **Overview** in the left panel. Open **＋ Add**. Select **Release**, **Artist**, **Label**, **Publisher**, **Show** or **Playlist**.
+Select **Overview** in the left panel. Open **+ Add**. Select **Release**, **Artist**, **Label**, **Publisher**, **Show** or **Playlist**.
 The sheet for that feed opens. If you have a file host, the form has a search row. For example, a release has **Find a Release to Copy**.
 
 If you have no file host, the form tells you to connect one. See [Connect a file host](hosts.md).
@@ -46,7 +46,7 @@ Feeds that you add this way are read-only until you connect the file host that h
 
 When you connect a file host or select **Find Other Feeds**, Studio searches its folder.
 Studio does not examine folders six levels below the start folder. A notice lists a maximum of 20 of these folders.
-To find their feeds, select **＋ Add a File Host** and give the folder that holds the feeds.
+To find their feeds, select **+ Add a File Host** and give the folder that holds the feeds.
 
 In the found feeds list, "Same GUID" marks files with the same identity.
 An app uses only one of these files. Studio selects one file from each group.

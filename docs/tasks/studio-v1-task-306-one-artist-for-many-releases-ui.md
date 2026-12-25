@@ -28,10 +28,10 @@ Status: done. The operator gate is open.
 
 ### The Sheet "Add Releases To {Artist}" (ADR 0322 items 17 to 19)
 
-4. `crates/api/ui/editor.js`, the page where `onAddRelease` opens the release form (line 5374): on a writable artist page, when one or more feeds have `no_artist`, **＋ Add release** opens the new sheet "Add releases to {artist}". Else it opens the release form at once, as now.
+4. `crates/api/ui/editor.js`, the page where `onAddRelease` opens the release form (line 5374): on a writable artist page, when one or more feeds have `no_artist`, **+ Add release** opens the new sheet "Add releases to {artist}". Else it opens the release form at once, as now.
    - Add a model function `addReleasesSheet(feeds, artist, query)` in `shell.js`. It gives the group "Same artist name" (the `no_artist` releases whose author key is the key of the page title, selected at the start) and the group "In your collection" (the other `no_artist` releases, not selected at the start). The search field "Name" filters the two groups by title and by author, in lowercase.
-   - The sheet component shows, in this sequence: the search field "Name", the two groups with a check box on each row, the row **＋ Make a new release**, the text "The selected releases go on {artist}.", then **Cancel** and **Add {n} Releases** (**Add 1 Release** for one). **Add {n} Releases** is not available when no release is selected. **＋ Make a new release** closes the sheet and opens the release form with the artist as the parent, as `openReleaseForm` does now.
-   - Use the sheet component and the check box rows of a sheet that exists, for example the sheet of **＋ Publish an artist** on a publisher page. Do not make a changed copy of a sheet.
+   - The sheet component shows, in this sequence: the search field "Name", the two groups with a check box on each row, the row **+ Make a new release**, the text "The selected releases go on {artist}.", then **Cancel** and **Add {n} Releases** (**Add 1 Release** for one). **Add {n} Releases** is not available when no release is selected. **+ Make a new release** closes the sheet and opens the release form with the artist as the parent, as `openReleaseForm` does now.
+   - Use the sheet component and the check box rows of a sheet that exists, for example the sheet of **+ Publish an artist** on a publisher page. Do not make a changed copy of a sheet.
 
 ### The Call (ADR 0322 items 20 and 21)
 
@@ -53,7 +53,7 @@ Status: done. The operator gate is open.
 | List page model | extend | crates/api/ui/shell.js | `artistNameGroups` groups the rows of `releasesList`. |
 | List page | extend | crates/api/ui/app.js | `GroupPage` renders the groups for `none`. |
 | Page form sheet | reuse | crates/api/ui/app.js | `AddFeedRowSheet` with `open="publisher"` makes the artist page. |
-| Sheet with check box rows | reuse | crates/api/ui/editor.js | The sheet of **＋ Publish an artist** gives the pattern. |
+| Sheet with check box rows | reuse | crates/api/ui/editor.js | The sheet of **+ Publish an artist** gives the pattern. |
 | Add release action | extend | crates/api/ui/editor.js | `onAddRelease` opens the sheet or the form. |
 | Release row menu | extend | crates/api/ui/shell.js | `releaseRows` gets the divider rule. |
 
@@ -68,7 +68,7 @@ Mechanical:
    - With a search, a group has only its matching rows, and a group with no row does not show.
    - `addReleasesSheet`: the two groups, the start selection and the search.
    - `releaseRows`: a menu with **Change Roles…** and no move has `separatorBefore: true` on **Remove from This Page**. The test `one channel row has actions without a leading divider (ADR 0296 items 2 to 4)` still passes.
-2. A source test or a model test: **＋ Add release** opens the form at once when no feed has `no_artist`.
+2. A source test or a model test: **+ Add release** opens the form at once when no feed has `no_artist`.
 3. The Node tests and `tools/gate.sh` pass.
 
 Visual, by the main session with a screenshot walk:

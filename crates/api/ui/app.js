@@ -4726,7 +4726,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
       ? html`<div class="panel" ref=${addRef}><h2>${connectors.length === 0 ? 'Connect your first file host' : 'Add a file host'}</h2>
           <${AddHostForm} feeds=${feeds} connectors=${connectors} onAdded=${added} />
           ${connectors.length > 0 && html`<div class="actions"><button class="button" type="button" onClick=${() => setAdding(false)}>Cancel</button></div>`}</div>`
-      : html`<div class="actions"><button class="button action" type="button" onClick=${() => setAdding(true)}>＋ Add a File Host</button></div>`),
+      : html`<div class="actions"><button class="button action" type="button" onClick=${() => setAdding(true)}>+ Add a File Host</button></div>`),
   };
   return html`<div>
     <${Bar}><span class="bar-title">File hosts</span><//>
@@ -5454,12 +5454,12 @@ function AddTreeRow({ item, attrs, onAdd }) {
   // it. Its button has `aria-expanded`, and a tree item with no child rows
   // has none (musicindex ADR 0061 R-LISTKEY-2 item 1, ADR 0243 item 7).
   if (item.menu) return html`<div class="tree-add-menu"><${MenuControl} buttonClassName="row node add"
-    buttonLabel=${html`<span class="num">＋</span><span class="row-label">${item.label}</span>`} accessibleName=${item.label} menuLabel=${item.label}
+    buttonLabel=${html`<span class="num">+</span><span class="row-label">${item.label}</span>`} accessibleName=${item.label} menuLabel=${item.label}
     items=${item.menu} onSelect=${(entry) => onAdd(entry.action === 'gather'
       ? { ...item, gatherRole: entry.pageRole }
       : item)} /></div>`;
   return html`<button class="row node add" type="button" ...${attrs} onClick=${() => onAdd(item)}>
-    <span class="num">＋</span><span class="row-label">${item.label}</span></button>`;
+    <span class="num">+</span><span class="row-label">${item.label}</span></button>`;
 }
 
 // The outline of an open feed (ADR 0318 item 7): the cover, the title and the
@@ -5521,7 +5521,7 @@ function Outline({ panel, draft, changedFeeds, go, showReleases, onAdding, onImp
           };
           const index = childIndex++;
           return html`<li key=${item.id}><button class="node add" type="button" ...${rowAttrs(index, feedIndex)} onClick=${open}>
-            <span class="num">＋</span><span class="label">${item.label}</span></button></li>`;
+            <span class="num">+</span><span class="label">${item.label}</span></button></li>`;
         }
         const open = () => go(item.target || {
           name: 'feed', id: feed.id, page: item.page,
@@ -5890,7 +5890,7 @@ function ChangedFeedsSheet({ feeds, onOpen, onClose }) {
 // the feed of the page head, or null on Overview (ADR 0240 item 4).
 function AddMenu({ release, head, from, onOpenForm }) {
   const items = addMenuEntries(release, head);
-  return html`<${MenuControl} className="add-menu" buttonLabel="＋ Add" accessibleName="Add" menuLabel="Add" items=${items}
+  return html`<${MenuControl} className="add-menu" buttonLabel="+ Add" accessibleName="Add" menuLabel="Add" items=${items}
     onSelect=${(entry) => onOpenForm({ open: entry.open, start: entry.start, from })} />`;
 }
 

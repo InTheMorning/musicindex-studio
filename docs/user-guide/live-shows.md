@@ -10,7 +10,7 @@ You can add a live show to an album feed or a podcast on a connected file host.
 See [Podcasts](podcasts.md).
 To keep your shows in their own feed, make a show feed.
 
-1. On **Overview**, select **＋ Add**, then select **Show**.
+1. On **Overview**, select **+ Add**, then select **Show**.
 2. Select the file host in **File host** if you have more than one.
 3. Type the name in **Show title**.
 4. Type the name of the artist in **Artist name**.
@@ -23,10 +23,10 @@ Studio opens the show feed on **Release**. Select **Live Shows** to add a live s
 ## Add a live show
 
 1. Open the feed.
-2. Select the tab **Live Shows**, then select **＋ Add a Live Show**.
+2. Select the tab **Live Shows**, then select **+ Add a Live Show**.
 3. Type a **Title**.
 4. Select a **Start time**.
-5. Select **＋ Add the Show**.
+5. Select **+ Add the Show**.
 
 Studio opens the page of the show. The tab **Live Shows** lists the show with its status.
 The section **Connected apps** on that tab holds feed grants and granted writes.

@@ -3240,3 +3240,11 @@ Found on 2026-12-25 during the walks of findings 229 and 230. The defects existe
 11. Some addresses, keys, GUIDs, file names and versions had no `data-fit-allow-break`. Some marks included plain words.
 
 Status: corrected on 2026-12-25. [ADR 0381](../adr/0381-the-start-and-the-add-pages.md) item 59 gives the new preview text.
+
+### Finding 237: the plus sign of the add buttons does not show on some computers
+
+Found on 2026-12-25 on a laptop, in the desktop app and on the web.
+
+Each add button and add row used the full-width plus sign (U+FF0B). The fonts of Studio do not have this sign. A computer with no East Asian font shows an empty box or nothing.
+
+Status: corrected on 2026-12-25. Studio uses the usual plus sign (U+002B), which its own font has. A test refuses U+FF0B in the UI files. Older records keep the old sign.

@@ -865,13 +865,13 @@ export function publisherGroups(feed, feeds, { items = undefined, from = undefin
     if (role === 'hosting') {
       groups.push({
         id: 'pages', heading: 'Labels and artists published here', empty: 'Nothing published here yet.',
-        add: [{ id: 'publish-label', label: '＋ Publish a label', ready: true }, { id: 'publish-artist', label: '＋ Publish an artist', ready: true }],
+        add: [{ id: 'publish-label', label: '+ Publish a label', ready: true }, { id: 'publish-artist', label: '+ Publish an artist', ready: true }],
         rows: claimedRows.hosting,
       });
     } else if (role === 'label') {
       groups.push({
         id: 'artists', heading: 'Artists on this label', empty: 'No artists on this label yet.',
-        add: [{ id: 'sign-artist', label: '＋ Sign an artist', ready: true }],
+        add: [{ id: 'sign-artist', label: '+ Sign an artist', ready: true }],
         rows: claimedRows.label,
       });
     }
@@ -882,7 +882,7 @@ export function publisherGroups(feed, feeds, { items = undefined, from = undefin
     const sequence = releaseRows(feed, list, { items, from: childFrom, linkRoles });
     groups.push({
       id: 'releases', heading: 'Releases', empty: 'No releases on this page.',
-      add: roles.includes('artist') ? [{ id: 'add-release', label: '＋ Add release', ready: start !== null }] : [],
+      add: roles.includes('artist') ? [{ id: 'add-release', label: '+ Add release', ready: start !== null }] : [],
       slots: sequence.slots,
       rows: sequence.rows,
     });

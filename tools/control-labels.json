@@ -12,8 +12,8 @@
       "job": "Add a payment recipient from the checklist of a release",
       "label": "Add a Recipient",
       "forbidden": [
-        "＋ Add recipients",
-        "＋Add recipients"
+        "+ Add recipients",
+        "+Add recipients"
       ]
     },
     {

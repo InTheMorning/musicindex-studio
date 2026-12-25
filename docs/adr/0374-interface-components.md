@@ -52,7 +52,7 @@ Studio uses the same interface components in its desktop and server shells. User
 
     | Role | Class | Look | Use |
     | --- | --- | --- | --- |
-    | Primary | `button primary` | Accent fill with an `--on-accent` label. The label color is `#0b0d13` in the dark theme and `#ffffff` in the light theme. | The most likely action. A sheet or page has at most one. Examples are **Write to the File Host** and **＋ Add 2 Tracks**. |
+    | Primary | `button primary` | Accent fill with an `--on-accent` label. The label color is `#0b0d13` in the dark theme and `#ffffff` in the light theme. | The most likely action. A sheet or page has at most one. Examples are **Write to the File Host** and **+ Add 2 Tracks**. |
     | Action | `button action` | `--accent-on-tint` label on `--accent-tint` (musicindex ADR 0130 R-ACT-13) | Each other action that adds or changes something. Examples are **Copy to {host}**, **Use This Copy**, **Import Files** and **Scan the File Hosts**. |
     | Normal | `button` | Text label on a neutral fill | A selection with no change, such as **Cancel**, **Examine the Changes** or **Continue**. |
     | Destructive | `button destructive` | `--error` label on `--error-tint` | An action that removes or deletes. Examples are **Delete**, **Remove**, **Remove the Track** and **Discard the Draft**. |
@@ -97,7 +97,7 @@ Studio uses the same interface components in its desktop and server shells. User
 
     A selection replaces only the values that it supplies. This includes values that the user typed. Other fields keep their values. The selection adds nothing and keeps the sheet open. At 760 px or less, the sheet scrolls to the form.
 28. Credits and support links each have one add row, "Add a credit" and "Add a support link". A new entry starts in its sheet. An open credit has no **Fill from a Person**. **Fill From a Feed** fills empty fields and offers **Replace** for different existing values. See [ADR 0378](0378-credits-and-nostr-keys.md) items 20 to 23.
-29. **Copy from a Feed** in "Add a Recipient" selects multiple recipients and adds multiple rows. "Change the Address" uses **Fill From a Feed** to fill one form. **Add to People** in these pickers is only for a recipient, because the other sheets hold no payee. On Payments, "＋ Add a recipient" comes after the fees and the fee line.
+29. **Copy from a Feed** in "Add a Recipient" selects multiple recipients and adds multiple rows. "Change the Address" uses **Fill From a Feed** to fill one form. **Add to People** in these pickers is only for a recipient, because the other sheets hold no payee. On Payments, "+ Add a recipient" comes after the fees and the fee line.
 30. The two routes for a search without a person are `GET /musicindex/search` and `GET /musicindex/values/{guid}`. **Fill From a Feed** and **Copy from a Feed** use the same search. It shows artist and label feeds first, then other feeds, through `SearchResults` in `crates/api/ui/pickers.js`. For the shared result row, see [ADR 0381](0381-the-start-and-the-add-pages.md) item 55.
 31. In an add form, one feed selection in **Fill From a Feed** fills the form. The user then adds the values. If the feed has multiple payment addresses, the sheet asks for one. If it has no value for the sheet, the sheet gives a notice and keeps the form values. Examples are "This feed has no payment address.", "This feed has no website." and "Music Index has no values of this feed."
 32. In "Add a Credit", an artist or label feed fills "Name", "Picture address", "Website" and "Nostr". Another feed gives only the name of its artist and its picture. For the "Website" label, see [ADR 0373](0373-editor-pages-and-fields.md) item 57. For the additional credit choices, see [ADR 0379](0379-the-page-of-a-person.md) item 81. In "Add a Support Link", a feed gives its website address.
@@ -128,7 +128,7 @@ Studio uses the same interface components in its desktop and server shells. User
     | Linked pages of a person | Link to Their Artist or Label Page | Link {name} to a page |
     | Search from the link step | Find a Page for {name} | Find a page for {name} |
     | Playlist tracks | Find Tracks to Add | Find tracks to add |
-    | Recommended music | ＋ Find Music to Recommend | Find music to recommend |
+    | Recommended music | + Find Music to Recommend | Find music to recommend |
 
     The role line of a person with a linked page uses **Find Another Page**. The search from the link step opens in the same sheet. See [ADR 0379](0379-the-page-of-a-person.md) items 48, 49 and 51.
 
@@ -207,7 +207,7 @@ Studio uses the same interface components in its desktop and server shells. User
 69. The release kind shows as a property above the title, in "Kind" and in a summary line. In Catalog it shows below the title. For example, the summary can say "Single · 2 credits differ". The type label comes from `kind_shown` through `feedKind`. The labels are "Album", "EP" and "Single". A music feed with neither a saved kind nor a known track count has no type label (musicindex ADR 0080 R-WORD-1 items 1, 2 and 7).
 70. Track and live show text uses "release" for inherited values. For the cover, the track uses "Uses the release cover" and **Use the Release Cover**. For credits, it uses "Use the release credits" and "This track uses the release credits." For the support link menu, see [ADR 0373](0373-editor-pages-and-fields.md) items 47 and 48. Its hint is "This track uses the release support links." The Payments text includes "This track uses the release recipients.", "These recipients replace the release recipients for this track only." and **Use the Release Recipients**. The confirmations for removing track credits, support links and recipients end with "of the release".
 71. A person page uses **Open the Release**, "In the release" and, for example, "Credited as vocalist on the release". For the Profile rows, see [ADR 0379](0379-the-page-of-a-person.md) item 6. Its where line uses "Release" for the channel, for example "Paid on the release and 12 tracks". See [ADR 0332](0332-people.md) items 61, 68 and 69.
-72. File import uses "Cover image", the first term of its glossary row, in "Use for". When the user selects only a cover, the action is **＋ Add the Cover Image**. The menu "Type of this feed" uses "Release (music)".
+72. File import uses "Cover image", the first term of its glossary row, in "Use for". When the user selects only a cover, the action is **+ Add the Cover Image**. The menu "Type of this feed" uses "Release (music)".
 73. Welcome and the first steps use "Your releases go on it.", "Find your artist or releases, and bring them into Studio.", "Their releases go on it.", "Add your first release" and "makes the release page". See [ADR 0381](0381-the-start-and-the-add-pages.md) for the current steps.
 74. The notice on a feed that Studio does not edit follows [ADR 0383](0383-catalog-and-overview.md) item 64.
 

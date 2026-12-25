@@ -414,7 +414,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
       <//>`;
     })}
     <button class="link-row add" type="button" onClick=${() => setAdding(true)}>
-      <span class="num">＋</span><span class="title">Add a credit</span>
+      <span class="num">+</span><span class="title">Add a credit</span>
     </button>
     <${CreditSheet} open=${adding} persons=${persons} feedId=${feedId} onAdd=${(values) => onChange(addOpen(persons, values))}
       onClose=${() => setAdding(false)} />`;
@@ -438,7 +438,7 @@ function Fundings({ fundings, onChange, bad, path = 'fundings', changedPath = pa
       <//>`;
     })}
     <button class="link-row add" type="button" onClick=${() => setAdding(true)}>
-      <span class="num">＋</span><span class="title">Add a support link</span>
+      <span class="num">+</span><span class="title">Add a support link</span>
     </button>
     <${FundingSheet} open=${adding} fundings=${fundings} onAdd=${(values) => onChange(addOpen(fundings, values))}
       onClose=${() => setAdding(false)} />`;
@@ -759,7 +759,7 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
     </form>
     <footer>
       <button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
-      <${SubmitButton} off=${!ready} form="add-track-form">＋ Add the Track<//>
+      <${SubmitButton} off=${!ready} form="add-track-form">+ Add the Track<//>
     </footer>
   </dialog>`;
 }
@@ -1762,8 +1762,8 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
   // An import of the album art alone is also an add.
   const canAdd = !stillGoing && namesReady && !nameError && (readyAudio.length > 0 || Boolean(albumArt));
   const addLabel = readyAudio.length > 0 || !albumArt
-    ? `＋ Add ${readyAudio.length} Track${readyAudio.length === 1 ? '' : 's'}`
-    : '＋ Add the Cover Image';
+    ? `+ Add ${readyAudio.length} Track${readyAudio.length === 1 ? '' : 's'}`
+    : '+ Add the Cover Image';
 
   // The add: the audio files in the sequence of their track numbers, then
   // the files with no number in the sequence of selection (ADR 0026 item 3).
@@ -1828,7 +1828,7 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
           aria-describedby="import-input-hint"
           accept=${TRACK_FILES_ACCEPT}
           onChange=${(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-        <label for="import-input" class="button action">＋ Choose Music and Image Files</label>
+        <label for="import-input" class="button action">+ Choose Music and Image Files</label>
         ${refused.length > 0 && html`<p class="field-error" role="alert">${refusedText(refused)}</p>`}
       </div>
       ${!assetMode().holdAssets && html`<div class="notice" role="status">${ADD_TRACKS_NOTICE}</div>`}
@@ -4086,7 +4086,7 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
   const releaseView = releases ? addReleasesSheet(feeds, page, query, selected) : null;
   const view = releases ? {
     ...releaseView,
-    newLabel: '＋ Make a new release', result: `The selected releases go on ${page.title}.`,
+    newLabel: '+ Make a new release', result: `The selected releases go on ${page.title}.`,
   } : gatherPagesModel(feeds, page, role, selected, query);
   const groups = releases ? releaseView.groups.map((group) => ({ ...group,
     rows: group.rows.map((row) => ({ ...row, text: row.author })),
@@ -4629,7 +4629,7 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
           onOpen=${(item) => openPage({ page: 'track', track: trackKey(item) })}
           proposalState=${proposalState} changedPlaces=${draft.changedPlaces} />
         <button class="link-row add" type="button" onClick=${() => onImporting(true)}>
-          <span class="num">＋</span><span class="title">Add tracks</span>
+          <span class="num">+</span><span class="title">Add tracks</span>
         </button>
       </div>
       <p class="note">Studio sets the track numbers (podcast:episode and itunes:episode) from this sequence. It does not change the publication dates.</p>
@@ -5040,7 +5040,7 @@ function ArtworkList({ id, track, images, edit, bad, path, changedPath = path })
     ${images.map((t, i) => html`<${ArtworkEntry} track=${track} key=${t._cid} id=${`${id}-image-${t._cid}`} list=${images} index=${i}
       onChange=${(list) => edit(() => list)} edit=${edit} bad=${bad} address=${`${path}/${i}`} changedPath=${changedPath} />`)}
     <button class="link-row add" type="button" onClick=${() => edit((list) => addOpen(list, BLANK_IMAGE))}>
-      <span class="num">＋</span><span class="title">Add an image</span>
+      <span class="num">+</span><span class="title">Add an image</span>
     </button>`;
 }
 
@@ -5117,7 +5117,7 @@ function RecommendedMusic({ model, update, feedId, feedGuid }) {
           onClick=${() => change(removeRecommended(entries, i))}>Remove</button></div>
       </div>`;
     })}
-    <button class="link-row add" type="button" onClick=${() => setPicking(true)}><span class="num">＋</span><span class="title">Find Music to Recommend</span></button>
+    <button class="link-row add" type="button" onClick=${() => setPicking(true)}><span class="num">+</span><span class="title">Find Music to Recommend</span></button>
   </div><${PlaylistPickerSheet} open=${picking} wholeFeeds=${true} feedId=${feedId} feedGuid=${feedGuid} remoteItems=${entries}
     onClose=${() => setPicking(false)} onAdd=${(pick) => change(addRecommended(entries, withCids([remoteFeedFromPick(pick)])[0]))} />
   </section>`;
@@ -5293,7 +5293,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
         ${item.transcripts.map((t, i) => html`<${LyricsEntry} track=${item} key=${t._cid} id=${`${id}-lyrics-${t._cid}`} list=${item.transcripts} index=${i}
           onChange=${(list) => editTranscripts(() => list)} edit=${editTranscripts} bad=${bad} address=${`${path}transcripts/${i}`} changedPath=${`items/${item._cid}/transcripts`} />`)}
         <button class="link-row add" type="button" onClick=${() => editTranscripts((list) => addOpen(list, blankLyrics))}>
-          <span class="num">＋</span><span class="title">Add a lyrics file</span>
+          <span class="num">+</span><span class="title">Add a lyrics file</span>
         </button>
       </div>
     </section>`,
@@ -5389,7 +5389,7 @@ function AddLiveSheet({ open, onClose, onAdd, busy, error }) {
     </form>
     <footer>
       <button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
-      <${SubmitButton} off=${!ready} form="add-live-form">＋ Add the Show<//>
+      <${SubmitButton} off=${!ready} form="add-live-form">+ Add the Show<//>
     </footer>
   </dialog>`;
 }
@@ -5411,7 +5411,7 @@ function ContentLinks({ id, links, onChange, changedPath }) {
       <//>`;
     })}
     <button class="link-row add" type="button" onClick=${() => onChange(addOpen(links, blank))}>
-      <span class="num">＋</span><span class="title">Add a content link</span>
+      <span class="num">+</span><span class="title">Add a content link</span>
     </button>`;
 }
 
@@ -5433,7 +5433,7 @@ function LiveShowsPage({ feed, model, go, onAdding, connectors, draft }) {
           <span class="summary">${statusLabel(live.status)}</span>
           <span class="go" aria-hidden="true">›</span>
         </button>`)}</div>`}
-    <div class="actions"><button class="button action" type="button" onClick=${() => onAdding('live')}>＋ Add a Live Show</button></div>
+    <div class="actions"><button class="button action" type="button" onClick=${() => onAdding('live')}>+ Add a Live Show</button></div>
   </section>
   <${FeedConnectedApps} feed=${feed} model=${model} connectors=${connectors} draft=${draft} />`;
 }
@@ -5913,7 +5913,7 @@ function PageGroup({ group, busy, onMove, onOpen, pageId, onAddRelease, onAddPag
         </div>`;
       })}
       ${group.add.map((add) => add.id === 'link-release' ? html`<div key=${add.id}>
-        <button class="link-row add" type="button" onClick=${() => setLinkOpen(!linkOpen)}><span class="title">＋ Link a Release</span></button>
+        <button class="link-row add" type="button" onClick=${() => setLinkOpen(!linkOpen)}><span class="title">+ Link a Release</span></button>
         ${linkOpen && html`<div class="group"><div class="field"><label for="page-release">Release</label><div class="field-body">
           <select id="page-release" value=${chosen} onChange=${(event) => setChosen(event.target.value)}><option value="">Select a release</option>
             ${linkCandidates.map((feed) => html`<option value=${feed.id}>${feed.title || feed.path || 'Untitled feed'}</option>`)}</select></div></div>
@@ -5946,7 +5946,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   const openHosts = () => go({ name: 'hosts' });
   // The start role of the form that a row of a new hosting page opens (ADR 0240 item 3).
   const [addRole, setAddRole] = useState(null);
-  // The start values of the form that the menu ＋ Add or the add row of a
+  // The start values of the form that the menu + Add or the add row of a
   // group opens (ADR 0254 items 15 and 17).
   const [addStart, setAddStart] = useState(null);
   // The members of this feed, from `GET /feeds/{id}/members` (ADR 0118 item 9).
@@ -6013,7 +6013,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     ? {
       ...group,
       spaced,
-      add: [...group.add, ...(candidates.length > 0 && !readOnly ? [{ id: 'link-release', label: '＋ Link a Release' }] : [])],
+      add: [...group.add, ...(candidates.length > 0 && !readOnly ? [{ id: 'link-release', label: '+ Link a Release' }] : [])],
     }
     : group);
   // A move in the group Releases is one edit of the draft of this feed. The
@@ -6022,7 +6022,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   const moveInGroup = (slots, from, to) => {
     update((m) => set(m, 'remote_items', moveRelease(m.remote_items, slots, from, to)));
   };
-  // The menu ＋ Add of the page head (ADR 0254 item 17). `addMenuEntries`
+  // The menu + Add of the page head (ADR 0254 item 17). `addMenuEntries`
   // leaves out the values that this page cannot add.
   const headAdd = addMenuEntries(releaseAdd(feed, model.title), feed);
   const pickAdd = (entry) => {
@@ -6192,7 +6192,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     if (f && nav && shouldAddTracksAfterNewRelease(makeInfo)) nav.addTracksNext(f.id);
     go(f ? newFeedView(f.id, from) : { name: 'overview' });
   };
-  const addMenu = html`<${MenuControl} className="add-menu" buttonLabel="＋ Add" accessibleName="Add" menuLabel="Add"
+  const addMenu = html`<${MenuControl} className="add-menu" buttonLabel="+ Add" accessibleName="Add" menuLabel="Add"
     items=${headAdd} onSelect=${pickAdd} />`;
   const addInGroup = narrow && groups.length > 0;
   const newReleaseError = nav.releaseLinkError?.artistId === feed.id ? nav.releaseLinkError.error : null;

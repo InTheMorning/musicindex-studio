@@ -378,7 +378,7 @@ export function makeTypeVisible(type, startRole = null) {
 }
 
 // The deep folder report of a search (ADR 0322 items 1 to 4).
-const DEEP_FOLDER_ACTION = '＋ Add a File Host';
+const DEEP_FOLDER_ACTION = '+ Add a File Host';
 export function deepFolderReport(result = {}) {
   const count = result.deep_folder_count || 0;
   if (count === 0) return null;

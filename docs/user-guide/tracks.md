@@ -10,11 +10,11 @@ Use this method to add audio files from your computer.
 Studio puts the files in the release folder. It sends them to the file host when you write.
 
 1. Select **Add tracks** in the outline or on the release page.
-2. Select **＋ Choose Music and Image Files**. You can select many files.
+2. Select **+ Choose Music and Image Files**. You can select many files.
 3. Studio reads each file in turn. Each row shows the file name and a state: "Waiting to send…", "Sending…", "Track ready" or "Image ready".
 4. Check the facts of each track: **Title**, **Track number** and **Duration**.
 5. For an image, use **Use for** to select **Cover image**, a track, or **Not used**.
-6. Select **＋ Add N Tracks**. If you only chose a cover image, select **＋ Add the Cover Image**.
+6. Select **+ Add N Tracks**. If you only chose a cover image, select **+ Add the Cover Image**.
 
 Studio sends each file in parts with a maximum size of 8 MiB. The row shows the percent that Studio sent.
 If a part fails and a retry can help, Studio makes a maximum of three retries. During the retries, the row shows "A part failed. Trying again…".
@@ -50,7 +50,7 @@ Studio does not keep the file.
 3. Type a **Title** if you want.
 4. Type the web address of the audio file in **Audio file address**. Studio asks the file host for the size and the type.
 5. Examine the row **Properties**. Its summary shows the size and the type. If Studio could not find them, the row opens. Select **Advanced**, read the warning and select **Edit Values**. Then type **Audio file size in bytes** and **Audio file type**.
-6. Select **＋ Add the Track**.
+6. Select **+ Add the Track**.
 
 To go back to the files on your computer, select **Choose Files from This Computer**.
 

@@ -30,13 +30,13 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 
    The function `startSplits` in `crates/api/ui/recipients.js` gives this edit aid only for one add to an empty block. The user can change the value. **Undo** removes the add. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 14 and [ADR 0375](0375-undo-and-changed-fields.md) items 3 to 5.
 6. An add to a block that has recipients, or an add of two or more recipients, gives each new recipient an empty split. Studio takes no split from a source feed. A split in a feed that Studio reads stays as it is. This also applies to an empty split of the only recipient.
-7. On Payments, **＋ Add a recipient** opens the form without adding an empty block to the draft. **Add a Recipient** in the feed check or checklist does the same. **Give This Track Its Own Recipients** does the same when the release has no recipients. **Add the Recipient** saves the new block and its first recipient in one edit. Closing the form without a recipient leaves the draft unchanged. On the feed page, "This feed has no recipients." shows again.
+7. On Payments, **+ Add a recipient** opens the form without adding an empty block to the draft. **Add a Recipient** in the feed check or checklist does the same. **Give This Track Its Own Recipients** does the same when the release has no recipients. **Add the Recipient** saves the new block and its first recipient in one edit. Closing the form without a recipient leaves the draft unchanged. On the feed page, "This feed has no recipients." shows again.
 
 ### Edit and display splits
 
 8. An open recipient has the field "Split", the "Fee" check box, the address actions and **Remove**. The menu "Split as" offers "Shares" and "Percent", with "Shares" as the initial value. The mode stays only in the open row. The feed always holds shares.
 
-   The line below the fees names each fee and says that it comes out of the payment. See musicindex ADR 0075 R-VALUE-5 item 7. See [ADR 0374](0374-interface-components.md) item 29 for the position of **＋ Add a recipient**.
+   The line below the fees names each fee and says that it comes out of the payment. See musicindex ADR 0075 R-VALUE-5 item 7. See [ADR 0374](0374-interface-components.md) item 29 for the position of **+ Add a recipient**.
 9. Below "Split", "Shares" shows "{percent} of this block", for example "25.0 % of this block". "Percent" shows "{shares} shares of {total}", for example "25 shares of 100". The field hint is "A recipient gets its shares divided by the total shares of the block." See [ADR 0369](0369-review-and-write.md) item 57.
 10. In "Percent", the field shows the recipient's percentage rounded to a whole number. The user enters a whole number from 1 to 99. An invalid entry shows "Type a whole number from 1 to 99." and changes nothing.
 

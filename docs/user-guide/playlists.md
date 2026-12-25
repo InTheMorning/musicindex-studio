@@ -7,7 +7,7 @@ Studio keeps only the links to the tracks. It does not copy the audio.
 
 A file host is necessary. Without a public address, Studio usually gives the playlist a placeholder GUID. If your site gives a new address at each upload, Studio gives the playlist a permanent GUID. See [Connect a file host](hosts.md).
 
-1. On **Overview**, select **＋ Add**, then select **Playlist**.
+1. On **Overview**, select **+ Add**, then select **Playlist**.
 2. Select the file host in **File host** if you have more than one.
 3. Type the name in **Playlist name**.
 4. Type the author in **Author**.

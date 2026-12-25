@@ -16,7 +16,7 @@ A Blossom file host keeps media only. Use a different file host for the feed fil
 
 ## Make the release
 
-1. Select **Overview**, then **＋ Add**, then **Release**. A sheet opens.
+1. Select **Overview**, then **+ Add**, then **Release**. A sheet opens.
 2. If you have more than one file host, select the file host in **File host**.
 3. Type the release title in **Title** and the artist name in **Artist name**.
 4. Select **Select…** or **Change…** to open the artist page picker. Select the page in **Artist page**.
@@ -50,4 +50,4 @@ Review includes the new release and linked pages with changes. See [Review and w
 
 ## Other new feeds
 
-The **＋ Add** menu also has **Artist**, **Label**, **Publisher**, **Show** and **Playlist**. Each entry opens its creation sheet. See [Artist and label feeds](artist-and-label-feeds.md), [Live shows](live-shows.md), and [Playlists](playlists.md).
+The **+ Add** menu also has **Artist**, **Label**, **Publisher**, **Show** and **Playlist**. Each entry opens its creation sheet. See [Artist and label feeds](artist-and-label-feeds.md), [Live shows](live-shows.md), and [Playlists](playlists.md).

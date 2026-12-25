@@ -112,6 +112,7 @@ const REFUSED_TEXT = {
 const CAUSE_TEXT = {
   stream_not_live: 'the stream was not live',
   draft_with_changes: 'the feed had a draft with changes',
+  temporary_expired: 'the temporary area expired',
   grant_ended: 'the grant had ended',
   live_value_invalid: 'Studio refused the live value',
   vault_not_open: 'the grant vault did not open',

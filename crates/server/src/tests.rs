@@ -4073,3 +4073,59 @@ async fn f230_server_responses_have_the_referrer_policy() {
         );
     }
 }
+
+#[tokio::test]
+async fn idle_sweep_keeps_the_open_import_workspace_until_its_session_starts() {
+    let email = "a@example.org";
+    let source = app(Signup::Open);
+    let who = new_user(&source, email, PASS_ONE).await;
+    let archive = export_of(&source, &who).await;
+    let target = app(Signup::Open);
+    let (_, upload) = import_upload(&target, &archive, None).await;
+    let checked = import_check(&target, &upload).await;
+    assert_eq!(checked.status, StatusCode::OK, "{:?}", checked.json);
+
+    let pause = std::sync::Arc::new(tokio::sync::Barrier::new(2));
+    *target.state.users.sign_in_pause.lock().unwrap() = Some(pause.clone());
+    let sweep = async {
+        pause.wait().await;
+        let (id, _) = target
+            .state
+            .accounts
+            .account_by_email(email)
+            .unwrap()
+            .unwrap();
+        let user = target.state.users.peek(id).await.unwrap();
+        assert!(
+            !target
+                .state
+                .accounts
+                .has_session(id, target.state.session_idle, target.state.session_max)
+                .unwrap()
+        );
+        assert_eq!(
+            user.handle.vault_state().await.unwrap(),
+            studio_api::VaultState::Open
+        );
+        crate::idle::sweep(&target.state).await;
+        assert!(target.state.users.peek(id).await.is_some());
+        assert_eq!(
+            user.handle.vault_state().await.unwrap(),
+            studio_api::VaultState::Open
+        );
+        pause.wait().await;
+    };
+    let (opened, ()) = tokio::time::timeout(std::time::Duration::from_secs(20), async {
+        tokio::join!(
+            import_open(&target, &upload, json!({"passphrase": PASS_ONE})),
+            sweep
+        )
+    })
+    .await
+    .unwrap();
+    assert_eq!(opened.status, StatusCode::CREATED, "{:?}", opened.json);
+    assert_eq!(
+        session_json(&target, &who_of(&opened)).await["vault"],
+        "open"
+    );
+}

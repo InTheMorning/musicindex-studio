@@ -16,3 +16,9 @@ export function addressLine({ old, new: next, facts, moved = false }) {
   if (facts.movable) return { was, level: 'question', text: 'Move the file to the new address?', buttons: ['Keep It There', 'Move the File'] };
   return null;
 }
+
+// **Keep It There** cancels the plan of a move. A hold that the draft had
+// before the first move belongs to a different operation, and it stays.
+export function keptOperations(replaced) {
+  return { copies: [], hold: Boolean(replaced?.hold && !replaced.copies.length) };
+}

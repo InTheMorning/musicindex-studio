@@ -20,6 +20,10 @@ use crate::routes::{
 pub(crate) struct AddressChange {
     old: String,
     new: String,
+    /// The operations that the move replaced. Only the undo of the move
+    /// gives them.
+    #[serde(default)]
+    replaced: file_address::Replaced,
 }
 
 pub(crate) async fn facts(
@@ -87,30 +91,34 @@ async fn read_change(shared: Shared, id: FeedId, body: AddressChange, add: bool)
             facts.copies.clone_from(&previous.copies);
         }
         entry.1.index = index;
-        if add
-            && !file_address::add(
-                &w.collection,
-                &hosts,
-                &w.library()?,
-                id,
-                &body.old,
-                &body.new,
-            )?
-        {
-            return Err(ApiError::new(
+        if !add {
+            return Ok((facts, None));
+        }
+        let replaced = file_address::add(
+            &w.collection,
+            &hosts,
+            &w.library()?,
+            id,
+            &body.old,
+            &body.new,
+        )?
+        .ok_or_else(|| {
+            ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "file_move_refused",
                 "Studio cannot move this file to that address.",
-            ));
-        }
-        Ok(facts)
+            )
+        })?;
+        Ok((facts, Some(replaced)))
     })
     .await?;
-    if add {
-        diff_after(shared, id, |_| Ok(())).await
-    } else {
-        Ok(Json(serde_json::json!(result)))
-    }
+    let (facts, replaced) = result;
+    let Some(replaced) = replaced else {
+        return Ok(Json(serde_json::json!(facts)));
+    };
+    let Json(mut diff) = diff_after(shared, id, |_| Ok(())).await?;
+    diff["replaced"] = serde_json::json!(replaced);
+    Ok(Json(diff))
 }
 
 pub(crate) async fn remove(
@@ -128,6 +136,7 @@ pub(crate) async fn remove(
             id,
             &body.old,
             &body.new,
+            &body.replaced,
         )?;
         Ok(())
     })

@@ -360,41 +360,89 @@ pub(crate) async fn get_upload(
     Path(upload): Path<String>,
     Query(query): Query<UploadQuery>,
 ) -> ApiResult {
-    blocking(shared, move |w| {
-        let row = w.collection.upload(&upload)?;
-        let mut result = upload_json(&row);
-        if query.facts {
-            let UploadTarget::Feed(feed_id) = row.target else {
-                return Err(bad_part("A file host upload has no import facts."));
-            };
-            if row.received.len() as u64 != part_count(row.size) {
-                return Err(bad_part("The upload is not complete."));
-            }
-            let mut facts = studio_core::media::inspect(&part_path(&w.incoming_dir, &row.id), &row.name)?;
-            if let Some(place) = query.place {
-                let place = serde_json::from_str::<studio_core::media::ImportPlace>(&place)
-                    .map_err(|_| bad_part("The import position is not correct."))?;
-                let library = w.library()?;
-                let reserved = query.reserved
-                    .map(|value| serde_json::from_str::<Vec<String>>(&value))
-                    .transpose()
-                    .map_err(|_| bad_part("The reserved names are not correct."))?
-                    .unwrap_or_default();
-                studio_core::pipeline::name_import_with_reserved(
-                    &w.collection, &library, feed_id, &mut facts, &place, &reserved,
-                )?;
-            }
-            let (kind, title, track_number, duration) = match facts.kind {
-                studio_core::media::ImportedKind::Audio { title, track_number, duration } => ("audio", title, track_number, duration),
-                studio_core::media::ImportedKind::Image => ("image", None, None, None),
-                studio_core::media::ImportedKind::Lyrics => ("lyrics", None, None, None),
-            };
-            result["facts"] = json!({ "kind": kind, "title": title, "track_number": track_number,
-                "duration": duration, "size": facts.size, "media_type": facts.media_type, "file_name": facts.file_name });
-        }
-        to_json(result)
+    use studio_core::media::{self, ImportPlace, ImportedKind};
+    use studio_core::pipeline;
+
+    let (row, incoming) = blocking(shared.clone(), move |w| {
+        Ok((w.collection.upload(&upload)?, w.incoming_dir.clone()))
     })
-    .await
+    .await?;
+    let mut result = upload_json(&row);
+    if !query.facts {
+        return to_json(result);
+    }
+    let UploadTarget::Feed(feed_id) = row.target else {
+        return Err(bad_part("A file host upload has no import facts."));
+    };
+    if row.received.len() as u64 != part_count(row.size) {
+        return Err(bad_part("The upload is not complete."));
+    }
+    let place = query
+        .place
+        .map(|value| serde_json::from_str::<ImportPlace>(&value))
+        .transpose()
+        .map_err(|_| bad_part("The import position is not correct."))?;
+    let reserved = query
+        .reserved
+        .map(|value| serde_json::from_str::<Vec<String>>(&value))
+        .transpose()
+        .map_err(|_| bad_part("The reserved names are not correct."))?
+        .unwrap_or_default();
+    let facts = routes::blocking_unlocked({
+        let shared = shared.clone();
+        let staged = part_path(&incoming, &row.id);
+        move || {
+            let Some(place) = place else {
+                return Ok(media::inspect(&staged, &row.name)?);
+            };
+            let mut facts = media::inspect(&staged, &row.name)?;
+            {
+                let w = lock_workspace(&shared)?;
+                let library = w.library()?;
+                if pipeline::name_staged_import(
+                    &w.collection,
+                    &library,
+                    feed_id,
+                    &mut facts,
+                    &place,
+                    &reserved,
+                )? {
+                    return Ok(facts);
+                }
+            }
+            // A file with this name exists. Only the bytes of the converted
+            // files show if it is the same file.
+            let output = incoming.join(uuid::Uuid::new_v4().to_string());
+            let _mp3 = routes::TempFile(output.with_extension("mp3"));
+            let _flac = routes::TempFile(output.with_extension("flac"));
+            let mut facts = media::import_with_output(&staged, &row.name, &output)?;
+            let w = lock_workspace(&shared)?;
+            w.collection.upload(&row.id)?;
+            pipeline::name_import_with_reserved(
+                &w.collection,
+                &w.library()?,
+                feed_id,
+                &mut facts,
+                &place,
+                &reserved,
+            )?;
+            Ok(facts)
+        }
+    })
+    .await?;
+    let (kind, title, track_number, duration) = match facts.kind {
+        ImportedKind::Audio {
+            title,
+            track_number,
+            duration,
+        } => ("audio", title, track_number, duration),
+        ImportedKind::Image => ("image", None, None, None),
+        ImportedKind::Lyrics => ("lyrics", None, None, None),
+    };
+    result["facts"] = json!({ "kind": kind, "title": title, "track_number": track_number,
+        "duration": duration, "size": facts.size, "media_type": facts.media_type, "file_name": facts.file_name,
+        "lossless": facts.lossless.map(|file| json!({ "file_name": file.file_name })) });
+    to_json(result)
 }
 
 /// `GET /feeds/{id}/uploads`: the open uploads of a feed.

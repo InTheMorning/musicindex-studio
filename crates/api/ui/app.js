@@ -3377,9 +3377,10 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // A host operation can change the draft XML, and `draft.changed` from
   // the server counts each pending operation (ADR 0036 item 14). After
   // each change of the operations, the shell saves the edits of the user
-  // and loads the draft again.
-  const opsChanged = async () => {
-    if (await draft.flush()) await draft.load();
+  // and loads the draft again. A change that has its own undo step gives
+  // `keepHistory` true (ADR 0375 item 9).
+  const opsChanged = async (keepHistory = false) => {
+    if (await draft.flush()) await draft.load(keepHistory === true);
   };
   // After a write, a discard of the draft and an "Undo" in the review
   // sheet, the Files page loads its list again (task 022b, review of

@@ -270,3 +270,52 @@ async fn unused_images_reserve_preview_names_and_keep_them_at_import() {
         assert_eq!(imported["file_name"].as_str(), Some(expected.as_str()));
     }
 }
+
+#[tokio::test]
+async fn lossless_upload_previews_and_imports_use_the_same_pair_of_names() {
+    for name in ["tagged.wav", "tagged.flac"] {
+        let app = app();
+        let id = set_up(&app).await;
+        plant_library_file(&app, id, "album", "01-song.flac", b"other file");
+        let bytes = std::fs::read(media_path(name)).unwrap();
+        let (status, started) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{id}/uploads"),
+            Some(json!({ "name": name, "size": bytes.len() })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{started}");
+        let upload = started["upload"].as_str().unwrap();
+        let (status, part) = put_part(&app, upload, 0, bytes).await;
+        assert_eq!(status, StatusCode::OK, "{part}");
+        let place = url_encode(&json!({"kind":"track","position":1,"title":"Song"}).to_string());
+        let (status, preview) = call(
+            &app,
+            "GET",
+            &format!("/api/v1/uploads/{upload}?facts=true&place={place}"),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{preview}");
+        assert_eq!(
+            preview["facts"]["file_name"], "01-song-2.mp3",
+            "{name}: {preview}"
+        );
+        assert_eq!(preview["facts"]["lossless"]["file_name"], "01-song-2.flac");
+        let (status, imported) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/uploads/{upload}/finish?place={place}"),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{imported}");
+        assert_eq!(preview["facts"]["file_name"], imported["file_name"]);
+        assert_eq!(
+            preview["facts"]["lossless"]["file_name"],
+            imported["lossless"]["file_name"]
+        );
+        assert!(incoming_is_empty(&app));
+    }
+}

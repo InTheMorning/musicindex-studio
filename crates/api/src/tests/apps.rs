@@ -995,6 +995,82 @@ async fn a_granted_change_with_a_changed_draft_is_refused_and_listed_with_the_fe
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_expired_temporary_area_refuses_a_granted_write_and_records_the_cause() {
+    let live = live_app().await;
+    let times = Arc::new(studio_core::checked_time::ScriptedServerTime::empty());
+    let server_time = crate::workspace::ServerTimeSource(times.clone());
+    live.handle
+        .with_workspace(move |w| w.server_time = server_time)
+        .await;
+    let feed = set_up(&live.app).await;
+    let (client, app_id, _) = paired(&live, "Show tool").await;
+    let guid = granted_show(&live.app, feed, app_id, &|| album_xml(&live)).await;
+    let grant = on(&client, Client::feeds).await.unwrap()[0].grant_id;
+    let root = live.app.data.path().to_path_buf();
+    let temporary = root.join("temporary");
+    std::fs::create_dir(&temporary).unwrap();
+    let hosted = temporary.join("album.xml");
+    let before = album_xml(&live);
+    std::fs::write(&hosted, &before).unwrap();
+    live.handle
+        .run(move |w| {
+            w.rules = Some(crate::ServerRules {
+                storage_limit: 1 << 30,
+                folder: root.clone(),
+                library_root: root.join("library"),
+                hold_assets: true,
+                vault_idle: std::time::Duration::from_secs(600),
+                vault_idle_max: std::time::Duration::from_secs(3600),
+            });
+            let present = w.collection.feed(FeedId(feed))?.connector_id.unwrap();
+            let connector = w.collection.add_connector(
+                "temporary",
+                "Temporary area",
+                r#"{"expired_at":1,"base_url":"https://music.example"}"#,
+                None,
+            )?;
+            w.collection.set_feed_location(
+                FeedId(feed),
+                connector,
+                "album.xml",
+                Some("https://music.example/album.xml"),
+            )?;
+            // A planned move to a real file host does not change the write target.
+            w.collection
+                .set_draft_feed_move(FeedId(feed), present, "album.xml", None)?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    let requests = times.requests();
+    let item = guid.clone();
+    let result = on(&client, move |c| {
+        c.set_status(grant, &item, studio_app_client::ShowStatus::Live)
+    })
+    .await;
+    assert_eq!(
+        result,
+        Err(ClientError::Other {
+            status: 409,
+            code: "temporary_expired".to_owned(),
+        })
+    );
+    assert_eq!(std::fs::read_to_string(hosted).unwrap(), before);
+    assert_eq!(album_xml(&live), before);
+    assert_eq!(times.requests(), requests);
+    let (_, grants) = call(
+        &live.app,
+        "GET",
+        &format!("/api/v1/feeds/{feed}/grants"),
+        None,
+    )
+    .await;
+    assert_eq!(grants[0]["writes"][0]["cause"], "temporary_expired");
+    assert_eq!(grants[0]["writes"][0]["item_guid"], guid);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn stopping_a_grant_ends_it_for_the_connected_app() {
     let live = live_app().await;
     let id = set_up(&live.app).await;

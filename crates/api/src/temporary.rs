@@ -55,7 +55,17 @@ pub(crate) fn check_write_target(w: &Workspace, id: FeedId) -> Result<(), ApiErr
             None => return Ok(()),
         },
     };
-    if is_expired(&w.collection.connector(target)?) {
+    check_connector(w, target)
+}
+
+/// Refuse a write to an expired temporary area.
+///
+/// # Errors
+///
+/// Gives 409 `temporary_expired` for an expired area, and an [`ApiError`]
+/// when the collection fails.
+pub(crate) fn check_connector(w: &Workspace, id: ConnectorId) -> Result<(), ApiError> {
+    if is_expired(&w.collection.connector(id)?) {
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "temporary_expired",

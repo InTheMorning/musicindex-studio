@@ -1,5 +1,7 @@
 //! The page actions of ADR 0254 items 23 to 28 and 39.
 
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -151,7 +153,6 @@ pub(super) fn catalog_change<T>(
         if changed || kept_before != kept_after {
             crate::change_set::record_page_move_change_set(
                 collection,
-                &crate::change_set::RecipientOperation::Catalog,
                 &before,
                 &kept_before,
                 &kept_after,
@@ -193,7 +194,6 @@ fn change_page_inner(
 ) -> Result<PageChangeResult, PublisherError> {
     use PublisherRole::{Hosting, Label};
     let row = check_publisher(collection, page)?;
-    check_connector(&row)?;
     let page_rank = rank(&row.publisher_roles);
     if !matches!(page_rank, Some(1 | 3))
         || (page_rank != Some(1)
@@ -218,6 +218,19 @@ fn change_page_inner(
         return Err(invalid("select only releases of this page"));
     }
     let additions = page_additions(collection, &feeds, &catalog, page, action, selected_page)?;
+    // The refusal names each read-only feed (ADR 0383 item 94).
+    let mut affected: HashSet<_> = additions.iter().map(|(target, _)| *target).collect();
+    affected.insert(page);
+    affected.extend(selected_releases);
+    for &release in selected_releases {
+        let own = (page, lowest_role(&feeds, page));
+        let removed = action.removed_roles();
+        for removal in role_removals(collection, &feeds, own, release, removed, &additions)? {
+            affected.insert(removal.row.id);
+        }
+    }
+    let rows = feeds.iter().map(|(row, _)| row);
+    super::check_connectors(rows.filter(|row| affected.contains(&row.id)))?;
     let kept_release_titles = releases
         .iter()
         .filter(|id| !selected_releases.contains(id))
@@ -281,19 +294,12 @@ fn change_release_pages(
     action: PageAction,
     additions: &[(FeedId, PublisherRole)],
 ) -> Result<bool, PublisherError> {
-    let release_row = check_release(collection, release)?;
-    check_connector(&release_row)?;
+    check_release(collection, release)?;
     let before = pipeline::draft_model(collection, release)?.0;
     let mut changed = remove_page_roles(
         collection,
         feeds,
-        (
-            page,
-            feeds
-                .iter()
-                .find(|(row, _)| row.id == page)
-                .and_then(|(row, _)| row.publisher_roles.iter().min().copied()),
-        ),
+        (page, lowest_role(feeds, page)),
         release,
         action.removed_roles(),
         additions,
@@ -360,8 +366,7 @@ fn page_additions(
     }
     let mut additions = Vec::new();
     if let Some(target) = selected_page {
-        let target_row = check_publisher(collection, target)?;
-        check_connector(&target_row)?;
+        check_publisher(collection, target)?;
         let role = target_role.ok_or_else(|| invalid("this action has no selected page"))?;
         if !roles(collection, target)?.contains(&role) {
             return Err(invalid("the selected page has the wrong role"));
@@ -370,7 +375,6 @@ fn page_additions(
         if role == Label
             && let Some(target) = publisher_above(feeds, catalog, target)
         {
-            check_connector(&collection.feed(target)?)?;
             additions.push((target, Hosting));
         }
     }
@@ -407,18 +411,44 @@ pub(super) fn title(row: &FeedRow, model: Option<&Feed>) -> String {
         .unwrap_or_else(|| format!("Feed {}", row.id.0))
 }
 
-pub(super) fn remove_page_roles(
+/// The first role of a page in the sequence of the roles.
+fn lowest_role(feeds: &[(FeedRow, Option<Feed>)], page: FeedId) -> Option<PublisherRole> {
+    feeds
+        .iter()
+        .find(|(row, _)| row.id == page)
+        .and_then(|(row, _)| row.publisher_roles.iter().min().copied())
+}
+
+/// The roles that stay in the link of a release to one page that loses a role
+struct RoleRemoval<'a> {
+    row: &'a FeedRow,
+    remaining: Vec<PublisherRole>,
+    other: Vec<String>,
+    /// Only the page or only the release has the link.
+    one_sided: bool,
+}
+
+/// Find each page that loses a role in its link to the release.
+fn role_removals<'a>(
     collection: &Collection,
-    feeds: &[(FeedRow, Option<Feed>)],
+    feeds: &'a [(FeedRow, Option<Feed>)],
     (page, own_link_keeps): (FeedId, Option<PublisherRole>),
     release: FeedId,
     removed: &[PublisherRole],
     additions: &[(FeedId, PublisherRole)],
-    kept_item: Option<&crate::feed::RemoteItem>,
-) -> Result<bool, PublisherError> {
+) -> Result<Vec<RoleRemoval<'a>>, PublisherError> {
     let release_party = party(collection, &collection.feed(release)?)?;
-    let release_feed = pipeline::draft_model(collection, release)?.0;
-    let mut changed = false;
+    // A read-only release can have no draft.
+    let release_feed = if collection.draft(release)?.is_some() {
+        pipeline::draft_model(collection, release)?.0
+    } else {
+        feeds
+            .iter()
+            .find(|(row, _)| row.id == release)
+            .and_then(|(_, model)| model.clone())
+            .unwrap_or_default()
+    };
+    let mut removals = Vec::new();
     for (row, model) in feeds
         .iter()
         .filter(|(row, _)| row.medium.as_deref() == Some("publisher"))
@@ -460,21 +490,43 @@ pub(super) fn remove_page_roles(
         if !current.known.iter().any(|role| removed.contains(role)) {
             continue;
         }
+        removals.push(RoleRemoval {
+            row,
+            remaining: PublisherRole::ALL
+                .into_iter()
+                .filter(|role| current.known.contains(role) && !removed.contains(role))
+                .collect(),
+            other: current.other,
+            one_sided: channel.is_none() || reverse.is_none(),
+        });
+    }
+    Ok(removals)
+}
+
+pub(super) fn remove_page_roles(
+    collection: &Collection,
+    feeds: &[(FeedRow, Option<Feed>)],
+    (page, own_link_keeps): (FeedId, Option<PublisherRole>),
+    release: FeedId,
+    removed: &[PublisherRole],
+    additions: &[(FeedId, PublisherRole)],
+    kept_item: Option<&crate::feed::RemoteItem>,
+) -> Result<bool, PublisherError> {
+    let own = (page, own_link_keeps);
+    let removals = role_removals(collection, feeds, own, release, removed, additions)?;
+    let changed = !removals.is_empty();
+    for removal in removals {
+        let (row, remaining) = (removal.row, &removal.remaining);
         check_connector(row)?;
-        let remaining: Vec<_> = PublisherRole::ALL
-            .into_iter()
-            .filter(|role| current.known.contains(role) && !removed.contains(role))
-            .collect();
-        if remaining.is_empty() && current.other.is_empty() {
+        if remaining.is_empty() && removal.other.is_empty() {
             unlink(collection, row.id, release)?;
         } else {
             // Make the missing side of a link that has one side only (ADR 0251).
-            if channel.is_none() || reverse.is_none() {
-                link(collection, row.id, release, Some(&remaining))?;
+            if removal.one_sided {
+                link(collection, row.id, release, Some(remaining))?;
             }
-            write_link_roles(collection, row.id, release, &remaining, &current.other)?;
+            write_link_roles(collection, row.id, release, remaining, &removal.other)?;
         }
-        changed = true;
     }
     let outside_changes = remove_outside_roles(collection, feeds, release, removed, kept_item)?;
     Ok(changed || outside_changes)
@@ -932,7 +984,6 @@ fn record_catalog(
 ) -> Result<crate::change_set::ChangeSet, PublisherError> {
     Ok(crate::change_set::record_page_move_change_set(
         collection,
-        &crate::change_set::RecipientOperation::Catalog,
         before,
         kept,
         &collection.kept_levels()?,

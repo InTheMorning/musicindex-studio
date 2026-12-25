@@ -453,7 +453,8 @@ pub fn draft_moves(
                     let new = host
                         .public_url(&movement.to)
                         .unwrap_or_else(|| inventory::placeholder_address(&movement.to));
-                    if !file_address::add(collection, hosts, library, feed_id, &old, &new)? {
+                    if file_address::add(collection, hosts, library, feed_id, &old, &new)?.is_none()
+                    {
                         return Err(PipelineError::new(
                             PipelineErrorKind::FileMissing,
                             format!("{} cannot move from its library record.", movement.from),

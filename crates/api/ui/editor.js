@@ -1,6 +1,6 @@
 import { outsideReviewPath } from './outsidecheck.js';
 import { displayDateTime, TRACK_PUBLICATION_NOTE } from './datetime.js';
-import { missingFileFinding, addressLine } from './fileaddress.js';
+import { missingFileFinding, addressLine, keptOperations } from './fileaddress.js';
 import { SaveNotice } from './savenoticeview.js';
 import { uploadSheetModel, folderUploadView, uploadProgress } from './manualupload.js';
 // The album editor (task 011, ADR 0022), its pages (task 014c, ADR 0029
@@ -1038,24 +1038,35 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
     if (addressBusy || !addressState) return;
     const state = addressState;
     const ticket = addressTurn.current;
-    const body = { old: state.old, new: state.new };
-    const send = async (method) => {
+    // The move can replace the plan of an earlier move. Its undo gives that
+    // plan back (ADR 0375 item 9).
+    const move = moveStep.current?.move || { replaced: undefined };
+    const send = async (method, replaced) => {
       await draft.saveFirst();
+      // After a change in a different window, the undo steps are not valid.
+      let keepHistory = true;
       try {
-        await api(`/feeds/${feedId}/file-moves`, { method, body });
+        const answer = await api(`/feeds/${feedId}/file-moves`, { method, body: { old: state.old, new: state.new, replaced } });
         if (current(ticket)) setAddressState({ ...state, moved: method === 'POST' });
-      } finally { onOpsChanged(); }
+        return answer;
+      } catch (error) {
+        keepHistory = error.code !== 'stale_revision';
+        throw error;
+      } finally { onOpsChanged(keepHistory); }
     };
     setAddressBusy(true);
     setAddressError(null);
     try {
       if (button === 'Move the File') {
-        await send('POST');
-        moveStep.current = draft.recordOperation({ undo: () => send('DELETE'), redo: () => send('POST') });
+        const plan = { replaced: undefined };
+        const redo = async () => { plan.replaced = (await send('POST')).replaced; };
+        await redo();
+        const step = draft.recordOperation({ undo: () => send('DELETE', plan.replaced), redo });
+        moveStep.current = { step, move: plan };
       } else {
         if (state.moved) {
-          await send('DELETE');
-          if (moveStep.current) draft.forgetOperation(moveStep.current);
+          await send('DELETE', keptOperations(move.replaced));
+          if (moveStep.current) draft.forgetOperation(moveStep.current.step);
           moveStep.current = null;
         }
         if (current(ticket)) {

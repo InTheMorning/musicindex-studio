@@ -1732,21 +1732,29 @@ fn check_page_connector(collection: &Collection, row: &FeedRow) -> Result<(), Pu
 }
 
 fn check_connector(row: &FeedRow) -> Result<(), PublisherError> {
-    if row.connector_id.is_none() {
-        let mut error = PublisherError::new(
-            PublisherErrorKind::ReadOnly,
-            format!(
-                "feed {} has no connector, so Studio cannot write it",
-                row.id.0
-            ),
-        );
-        error.read_only_feeds = Some(Box::new([ReadOnlyFeed {
+    check_connectors(std::iter::once(row))
+}
+
+fn check_connectors<'a>(rows: impl IntoIterator<Item = &'a FeedRow>) -> Result<(), PublisherError> {
+    let read_only = rows
+        .into_iter()
+        .filter(|row| row.connector_id.is_none())
+        .map(|row| ReadOnlyFeed {
             id: row.id.0,
             title: row.title.clone(),
-        }]));
-        return Err(error);
-    }
-    Ok(())
+        })
+        .collect::<Vec<_>>();
+    let message = match read_only.as_slice() {
+        [] => return Ok(()),
+        [feed] => format!(
+            "feed {} has no connector, so Studio cannot write it",
+            feed.id
+        ),
+        _ => "Studio cannot change the read-only feeds.".to_owned(),
+    };
+    let mut error = PublisherError::new(PublisherErrorKind::ReadOnly, message);
+    error.read_only_feeds = Some(read_only.into_boxed_slice());
+    Err(error)
 }
 
 fn check_named(feed: &Party, name: &str) -> Result<(), PublisherError> {

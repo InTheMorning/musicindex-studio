@@ -796,3 +796,49 @@ async fn finding_230_a_disconnected_sign_in_keeps_its_count() {
     }
     panic!("ADR 0363 items 56 and 57: a disconnect must not stop the sign-in or its count");
 }
+
+#[tokio::test]
+async fn sign_in_waits_for_deletion_and_cannot_start_a_session_for_the_deleted_account() {
+    let app = app(Signup::Open);
+    let email = "a@example.org";
+    let who = new_user(&app, email, PASS_ONE).await;
+    let (id, folder) = app.state.accounts.folders().unwrap().remove(0);
+    let pause = std::sync::Arc::new(tokio::sync::Barrier::new(2));
+    let arrival = std::sync::Arc::new(tokio::sync::Notify::new());
+    *app.state.users.removal_pause.lock().unwrap() = Some(pause.clone());
+    *app.state.users.sign_in_arrival.lock().unwrap() = Some(arrival.clone());
+    let mut delete = call(
+        "POST",
+        "/auth/v1/account/delete",
+        Some(json!({"confirm": email})),
+    );
+    delete.token = Some(&who.0);
+    delete.csrf = Some(&who.1);
+    let race = async {
+        let sign_in = async {
+            pause.wait().await;
+            let mut waiting = std::pin::pin!(send(&app, sign_in_call(email, PASS_ONE)));
+            tokio::select! {
+                _ = &mut waiting => panic!("the sign-in must wait for the removal"),
+                () = arrival.notified() => {}
+            }
+            let moment = std::time::Duration::from_millis(200);
+            assert!(tokio::time::timeout(moment, &mut waiting).await.is_err());
+            assert!(app.state.users.try_idle(id).await.is_none());
+            assert_eq!(session_count(&app), 1);
+            pause.wait().await;
+            waiting.await
+        };
+        tokio::join!(send(&app, delete), sign_in)
+    };
+    let (deleted, refused) = tokio::time::timeout(std::time::Duration::from_secs(20), race)
+        .await
+        .unwrap();
+    assert_eq!(deleted.status, StatusCode::NO_CONTENT);
+    assert_eq!(refused.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(refused.code(), "sign_in_failed");
+    no_session(&refused);
+    assert_eq!(session_count(&app), 0);
+    assert!(app.state.users.peek(id).await.is_none());
+    assert!(!app.state.users.folder_path(&folder).exists());
+}

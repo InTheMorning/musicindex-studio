@@ -451,7 +451,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 - A Feed check finding for a feed that pays a closed node stays open.
 - The orchestrator session checks whether the deployed Stophammer reader treats `record label,` as one role. The local Stophammer source reads this value as one role.
 - The operator did not see a drawing of the field. Send a screenshot of the built "Other roles" field through the orchestrator session.
-- Review can omit a release that moves between pages with the same title. It compares place names. Discard of a `move_pages` operation can open the wrong page because it finds the destination by title. See [UI findings](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
+- Review can omit a release that moves between pages with the same title. It compares place names. See [UI findings](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
 - The folder match at the 5000-file limit had a time of more than 15 seconds in the check. On 2026-12-24, the match took 33.5 seconds and the reload took 15 milliseconds. The long match stays open. See [UI findings](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
 - The operator can revise the track count in the release list and its position.
 - The operator can revise the destination after Discard of a Catalog change set. Item 92 gives the current behavior.

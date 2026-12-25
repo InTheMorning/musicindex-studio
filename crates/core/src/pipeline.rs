@@ -5885,6 +5885,57 @@ pub fn name_import(
     name_import_with_reserved(collection, library, id, imported, place, &[])
 }
 
+/// Set the names of a staged file before its import.
+///
+/// `inspected` has the facts of [`crate::media::inspect`]. A WAV file or a
+/// FLAC file gets the name of its MP3 file, and `lossless` gets the FLAC
+/// name. The names in `reserved` belong to earlier files of the same import.
+///
+/// Gives `false` when a file with that name exists and only the bytes of a
+/// converted file can show if it is the same file. The caller then converts
+/// the file and uses [`name_import_with_reserved`]. Thus a preview converts
+/// no file without need.
+///
+/// # Errors
+/// Gives a pipeline error when a file or the collection cannot be read.
+pub fn name_staged_import(
+    collection: &Collection,
+    library: &Library,
+    id: FeedId,
+    inspected: &mut crate::media::Imported,
+    place: &crate::media::ImportPlace,
+    reserved: &[String],
+) -> Result<bool, PipelineError> {
+    if !matches!(inspected.media_type.as_str(), "audio/wav" | "audio/flac") {
+        name_import_with_reserved(collection, library, id, inspected, place, reserved)?;
+        return Ok(true);
+    }
+    let lossless = crate::media::ImportedFile {
+        file_name: Path::new(&inspected.file_name)
+            .with_extension("flac")
+            .to_string_lossy()
+            .into_owned(),
+        path: inspected.path.clone(),
+        media_type: "audio/flac".to_owned(),
+        size: inspected.size,
+    };
+    let mut planned = inspected.clone();
+    planned.lossless = Some(lossless);
+    let named = plan_import_names(
+        collection,
+        library,
+        id,
+        &mut planned,
+        place,
+        reserved,
+        &|_| Ok(None),
+    )?;
+    if named {
+        *inspected = planned;
+    }
+    Ok(named)
+}
+
 /// Set import names with the names of earlier files reserved.
 ///
 /// # Errors
@@ -5897,6 +5948,28 @@ pub fn name_import_with_reserved(
     place: &crate::media::ImportPlace,
     reserved: &[String],
 ) -> Result<(), PipelineError> {
+    let hash = |path: &Path| file_sha256(path).map(Some);
+    plan_import_names(collection, library, id, imported, place, reserved, &hash)?;
+    Ok(())
+}
+
+fn file_sha256(path: &Path) -> Result<String, PipelineError> {
+    crate::digest::sha256_file(path)
+        .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))
+}
+
+/// Set the names of an import. `hash` gives the SHA-256 of a new file, or
+/// none when the file does not exist yet. Gives `false` and sets no name
+/// when the plan needs a hash that `hash` does not give.
+fn plan_import_names(
+    collection: &Collection,
+    library: &Library,
+    id: FeedId,
+    imported: &mut crate::media::Imported,
+    place: &crate::media::ImportPlace,
+    reserved: &[String],
+    hash: &dyn Fn(&Path) -> Result<Option<String>, PipelineError>,
+) -> Result<bool, PipelineError> {
     use crate::media::{copy_asset_name, unique_copy_asset_name};
     let row = collection.feed(id)?;
     let folder = row.folder.as_deref();
@@ -5916,36 +5989,30 @@ pub fn name_import_with_reserved(
     }
     names.extend(reserved.iter().cloned());
     let main_name = place.file_name(&imported.file_name, &imported.media_type, &names);
-    let source_hash = crate::digest::sha256_file(&imported.path)
-        .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?;
-    let lossless_hash = imported
-        .lossless
-        .as_ref()
-        .map(|file| crate::digest::sha256_file(&file.path))
-        .transpose()
-        .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?;
-    let available = |name: &str, hash: &str| -> Result<bool, PipelineError> {
+    // Gives none when the answer needs the bytes of a file that does not exist yet.
+    let available = |name: &str, source: &Path| -> Result<Option<bool>, PipelineError> {
         if reserved.iter().any(|reserved| reserved == name) {
-            return Ok(false);
+            return Ok(Some(false));
         }
         if !names.contains(name) {
-            return Ok(true);
+            return Ok(Some(true));
         }
+        let Some(hash) = hash(source)? else {
+            return Ok(None);
+        };
         if let Some(file) = files.iter().find(|file| file.path == name)
-            && file.sha256.as_deref() != Some(hash)
+            && file.sha256.as_deref() != Some(hash.as_str())
         {
-            return Ok(false);
+            return Ok(Some(false));
         }
         let Some(folder) = folder else {
-            return Ok(true);
+            return Ok(Some(true));
         };
         let path = library.path(folder, name);
         if !path.exists() {
-            return Ok(true);
+            return Ok(Some(true));
         }
-        Ok(crate::digest::sha256_file(&path)
-            .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?
-            == hash)
+        Ok(Some(file_sha256(&path)? == hash))
     };
     let mut rejected = HashSet::new();
     loop {
@@ -5958,19 +6025,23 @@ pub fn name_import_with_reserved(
             .lossless
             .as_ref()
             .map(|file| copy_asset_name(&file.file_name, &file.media_type, stem));
-        if !available(&candidate, &source_hash)? {
-            continue;
+        match available(&candidate, &imported.path)? {
+            None => return Ok(false),
+            Some(false) => continue,
+            Some(true) => {}
         }
-        if let (Some(name), Some(hash)) = (&lossless, &lossless_hash)
-            && !available(name, hash)?
-        {
-            continue;
+        if let (Some(name), Some(file)) = (&lossless, &imported.lossless) {
+            match available(name, &file.path)? {
+                None => return Ok(false),
+                Some(false) => continue,
+                Some(true) => {}
+            }
         }
         imported.file_name = candidate;
         if let (Some(file), Some(name)) = (&mut imported.lossless, lossless) {
             file.file_name = name;
         }
-        return Ok(());
+        return Ok(true);
     }
 }
 

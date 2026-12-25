@@ -1837,7 +1837,9 @@ test('a move pages change set has one or many page titles and returns to its tar
   assert.equal(changeTitle(many), 'Move 3 artists to Host A', 'ADR 0243 item 3: fix changeTitle in crates/api/ui/people.js.');
   assert.equal(changeRow({ operation: one, feeds: [] }).title, 'Move Artist A to Host A',
     'ADR 0243 item 4: fix changeRow in crates/api/ui/people.js.');
-  assert.deepEqual(afterDiscard({ operation: one }, [{ id: 40, title: 'Host A' }]), { name: 'feed', id: 40 },
+  const page = { id: 40, title: 'Host A', medium: 'publisher' };
+  // A feed that Studio did not read yet has no medium, and it is not a page.
+  assert.deepEqual(afterDiscard({ operation: one }, [page, { id: 41, title: 'Host A', medium: null }]), { name: 'feed', id: 40 },
     'ADR 0243 item 3: fix afterDiscard in crates/api/ui/people.js.');
 });
 
@@ -2663,4 +2665,12 @@ test('a new person can keep a page source with no feed address', async () => {
   assert.equal(body.source.img_source, true);
   const plan = addPersonPlan({ name: 'Ann', img }, { feed_guid: 'g', title: 'Ann', page_img: img }, []);
   assert.deepEqual(plan.create.body.source, body.source);
+});
+
+test('discard of an old page move opens its page, or the Overview when two pages have the title', () => {
+  const feeds = [{ id: 40, title: 'Host A' }, { id: 41, title: 'Host A' }];
+  const operation = { kind: 'move_pages', target_name: 'Host A' };
+  assert.deepEqual(afterDiscard({ operation }, feeds), { name: 'overview' });
+  const pageAndRelease = [{ ...feeds[0], medium: 'publisher' }, { ...feeds[1], medium: 'music' }];
+  assert.deepEqual(afterDiscard({ operation }, pageAndRelease), { name: 'feed', id: 40 });
 });

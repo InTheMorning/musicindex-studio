@@ -2945,10 +2945,10 @@ On 2026-12-23, the main session deleted the files of the closed tasks. Each line
 
 Defects and limits:
 
-- 086: a write under a show grant does not examine the expiry of a temporary area.
+- 086: a write under a show grant does not examine the expiry of a temporary area. Corrected on 2026-12-24.
 - 086: the address check accepts an address that starts with `pending:`. Two file hosts with no public address can give the same placeholder address, so the player can select an incorrect file.
 - 145: no test proves the correction for **Keep This File Host**. Corrected on 2026-12-24.
-- 147: a feed of an open change set has no page stop, also when the change set did not change that feed (in the code).
+- 147: a feed of an open change set has no page stop, also when the change set did not change that feed (in the code). Corrected on 2026-12-24.
 - 153: after **Read Again**, the recipient rows open and close for some seconds with no input. Closed on 2026-12-24. A browser walk with a slow answer recorded no open or close of a row.
 - 155: after a write from Review, the page sends two check requests at the same time. Corrected on 2026-12-24.
 - 197: when the app stops during the undo notice of a delete, the undo record stays in the collection.
@@ -2957,18 +2957,18 @@ Defects and limits:
 - 211: **Check Again** on the tab **Settings** of a deleted release shows no result. Closed on 2026-12-24. After the deletion, the tab does not show **Check Again**.
 - 217: a release with no title on Music Index shows only its GUID in the search sheet. The sheet title stays "New release" in the folder flow and in the MSP flow. Corrected on 2026-12-24.
 - 220: at 390 px, the release rows of the left panel do not show their two lines. The two lines are the different artist name and the warning that the page does not list the release. Open: on 2026-12-24, the release rows of the artist page showed the two lines. The lines in the left panel need a decision for ADR 0383.
-- 224: the route that moves a release to its pages writes each link separately, with no transaction for the group.
-- 230: **Discard** of a move of pages finds its target page by its title. It can open an incorrect page when two pages have the same title (in the code).
+- 224: the route that moves a release to its pages writes each link separately, with no transaction for the group. The route is removed on 2026-12-24.
+- 230: **Discard** of a move of pages finds its target page by its title. It can open an incorrect page when two pages have the same title (in the code). Corrected on 2026-12-24: when more than one page has the title, Studio opens the Overview.
 - 231: after the match of a folder with 5000 files, the page loaded its data for more than 15 seconds. Measured on 2026-12-24: the match took 33.5 seconds and the reload took 15 milliseconds. The long match stays open.
 - 235: an address with no short address finding shows its model path in Review (in the code). The write is possible while the findings load. Closed on 2026-12-24. The current code gives a label to the address, and **Write** waits for the checks.
-- 251 and 252: the two old move routes of a page and of a release stay in the API. Remove them, with their tests, when no caller uses them.
+- 251 and 252: the two old move routes of a page and of a release stay in the API. Remove them, with their tests, when no caller uses them. The two routes are removed on 2026-12-24.
 - 268: these fields have no changed mark: Artist, Label, Publisher, "Hide from apps", the OP3 switch, the payments of a track and Kind. The marks are corrected on 2026-12-24. **Kind** saves at once and is not in the draft, so it has no mark. Open: a moved credit shows as a new entry and a removed entry.
 - 279: the addresses of recommended feeds break in a word. Corrected on 2026-12-24.
 - 305: Review does not show a release that goes from one page to a different page with the same title. It compares the names of the pages (in the code). Closed on 2026-12-24. The current code compares the GUIDs.
-- 343: the two corrections of its second review have no test.
-- 350: the start name of a WAV or FLAC file in the preview can be different from its name after the import.
+- 343: the two corrections of its second review have no test. The two tests exist from 2026-12-24.
+- 350: the start name of a WAV or FLAC file in the preview can be different from its name after the import. Corrected on 2026-12-24.
 - 351: the file fields of a podcast episode have no file picker, and their findings have no **Choose a File…**.
-- 353: after **Keep It There**, a second change of the address gives no **Move the File**.
+- 353: after **Keep It There**, a second change of the address gives no **Move the File**. Corrected on 2026-12-24. The walk found that **Undo** was off after **Move the File**. Corrected on 2026-12-25. The undo history stays after a file move (ADR 0375 item 9).
 - 354a: Studio does not stop a draft save during the deletion requests of a file. A folder move that fails after some deletions gives only the error.
 
 Findings of the same walks, corrected on 2026-12-24:

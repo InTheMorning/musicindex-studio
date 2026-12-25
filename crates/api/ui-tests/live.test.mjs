@@ -91,6 +91,12 @@ test('a refused write gives its cause (ADR 0110 item 43, screen 11)', () => {
   assert.equal(grantWriteText({ ...refused('go_live', null) }, stamp), 'Live Publisher · Live show not recorded · Went live · t9');
 });
 
+test('grant history names the expired temporary area', () => {
+  const write = { app_name: 'Show tool', change: 'go_live', written_at: 9, cause: 'temporary_expired' };
+  assert.equal(grantWriteText(write, stamp),
+    'Show tool · Live show not recorded · Not started: the temporary area expired · t9');
+});
+
 test('the grant box is disabled for a host with My signer, with the reason', () => {
   const state = grantBoxState(true);
   assert.equal(state.disabled, true);

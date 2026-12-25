@@ -382,7 +382,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 129. When the user leaves a file address field with a changed address, Studio asks about a move under two conditions. The old address belongs to a library file on a file host of the feed. The new address is on the same file host. Studio records the old address when the field gets focus.
 130. Each line below the field starts with "Was: {old address}". Equal addresses or unread facts give no line. If the draft has a move to that address, the line shows the notice of item 135. With no planned move, a missing file gives the Warning of item 132.
 
-     When item 129 applies and the line has no Notice or Warning, Studio asks "Move the file to the new address?" The question has **Keep It There** and **Move the File**. **Keep It There** closes the line and keeps the edited address.
+     When item 129 applies and the line has no Notice or Warning, Studio asks "Move the file to the new address?" The question has **Keep It There** and **Move the File**. **Keep It There** closes the line and keeps the edited address. If the user then changes the address again, item 129 uses the address where the file is.
 131. **Move the File** adds a copy and a hold to the draft. Studio changes no file on the host before the write. The write puts the new file at its new path and checks it. Review then lists the deletion of the old copy. See [ADR 0365](0365-file-host-connectors.md) item 20 and [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 80 to 94.
 132. When the user leaves the changed field, Studio reads the new address. A 404 or 410 gives "No file at this address. Apps get an error." if no draft move will put the file there. The line gives **Undo** and shows **Move the File** only if item 129 applies.
 133. **Undo** under the address puts back the old address, cancels the planned move and closes the line. See [ADR 0375](0375-undo-and-changed-fields.md) item 9 for toolbar undo and redo.
@@ -452,8 +452,6 @@ Studio uses the library records and the host inventory to plan writes, moves and
 - The operator selected proposals 1 to 5 of finding 203. Generated names keep the hyphens. Existing public addresses stay as they are. The import sheet offers "Keep the name of my file". The "Name" field keeps a safe name that the user types. New release file names follow the style of the site.
 
   A summary line shows the decoded name. Address fields, Review and copies keep the full address. Correct 203e to 203g with a test for each correction. Prepare the import sheet mockups before the decision record. The implementation is pending. See [UI finding 203](../reviews/2026-11-23-ui-findings.md#finding-203-studio-changes-file-names-and-a-kept-name-shows-escapes-in-its-address).
-- Examine the preview name of a WAV or FLAC file in the release. The name can change during import. See [UI finding 229, task 350](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
-- After **Keep It There**, change the address again. Examine the availability of **Move the File**. Task 353 reported that the second change gives no such button. See [UI finding 229, task 353](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
 
 ## How This Decision Is Checked
 

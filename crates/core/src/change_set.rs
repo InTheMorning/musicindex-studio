@@ -1976,23 +1976,21 @@ pub fn make_move_change_set(
 /// Gives a [`PipelineError`] when the collection cannot store the change set.
 pub fn record_page_move_change_set(
     collection: &Collection,
-    operation: &RecipientOperation,
     before: &[(FeedId, Option<crate::collection::DraftRow>)],
     kept_before: &[(FeedId, FeedId)],
     kept_after: &[(FeedId, FeedId)],
 ) -> Result<ChangeSet, PipelineError> {
     if collection.db().is_autocommit() {
         collection.catalog_transaction(|| {
-            record_page_move_inner(collection, operation, before, kept_before, kept_after)
+            record_page_move_inner(collection, before, kept_before, kept_after)
         })
     } else {
-        record_page_move_inner(collection, operation, before, kept_before, kept_after)
+        record_page_move_inner(collection, before, kept_before, kept_after)
     }
 }
 
 fn record_page_move_inner(
     collection: &Collection,
-    operation: &RecipientOperation,
     before: &[(FeedId, Option<crate::collection::DraftRow>)],
     kept_before: &[(FeedId, FeedId)],
     kept_after: &[(FeedId, FeedId)],
@@ -2002,7 +2000,6 @@ fn record_page_move_inner(
         custom_key: None,
         custom_value: None,
     };
-    let catalog = matches!(operation, RecipientOperation::Catalog);
     let mut changed = Vec::new();
     for (feed, draft) in before {
         let after = collection.draft(*feed)?;
@@ -2022,31 +2019,25 @@ fn record_page_move_inner(
         .symmetric_difference(&after_set)
         .copied()
         .collect();
-    if catalog {
-        let mut affected = changed.clone();
-        for &(upper, lower) in &kept_changes {
-            affected.extend([upper, lower]);
-        }
-        check_catalog_change_feeds(collection, &affected)?;
+    let mut affected = changed.clone();
+    for &(upper, lower) in &kept_changes {
+        affected.extend([upper, lower]);
     }
+    check_catalog_change_feeds(collection, &affected)?;
     collection.delete_closed_change_sets()?;
-    let open_catalog = if catalog {
-        change_sets(collection)?
-            .into_iter()
-            .find(|set| matches!(set.operation, RecipientOperation::Catalog))
-    } else {
-        None
-    };
+    let open_catalog = change_sets(collection)?
+        .into_iter()
+        .find(|set| matches!(set.operation, RecipientOperation::Catalog));
     let id = match open_catalog {
         Some(set) => set.id,
         None => collection.add_change_set(
-            &to_json(operation)?,
+            &to_json(&RecipientOperation::Catalog)?,
             &to_json(&no_recipient)?,
             now(),
             None,
         )?,
     };
-    let step = if catalog && (!changed.is_empty() || !kept_changes.is_empty()) {
+    let step = if !changed.is_empty() || !kept_changes.is_empty() {
         Some(collection.add_catalog_step(id)?)
     } else {
         None

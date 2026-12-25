@@ -1043,40 +1043,6 @@ async fn the_host_marks_a_feed_with_a_collection_guid_on_another_host() {
 }
 
 #[tokio::test]
-async fn the_release_move_title_names_the_first_new_page() {
-    let (app, connector) = publisher_app().await;
-    let [artist, _other_artist, _label, hosting, release] = move_pages(&app, connector).await;
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{artist}/links"),
-        Some(json!({ "release": release })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{release}/move-to"),
-        Some(json!({ "artist_id": artist, "hosting_id": hosting })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    let change_set_id = body["change_set_id"].as_i64().unwrap();
-    let (_, change_set) = call(
-        &app,
-        "GET",
-        &format!("/api/v1/change-sets/{change_set_id}"),
-        None,
-    )
-    .await;
-    assert_eq!(
-        change_set["operation"]["target_name"], "Hosting",
-        "Observation 10 of the 2026-11-23 walk, move_release_to_pages: the title does not name the new hosting page"
-    );
-}
-
-#[tokio::test]
 async fn a_feed_with_a_bad_medium_shows_a_cause_and_the_draft_repair() {
     let app = app();
     let id = set_up(&app).await;
@@ -3574,182 +3540,6 @@ fn move_draft_rows(app: &App, ids: &[i64]) -> Vec<Option<studio_core::collection
 }
 
 #[tokio::test]
-async fn the_move_route_links_three_pages_and_unlinks_the_other_artist_page() {
-    let (app, connector) = publisher_app().await;
-    let [first, second, label, hosting, release] = move_pages(&app, connector).await;
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{second}/links"),
-        Some(json!({ "release": release })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    // ADR 0240 item 17: a link to a page that is not in the collection stays.
-    let draft_path = format!("/api/v1/feeds/{release}/draft");
-    let (_, draft) = call(&app, "GET", &draft_path, None).await;
-    let mut model = draft["model"].clone();
-    let mut outside = model["publisher"]["remote_items"][0].clone();
-    outside["key"] = json!(null);
-    outside["feed_guid"] = json!("outside-page-guid");
-    outside["feed_url"] = json!("https://outside.example/page.xml");
-    outside["title"] = json!("Outside page");
-    outside["rel"] = json!("curator");
-    model["publisher"]["remote_items"]
-        .as_array_mut()
-        .unwrap()
-        .push(outside);
-    let (status, saved) = call(
-        &app,
-        "PUT",
-        &draft_path,
-        Some(json!({ "revision": draft["revision"], "model": model })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{saved}");
-
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{release}/move-to"),
-        Some(json!({ "artist_id": first, "label_id": label, "hosting_id": hosting })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    let change_set_id = body["change_set_id"]
-        .as_i64()
-        .expect("ADR 0243 item 1, move_release_to_pages: a release move returns its change_set_id");
-    let (_, change_set) = call(
-        &app,
-        "GET",
-        &format!("/api/v1/change-sets/{change_set_id}"),
-        None,
-    )
-    .await;
-    assert_eq!(
-        change_set["operation"]["kind"], "move_pages",
-        "ADR 0243 item 1, move_release_to_pages: the release move has no page-move operation"
-    );
-    let changed: Vec<i64> = body["changed"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|feed| feed["id"].as_i64().unwrap())
-        .collect();
-    assert!(
-        changed.contains(&release) && changed.contains(&second),
-        "{body}"
-    );
-
-    // ADR 0240 item 16: both sides of each page link contain the release.
-    for page in [first, label, hosting] {
-        assert_eq!(listed(&app, page).await["release_ids"], json!([release]));
-    }
-    let mut linked: Vec<i64> = listed(&app, release).await["publisher_ids"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|id| id.as_i64().unwrap())
-        .collect();
-    linked.sort_unstable();
-    assert_eq!(linked, vec![first, label, hosting]);
-    // ADR 0240 item 17: the other artist page has no link.
-    assert_eq!(listed(&app, second).await["release_ids"], json!([]));
-    let items = draft_model(&app, release).await["publisher"]["remote_items"].clone();
-    let guids: Vec<&str> = items
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|item| item["feed_guid"].as_str())
-        .collect();
-    assert!(guids.contains(&"outside-page-guid"), "{items}");
-    assert_eq!(guids.len(), 4, "{items}");
-}
-
-#[tokio::test]
-async fn the_move_route_changes_no_draft_when_a_page_fails_its_check() {
-    let (app, connector) = publisher_app().await;
-    let [first, _, label, hosting, release] = move_pages(&app, connector).await;
-    write_once(&app, first).await;
-    // A page that Studio cannot write has no connector.
-    let (_, read_only) = call(&app, "POST", "/api/v1/feeds", Some(json!({}))).await;
-    let read_only_id = read_only["id"].as_i64().unwrap();
-    let workspace = Workspace::open(app.data.path()).unwrap();
-    workspace
-        .collection
-        .set_publisher_roles(
-            studio_core::collection::FeedId(read_only_id),
-            &[studio_core::collection::PublisherRole::Label],
-            true,
-        )
-        .unwrap();
-    let touched = [first, read_only_id, hosting, release];
-    let before = move_draft_rows(&app, &touched);
-    assert_eq!(
-        before[0], None,
-        "ADR 0240 item 18: the first page has no draft."
-    );
-    let path = format!("/api/v1/feeds/{release}/move-to");
-    let (status, body) = call(
-        &app,
-        "POST",
-        &path,
-        Some(json!({ "artist_id": first, "label_id": read_only_id, "hosting_id": hosting })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::CONFLICT, "{body}");
-    assert_eq!(body["error"]["code"], "read_only");
-    assert_eq!(
-        move_draft_rows(&app, &touched),
-        before,
-        "ADR 0240 item 18: a later connector refusal changes no draft row."
-    );
-    // ADR 0240 item 13: a label page is not an artist page.
-    let (status, body) = call(
-        &app,
-        "POST",
-        &path,
-        Some(json!({ "artist_id": label, "label_id": null, "hosting_id": null })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
-    assert_eq!(body["error"]["code"], "invalid_publisher");
-    // ADR 0240 item 18: after a refusal, no draft has a link.
-    assert_eq!(listed(&app, release).await["publisher_ids"], json!([]));
-    for page in [first, label, hosting] {
-        assert_eq!(listed(&app, page).await["release_ids"], json!([]));
-    }
-}
-
-#[tokio::test]
-async fn the_move_route_accepts_a_written_hosting_page_without_a_draft() {
-    let (app, connector) = publisher_app().await;
-    let [artist, _, _, hosting, release] = move_pages(&app, connector).await;
-    write_once(&app, hosting).await;
-    assert_eq!(move_draft_rows(&app, &[hosting])[0], None);
-
-    let path = format!("/api/v1/feeds/{release}/move-to");
-    let (status, body) = call(
-        &app,
-        "POST",
-        &path,
-        Some(json!({ "artist_id": artist, "label_id": null, "hosting_id": hosting })),
-    )
-    .await;
-    assert_eq!(
-        status,
-        StatusCode::OK,
-        "Observation 14, move_release_to_pages: {body}"
-    );
-    assert_eq!(listed(&app, hosting).await["release_ids"], json!([release]));
-    // ADR 0257 item 12 puts the hosting page before the artist page.
-    assert_eq!(
-        listed(&app, release).await["publisher_ids"],
-        json!([hosting, artist])
-    );
-}
-
-#[tokio::test]
 async fn written_page_links_survive_writes_in_review_order() {
     let (app, connector) = publisher_app().await;
     let original_page = make_artist_page(&app, connector, "original.xml", "Original").await;
@@ -4136,78 +3926,6 @@ async fn a_label_page_move_keeps_artist_links_and_a_page_without_releases_moves(
 }
 
 #[tokio::test]
-async fn a_hosting_page_cannot_move_and_a_failed_page_move_changes_no_kept_link() {
-    let (app, connector) = publisher_app().await;
-    let [artist, _, label, hosting, _] = move_pages(&app, connector).await;
-    let workspace = Workspace::open(app.data.path()).unwrap();
-    workspace
-        .collection
-        .add_kept_level(
-            studio_core::collection::FeedId(label),
-            studio_core::collection::FeedId(artist),
-        )
-        .unwrap();
-    let before = workspace.collection.kept_levels().unwrap();
-    let before_drafts = move_draft_rows(&app, &[artist, label, hosting]);
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{hosting}/move-to"),
-        Some(json!({ "hosting_id": null })),
-    )
-    .await;
-    assert_eq!(
-        status,
-        StatusCode::BAD_REQUEST,
-        "ADR 0240 item 20, move_publisher_page_to_pages must refuse a hosting page: {body}"
-    );
-    let (_, read_only) = call(&app, "POST", "/api/v1/feeds", Some(json!({}))).await;
-    let read_only = read_only["id"].as_i64().unwrap();
-    workspace
-        .collection
-        .set_publisher_roles(
-            studio_core::collection::FeedId(read_only),
-            &[studio_core::collection::PublisherRole::Label],
-            true,
-        )
-        .unwrap();
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{artist}/move-to"),
-        Some(json!({ "label_id": read_only, "hosting_id": null })),
-    )
-    .await;
-    assert_eq!(
-        status,
-        StatusCode::CONFLICT,
-        "ADR 0240 item 25, move_publisher_page_to_pages must refuse a read-only target: {body}"
-    );
-    assert_eq!(
-        workspace.collection.kept_levels().unwrap(),
-        before,
-        "ADR 0240 item 25, move_publisher_page_to_pages changed kept links after refusal"
-    );
-    assert_eq!(
-        move_draft_rows(&app, &[artist, label, hosting]),
-        before_drafts,
-        "ADR 0240 item 25, move_publisher_page_to_pages changed drafts after refusal"
-    );
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{artist}/move-to"),
-        Some(json!({ "artist_id": artist, "hosting_id": null })),
-    )
-    .await;
-    assert_eq!(
-        status,
-        StatusCode::BAD_REQUEST,
-        "ADR 0240 item 21, move_publisher_page_to_pages must reject a key for the moved role: {body}"
-    );
-}
-
-#[tokio::test]
 async fn a_page_move_records_one_change_set_and_discard_restores_drafts_and_kept_links() {
     let (app, connector) = publisher_app().await;
     let [artist, _, label, hosting, first_release] = move_pages(&app, connector).await;
@@ -4454,147 +4172,6 @@ async fn review_diff_reads_do_not_fill_people_values_and_old_routes_are_gone() {
             "ADR 0280 item 8: old route accepted a write: {status}"
         );
     }
-}
-
-/// ADR 0245 items 10 and 12: the People values go into the draft of a feed
-/// of an open move change set with no change set of their own. **Discard**
-/// of the move then puts back the draft from before the move.
-#[tokio::test]
-#[expect(
-    clippy::too_many_lines,
-    reason = "The test covers People values and discard of a move."
-)]
-async fn people_values_go_into_a_draft_of_an_open_move_and_discard_of_the_move_removes_them() {
-    let owner = "ADR 0245 item 12: fix correct_drafts in crates/core/src/change_set.rs";
-    let (app, connector) = publisher_app().await;
-    let [artist, _, _, hosting, _] = move_pages(&app, connector).await;
-    let credit =
-        "<podcast:person role=\"vocalist\" href=\"www.doerfelverse.com\">Ann</podcast:person>";
-    let release = add_paid_feed(
-        &app,
-        connector,
-        "ann-release.xml",
-        &paid_feed("Ann Release", "gann", &[], &[], credit)
-            .replace("rel=\"artist\"", "rel=\"curator\""),
-    )
-    .await;
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{artist}/links"),
-        Some(json!({ "release": release })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    let (status, ann) = call(
-        &app,
-        "POST",
-        "/api/v1/people",
-        Some(json!({ "name": "Ann", "href": "https://www.doerfelverse.com/" })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::CREATED, "{ann}");
-    let ann = ann["id"].as_i64().unwrap();
-    let before = move_draft_rows(&app, &[release]);
-    let (status, moved) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{artist}/move-to"),
-        Some(json!({ "hosting_id": hosting })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{moved}");
-    let change_set_id = moved["change_set_id"].as_i64().expect(owner);
-    let sets_before = collection_of(&app).change_set_rows().unwrap().len();
-
-    let (status, found) = review_findings_of(&app, release).await;
-    assert_eq!(status, StatusCode::OK, "{found}");
-    assert_eq!(found["people"][0]["person_id"], ann, "{owner}: {found}");
-    assert_eq!(found["people"][0]["name"], "Ann", "{owner}: {found}");
-    assert_eq!(
-        found["people"][0]["feeds"][0]["findings"][0]["kind"], "credit_details",
-        "ADR 0245 item 10: {found}"
-    );
-
-    let (status, possible) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/people/{ann}/changes/possible"),
-        Some(json!({ "key": null, "feed_ids": [release] })),
-    )
-    .await;
-    assert_eq!(
-        status,
-        StatusCode::OK,
-        "ADR 0294 item 15a: the route gives possible corrections. Fix possible_corrections."
-    );
-    assert!(
-        possible["feeds"][0]["changes"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|change| {
-                change["kind"] == "website"
-                    && change["places"]
-                        .as_array()
-                        .is_some_and(|places| places.iter().any(|place| place["kind"] == "channel"))
-            }),
-        "ADR 0294 items 15a and 19: the route gives the website and channel place. Fix possible_corrections."
-    );
-
-    let (status, applied) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/people/{ann}/correct-drafts"),
-        Some(json!({
-            "operation": { "kind": "correct", "picture": false, "website": true },
-            "feed_ids": [release],
-        })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{owner}: {applied}");
-    assert_eq!(
-        applied["feeds"][0]["outcome"]["outcome"], "changed",
-        "{applied}"
-    );
-    let draft = collection_of(&app)
-        .draft(studio_core::collection::FeedId(release))
-        .unwrap()
-        .expect(owner);
-    assert!(
-        String::from_utf8_lossy(&draft.draft_xml).contains("https://www.doerfelverse.com/"),
-        "{owner}: the draft must have the value of the person"
-    );
-    assert_eq!(
-        collection_of(&app).change_set_rows().unwrap().len(),
-        sets_before,
-        "ADR 0245 item 12: the route must make no change set"
-    );
-    let (_, found) = review_findings_of(&app, release).await;
-    assert_eq!(
-        found["people"],
-        json!([]),
-        "ADR 0245 item 10: review_findings must read the draft after Apply to the Drafts"
-    );
-
-    let (status, body) = call(
-        &app,
-        "DELETE",
-        &format!("/api/v1/change-sets/{change_set_id}"),
-        None,
-    )
-    .await;
-    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
-    assert_eq!(
-        move_draft_rows(&app, &[release]),
-        before,
-        "ADR 0245 item 12: Discard of the move must put back the draft from before the move"
-    );
-    let (_, found) = review_findings_of(&app, release).await;
-    assert_eq!(
-        found["people"][0]["person_id"], ann,
-        "ADR 0245 item 12: after Discard the written feed differs from People again: {found}"
-    );
 }
 
 /// ADR 0245 item 9: a short address of a person is a `bad_address` refusal
@@ -5052,128 +4629,6 @@ async fn gather_on_a_label_page_refuses_labels_and_an_empty_list() {
 }
 
 #[tokio::test]
-async fn a_page_move_names_each_read_only_release_and_changes_nothing() {
-    let (app, connector) = publisher_app().await;
-    let [artist, _, _, hosting, first_release] = move_pages(&app, connector).await;
-    let second_release = make_feed(
-        &app,
-        new_feed_body(connector, "read-only.xml", "Read Only", None, None),
-    )
-    .await["id"]
-        .as_i64()
-        .unwrap();
-    for release in [first_release, second_release] {
-        let (status, body) = call(
-            &app,
-            "POST",
-            &format!("/api/v1/feeds/{artist}/links"),
-            Some(json!({ "release": release })),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK, "ADR 0243 item 5, add_link: {body}");
-    }
-    let workspace = Workspace::open(app.data.path()).unwrap();
-    workspace
-        .collection
-        .clear_feed_location(studio_core::collection::FeedId(first_release))
-        .unwrap();
-    workspace
-        .collection
-        .clear_feed_location(studio_core::collection::FeedId(second_release))
-        .unwrap();
-    let before = move_draft_rows(&app, &[artist, hosting, first_release, second_release]);
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{artist}/move-to"),
-        Some(json!({ "hosting_id": hosting })),
-    )
-    .await;
-    assert_eq!(
-        status,
-        StatusCode::CONFLICT,
-        "ADR 0243 item 6, move_publisher_page_to_pages: {body}"
-    );
-    assert_eq!(body["error"]["code"], "read_only");
-    assert_eq!(
-        body["error"]["details"]["feeds"],
-        json!([
-            { "id": first_release, "title": "Release" },
-            { "id": second_release, "title": "Read Only" },
-        ]),
-        "ADR 0243 item 6, check_page_move_feeds: refusal must name both releases"
-    );
-    assert_eq!(
-        move_draft_rows(&app, &[artist, hosting, first_release, second_release]),
-        before,
-        "ADR 0243 item 6, move_publisher_page_to_pages: refusal changed a draft"
-    );
-}
-
-#[tokio::test]
-async fn a_page_move_names_a_release_in_an_open_change_set() {
-    let (app, connector) = publisher_app().await;
-    let [artist, _, _, hosting, _] = move_pages(&app, connector).await;
-    let release = add_paid_feed(
-        &app,
-        connector,
-        "busy.xml",
-        &paid_feed("Busy Release", "busy-guid", &[ANN], &[], "")
-            .replace("rel=\"artist\"", "rel=\"curator\""),
-    )
-    .await;
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{artist}/links"),
-        Some(json!({ "release": release })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "ADR 0243 item 5, add_link: {body}");
-    let (status, set) = call(
-        &app,
-        "POST",
-        "/api/v1/change-sets",
-        Some(json!({
-            "recipient": ann_key(),
-            "operation": { "kind": "rename", "name": "Anna" },
-            "feed_ids": [release],
-        })),
-    )
-    .await;
-    assert_eq!(
-        status,
-        StatusCode::CREATED,
-        "ADR 0243 item 5, make_change_set: {set}"
-    );
-    let set_id = set["id"].as_i64().unwrap();
-    let before = move_draft_rows(&app, &[artist, hosting, release]);
-    let (status, body) = call(
-        &app,
-        "POST",
-        &format!("/api/v1/feeds/{artist}/move-to"),
-        Some(json!({ "hosting_id": hosting })),
-    )
-    .await;
-    assert_eq!(
-        status,
-        StatusCode::CONFLICT,
-        "ADR 0243 item 5, move_publisher_page_to_pages: {body}"
-    );
-    assert_eq!(body["error"]["code"], "in_change_set");
-    assert_eq!(
-        body["error"]["details"]["feeds"],
-        json!([{ "id": release, "title": "Busy Release", "change_set_id": set_id }]),
-        "ADR 0243 item 5, check_page_move_feeds: refusal must name the open change set"
-    );
-    assert_eq!(
-        move_draft_rows(&app, &[artist, hosting, release]),
-        before,
-        "ADR 0243 item 5, move_publisher_page_to_pages: refusal changed a draft"
-    );
-}
-
-#[tokio::test]
 async fn each_publisher_route_needs_the_token() {
     let app = app();
     let routes = [
@@ -5183,11 +4638,6 @@ async fn each_publisher_route_needs_the_token() {
             Some(json!({ "release": 2 })),
         ),
         ("DELETE", "/api/v1/feeds/1/links/2", None),
-        (
-            "POST",
-            "/api/v1/feeds/1/move-to",
-            Some(json!({ "artist_id": 2 })),
-        ),
         (
             "PUT",
             "/api/v1/feeds/1/role",
@@ -23037,6 +22487,51 @@ async fn a_change_set_writes_a_release_with_no_artist_page() {
     );
 }
 
+#[tokio::test]
+async fn an_unchanged_row_of_an_open_change_set_keeps_the_missing_page_stop() {
+    let (app, connector) =
+        app_with_link_reader(studio_core::move_link::ScriptedReader::empty()).await;
+    let changed = add_paid_feed(
+        &app,
+        connector,
+        "changed.xml",
+        &paid_feed("Changed", "ga", &[ANN, BOB], &[], ""),
+    )
+    .await;
+    let xml = paid_feed("Unchanged", "gb", &[BOB], &[], "");
+    let start = xml.find("<podcast:publisher>").unwrap();
+    let end = xml.find("</podcast:publisher>").unwrap() + "</podcast:publisher>".len();
+    let xml = format!("{}{}", &xml[..start], &xml[end..]);
+    let unchanged = add_paid_feed_raw(&app, connector, "unchanged.xml", &xml).await;
+    let (status, set) = call(
+        &app,
+        "POST",
+        "/api/v1/change-sets",
+        Some(json!({
+            "recipient": ann_key(),
+            "operation": { "kind": "rename", "name": "Anna" },
+            "feed_ids": [changed, unchanged],
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{set}");
+    assert_eq!(set["feeds"].as_array().unwrap().len(), 2, "{set}");
+    assert_eq!(set["open"], true, "{set}");
+
+    let (status, diff) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{unchanged}/diff"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert_eq!(diff["page_refusal"], "no_artist_page", "{diff}");
+    let (status, body) = write_through_routes(&app, unchanged).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "no_artist_page", "{body}");
+}
+
 // ---- The build date (ADR 0127 item 13, task 092b) ----
 
 /// 2026-10-30 20:00:00 UTC.
@@ -30224,4 +29719,412 @@ async fn the_archive_limit_applies_at_the_ticket_and_at_the_download() {
     .await;
     assert_eq!(status, StatusCode::INSUFFICIENT_STORAGE, "{body}");
     assert_eq!(body["error"]["code"], "storage_full");
+}
+
+#[tokio::test]
+async fn release_credits_replace_three_links_and_keep_the_curator_link() {
+    let (app, connector) = publisher_app().await;
+    let [first, second, label, hosting, release] = move_pages(&app, connector).await;
+    write_once(&app, hosting).await;
+    assert_eq!(move_draft_rows(&app, &[hosting]), vec![None]);
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{second}/links"),
+        Some(json!({ "release": release })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let draft_path = format!("/api/v1/feeds/{release}/draft");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    let mut outside = model["publisher"]["remote_items"][0].clone();
+    outside["key"] = json!(null);
+    outside["feed_guid"] = json!("outside-page-guid");
+    outside["feed_url"] = json!("https://outside.example/page.xml");
+    outside["title"] = json!("Outside page");
+    outside["rel"] = json!("curator");
+    model["publisher"]["remote_items"]
+        .as_array_mut()
+        .unwrap()
+        .push(outside);
+    let (status, saved) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+
+    for (role, page) in [("artist", first), ("label", label), ("hosting", hosting)] {
+        let (status, body) = call(
+            &app,
+            "PUT",
+            &format!("/api/v1/feeds/{release}/credits"),
+            Some(json!({"role": role, "page": page})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["change_set"]["operation"]["kind"], "catalog");
+    }
+
+    for page in [first, label, hosting] {
+        assert_eq!(listed(&app, page).await["release_ids"], json!([release]));
+    }
+    let linked: Vec<i64> = listed(&app, release).await["publisher_ids"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|id| id.as_i64().unwrap())
+        .collect();
+    assert_eq!(linked, vec![hosting, label, first]);
+    assert_eq!(listed(&app, second).await["release_ids"], json!([]));
+    let items = draft_model(&app, release).await["publisher"]["remote_items"].clone();
+    let guids: Vec<&str> = items
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["feed_guid"].as_str())
+        .collect();
+    assert!(guids.contains(&"outside-page-guid"), "{items}");
+    assert_eq!(guids.len(), 4, "{items}");
+}
+
+#[tokio::test]
+async fn page_change_names_a_read_only_page_that_loses_its_link() {
+    use studio_core::collection::{FeedId, PublisherRole};
+    let (app, connector) = publisher_app().await;
+    let [artist, new_hosting, _, old_hosting, release] = move_pages(&app, connector).await;
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    workspace
+        .collection
+        .set_publisher_roles(FeedId(new_hosting), &[PublisherRole::Hosting], true)
+        .unwrap();
+    for (role, page) in [("artist", artist), ("hosting", old_hosting)] {
+        let (status, body) = call(
+            &app,
+            "PUT",
+            &format!("/api/v1/feeds/{release}/credits"),
+            Some(json!({"role": role, "page": page})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+    let old_title = listed(&app, old_hosting).await["title"].clone();
+    let artist_title = listed(&app, artist).await["title"].clone();
+    for page in [artist, old_hosting] {
+        let page = FeedId(page);
+        workspace.collection.clear_feed_location(page).unwrap();
+    }
+    let feeds = [artist, new_hosting, old_hosting, release];
+    let before = move_draft_rows(&app, &feeds);
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/page-change"),
+        Some(json!({ "action": "change_publisher", "page": new_hosting, "releases": [release] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "ADR 0383 item 94: {body}");
+    assert_eq!(
+        body["error"]["details"]["feeds"],
+        json!([
+            { "id": artist, "title": artist_title },
+            { "id": old_hosting, "title": old_title },
+        ]),
+        "ADR 0383 item 94: The refusal must name the page that loses its link."
+    );
+    assert_eq!(move_draft_rows(&app, &feeds), before);
+}
+
+#[tokio::test]
+async fn page_change_names_each_read_only_release_and_changes_nothing() {
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, hosting, first_release] = move_pages(&app, connector).await;
+    let second_release = make_feed(
+        &app,
+        new_feed_body(connector, "read-only.xml", "Read Only", None, None),
+    )
+    .await["id"]
+        .as_i64()
+        .unwrap();
+    for release in [first_release, second_release] {
+        let (status, body) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{artist}/links"),
+            Some(json!({ "release": release })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "ADR 0243 item 5, add_link: {body}");
+    }
+    let (status, body) = write_with_own_diff(&app, second_release).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    workspace
+        .collection
+        .clear_feed_location(studio_core::collection::FeedId(first_release))
+        .unwrap();
+    workspace
+        .collection
+        .clear_feed_location(studio_core::collection::FeedId(second_release))
+        .unwrap();
+    workspace
+        .collection
+        .clear_feed_location(studio_core::collection::FeedId(hosting))
+        .unwrap();
+    // The written release has no draft.
+    assert!(
+        workspace
+            .collection
+            .draft(studio_core::collection::FeedId(second_release))
+            .unwrap()
+            .is_none()
+    );
+    let hosting_title = listed(&app, hosting).await["title"].clone();
+    let before = move_draft_rows(&app, &[artist, hosting, first_release, second_release]);
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/page-change"),
+        Some(json!({ "action": "change_publisher", "page": hosting, "releases": [first_release, second_release] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "ADR 0383 item 94: {body}");
+    assert_eq!(body["error"]["code"], "read_only");
+    assert_eq!(
+        body["error"]["details"]["feeds"],
+        json!([
+            { "id": hosting, "title": hosting_title },
+            { "id": first_release, "title": "Release" },
+            { "id": second_release, "title": "Read Only" },
+        ]),
+        "ADR 0383 item 94: The refusal must name the page and both releases."
+    );
+    assert_eq!(
+        move_draft_rows(&app, &[artist, hosting, first_release, second_release]),
+        before,
+        "ADR 0383 item 94: A refusal must preserve the drafts."
+    );
+}
+
+#[tokio::test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "The test covers People values and discard of a move."
+)]
+async fn discard_of_a_catalog_page_change_removes_people_values_added_to_its_draft() {
+    let owner = "ADR 0245 item 12: fix correct_drafts in crates/core/src/change_set.rs";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, hosting, _] = move_pages(&app, connector).await;
+    let credit =
+        "<podcast:person role=\"vocalist\" href=\"www.doerfelverse.com\">Ann</podcast:person>";
+    let release = add_paid_feed(
+        &app,
+        connector,
+        "ann-release.xml",
+        &paid_feed("Ann Release", "gann", &[], &[], credit)
+            .replace("rel=\"artist\"", "rel=\"curator\""),
+    )
+    .await;
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/links"),
+        Some(json!({ "release": release })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, ann) = call(
+        &app,
+        "POST",
+        "/api/v1/people",
+        Some(json!({ "name": "Ann", "href": "https://www.doerfelverse.com/" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{ann}");
+    let ann = ann["id"].as_i64().unwrap();
+    let before = move_draft_rows(&app, &[release]);
+    let (status, moved) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/page-change"),
+        Some(json!({ "action": "change_publisher", "page": hosting, "releases": [release] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{moved}");
+    let change_set_id = moved["change_set_id"].as_i64().expect(owner);
+    let sets_before = collection_of(&app).change_set_rows().unwrap().len();
+
+    let (status, found) = review_findings_of(&app, release).await;
+    assert_eq!(status, StatusCode::OK, "{found}");
+    assert_eq!(found["people"][0]["person_id"], ann, "{owner}: {found}");
+    assert_eq!(found["people"][0]["name"], "Ann", "{owner}: {found}");
+    assert_eq!(
+        found["people"][0]["feeds"][0]["findings"][0]["kind"], "credit_details",
+        "ADR 0245 item 10: {found}"
+    );
+
+    let (status, possible) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/people/{ann}/changes/possible"),
+        Some(json!({ "key": null, "feed_ids": [release] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0294 item 15a: the route gives possible corrections. Fix possible_corrections."
+    );
+    assert!(
+        possible["feeds"][0]["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|change| {
+                change["kind"] == "website"
+                    && change["places"]
+                        .as_array()
+                        .is_some_and(|places| places.iter().any(|place| place["kind"] == "channel"))
+            }),
+        "ADR 0294 items 15a and 19: the route gives the website and channel place. Fix possible_corrections."
+    );
+
+    let (status, applied) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/people/{ann}/correct-drafts"),
+        Some(json!({
+            "operation": { "kind": "correct", "picture": false, "website": true },
+            "feed_ids": [release],
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{owner}: {applied}");
+    assert_eq!(
+        applied["feeds"][0]["outcome"]["outcome"], "changed",
+        "{applied}"
+    );
+    let draft = collection_of(&app)
+        .draft(studio_core::collection::FeedId(release))
+        .unwrap()
+        .expect(owner);
+    assert!(
+        String::from_utf8_lossy(&draft.draft_xml).contains("https://www.doerfelverse.com/"),
+        "{owner}: the draft must have the value of the person"
+    );
+    assert_eq!(
+        collection_of(&app).change_set_rows().unwrap().len(),
+        sets_before,
+        "ADR 0245 item 12: the route must make no change set"
+    );
+    let (_, found) = review_findings_of(&app, release).await;
+    assert_eq!(
+        found["people"],
+        json!([]),
+        "ADR 0245 item 10: review_findings must read the draft after Apply to the Drafts"
+    );
+
+    let (status, body) = call(
+        &app,
+        "DELETE",
+        &format!("/api/v1/change-sets/{change_set_id}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    assert_eq!(
+        move_draft_rows(&app, &[release]),
+        before,
+        "ADR 0245 item 12: Discard of the move must put back the draft from before the move"
+    );
+    let (_, found) = review_findings_of(&app, release).await;
+    assert_eq!(
+        found["people"][0]["person_id"], ann,
+        "ADR 0245 item 12: after Discard the written feed differs from People again: {found}"
+    );
+}
+
+#[tokio::test]
+async fn page_change_refuses_invalid_roles_and_read_only_targets_without_a_change() {
+    use studio_core::collection::FeedId;
+
+    let (app, connector) = publisher_app().await;
+    let [artist, _, label, hosting, _] = move_pages(&app, connector).await;
+    let collection = collection_of(&app);
+    collection
+        .add_kept_level(FeedId(label), FeedId(artist))
+        .unwrap();
+    collection.clear_feed_location(FeedId(label)).unwrap();
+    let before = catalog_database_rows(&app);
+    for (action, page, target, status, code) in [
+        (
+            "change_publisher",
+            hosting,
+            None,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_action",
+        ),
+        (
+            "change_label",
+            artist,
+            Some(label),
+            StatusCode::CONFLICT,
+            "read_only",
+        ),
+        (
+            "change_label",
+            artist,
+            Some(artist),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_action",
+        ),
+    ] {
+        let (actual, body) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{page}/page-change"),
+            Some(json!({"action":action,"page":target,"releases":[]})),
+        )
+        .await;
+        assert_eq!(actual, status, "{body}");
+        assert_eq!(body["error"]["code"], code, "{body}");
+        assert_eq!(catalog_database_rows(&app), before);
+    }
+}
+
+#[tokio::test]
+async fn release_credits_refuse_a_read_only_page_without_a_change() {
+    let (app, connector) = publisher_app().await;
+    let [_, _, label, _, release] = move_pages(&app, connector).await;
+    collection_of(&app)
+        .clear_feed_location(studio_core::collection::FeedId(label))
+        .unwrap();
+    let before = catalog_database_rows(&app);
+    let (status, body) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/feeds/{release}/credits"),
+        Some(json!({"role":"label","page":label})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "read_only", "{body}");
+    assert_eq!(catalog_database_rows(&app), before);
+}
+
+#[tokio::test]
+async fn the_legacy_page_move_route_is_gone() {
+    let app = app();
+    let (status, body) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/1/move-to",
+        Some(json!({"artist_id": 2})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(body.is_null(), "{body}");
 }

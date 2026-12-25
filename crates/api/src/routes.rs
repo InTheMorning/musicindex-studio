@@ -5367,46 +5367,6 @@ fn changed_json(w: &Workspace, before: &DraftBytes) -> ApiResult {
     Ok(Json(json!({ "changed": changed })))
 }
 
-struct PageMoveSnapshot {
-    drafts: Vec<(FeedId, Option<studio_core::collection::DraftRow>)>,
-    kept: Vec<(FeedId, FeedId)>,
-}
-
-fn page_move_snapshot(w: &Workspace, feeds: &[FeedId]) -> Result<PageMoveSnapshot, ApiError> {
-    Ok(PageMoveSnapshot {
-        drafts: feeds
-            .iter()
-            .map(|feed| Ok((*feed, w.collection.draft(*feed)?)))
-            .collect::<Result<_, ApiError>>()?,
-        kept: w.collection.kept_levels()?,
-    })
-}
-
-fn page_move_response(
-    w: &Workspace,
-    snapshot: &PageMoveSnapshot,
-    operation: &RecipientOperation,
-) -> ApiResult {
-    let id = change_set::record_page_move_change_set(
-        &w.collection,
-        operation,
-        &snapshot.drafts,
-        &snapshot.kept,
-        &w.collection.kept_levels()?,
-    )?
-    .id;
-    let Json(mut response) = changed_json(
-        w,
-        &snapshot
-            .drafts
-            .iter()
-            .map(|(id, draft)| (*id, draft.as_ref().map(|draft| draft.draft_xml.clone())))
-            .collect::<Vec<_>>(),
-    )?;
-    response["change_set_id"] = json!(id);
-    Ok(Json(response))
-}
-
 #[derive(Deserialize)]
 pub(crate) struct LinkBody {
     release: i64,
@@ -5465,264 +5425,6 @@ pub(crate) async fn set_link_roles(
             remove_shared_kept_levels(w)?;
             changed_json(w, &before)
         })
-    })
-    .await
-}
-
-#[derive(Deserialize)]
-pub(crate) struct MoveToBody {
-    // The field names of the body are `artist_id`, `label_id` and
-    // `hosting_id` (ADR 0240 item 18). The renames keep the Rust names short.
-    #[serde(rename = "artist_id")]
-    artist: Option<i64>,
-    #[serde(rename = "label_id")]
-    label: Option<i64>,
-    #[serde(rename = "hosting_id")]
-    hosting: Option<i64>,
-}
-
-/// Check one page of the move route: it is a writable publisher page with
-/// the wanted role (ADR 0240 item 13).
-fn check_move_page(
-    w: &Workspace,
-    page: FeedId,
-    _release: FeedId,
-    role: PublisherRole,
-) -> Result<(), ApiError> {
-    let row = w.collection.feed(page)?;
-    if row.connector_id.is_none() {
-        return Ok(());
-    }
-    if !row.publisher_roles.contains(&role) {
-        return Err(ApiError::new(
-            StatusCode::BAD_REQUEST,
-            "invalid_publisher",
-            format!("feed {} does not have the role {role:?}", page.0),
-        ));
-    }
-    if row.medium.as_deref() != Some("publisher") {
-        return Err(ApiError::new(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "not_publisher",
-            format!("feed {} is not a publisher feed", page.0),
-        ));
-    }
-    Ok(())
-}
-
-/// Check one release before a page move changes any draft (ADR 0240 item 25).
-fn check_move_release(w: &Workspace, release: FeedId) -> Result<(), ApiError> {
-    let row = w.collection.feed(release)?;
-    if !matches!(row.medium.as_deref(), Some("music" | "musicL")) {
-        return Err(ApiError::new(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "not_release",
-            format!("feed {} is not an album or a playlist", release.0),
-        ));
-    }
-    Ok(())
-}
-
-fn check_page_move_feeds(w: &Workspace, feeds: &[FeedId]) -> Result<(), ApiError> {
-    let open_sets = change_set::change_sets(&w.collection)?;
-    let mut in_change_set = Vec::new();
-    for feed in feeds {
-        let Some(set) = open_sets.iter().find(|set| {
-            set.feeds.iter().any(|entry| {
-                entry.feed_id == *feed && entry.outcome.is_changed() && entry.written_at.is_none()
-            })
-        }) else {
-            continue;
-        };
-        let row = w.collection.feed(*feed)?;
-        in_change_set.push(json!({
-            "id": feed.0,
-            "title": row.title,
-            "change_set_id": set.id,
-        }));
-    }
-    if !in_change_set.is_empty() {
-        return Err(ApiError::new(
-            StatusCode::CONFLICT,
-            "in_change_set",
-            "write or discard the open change set before this move",
-        )
-        .with_details(json!({ "feeds": in_change_set })));
-    }
-    let mut read_only = Vec::new();
-    for feed in feeds {
-        let row = w.collection.feed(*feed)?;
-        if row.connector_id.is_none() {
-            read_only.push(json!({ "id": feed.0, "title": row.title }));
-        }
-    }
-    if !read_only.is_empty() {
-        return Err(ApiError::new(
-            StatusCode::CONFLICT,
-            "read_only",
-            "Studio cannot change each read-only feed",
-        )
-        .with_details(json!({ "feeds": read_only })));
-    }
-    Ok(())
-}
-
-/// Read the GUID from the same source that starts a draft for a writable feed.
-fn move_feed_guid(w: &Workspace, feed: FeedId) -> Result<Option<String>, ApiError> {
-    if w.collection.draft(feed)?.is_some() {
-        return Ok(pipeline::draft_model(&w.collection, feed)?.0.podcast_guid);
-    }
-    let row = w.collection.feed(feed)?;
-    let Some(path) = row.path.as_deref() else {
-        return Ok(None);
-    };
-    let read = writer(w, feed)?.read(path)?;
-    let Some(read) = read else {
-        return Ok(None);
-    };
-    let Ok(document) = studio_core::xml::Document::parse_bytes(&read.bytes) else {
-        return Ok(None);
-    };
-    Ok(Feed::read(&document)
-        .ok()
-        .and_then(|model| model.podcast_guid))
-}
-
-/// Move a release to its pages: link the artist page and the optional label
-/// page and hosting page, then unlink each other page of the collection with
-/// the role artist, label or hosting. Each check runs before the first
-/// change, so a failed check changes no draft (ADR 0240 items 16 to 18).
-#[expect(
-    clippy::too_many_lines,
-    reason = "ADR 0243 items 1 to 6: the route checks every feed before it changes links."
-)]
-pub(crate) async fn move_release_to_pages(
-    State(shared): State<Shared>,
-    Path(id): Path<i64>,
-    Json(body): Json<MoveToBody>,
-) -> ApiResult {
-    blocking(shared, move |w| {
-        let moved_id = FeedId(id);
-        let moved = w.collection.feed(moved_id)?;
-        if moved.medium.as_deref() == Some("publisher") {
-            return move_publisher_page_to_pages(w, moved_id, &moved, &body);
-        }
-        let release_id = moved_id;
-        let mut selected = vec![(
-            FeedId(body.artist.ok_or_else(invalid_move_body)?),
-            PublisherRole::Artist,
-        )];
-        selected.extend(body.label.map(|id| (FeedId(id), PublisherRole::Label)));
-        selected.extend(body.hosting.map(|id| (FeedId(id), PublisherRole::Hosting)));
-        for (page, role) in &selected {
-            check_move_page(w, *page, release_id, *role)?;
-        }
-        // Keep unreadable rows so linked collection pages remain visible (ADR 0240 item 17).
-        let rows = w.collection.feeds()?;
-        let catalog_feeds: Vec<_> = rows
-            .into_iter()
-            .map(|row| {
-                let model = files_feed(w, row.id).ok().flatten();
-                (row, model)
-            })
-            .collect();
-        let catalogs = publisher::catalogs(&catalog_feeds);
-        let release_index = catalog_feeds
-            .iter()
-            .position(|(row, _)| row.id == release_id)
-            .ok_or_else(|| ApiError::internal("the release is missing"))?;
-        if catalog_feeds[release_index].1.is_none() {
-            return Err(ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "unreadable_feed",
-                "the release has no readable feed model",
-            ));
-        }
-        let mut others = Vec::new();
-        for page in &catalogs[release_index].publishers {
-            let index = catalog_feeds
-                .iter()
-                .position(|(row, _)| row.id == *page)
-                .ok_or_else(|| ApiError::internal("a linked page is missing"))?;
-            let (row, model) = &catalog_feeds[index];
-            let has_page_role = row.publisher_roles.iter().any(|role| {
-                matches!(
-                    role,
-                    PublisherRole::Artist | PublisherRole::Label | PublisherRole::Hosting
-                )
-            });
-            if has_page_role && !selected.iter().any(|(chosen, _)| chosen == page) {
-                if row.medium.as_deref() != Some("publisher") {
-                    return Err(ApiError::new(
-                        StatusCode::UNPROCESSABLE_ENTITY,
-                        "not_publisher",
-                        "a linked page is not a publisher feed",
-                    ));
-                }
-                if model.is_none() {
-                    return Err(ApiError::new(
-                        StatusCode::UNPROCESSABLE_ENTITY,
-                        "unreadable_page",
-                        format!("linked page {} has no readable feed model", page.0),
-                    ));
-                }
-                others.push(*page);
-            }
-        }
-        let artist = selected
-            .iter()
-            .find(|(_, role)| *role == PublisherRole::Artist)
-            .map(|(page, _)| *page);
-        let artist_name = artist
-            .map(|page| w.collection.feed(page))
-            .transpose()?
-            .and_then(|row| row.title);
-        let target_name = selected
-            .iter()
-            .map(|(page, _)| *page)
-            .find(|page| !catalogs[release_index].publishers.contains(page))
-            .map(|page| w.collection.feed(page))
-            .transpose()?
-            .and_then(|row| row.title)
-            .or(artist_name)
-            .unwrap_or_else(|| "Artist".to_owned());
-        let mut touched: Vec<FeedId> = selected.iter().map(|(page, _)| *page).collect();
-        touched.extend(&others);
-        touched.push(release_id);
-        touched.sort_by_key(|feed| feed.0);
-        touched.dedup();
-        check_page_move_feeds(w, &touched)?;
-        for feed in &touched {
-            let guid = move_feed_guid(w, *feed)?;
-            if guid.is_none() {
-                return Err(ApiError::new(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "no_guid",
-                    format!("feed {} has no podcast:guid", feed.0),
-                ));
-            }
-        }
-        let snapshot = page_move_snapshot(w, &touched)?;
-        for feed in &touched {
-            ensure_draft(w, *feed)?;
-        }
-        for page in &others {
-            publisher::unlink(&w.collection, *page, release_id)?;
-        }
-        for (page, _) in &selected {
-            publisher::link(&w.collection, *page, release_id, None)?;
-        }
-        remove_shared_kept_levels(w)?;
-        page_move_response(
-            w,
-            &snapshot,
-            &RecipientOperation::MovePages {
-                page_names: Vec::new(),
-                release_title: moved.title,
-                target_name,
-                role: "release".to_owned(),
-            },
-        )
     })
     .await
 }
@@ -6080,236 +5782,6 @@ pub(crate) async fn undo_catalog(State(shared): State<Shared>) -> ApiResult {
         ))
     })
     .await
-}
-
-fn invalid_move_body() -> ApiError {
-    ApiError::new(
-        StatusCode::BAD_REQUEST,
-        "invalid_publisher",
-        "the move needs an artist page",
-    )
-}
-
-/// Move an artist or label page and its releases (ADR 0240 items 20 to 25).
-#[expect(
-    clippy::too_many_lines,
-    reason = "ADR 0243 items 1 to 6: the route checks every feed before it changes links."
-)]
-fn move_publisher_page_to_pages(
-    w: &Workspace,
-    page_id: FeedId,
-    page: &studio_core::collection::FeedRow,
-    body: &MoveToBody,
-) -> ApiResult {
-    use PublisherRole::{Artist, Hosting, Label};
-    let role = page.publisher_roles.iter().min().copied();
-    let move_roles: &[PublisherRole] = match role {
-        Some(Artist) => &[Label, Hosting],
-        Some(Label) => &[Hosting],
-        _ => {
-            return Err(ApiError::new(
-                StatusCode::BAD_REQUEST,
-                "invalid_publisher",
-                "this page cannot move",
-            ));
-        }
-    };
-    if body.artist.is_some() || (role == Some(Label) && body.label.is_some()) {
-        return Err(ApiError::new(
-            StatusCode::BAD_REQUEST,
-            "invalid_publisher",
-            "the move body has a role that this page cannot select",
-        ));
-    }
-    let mut selected = Vec::new();
-    if move_roles.contains(&Label) {
-        selected.extend(body.label.map(|id| (FeedId(id), Label)));
-    }
-    selected.extend(body.hosting.map(|id| (FeedId(id), Hosting)));
-
-    let rows = w.collection.feeds()?;
-    let catalog_feeds: Vec<_> = rows
-        .into_iter()
-        .map(|row| {
-            let model = files_feed(w, row.id).ok().flatten();
-            (row, model)
-        })
-        .collect();
-    let kept = w.collection.kept_levels()?;
-    let catalogs = publisher::catalogs_with_kept(&catalog_feeds, &kept);
-    let page_index = catalog_feeds
-        .iter()
-        .position(|(row, _)| row.id == page_id)
-        .ok_or_else(|| ApiError::internal("the page is missing"))?;
-    let releases = catalogs[page_index].releases.clone();
-    for (target, target_role) in &selected {
-        if !move_roles.contains(target_role) {
-            return Err(ApiError::new(
-                StatusCode::BAD_REQUEST,
-                "invalid_publisher",
-                "the move body has a role that this page cannot select",
-            ));
-        }
-        let target_row = w.collection.feed(*target)?;
-        if target_row.connector_id.is_some() {
-            if !target_row.publisher_roles.contains(target_role) {
-                return Err(ApiError::new(
-                    StatusCode::BAD_REQUEST,
-                    "invalid_publisher",
-                    "a target page has the wrong role",
-                ));
-            }
-            if target_row.medium.as_deref() != Some("publisher") {
-                return Err(ApiError::new(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "not_publisher",
-                    "a target is not a publisher feed",
-                ));
-            }
-        }
-    }
-    let current_parents: Vec<_> = catalogs[page_index]
-        .parents
-        .iter()
-        .copied()
-        .filter(|parent| {
-            catalog_feeds
-                .iter()
-                .find(|(row, _)| row.id == *parent)
-                .is_some_and(|(row, _)| {
-                    move_roles
-                        .iter()
-                        .any(|role| row.publisher_roles.contains(role))
-                })
-        })
-        .collect();
-    let mut per_release = Vec::new();
-    let mut touched = Vec::new();
-    for release in releases {
-        check_move_release(w, release)?;
-        let index = catalog_feeds
-            .iter()
-            .position(|(row, _)| row.id == release)
-            .ok_or_else(|| ApiError::internal("a release is missing"))?;
-        if catalog_feeds[index].1.is_none() {
-            return Err(ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "unreadable_feed",
-                "a release has no readable feed model",
-            ));
-        }
-        let old = catalogs[index]
-            .publishers
-            .iter()
-            .copied()
-            .filter(|publisher_id| {
-                catalog_feeds
-                    .iter()
-                    .find(|(row, _)| row.id == *publisher_id)
-                    .is_some_and(|(row, _)| {
-                        move_roles
-                            .iter()
-                            .any(|role| row.publisher_roles.contains(role))
-                    })
-            })
-            .filter(|publisher_id| {
-                *publisher_id != page_id
-                    && !selected.iter().any(|(target, _)| target == publisher_id)
-            })
-            .collect::<Vec<_>>();
-        for (target, role) in &selected {
-            check_move_page(w, *target, release, *role)?;
-        }
-        for old_page in &old {
-            if w.collection.feed(*old_page)?.medium.as_deref() != Some("publisher") {
-                return Err(ApiError::new(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "not_publisher",
-                    "a linked page is not a publisher feed",
-                ));
-            }
-            if catalog_feeds
-                .iter()
-                .find(|(row, _)| row.id == *old_page)
-                .and_then(|(_, model)| model.as_ref())
-                .is_none()
-            {
-                return Err(ApiError::new(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "unreadable_page",
-                    "a linked page has no readable model",
-                ));
-            }
-        }
-        touched.push(release);
-        touched.extend(old.iter().copied());
-        touched.extend(selected.iter().map(|(id, _)| *id));
-        per_release.push((release, old));
-    }
-    touched.extend(selected.iter().map(|(id, _)| *id));
-    touched.sort_by_key(|feed| feed.0);
-    touched.dedup();
-    check_page_move_feeds(w, &touched)?;
-    for feed in &touched {
-        let model = catalog_feeds
-            .iter()
-            .find(|(row, _)| row.id == *feed)
-            .and_then(|(_, model)| model.as_ref());
-        let guid = if w.collection.draft(*feed)?.is_some() {
-            pipeline::draft_model(&w.collection, *feed)?.0.podcast_guid
-        } else {
-            model.and_then(|model| model.podcast_guid.clone())
-        };
-        if guid.is_none() {
-            return Err(ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "no_guid",
-                "a changed page has no podcast:guid",
-            ));
-        }
-    }
-    let snapshot = page_move_snapshot(w, &touched)?;
-    for feed in &touched {
-        ensure_draft(w, *feed)?;
-    }
-    for (release, old) in per_release {
-        for old_page in old {
-            publisher::unlink(&w.collection, old_page, release)?;
-        }
-        for (target, _) in &selected {
-            publisher::link(&w.collection, *target, release, None)?;
-        }
-    }
-    for parent in current_parents {
-        w.collection.remove_kept_level(parent, page_id)?;
-    }
-    for (target, _) in &selected {
-        w.collection.add_kept_level(*target, page_id)?;
-    }
-    remove_shared_kept_levels(w)?;
-    let target_name = selected
-        .last()
-        .map(|(id, _)| w.collection.feed(*id))
-        .transpose()?
-        .and_then(|row| row.title)
-        .unwrap_or_else(|| "None".to_owned());
-    page_move_response(
-        w,
-        &snapshot,
-        &RecipientOperation::MovePages {
-            page_names: vec![
-                page.title
-                    .clone()
-                    .unwrap_or_else(|| format!("Page {}", page_id.0)),
-            ],
-            release_title: None,
-            target_name,
-            role: role.map_or_else(
-                || "page".to_owned(),
-                |role| format!("{role:?}").to_lowercase(),
-            ),
-        },
-    )
 }
 
 /// Add a release to a publisher page draft without changing the release.
@@ -7713,7 +7185,9 @@ fn feed_index_warning(w: &Workspace, id: FeedId) -> Result<Option<&'static str>,
 /// that is hidden from apps and a feed of an open change set have no
 /// refusal (ADR 0256 item 22).
 fn feed_page_refusal(w: &Workspace, id: FeedId) -> Result<Option<&'static str>, ApiError> {
-    if w.collection.has_draft_feed_delete(id)? || w.collection.has_open_change_set_row(id)? {
+    if w.collection.has_draft_feed_delete(id)?
+        || w.collection.has_unwritten_change_set_change(id)?
+    {
         return Ok(None);
     }
     let (feed, _) = pipeline::draft_model(&w.collection, id)?;
@@ -13413,21 +12887,42 @@ async fn granted_change_timed(
     change: grant::GrantChange,
 ) -> ApiResult {
     let named = app.clone();
+    let item = guid.clone();
+    let planned = change.clone();
     with_checked_time(
         shared,
         move |w| {
-            let feed_url = grant_of_app(w, id, &named)
-                .ok()
-                .and_then(|g| w.collection.feed(g.feed_id).ok())
-                .and_then(|r| r.public_url);
+            let grant = granted_write_target(w, id, &item, &named, &planned)?;
             Ok(TimeNeed {
-                feed_url,
+                feed_url: w.collection.feed(grant.feed_id)?.public_url,
                 purpose: TimePurpose::GrantedWrite,
             })
         },
         move |w, checked| granted_change(w, id, &guid, &app, &key, &change, checked),
     )
     .await
+}
+
+fn granted_write_target(
+    w: &Workspace,
+    id: i64,
+    guid: &str,
+    app: &ConnectedApp,
+    change: &grant::GrantChange,
+) -> Result<grant::FeedGrant, ApiError> {
+    match grant_of_app(w, id, app).and_then(|grant| {
+        // A granted write goes to the present file host, also when the draft has a move.
+        if let Some(connector) = w.collection.feed(grant.feed_id)?.connector_id {
+            crate::temporary::check_connector(w, connector)?;
+        }
+        Ok(grant)
+    }) {
+        Ok(grant) => Ok(grant),
+        Err(error) => {
+            record_app_refusal(w, id, guid, app, change, &error)?;
+            Err(error)
+        }
+    }
 }
 
 fn granted_change(
@@ -13439,13 +12934,7 @@ fn granted_change(
     change: &grant::GrantChange,
     checked: Option<CheckedTime>,
 ) -> ApiResult {
-    let grant = match grant_of_app(w, id, app) {
-        Ok(grant) => grant,
-        Err(error) => {
-            record_app_refusal(w, id, guid, app, change, &error)?;
-            return Err(error);
-        }
-    };
+    let grant = granted_write_target(w, id, guid, app, change)?;
     let now = w.now_secs();
     let signing = Signing {
         plan_time: Some(now),

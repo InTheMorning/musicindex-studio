@@ -179,7 +179,6 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 - Decide whether the Artwork sheet should show both the large preview and the preview beside the address. See the [review of task 044](../reviews/2026-10-27-tasks-044-046-review-checklist.md).
 - Check whether identical `pending:` addresses on two file hosts can cause the player to select the wrong file. See [UI finding 229, task 086](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
 - Finding 229 reports that missing podcast episode files have no picker or **Choose a File…**. Check the report against the phase 1 limit in item 20. See [UI finding 229, task 351](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
-- Check whether a second address edit after **Keep It There** omits **Move the File**. See [UI finding 229, task 353](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
 - On a release with an S3, R2, SFTP or folder file host, open **More** for a track. Select **Replace the Audio File…**. Select an MP3 from this computer. Check that Review shows "Replaces the audio file at the same address".
 
   Select **Write**. Open the old address in a browser. Check that it plays the new audio. See task 348 in the [operator human checks](../runbooks/operator-human-checks.md).

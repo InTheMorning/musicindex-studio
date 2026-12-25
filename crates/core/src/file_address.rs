@@ -3,10 +3,12 @@
 //! A move uses the existing Copy and Hold operations. The write checks
 //! the new copy and keeps the old copy for a subsequent deletion.
 
-use serde::Serialize;
+use std::borrow::Cow;
+
+use serde::{Deserialize, Serialize};
 
 use crate::collection::{Collection, DraftOperationId, DraftOperationKind, FeedId};
-use crate::feed::Feed;
+use crate::feed::{Feed, Item};
 use crate::feed_check::IndexFacts;
 use crate::feed_reads::{FileReads, IndexReads, NetworkFacts};
 use crate::inventory::Hosts;
@@ -40,6 +42,18 @@ pub struct Facts {
     pub index_has_old: bool,
 }
 
+/// The operations that a move found in the draft. An undo of the move gives
+/// them back.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Replaced {
+    /// The addresses of the copies that the move removed.
+    #[serde(default)]
+    pub copies: Vec<String>,
+    /// The draft had a hold of the old file before the move.
+    #[serde(default)]
+    pub hold: bool,
+}
+
 /// Local facts that a caller can read before a network read
 #[derive(Debug)]
 pub struct Inputs {
@@ -59,6 +73,133 @@ fn base(collection: &Collection, id: FeedId) -> Result<Option<Feed>, PipelineErr
             Ok(Feed::read(&document)?)
         })
         .transpose()
+}
+
+/// The file addresses of one field or one list. An address of a list has no
+/// fixed position, because the user can add and remove entries.
+type Group<'a> = ((Option<&'a str>, &'static str), Vec<&'a str>);
+
+/// Give the file addresses of an item, with one group for each field.
+fn item_groups(item: &Item) -> Vec<Group<'_>> {
+    let guid = item.guid.as_deref();
+    let enclosure = item.enclosure.as_ref().and_then(|file| file.url.as_deref());
+    let images = item.images.iter();
+    let transcripts = item.transcripts.iter();
+    let sources = item
+        .alternate_enclosures
+        .iter()
+        .flat_map(|file| &file.value.sources);
+    vec![
+        ((guid, "enclosure"), enclosure.into_iter().collect()),
+        ((guid, "image"), item.image.as_deref().into_iter().collect()),
+        (
+            (guid, "images"),
+            images
+                .filter_map(|image| image.value.href.as_deref())
+                .collect(),
+        ),
+        (
+            (guid, "transcripts"),
+            transcripts
+                .filter_map(|file| file.value.url.as_deref())
+                .collect(),
+        ),
+        (
+            (guid, "sources"),
+            sources.filter_map(|source| source.uri.as_deref()).collect(),
+        ),
+    ]
+}
+
+/// Give the file addresses of a feed. Each group has the GUID of its item.
+/// An item with no GUID gives an empty GUID.
+fn address_groups(feed: &Feed) -> Vec<Group<'_>> {
+    let rss = feed
+        .rss_image
+        .as_ref()
+        .and_then(|image| image.url.as_deref());
+    let images = feed.images.iter();
+    let mut found = vec![
+        ((None, "image"), feed.image.as_deref().into_iter().collect()),
+        ((None, "rss_image"), rss.into_iter().collect()),
+        (
+            (None, "images"),
+            images
+                .filter_map(|image| image.value.href.as_deref())
+                .collect(),
+        ),
+    ];
+    let items = feed.items.iter().map(|entry| &entry.value);
+    let live_items = feed.live_items.iter().map(|entry| &entry.value.item);
+    found.extend(items.chain(live_items).flat_map(item_groups));
+    found
+}
+
+/// Give the plain addresses that `one` has and `other` does not have.
+fn only_in<'a>(one: &[&'a str], other: &[&str]) -> Vec<Cow<'a, str>> {
+    let other: Vec<_> = other
+        .iter()
+        .map(|url| crate::media::plain_address(url))
+        .collect();
+    let mut found: Vec<_> = one
+        .iter()
+        .map(|url| crate::media::plain_address(url))
+        .filter(|url| !other.contains(url))
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    found
+}
+
+/// Give the address where the file of a changed field is.
+///
+/// This is `old` when it belongs to a library file. After **Keep It There**
+/// or an undo of a move, `old` has no file. Then the feed on the file host
+/// gives the address of the same field (ADR 0384 item 130). When more than
+/// one address of the field or the list changed, no source is certain, and
+/// the answer is `old`.
+fn source_address(
+    collection: &Collection,
+    hosts: &Hosts,
+    id: FeedId,
+    old: &str,
+    new: &str,
+) -> Result<String, PipelineError> {
+    let old = crate::media::plain_address(old).into_owned();
+    let new = crate::media::plain_address(new);
+    if old == new || crate::missing_file::library_address(collection, hosts, id, &old)?.is_some() {
+        return Ok(old);
+    }
+    let Some(base) = base(collection, id)? else {
+        return Ok(old);
+    };
+    let draft = pipeline::draft_model(collection, id)?.0;
+    let before = address_groups(&base);
+    let mut sources: Vec<Option<Cow<'_, str>>> = Vec::new();
+    for (place, urls) in address_groups(&draft) {
+        if !urls
+            .iter()
+            .any(|url| crate::media::plain_address(url) == new)
+        {
+            continue;
+        }
+        let source = before
+            .iter()
+            .find(|(other, _)| *other == place && place.0 != Some(""))
+            .and_then(|(_, base_urls)| {
+                let mut gone = only_in(base_urls, &urls);
+                let one_change = gone.len() == 1 && only_in(&urls, base_urls) == [&*new];
+                one_change.then(|| gone.remove(0))
+            });
+        sources.push(source);
+    }
+    sources.dedup();
+    match sources.as_slice() {
+        [Some(source)] if !pipeline::feed_addresses(&draft).contains(source) => {
+            Ok(source.clone().into_owned())
+        }
+        _ => Ok(old),
+    }
 }
 
 fn destination(
@@ -117,15 +258,15 @@ pub fn inputs(
     old: &str,
     new: &str,
 ) -> Result<Inputs, PipelineError> {
+    let old = source_address(collection, hosts, id, old, new)?;
     let base = base(collection, id)?;
     let new = crate::media::plain_address(new).into_owned();
-    let old = crate::media::plain_address(old);
     Ok(Inputs {
         movable: destination(collection, hosts, id, &old, &new)?.is_some(),
         planned: pipeline::planned_upload_addresses(collection, hosts, library, id)?.contains(&new),
-        old_in_base: base
-            .as_ref()
-            .is_some_and(|feed| pipeline::feed_addresses(feed).contains(&old)),
+        old_in_base: base.as_ref().is_some_and(|feed| {
+            pipeline::feed_addresses(feed).contains(&Cow::Borrowed(old.as_str()))
+        }),
         guid: base.and_then(|feed| feed.podcast_guid),
         new,
     })
@@ -175,7 +316,8 @@ pub fn read(
 
 /// Add one `Copy` and one `Hold` without a file host write
 ///
-/// Gives `false` when the address change cannot move the library file.
+/// Gives the operations that the move replaced, or none when the address
+/// change cannot move the library file.
 ///
 /// # Errors
 /// Gives an error when the collection or the draft cannot be read or changed.
@@ -186,31 +328,21 @@ pub fn add(
     id: FeedId,
     old: &str,
     new: &str,
-) -> Result<bool, PipelineError> {
-    let Some((upload, path)) = destination(collection, hosts, id, old, new)? else {
-        return Ok(false);
+) -> Result<Option<Replaced>, PipelineError> {
+    let source = source_address(collection, hosts, id, old, new)?;
+    let Some((upload, path)) = destination(collection, hosts, id, &source, new)? else {
+        return Ok(None);
     };
     let change = || {
+        let copies = remove_unused_copies(collection, hosts, id, &upload, &path)?;
         let operations = collection.draft_operations(id)?;
-        if !operations.iter().any(|op| {
-            op.kind == DraftOperationKind::Copy
-                && op.connector_id == upload.connector
-                && op.path == path
-                && op.library_file_id == Some(upload.file.id)
-        }) {
-            collection.add_draft_operation(
-                id,
-                DraftOperationKind::Copy,
-                Some(upload.file.id),
-                upload.connector,
-                &path,
-            )?;
-        }
-        if !operations.iter().any(|op| {
+        add_copy(collection, id, &upload, &path)?;
+        let hold = operations.iter().any(|op| {
             op.kind == DraftOperationKind::Hold
                 && op.connector_id == upload.connector
                 && op.path == upload.path
-        }) {
+        });
+        if !hold {
             collection.add_hold_operation(
                 id,
                 upload.connector,
@@ -219,7 +351,7 @@ pub fn add(
                 crate::moves::DEFAULT_WAIT_DAYS,
             )?;
         }
-        Ok(true)
+        Ok(Some(Replaced { copies, hold }))
     };
     if collection.db().is_autocommit() {
         collection.catalog_transaction(change)
@@ -228,7 +360,72 @@ pub fn add(
     }
 }
 
-/// Remove the `Copy` and `Hold` of one address change
+/// Add the `Copy` of a library file to `path` when the draft does not have it.
+fn add_copy(
+    collection: &Collection,
+    id: FeedId,
+    upload: &crate::missing_file::Upload,
+    path: &str,
+) -> Result<(), PipelineError> {
+    if !collection.draft_operations(id)?.iter().any(|op| {
+        op.kind == DraftOperationKind::Copy
+            && op.connector_id == upload.connector
+            && op.path == path
+            && op.library_file_id == Some(upload.file.id)
+    }) {
+        collection.add_draft_operation(
+            id,
+            DraftOperationKind::Copy,
+            Some(upload.file.id),
+            upload.connector,
+            path,
+        )?;
+    }
+    Ok(())
+}
+
+/// Remove the copies of earlier moves of this file whose address the draft
+/// does not use. The copy at `kept` stays. Gives the removed addresses and
+/// the address of a copy at `kept`, so an undo gives each of them back.
+fn remove_unused_copies(
+    collection: &Collection,
+    hosts: &Hosts,
+    id: FeedId,
+    upload: &crate::missing_file::Upload,
+    kept: &str,
+) -> Result<Vec<String>, PipelineError> {
+    let operations = collection.draft_operations(id)?;
+    if !operations.iter().any(|op| {
+        op.kind == DraftOperationKind::Hold
+            && op.connector_id == upload.connector
+            && op.path == upload.path
+    }) {
+        return Ok(Vec::new());
+    }
+    let draft = pipeline::draft_model(collection, id)?.0;
+    let used = pipeline::feed_addresses(&draft);
+    let host = hosts.get(upload.connector)?;
+    let mut removed = Vec::new();
+    for copy in operations.iter().filter(|op| {
+        op.kind == DraftOperationKind::Copy
+            && op.connector_id == upload.connector
+            && op.library_file_id == Some(upload.file.id)
+    }) {
+        let address = host
+            .public_url(&copy.path)
+            .unwrap_or_else(|| crate::inventory::placeholder_address(&copy.path));
+        if copy.path == kept {
+            removed.push(address);
+        } else if !used.iter().any(|url| *url == address) {
+            collection.remove_draft_operation(id, copy.id)?;
+            removed.push(address);
+        }
+    }
+    Ok(removed)
+}
+
+/// Remove the `Copy` and `Hold` of one address change, and give back the
+/// operations that the move replaced
 ///
 /// # Errors
 /// Gives an error when the collection cannot be read or changed.
@@ -239,21 +436,27 @@ pub fn remove(
     id: FeedId,
     old: &str,
     new: &str,
+    replaced: &Replaced,
 ) -> Result<(), PipelineError> {
-    let old = crate::media::plain_address(old);
+    let old = source_address(collection, hosts, id, old, new)?;
     let new = crate::media::plain_address(new);
     collection.catalog_transaction(|| {
         for operation in collection.draft_operations(id)? {
             let host = hosts.get(operation.connector_id)?;
             let address = match operation.kind {
-                DraftOperationKind::Copy => &new,
-                DraftOperationKind::Hold => &old,
+                DraftOperationKind::Copy => new.as_ref(),
+                DraftOperationKind::Hold if !replaced.hold => old.as_str(),
                 _ => continue,
             };
             if crate::host_layout::address_path(host.public_url("").as_deref(), address).as_deref()
                 == Some(operation.path.as_str())
             {
                 collection.remove_draft_operation(id, operation.id)?;
+            }
+        }
+        for address in &replaced.copies {
+            if let Some((upload, path)) = destination(collection, hosts, id, &old, address)? {
+                add_copy(collection, id, &upload, &path)?;
             }
         }
         Ok(())

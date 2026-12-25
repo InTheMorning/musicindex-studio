@@ -2036,14 +2036,7 @@ fn catalog_discard_removes_drafts_that_the_first_change_started() {
         feed.title = Some("First".into());
     })
     .unwrap();
-    let first = change_set::record_page_move_change_set(
-        &s.collection,
-        &RecipientOperation::Catalog,
-        &before,
-        &[],
-        &[],
-    )
-    .unwrap();
+    let first = change_set::record_page_move_change_set(&s.collection, &before, &[], &[]).unwrap();
     assert!(s.collection.draft(feeds[1]).unwrap().is_none());
     let second_before = feeds
         .iter()
@@ -2056,17 +2049,24 @@ fn catalog_discard_removes_drafts_that_the_first_change_started() {
         })
         .unwrap();
     }
-    let second = change_set::record_page_move_change_set(
-        &s.collection,
-        &RecipientOperation::Catalog,
-        &second_before,
-        &[],
-        &[],
-    )
-    .unwrap();
+    let second =
+        change_set::record_page_move_change_set(&s.collection, &second_before, &[], &[]).unwrap();
     assert_eq!(first.id, second.id);
     discard_change_set(&s.collection, second.id).unwrap();
     for &feed in feeds {
         assert!(s.collection.draft(feed).unwrap().is_none());
     }
+}
+
+#[test]
+fn studio_reads_the_record_of_an_old_page_move() {
+    let stored = serde_json::json!({
+        "kind": "move_pages",
+        "page_names": ["Artist"],
+        "release_title": null,
+        "target_name": "Label",
+        "role": "artist"
+    });
+    let read: RecipientOperation = serde_json::from_value(stored.clone()).unwrap();
+    assert_eq!(serde_json::to_value(read).unwrap(), stored);
 }

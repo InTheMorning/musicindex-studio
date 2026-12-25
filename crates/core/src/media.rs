@@ -135,7 +135,21 @@ pub struct ImportedFile {
 /// 24-bit integer samples, or when it has more than two channels. Gives [`MediaErrorKind::Io`] when a file operation or a
 /// tag operation fails.
 pub fn import(source: &Path, name: &str) -> Result<Imported, MediaError> {
-    read_import(source, name, true)
+    import_with_output(source, name, source)
+}
+
+/// Read import facts and write converted files at the supplied path
+///
+/// The output path supplies the stem for the MP3 and FLAC files.
+///
+/// # Errors
+/// Gives the same media errors as [`import`].
+pub fn import_with_output(
+    source: &Path,
+    name: &str,
+    output: &Path,
+) -> Result<Imported, MediaError> {
+    read_import(source, name, Some(output))
 }
 
 /// Read upload facts without conversion
@@ -143,10 +157,10 @@ pub fn import(source: &Path, name: &str) -> Result<Imported, MediaError> {
 /// # Errors
 /// Gives a media error when the file cannot be read or its type is unsupported.
 pub fn inspect(source: &Path, name: &str) -> Result<Imported, MediaError> {
-    read_import(source, name, false)
+    read_import(source, name, None)
 }
 
-fn read_import(source: &Path, name: &str, convert: bool) -> Result<Imported, MediaError> {
+fn read_import(source: &Path, name: &str, output: Option<&Path>) -> Result<Imported, MediaError> {
     if let Some(media_type) = sniff_image(source, name)? {
         let size = file_size(source, name)?;
         return Ok(Imported {
@@ -174,11 +188,12 @@ fn read_import(source: &Path, name: &str, convert: bool) -> Result<Imported, Med
         return Err(unsupported(name));
     };
 
-    if convert && file_type == FileType::Wav {
-        return convert_wav(source, name);
-    }
-    if convert && file_type == FileType::Flac {
-        return convert_flac(source, name);
+    if let Some(output) = output {
+        match file_type {
+            FileType::Wav => return convert_wav(source, name, output),
+            FileType::Flac => return convert_flac(source, name, output),
+            _ => {}
+        }
     }
 
     let Some(media_type) = (if file_type == FileType::Wav {
@@ -233,8 +248,10 @@ fn import_lyrics(source: &Path, name: &str) -> Result<Imported, MediaError> {
 /// album and track number tags into the new files. The MP3 file is the
 /// main result. The FLAC file is `lossless` (ADR 0032 item 2,
 /// ADR 0033 items 1 to 4, 10 and 11).
-fn convert_wav(source: &Path, name: &str) -> Result<Imported, MediaError> {
+fn convert_wav(source: &Path, name: &str, output: &Path) -> Result<Imported, MediaError> {
     let source_tagged_file = Probe::open(source)
+        .map_err(|e| io_error(name, e))?
+        .guess_file_type()
         .map_err(|e| io_error(name, e))?
         .read()
         .map_err(|e| io_error(name, e))?;
@@ -267,7 +284,7 @@ fn convert_wav(source: &Path, name: &str) -> Result<Imported, MediaError> {
         .collect::<Result<_, hound::Error>>()
         .map_err(|e| io_error(name, e))?;
 
-    let flac_path = source.with_extension("flac");
+    let flac_path = output.with_extension("flac");
     encode_flac(&samples, &spec, &flac_path, name)?;
 
     let title = title_or_file_name(source_tag, name);
@@ -301,7 +318,7 @@ fn convert_wav(source: &Path, name: &str) -> Result<Imported, MediaError> {
         Duration::from_secs_f64(f64::from(frame_count) / f64::from(spec.sample_rate))
     };
 
-    let mp3_path = source.with_extension("mp3");
+    let mp3_path = output.with_extension("mp3");
     encode_mp3(
         &samples,
         u32::from(spec.channels),
@@ -335,8 +352,10 @@ fn convert_wav(source: &Path, name: &str) -> Result<Imported, MediaError> {
 
 /// Give a FLAC file an MP3 enclosure, with its tags. The FLAC file
 /// stays as it is, as `lossless` (ADR 0033 items 1 to 4, 10 and 11).
-fn convert_flac(source: &Path, name: &str) -> Result<Imported, MediaError> {
+fn convert_flac(source: &Path, name: &str, output: &Path) -> Result<Imported, MediaError> {
     let tagged_file = Probe::open(source)
+        .map_err(|e| io_error(name, e))?
+        .guess_file_type()
         .map_err(|e| io_error(name, e))?
         .read()
         .map_err(|e| io_error(name, e))?;
@@ -347,7 +366,7 @@ fn convert_flac(source: &Path, name: &str) -> Result<Imported, MediaError> {
     let track_number = track_number_or_file_name(tag, name);
     let duration = format_duration(tagged_file.properties().duration());
 
-    let mp3_path = source.with_extension("mp3");
+    let mp3_path = output.with_extension("mp3");
     encode_mp3_from_flac(source, &mp3_path, name)?;
     write_mp3_tag(&mp3_path, &title, artist, album, track_number, name)?;
     let mp3_size = file_size(&mp3_path, name)?;
@@ -996,15 +1015,12 @@ impl ImportPlace {
             .as_deref()
             .filter(|name| !name.trim().is_empty())
             .map_or(stem, slug_track_title);
-        let source_name = if matches!(media_type, "audio/wav" | "audio/flac") {
-            Path::new(file_name)
-                .with_extension("mp3")
-                .to_string_lossy()
-                .into_owned()
-        } else {
-            file_name.to_owned()
-        };
-        copy_asset_name(&source_name, media_type, &stem)
+        // The import converts a WAV or FLAC file to MP3.
+        if matches!(media_type, "audio/wav" | "audio/flac") {
+            let source_name = Path::new(file_name).with_extension("mp3");
+            return copy_asset_name(&source_name.to_string_lossy(), "audio/mpeg", &stem);
+        }
+        copy_asset_name(file_name, media_type, &stem)
     }
 }
 
@@ -1203,7 +1219,7 @@ mod tests {
         writer.write_sample(0.0_f32).expect("write sample");
         writer.finalize().expect("finalize wav");
 
-        let error = convert_wav(&path, "float.wav").unwrap_err();
+        let error = convert_wav(&path, "float.wav", &path).unwrap_err();
         assert_eq!(error.kind(), MediaErrorKind::Unsupported);
     }
 
@@ -1221,7 +1237,7 @@ mod tests {
         writer.write_sample(0_i32).expect("write sample");
         writer.finalize().expect("finalize wav");
 
-        let error = convert_wav(&path, "t32.wav").unwrap_err();
+        let error = convert_wav(&path, "t32.wav", &path).unwrap_err();
         assert_eq!(error.kind(), MediaErrorKind::Unsupported);
         assert!(
             error.to_string().contains("32-bit") && error.to_string().contains(SAMPLE_HINT),

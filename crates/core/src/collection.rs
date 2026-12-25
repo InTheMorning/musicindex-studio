@@ -6337,16 +6337,16 @@ impl Collection {
         Ok(())
     }
 
-    /// True when an open change set has a row of the feed that is not
-    /// written (ADR 0256 item 22).
+    /// Gives `true` when a change set has an unwritten change for the feed.
     ///
     /// # Errors
     ///
     /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn has_open_change_set_row(&self, feed: FeedId) -> Result<bool, CollectionError> {
+    pub fn has_unwritten_change_set_change(&self, feed: FeedId) -> Result<bool, CollectionError> {
         Ok(self.db.query_row(
             "SELECT EXISTS (SELECT 1 FROM change_set_feeds
-             WHERE feed_id = ?1 AND written_at IS NULL)",
+             WHERE feed_id = ?1 AND written_at IS NULL
+               AND json_extract(outcome, '$.outcome') = 'changed')",
             [feed.0],
             |r| r.get(0),
         )?)

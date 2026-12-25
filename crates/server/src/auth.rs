@@ -623,6 +623,8 @@ async fn delete_account(State(state): State<Shared>, request: Request) -> Respon
     if let Err(error) = user.handle.require_recent_unlock().await {
         return error.into_response();
     }
+    #[cfg(test)]
+    crate::users::Users::pause_for_test(&state.users.removal_pause).await;
     if state.accounts.delete_account(session.account_id).is_err() {
         return internal("the account database failed");
     }

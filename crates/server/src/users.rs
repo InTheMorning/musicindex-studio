@@ -65,6 +65,12 @@ pub struct Users {
     /// A test stops sign-in after the workspace opens.
     #[cfg(test)]
     pub sign_in_pause: std::sync::Mutex<Option<Arc<tokio::sync::Barrier>>>,
+    /// A test stops account deletion before it removes the account.
+    #[cfg(test)]
+    pub removal_pause: std::sync::Mutex<Option<Arc<tokio::sync::Barrier>>>,
+    /// A test waits for sign-in to reach the account activity lock.
+    #[cfg(test)]
+    pub sign_in_arrival: std::sync::Mutex<Option<Arc<tokio::sync::Notify>>>,
     /// A test sets this, so that a write does not request a public address.
     #[cfg(test)]
     pub pass_all_addresses: std::sync::atomic::AtomicBool,
@@ -84,6 +90,10 @@ impl Users {
             activity: Mutex::new(HashMap::new()),
             #[cfg(test)]
             sign_in_pause: std::sync::Mutex::new(None),
+            #[cfg(test)]
+            removal_pause: std::sync::Mutex::new(None),
+            #[cfg(test)]
+            sign_in_arrival: std::sync::Mutex::new(None),
             #[cfg(test)]
             pass_all_addresses: std::sync::atomic::AtomicBool::new(false),
             #[cfg(test)]
@@ -168,20 +178,29 @@ impl Users {
         folder: &str,
         is_current: impl FnOnce() -> Result<bool, Response>,
     ) -> Result<Option<(OpenUser, OwnedRwLockReadGuard<()>)>, Response> {
+        #[cfg(test)]
+        if let Some(arrival) = self.sign_in_arrival.lock().unwrap().as_ref() {
+            arrival.notify_one();
+        }
         let guard = self.begin_sign_in(account_id).await;
         if !is_current()? {
             return Ok(None);
         }
         let user = self.get(account_id, folder).await?;
         #[cfg(test)]
-        {
-            let pause = self.sign_in_pause.lock().unwrap().clone();
-            if let Some(pause) = pause {
-                pause.wait().await;
-                pause.wait().await;
-            }
-        }
+        Self::pause_for_test(&self.sign_in_pause).await;
         Ok(Some((user, guard)))
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn pause_for_test(
+        pause: &std::sync::Mutex<Option<Arc<tokio::sync::Barrier>>>,
+    ) {
+        let pause = pause.lock().unwrap().clone();
+        if let Some(pause) = pause {
+            pause.wait().await;
+            pause.wait().await;
+        }
     }
 
     /// Keep idle cleanup out until the sign-in guard leaves its scope.

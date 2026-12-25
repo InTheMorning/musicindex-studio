@@ -10184,6 +10184,7 @@ fn file_move(s: &Setup) -> bool {
         MOVED_AUDIO,
     )
     .unwrap()
+    .is_some()
 }
 
 #[test]
@@ -10221,7 +10222,11 @@ fn file_address_facts_check_the_host_library_status_and_planned_copy() {
             file_address::inputs(&s.collection, &s.hosts, &s.library, s.feed, old, new).unwrap();
         let (facts, _) = file_address::read(&inputs, &ScriptedFileReads::empty(), &index);
         assert!(!facts.movable);
-        assert!(!file_address::add(&s.collection, &s.hosts, &s.library, s.feed, old, new).unwrap());
+        assert!(
+            file_address::add(&s.collection, &s.hosts, &s.library, s.feed, old, new)
+                .unwrap()
+                .is_none()
+        );
     }
     assert!(file_move(&s));
     let inputs = file_address::inputs(
@@ -10239,6 +10244,179 @@ fn file_address_facts_check_the_host_library_status_and_planned_copy() {
         &index,
     );
     assert_eq!(facts.status, Status::Present);
+}
+
+/// Put `url` in the audio field of the first track of the draft.
+fn set_audio(s: &Setup, url: &str) {
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].value.enclosure.as_mut().unwrap().url = Some(url.into());
+    })
+    .unwrap();
+}
+
+/// The planned operations of the draft, as kind and path.
+fn planned_moves(s: &Setup) -> Vec<(studio_core::collection::DraftOperationKind, String)> {
+    let operations = s.collection.draft_operations(s.feed).unwrap();
+    operations
+        .into_iter()
+        .map(|op| (op.kind, op.path))
+        .collect()
+}
+
+#[test]
+fn a_second_address_change_moves_the_file_from_its_real_place() {
+    use studio_core::collection::DraftOperationKind::{Copy, Hold};
+    use studio_core::file_address;
+    let second = "https://music.example/album/Second.mp3";
+    let old = "album/Old.mp3".to_owned();
+    // The first change is kept with no move. Then the second change moves the file.
+    let s = audio_replacement_setup(false);
+    set_audio(&s, second);
+    let add = |s: &Setup, old: &str, new: &str| {
+        file_address::add(&s.collection, &s.hosts, &s.library, s.feed, old, new).unwrap()
+    };
+    let remove = |s: &Setup, old: &str, new: &str, replaced: &file_address::Replaced| {
+        let (hosts, library) = (&s.hosts, &s.library);
+        file_address::remove(&s.collection, hosts, library, s.feed, old, new, replaced).unwrap();
+    };
+    let replaced = add(&s, MOVED_AUDIO, second).expect("ADR 0384 item 130");
+    assert_eq!(replaced, file_address::Replaced::default());
+    assert_eq!(
+        planned_moves(&s),
+        [(Copy, "album/Second.mp3".to_owned()), (Hold, old.clone())]
+    );
+    remove(&s, MOVED_AUDIO, second, &replaced);
+    assert_eq!(planned_moves(&s), []);
+
+    // A second move takes the place of the first one.
+    set_audio(&s, MOVED_AUDIO);
+    let first = add(&s, AUDIO_ADDRESS, MOVED_AUDIO).unwrap();
+    set_audio(&s, second);
+    let replaced = add(&s, MOVED_AUDIO, second).unwrap();
+    let moves = |s: &Setup| {
+        let mut moves = planned_moves(s);
+        moves.sort_by(|one, two| one.1.cmp(&two.1));
+        moves
+    };
+    let hold = (Hold, old);
+    assert_eq!(
+        moves(&s),
+        [hold.clone(), (Copy, "album/Second.mp3".to_owned())]
+    );
+
+    // The undo of the second move gives the first move back (ADR 0375 item 9).
+    assert_eq!(replaced.copies, [MOVED_AUDIO]);
+    remove(&s, MOVED_AUDIO, second, &replaced);
+    set_audio(&s, MOVED_AUDIO);
+    assert_eq!(moves(&s), [(Copy, "album/New.mp3".to_owned()), hold]);
+    remove(&s, AUDIO_ADDRESS, MOVED_AUDIO, &first);
+    assert_eq!(planned_moves(&s), []);
+}
+
+#[test]
+fn the_undo_of_a_file_move_keeps_an_older_hold() {
+    use studio_core::collection::DraftOperationKind::Hold;
+    use studio_core::file_address;
+    let s = audio_replacement_setup(false);
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    s.collection
+        .add_hold_operation(s.feed, host, "album/Old.mp3", host, 3)
+        .unwrap();
+    set_audio(&s, MOVED_AUDIO);
+    let (hosts, library) = (&s.hosts, &s.library);
+    let (old, new) = (AUDIO_ADDRESS, MOVED_AUDIO);
+    let replaced = file_address::add(&s.collection, hosts, library, s.feed, old, new)
+        .unwrap()
+        .unwrap();
+    assert!(replaced.hold);
+    // The undo of an equal second move keeps the first move.
+    let first = planned_moves(&s);
+    let again = file_address::add(&s.collection, hosts, library, s.feed, old, new)
+        .unwrap()
+        .unwrap();
+    file_address::remove(&s.collection, hosts, library, s.feed, old, new, &again).unwrap();
+    assert_eq!(planned_moves(&s).len(), first.len());
+    file_address::remove(&s.collection, hosts, library, s.feed, old, new, &replaced).unwrap();
+    assert_eq!(planned_moves(&s), [(Hold, "album/Old.mp3".to_owned())]);
+}
+
+#[test]
+fn a_second_address_change_gives_no_move_when_the_source_is_not_certain() {
+    let old = "https://music.example/not-in-library.mp3";
+    let is_movable = |s: &Setup, old: &str| {
+        let (hosts, library) = (&s.hosts, &s.library);
+        studio_core::file_address::add(&s.collection, hosts, library, s.feed, old, MOVED_AUDIO)
+            .unwrap()
+            .is_some()
+    };
+    // The file is still in the feed.
+    let s = audio_replacement_setup(false);
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].value.enclosure.as_mut().unwrap().url = Some(MOVED_AUDIO.into());
+        feed.items[0].value.image = Some(AUDIO_ADDRESS.into());
+    })
+    .unwrap();
+    assert!(!is_movable(&s, old));
+    // A new field also has the new address.
+    let s = audio_replacement_setup(false);
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].value.enclosure.as_mut().unwrap().url = Some(MOVED_AUDIO.into());
+        feed.items[0].value.image = Some(MOVED_AUDIO.into());
+    })
+    .unwrap();
+    assert!(!is_movable(&s, old));
+    // An item with no GUID also has the new address.
+    let s = audio_replacement_setup(false);
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].value.enclosure.as_mut().unwrap().url = Some(MOVED_AUDIO.into());
+        let mut item = feed.items[0].clone();
+        item.value.guid = None;
+        feed.items.push(item);
+    })
+    .unwrap();
+    assert!(!is_movable(&s, old));
+    // Only the OP3 prefix changed.
+    let s = audio_replacement_setup(false);
+    set_audio(&s, MOVED_AUDIO);
+    assert!(!is_movable(&s, &format!("https://op3.dev/e/{MOVED_AUDIO}")));
+    assert!(is_movable(&s, old));
+}
+
+#[test]
+fn a_staged_lossless_file_gets_its_names_with_no_conversion() {
+    use studio_core::media::{self, ImportPlace};
+    let s = setup();
+    s.collection.set_feed_folder(s.feed, "album").unwrap();
+    let folder = s.library.path("album", "");
+    fs::create_dir_all(&folder).unwrap();
+    let media_folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/media");
+    let place = ImportPlace::Track {
+        position: 1,
+        title: "Song".into(),
+        name: None,
+    };
+    for name in ["tagged.wav", "tagged.flac"] {
+        // A number sign in the name does not hide the file type.
+        let brought = name.replace("tagged", "Song #1");
+        let inspected = media::inspect(&media_folder.join(name), &brought).unwrap();
+        let plan = |facts: &mut media::Imported, reserved: &[String]| {
+            pipeline::name_staged_import(&s.collection, &s.library, s.feed, facts, &place, reserved)
+                .unwrap()
+        };
+        let mut facts = inspected.clone();
+        assert!(plan(&mut facts, &[]));
+        assert_eq!(facts.file_name, "01-song.mp3");
+        assert_eq!(facts.lossless.unwrap().file_name, "01-song.flac");
+        let mut facts = inspected.clone();
+        assert!(plan(&mut facts, &["01-song.mp3".to_owned()]));
+        assert_eq!(facts.file_name, "01-song-2.mp3");
+        // Only the bytes of the new FLAC file show if this is the same file.
+        fs::write(folder.join("01-song.flac"), b"other bytes").unwrap();
+        let mut facts = inspected.clone();
+        assert!(!plan(&mut facts, &[]));
+        assert_eq!(facts, inspected);
+        fs::remove_file(folder.join("01-song.flac")).unwrap();
+    }
 }
 
 #[test]
@@ -10334,6 +10512,7 @@ fn file_address_remove_and_operation_undo_write_without_a_move() {
                 s.feed,
                 AUDIO_ADDRESS,
                 MOVED_AUDIO,
+                &studio_core::file_address::Replaced::default(),
             )
             .unwrap();
             studio_core::file_address::remove(
@@ -10343,6 +10522,7 @@ fn file_address_remove_and_operation_undo_write_without_a_move() {
                 s.feed,
                 AUDIO_ADDRESS,
                 MOVED_AUDIO,
+                &studio_core::file_address::Replaced::default(),
             )
             .unwrap();
         }
@@ -10477,6 +10657,7 @@ fn file_address_remove_and_undo_preserve_other_moves_of_the_same_file() {
                 SECOND_NEW
             )
             .unwrap()
+            .is_some()
         );
         let before = s.collection.draft_operations(s.feed).unwrap();
         if let Some(selected) = selected {
@@ -10498,6 +10679,7 @@ fn file_address_remove_and_undo_preserve_other_moves_of_the_same_file() {
                 s.feed,
                 AUDIO_ADDRESS,
                 MOVED_AUDIO,
+                &studio_core::file_address::Replaced::default(),
             )
             .unwrap();
         }
@@ -10582,6 +10764,7 @@ fn file_address_removal_needs_no_bytes_or_library_record() {
             s.feed,
             AUDIO_ADDRESS,
             MOVED_AUDIO,
+            &studio_core::file_address::Replaced::default(),
         )
         .unwrap();
         assert_eq!(s.collection.draft_operations(s.feed).unwrap(), Vec::new());

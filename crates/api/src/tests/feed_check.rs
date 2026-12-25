@@ -1034,6 +1034,51 @@ async fn file_address_status_read_does_not_hold_the_workspace_lock() {
 }
 
 #[tokio::test]
+async fn a_second_file_address_change_can_move_and_keep_the_original_file() {
+    let source = "https://music.example/album/old.mp3";
+    let old = "https://music.example/album/first.mp3";
+    let new = "https://music.example/album/second.mp3";
+    let (app, id) = app_with_scripted_index(
+        ScriptedReader::empty(),
+        ScriptedFileReads::empty().with_status(new, 404),
+        "http://127.0.0.1:9",
+        &index_feed_xml().replace(ONE, source),
+    )
+    .await;
+    let collection = file_address_library(&app, id, source);
+    let feed = studio_core::collection::FeedId(id);
+    let (status, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    // The user kept the first change, and the draft has the second address.
+    studio_core::pipeline::edit_draft(&collection, feed, |model| {
+        model.items[0].value.enclosure.as_mut().unwrap().url = Some(new.into());
+    })
+    .unwrap();
+    let body = json!({ "old": old, "new": new });
+    let (status, facts) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/file-address"),
+        Some(body.clone()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{facts}");
+    assert_eq!(facts["movable"], true, "{facts}");
+    assert_eq!(facts["status"]["kind"], "missing");
+
+    let path = format!("/api/v1/feeds/{id}/file-moves");
+    let (status, diff) = call(&app, "POST", &path, Some(body.clone())).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let operations = collection.draft_operations(feed).unwrap();
+    assert_eq!(operations.len(), 2);
+    assert!(operations.iter().any(|op| op.path == "album/old.mp3"));
+    assert!(operations.iter().any(|op| op.path == "album/second.mp3"));
+    let (status, diff) = call(&app, "DELETE", &path, Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert_eq!(collection.draft_operations(feed).unwrap(), Vec::new());
+}
+
+#[tokio::test]
 async fn f230_feed_check_names_the_missing_publisher_page() {
     let playlist = feed_xml("").replace(
         "<podcast:medium>music</podcast:medium>",

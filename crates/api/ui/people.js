@@ -599,8 +599,10 @@ export function changeSetView(set) {
 export function afterDiscard(set, feeds = [], returnView = null) {
   if (set && set.operation && set.operation.kind === 'move_releases') return { name: 'hosts' };
   if (set && set.operation && set.operation.kind === 'move_pages') {
-    const target = feeds.find((feed) => (feed.title || feed.path || `Page ${feed.id}`) === set.operation.target_name);
-    return target ? { name: 'feed', id: target.id } : { name: 'overview' };
+    // Only an old record has this kind, and it has no ID of the target page.
+    const matches = feeds.filter((feed) => isPublisher(feed)
+      && (feed.title || feed.path || `Page ${feed.id}`) === set.operation.target_name);
+    return matches.length === 1 ? { name: 'feed', id: matches[0].id } : { name: 'overview' };
   }
   if (set && set.operation && set.operation.kind === 'catalog') {
     return returnView?.name === 'feed' && feeds.some((feed) => feed.id === returnView.id)

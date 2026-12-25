@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { missingFileFinding, addressLine } from '../ui/fileaddress.js';
+import { missingFileFinding, addressLine, keptOperations } from '../ui/fileaddress.js';
 
 const finding = { kind: 'missing_file', field: 'items/0/enclosure/url', entry: 'song', url: 'https://host/song.mp3' };
 test('a missing file matches the field, entry, and current address', () => {
@@ -39,4 +39,9 @@ test('a draft move gives the moved state', () => {
     was: 'Was: https://host/old.mp3', level: 'notice',
     text: 'Studio moves the file to this address with the next write.', buttons: ['Keep It There'],
   });
+});
+test('Keep It There leaves a hold that is older than the first move', () => {
+  assert.deepEqual(keptOperations(undefined), { copies: [], hold: false });
+  assert.deepEqual(keptOperations({ copies: [], hold: true }), { copies: [], hold: true });
+  assert.deepEqual(keptOperations({ copies: ['https://host/b.mp3'], hold: true }), { copies: [], hold: false });
 });

@@ -424,6 +424,8 @@ async fn make_account(
     .await;
     match result {
         Ok(()) => {
+            #[cfg(test)]
+            crate::users::Users::pause_for_test(&state.users.sign_in_pause).await;
             state.imports.finish(upload);
             start_session_full(
                 state,

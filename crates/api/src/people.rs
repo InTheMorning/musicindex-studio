@@ -12,6 +12,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
+use musicindex_language::Language;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio_core::change_set::{
@@ -82,12 +83,13 @@ fn person_json(
     person: &Person,
     lookups: &HashMap<String, Lookup>,
     counts_only: bool,
+    language: Language,
 ) -> Result<Value, ApiError> {
     let collection = &w.collection;
     let uses = people::uses(collection, person, lookups)?;
     let mut value = serde_json::to_value(person).map_err(|e| ApiError::internal(e.to_string()))?;
     value["default_address"] = json!(people::default_address(person, lookups));
-    value["markers"] = json!(people::page_markers(collection, person)?);
+    value["markers"] = json!(people::page_markers(collection, person, language)?);
     // Each wallet gives its members, for the menu of the default address.
     for (wallet, json_wallet) in person.wallets.iter().zip(
         value["wallets"]
@@ -112,7 +114,7 @@ fn person_json(
         value["pays"] = json!(uses.pays);
         value["credited"] = json!(uses.credited);
         value["places"] = json!(uses.places);
-        value["person_feed"] = json!(person_feed::section(collection, person.id)?);
+        value["person_feed"] = json!(person_feed::section(collection, person.id, language)?);
         // ADR 0294 items 10 to 12: give the role-list pairs of the person's credits.
         value["credit_roles"] = json!(people::credit_roles(collection, person)?);
         // ADR 0140 item 3: where each credit name is in the feeds.
@@ -139,12 +141,15 @@ fn created(id: i64) -> (StatusCode, Json<Value>) {
 }
 
 /// Each person, with the counts of the feeds that use the person.
-pub(crate) async fn list_people(State(shared): State<Shared>) -> ApiResult {
-    blocking(shared, |w| {
+pub(crate) async fn list_people(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+) -> ApiResult {
+    blocking(shared, move |w| {
         let lookups = lookups(&w.collection)?;
         let mut list = Vec::new();
         for person in people::people(&w.collection)? {
-            list.push(person_json(w, &person, &lookups, true)?);
+            list.push(person_json(w, &person, &lookups, true, language)?);
         }
         Ok(Json(Value::Array(list)))
     })
@@ -163,11 +168,15 @@ pub(crate) async fn add_person(
 }
 
 /// One person with each link and the feeds that use the person.
-pub(crate) async fn get_person(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+pub(crate) async fn get_person(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
     blocking(shared, move |w| {
         let person = people::person(&w.collection, PersonId(id))?;
         let lookups = lookups(&w.collection)?;
-        Ok(Json(person_json(w, &person, &lookups, false)?))
+        Ok(Json(person_json(w, &person, &lookups, false, language)?))
     })
     .await
 }
@@ -192,11 +201,18 @@ pub(crate) async fn person_feed_credits(
                 continue;
             };
             for (place_index, place) in feed.places.iter().enumerate() {
-                let mut seen = HashSet::new();
+                let mut seen = Vec::new();
                 let links: Vec<_> = states
                     .iter()
                     .filter(|link| same_credit_place(&link.place, &place.place))
-                    .filter(|link| seen.insert((link.state.label.as_str(), link.source)))
+                    .filter(|link| {
+                        let key = (link.state.state, link.source);
+                        let new = !seen.contains(&key);
+                        if new {
+                            seen.push(key);
+                        }
+                        new
+                    })
                     .map(|link| json!({ "state": link.state, "source": link.source }))
                     .collect();
                 credit_links[index]["places"][place_index]["credit_links"] = json!(links);
@@ -234,12 +250,13 @@ fn same_credit_place(a: &CreditPlace, b: &CreditPlace) -> bool {
 }
 
 pub(crate) async fn person_feed_sheet(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
     blocking(shared, move |w| {
         let person = people::person(&w.collection, PersonId(id))?;
-        let sheet = person_feed::sheet_values(&w.collection, &person)?;
+        let sheet = person_feed::sheet_values(&w.collection, &person, language)?;
         let mut value = json!(sheet);
         value["confirmation"] = json!(person_feed::confirmation_text(&person.name));
         Ok(Json(value))
@@ -248,6 +265,7 @@ pub(crate) async fn person_feed_sheet(
 }
 
 pub(crate) async fn person_feed_write_list(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<MakePersonFeed>,
@@ -256,8 +274,9 @@ pub(crate) async fn person_feed_write_list(
         let person = people::person(&w.collection, PersonId(id))?;
         let row = w.collection.connector(body.host)?;
         let connector = new_feed_connector(w, &row)?;
-        let list = person_feed::write_list(&w.collection, &person, &body, connector.as_ref())
-            .map_err(person_operation_error)?;
+        let list =
+            person_feed::write_list(&w.collection, &person, &body, connector.as_ref(), language)
+                .map_err(person_operation_error)?;
         Ok(Json(json!(list)))
     })
     .await
@@ -294,6 +313,7 @@ const KNOWN_FEED_LIMIT: Duration = Duration::from_secs(8);
 /// `KNOWN_FEED_LIMIT`, the route gives an error, and the search starts no
 /// further request.
 pub(crate) async fn known_person_feeds(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
@@ -305,7 +325,7 @@ pub(crate) async fn known_person_feeds(
     })
     .await?;
     let deadline = Instant::now() + KNOWN_FEED_LIMIT;
-    let search = blocking_unlocked(move || Ok(search.read(&index, deadline)?));
+    let search = blocking_unlocked(move || Ok(search.read(&index, deadline, language)?));
     let feeds = tokio::time::timeout(KNOWN_FEED_LIMIT, search)
         .await
         .unwrap_or(Ok(None))?

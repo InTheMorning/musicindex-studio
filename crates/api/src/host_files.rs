@@ -1,6 +1,7 @@
 //! File host actions without a workspace lock during connector requests.
 
 use crate::error::ApiError;
+use crate::language::RequestLanguage;
 use crate::routes::{ApiResult, Shared, blocking, blocking_unlocked};
 use crate::workspace::{lock_workspace, storage_full};
 use axum::{
@@ -9,6 +10,7 @@ use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
 };
+use musicindex_language::Language;
 use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;
@@ -29,7 +31,11 @@ pub(crate) struct Delete {
     paths: Vec<String>,
 }
 
-pub(crate) async fn list(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+pub(crate) async fn list(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    RequestLanguage(language): RequestLanguage,
+) -> ApiResult {
     blocking_unlocked(move || {
         let w = lock_workspace(&shared)?;
         let id = ConnectorId(id);
@@ -46,8 +52,15 @@ pub(crate) async fn list(State(shared): State<Shared>, Path(id): Path<i64>) -> A
         if let Some(list) = list {
             inventory::record_scan(&w.collection, id, &list)?;
         }
-        let groups = host_layout::recorded_files(&w.collection, &hosts, id)?;
-        Ok(Json(json!({ "groups": groups, "actions": actions })))
+        let groups = host_layout::recorded_files(&w.collection, &hosts, id, language)?;
+        let mut shown =
+            serde_json::to_value(&groups).map_err(|error| ApiError::internal(error.to_string()))?;
+        for (folder, files) in &groups {
+            for (index, file) in files.iter().enumerate() {
+                shown[folder][index]["on_site"] = json!(file.on_site.text(language));
+            }
+        }
+        Ok(Json(json!({ "groups": shown, "actions": actions })))
     })
     .await
 }
@@ -140,17 +153,19 @@ where
 pub(crate) async fn move_file(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<Move>,
 ) -> ApiResult {
-    move_paths(shared, ConnectorId(id), body, false).await
+    move_paths(shared, ConnectorId(id), body, false, language).await
 }
 
 pub(crate) async fn move_folder(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<Move>,
 ) -> ApiResult {
-    move_paths(shared, ConnectorId(id), body, true).await
+    move_paths(shared, ConnectorId(id), body, true, language).await
 }
 
 fn read_draft(
@@ -204,7 +219,13 @@ fn move_response(
     Ok(json!({ "moves": moves, "feeds": feeds, "change_set": change_set }))
 }
 
-async fn move_paths(shared: Shared, id: ConnectorId, body: Move, folder: bool) -> ApiResult {
+async fn move_paths(
+    shared: Shared,
+    id: ConnectorId,
+    body: Move,
+    folder: bool,
+    language: Language,
+) -> ApiResult {
     blocking_unlocked(move || {
         let w = lock_workspace(&shared)?;
         host_files::require(
@@ -223,7 +244,7 @@ async fn move_paths(shared: Shared, id: ConnectorId, body: Move, folder: bool) -
             vec![(body.from, body.to)]
         };
         let w = lock_workspace(&shared)?;
-        let moves = host_files::plan(&w.collection, &hosts, id, &paths)?;
+        let moves = host_files::plan(&w.collection, &hosts, id, &paths, language)?;
         let mut starts = Vec::new();
         for movement in &moves {
             for feed in &movement.feeds {
@@ -245,7 +266,7 @@ async fn move_paths(shared: Shared, id: ConnectorId, body: Move, folder: bool) -
             host_files::vacant(hosts.get(id)?, &movement.to)?;
         }
         let w = lock_workspace(&shared)?;
-        if host_files::plan(&w.collection, &hosts, id, &paths)? != moves {
+        if host_files::plan(&w.collection, &hosts, id, &paths, language)? != moves {
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "stale_revision",

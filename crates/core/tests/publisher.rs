@@ -1,6 +1,7 @@
 //! The publisher feeds and their links, over the local folder connector
 //! (ADR 0303).
 
+use musicindex_language::Language;
 use studio_core::collection::{
     Collection, ConnectorId, FeedId, FeedRow, PublisherRole, inferred_roles, rel_of, roles_from_rel,
 };
@@ -2554,7 +2555,7 @@ fn a_catalog_label_changes_publisher_and_can_be_not_published() {
 }
 
 fn credits(s: &Setup, release: FeedId) -> publisher::ReleaseCredits {
-    publisher::release_credits(&s.collection, release).unwrap()
+    publisher::release_credits(&s.collection, release, Language::En).unwrap()
 }
 
 fn catalog_steps(s: &Setup) -> u32 {
@@ -3259,10 +3260,10 @@ fn artist_only_change_has_a_changed_catalog_place() {
             })
             .collect::<Vec<_>>()
     };
-    let before = publisher::catalog_place_parts(&feeds(&s), &[], release);
+    let before = publisher::catalog_place_parts(&feeds(&s), &[], release, Language::En);
     publisher::set_release_page(&s.collection, release, PublisherRole::Artist, Some(artist))
         .unwrap();
-    let after = publisher::catalog_place_parts(&feeds(&s), &[], release);
+    let after = publisher::catalog_place_parts(&feeds(&s), &[], release, Language::En);
     let changes = before.changes_to(&after);
     assert_eq!(changes.len(), 1, "{message}");
     assert_eq!(changes[0].part, "artist", "{message}");
@@ -3282,8 +3283,15 @@ fn many_artist_releases_roll_back_when_a_later_draft_is_missing() {
     s.collection.delete_draft(second).unwrap();
     let before = [artist, first, second].map(|id| s.collection.draft(id).unwrap());
     assert!(
-        publisher::add_releases_to_artist(&s.collection, None, artist, &[first, second], &[])
-            .is_err(),
+        publisher::add_releases_to_artist(
+            &s.collection,
+            None,
+            artist,
+            &[first, second],
+            &[],
+            Language::En
+        )
+        .is_err(),
         "{message}"
     );
     assert_eq!(

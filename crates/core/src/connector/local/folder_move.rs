@@ -4,6 +4,9 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use crate::text::{self, Value};
+use musicindex_language::Language;
+
 use super::{
     Connector, ConnectorError, ConnectorErrorKind, Expected, LocalFolder, Stamp, io_error, listed,
     sha256_file,
@@ -19,12 +22,33 @@ pub struct FolderMovePlan {
 }
 
 impl LocalFolder {
-    /// Plan a move of each file to the same path in `root`
+    /// Plan a move of each file to the same path in `root`, with its message
+    /// in `language`
     ///
     /// # Errors
     ///
     /// Returns an error for overlapping folders, unreadable paths, symbolic links, or a different destination file.
-    pub fn plan_folder_move(&self, root: &Path) -> Result<FolderMovePlan, ConnectorError> {
+    pub fn plan_folder_move(
+        &self,
+        root: &Path,
+        language: Language,
+    ) -> Result<FolderMovePlan, ConnectorError> {
+        let paths = self.folder_move_paths(root)?;
+        let message = if paths.is_empty() {
+            text::text(language, "folder-move-no-files", &[])
+        } else {
+            text::text(
+                language,
+                "folder-move-files",
+                &[("count", Value::count(paths.len()))],
+            )
+        };
+        Ok(FolderMovePlan { paths, message })
+    }
+
+    /// Give each file path that a move to `root` copies, after the checks of
+    /// the two folders.
+    fn folder_move_paths(&self, root: &Path) -> Result<Vec<String>, ConnectorError> {
         let old = resolved(&self.root)?;
         let new = resolved(root)?;
         match fs::metadata(&new) {
@@ -68,15 +92,7 @@ impl LocalFolder {
             }
             paths
         };
-        let message = if paths.is_empty() {
-            "The folder has no files. Nothing moves.".to_owned()
-        } else {
-            format!(
-                "Studio moves {} files to this folder. The public addresses stay the same.",
-                paths.len()
-            )
-        };
-        Ok(FolderMovePlan { paths, message })
+        Ok(paths)
     }
 
     /// Copy each file to the same path in `root`, and compare each copy
@@ -90,11 +106,11 @@ impl LocalFolder {
     /// Gives an error when Studio cannot plan, copy or compare a file, or
     /// when a source file changed during the copy.
     pub fn copy_to_folder(&self, root: &Path) -> Result<CopiedFolder<'_>, ConnectorError> {
-        let plan = self.plan_folder_move(root)?;
+        let paths = self.folder_move_paths(root)?;
         let target = Self::new(resolved(root)?, self.base_url.clone());
         fs::create_dir_all(&target.root).map_err(|error| io_error(&target.root, &error))?;
         let mut originals = Vec::new();
-        for path in &plan.paths {
+        for path in &paths {
             let source = self.full_path(path)?;
             let mut reader = fs::File::open(&source).map_err(|e| io_error(&source, &e))?;
             let meta = reader.metadata().map_err(|e| io_error(&source, &e))?;

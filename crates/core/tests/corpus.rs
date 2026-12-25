@@ -187,7 +187,7 @@ fn corpus_feed(name: &str) -> (Document, Feed) {
 fn no_corpus_live_item_gets_a_refusal_and_missing_content_links_get_warnings() {
     for (name, bytes) in corpus() {
         let feed = Feed::read(&Document::parse_bytes(&bytes).unwrap()).unwrap();
-        let found = studio_core::live::problems(&feed);
+        let found = studio_core::live::problems(&feed, musicindex_language::Language::En);
         if matches!(
             name.as_str(),
             "behindthesch3m3s-music-pixel-palace.xml" | "homegrownhits-podcast-homegrown-hits.xml"

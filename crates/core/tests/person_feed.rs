@@ -135,7 +135,7 @@ impl Studio {
             confirmed: true,
             host: self.host_id,
             path: "ann.xml".into(),
-            revision: person_feed::sheet_values(&self.collection, &self.person())
+            revision: person_feed::sheet_values(&self.collection, &self.person(), Language::En)
                 .unwrap()
                 .revision,
             picture: false,
@@ -231,7 +231,7 @@ fn confirmation_is_required_and_the_record_keeps_the_text_and_time() {
     );
     assert!(record.confirmed_at > 0);
     assert!(matches!(
-        people::page_markers(&studio.collection, &studio.person()).unwrap().as_slice(),
+        people::page_markers(&studio.collection, &studio.person(), Language::En).unwrap().as_slice(),
         [PageMarker::PersonFeed { feed_id, text }] if *feed_id == record.feed_id && text == "Person feed"
     ));
 }
@@ -331,8 +331,9 @@ fn a_release_with_no_model_uses_its_recorded_version_or_is_unread() {
     let mut studio = Studio::new();
     let release = studio.add("Album", "music", ANN);
     studio.forget_copy(release);
-    let sheet =
-        |studio: &Studio| person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+    let sheet = |studio: &Studio| {
+        person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap()
+    };
 
     let values = sheet(&studio);
     assert_eq!(values.releases, []);
@@ -416,7 +417,8 @@ fn member_pages_get_one_channel_credit_and_a_member_listing() {
     let no_role = studio.page("NoRole", "<podcast:person>Ann</podcast:person>");
     let mut request = studio.request(Vec::new());
     request.member_pages = vec![band, credited, no_role];
-    let sheet = person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap();
     assert_eq!(
         sheet
             .member_pages
@@ -427,9 +429,14 @@ fn member_pages_get_one_channel_credit_and_a_member_listing() {
     );
     assert_eq!(sheet.member_pages[0].group.as_deref(), Some("music"));
     assert_eq!(sheet.member_pages[0].group_hint, None);
-    let list =
-        person_feed::write_list(&studio.collection, &studio.person(), &request, &studio.host)
-            .unwrap();
+    let list = person_feed::write_list(
+        &studio.collection,
+        &studio.person(),
+        &request,
+        &studio.host,
+        Language::En,
+    )
+    .unwrap();
     assert_eq!(
         list.lines,
         [
@@ -482,7 +489,8 @@ fn a_member_group_changes_the_sheet_revision() {
     let mut request = studio.request(Vec::new());
     request.member_pages = vec![page];
     set_group("Video Post-Production");
-    let sheet = person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap();
     let message =
         "ADR 0335 items 5 and 9. Show the effective member group and refuse a stale group.";
     assert_eq!(
@@ -583,7 +591,7 @@ fn an_invalid_draft_of_one_feed_does_not_stop_the_page_of_a_person() {
             )
             .unwrap();
     }
-    let section = person_feed::section(&studio.collection, studio.person).unwrap();
+    let section = person_feed::section(&studio.collection, studio.person, Language::En).unwrap();
     assert!(
         matches!(section, Section::PersonFeed { pages, .. } if pages.len() == 1 && pages[0].title.as_deref() == Some("Band"))
     );
@@ -600,7 +608,8 @@ fn an_invalid_draft_of_one_feed_does_not_stop_the_page_of_a_person() {
     };
     assert_eq!(label_of(broken), "Not read");
     assert_ne!(label_of(release), "Not read");
-    let sheet = person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap();
     assert_eq!(sheet.unread, ["Broken"]);
 }
 
@@ -819,7 +828,7 @@ fn new_credits_follow_item_scope_declines_and_other_feed_links() {
     studio.write(person_feed_id);
     studio.write(album);
     let new = || {
-        person_feed::new_credits(&studio.collection, &studio.person())
+        person_feed::new_credits(&studio.collection, &studio.person(), Language::En)
             .unwrap()
             .rows
     };
@@ -871,8 +880,9 @@ fn credit_offers_skip_open_changes_and_agree_with_credit_states() {
     let another = studio.add("Another", "music", ANN);
     let set = studio.make(&studio.request(Vec::new()));
     let person_feed_id = set.feeds[0].feed_id;
-    let offers =
-        |studio: &Studio| person_feed::new_credits(&studio.collection, &studio.person()).unwrap();
+    let offers = |studio: &Studio| {
+        person_feed::new_credits(&studio.collection, &studio.person(), Language::En).unwrap()
+    };
     assert!(
         offers(&studio).rows.is_empty(),
         "ADR 0335 item 11. Omit offers when the person feed has an open change."
@@ -928,7 +938,8 @@ fn write_list_counts_changed_rows_and_uses_the_article_of_the_member_role() {
             feed.title = Some("  ".into());
         })
         .unwrap();
-        let sheet = person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+        let sheet =
+            person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap();
         assert_eq!(
             sheet.release_count, release_count,
             "ADR 0335 item 5. Offer only releases in any letter case."
@@ -939,9 +950,14 @@ fn write_list_counts_changed_rows_and_uses_the_article_of_the_member_role() {
         );
         let mut request = studio.request(releases);
         request.member_pages = vec![band];
-        let list =
-            person_feed::write_list(&studio.collection, &studio.person(), &request, &studio.host)
-                .unwrap();
+        let list = person_feed::write_list(
+            &studio.collection,
+            &studio.person(),
+            &request,
+            &studio.host,
+            Language::En,
+        )
+        .unwrap();
         assert_eq!(list.count, release_count + 2);
         assert_eq!(list.lines[0], "A new feed: Ann (person)");
         let word = if release_count == 1 {
@@ -992,7 +1008,7 @@ fn section_gives_the_host_listings_and_time_of_the_first_write() {
     let album = studio.add("Album", "music", ANN);
     let band = studio.page("Band", "");
     assert_eq!(
-        person_feed::section(&studio.collection, studio.person).unwrap(),
+        person_feed::section(&studio.collection, studio.person, Language::En).unwrap(),
         Section::NoPersonFeed
     );
     let mut request = studio.request(vec![album]);
@@ -1002,7 +1018,8 @@ fn section_gives_the_host_listings_and_time_of_the_first_write() {
         if written {
             studio.write(id);
         }
-        let section = person_feed::section(&studio.collection, studio.person).unwrap();
+        let section =
+            person_feed::section(&studio.collection, studio.person, Language::En).unwrap();
         let Section::PersonFeed {
             feed_id,
             host_name,
@@ -1031,7 +1048,8 @@ fn the_sheet_shows_the_default_node_payment_account_and_type() {
         custom_key: Some("696969".into()),
         custom_value: Some(value.into()),
     };
-    let sheet = || person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+    let sheet =
+        || person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap();
     let mut revision = None;
     for account in ["first", "second"] {
         let key = node_account(account);
@@ -1359,7 +1377,8 @@ fn url_only_credits_must_name_the_person_feed() {
     let page = studio.page("Page", &format!("{elsewhere}{here}"));
     let mut request = studio.request(vec![outside, both]);
     request.member_pages = vec![page];
-    let sheet = person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap();
     assert_eq!(sheet.releases.len(), 3);
     assert!(
         sheet
@@ -1367,14 +1386,24 @@ fn url_only_credits_must_name_the_person_feed() {
             .iter()
             .all(|release| release.points_elsewhere)
     );
-    let list =
-        person_feed::write_list(&studio.collection, &studio.person(), &request, &studio.host)
-            .unwrap();
+    let list = person_feed::write_list(
+        &studio.collection,
+        &studio.person(),
+        &request,
+        &studio.host,
+        Language::En,
+    )
+    .unwrap();
     assert_eq!(list.count, 1);
     request.path = "people/Ann.xml".into();
-    let list =
-        person_feed::write_list(&studio.collection, &studio.person(), &request, &studio.host)
-            .unwrap();
+    let list = person_feed::write_list(
+        &studio.collection,
+        &studio.person(),
+        &request,
+        &studio.host,
+        Language::En,
+    )
+    .unwrap();
     let message = "ADR 0335 item 8. Count the credits that gain a GUID at the selected address.";
     assert_eq!(list.count, 3, "{message}");
     assert!(
@@ -1400,9 +1429,10 @@ fn url_only_credits_must_name_the_person_feed() {
 
     let id = studio.add("Ann", "person", "");
     person_feed::set_person_feed(&studio.collection, studio.person, id, "Ann asked me.").unwrap();
-    let sheet = person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap();
     assert_eq!(sheet.member_pages[0].role.as_deref(), Some("producer"));
-    let rows = person_feed::new_credits(&studio.collection, &studio.person())
+    let rows = person_feed::new_credits(&studio.collection, &studio.person(), Language::En)
         .unwrap()
         .rows;
     assert_eq!(
@@ -1452,13 +1482,14 @@ fn releases_need_a_writable_feed_and_a_listing_address() {
     )
     .unwrap();
 
-    let sheet = person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap();
     assert_eq!(sheet.releases, []);
     let set = studio.make(&studio.request(Vec::new()));
     let id = set.feeds[0].feed_id;
     studio.write(id);
     assert_eq!(
-        person_feed::new_credits(&studio.collection, &studio.person())
+        person_feed::new_credits(&studio.collection, &studio.person(), Language::En)
             .unwrap()
             .rows,
         []
@@ -1511,7 +1542,8 @@ fn releases_need_a_writable_feed_and_a_listing_address() {
         "{message}"
     );
     studio.collection.clear_feed_location(id).unwrap();
-    let offers = person_feed::new_credits(&studio.collection, &studio.person()).unwrap();
+    let offers =
+        person_feed::new_credits(&studio.collection, &studio.person(), Language::En).unwrap();
     assert_eq!(
         offers.count, 0,
         "ADR 0335 item 10. Give no offers for an unwritable person feed."
@@ -1533,7 +1565,8 @@ fn manual_person_feed_creation_and_preview_refuse_an_invalid_path() {
     request.path = r"people\ann.xml".into();
     let person = studio.person();
     let preview =
-        person_feed::write_list(&studio.collection, &person, &request, &host).unwrap_err();
+        person_feed::write_list(&studio.collection, &person, &request, &host, Language::En)
+            .unwrap_err();
     let creation = person_feed::make_person_feed(
         &studio.collection,
         &mut |_| Ok(()),
@@ -1648,7 +1681,7 @@ fn listings_resolve_by_known_guid_then_by_address() {
     "#);
     person_feed::set_person_feed(&studio.collection, studio.person, id, "Ann asked me.").unwrap();
 
-    let section = person_feed::section(&studio.collection, studio.person).unwrap();
+    let section = person_feed::section(&studio.collection, studio.person, Language::En).unwrap();
     let Section::PersonFeed {
         release_count,
         pages,
@@ -1673,7 +1706,7 @@ fn listings_resolve_by_known_guid_then_by_address() {
         });
     })
     .unwrap();
-    let new = person_feed::new_credits(&studio.collection, &studio.person())
+    let new = person_feed::new_credits(&studio.collection, &studio.person(), Language::En)
         .unwrap()
         .rows;
     assert_eq!(new, []);
@@ -1726,7 +1759,7 @@ fn listings_resolve_a_new_release_by_its_placeholder_guid() {
     assert_eq!(person.remote_items[0].value.feed_guid, guid);
     assert_eq!(person.remote_items[0].value.feed_url, None);
     assert_eq!(
-        person_feed::new_credits(&studio.collection, &studio.person())
+        person_feed::new_credits(&studio.collection, &studio.person(), Language::En)
             .unwrap()
             .rows,
         []
@@ -1786,17 +1819,17 @@ fn a_link_to_a_feed_with_a_changed_medium_can_be_replaced() {
         old
     );
     assert!(matches!(
-        people::page_markers(&studio.collection, &studio.person())
+        people::page_markers(&studio.collection, &studio.person(), Language::En)
             .unwrap()
             .as_slice(),
         [PageMarker::NoPersonFeed { .. }]
     ));
     assert_eq!(
-        person_feed::section(&studio.collection, studio.person).unwrap(),
+        person_feed::section(&studio.collection, studio.person, Language::En).unwrap(),
         Section::NoPersonFeed
     );
     assert_eq!(
-        person_feed::new_credits(&studio.collection, &studio.person())
+        person_feed::new_credits(&studio.collection, &studio.person(), Language::En)
             .unwrap()
             .rows,
         []
@@ -1936,7 +1969,7 @@ fn a_draft_guid_that_the_collection_does_not_have_names_its_release() {
         listings[0].value.feed_guid.as_deref(),
         Some("restored-guid")
     );
-    let new = person_feed::new_credits(&studio.collection, &studio.person())
+    let new = person_feed::new_credits(&studio.collection, &studio.person(), Language::En)
         .unwrap()
         .rows;
     assert_eq!(new, []);
@@ -1950,7 +1983,8 @@ fn a_member_page_without_a_guid_is_not_in_the_sheet() {
     let no_guid = studio.page("NoGuid", "");
     studio.start(no_guid).unwrap();
     pipeline::edit_draft(&studio.collection, no_guid, |feed| feed.podcast_guid = None).unwrap();
-    let sheet = person_feed::sheet_values(&studio.collection, &studio.person()).unwrap();
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), Language::En).unwrap();
     assert_eq!(
         sheet
             .member_pages
@@ -2022,7 +2056,10 @@ fn a_known_person_feed_has_a_key_or_a_website_of_the_person() {
     let index = MusicIndex::new(Web::new(), &server.url(""));
     let search = person_feed::KnownFeedSearch::new(&studio.collection, &studio.person()).unwrap();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
-    let found = search.read(&index, deadline).unwrap().unwrap();
+    let found = search
+        .read(&index, deadline, Language::En)
+        .unwrap()
+        .unwrap();
     assert_eq!(
         found
             .iter()
@@ -2033,7 +2070,7 @@ fn a_known_person_feed_has_a_key_or_a_website_of_the_person() {
     );
 
     server.set("/v1/search", 503, Vec::new());
-    assert!(search.read(&index, deadline).is_err());
+    assert!(search.read(&index, deadline, Language::En).is_err());
 }
 
 #[test]
@@ -2102,7 +2139,9 @@ fn a_search_past_its_time_limit_sends_no_request() {
     let index = MusicIndex::new(Web::new(), &server.url(""));
     let search = person_feed::KnownFeedSearch::new(&studio.collection, &studio.person()).unwrap();
     assert_eq!(
-        search.read(&index, std::time::Instant::now()).unwrap(),
+        search
+            .read(&index, std::time::Instant::now(), Language::En)
+            .unwrap(),
         None
     );
     assert_eq!(server.total_requests(), 0);

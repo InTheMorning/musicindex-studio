@@ -11,6 +11,8 @@ use super::{
     rel_with_other_words, replaced_kept_levels, roles, roles_from_rel, sort_publisher_links,
     unlink, write_link_roles,
 };
+use crate::text::{self, Value};
+use musicindex_language::Language;
 
 /// A change of a page in the Catalog (ADR 0254 items 23 and 39).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -121,6 +123,7 @@ pub fn change_page(
             action,
             selected_page,
             selected_releases,
+            Language::En,
         )
     })
 }
@@ -191,6 +194,7 @@ fn change_page_inner(
     action: PageAction,
     selected_page: Option<FeedId>,
     selected_releases: &[FeedId],
+    language: Language,
 ) -> Result<PageChangeResult, PublisherError> {
     use PublisherRole::{Hosting, Label};
     let row = check_publisher(collection, page)?;
@@ -204,7 +208,7 @@ fn change_page_inner(
     }
     let feeds = models(collection, library)?;
     let kept = collection.kept_levels()?;
-    let now_parts = catalog_place_parts(&feeds, &kept, page);
+    let now_parts = catalog_place_parts(&feeds, &kept, page, language);
     let catalog = catalogs_with_kept(&feeds, &kept);
     let index = feeds
         .iter()
@@ -235,7 +239,7 @@ fn change_page_inner(
         .iter()
         .filter(|id| !selected_releases.contains(id))
         .filter_map(|id| feeds.iter().find(|(row, _)| row.id == *id))
-        .map(|(row, model)| title(row, model.as_ref()))
+        .map(|(row, model)| title(row, model.as_ref(), language))
         .collect();
     let mut changed_releases = 0;
     // Use the Catalog sequence to apply each selected release one time.
@@ -274,8 +278,8 @@ fn change_page_inner(
         }
     }
     let after_kept = collection.kept_levels()?;
-    let place = catalog_place(&after_feeds, &after_kept, page);
-    let after_parts = catalog_place_parts(&after_feeds, &after_kept, page);
+    let place = catalog_place(&after_feeds, &after_kept, page, language);
+    let after_parts = catalog_place_parts(&after_feeds, &after_kept, page, language);
     let place_changes = now_parts.changes_to(&after_parts);
     Ok(PageChangeResult {
         place,
@@ -394,7 +398,7 @@ pub(super) fn publisher_above(
         .filter_map(|id| feeds.iter().find(|(row, _)| row.id == *id))
         .filter(|(row, _)| row.publisher_roles.contains(&PublisherRole::Hosting))
         .min_by_key(|(row, model)| {
-            let title = title(row, model.as_ref());
+            let title = title(row, model.as_ref(), Language::En);
             (
                 crate::people::name_order_key(&title),
                 title.to_lowercase(),
@@ -404,11 +408,17 @@ pub(super) fn publisher_above(
         .map(|(row, _)| row.id)
 }
 
-pub(super) fn title(row: &FeedRow, model: Option<&Feed>) -> String {
+pub(super) fn title(row: &FeedRow, model: Option<&Feed>, language: Language) -> String {
     model
         .and_then(|feed| feed.title.clone())
         .or_else(|| row.title.clone())
-        .unwrap_or_else(|| format!("Feed {}", row.id.0))
+        .unwrap_or_else(|| {
+            text::text(
+                language,
+                "name-feed-number",
+                &[("id", Value::Text(&row.id.0.to_string()))],
+            )
+        })
 }
 
 /// The first role of a page in the sequence of the roles.
@@ -633,7 +643,7 @@ struct CatalogPage {
 }
 
 impl CatalogPage {
-    fn new(row: &FeedRow, model: Option<&Feed>) -> Self {
+    fn new(row: &FeedRow, model: Option<&Feed>, language: Language) -> Self {
         let guid = model
             .and_then(|feed| feed.podcast_guid.as_ref())
             .or(row.podcast_guid.as_ref())
@@ -643,7 +653,7 @@ impl CatalogPage {
                 CatalogPageIdentity::Collection(row.id),
                 CatalogPageIdentity::Guid,
             ),
-            name: title(row, model),
+            name: title(row, model, language),
         }
     }
 }
@@ -704,6 +714,7 @@ pub fn catalog_place_parts(
     feeds: &[(FeedRow, Option<Feed>)],
     kept: &[(FeedId, FeedId)],
     page: FeedId,
+    language: Language,
 ) -> CatalogPlaceParts {
     let catalogs = catalogs_with_kept(feeds, kept);
     let mut above = vec![page];
@@ -722,7 +733,7 @@ pub fn catalog_place_parts(
                 continue;
             }
             let roles = super::link_roles(feeds, page, index);
-            let page = CatalogPage::new(row, model.as_ref());
+            let page = CatalogPage::new(row, model.as_ref(), language);
             if roles.contains(&PublisherRole::Artist) {
                 add_page(&mut artists, &page);
             }
@@ -743,7 +754,7 @@ pub fn catalog_place_parts(
         })
     {
         let (row, model) = &feeds[page_index];
-        publishers.push(CatalogPage::new(row, model.as_ref()));
+        publishers.push(CatalogPage::new(row, model.as_ref(), language));
     }
     let mut index = 0;
     while index < above.len() {
@@ -768,7 +779,7 @@ pub fn catalog_place_parts(
                 if link_roles.is_empty() {
                     link_roles.clone_from(&row.publisher_roles);
                 }
-                let page = CatalogPage::new(row, model.as_ref());
+                let page = CatalogPage::new(row, model.as_ref(), language);
                 if link_roles.contains(&PublisherRole::Label) {
                     add_page(&mut labels, &page);
                 }
@@ -817,31 +828,30 @@ pub fn catalog_place(
     feeds: &[(FeedRow, Option<Feed>)],
     kept: &[(FeedId, FeedId)],
     page: FeedId,
+    language: Language,
 ) -> String {
-    let parts = catalog_place_parts(feeds, kept, page);
-    let labels = page_names(&parts.labels);
-    let publishers = page_names(&parts.publishers);
+    let parts = catalog_place_parts(feeds, kept, page, language);
+    let labels = page_names(&parts.labels).join(", ");
+    let publishers = page_names(&parts.publishers).join(", ");
+    let values = [
+        ("labels", Value::Text(&labels)),
+        ("publishers", Value::Text(&publishers)),
+    ];
     // A label page or a publisher page is not on a label, so its place names
     // only its publishers.
-    let is_label = is_label_page(feeds, page);
-    if is_label {
-        return if publishers.is_empty() {
-            "Self-published".to_owned()
+    if is_label_page(feeds, page) {
+        return if parts.publishers.is_empty() {
+            text::text(language, "catalog-place-self-published", &[])
         } else {
-            format!("Published by {}", publishers.join(", "))
+            text::text(language, "catalog-place-published-by", &values)
         };
     }
-    let label = if labels.is_empty() {
-        "Independent".to_owned()
-    } else {
-        format!("On {}", labels.join(", "))
-    };
-    let publisher = if publishers.is_empty() {
-        "self-published".to_owned()
-    } else {
-        format!("published by {}", publishers.join(", "))
-    };
-    format!("{label}, {publisher}")
+    match (parts.labels.is_empty(), parts.publishers.is_empty()) {
+        (true, true) => text::text(language, "catalog-place-independent-self", &[]),
+        (true, false) => text::text(language, "catalog-place-independent-published", &values),
+        (false, true) => text::text(language, "catalog-place-on-self", &values),
+        (false, false) => text::text(language, "catalog-place-on-published", &values),
+    }
 }
 
 /// The selection and result for a Catalog sheet.
@@ -883,6 +893,7 @@ pub fn page_change_with_drafts<E>(
     library: Option<&Library>,
     request: &PageChangeRequest,
     preview: bool,
+    language: Language,
     mut start: impl FnMut(FeedId) -> Result<(), E>,
 ) -> Result<PageChangePreview, E>
 where
@@ -896,7 +907,7 @@ where
     let start_selection = page_change_selection(&feeds, request.page, request.above);
     let selected = request.releases.as_ref().unwrap_or(&start_selection);
     let kept = collection.kept_levels()?;
-    let now = catalog_place(&feeds, &kept, request.page);
+    let now = catalog_place(&feeds, &kept, request.page, language);
     // A sheet opens before the user selects a label. The preview then gives
     // the start selection and the place now, and it changes nothing
     // (ADR 0254 item 28).
@@ -940,6 +951,7 @@ where
         request.action,
         request.selected_page,
         selected,
+        language,
     )
     .map_err(E::from)?;
     let selected_releases = selected.clone();
@@ -1110,8 +1122,16 @@ where
             if row.publisher_roles.is_empty() {
                 super::set_roles(collection, page, &[role], None).map_err(E::from)?;
             }
-            change_page_inner(collection, library, page, action, Some(parent), &releases)
-                .map_err(E::from)?;
+            change_page_inner(
+                collection,
+                library,
+                page,
+                action,
+                Some(parent),
+                &releases,
+                Language::En,
+            )
+            .map_err(E::from)?;
         }
         record_catalog(collection, &before, &kept).map_err(E::from)
     })

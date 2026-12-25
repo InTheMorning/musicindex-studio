@@ -19,7 +19,11 @@ mod file;
 
 use std::fmt;
 
+use musicindex_language::Language;
 use zeroize::Zeroizing;
+use zxcvbn::feedback::{Suggestion, Warning};
+
+use crate::text;
 
 use crypto::{KDF_LANES, KDF_MEMORY_KIB, KDF_PASSES, Key};
 use file::{DerivedWrapper, FORMAT, HkdfWrapper, Record, Wrapper};
@@ -58,7 +62,7 @@ pub struct PassphraseStrength {
 
 /// Measure a passphrase. The result contains no part of the passphrase.
 #[must_use]
-pub fn passphrase_strength(passphrase: &str) -> PassphraseStrength {
+pub fn passphrase_strength(passphrase: &str, language: Language) -> PassphraseStrength {
     let chars = passphrase.chars().count();
     let entropy = zxcvbn::zxcvbn(passphrase, &[]);
     let score = u8::from(entropy.score());
@@ -69,10 +73,156 @@ pub fn passphrase_strength(passphrase: &str) -> PassphraseStrength {
         acceptable: chars >= MIN_PASSPHRASE_CHARS && score >= MIN_PASSPHRASE_SCORE,
         warning: feedback
             .and_then(zxcvbn::feedback::Feedback::warning)
-            .map(|w| w.to_string()),
+            .map(|warning| warning_text(warning, language)),
         suggestions: feedback
-            .map(|f| f.suggestions().iter().map(ToString::to_string).collect())
+            .map(|f| {
+                f.suggestions()
+                    .iter()
+                    .map(|&suggestion| suggestion_text(suggestion, language))
+                    .collect()
+            })
             .unwrap_or_default(),
+    }
+}
+
+fn warning_text(warning: Warning, language: Language) -> String {
+    match warning {
+        Warning::StraightRowsOfKeysAreEasyToGuess => text::text(
+            language,
+            "passphrase-warning-straight-rows-of-keys-are-easy-to-guess",
+            &[],
+        ),
+        Warning::ShortKeyboardPatternsAreEasyToGuess => text::text(
+            language,
+            "passphrase-warning-short-keyboard-patterns-are-easy-to-guess",
+            &[],
+        ),
+        Warning::RepeatsLikeAaaAreEasyToGuess => text::text(
+            language,
+            "passphrase-warning-repeats-like-aaa-are-easy-to-guess",
+            &[],
+        ),
+        Warning::RepeatsLikeAbcAbcAreOnlySlightlyHarderToGuess => text::text(
+            language,
+            "passphrase-warning-repeats-like-abc-abc-are-only-slightly-harder-to-guess",
+            &[],
+        ),
+        Warning::ThisIsATop10Password => text::text(
+            language,
+            "passphrase-warning-this-is-a-top-ten-password",
+            &[],
+        ),
+        Warning::ThisIsATop100Password => text::text(
+            language,
+            "passphrase-warning-this-is-a-top-hundred-password",
+            &[],
+        ),
+        Warning::ThisIsACommonPassword => text::text(
+            language,
+            "passphrase-warning-this-is-a-common-password",
+            &[],
+        ),
+        Warning::ThisIsSimilarToACommonlyUsedPassword => text::text(
+            language,
+            "passphrase-warning-this-is-similar-to-a-commonly-used-password",
+            &[],
+        ),
+        Warning::SequencesLikeAbcAreEasyToGuess => text::text(
+            language,
+            "passphrase-warning-sequences-like-abc-are-easy-to-guess",
+            &[],
+        ),
+        Warning::RecentYearsAreEasyToGuess => text::text(
+            language,
+            "passphrase-warning-recent-years-are-easy-to-guess",
+            &[],
+        ),
+        Warning::AWordByItselfIsEasyToGuess => text::text(
+            language,
+            "passphrase-warning-a-word-by-itself-is-easy-to-guess",
+            &[],
+        ),
+        Warning::DatesAreOftenEasyToGuess => text::text(
+            language,
+            "passphrase-warning-dates-are-often-easy-to-guess",
+            &[],
+        ),
+        Warning::NamesAndSurnamesByThemselvesAreEasyToGuess => text::text(
+            language,
+            "passphrase-warning-names-and-surnames-by-themselves-are-easy-to-guess",
+            &[],
+        ),
+        Warning::CommonNamesAndSurnamesAreEasyToGuess => text::text(
+            language,
+            "passphrase-warning-common-names-and-surnames-are-easy-to-guess",
+            &[],
+        ),
+    }
+}
+
+fn suggestion_text(suggestion: Suggestion, language: Language) -> String {
+    match suggestion {
+        Suggestion::UseAFewWordsAvoidCommonPhrases => text::text(
+            language,
+            "passphrase-suggestion-use-a-few-words-avoid-common-phrases",
+            &[],
+        ),
+        Suggestion::NoNeedForSymbolsDigitsOrUppercaseLetters => text::text(
+            language,
+            "passphrase-suggestion-no-need-for-symbols-digits-or-uppercase-letters",
+            &[],
+        ),
+        Suggestion::AddAnotherWordOrTwo => text::text(
+            language,
+            "passphrase-suggestion-add-another-word-or-two",
+            &[],
+        ),
+        Suggestion::CapitalizationDoesntHelpVeryMuch => text::text(
+            language,
+            "passphrase-suggestion-capitalization-doesnt-help-very-much",
+            &[],
+        ),
+        Suggestion::AllUppercaseIsAlmostAsEasyToGuessAsAllLowercase => text::text(
+            language,
+            "passphrase-suggestion-all-uppercase-is-almost-as-easy-to-guess-as-all-lowercase",
+            &[],
+        ),
+        Suggestion::ReversedWordsArentMuchHarderToGuess => text::text(
+            language,
+            "passphrase-suggestion-reversed-words-arent-much-harder-to-guess",
+            &[],
+        ),
+        Suggestion::PredictableSubstitutionsDontHelpVeryMuch => text::text(
+            language,
+            "passphrase-suggestion-predictable-substitutions-dont-help-very-much",
+            &[],
+        ),
+        Suggestion::UseALongerKeyboardPatternWithMoreTurns => text::text(
+            language,
+            "passphrase-suggestion-use-a-longer-keyboard-pattern-with-more-turns",
+            &[],
+        ),
+        Suggestion::AvoidRepeatedWordsAndCharacters => text::text(
+            language,
+            "passphrase-suggestion-avoid-repeated-words-and-characters",
+            &[],
+        ),
+        Suggestion::AvoidSequences => {
+            text::text(language, "passphrase-suggestion-avoid-sequences", &[])
+        }
+        Suggestion::AvoidRecentYears => {
+            text::text(language, "passphrase-suggestion-avoid-recent-years", &[])
+        }
+        Suggestion::AvoidYearsThatAreAssociatedWithYou => text::text(
+            language,
+            "passphrase-suggestion-avoid-years-that-are-associated-with-you",
+            &[],
+        ),
+        Suggestion::AvoidDatesAndYearsThatAreAssociatedWithYou => text::text(
+            language,
+            "passphrase-suggestion-avoid-dates-and-years-that-are-associated-with-you",
+            &[],
+        ),
     }
 }
 
@@ -602,7 +752,7 @@ impl VaultFile {
 }
 
 fn check_passphrase(passphrase: &str) -> Result<(), VaultError> {
-    let strength = passphrase_strength(passphrase);
+    let strength = passphrase_strength(passphrase, Language::En);
     if strength.chars < MIN_PASSPHRASE_CHARS {
         return Err(VaultError {
             kind: VaultErrorKind::PassphraseTooShort,
@@ -752,20 +902,51 @@ mod tests {
             "qwertyuiopasdf",
             "123456789012",
         ] {
-            let strength = passphrase_strength(weak);
+            let strength = passphrase_strength(weak, Language::En);
             assert!(strength.chars >= MIN_PASSPHRASE_CHARS, "{weak}");
             assert!(!strength.acceptable, "{weak}");
             let error = OpenVault::create(weak).unwrap_err();
             assert_eq!(error.kind(), VaultErrorKind::PassphraseTooWeak, "{weak}");
         }
-        let strong = passphrase_strength("Kx9#mQ2!vL7@pR4z");
+        let strong = passphrase_strength("Kx9#mQ2!vL7@pR4z", Language::En);
         assert!(strong.acceptable);
         assert_eq!(strong.score, 4);
     }
 
     #[test]
+    fn the_english_feedback_is_the_text_of_zxcvbn() {
+        for passphrase in [
+            "password",
+            "monkeymonkey1",
+            "aaaaaaaaaaaaaaaa",
+            "abcabcabcabc",
+            "qwertyuiopasdf",
+            "123456789012",
+            "Password2019",
+            "11/11/1991",
+            "drowssap",
+            "p@ssw0rd",
+        ] {
+            let entropy = zxcvbn::zxcvbn(passphrase, &[]);
+            let feedback = entropy.feedback().expect("a weak passphrase");
+            let strength = passphrase_strength(passphrase, Language::En);
+            assert_eq!(
+                strength.warning,
+                feedback.warning().map(|warning| warning.to_string()),
+                "{passphrase}"
+            );
+            let suggestions: Vec<String> = feedback
+                .suggestions()
+                .iter()
+                .map(ToString::to_string)
+                .collect();
+            assert_eq!(strength.suggestions, suggestions, "{passphrase}");
+        }
+    }
+
+    #[test]
     fn the_strength_contains_no_part_of_the_passphrase() {
-        let strength = passphrase_strength("monkeymonkey1");
+        let strength = passphrase_strength("monkeymonkey1", Language::En);
         let text = format!("{strength:?}");
         assert!(!text.contains("monkey"));
     }

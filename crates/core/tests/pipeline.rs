@@ -74,7 +74,7 @@ impl studio_core::stream::StreamCheck for StreamDown {
         studio_core::stream::StreamStatus {
             live: false,
             server_type: None,
-            cause: Some("The stream server answered with status 404.".to_owned()),
+            cause: Some(studio_core::stream::StreamCause::Status(404)),
         }
     }
 }
@@ -82,7 +82,7 @@ impl studio_core::stream::StreamCheck for StreamDown {
 struct StreamAnswer {
     live: bool,
     server_type: Option<&'static str>,
-    cause: Option<&'static str>,
+    cause: Option<studio_core::stream::StreamCause>,
 }
 
 impl studio_core::stream::StreamCheck for StreamAnswer {
@@ -90,7 +90,7 @@ impl studio_core::stream::StreamCheck for StreamAnswer {
         studio_core::stream::StreamStatus {
             live: self.live,
             server_type: self.server_type.map(str::to_owned),
-            cause: self.cause.map(str::to_owned),
+            cause: self.cause.clone(),
         }
     }
 }
@@ -560,8 +560,15 @@ fn a_changed_live_stream_with_a_different_type_stops_the_write() {
         server_type: Some("audio/mpeg"),
         cause: None,
     };
-    let diff =
-        pipeline::diff_checked(&s.collection, &s.hosts, &s.library, &streams, s.feed).unwrap();
+    let diff = pipeline::diff_checked(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &streams,
+        s.feed,
+        Language::En,
+    )
+    .unwrap();
     assert_eq!(diff.stream_problems.len(), 1);
     assert_eq!(
         diff.stream_problems[0].text,
@@ -598,8 +605,15 @@ fn a_stream_that_is_not_live_warns_but_the_write_completes() {
     let mut s = setup_live_item();
     change_live_item(&s);
     let streams = StreamDown;
-    let diff =
-        pipeline::diff_checked(&s.collection, &s.hosts, &s.library, &streams, s.feed).unwrap();
+    let diff = pipeline::diff_checked(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &streams,
+        s.feed,
+        Language::En,
+    )
+    .unwrap();
     assert_eq!(diff.stream_problems.len(), 1);
     assert_eq!(
         diff.stream_problems[0].text,
@@ -637,8 +651,15 @@ fn aliases_of_one_stream_type_agree_in_the_diff() {
         server_type: Some("audio/mp3"),
         cause: None,
     };
-    let diff =
-        pipeline::diff_checked(&s.collection, &s.hosts, &s.library, &streams, s.feed).unwrap();
+    let diff = pipeline::diff_checked(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &streams,
+        s.feed,
+        Language::En,
+    )
+    .unwrap();
     assert_eq!(diff.stream_problems.len(), 0);
 }
 

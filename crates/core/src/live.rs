@@ -2,6 +2,8 @@
 
 use crate::datetime::parse_time;
 use crate::feed::{Entry, Feed, LiveItem};
+use crate::text::{self, Value};
+use musicindex_language::Language;
 use serde::{Deserialize, Serialize};
 
 /// Test whether the feed medium permits live shows (ADR 0324 item 8)
@@ -409,16 +411,23 @@ pub fn stream_type_label(media_type: &str) -> String {
 /// type in the table of ADR 0161 item 3 agree. A blank stream type gives no
 /// warning, because the check fills it.
 #[must_use]
-pub fn stream_type_warning(server_type: &str, media_type: Option<&str>) -> Option<String> {
+pub fn stream_type_warning(
+    server_type: &str,
+    media_type: Option<&str>,
+    language: Language,
+) -> Option<String> {
     let current = media_type.map(str::trim).filter(|t| !t.is_empty())?;
     let server = server_type.trim();
     if server.is_empty() || stream_types_agree(server, current) {
         return None;
     }
-    Some(format!(
-        "The stream server sends {}, but the stream type is {}.",
-        stream_type_label(server),
-        stream_type_label(current)
+    Some(text::text(
+        language,
+        "stream-type-warning",
+        &[
+            ("server", Value::Text(&stream_type_label(server))),
+            ("current", Value::Text(&stream_type_label(current))),
+        ],
     ))
 }
 
@@ -454,14 +463,13 @@ pub fn stream_types_agree(left: &str, right: &str) -> bool {
     filled_stream_type(left).eq_ignore_ascii_case(&filled_stream_type(right))
 }
 
-fn socket_io_warning(live: &LiveItem) -> Option<&'static str> {
+fn lacks_socket_io(live: &LiveItem) -> bool {
     let has_protocol = |protocol| {
         live.live_values
             .iter()
             .any(|entry| entry.protocol.as_deref() == Some(protocol))
     };
-    (has_protocol("musicindex") && !has_protocol("socket.io"))
-        .then_some("Podcasting 2.0 apps use only the Socket.IO address. Add it too.")
+    has_protocol("musicindex") && !has_protocol("socket.io")
 }
 
 /// Make sure that a changed live item has an alternate enclosure for its
@@ -525,9 +533,36 @@ pub fn keep_stream_alternate(before: Option<&LiveItem>, live: &mut LiveItem) {
     }
 }
 
-/// Give the problems of the live items of a feed.
+/// The sentence about the stream of a live item, when it prevents a write.
+fn stream_problem(live: &LiveItem, language: Language) -> Option<String> {
+    let enclosure = live.item.enclosure.as_ref();
+    let url = enclosure
+        .and_then(|e| e.url.as_deref())
+        .map(str::trim)
+        .filter(|u| !u.is_empty());
+    let media_type = enclosure
+        .and_then(|e| e.media_type.as_deref())
+        .map(str::trim)
+        .filter(|t| !t.is_empty());
+    match (url, media_type) {
+        (None, _) => Some(text::text(language, "live-no-stream", &[])),
+        (Some(_), None) => Some(text::text(language, "live-no-stream-type", &[])),
+        (Some(url), Some(ty)) => address_extension(url)
+            .filter(|ext| !stream_type_agrees(ext, ty))
+            .map(|ext| {
+                text::text(
+                    language,
+                    "live-type-extension",
+                    &[("type", Value::Text(ty)), ("extension", Value::Text(&ext))],
+                )
+            }),
+    }
+}
+
+/// Give the problems of the live items of a feed, with their sentences in
+/// `language`.
 #[must_use]
-pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
+pub fn problems(feed: &Feed, language: Language) -> Vec<LiveProblem> {
     use LiveProblemLevel::{Refusal, Warning};
     let mut found = Vec::new();
     let now = std::time::SystemTime::now()
@@ -536,23 +571,27 @@ pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
             i64::try_from(duration.as_secs()).unwrap_or(i64::MAX)
         });
     for Entry { value: live, .. } in &feed.live_items {
-        let mut add = |level: LiveProblemLevel, field: &str, text: &str| {
+        let mut add = |level: LiveProblemLevel, field: &str, text: String| {
             found.push(LiveProblem {
                 guid: live.item.guid.clone().unwrap_or_default(),
                 field: field.to_owned(),
                 level,
-                text: text.to_owned(),
+                text,
                 server_type: None,
                 server_type_label: None,
             });
         };
-        if let Some(text) = socket_io_warning(live) {
-            add(Warning, "socket.io", text);
+        if lacks_socket_io(live) {
+            add(
+                Warning,
+                "socket.io",
+                text::text(language, "live-add-socket-io", &[]),
+            );
         }
         // A blank start is the same as no start, because the editor can
         // send an empty text.
         if live.start.as_deref().is_none_or(|s| s.trim().is_empty()) {
-            add(Refusal, "start", "This show has no start time.");
+            add(Refusal, "start", text::text(language, "live-no-start", &[]));
         }
         if let Some(start) = live.start.as_deref().filter(|s| !s.trim().is_empty())
             && parse_time(start).is_none()
@@ -560,20 +599,28 @@ pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
             add(
                 Refusal,
                 "start",
-                "The start time is not a time with a zone.",
+                text::text(language, "live-start-no-zone", &[]),
             );
         }
         if let Some(end) = live.end.as_deref().filter(|s| !s.trim().is_empty())
             && parse_time(end).is_none()
         {
-            add(Refusal, "end", "The end time is not a time with a zone.");
+            add(
+                Refusal,
+                "end",
+                text::text(language, "live-end-no-zone", &[]),
+            );
         }
         if let (Some(start), Some(end)) = (
             live.start.as_deref().and_then(parse_time),
             live.end.as_deref().and_then(parse_time),
         ) && end < start
         {
-            add(Warning, "end", "The show ends before it starts.");
+            add(
+                Warning,
+                "end",
+                text::text(language, "live-ends-before-start", &[]),
+            );
         }
         if live.status.as_deref() == Some(LiveStatus::Ended.as_str())
             && live
@@ -585,47 +632,24 @@ pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
             add(
                 Warning,
                 "end",
-                "The show has ended, but its end time is in the future.",
+                text::text(language, "live-ended-in-future", &[]),
             );
         }
-        let enclosure = live.item.enclosure.as_ref();
-        let url = enclosure
-            .and_then(|e| e.url.as_deref())
-            .map(str::trim)
-            .filter(|u| !u.is_empty());
-        let media_type = enclosure
-            .and_then(|e| e.media_type.as_deref())
-            .map(str::trim)
-            .filter(|t| !t.is_empty());
-        match (url, media_type) {
-            (None, _) => add(Refusal, "stream", "This show has no stream address."),
-            (Some(_), None) => add(
-                Refusal,
-                "stream",
-                "Choose a stream type, or click Check to get the type from the stream server.",
-            ),
-            (Some(url), Some(ty)) => {
-                if let Some(ext) = address_extension(url)
-                    && !stream_type_agrees(&ext, ty)
-                {
-                    add(
-                        Refusal,
-                        "stream",
-                        &format!(
-                            "The stream type {ty} does not agree with the stream address, which ends in .{ext}."
-                        ),
-                    );
-                }
-            }
+        if let Some(text) = stream_problem(live, language) {
+            add(Refusal, "stream", text);
         }
         if live.content_links.is_empty() {
-            add(Warning, "contentLink", "This show has no content link.");
+            add(
+                Warning,
+                "contentLink",
+                text::text(language, "live-no-content-link", &[]),
+            );
         }
         if live.status.as_deref().and_then(LiveStatus::parse).is_none() {
             add(
                 Refusal,
                 "status",
-                "This show has a status that is not pending, live or ended.",
+                text::text(language, "live-bad-status", &[]),
             );
         }
     }
@@ -1240,7 +1264,7 @@ mod tests {
                 ..Default::default()
             }));
         feed.live_items.push(Entry::new(live));
-        let found = problems(&feed);
+        let found = problems(&feed, Language::En);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].text, "This show has no start time.");
     }
@@ -1261,7 +1285,7 @@ mod tests {
 
     #[test]
     fn a_start_with_no_zone_is_a_problem() {
-        let found = problems(&feed_with_times("2026-10-30T20:00", None));
+        let found = problems(&feed_with_times("2026-10-30T20:00", None), Language::En);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].field, "start");
         assert_eq!(found[0].text, "The start time is not a time with a zone.");
@@ -1269,16 +1293,22 @@ mod tests {
 
     #[test]
     fn an_end_that_is_not_a_time_is_a_problem_and_a_blank_end_is_not() {
-        let found = problems(&feed_with_times("2026-10-30T20:00:00Z", Some("soon")));
+        let found = problems(
+            &feed_with_times("2026-10-30T20:00:00Z", Some("soon")),
+            Language::En,
+        );
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].field, "end");
         assert_eq!(found[0].text, "The end time is not a time with a zone.");
         assert_eq!(
-            problems(&feed_with_times("2026-10-30T20:00:00Z", Some(" "))),
+            problems(
+                &feed_with_times("2026-10-30T20:00:00Z", Some(" ")),
+                Language::En
+            ),
             Vec::new()
         );
         assert_eq!(
-            problems(&feed_with_times("2026-10-30T20:00:00Z", None)),
+            problems(&feed_with_times("2026-10-30T20:00:00Z", None), Language::En),
             Vec::new()
         );
     }
@@ -1314,7 +1344,7 @@ mod tests {
             offset_minutes: 0,
         });
         let early = feed_with_times("2026-11-01T12:00:00Z", Some("2026-11-01T11:00:00Z"));
-        let found = problems(&early);
+        let found = problems(&early, Language::En);
         assert!(
             found.iter().any(|problem| problem.field == "end"
                 && problem.level == LiveProblemLevel::Warning
@@ -1323,7 +1353,7 @@ mod tests {
         );
         let mut future_show = feed_with_times("2026-11-01T10:00:00Z", Some(&future));
         future_show.live_items[0].value.status = Some("ended".to_owned());
-        let found = problems(&future_show);
+        let found = problems(&future_show, Language::En);
         assert!(
             found.iter().any(|problem| problem.field == "end"
                 && problem.level == LiveProblemLevel::Warning
@@ -1332,7 +1362,7 @@ mod tests {
         );
         let correct = feed_with_times("2026-11-01T10:00:00Z", Some("2026-11-01T11:00:00Z"));
         assert!(
-            problems(&correct)
+            problems(&correct, Language::En)
                 .iter()
                 .all(|problem| problem.field != "end"),
             "ADR 0304 item 15: a correct show must have no end warning. Fix problems."
@@ -1366,7 +1396,7 @@ mod tests {
     fn a_live_item_with_no_content_link_gets_a_warning() {
         let mut feed = feed_with_stream("https://example.com/live.mp3", "audio/mpeg");
         feed.live_items[0].value.content_links.clear();
-        let found = problems(&feed);
+        let found = problems(&feed, Language::En);
         assert_eq!(
             found.len(),
             1,
@@ -1382,7 +1412,7 @@ mod tests {
         let mut feed = Feed::default();
         feed.live_items
             .push(Entry::new(new_live_item("Show", "2026-11-01T10:00:00Z")));
-        let found = problems(&feed);
+        let found = problems(&feed, Language::En);
         let fields: Vec<_> = found.iter().map(|p| (p.field.as_str(), p.level)).collect();
         assert_eq!(
             fields,
@@ -1446,7 +1476,7 @@ mod tests {
             ),
         ];
         for (name, feed, text) in cases {
-            let found = problems(&feed);
+            let found = problems(&feed, Language::En);
             assert_eq!(
                 found.len(),
                 1,
@@ -1481,7 +1511,7 @@ mod tests {
         ];
         for (url, media_type) in cases {
             assert_eq!(
-                problems(&feed_with_stream(url, media_type)),
+                problems(&feed_with_stream(url, media_type), Language::En),
                 Vec::new(),
                 "ADR 0161 item 3: {url} with {media_type} must give no problem. Fix address_extension or stream_type_agrees."
             );
@@ -1490,10 +1520,10 @@ mod tests {
 
     #[test]
     fn a_stream_type_message_gives_the_type_as_written_and_the_extension_in_lowercase() {
-        let found = problems(&feed_with_stream(
-            "https://example.com/live.MP3?x=1",
-            "Audio/AAC; q=1",
-        ));
+        let found = problems(
+            &feed_with_stream("https://example.com/live.MP3?x=1", "Audio/AAC; q=1"),
+            Language::En,
+        );
         assert_eq!(found.len(), 1);
         assert_eq!(
             found[0].text,
@@ -1511,7 +1541,10 @@ mod tests {
             .push(Entry::new(crate::feed::ContentLink::default()));
         let mut feed = Feed::default();
         feed.live_items.push(Entry::new(live));
-        let fields: Vec<_> = problems(&feed).into_iter().map(|p| p.field).collect();
+        let fields: Vec<_> = problems(&feed, Language::En)
+            .into_iter()
+            .map(|p| p.field)
+            .collect();
         assert_eq!(fields, ["start", "status"]);
     }
 
@@ -1549,24 +1582,32 @@ mod tests {
         assert_eq!(stream_type_label("audio/mp3"), "MP3");
         assert_eq!(stream_type_label("audio/x-custom"), "audio/x-custom");
         assert_eq!(
-            stream_type_warning("audio/mpeg", Some("application/x-mpegURL")).as_deref(),
+            stream_type_warning("audio/mpeg", Some("application/x-mpegURL"), Language::En)
+                .as_deref(),
             Some("The stream server sends MP3, but the stream type is HLS.")
         );
         // ADR 0162 item 10: a type with no menu entry keeps its name.
         assert_eq!(
-            stream_type_warning("audio/x-custom", Some("audio/mpeg")).as_deref(),
+            stream_type_warning("audio/x-custom", Some("audio/mpeg"), Language::En).as_deref(),
             Some("The stream server sends audio/x-custom, but the stream type is MP3.")
         );
-        assert_eq!(stream_type_warning("audio/mpeg", Some("audio/mp3")), None);
+        assert_eq!(
+            stream_type_warning("audio/mpeg", Some("audio/mp3"), Language::En),
+            None
+        );
         assert_eq!(
             stream_type_warning(
                 "application/vnd.apple.mpegurl",
-                Some("application/x-mpegURL")
+                Some("application/x-mpegURL"),
+                Language::En
             ),
             None
         );
-        assert_eq!(stream_type_warning("audio/mpeg", Some(" ")), None);
-        assert_eq!(stream_type_warning("audio/mpeg", None), None);
+        assert_eq!(
+            stream_type_warning("audio/mpeg", Some(" "), Language::En),
+            None
+        );
+        assert_eq!(stream_type_warning("audio/mpeg", None, Language::En), None);
         for (ext, suggested) in SUGGESTED_TYPES {
             assert!(stream_type_agrees(ext, suggested));
         }

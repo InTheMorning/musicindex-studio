@@ -14,6 +14,7 @@ use studio_core::connector::{
 };
 use studio_core::feed::{Enclosure, Entry, Feed, Item, LiveItem, Person, Podroll, RemoteItem};
 use studio_core::guid::podcast_guid_for_url;
+use studio_core::host_layout::OnSite;
 use studio_core::inventory::Hosts;
 use studio_core::library::Library;
 use studio_core::move_link::ScriptedReader;
@@ -2523,12 +2524,12 @@ fn a_manual_file_list_keeps_the_last_pasted_address_check() {
     .unwrap();
     let host = s.collection.feed(feed).unwrap().connector_id.unwrap();
     let path = address.strip_prefix(&server.url("")).unwrap();
-    for (bytes, expected, text) in [
-        (b"music!!".as_slice(), RowStatus::Checked, "Match"),
+    for (bytes, expected, state) in [
+        (b"music!!".as_slice(), RowStatus::Checked, OnSite::Match),
         (
             b"different".as_slice(),
             RowStatus::Different,
-            "Not at its address yet",
+            OnSite::NotAtAddress,
         ),
     ] {
         server.set(path, 200, bytes.to_vec());
@@ -2549,6 +2550,6 @@ fn a_manual_file_list_keeps_the_last_pasted_address_check() {
             .flatten()
             .find(|file| file.path.ends_with(&rows[0].path))
             .unwrap();
-        assert_eq!(file.on_site, text);
+        assert_eq!(file.on_site, state);
     }
 }

@@ -134,9 +134,9 @@ test('the card and the picker use one type name', () => {
 
 test('the file sheet keeps folder groups after each filter', () => {
   const groups = { album: [
-    { path: 'song.mp3', used_by: ['Album'], on_site: 'Match' },
-    { path: 'cover.jpg', used_by: ['Album'], on_site: 'Not at its address yet' },
-  ], '': [{ path: 'notes.txt', used_by: [], on_site: 'Not checked' }] };
+    { path: 'song.mp3', used_by: ['Album'], on_site: 'Match', on_site_state: 'match' },
+    { path: 'cover.jpg', used_by: ['Album'], on_site: 'Not at its address yet', on_site_state: 'not_at_address' },
+  ], '': [{ path: 'notes.txt', used_by: [], on_site: 'Not checked', on_site_state: 'not_checked' }] };
   assert.equal(hostFileGroups(groups, 'all').length, 2);
   assert.equal(hostFileGroups(groups, 'unused')[0][1][0].path, 'notes.txt');
   assert.equal(hostFileGroups(groups, 'different')[0][1][0].path, 'cover.jpg');
@@ -171,12 +171,12 @@ const {
 } = await import('../ui/hostcard.js');
 const { CONFIRMS } = await import('../ui/confirms.js');
 const groups = {
-  '': [{ path: 'notes.txt', used_by: [], on_site: 'Match' }],
+  '': [{ path: 'notes.txt', used_by: [], on_site: 'Match', on_site_state: 'match' }],
   Album: [
-    { path: 'Album/song.mp3', used_by: ['Album'], on_site: 'Match' },
-    { path: 'Album/cover.jpg', used_by: [], on_site: 'Not at its address yet' },
+    { path: 'Album/song.mp3', used_by: ['Album'], on_site: 'Match', on_site_state: 'match' },
+    { path: 'Album/cover.jpg', used_by: [], on_site: 'Not at its address yet', on_site_state: 'not_at_address' },
   ],
-  'Album/Art': [{ path: 'Album/Art/photo.jpg', used_by: [], on_site: 'Match' }],
+  'Album/Art': [{ path: 'Album/Art/photo.jpg', used_by: [], on_site: 'Match', on_site_state: 'match' }],
 };
 
 test('the Files tree includes empty folders and the public root', () => {

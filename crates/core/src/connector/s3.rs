@@ -572,15 +572,15 @@ impl Connector for S3Bucket {
         web: &crate::web::Web,
         _input: crate::host_test::TestInput<'_>,
     ) {
-        use crate::host_test::{FixControl, PROBE, probe_name};
+        use crate::host_test::{Check, CheckResult, Fix, FixControl, PROBE, probe_name};
 
         let path = probe_name();
         if test
             .step(
-                "Login",
+                Check::Login,
                 self.check_login(&path),
-                "The bucket accepted the key.",
-                "Check the bucket address and enter its access key.",
+                CheckResult::KeyAccepted,
+                Fix::CheckBucketKey,
                 FixControl::EnterKey,
                 true,
             )
@@ -593,10 +593,10 @@ impl Connector for S3Bucket {
             !matches!(&write, Err(error) if error.kind() == ConnectorErrorKind::Conflict);
         let written = test
             .step(
-                "Write",
+                Check::Write,
                 write,
-                "Studio wrote the probe file.",
-                "Give the key permission to write to the bucket.",
+                CheckResult::ProbeWritten,
+                Fix::AllowKeyWrite,
                 FixControl::EnterKey,
                 true,
             )
@@ -604,10 +604,10 @@ impl Connector for S3Bucket {
         if !written
             || test
                 .step(
-                    "Conditional write",
+                    Check::ConditionalWrite,
                     self.check_conditions(&path),
-                    "The bucket refused both incorrect conditions.",
-                    "Use a bucket that supports conditional writes.",
+                    CheckResult::ConditionsRefused,
+                    Fix::UseConditionalWrites,
                     None,
                     true,
                 )
@@ -620,10 +620,10 @@ impl Connector for S3Bucket {
         }
         test.public_probe(web, self.public_url(&path).as_deref());
         let _ = test.step(
-            "Delete",
+            Check::Delete,
             self.delete_probe(&path),
-            "Studio deleted the probe file.",
-            "Give the key permission to delete files from the bucket.",
+            CheckResult::ProbeDeleted,
+            Fix::AllowKeyDelete,
             FixControl::EnterKey,
             false,
         );

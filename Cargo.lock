@@ -5167,6 +5167,7 @@ dependencies = [
  "getrandom 0.4.3",
  "http-body-util",
  "musicindex-build-info",
+ "musicindex-language",
  "nostr",
  "p256",
  "rusqlite",

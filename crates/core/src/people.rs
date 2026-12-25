@@ -11,6 +11,7 @@ use std::slice::from_ref;
 use std::thread;
 use std::time::Duration;
 
+use musicindex_language::Language;
 use rusqlite::{Connection, OptionalExtension, params, types::ValueRef};
 use serde::{Deserialize, Serialize};
 
@@ -26,6 +27,7 @@ use crate::lookup::{is_channel_route, norm_name, save_key_of};
 use crate::musicindex::PublisherValues;
 use crate::net::NetPolicy;
 use crate::profiles;
+use crate::text::{self, Value};
 use crate::web::Web;
 use crate::xml::Document;
 
@@ -840,6 +842,7 @@ pub enum PageMarker {
 pub fn page_markers(
     collection: &Collection,
     person: &Person,
+    language: Language,
 ) -> Result<Vec<PageMarker>, CollectionError> {
     use crate::collection::PublisherRole;
 
@@ -851,27 +854,39 @@ pub fn page_markers(
             continue;
         }
         let role = feed.publisher_roles.iter().min().copied();
-        let title = feed.title.as_deref().unwrap_or("Untitled feed");
+        let title = feed
+            .title
+            .clone()
+            .unwrap_or_else(|| text::text(language, "untitled-feed", &[]));
         let normal_title = normal_name(feed.title.as_deref().unwrap_or_default());
         let label = role == Some(PublisherRole::Label);
-        let page = if label { "Label page" } else { "Artist page" };
+        let values = [("title", Value::Text(&title))];
         if person.members.contains(&feed.id) {
+            let sentence = if label {
+                text::text(language, "person-marker-label-page", &values)
+            } else {
+                text::text(language, "person-marker-artist-page", &values)
+            };
             markers.push(PageMarker::Page {
-                text: format!("{page}: {title}"),
+                text: sentence,
                 feed_id: feed.id,
                 role,
             });
         } else if !normal_title.is_empty() && (normal_title == name || normal_title == nickname) {
-            let article = if label { "a label" } else { "an artist" };
+            let sentence = if label {
+                text::text(language, "person-marker-link-label", &values)
+            } else {
+                text::text(language, "person-marker-link-artist", &values)
+            };
             markers.push(PageMarker::LinkIt {
-                text: format!("{title} has {article} page. Link It"),
+                text: sentence,
                 feed_id: feed.id,
             });
         }
     }
     if let Some(record) = crate::person_feed::current_person_feed(collection, person.id)? {
         markers.push(PageMarker::PersonFeed {
-            text: "Person feed".into(),
+            text: text::text(language, "person-marker-feed", &[]),
             feed_id: record.feed_id,
         });
     } else if person.pages.is_empty()
@@ -880,7 +895,7 @@ pub fn page_markers(
             .any(|marker| matches!(marker, PageMarker::Page { .. }))
     {
         markers.push(PageMarker::NoPersonFeed {
-            text: "No person feed".into(),
+            text: text::text(language, "person-marker-no-feed", &[]),
         });
     }
     Ok(markers)
@@ -6042,13 +6057,14 @@ mod tests {
             )
             .unwrap();
         let before = person(&collection, id).unwrap();
-        let markers = page_markers(&collection, &before).unwrap();
+        let markers = page_markers(&collection, &before, Language::En).unwrap();
         assert!(
             matches!(&markers[..], [PageMarker::LinkIt { feed_id: FeedId(1), text }, PageMarker::NoPersonFeed { .. }] if text == "  MIDDLE   season  has an artist page. Link It")
         );
         assert_eq!(before.members, Vec::<FeedId>::new());
         add_member(&collection, id, FeedId(1)).unwrap();
-        let markers = page_markers(&collection, &person(&collection, id).unwrap()).unwrap();
+        let markers =
+            page_markers(&collection, &person(&collection, id).unwrap(), Language::En).unwrap();
         assert!(
             matches!(&markers[..], [PageMarker::Page { feed_id: FeedId(1), role: Some(PublisherRole::Artist), text }] if text == "Artist page:   MIDDLE   season ")
         );
@@ -6069,7 +6085,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            page_markers(&collection, &person(&collection, id).unwrap()).unwrap(),
+            page_markers(&collection, &person(&collection, id).unwrap(), Language::En).unwrap(),
             vec![PageMarker::NoPersonFeed {
                 text: "No person feed".into()
             }]
@@ -6082,12 +6098,14 @@ mod tests {
         collection
             .set_publisher_roles(FeedId(1), &[PublisherRole::Label], true)
             .unwrap();
-        let markers = page_markers(&collection, &person(&collection, id).unwrap()).unwrap();
+        let markers =
+            page_markers(&collection, &person(&collection, id).unwrap(), Language::En).unwrap();
         assert!(
             matches!(&markers[..], [PageMarker::LinkIt { text, .. }, PageMarker::NoPersonFeed { .. }] if text == "OUR  LABEL has a label page. Link It")
         );
         add_member(&collection, id, FeedId(1)).unwrap();
-        let markers = page_markers(&collection, &person(&collection, id).unwrap()).unwrap();
+        let markers =
+            page_markers(&collection, &person(&collection, id).unwrap(), Language::En).unwrap();
         assert!(matches!(
             &markers[..],
             [PageMarker::Page {
@@ -6097,7 +6115,12 @@ mod tests {
         ));
         let other = add_person(&collection, &fields("Other")).unwrap();
         assert!(matches!(
-            &page_markers(&collection, &person(&collection, other).unwrap()).unwrap()[..],
+            &page_markers(
+                &collection,
+                &person(&collection, other).unwrap(),
+                Language::En
+            )
+            .unwrap()[..],
             [PageMarker::NoPersonFeed { .. }]
         ));
     }

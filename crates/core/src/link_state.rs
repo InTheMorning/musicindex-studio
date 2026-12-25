@@ -8,6 +8,8 @@ use musicindex_publisher::link_state::{LinkMarker, LinkState};
 use musicindex_publisher::roles::agreed_values_label;
 use serde::Serialize;
 
+use crate::text::{self, Value};
+
 /// The marker of a link state, as the UI shows it (ADR 0333 item 7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -43,6 +45,10 @@ pub struct LinkStateWords {
     pub help_text: String,
     /// The marker of the state.
     pub marker: Marker,
+    /// The state that gives the words. `None` when Studio cannot read the
+    /// feed. A decision uses this value and not a shown text.
+    #[serde(skip)]
+    pub state: Option<LinkState>,
     /// The role words, for example "Label". Empty when the row has no role.
     pub role_text: String,
     /// The words of the state with no role word, for example "claim".
@@ -56,19 +62,24 @@ pub struct LinkStateWords {
 
 impl LinkStateWords {
     pub(crate) fn not_read(roles: &[&str], language: Language) -> Self {
-        const LABEL: &str = "Not read";
+        let label = text::text(language, "link-not-read", &[]);
         let role_text = role_text(roles, language);
         let row_text = if role_text.is_empty() {
-            LABEL.to_owned()
+            label.clone()
         } else {
-            format!("{role_text} · not read")
+            text::text(
+                language,
+                "link-not-read-role",
+                &[("role", Value::Text(&role_text))],
+            )
         };
         Self {
-            label: LABEL.to_owned(),
-            help_text: "Studio cannot read a copy of this feed.".to_owned(),
+            label,
+            help_text: text::text(language, "link-not-read-help", &[]),
             marker: Marker::None,
+            state: None,
             role_text,
-            state_text: "not read".into(),
+            state_text: text::text(language, "link-not-read-state", &[]),
             row_text,
         }
     }
@@ -88,6 +99,7 @@ impl LinkStateWords {
             label: state.label(language),
             help_text: state.help_text(language),
             marker: state.marker().into(),
+            state: Some(state),
             role_text,
             state_text,
             row_text,
@@ -108,6 +120,26 @@ fn role_text<S: AsRef<str>>(roles: &[S], language: Language) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The People page removes a second link by its state. The labels are
+    /// different for each state, so this keeps the rows that a removal by
+    /// label kept.
+    #[test]
+    fn each_state_has_its_own_label() {
+        let mut labels = [
+            LinkState::Confirmed,
+            LinkState::RoleFromRelease,
+            LinkState::Claim,
+            LinkState::Name,
+        ]
+        .map(|state| LinkStateWords::new::<&str>(state, &[], Language::En).label)
+        .to_vec();
+        labels.push(LinkStateWords::not_read(&[], Language::En).label);
+        let count = labels.len();
+        labels.sort();
+        labels.dedup();
+        assert_eq!(labels.len(), count);
+    }
 
     #[test]
     fn the_words_come_from_the_shared_library() {

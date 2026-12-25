@@ -40,6 +40,7 @@ use crate::move_link::{
 };
 use crate::nostr_events::npub_text;
 use crate::roles;
+use crate::text::{self, Value};
 use crate::xml::{Document, Element, ParseError};
 
 mod check_repair;
@@ -4147,8 +4148,17 @@ pub fn diff_checked(
     library: &Library,
     streams: &dyn crate::stream::StreamCheck,
     id: FeedId,
+    language: Language,
 ) -> Result<Diff, PipelineError> {
-    diff_checked_at(collection, hosts, library, streams, id, unix_now())
+    diff_checked_at(
+        collection,
+        hosts,
+        library,
+        streams,
+        id,
+        unix_now(),
+        language,
+    )
 }
 
 /// The time of the computer, in seconds after the Unix epoch.
@@ -4313,8 +4323,17 @@ pub fn diff_checked_at(
     streams: &dyn crate::stream::StreamCheck,
     id: FeedId,
     now: u64,
+    language: Language,
 ) -> Result<Diff, PipelineError> {
-    diff_planned(collection, hosts, library, id, now, false, Some(streams))
+    diff_planned(
+        collection,
+        hosts,
+        library,
+        id,
+        now,
+        false,
+        Some((streams, language)),
+    )
 }
 
 /// Give the addresses of live streams that the draft adds or changes.
@@ -4356,7 +4375,7 @@ fn diff_planned(
     id: FeedId,
     now: u64,
     granted: bool,
-    streams: Option<&dyn crate::stream::StreamCheck>,
+    streams: Option<(&dyn crate::stream::StreamCheck, Language)>,
 ) -> Result<Diff, PipelineError> {
     ensure_manual_self_link(collection, hosts, id)?;
     let feed_row = collection.feed(id)?;
@@ -4426,8 +4445,8 @@ fn diff_planned(
         .to_string();
     let mut review = crate::review::review(&draft.base_xml, &draft.draft_xml);
     name_review_links(collection, &mut review.fields)?;
-    let stream_problems = streams.map_or_else(Vec::new, |streams| {
-        changed_stream_problems(&draft.base_xml, &draft.draft_xml, streams)
+    let stream_problems = streams.map_or_else(Vec::new, |(streams, language)| {
+        changed_stream_problems(&draft.base_xml, &draft.draft_xml, streams, language)
     });
     let folder_upload = crate::manual_upload::folder_destination(collection, hosts, id)?;
     Ok(Diff {
@@ -4529,7 +4548,8 @@ pub(crate) fn check_changed_streams(
     streams: &dyn crate::stream::StreamCheck,
     granted: bool,
 ) -> Result<(), PipelineError> {
-    let refusal = changed_stream_problems(&draft.base_xml, &draft.draft_xml, streams)
+    // The text goes into an error, so it is in English.
+    let refusal = changed_stream_problems(&draft.base_xml, &draft.draft_xml, streams, Language::En)
         .into_iter()
         .find(|problem| problem.level == crate::live::LiveProblemLevel::Refusal);
     match refusal {
@@ -4546,6 +4566,7 @@ fn changed_stream_problems(
     base_xml: &[u8],
     draft_xml: &[u8],
     streams: &dyn crate::stream::StreamCheck,
+    language: Language,
 ) -> Vec<crate::live::LiveProblem> {
     let base = Document::parse_bytes(base_xml)
         .ok()
@@ -4567,7 +4588,7 @@ fn changed_stream_problems(
             let media_type = enclosure.media_type.as_deref().unwrap_or_default();
             let status = streams.check_stream(url);
             let (level, text, server_type, server_type_label) =
-                stream_check_problem(&status, media_type)?;
+                stream_check_problem(&status, media_type, language)?;
             Some(crate::live::LiveProblem {
                 guid,
                 field: "stream".to_owned(),
@@ -4583,6 +4604,7 @@ fn changed_stream_problems(
 fn stream_check_problem(
     status: &crate::stream::StreamStatus,
     media_type: &str,
+    language: Language,
 ) -> Option<(
     crate::live::LiveProblemLevel,
     String,
@@ -4592,13 +4614,17 @@ fn stream_check_problem(
     use crate::live::LiveProblemLevel::{Refusal, Warning};
 
     if !status.live {
-        let cause = status
-            .cause
-            .as_deref()
-            .unwrap_or("The stream server sent no answer.");
+        let cause = status.cause.as_ref().map_or_else(
+            || text::text(language, "stream-sent-no-answer", &[]),
+            |cause| cause.text(language),
+        );
         return Some((
             Warning,
-            format!("Studio could not check the stream: {cause}"),
+            text::text(
+                language,
+                "stream-check-failed",
+                &[("cause", Value::Text(&cause))],
+            ),
             None,
             None,
         ));
@@ -4606,7 +4632,7 @@ fn stream_check_problem(
     let Some(server_type) = status.server_type.as_deref() else {
         return Some((
             Warning,
-            "Studio could not check the stream: The stream server sent no type.".to_owned(),
+            text::text(language, "stream-check-no-type", &[]),
             None,
             None,
         ));
@@ -4617,10 +4643,16 @@ fn stream_check_problem(
     let server_type_label = crate::live::stream_type_label(server_type);
     Some((
         Refusal,
-        format!(
-            "The feed gives {}, but the stream server sends {}. Apps cannot play this stream.",
-            crate::live::stream_type_label(media_type),
-            server_type_label
+        text::text(
+            language,
+            "stream-type-mismatch",
+            &[
+                (
+                    "feed",
+                    Value::Text(&crate::live::stream_type_label(media_type)),
+                ),
+                ("server", Value::Text(&server_type_label)),
+            ],
         ),
         Some(server_type.to_owned()),
         Some(server_type_label),
@@ -7975,7 +8007,7 @@ fn apply_grant_change(
                 i64::try_from(now).unwrap_or(i64::MAX),
             )
             .map_err(bad_status)?;
-            if let Some(problem) = live::problems(feed)
+            if let Some(problem) = live::problems(feed, Language::En)
                 .into_iter()
                 .find(|p| p.level == live::LiveProblemLevel::Refusal)
             {
@@ -7992,7 +8024,7 @@ fn apply_grant_change(
                 .and_then(|e| e.url.as_deref())
                 .unwrap_or_default();
             let status = streams.check_stream(url);
-            if let Some(text) = status.refusal() {
+            if let Some(text) = status.refusal(Language::En) {
                 return Err(PipelineError::new(PipelineErrorKind::StreamNotLive, text));
             }
             let media_type = live_item
@@ -8001,7 +8033,7 @@ fn apply_grant_change(
                 .as_ref()
                 .and_then(|enclosure| enclosure.media_type.as_deref())
                 .unwrap_or_default();
-            match stream_check_problem(&status, media_type) {
+            match stream_check_problem(&status, media_type, Language::En) {
                 Some((crate::live::LiveProblemLevel::Refusal, text, _, _)) => {
                     Err(PipelineError::invalid_live("stream", text))
                 }
@@ -8240,7 +8272,7 @@ fn write_granted_with(
 }
 
 fn validate_granted_item(changed: &Feed, item_guid: &str) -> Result<(), PipelineError> {
-    if let Some(problem) = live::problems(changed)
+    if let Some(problem) = live::problems(changed, Language::En)
         .into_iter()
         .find(|p| p.guid == item_guid && p.level == live::LiveProblemLevel::Refusal)
     {
@@ -8755,7 +8787,7 @@ pub(crate) fn check_written_values(
     }
     // ADR 0303 item 39, ADR 0161 item 5: a live item with a refusal stops
     // the write before any change on a host. A warning does not stop it.
-    let live_refusals: Vec<_> = crate::live::problems(feed)
+    let live_refusals: Vec<_> = crate::live::problems(feed, Language::En)
         .into_iter()
         .filter(|p| p.level == crate::live::LiveProblemLevel::Refusal)
         .collect();

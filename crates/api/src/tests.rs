@@ -16,6 +16,7 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
+use musicindex_language::Language;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -109,7 +110,7 @@ impl studio_core::stream::StreamCheck for StubStream {
             studio_core::stream::StreamStatus {
                 live: false,
                 server_type: None,
-                cause: Some("The stream server answered with status 404.".to_owned()),
+                cause: Some(studio_core::stream::StreamCause::Status(404)),
             }
         } else {
             studio_core::stream::StreamStatus {
@@ -231,6 +232,20 @@ fn request(method: &str, path: &str, body: Option<Value>) -> Request<Body> {
 async fn call(app: &App, method: &str, path: &str, body: Option<Value>) -> (StatusCode, Value) {
     let (status, value, _) = send(app, request(method, path, body)).await;
     (status, value)
+}
+
+#[tokio::test]
+async fn a_language_with_no_text_file_gets_the_english_text() {
+    let app = app();
+    let body = json!({ "passphrase": "password" });
+    let mut request = request("POST", "/api/v1/vault/strength", Some(body));
+    request.headers_mut().insert(
+        header::ACCEPT_LANGUAGE,
+        header::HeaderValue::from_static("fr"),
+    );
+    let (status, value, _) = send(&app, request).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(value["warning"], "This is a top-10 common password.");
 }
 
 #[tokio::test]
@@ -27631,7 +27646,8 @@ async fn artist_releases_route_adds_three_in_one_step_and_undo_restores_all_draf
         "{message}"
     );
     for id in &releases {
-        let credits = publisher::release_credits(&workspace.collection, FeedId(*id)).unwrap();
+        let credits =
+            publisher::release_credits(&workspace.collection, FeedId(*id), Language::En).unwrap();
         assert_eq!(
             credits.artist.unwrap().id,
             Some(FeedId(artist)),
@@ -27896,7 +27912,8 @@ async fn artist_releases_route_starts_drafts_and_cleans_them_after_a_failed_step
             .all(Option::is_some),
         "{message}"
     );
-    let credits = publisher::release_credits(&workspace.collection, FeedId(release)).unwrap();
+    let credits =
+        publisher::release_credits(&workspace.collection, FeedId(release), Language::En).unwrap();
     assert_eq!(
         credits.artist.unwrap().id,
         Some(FeedId(artist)),
@@ -27980,7 +27997,7 @@ async fn artist_releases_adds_hosted_releases_without_drafts_and_undoes_them() {
     assert_eq!(body["changed"], json!(releases), "{message}");
     for id in &releases {
         assert_eq!(
-            publisher::release_credits(&workspace.collection, FeedId(*id))
+            publisher::release_credits(&workspace.collection, FeedId(*id), Language::En)
                 .unwrap()
                 .artist
                 .unwrap()

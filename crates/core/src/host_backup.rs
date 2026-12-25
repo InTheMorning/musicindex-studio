@@ -15,6 +15,8 @@ use crate::connector::{
 use crate::inventory::{Hosts, ReleasePlanner};
 use crate::manual_upload::{self, StoredZip};
 use crate::pipeline::{PipelineError, PipelineErrorKind};
+use crate::text::{self, Value};
+use musicindex_language::Language;
 
 const MANIFEST_NAME: &str = ".studio-backup.json";
 const ERRORS_NAME: &str = "studio-backup-errors.txt";
@@ -88,7 +90,7 @@ impl Manifest {
     }
 }
 
-/// The host totals, the selected files and the list warning.
+/// The host totals, the selected files and the facts of the list warning.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BackupPlan {
     /// The number of files in the list.
@@ -97,11 +99,38 @@ pub struct BackupPlan {
     pub total_bytes: u64,
     /// The number of files to copy.
     pub copy_count: usize,
-    /// The warning that the list reached a limit.
-    pub warning: Option<String>,
+    /// The list reached a limit of Studio or of the host.
+    #[serde(skip)]
+    pub limit_reached: bool,
+    /// The number of folders that Studio cannot read.
+    #[serde(skip)]
+    pub skipped_folders: usize,
     /// The last backup in the selected folder.
     pub last_backup: Option<LastBackup>,
     files: Vec<Entry>,
+}
+
+impl BackupPlan {
+    /// Gives the warning about the list in `language`, when there is one.
+    #[must_use]
+    pub fn warning(&self, language: Language) -> Option<String> {
+        let mut warnings = Vec::new();
+        if self.limit_reached {
+            warnings.push(text::text(
+                language,
+                "backup-list-limit",
+                &[("count", Value::count(self.file_count))],
+            ));
+        }
+        if self.skipped_folders > 0 {
+            warnings.push(text::text(
+                language,
+                "backup-folders-not-read",
+                &[("count", Value::count(self.skipped_folders))],
+            ));
+        }
+        (!warnings.is_empty()).then(|| warnings.join(" "))
+    }
 }
 
 /// Make the backup plan of a connector.
@@ -163,28 +192,12 @@ fn from_list(
             })
         });
     }
-    let skipped = list.skipped_folder_count;
-    let mut warnings = Vec::new();
-    if limited {
-        warnings.push(format!(
-            "Studio found more than {file_count} files. The backup has only the first {file_count}."
-        ));
-    }
-    if skipped > 0 {
-        let (noun, them) = if skipped == 1 {
-            ("folder", "it")
-        } else {
-            ("folders", "them")
-        };
-        warnings.push(format!(
-            "Studio cannot read {skipped} {noun}. The backup does not have the files in {them}."
-        ));
-    }
     BackupPlan {
         file_count,
         total_bytes,
         copy_count: files.len(),
-        warning: (!warnings.is_empty()).then(|| warnings.join(" ")),
+        limit_reached: limited,
+        skipped_folders: list.skipped_folder_count,
         last_backup: manifest.and_then(|(manifest, _)| manifest.last_backup.clone()),
         files,
     }
@@ -672,6 +685,31 @@ mod tests {
     use crate::testing::fake_s3::FakeS3;
     use std::io::{Cursor, Read as _};
 
+    #[test]
+    fn the_warning_selects_the_noun_from_the_count() {
+        let warning = |skipped_folders| {
+            BackupPlan {
+                file_count: 0,
+                total_bytes: 0,
+                copy_count: 0,
+                limit_reached: false,
+                skipped_folders,
+                last_backup: None,
+                files: Vec::new(),
+            }
+            .warning(Language::En)
+        };
+        assert_eq!(warning(0), None);
+        assert_eq!(
+            warning(1).as_deref(),
+            Some("Studio cannot read 1 folder. The backup does not have the files in it.")
+        );
+        assert_eq!(
+            warning(2).as_deref(),
+            Some("Studio cannot read 2 folders. The backup does not have the files in them.")
+        );
+    }
+
     fn run_copy(host: &dyn Connector, folder: &Path) -> (BackupPlan, BackupResult) {
         let mut manifest = Manifest::load(folder, "host").unwrap();
         let plan = plan(host, Some((&manifest, folder))).unwrap();
@@ -776,7 +814,7 @@ mod tests {
         };
         let plan = from_list(list, Vec::new(), None);
         assert_eq!(
-            plan.warning.as_deref(),
+            plan.warning(Language::En).as_deref(),
             Some("Studio found more than 1 files. The backup has only the first 1.")
         );
     }
@@ -881,7 +919,9 @@ mod tests {
             ..FileList::default()
         };
         assert_eq!(
-            from_list(list.clone(), Vec::new(), None).warning.as_deref(),
+            from_list(list.clone(), Vec::new(), None)
+                .warning(Language::En)
+                .as_deref(),
             Some("Studio cannot read 1 folder. The backup does not have the files in it.")
         );
         let list = FileList {
@@ -889,7 +929,9 @@ mod tests {
             file_limit_reached: true,
             ..list
         };
-        let warning = from_list(list, Vec::new(), None).warning.unwrap();
+        let warning = from_list(list, Vec::new(), None)
+            .warning(Language::En)
+            .unwrap();
         assert!(
             warning.starts_with("Studio found more than 1 files."),
             "{warning}"

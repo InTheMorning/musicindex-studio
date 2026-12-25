@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 use crate::collection::{Collection, CollectionError, ConnectorId, FeedRow};
 use crate::feed::Feed;
 use crate::inventory::{self, Hosts};
+use crate::text;
+use musicindex_language::Language;
 
 /// A folder pattern found in the feeds of a host
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -829,8 +831,36 @@ pub struct HostFile {
     pub used_by: Vec<String>,
     /// The IDs and titles of feeds that use this file.
     pub used_feeds: Vec<crate::host_files::FeedUse>,
-    /// The last upload check result.
-    pub on_site: String,
+    /// The last upload check result. An answer gives its words in `on_site`.
+    #[serde(rename = "on_site_state")]
+    pub on_site: OnSite,
+}
+
+/// The result of the last upload check of a host file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OnSite {
+    /// The file at the address is the file of Studio.
+    Match,
+    /// The file is not at its address yet.
+    NotAtAddress,
+    /// Studio did not check the file.
+    NotChecked,
+    /// The address of a feed file gives different bytes.
+    Different,
+}
+
+impl OnSite {
+    /// Gives the words of the result in `language`.
+    #[must_use]
+    pub fn text(self, language: Language) -> String {
+        match self {
+            Self::Match => text::text(language, "on-site-match", &[]),
+            Self::NotAtAddress => text::text(language, "on-site-not-at-address", &[]),
+            Self::NotChecked => text::text(language, "on-site-not-checked", &[]),
+            Self::Different => text::text(language, "on-site-different", &[]),
+        }
+    }
 }
 
 /// Show each host file and its feed references
@@ -843,10 +873,11 @@ pub fn files(
     id: ConnectorId,
 ) -> Result<BTreeMap<String, Vec<HostFile>>, inventory::InventoryError> {
     inventory::scan(collection, hosts, id)?;
-    recorded_files(collection, hosts, id)
+    recorded_files(collection, hosts, id, Language::En)
 }
 
-/// Show the recorded files without a connector read
+/// Show the recorded files without a connector read. The feed titles are for a
+/// page in `language`.
 ///
 /// # Errors
 /// Gives an error when the collection cannot read the files.
@@ -854,6 +885,7 @@ pub fn recorded_files(
     collection: &Collection,
     hosts: &Hosts,
     id: ConnectorId,
+    language: Language,
 ) -> Result<BTreeMap<String, Vec<HostFile>>, inventory::InventoryError> {
     let connector = hosts.get(id)?;
     let host_files = collection.host_files(id)?;
@@ -865,10 +897,9 @@ pub fn recorded_files(
     for row in collection.feeds()? {
         let title = row
             .title
-            .as_deref()
-            .or(row.path.as_deref())
-            .unwrap_or("Untitled feed")
-            .to_owned();
+            .clone()
+            .or_else(|| row.path.clone())
+            .unwrap_or_else(|| text::text(language, "untitled-feed", &[]));
         if row.connector_id == Some(id)
             && let Some(path) = &row.path
         {
@@ -911,22 +942,18 @@ pub fn recorded_files(
                     .unwrap_or_default()
                     .into_iter()
                     .collect(),
-                on_site: match checks[&file.path].as_bool() {
-                    Some(true) => "Match",
-                    Some(false) => "Not at its address yet",
-                    None => "Not checked",
-                }
-                .to_owned(),
+                on_site: check_state(checks[&file.path].as_bool()),
                 path: file.path.clone(),
             });
     }
     if connector.is_manual() {
-        let mut recorded = manual_recorded_files(collection, id, &checks, &address_usage)?;
+        let mut recorded =
+            manual_recorded_files(collection, id, &checks, &address_usage, language)?;
         for (path, file) in &mut recorded {
             if let Some(matched) = checks[path].as_bool()
-                && (file.on_site != "Different on the site" || matched)
+                && (file.on_site != OnSite::Different || matched)
             {
-                check_text(Some(matched)).clone_into(&mut file.on_site);
+                file.on_site = check_state(Some(matched));
             }
         }
         add_verified_files(collection, id, &checks, &address_usage, &mut recorded)?;
@@ -938,7 +965,7 @@ pub fn recorded_files(
         }
     }
     for file in groups.values_mut().flatten() {
-        file.used_feeds = crate::host_files::uses(collection, hosts, id, &file.path)?;
+        file.used_feeds = crate::host_files::uses(collection, hosts, id, &file.path, language)?;
     }
     Ok(groups)
 }
@@ -948,6 +975,7 @@ fn manual_recorded_files(
     id: ConnectorId,
     checks: &serde_json::Value,
     address_usage: &BTreeMap<String, BTreeSet<String>>,
+    language: Language,
 ) -> Result<BTreeMap<String, HostFile>, inventory::InventoryError> {
     let mut recorded = BTreeMap::<String, HostFile>::new();
     for row in collection.feeds()? {
@@ -955,7 +983,7 @@ fn manual_recorded_files(
             .title
             .clone()
             .or(row.path.clone())
-            .unwrap_or_else(|| "Untitled feed".to_owned());
+            .unwrap_or_else(|| text::text(language, "untitled-feed", &[]));
         let kept = collection.library_file_paths(row.id)?;
         let package =
             crate::manual_upload::saved_folder_package(collection, row.id).map_err(|error| {
@@ -981,7 +1009,7 @@ fn manual_recorded_files(
                             size: bytes.as_ref().map_or(0, |bytes| bytes.len() as u64),
                             used_feeds: Vec::new(),
                             used_by: vec![title.clone()],
-                            on_site: feed_check_text(checks, path, &addresses).to_owned(),
+                            on_site: feed_check_state(checks, path, &addresses),
                         },
                     );
                 }
@@ -1007,7 +1035,7 @@ fn manual_recorded_files(
                         path: file.path,
                         size,
                         used_by: vec![title.clone()],
-                        on_site: "Not checked".to_owned(),
+                        on_site: OnSite::NotChecked,
                     },
                 );
             }
@@ -1039,7 +1067,7 @@ fn manual_recorded_files(
                         path,
                         size: file.size,
                         used_by,
-                        on_site: "Not checked".to_owned(),
+                        on_site: OnSite::NotChecked,
                     },
                 );
             }
@@ -1048,15 +1076,15 @@ fn manual_recorded_files(
     Ok(recorded)
 }
 
-fn feed_check_text(checks: &serde_json::Value, path: &str, addresses: &[String]) -> &'static str {
+fn feed_check_state(checks: &serde_json::Value, path: &str, addresses: &[String]) -> OnSite {
     let checked = checks[path].as_bool().or_else(|| {
         addresses
             .iter()
             .find_map(|address| checks[address].as_bool())
     });
     match checked {
-        Some(false) => "Different on the site",
-        _ => check_text(checked.or((!addresses.is_empty()).then_some(true))),
+        Some(false) => OnSite::Different,
+        _ => check_state(checked.or((!addresses.is_empty()).then_some(true))),
     }
 }
 
@@ -1102,18 +1130,18 @@ fn add_verified_files(
                 path,
                 size: file.size,
                 used_by,
-                on_site: check_text(matched).to_owned(),
+                on_site: check_state(matched),
             },
         );
     }
     Ok(())
 }
 
-fn check_text(matches: Option<bool>) -> &'static str {
+fn check_state(matches: Option<bool>) -> OnSite {
     match matches {
-        Some(true) => "Match",
-        Some(false) => "Not at its address yet",
-        None => "Not checked",
+        Some(true) => OnSite::Match,
+        Some(false) => OnSite::NotAtAddress,
+        None => OnSite::NotChecked,
     }
 }
 
@@ -1889,8 +1917,12 @@ mod tests {
             .unwrap();
         let files = files(&collection, &hosts, host).unwrap();
         assert_eq!(files["album"][0].used_by, ["album.xml"]);
-        assert_eq!(files["album"][0].on_site, "Not at its address yet");
+        assert_eq!(files["album"][0].on_site, OnSite::NotAtAddress);
         assert_eq!(files[""][0].used_by, Vec::<String>::new());
-        assert_eq!(files[""][0].on_site, "Not checked");
+        assert_eq!(files[""][0].on_site, OnSite::NotChecked);
+        assert_eq!(
+            OnSite::Different.text(Language::En),
+            "Different on the site"
+        );
     }
 }

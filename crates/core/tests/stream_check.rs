@@ -5,9 +5,14 @@ use std::net::TcpListener;
 use std::thread;
 use std::time::Duration;
 
+use musicindex_language::Language;
 use studio_core::net::NetPolicy;
-use studio_core::stream::{StreamCheck, StreamStatus};
+use studio_core::stream::{StreamCause, StreamCheck, StreamStatus};
 use studio_core::web::Web;
+
+fn cause_text(status: &StreamStatus) -> String {
+    status.cause.as_ref().unwrap().text(Language::En)
+}
 
 /// How a route answers.
 #[derive(Clone)]
@@ -103,7 +108,7 @@ fn a_hls_playlist_with_endlist_is_a_recording() {
         "/a.m3u8",
     );
     assert!(!status.live);
-    assert!(status.cause.unwrap().contains("#EXT-X-ENDLIST"));
+    assert!(cause_text(&status).contains("#EXT-X-ENDLIST"));
 }
 
 #[test]
@@ -139,7 +144,7 @@ fn a_main_playlist_is_judged_by_its_first_variant() {
     let routes = vec![("/main.m3u8", Answer::File(200, HLS_TYPE, main))];
     let status = check(routes, "/main.m3u8");
     assert!(!status.live);
-    let cause = status.cause.unwrap();
+    let cause = cause_text(&status);
     assert!(cause.contains("404"), "{cause}");
     assert!(cause.contains("first variant low/v.m3u8"), "{cause}");
 }
@@ -187,14 +192,14 @@ fn an_audio_answer_with_no_length_is_live_and_with_a_length_is_a_file() {
     let file = web.check_stream(&format!("http://127.0.0.1:{port}/file.mp3"));
     assert!(!file.live);
     assert_eq!(file.server_type.as_deref(), Some("audio/mpeg"));
-    assert!(file.cause.unwrap().contains("length"));
+    assert!(cause_text(&file).contains("length"));
 }
 
 #[test]
 fn a_404_and_a_refused_connection_are_not_live() {
     let status = check(Vec::new(), "/missing.m3u8");
     assert!(!status.live);
-    assert!(status.cause.unwrap().contains("404"));
+    assert!(cause_text(&status).contains("404"));
     let unused = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = unused.local_addr().unwrap().port();
     drop(unused);
@@ -215,7 +220,7 @@ fn a_server_that_does_not_answer_gives_a_timeout() {
         1024,
     );
     assert!(!status.live);
-    assert!(status.cause.unwrap().contains("did not answer"));
+    assert!(cause_text(&status).contains("did not answer"));
     assert!(started.elapsed() < Duration::from_secs(4));
 }
 
@@ -225,7 +230,7 @@ fn the_policy_public_refuses_a_private_address() {
     let web = Web::with_policy(&NetPolicy::public());
     let status = web.check_stream(&format!("http://127.0.0.1:{port}/a.m3u8"));
     assert!(!status.live);
-    assert!(status.cause.unwrap().contains("not a public address"));
+    assert!(cause_text(&status).contains("not a public address"));
 }
 
 #[test]
@@ -233,10 +238,10 @@ fn the_refusal_text_names_the_cause() {
     let status = StreamStatus {
         live: false,
         server_type: None,
-        cause: Some("The stream server answered with status 404.".to_owned()),
+        cause: Some(StreamCause::Status(404)),
     };
     assert_eq!(
-        status.refusal().as_deref(),
+        status.refusal(Language::En).as_deref(),
         Some(
             "Studio cannot go live, because the stream is not live: The stream server answered with status 404."
         )

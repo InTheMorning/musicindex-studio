@@ -52,6 +52,7 @@ use studio_core::playlist;
 use studio_core::profiles;
 use studio_core::publisher;
 use studio_core::remote;
+use studio_core::text;
 use studio_core::web;
 use studio_core::xml::Document;
 use zeroize::Zeroizing;
@@ -262,8 +263,14 @@ pub(crate) struct Strength {
 
 /// The strength of a passphrase (ADR 0018). The response contains no part
 /// of the passphrase.
-pub(crate) async fn passphrase_strength(Json(body): Json<Strength>) -> ApiResult {
-    to_json(studio_core::vault::passphrase_strength(&body.passphrase))
+pub(crate) async fn passphrase_strength(
+    RequestLanguage(language): RequestLanguage,
+    Json(body): Json<Strength>,
+) -> ApiResult {
+    to_json(studio_core::vault::passphrase_strength(
+        &body.passphrase,
+        language,
+    ))
 }
 
 #[derive(Deserialize)]
@@ -427,8 +434,11 @@ pub(crate) async fn signer_key(State(shared): State<Shared>) -> ApiResult {
 
 /// The connectors. Each connector lists the linked feeds with an address
 /// that does not agree with the folder (ADR 0021 item 8).
-pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
-    blocking(shared, |w| {
+pub(crate) async fn list_connectors(
+    State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
+) -> ApiResult {
+    blocking(shared, move |w| {
         let feeds = w.collection.feeds()?;
         let mut list = Vec::new();
         for row in w.collection.connectors()? {
@@ -439,7 +449,7 @@ pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
                 .cloned()
                 .collect();
             let has_address = studio_core::address::folder_url(&row).is_some();
-            let mut value = connector_row_json(w, &row)?;
+            let mut value = connector_row_json(w, &row, language)?;
             let ids = studio_core::address::folder_disagreements(has_address, &linked);
             let mut disagreeing = Vec::new();
             for feed_id in ids {
@@ -530,18 +540,24 @@ pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
     .await
 }
 
-fn tested_connector(w: &Workspace, id: ConnectorId) -> Result<(StatusCode, Json<Value>), ApiError> {
+fn tested_connector(
+    w: &Workspace,
+    id: ConnectorId,
+    language: Language,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let row = w.collection.connector(id)?;
     Ok((
         StatusCode::CREATED,
-        Json(connector_row_json(w, &w.collection.connector(id)?)?),
+        Json(connector_row_json(w, &row, language)?),
     ))
 }
 
 fn added_folder_connector(
     w: &Workspace,
     id: ConnectorId,
+    language: Language,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
-    let (status, Json(mut row)) = tested_connector(w, id)?;
+    let (status, Json(mut row)) = tested_connector(w, id, language)?;
     let linked: Vec<_> = w
         .collection
         .feeds()?
@@ -583,10 +599,15 @@ fn check_add_test(test: &studio_core::host_test::HostTest, kind: &str) -> Result
     Ok(())
 }
 
-fn connector_row_json(w: &Workspace, row: &ConnectorRow) -> Result<Value, ApiError> {
+fn connector_row_json(
+    w: &Workspace,
+    row: &ConnectorRow,
+    language: Language,
+) -> Result<Value, ApiError> {
     let mut value =
         serde_json::to_value(row).map_err(|error| ApiError::internal(error.to_string()))?;
-    value["last_test"] = to_json(w.collection.connector_test(row.id)?)?.0;
+    let test = w.collection.connector_test(row.id)?;
+    value["last_test"] = to_json(test.map(|test| test.in_language(language)))?.0;
     value["written_feed_count"] =
         json!(studio_core::address::written_host_feeds(&w.collection, row.id)?.len());
     Ok(value)
@@ -730,6 +751,7 @@ pub(crate) async fn connector_fingerprint(
 fn add_sftp_connector(
     w: &mut Workspace,
     body: &NewSftp,
+    language: Language,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     if w.rules.is_some() && body.login == SftpLogin::Agent {
         return Err(invalid_config(
@@ -808,7 +830,7 @@ fn add_sftp_connector(
             return Err(error);
         }
     };
-    tested_connector(w, id)
+    tested_connector(w, id, language)
 }
 
 fn test_sftp(host: &SftpHost) -> Result<(), ApiError> {
@@ -876,6 +898,7 @@ fn check_http_address(address: &str, what: &str) -> Result<(), ApiError> {
 fn add_s3_connector(
     w: &mut Workspace,
     body: &NewS3,
+    language: Language,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     if w.vault.is_none() {
         return Err(match w.vault_state() {
@@ -948,7 +971,7 @@ fn add_s3_connector(
             return Err(error);
         }
     };
-    tested_connector(w, id)
+    tested_connector(w, id, language)
 }
 
 fn s3_secret(access_key_id: &str, secret_access_key: &str) -> Result<String, ApiError> {
@@ -1236,6 +1259,7 @@ fn check_host_key(host: &NostrHost<'_>) -> Result<HostKey, ApiError> {
 fn add_nsite_connector(
     w: &mut Workspace,
     body: &NewNsite,
+    language: Language,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     require_vault_for(w, body.signing)?;
     let host = NostrHost {
@@ -1303,6 +1327,7 @@ fn add_nsite_connector(
         &config,
         secret.as_deref().map(String::as_bytes),
         &test,
+        language,
     )
 }
 
@@ -1332,6 +1357,7 @@ fn test_nsite(made: &studio_core::connector::NsiteHost) -> Result<(), ApiError> 
 fn add_blossom_connector(
     w: &mut Workspace,
     body: &NewBlossom,
+    language: Language,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     require_vault_for(w, body.signing)?;
     let host = NostrHost {
@@ -1368,6 +1394,7 @@ fn add_blossom_connector(
         &config,
         secret.as_deref().map(String::as_bytes),
         &test,
+        language,
     )
 }
 
@@ -1400,6 +1427,7 @@ fn add_nostr_row(
     config: &str,
     secret: Option<&[u8]>,
     test: &studio_core::host_test::HostTest,
+    language: Language,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let secret_ref = secret.map(|_| format!("connector-{}", uuid::Uuid::new_v4()));
     if let (Some(secret), Some(secret_ref)) = (secret, &secret_ref) {
@@ -1425,7 +1453,7 @@ fn add_nostr_row(
             return Err(error);
         }
     };
-    tested_connector(w, id)
+    tested_connector(w, id, language)
 }
 
 /// Give the state of each relay of an nsite site (ADR 0044 item 6). The
@@ -1516,6 +1544,7 @@ fn changed_nostr_config(
 
 pub(crate) async fn add_connector(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<NewConnector>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     blocking(shared, move |w| {
@@ -1534,10 +1563,10 @@ pub(crate) async fn add_connector(
                 }
                 (name, root, base_url)
             }
-            NewConnector::S3(body) => return add_s3_connector(w, &body),
-            NewConnector::Sftp(body) => return add_sftp_connector(w, &body),
-            NewConnector::Nsite(body) => return add_nsite_connector(w, &body),
-            NewConnector::Blossom(body) => return add_blossom_connector(w, &body),
+            NewConnector::S3(body) => return add_s3_connector(w, &body, language),
+            NewConnector::Sftp(body) => return add_sftp_connector(w, &body, language),
+            NewConnector::Nsite(body) => return add_nsite_connector(w, &body, language),
+            NewConnector::Blossom(body) => return add_blossom_connector(w, &body, language),
             NewConnector::Temporary {} => return add_temporary_connector(w),
             NewConnector::Manual {
                 name,
@@ -1582,7 +1611,7 @@ pub(crate) async fn add_connector(
                     None,
                     (!test.rows.is_empty()).then_some(&test),
                 )?;
-                return added_folder_connector(w, id);
+                return added_folder_connector(w, id, language);
             }
         };
         let root = expand_home(root.trim());
@@ -1613,7 +1642,7 @@ pub(crate) async fn add_connector(
             None,
             Some(&test),
         )?;
-        added_folder_connector(w, id)
+        added_folder_connector(w, id, language)
     })
     .await
 }
@@ -1707,6 +1736,7 @@ pub(crate) fn expand_home(path: &str) -> String {
 pub(crate) async fn host_backup_plan(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
+    RequestLanguage(language): RequestLanguage,
 ) -> ApiResult {
     blocking(shared, move |w| {
         let host = w.collection.connector(ConnectorId(id))?;
@@ -1715,7 +1745,7 @@ pub(crate) async fn host_backup_plan(
         } else {
             None
         };
-        Ok(Json(backup_view(w, &host, folder.as_deref())?))
+        Ok(Json(backup_view(w, &host, folder.as_deref(), language)?))
     })
     .await
 }
@@ -1725,12 +1755,16 @@ fn backup_view(
     w: &Workspace,
     host: &ConnectorRow,
     folder: Option<&std::path::Path>,
+    language: Language,
 ) -> Result<Value, ApiError> {
     let manifest = folder
         .map(|path| backup_manifest(w, host, path))
         .transpose()?;
     let plan = backup_plan(w, host, manifest.as_ref().zip(folder))?;
-    Ok(json!({ "plan": plan, "folder": folder, "server": w.rules.is_some() }))
+    let mut shown =
+        serde_json::to_value(&plan).map_err(|error| ApiError::internal(error.to_string()))?;
+    shown["warning"] = json!(plan.warning(language));
+    Ok(json!({ "plan": shown, "folder": folder, "server": w.rules.is_some() }))
 }
 
 /// Copy a host on the desktop or make a server ZIP ticket.
@@ -1890,6 +1924,7 @@ pub(crate) async fn host_backup_folder(
     Extension(shared): Extension<Shared>,
     Extension(picker): Extension<Option<crate::FolderPicker>>,
     Path(id): Path<i64>,
+    RequestLanguage(language): RequestLanguage,
     body: Option<Json<BackupFolder>>,
 ) -> ApiResult {
     let typed = body
@@ -1930,7 +1965,7 @@ pub(crate) async fn host_backup_folder(
         let host = w.collection.connector(ConnectorId(id))?;
         let folder = checked_backup_folder(w, &folder)?;
         // Read the plan first. A failed read keeps the earlier folder.
-        let view = backup_view(w, &host, Some(&folder))?;
+        let view = backup_view(w, &host, Some(&folder), language)?;
         w.collection.set_host_backup_folder(host.id, &folder)?;
         Ok(Json(view))
     })
@@ -2194,6 +2229,7 @@ fn folder_move_host(row: &ConnectorRow) -> Result<LocalFolder, ApiError> {
 pub(crate) async fn connector_folder_move_plan(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<FolderMoveRequest>,
 ) -> ApiResult {
     blocking(shared, move |w| {
@@ -2201,7 +2237,7 @@ pub(crate) async fn connector_folder_move_plan(
         let host = folder_move_host(&row)?;
         let root = folder_move_root(&body.root)?;
         to_json(
-            host.plan_folder_move(std::path::Path::new(&root))
+            host.plan_folder_move(std::path::Path::new(&root), language)
                 .map_err(|error| folder_move_error(&error))?,
         )
     })
@@ -4477,6 +4513,7 @@ pub(crate) struct HostTestRequest {
 pub(crate) async fn connector_test(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
+    RequestLanguage(language): RequestLanguage,
     request: Option<Json<HostTestRequest>>,
 ) -> ApiResult {
     blocking(shared, move |w| {
@@ -4515,7 +4552,7 @@ pub(crate) async fn connector_test(
         if !test.rows.is_empty() {
             w.collection.set_connector_test(row.id, &test)?;
         }
-        to_json(test)
+        to_json(test.in_language(language))
     })
     .await
 }
@@ -4575,6 +4612,7 @@ fn host_test_file(
 /// The feed files on the host of a connector (ADR 0019). Each candidate
 /// tells if the collection already has it.
 pub(crate) async fn connector_feeds(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
@@ -4607,7 +4645,7 @@ pub(crate) async fn connector_feeds(
                 );
                 if let Some(address) = made.public_url(&c.path)
                     && let Some(proof) = studio_core::inbox::found_held_guid(
-                        &w.index, &w.web, &addresses, &address, c,
+                        &w.index, &w.web, &addresses, &address, c, language,
                     )
                 {
                     value["held_guid"] = json!(proof);
@@ -4715,7 +4753,9 @@ pub(crate) async fn discover(
                         .map(|(dot, label)| json!({ "label": label, "dot": dot }))
                 );
             }
-            if let Some(notice) = collection_guid_notice(w, &f.url, f.podcast_guid.as_deref())? {
+            if let Some(notice) =
+                collection_guid_notice(w, &f.url, f.podcast_guid.as_deref(), language)?
+            {
                 value["guid_notice"] = json!(notice);
             }
             feeds.push(value);
@@ -4994,6 +5034,7 @@ fn collection_guid_notice(
     w: &Workspace,
     url: &str,
     guid: Option<&str>,
+    language: Language,
 ) -> Result<Option<String>, ApiError> {
     let Some(guid) = guid else {
         return Ok(None);
@@ -5007,8 +5048,10 @@ fn collection_guid_notice(
         }
         let known = row.known_guid.as_deref().or(row.podcast_guid.as_deref());
         if known.is_some_and(|known| known != guid) {
-            return Ok(Some(format!(
-                "{url} is in the collection already with a different GUID."
+            return Ok(Some(text::text(
+                language,
+                "add-different-guid",
+                &[("url", text::Value::Text(url))],
             )));
         }
         return Ok(None);
@@ -5049,6 +5092,7 @@ fn add_read_feed(
 /// Add read-only feeds by address (ADR 0020). A feed that the collection
 /// has is not added again.
 pub(crate) async fn import_feeds(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Json(body): Json<Import>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
@@ -5075,7 +5119,7 @@ pub(crate) async fn import_feeds(
                 },
             };
             if let Some(notice) =
-                collection_guid_notice(w, &found.url, found.feed.podcast_guid.as_deref())?
+                collection_guid_notice(w, &found.url, found.feed.podcast_guid.as_deref(), language)?
             {
                 notices.push(notice);
             }
@@ -5535,6 +5579,7 @@ fn credit_role(value: &str) -> Result<PublisherRole, ApiError> {
 
 /// Read the release credits through the core (ADR 0257).
 pub(crate) async fn release_credits(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
@@ -5542,7 +5587,8 @@ pub(crate) async fn release_credits(
         w.collection.feed(FeedId(id))?;
         Ok(Json(json!(publisher::release_credits(
             &w.collection,
-            FeedId(id)
+            FeedId(id),
+            language
         )?)))
     })
     .await
@@ -5552,6 +5598,7 @@ fn change_release_credit(
     w: &Workspace,
     release: FeedId,
     selection: Option<(PublisherRole, Option<FeedId>)>,
+    language: Language,
     change: impl FnOnce() -> Result<(), publisher::PublisherError>,
 ) -> Result<publisher::ReleaseCredits, ApiError> {
     w.collection.feed(release)?;
@@ -5575,10 +5622,18 @@ fn change_release_credit(
         }
         return Err(error);
     }
-    publisher::release_credits(&w.collection, release).map_err(ApiError::from)
+    publisher::release_credits(&w.collection, release, language).map_err(ApiError::from)
 }
 
-fn credit_response(w: &Workspace, credits: &publisher::ReleaseCredits, notice: &str) -> ApiResult {
+/// The answer of a credit change. `notice` is one complete sentence, and the
+/// answer adds the sentence about the write.
+fn credit_response(
+    w: &Workspace,
+    credits: &publisher::ReleaseCredits,
+    notice: &str,
+    language: Language,
+) -> ApiResult {
+    let notice = not_written(notice, language);
     let set = catalog_change_set(w)?;
     Ok(Json(json!({
         "credits": credits,
@@ -5588,8 +5643,16 @@ fn credit_response(w: &Workspace, credits: &publisher::ReleaseCredits, notice: &
     })))
 }
 
+fn not_written(notice: &str, language: Language) -> String {
+    format!(
+        "{notice} {}",
+        text::text(language, "release-not-written", &[])
+    )
+}
+
 /// Set one credit field through the core (ADR 0257 item 8).
 pub(crate) async fn set_release_credit(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<ReleaseCreditBody>,
@@ -5598,26 +5661,37 @@ pub(crate) async fn set_release_credit(
         let release = FeedId(id);
         let role = credit_role(&body.role)?;
         let page = body.page.map(FeedId);
-        let credits = change_release_credit(w, release, Some((role, page)), || {
+        let credits = change_release_credit(w, release, Some((role, page)), language, || {
             publisher::set_release_page(&w.collection, release, role, page)
         })?;
         let title = pipeline::draft_model(&w.collection, release)?
             .0
             .title
             .unwrap_or_default();
-        let (page, word) = match role {
-            PublisherRole::Artist => (credits.artist.as_ref(), "artist"),
-            PublisherRole::Label => (credits.label.as_ref(), "label"),
-            _ => (credits.publisher.as_ref(), "publisher"),
+        let page = match role {
+            PublisherRole::Artist => credits.artist.as_ref(),
+            PublisherRole::Label => credits.label.as_ref(),
+            _ => credits.publisher.as_ref(),
         };
         let notice = if let Some(page) = page {
-            format!("{} is now the {word} of {title}.", page.title)
-        } else if role == PublisherRole::Label {
-            format!("{title} is independent.")
+            let values = [
+                ("page", text::Value::Text(&page.title)),
+                ("title", text::Value::Text(&title)),
+            ];
+            match role {
+                PublisherRole::Artist => text::text(language, "release-page-artist", &values),
+                PublisherRole::Label => text::text(language, "release-page-label", &values),
+                _ => text::text(language, "release-page-publisher", &values),
+            }
         } else {
-            format!("{title} is self-published.")
+            let values = [("title", text::Value::Text(&title))];
+            if role == PublisherRole::Label {
+                text::text(language, "release-independent", &values)
+            } else {
+                text::text(language, "release-self-published", &values)
+            }
         };
-        credit_response(w, &credits, &format!("{notice} Not written yet."))
+        credit_response(w, &credits, &notice, language)
     })
     .await
 }
@@ -5632,6 +5706,7 @@ pub(crate) struct ArtistReleasesBody {
 
 /// Add releases to an artist through the core (ADR 0322 items 20 and 21).
 pub(crate) async fn add_artist_releases(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<ArtistReleasesBody>,
@@ -5696,6 +5771,7 @@ pub(crate) async fn add_artist_releases(
                 artist,
                 &body.releases,
                 &music_index,
+                language,
             )
             .map_err(ApiError::from)
         })();
@@ -5712,13 +5788,9 @@ pub(crate) async fn add_artist_releases(
         let name = files_feed(w, artist)?
             .and_then(|feed| feed.title)
             .or(row.title)
-            .unwrap_or_else(|| "Untitled feed".into());
-        let n = result.changed.len() + result.listed.len();
-        let notice = match n {
-            0 => format!("Each selected release is already on {name}."),
-            1 => format!("1 release is now on {name}. Not written yet."),
-            _ => format!("{n} releases are now on {name}. Not written yet."),
-        };
+            .unwrap_or_else(|| text::text(language, "untitled-feed", &[]));
+        let count = result.changed.len() + result.listed.len();
+        let notice = artist_releases_notice(count, &name, language);
         let set = catalog_change_set(w)?;
         Ok(Json(json!({
             "changed": result.changed,
@@ -5732,23 +5804,46 @@ pub(crate) async fn add_artist_releases(
     .await
 }
 
+/// The sentence about the releases that are now on the artist page `name`.
+fn artist_releases_notice(count: usize, name: &str, language: Language) -> String {
+    if count == 0 {
+        return text::text(
+            language,
+            "release-artist-unchanged",
+            &[("name", text::Value::Text(name))],
+        );
+    }
+    let added = text::text(
+        language,
+        "release-artist-added",
+        &[
+            ("count", text::Value::count(count)),
+            ("name", text::Value::Text(name)),
+        ],
+    );
+    not_written(&added, language)
+}
+
 /// Remove the release alias through the core (ADR 0257 item 3).
 pub(crate) async fn clear_release_alias(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
     blocking(shared, move |w| {
         let release = FeedId(id);
-        let credits = change_release_credit(w, release, None, || {
+        let credits = change_release_credit(w, release, None, language, || {
             publisher::clear_release_alias(&w.collection, release)
         })?;
-        credit_response(w, &credits, "Release alias cleared. Not written yet.")
+        let notice = text::text(language, "release-alias-cleared", &[]);
+        credit_response(w, &credits, &notice, language)
     })
     .await
 }
 
 /// Remove the other credit pages through the core (ADR 0257 item 11).
 pub(crate) async fn remove_other_credit_pages(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<ReleaseCreditBody>,
@@ -5756,16 +5851,18 @@ pub(crate) async fn remove_other_credit_pages(
     blocking(shared, move |w| {
         let release = FeedId(id);
         let role = credit_role(&body.role)?;
-        let credits = change_release_credit(w, release, Some((role, None)), || {
+        let credits = change_release_credit(w, release, Some((role, None)), language, || {
             publisher::remove_other_pages(&w.collection, release, role)
         })?;
-        credit_response(w, &credits, "Other linked pages removed. Not written yet.")
+        let notice = text::text(language, "release-other-pages-removed", &[]);
+        credit_response(w, &credits, &notice, language)
     })
     .await
 }
 
 /// Apply a page change through the core (ADR 0254 item 26).
 pub(crate) async fn change_page(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<PageChangeBody>,
@@ -5784,6 +5881,7 @@ pub(crate) async fn change_page(
             Some(&library),
             &request,
             false,
+            language,
             |id| ensure_draft(w, id),
         )?;
         let set = catalog_change_set(w)?;
@@ -5800,6 +5898,7 @@ pub(crate) async fn change_page(
 
 /// Preview a page change without database changes (ADR 0254 item 25).
 pub(crate) async fn preview_page_change(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Query(query): Query<PageChangeQuery>,
@@ -5834,6 +5933,7 @@ pub(crate) async fn preview_page_change(
             Some(&library),
             &request,
             true,
+            language,
             |id| ensure_draft(w, id),
         )?;
         Ok(Json(json!(preview)))
@@ -6103,7 +6203,7 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId, language: Language) -> ApiRe
     let base = draft_source(w, id)?;
     let bad_keys = bad_key_entries(&model, base.as_ref(), language);
     let hidden = model.hidden();
-    let live_problems = live::problems(&model);
+    let live_problems = live::problems(&model, language);
     // Each person keeps its own list, so the panel "From People" can name the
     // person and use its proposals (ADR 0280 items 3 and 4).
     let proposals = change_set::proposals(&w.collection, &[id])?;
@@ -6654,7 +6754,8 @@ pub(crate) async fn set_live_status(
         .await?;
         if let Some(url) = url {
             let status = blocking_unlocked(move || Ok(streams.check_stream(&url))).await?;
-            if let Some(text) = status.refusal() {
+            // The text goes into an error, so it is in English.
+            if let Some(text) = status.refusal(Language::En) {
                 return Err(ApiError::new(StatusCode::CONFLICT, "stream_not_live", text));
             }
             checked_revision = Some(revision);
@@ -6709,6 +6810,7 @@ pub(crate) struct StreamAddress {
 /// gives `live`, `server_type`, `cause`, `fill_type`, `fill_label` and
 /// `type_warning`.
 pub(crate) async fn check_stream(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Json(body): Json<StreamAddress>,
 ) -> ApiResult {
@@ -6722,11 +6824,11 @@ pub(crate) async fn check_stream(
     let type_warning = status
         .server_type
         .as_deref()
-        .and_then(|server| live::stream_type_warning(server, body.media_type.as_deref()));
+        .and_then(|server| live::stream_type_warning(server, body.media_type.as_deref(), language));
     Ok(Json(json!({
         "live": status.live,
         "server_type": status.server_type,
-        "cause": status.cause,
+        "cause": status.cause.map(|cause| cause.text(language)),
         "fill_type": fill_type,
         "fill_label": fill_label,
         "type_warning": type_warning,
@@ -6969,10 +7071,10 @@ impl studio_core::stream::StreamCheck for AnsweredStreams {
         self.0
             .get(url)
             .cloned()
-            .unwrap_or_else(|| studio_core::stream::StreamStatus {
+            .unwrap_or(studio_core::stream::StreamStatus {
                 live: false,
                 server_type: None,
-                cause: Some("The stream check gave no answer.".to_owned()),
+                cause: Some(studio_core::stream::StreamCause::NotChecked),
             })
     }
 }
@@ -7018,7 +7120,7 @@ fn diff_json_with_streams(
     // The core sets the date one time for a change, so a second diff has
     // the same ID (ADR 0127 items 4 and 5).
     let build_date = pipeline::set_build_date(&w.collection, id, checked)?;
-    let mut diff = pipeline::diff_checked(&w.collection, &hosts, &library, streams, id)?;
+    let mut diff = pipeline::diff_checked(&w.collection, &hosts, &library, streams, id, language)?;
     studio_core::review::word_hidden_row(&mut diff.fields, language);
     let base = w.collection.draft(id)?.map(|draft| draft.base_xml);
     let newer_writer = base
@@ -11990,11 +12092,13 @@ fn change_blocked(w: &Workspace, id: FeedId) -> Option<&'static str> {
 fn catalog_places(
     feeds: &[(FeedRow, Option<Feed>)],
     kept: &[(FeedId, FeedId)],
+    language: Language,
 ) -> Vec<Option<String>> {
     feeds
         .iter()
         .map(|(row, _)| {
-            publisher::has_catalog_place(row).then(|| publisher::catalog_place(feeds, kept, row.id))
+            publisher::has_catalog_place(row)
+                .then(|| publisher::catalog_place(feeds, kept, row.id, language))
         })
         .collect()
 }
@@ -12039,15 +12143,15 @@ fn catalog_review_json(
             before_kept.push((upper, lower));
         }
     }
-    let now = catalog_places(&before, &before_kept);
-    let after_places = catalog_places(&after, &after_kept);
+    let now = catalog_places(&before, &before_kept, language);
+    let after_places = catalog_places(&after, &after_kept, language);
     let before_parts: Vec<_> = before
         .iter()
-        .map(|(row, _)| publisher::catalog_place_parts(&before, &before_kept, row.id))
+        .map(|(row, _)| publisher::catalog_place_parts(&before, &before_kept, row.id, language))
         .collect();
     let after_parts: Vec<_> = after
         .iter()
-        .map(|(row, _)| publisher::catalog_place_parts(&after, &after_kept, row.id))
+        .map(|(row, _)| publisher::catalog_place_parts(&after, &after_kept, row.id, language))
         .collect();
     let changes: Vec<_> = after
         .iter()

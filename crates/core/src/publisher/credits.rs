@@ -17,7 +17,9 @@ use super::{
     roles_from_rel, same_name,
 };
 use crate::discover;
+use crate::text;
 use crate::web::Web;
+use musicindex_language::Language;
 
 type Models = [(FeedRow, Option<Feed>)];
 
@@ -90,9 +92,41 @@ fn credit_page(feeds: &Models, link: &RemoteItem) -> ReleasePage {
                     .or_else(|| link.feed_guid.clone())
                     .unwrap_or_else(|| "outside Studio".into())
             },
-            |(row, model)| title(row, model.as_ref()),
+            |(row, model)| title(row, model.as_ref(), Language::En),
         ),
         link: link.clone(),
+    }
+}
+
+/// The words that Studio gives to a page with no title, in `language`. The
+/// reads for a decision keep the English words.
+fn name_page(feeds: &Models, page: &mut ReleasePage, language: Language) {
+    if let Some(id) = page.id {
+        if let Some((row, model)) = feeds.iter().find(|(row, _)| row.id == id) {
+            page.title = title(row, model.as_ref(), language);
+        }
+    } else if page.link.title.is_none()
+        && page.link.feed_url.is_none()
+        && page.link.feed_guid.is_none()
+    {
+        page.title = text::text(language, "name-outside-studio", &[]);
+    }
+}
+
+fn name_pages(feeds: &Models, credits: &mut ReleaseCredits, language: Language) {
+    let pages = [
+        &mut credits.artist,
+        &mut credits.label,
+        &mut credits.publisher,
+        &mut credits.follows,
+    ]
+    .into_iter()
+    .flatten()
+    .chain(&mut credits.other_artists)
+    .chain(&mut credits.other_labels)
+    .chain(&mut credits.other_publishers);
+    for page in pages {
+        name_page(feeds, page, language);
     }
 }
 
@@ -149,12 +183,12 @@ fn follows(
         let url = crate::manual_upload::link_url(collection, row).ok()?;
         Some(ReleasePage {
             id: Some(id),
-            title: title(row, model.as_ref()),
+            title: title(row, model.as_ref(), Language::En),
             link: RemoteItem {
                 medium: Some("publisher".into()),
                 feed_guid: party.guid,
                 feed_url: url,
-                title: Some(title(row, model.as_ref())),
+                title: Some(title(row, model.as_ref(), Language::En)),
                 rel: Some("hosting".into()),
                 ..RemoteItem::default()
             },
@@ -250,6 +284,7 @@ pub fn written_release_publisher(
     collection: &Collection,
     library: Option<&Library>,
     release: FeedId,
+    language: Language,
 ) -> Result<Option<ReleasePage>, PublisherError> {
     let feeds = collection
         .feeds()?
@@ -259,7 +294,9 @@ pub fn written_release_publisher(
             (row, model)
         })
         .collect::<Vec<_>>();
-    Ok(credits(collection, &feeds, release)?.publisher)
+    let mut view = credits(collection, &feeds, release)?;
+    name_pages(&feeds, &mut view, language);
+    Ok(view.publisher)
 }
 
 /// Read the release credits without changing a draft.
@@ -270,6 +307,7 @@ pub fn written_release_publisher(
 pub fn release_credits(
     collection: &Collection,
     release: FeedId,
+    language: Language,
 ) -> Result<ReleaseCredits, PublisherError> {
     check_release(collection, release)?;
     let feeds = models(collection, None)?;
@@ -285,6 +323,7 @@ pub fn release_credits(
     {
         view.changed_roles = changed_credit_roles(&feeds, &source, draft);
     }
+    name_pages(&feeds, &mut view, language);
     Ok(view)
 }
 
@@ -433,7 +472,7 @@ fn change_release_page(
         write_artist_title(collection, release)?;
     }
     if role != PublisherRole::Hosting && before.publisher_follows {
-        let after = release_credits(collection, release)?;
+        let after = release_credits(collection, release, Language::En)?;
         // Use the tree before the change.
         // The publisher before the change must not become a parent of the selected label.
         let following = follows(
@@ -459,7 +498,7 @@ fn change_release_page(
 }
 
 fn write_artist_title(collection: &Collection, release: FeedId) -> Result<(), PublisherError> {
-    let page = release_credits(collection, release)?
+    let page = release_credits(collection, release, Language::En)?
         .artist
         .ok_or_else(|| invalid("select an artist page"))?;
     pipeline::edit_draft(collection, release, |feed| feed.author = Some(page.title))?;
@@ -680,7 +719,7 @@ fn check_artist_releases<'a>(
         }) {
             return Err(refused_release(&format!(
                 "{} is in your collection. Select it there.",
-                title(row, model.as_ref())
+                title(row, model.as_ref(), Language::En)
             )));
         }
         let party = super::Party {
@@ -694,9 +733,6 @@ fn check_artist_releases<'a>(
                 .any(|entry| entry.item_guid.is_none() && names(&entry.value, &party))
         });
         if !listed {
-            result
-                .listed
-                .push(item.title.clone().unwrap_or_else(|| "Untitled feed".into()));
             unlisted.push(item);
         }
     }
@@ -749,14 +785,20 @@ pub fn add_releases_to_artist(
     artist: FeedId,
     releases: &[FeedId],
     music_index: &[RemoteItem],
+    language: Language,
 ) -> Result<ArtistReleases, PublisherError> {
     catalog_change(collection, || {
-        let (result, unlisted) =
+        let (mut result, unlisted) =
             check_artist_releases(collection, library, artist, releases, music_index)?;
         for &release in &result.changed {
             change_release_page(collection, release, PublisherRole::Artist, Some(artist))?;
         }
         for item in unlisted {
+            result.listed.push(
+                item.title
+                    .clone()
+                    .unwrap_or_else(|| text::text(language, "untitled-feed", &[])),
+            );
             list_on_page(
                 collection,
                 artist,

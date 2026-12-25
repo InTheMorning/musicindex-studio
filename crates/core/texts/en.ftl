@@ -233,3 +233,211 @@ inbox-nostr-add-key = Add a Nostr key to { $title } to send by Nostr.
 inbox-nostr-needs-secret = To send by Nostr, Studio needs the secret of { $key }.
 inbox-nostr-add-secret = Add it to a file host, or connect a signer with that key.
 inbox-nostr-no-relays = { $title } has no list of relays for messages, so Studio cannot send by Nostr.
+
+# The stream check: why a stream is not live. { $error } and { $status } come
+# from the stream server or from the network.
+stream-no-answer-in-time = The stream server did not answer in { $seconds } seconds.
+stream-no-bytes-left = The stream check has no bytes left to read.
+stream-not-http = The stream address is not an http or https address.
+stream-server-no-answer = The stream server did not answer: { $error }
+stream-server-status = The stream server answered with status { $status }.
+stream-server-stopped = The stream server stopped the answer: { $error }
+stream-no-data = The stream server sent no data.
+stream-variant-is-main = The variant playlist is a main playlist again.
+stream-no-variant = The main playlist has no variant.
+stream-variant-not-live = The main playlist answers, but its first variant { $variant } is not live. { $cause }
+stream-end-list = The playlist has #EXT-X-ENDLIST, so it is a recording.
+stream-no-segment = The playlist has no segment.
+stream-playlist-too-large = Studio cannot read the complete playlist with this byte limit.
+stream-web-page = The address gives a web page or a text, not a stream.
+stream-file = The stream server sends a file with a length, not a live stream.
+stream-not-audio = The stream server does not send audio.
+stream-dash-recording = The DASH manifest is not dynamic, so it is a recording.
+stream-not-checked-address = The stream check gave no answer.
+stream-gives-no-answer = The stream gives no answer.
+stream-cannot-go-live = Studio cannot go live, because the stream is not live: { $cause }
+
+# Live shows: the check of the stream in Review.
+stream-sent-no-answer = The stream server sent no answer.
+stream-check-failed = Studio could not check the stream: { $cause }
+stream-check-no-type = Studio could not check the stream: The stream server sent no type.
+stream-type-mismatch = The feed gives { $feed }, but the stream server sends { $server }. Apps cannot play this stream.
+
+# Live shows: the problems of a show.
+live-add-socket-io = Podcasting 2.0 apps use only the Socket.IO address. Add it too.
+live-no-start = This show has no start time.
+live-start-no-zone = The start time is not a time with a zone.
+live-end-no-zone = The end time is not a time with a zone.
+live-ends-before-start = The show ends before it starts.
+live-ended-in-future = The show has ended, but its end time is in the future.
+live-no-stream = This show has no stream address.
+live-no-stream-type = Choose a stream type, or click Check to get the type from the stream server.
+live-type-extension = The stream type { $type } does not agree with the stream address, which ends in .{ $extension }.
+live-no-content-link = This show has no content link.
+live-bad-status = This show has a status that is not pending, live or ended.
+stream-type-warning = The stream server sends { $server }, but the stream type is { $current }.
+
+# The test of a file host: the names of the checks.
+host-check-signer = Signer
+host-check-login = Login
+host-check-write = Write
+host-check-conditional-write = Conditional write
+host-check-public-address = Public address
+host-check-folder = Folder
+host-check-blossom-server = Blossom server
+host-check-relay = Relay
+host-check-connect = Connect
+host-check-host-key = Host key
+host-check-delete = Delete
+host-check-rename = Rename
+
+# The test of a file host: the results of the checks.
+host-result-probe-matches = The public file matches the probe file.
+host-result-no-public-address = Music apps cannot find your songs.
+host-result-different-bytes = The public file has different bytes.
+host-result-http-status = The public address returned HTTP { $status }.
+host-result-folder-exists = The folder exists.
+host-result-probe-written = Studio wrote the probe file.
+host-result-written-file-matches = The public file matches the written file.
+host-result-after-first-write = Studio checks the public address after the first write.
+host-result-answered = { $server } answered.
+host-result-key-accepted = The bucket accepted the key.
+host-result-conditions-refused = The bucket refused both incorrect conditions.
+host-result-probe-deleted = Studio deleted the probe file.
+host-result-probe-renamed = The server renamed the probe file.
+host-result-connected = Studio connected to the server.
+host-result-host-key-matches = The host key matches.
+host-result-login-accepted = The server accepted the login.
+host-result-vault-key-matches = The vault key matches the site key.
+host-result-signer-key-matches = The signer key matches the site key.
+host-result-probe-not-deleted = Studio could not delete the probe file. { $error }
+
+# The test of a file host: the step that corrects a problem.
+host-fix-enter-public-address = Enter the public address of the folder or bucket.
+host-fix-check-public-file = Make sure the public address gives the file from this host.
+host-fix-make-public = Make the bucket or folder public, or connect the custom domain to it.
+host-fix-select-folder = Select a folder that Studio can use.
+host-fix-allow-folder-write = Give Studio permission to write to the folder.
+host-fix-allow-probe-delete = Give Studio permission to delete the probe file.
+host-fix-write-feed-first = Write a feed to this host, then test again.
+host-fix-check-blossom-server = Check the Blossom server address.
+host-fix-enter-key = Enter the key of this file host.
+host-fix-check-bucket-key = Check the bucket address and enter its access key.
+host-fix-allow-key-write = Give the key permission to write to the bucket.
+host-fix-use-conditional-writes = Use a bucket that supports conditional writes.
+host-fix-allow-key-delete = Give the key permission to delete files from the bucket.
+host-fix-allow-login-write = Give the login permission to write to the folder.
+host-fix-use-posix-rename = Use an SFTP server that supports posix-rename.
+host-fix-allow-login-delete = Give the login permission to delete files from the folder.
+host-fix-check-server-address = Check the server address and port.
+host-fix-compare-fingerprint = Compare the fingerprint with the fingerprint from your provider.
+host-fix-check-login = Check the login method and its credentials.
+host-fix-check-folder-path = Check the folder path and its permissions.
+host-fix-connect-signer = Connect the signer for this site, then test again.
+host-fix-check-relay = Check the relay address.
+
+# The files of a file host: the result of the last upload check.
+on-site-match = Match
+on-site-not-at-address = Not at its address yet
+on-site-not-checked = Not checked
+on-site-different = Different on the site
+
+# The backup of a file host: the warnings about the list of files.
+backup-list-limit = Studio found more than { $count } files. The backup has only the first { $count }.
+backup-folders-not-read = { $count ->
+    [one] Studio cannot read { $count } folder. The backup does not have the files in it.
+   *[other] Studio cannot read { $count } folders. The backup does not have the files in them.
+}
+
+# A new folder for a folder file host: what the move does.
+folder-move-no-files = The folder has no files. Nothing moves.
+folder-move-files = Studio moves { $count } files to this folder. The public addresses stay the same.
+
+# People: the markers of the pages of a person.
+person-marker-label-page = Label page: { $title }
+person-marker-artist-page = Artist page: { $title }
+person-marker-link-label = { $title } has a label page. Link It
+person-marker-link-artist = { $title } has an artist page. Link It
+person-marker-feed = Person feed
+person-marker-no-feed = No person feed
+
+# The link state of a feed that Studio cannot read.
+link-not-read = Not read
+link-not-read-state = not read
+link-not-read-role = { $role } · not read
+link-not-read-help = Studio cannot read a copy of this feed.
+
+# The person feed: the lines of the sheet. { $article } is not shown, and it
+# selects a form.
+person-write-new-feed = A new feed: { $name } (person)
+person-write-releases = { $releases ->
+    [one] { $releases } release: the credit of { $name } gets the address of the person feed. No split changes.
+   *[other] { $releases } releases: the credit of { $name } gets the address of the person feed. No split changes.
+}
+person-write-page-new-credit = { $article ->
+    [an] { $page }: { $name } as an { $role }
+   *[a] { $page }: { $name } as a { $role }
+}
+person-write-page-credit = { $page }: the credit of { $name } gets the address of the person feed.
+
+# The person feed: a new credit that the feed can list.
+person-credit-row = { $release } credits { $name }
+person-credit-row-role = { $release } credits { $name } as { $role }
+
+# A feed with no title, in a list of the Catalog.
+name-feed-number = Feed { $id }
+
+# The Catalog: the place of a page or a release.
+catalog-place-self-published = Self-published
+catalog-place-published-by = Published by { $publishers }
+catalog-place-independent-self = Independent, self-published
+catalog-place-independent-published = Independent, published by { $publishers }
+catalog-place-on-self = On { $labels }, self-published
+catalog-place-on-published = On { $labels }, published by { $publishers }
+
+# The release credits: what a change did.
+release-page-artist = { $page } is now the artist of { $title }.
+release-page-label = { $page } is now the label of { $title }.
+release-page-publisher = { $page } is now the publisher of { $title }.
+release-independent = { $title } is independent.
+release-self-published = { $title } is self-published.
+release-artist-unchanged = Each selected release is already on { $name }.
+release-artist-added = { $count ->
+    [one] { $count } release is now on { $name }.
+   *[other] { $count } releases are now on { $name }.
+}
+release-alias-cleared = Release alias cleared.
+release-other-pages-removed = Other linked pages removed.
+release-not-written = Not written yet.
+
+# The passphrase strength: the warning and the suggestions of zxcvbn.
+passphrase-warning-straight-rows-of-keys-are-easy-to-guess = Straight rows of keys are easy to guess.
+passphrase-warning-short-keyboard-patterns-are-easy-to-guess = Short keyboard patterns are easy to guess.
+passphrase-warning-repeats-like-aaa-are-easy-to-guess = Repeats like "aaa" are easy to guess.
+passphrase-warning-repeats-like-abc-abc-are-only-slightly-harder-to-guess = Repeats like "abcabcabc" are only slightly harder to guess than "abc".
+passphrase-warning-this-is-a-top-ten-password = This is a top-10 common password.
+passphrase-warning-this-is-a-top-hundred-password = This is a top-100 common password.
+passphrase-warning-this-is-a-common-password = This is a very common password.
+passphrase-warning-this-is-similar-to-a-commonly-used-password = This is similar to a commonly used password.
+passphrase-warning-sequences-like-abc-are-easy-to-guess = Sequences like abc or 6543 are easy to guess.
+passphrase-warning-recent-years-are-easy-to-guess = Recent years are easy to guess.
+passphrase-warning-a-word-by-itself-is-easy-to-guess = A word by itself is easy to guess.
+passphrase-warning-dates-are-often-easy-to-guess = Dates are often easy to guess.
+passphrase-warning-names-and-surnames-by-themselves-are-easy-to-guess = Names and surnames by themselves are easy to guess.
+passphrase-warning-common-names-and-surnames-are-easy-to-guess = Common names and surnames are easy to guess.
+passphrase-suggestion-use-a-few-words-avoid-common-phrases = Use a few words, avoid common phrases.
+passphrase-suggestion-no-need-for-symbols-digits-or-uppercase-letters = No need for symbols, digits, or uppercase letters.
+passphrase-suggestion-add-another-word-or-two = Add another word or two. Uncommon words are better.
+passphrase-suggestion-capitalization-doesnt-help-very-much = Capitalization doesn't help very much.
+passphrase-suggestion-all-uppercase-is-almost-as-easy-to-guess-as-all-lowercase = All-uppercase is almost as easy to guess as all-lowercase.
+passphrase-suggestion-reversed-words-arent-much-harder-to-guess = Reversed words aren't much harder to guess.
+passphrase-suggestion-predictable-substitutions-dont-help-very-much = Predictable substitutions like '@' instead of 'a' don't help very much.
+passphrase-suggestion-use-a-longer-keyboard-pattern-with-more-turns = Use a longer keyboard pattern with more turns.
+passphrase-suggestion-avoid-repeated-words-and-characters = Avoid repeated words and characters.
+passphrase-suggestion-avoid-sequences = Avoid sequences.
+passphrase-suggestion-avoid-recent-years = Avoid recent years.
+passphrase-suggestion-avoid-years-that-are-associated-with-you = Avoid years that are associated with you.
+passphrase-suggestion-avoid-dates-and-years-that-are-associated-with-you = Avoid dates and years that are associated with you.
+
+# The add of a feed: an address of the collection with a different GUID.
+add-different-guid = { $url } is in the collection already with a different GUID.

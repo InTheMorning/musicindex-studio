@@ -27,6 +27,7 @@ use crate::musicindex::MusicIndex;
 use crate::people::{self, Person, PersonId, check_person, clear_merge_undo};
 use crate::pipeline::{self, FirstValues, PipelineError, PipelineErrorKind};
 use crate::roles;
+use crate::text::{self, Value};
 use crate::web::{Web, WebError, host_of};
 use crate::xml::Document;
 
@@ -263,7 +264,7 @@ fn unwritten_targets(
             name: names
                 .get(&key)
                 .cloned()
-                .unwrap_or_else(|| title(&row, draft.as_ref())),
+                .unwrap_or_else(|| title(&row, draft.as_ref(), Language::En)),
             guids: row.podcast_guid.into_iter().collect(),
             addresses: row
                 .public_url
@@ -815,6 +816,9 @@ pub struct MemberPage {
     pub group: Option<String>,
     /// The display name when the group differs from the first group of the role.
     pub group_hint: Option<String>,
+    /// The page has no title, and `title` has a word of Studio.
+    #[serde(skip)]
+    untitled: bool,
 }
 
 /// A release with a credit of the person.
@@ -828,11 +832,15 @@ pub struct CreditedRelease {
     pub points_elsewhere: bool,
 }
 
-fn title(row: &FeedRow, model: Option<&Feed>) -> String {
+fn known_title<'a>(row: &'a FeedRow, model: Option<&'a Feed>) -> Option<&'a str> {
     model
         .and_then(|feed| feed.title.as_deref().and_then(optional_text))
         .or_else(|| row.title.as_deref().and_then(optional_text))
-        .map_or_else(|| "Untitled feed".into(), str::to_owned)
+}
+
+fn title(row: &FeedRow, model: Option<&Feed>, language: Language) -> String {
+    known_title(row, model)
+        .map_or_else(|| text::text(language, "untitled-feed", &[]), str::to_owned)
 }
 
 fn credited_models(
@@ -864,14 +872,16 @@ fn credited_models(
 pub fn sheet_values(
     collection: &Collection,
     person: &Person,
+    language: Language,
 ) -> Result<SheetValues, PipelineError> {
-    sheet_with_models(collection, person, &mut cached_models(collection))
+    sheet_with_models(collection, person, &mut cached_models(collection), language)
 }
 
 fn sheet_with_models(
     collection: &Collection,
     person: &Person,
     model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+    language: Language,
 ) -> Result<SheetValues, PipelineError> {
     let (guid, url) = match current_person_feed(collection, person.id)? {
         Some(record) => {
@@ -889,11 +899,11 @@ fn sheet_with_models(
         .into_iter()
         .map(|(row, feed)| CreditedRelease {
             feed_id: row.id,
-            title: title(&row, Some(&feed)),
+            title: title(&row, Some(&feed), language),
             points_elsewhere: matched_credits(&feed, &matches).any(|(_, credit)| !accepts(credit)),
         })
         .collect();
-    let member_pages = member_pages(collection, person, &matches, accepts, model)?;
+    let mut member_pages = member_pages(collection, person, &matches, accepts, model)?;
     let websites = person_websites(person);
     let lookups = change_set::lookup_map(collection)?;
     let mut unread = Vec::new();
@@ -903,7 +913,7 @@ fn sheet_with_models(
             && crate::publisher::is_release(row.medium.as_deref())
             && model(id)?.is_none()
         {
-            unread.push(title(&row, None));
+            unread.push(title(&row, None, language));
         }
     }
     let picture = optional_text(&person.img).map(str::to_owned);
@@ -924,8 +934,16 @@ fn sheet_with_models(
         &member_pages,
     ))
     .map_err(|error| invalid(&error.to_string()))?;
+    let revision = crate::digest::sha256_hex(&[&profile]);
+    // The revision has the English title of a page with no title. Thus the
+    // language of a request does not change the revision.
+    for page in &mut member_pages {
+        if page.untitled {
+            page.title = text::text(language, "untitled-feed", &[]);
+        }
+    }
     Ok(SheetValues {
-        revision: crate::digest::sha256_hex(&[&profile]),
+        revision,
         release_count: releases.len(),
         name: person.name.clone(),
         picture,
@@ -1022,7 +1040,8 @@ fn member_pages(
             });
         member_pages.push(MemberPage {
             feed_id: id,
-            title: title(&row, feed.as_ref()),
+            title: title(&row, feed.as_ref(), Language::En),
+            untitled: known_title(&row, feed.as_ref()).is_none(),
             role: role.map(str::to_owned),
             group: group.map(str::to_owned),
             group_hint,
@@ -1106,7 +1125,7 @@ pub fn make_person_feed(
             return Err(invalid("This person has a person feed."));
         }
         let person = people::person(collection, person)?;
-        let sheet = sheet_values(collection, &person)?;
+        let sheet = sheet_values(collection, &person, Language::En)?;
         check_selection(request, &sheet)?;
         let website = sheet
             .website
@@ -1277,6 +1296,7 @@ impl KnownFeedSearch {
         &self,
         index: &MusicIndex,
         deadline: Instant,
+        language: Language,
     ) -> Result<Option<Vec<KnownPersonFeed>>, WebError> {
         let mut hits = Vec::new();
         for npub in &self.npubs {
@@ -1320,7 +1340,7 @@ impl KnownFeedSearch {
                     title: hit
                         .title
                         .filter(|title| !title.trim().is_empty())
-                        .unwrap_or_else(|| "Untitled feed".into()),
+                        .unwrap_or_else(|| text::text(language, "untitled-feed", &[])),
                     host: host_of(&url)?,
                     url,
                 })
@@ -1514,9 +1534,10 @@ pub fn write_list(
     person: &Person,
     request: &MakePersonFeed,
     connector: &dyn Connector,
+    language: Language,
 ) -> Result<WriteList, PipelineError> {
     let mut model = cached_models(collection);
-    let sheet = sheet_with_models(collection, person, &mut model)?;
+    let sheet = sheet_with_models(collection, person, &mut model, language)?;
     let path = pipeline::person_feed_path(collection, request.host, &request.path)?;
     check_selection(request, &sheet)?;
     let address = connector.public_url(&path);
@@ -1556,12 +1577,19 @@ pub fn write_list(
             releases += 1;
         }
     }
-    let mut lines = vec![format!("A new feed: {} (person)", sheet.name)];
+    let mut lines = vec![text::text(
+        language,
+        "person-write-new-feed",
+        &[("name", Value::Text(&sheet.name))],
+    )];
     if releases > 0 {
-        let word = if releases == 1 { "release" } else { "releases" };
-        lines.push(format!(
-            "{releases} {word}: the credit of {} gets the address of the person feed. No split changes.",
-            sheet.name
+        lines.push(text::text(
+            language,
+            "person-write-releases",
+            &[
+                ("releases", Value::count(releases)),
+                ("name", Value::Text(&sheet.name)),
+            ],
         ));
     }
     let mut count = 1 + releases;
@@ -1576,17 +1604,24 @@ pub fn write_list(
             .peekable();
         if credits.peek().is_none() {
             let (role, _) = member_role(person);
-            lines.push(format!(
-                "{}: {} as {} {}",
-                page.title,
-                sheet.name,
-                article(&role),
-                role
+            lines.push(text::text(
+                language,
+                "person-write-page-new-credit",
+                &[
+                    ("page", Value::Text(&page.title)),
+                    ("name", Value::Text(&sheet.name)),
+                    ("article", Value::Text(article(&role))),
+                    ("role", Value::Text(&role)),
+                ],
             ));
         } else if credits.any(|entry| link.changes(&entry.value)) {
-            lines.push(format!(
-                "{}: the credit of {} gets the address of the person feed.",
-                page.title, sheet.name
+            lines.push(text::text(
+                language,
+                "person-write-page-credit",
+                &[
+                    ("page", Value::Text(&page.title)),
+                    ("name", Value::Text(&sheet.name)),
+                ],
             ));
         } else {
             continue;
@@ -1679,7 +1714,11 @@ fn references_with<E: From<CollectionError>>(
 /// # Errors
 ///
 /// Gives an error when a collection read or a model read fails.
-pub fn section(collection: &Collection, person: PersonId) -> Result<Section, PipelineError> {
+pub fn section(
+    collection: &Collection,
+    person: PersonId,
+    language: Language,
+) -> Result<Section, PipelineError> {
     let mut model = cached_models(collection);
     let Some(record) = current_person_feed(collection, person)? else {
         return Ok(Section::NoPersonFeed);
@@ -1716,7 +1755,7 @@ pub fn section(collection: &Collection, person: PersonId) -> Result<Section, Pip
                 pages.push(ListedPage {
                     feed_id: page.map(|row| row.id),
                     title: page
-                        .map(|row| title(row, page_model.as_ref()))
+                        .map(|row| title(row, page_model.as_ref(), language))
                         .or(listing.title),
                     guid: listing.feed_guid,
                     url: listing.feed_url,
@@ -1770,17 +1809,19 @@ pub struct CreditOffers {
 pub fn new_credits(
     collection: &Collection,
     person: &Person,
+    language: Language,
 ) -> Result<CreditOffers, PipelineError> {
-    offers_with_models(collection, person, &mut cached_models(collection))
+    offers_with_models(collection, person, &mut cached_models(collection), language)
 }
 
 fn offers_with_models(
     collection: &Collection,
     person: &Person,
     model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+    language: Language,
 ) -> Result<CreditOffers, PipelineError> {
     let rows = match credit_target(collection, person.id, model)? {
-        Some((_, feed, link)) => credit_offers(collection, person, &feed, &link, model)?,
+        Some((_, feed, link)) => credit_offers(collection, person, &feed, &link, model, language)?,
         None => Vec::new(),
     };
     Ok(CreditOffers {
@@ -1824,7 +1865,7 @@ fn check_credit_offer(
     model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
 ) -> Result<(FeedRow, FeedLink), PipelineError> {
     if let Some((row, feed, link)) = credit_target(collection, person.id, model)?
-        && credit_offers(collection, person, &feed, &link, model)?
+        && credit_offers(collection, person, &feed, &link, model, Language::En)?
             .iter()
             .any(|offer| offer.feed_id == release)
     {
@@ -1844,6 +1885,7 @@ fn credit_offers(
     feed: &Feed,
     link: &FeedLink,
     model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+    language: Language,
 ) -> Result<Vec<NewCreditRow>, PipelineError> {
     let guids = known_guids(&references_with(collection, &collection.feeds()?, model)?);
     let matches = CorrectMatch::for_person(person);
@@ -1865,15 +1907,22 @@ fn credit_offers(
             .then_some(credit)
         });
         if let Some(credit) = missing.next() {
-            let release = title(&row, Some(&release));
-            let mut text = format!("{release} credits {}", person.name);
-            if let Some(role) = credit.role.as_deref().and_then(optional_text) {
-                text.push_str(" as ");
-                text.push_str(role);
-            }
+            let release = title(&row, Some(&release), language);
+            let role = credit.role.as_deref().and_then(optional_text);
+            let mut values = vec![
+                ("release", Value::Text(&release)),
+                ("name", Value::Text(&person.name)),
+            ];
+            let sentence = match role {
+                Some(role) => {
+                    values.push(("role", Value::Text(role)));
+                    text::text(language, "person-credit-row-role", &values)
+                }
+                None => text::text(language, "person-credit-row", &values),
+            };
             rows.push(NewCreditRow {
                 feed_id: row.id,
-                text,
+                text: sentence,
             });
         }
     }
@@ -2025,7 +2074,7 @@ pub fn credits(
 ) -> Result<(CreditOffers, Vec<CreditLinkState>), PipelineError> {
     let mut model = cached_models(collection);
     Ok((
-        offers_with_models(collection, person, &mut model)?,
+        offers_with_models(collection, person, &mut model, language)?,
         states_with_models(collection, person, &mut model, language)?,
     ))
 }

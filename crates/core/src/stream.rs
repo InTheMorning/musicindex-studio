@@ -8,8 +8,11 @@
 use std::io::Read;
 
 use std::time::{Duration, Instant};
+
+use musicindex_language::Language;
 use ureq::ResponseExt as _;
 
+use crate::text::{self, Value};
 use crate::web::{Web, WebErrorKind};
 
 /// The most seconds that a stream check reads (ADR 0162 item 2).
@@ -18,22 +21,128 @@ pub const STREAM_CHECK_SECONDS: u64 = 8;
 pub const STREAM_CHECK_BYTES: u64 = 256 * 1024;
 
 /// The result of a stream check.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StreamStatus {
     /// True when the stream is live.
     pub live: bool,
     /// The type that the stream server sends, without parameters.
     pub server_type: Option<String>,
-    /// The reason in English when the stream is not live.
-    pub cause: Option<String>,
+    /// The reason when the stream is not live.
+    pub cause: Option<StreamCause>,
+}
+
+/// The reason why a stream is not live. The check has no language, so
+/// [`StreamCause::text`] makes the sentence for a view.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StreamCause {
+    /// The stream server did not answer in time.
+    NoAnswerInTime {
+        /// The time limit of the check.
+        seconds: u64,
+    },
+    /// The byte limit of the check has no bytes left.
+    NoBytesLeft,
+    /// The address is not an `http` or `https` address.
+    NotHttpAddress,
+    /// The network policy refused the address. It holds the error in English.
+    Refused(String),
+    /// The request failed. It holds the error in English.
+    NoAnswer(String),
+    /// The stream server answered with this HTTP status.
+    Status(u16),
+    /// The read of the answer failed. It holds the error in English.
+    AnswerStopped(String),
+    /// The answer has no data.
+    NoData,
+    /// A variant playlist is a main playlist.
+    VariantIsMain,
+    /// A main playlist has no variant.
+    NoVariant,
+    /// The first variant of a main playlist is not live.
+    Variant {
+        /// The address of the variant, as the main playlist gives it.
+        variant: String,
+        /// Why the variant is not live.
+        cause: Box<StreamCause>,
+    },
+    /// The playlist has `#EXT-X-ENDLIST`.
+    EndList,
+    /// The playlist has no segment.
+    NoSegment,
+    /// The playlist is larger than the byte limit.
+    PlaylistTooLarge,
+    /// The address gives a web page or a text.
+    Page,
+    /// The answer has a length, so it is a file.
+    File,
+    /// The answer is not audio.
+    NotAudio,
+    /// The DASH manifest is not dynamic.
+    DashNotDynamic,
+    /// A caller has no answer of a check for the address.
+    NotChecked,
+}
+
+impl StreamCause {
+    /// The sentence in `language`. An error stays in English.
+    #[must_use]
+    pub fn text(&self, language: Language) -> String {
+        match self {
+            Self::NoAnswerInTime { seconds } => text::text(
+                language,
+                "stream-no-answer-in-time",
+                &[(
+                    "seconds",
+                    Value::Count(i64::try_from(*seconds).unwrap_or(i64::MAX)),
+                )],
+            ),
+            Self::NoBytesLeft => text::text(language, "stream-no-bytes-left", &[]),
+            Self::NotHttpAddress => text::text(language, "stream-not-http", &[]),
+            Self::Refused(error) => error.clone(),
+            Self::NoAnswer(error) => text::text(
+                language,
+                "stream-server-no-answer",
+                &[("error", Value::Text(error))],
+            ),
+            Self::Status(status) => text::text(
+                language,
+                "stream-server-status",
+                &[("status", Value::Text(&status.to_string()))],
+            ),
+            Self::AnswerStopped(error) => text::text(
+                language,
+                "stream-server-stopped",
+                &[("error", Value::Text(error))],
+            ),
+            Self::NoData => text::text(language, "stream-no-data", &[]),
+            Self::VariantIsMain => text::text(language, "stream-variant-is-main", &[]),
+            Self::NoVariant => text::text(language, "stream-no-variant", &[]),
+            Self::Variant { variant, cause } => text::text(
+                language,
+                "stream-variant-not-live",
+                &[
+                    ("variant", Value::Text(variant)),
+                    ("cause", Value::Text(&cause.text(language))),
+                ],
+            ),
+            Self::EndList => text::text(language, "stream-end-list", &[]),
+            Self::NoSegment => text::text(language, "stream-no-segment", &[]),
+            Self::PlaylistTooLarge => text::text(language, "stream-playlist-too-large", &[]),
+            Self::Page => text::text(language, "stream-web-page", &[]),
+            Self::File => text::text(language, "stream-file", &[]),
+            Self::NotAudio => text::text(language, "stream-not-audio", &[]),
+            Self::DashNotDynamic => text::text(language, "stream-dash-recording", &[]),
+            Self::NotChecked => text::text(language, "stream-not-checked-address", &[]),
+        }
+    }
 }
 
 impl StreamStatus {
-    fn not_live(server_type: Option<String>, cause: impl Into<String>) -> Self {
+    fn not_live(server_type: Option<String>, cause: StreamCause) -> Self {
         Self {
             live: false,
             server_type,
-            cause: Some(cause.into()),
+            cause: Some(cause),
         }
     }
 
@@ -48,16 +157,18 @@ impl StreamStatus {
     /// The text of the refusal of a change to `live` (ADR 0162 item 6), or
     /// `None` when the stream is live.
     #[must_use]
-    pub fn refusal(&self) -> Option<String> {
+    pub fn refusal(&self, language: Language) -> Option<String> {
         if self.live {
             return None;
         }
-        let cause = self
-            .cause
-            .as_deref()
-            .unwrap_or("The stream gives no answer.");
-        Some(format!(
-            "Studio cannot go live, because the stream is not live: {cause}"
+        let cause = self.cause.as_ref().map_or_else(
+            || text::text(language, "stream-gives-no-answer", &[]),
+            |cause| cause.text(language),
+        );
+        Some(text::text(
+            language,
+            "stream-cannot-go-live",
+            &[("cause", Value::Text(&cause))],
         ))
     }
 }
@@ -97,39 +208,31 @@ impl Web {
         bytes: u64,
         depth: u8,
     ) -> StreamStatus {
-        let timeout = || {
-            format!(
-                "The stream server did not answer in {} seconds.",
-                time.as_secs().max(1)
-            )
+        let timeout = || StreamCause::NoAnswerInTime {
+            seconds: time.as_secs().max(1),
         };
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
             return StreamStatus::not_live(None, timeout());
         }
         if bytes == 0 {
-            return StreamStatus::not_live(None, "The stream check has no bytes left to read.");
+            return StreamStatus::not_live(None, StreamCause::NoBytesLeft);
         }
         let mut response = match self.open_stream(url, remaining) {
             Ok(response) => response,
             Err(error) => {
                 let cause = match error.kind() {
-                    WebErrorKind::InvalidAddress => {
-                        "The stream address is not an http or https address.".to_owned()
-                    }
-                    WebErrorKind::NotPublic => error.to_string(),
+                    WebErrorKind::InvalidAddress => StreamCause::NotHttpAddress,
+                    WebErrorKind::NotPublic => StreamCause::Refused(error.to_string()),
                     _ if error.to_string() == "timeout" => timeout(),
-                    _ => format!("The stream server did not answer: {error}"),
+                    _ => StreamCause::NoAnswer(error.to_string()),
                 };
                 return StreamStatus::not_live(None, cause);
             }
         };
         let status = response.status().as_u16();
         if !(200..300).contains(&status) {
-            return StreamStatus::not_live(
-                None,
-                format!("The stream server answered with status {status}."),
-            );
+            return StreamStatus::not_live(None, StreamCause::Status(status));
         }
         let server_type = response
             .headers()
@@ -155,13 +258,13 @@ impl Web {
             Err(error) => {
                 return StreamStatus::not_live(
                     server_type,
-                    format!("The stream server stopped the answer: {error}"),
+                    StreamCause::AnswerStopped(error.to_string()),
                 );
             }
         };
         head.truncate(read);
         if head.is_empty() {
-            return StreamStatus::not_live(server_type, "The stream server sent no data.");
+            return StreamStatus::not_live(server_type, StreamCause::NoData);
         }
         let rest = bytes.saturating_sub(head.len() as u64);
         read_hls_mark(&mut reader.by_ref().take(rest), &mut head);
@@ -216,22 +319,20 @@ impl Web {
             .position(|l| l.starts_with("#EXT-X-STREAM-INF"))
         {
             if depth > 0 {
-                return StreamStatus::not_live(
-                    server_type,
-                    "The variant playlist is a main playlist again.",
-                );
+                return StreamStatus::not_live(server_type, StreamCause::VariantIsMain);
             }
             let Some(variant) = lines[at + 1..]
                 .iter()
                 .find(|l| !l.is_empty() && !l.starts_with('#'))
             else {
-                return StreamStatus::not_live(server_type, "The main playlist has no variant.");
+                return StreamStatus::not_live(server_type, StreamCause::NoVariant);
             };
             let inner = self.judge(&resolve(url, variant), deadline, time, bytes, depth + 1);
             // The cause names the variant, so that the user does not think
             // that the main playlist failed.
-            let cause = inner.cause.map(|cause| {
-                format!("The main playlist answers, but its first variant {variant} is not live. {cause}")
+            let cause = inner.cause.map(|cause| StreamCause::Variant {
+                variant: (*variant).to_owned(),
+                cause: Box::new(cause),
             });
             return StreamStatus {
                 server_type,
@@ -240,14 +341,11 @@ impl Web {
             };
         }
         if lines.contains(&"#EXT-X-ENDLIST") {
-            return StreamStatus::not_live(
-                server_type,
-                "The playlist has #EXT-X-ENDLIST, so it is a recording.",
-            );
+            return StreamStatus::not_live(server_type, StreamCause::EndList);
         }
         let has_segment = lines.iter().any(|l| !l.is_empty() && !l.starts_with('#'));
         if !has_segment {
-            return StreamStatus::not_live(server_type, "The playlist has no segment.");
+            return StreamStatus::not_live(server_type, StreamCause::NoSegment);
         }
         StreamStatus::live(server_type)
     }
@@ -293,42 +391,35 @@ fn read_manifest(
     head: &mut Vec<u8>,
     bytes: u64,
     content_length: Option<u64>,
-    timeout: impl FnOnce() -> String,
-) -> Result<(), String> {
-    let too_large = || "Studio cannot read the complete playlist with this byte limit.".to_owned();
+    timeout: impl FnOnce() -> StreamCause,
+) -> Result<(), StreamCause> {
     if content_length.is_some_and(|length| length > bytes) {
-        return Err(too_large());
+        return Err(StreamCause::PlaylistTooLarge);
     }
     let room = bytes - head.len() as u64;
     reader.take(room).read_to_end(head).map_err(|error| {
         if is_timeout(&error) {
             timeout()
         } else {
-            format!("The stream server stopped the answer: {error}")
+            StreamCause::AnswerStopped(error.to_string())
         }
     })?;
     if head.len() as u64 == bytes && content_length != Some(bytes) {
-        return Err(too_large());
+        return Err(StreamCause::PlaylistTooLarge);
     }
     Ok(())
 }
 
 fn judge_audio(lower_type: &str, has_length: bool, server_type: Option<String>) -> StreamStatus {
     if lower_type.starts_with("text/") || lower_type.contains("html") {
-        return StreamStatus::not_live(
-            server_type,
-            "The address gives a web page or a text, not a stream.",
-        );
+        return StreamStatus::not_live(server_type, StreamCause::Page);
     }
     if has_length {
-        return StreamStatus::not_live(
-            server_type,
-            "The stream server sends a file with a length, not a live stream.",
-        );
+        return StreamStatus::not_live(server_type, StreamCause::File);
     }
     // Icecast sends a live Ogg stream with the type `application/ogg`.
     if !lower_type.starts_with("audio/") && lower_type != "application/ogg" {
-        return StreamStatus::not_live(server_type, "The stream server does not send audio.");
+        return StreamStatus::not_live(server_type, StreamCause::NotAudio);
     }
     StreamStatus::live(server_type)
 }
@@ -350,10 +441,7 @@ fn judge_dash(text: &str, server_type: Option<String>) -> StreamStatus {
     if dynamic {
         StreamStatus::live(server_type)
     } else {
-        StreamStatus::not_live(
-            server_type,
-            "The DASH manifest is not dynamic, so it is a recording.",
-        )
+        StreamStatus::not_live(server_type, StreamCause::DashNotDynamic)
     }
 }
 

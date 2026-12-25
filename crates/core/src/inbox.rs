@@ -1070,6 +1070,7 @@ pub fn found_held_guid(
     addresses: &[&str],
     address: &str,
     candidate: &discover::Candidate,
+    language: Language,
 ) -> Option<HeldGuid> {
     verify_held_guid(index, web, addresses, address, || {
         Some(LinkFeed {
@@ -1079,7 +1080,7 @@ pub fn found_held_guid(
             title: candidate
                 .title
                 .clone()
-                .unwrap_or_else(|| "Untitled feed".into()),
+                .unwrap_or_else(|| text::text(language, "untitled-feed", &[])),
             medium: candidate.medium.clone(),
         })
     })

@@ -43,6 +43,7 @@ pub use error::ApiError;
 pub use import::{
     Credential, ImportOpen, ImportStore, PART_SIZE as IMPORT_PART_SIZE, Staged, verify_credential,
 };
+pub use language::RequestLanguage;
 pub use window_close::{OnClose, WindowClose};
 pub use work::{Work, WriteGuard};
 pub use workspace::{

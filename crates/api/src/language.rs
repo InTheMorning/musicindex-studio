@@ -13,7 +13,7 @@ use musicindex_language::Language;
 /// The language of the first tag of `Accept-Language`. It is English when the
 /// header is absent, empty or not ASCII.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct RequestLanguage(pub Language);
+pub struct RequestLanguage(pub Language);
 
 impl<S: Sync> FromRequestParts<S> for RequestLanguage {
     type Rejection = Infallible;

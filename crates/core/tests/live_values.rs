@@ -103,7 +103,7 @@ fn musicindex_without_socket_io_warns_at_the_socket_io_field() {
         "musicindex",
         "https://example.com/music",
     );
-    let found = live::problems(&feed);
+    let found = live::problems(&feed, musicindex_language::Language::En);
     let warning = found
         .iter()
         .find(|problem| problem.field == "socket.io")
@@ -119,7 +119,7 @@ fn musicindex_without_socket_io_warns_at_the_socket_io_field() {
         "https://example.com/socket",
     );
     assert!(
-        live::problems(&feed)
+        live::problems(&feed, musicindex_language::Language::En)
             .iter()
             .all(|problem| problem.field != "socket.io")
     );

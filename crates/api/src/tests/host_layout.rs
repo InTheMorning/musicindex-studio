@@ -1996,9 +1996,9 @@ async fn a_manual_feed_check_records_failure_after_a_matching_upload() {
         assert_eq!(
             files["manual"][0].on_site,
             if fail {
-                "Different on the site"
+                host_layout::OnSite::Different
             } else {
-                "Match"
+                host_layout::OnSite::Match
             }
         );
     }

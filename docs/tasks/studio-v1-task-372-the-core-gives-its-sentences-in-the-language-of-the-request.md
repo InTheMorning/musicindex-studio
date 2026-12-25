@@ -60,3 +60,8 @@ Operator choice, 2026-12-25, main session. Each line is open for a reversal:
 - **Accept** writes a link with no title when the other feed has no title. Before, Studio wrote "Untitled feed" into the feed of the user.
 - The request to a different person stays in English, because Studio does not know the language of that person.
 - An old row of a person feed has no name of the credit. Its sentence shows the title of the person feed.
+- A count of 1000 or more now has a thousands separator, for example "5,000 files" in the warning of a backup.
+- The warning and the suggestions about a passphrase come from the text file of Studio. Before, a Rust library gave them.
+- The text that the user confirms before a person feed stays in English, because the collection keeps the exact text.
+- The cause of a stopped announcement stays in English, because the queue keeps it.
+- A stored host test keeps its English texts for an older version of Studio. It also keeps the facts that give each text.

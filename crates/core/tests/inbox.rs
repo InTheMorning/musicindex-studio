@@ -2553,7 +2553,14 @@ impl Setup {
         releases: &[FeedId],
         music_index: &[RemoteItem],
     ) -> Result<publisher::ArtistReleases, publisher::PublisherError> {
-        publisher::add_releases_to_artist(&self.collection, None, page, releases, music_index)
+        publisher::add_releases_to_artist(
+            &self.collection,
+            None,
+            page,
+            releases,
+            music_index,
+            Language::En,
+        )
     }
 
     fn write(&mut self, id: FeedId) {

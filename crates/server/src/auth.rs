@@ -9,9 +9,10 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use musicindex_language::Language;
 use serde::Deserialize;
 use serde_json::json;
-use studio_api::ui_router;
+use studio_api::{RequestLanguage, ui_router};
 use studio_core::signed_request::{self, ExpectedRequest, KIND_HTTP_AUTH};
 use studio_core::vault::{MIN_PASSPHRASE_CHARS, OpenVault, VaultMethod, passphrase_strength};
 
@@ -338,7 +339,7 @@ async fn sign_up_with_log(
         );
     };
     // The check comes first, so that a weak passphrase does not use the invite.
-    let strength = passphrase_strength(&body.passphrase);
+    let strength = passphrase_strength(&body.passphrase, Language::En);
     if !strength.acceptable {
         return if strength.chars < MIN_PASSPHRASE_CHARS {
             failure(
@@ -652,7 +653,11 @@ struct Strength {
 /// session (ADR 0018). The result is the same as the result of the vault
 /// route of the desktop. The route does no Argon2id work. It refuses a
 /// client address that has too many failed sign-ins, and it counts no failure.
-async fn strength(State(state): State<Shared>, request: Request) -> Response {
+async fn strength(
+    State(state): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
+    request: Request,
+) -> Response {
     let address = limits::client_address(state.client_header.as_deref(), &request);
     if state.attempts.address_blocked(&address) {
         return limits::too_many_attempts();
@@ -661,7 +666,7 @@ async fn strength(State(state): State<Shared>, request: Request) -> Response {
         Ok(body) => body,
         Err(response) => return response,
     };
-    axum::Json(passphrase_strength(&body.passphrase)).into_response()
+    axum::Json(passphrase_strength(&body.passphrase, language)).into_response()
 }
 
 /// Give a challenge for a sign-in event (ADR 0056 item 5).

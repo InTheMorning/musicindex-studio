@@ -147,7 +147,11 @@ enum Master {
     Unreadable(String),
 }
 
-fn master_publisher(cx: &ContactContext<'_>, own: &super::LinkFeed) -> Result<Master, InboxError> {
+fn master_publisher(
+    cx: &ContactContext<'_>,
+    own: &super::LinkFeed,
+    language: Language,
+) -> Result<Master, InboxError> {
     let own_id = own
         .id
         .map(FeedId)
@@ -161,7 +165,12 @@ fn master_publisher(cx: &ContactContext<'_>, own: &super::LinkFeed) -> Result<Ma
         return Ok(Master::Page(own.title.clone(), Box::new(model)));
     }
     Ok(
-        match crate::publisher::written_release_publisher(cx.collection, cx.library, own_id)? {
+        match crate::publisher::written_release_publisher(
+            cx.collection,
+            cx.library,
+            own_id,
+            language,
+        )? {
             Some(page) => match page.id {
                 Some(id) => {
                     let model =
@@ -232,13 +241,14 @@ fn prepare<'a>(
         return Ok((contact, None));
     };
     let receiver = parse_public_key(&receiver_text).map_err(invalid)?;
-    let (title, model) = match sending_page(master_publisher(cx, own)?, &own.title, language) {
-        Ok(page) => page,
-        Err(reason) => {
-            contact.nostr_reason = Some(reason);
-            return Ok((contact, None));
-        }
-    };
+    let (title, model) =
+        match sending_page(master_publisher(cx, own, language)?, &own.title, language) {
+            Ok(page) => page,
+            Err(reason) => {
+                contact.nostr_reason = Some(reason);
+                return Ok((contact, None));
+            }
+        };
     let sender_text = crate::profiles::channel_keys(&model)
         .into_iter()
         .next()

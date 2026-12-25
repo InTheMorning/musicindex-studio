@@ -1008,7 +1008,10 @@ async fn the_strength_route_gives_the_score_of_the_desktop_route() {
         let body = json!({ "passphrase": passphrase });
         let reply = send(&app, call("POST", "/auth/v1/strength", Some(body))).await;
         assert_eq!(reply.status, StatusCode::OK);
-        let expected = serde_json::to_value(studio_core::vault::passphrase_strength(passphrase));
+        let expected = serde_json::to_value(studio_core::vault::passphrase_strength(
+            passphrase,
+            musicindex_language::Language::En,
+        ));
         assert_eq!(reply.json, expected.unwrap());
         assert!(!reply.text.contains(passphrase));
     }

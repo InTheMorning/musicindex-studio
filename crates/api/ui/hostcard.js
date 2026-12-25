@@ -82,7 +82,7 @@ export function hostCardModel(connector, { desktop = false, canMove = false } = 
 export function hostFileGroups(groups, filter) {
   return Object.entries(groups || {}).map(([folder, files]) => [folder, files.filter((file) =>
     filter === 'unused' ? file.used_by.length === 0
-      : filter === 'different' ? file.on_site === 'Not at its address yet' : true)])
+      : filter === 'different' ? file.on_site_state === 'not_at_address' : true)])
     .filter(([, files]) => files.length > 0);
 }
 

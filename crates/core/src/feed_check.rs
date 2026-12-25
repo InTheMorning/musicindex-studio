@@ -1734,7 +1734,7 @@ mod tests {
                 .any(|f| f.entry.as_deref() == Some("episode-1"))
         );
         assert!(
-            crate::live::problems(&feed)
+            crate::live::problems(&feed, Language::En)
                 .iter()
                 .any(|p| p.field == "stream")
         );
@@ -2180,7 +2180,7 @@ mod tests {
                 .any(|f| f.kind == FindingKind::NoTracks)
         );
         feed.medium = Some("podcast".into());
-        let problems = crate::live::problems(&feed);
+        let problems = crate::live::problems(&feed, Language::En);
         assert!(problems.iter().any(|problem| problem.field == "start"));
         assert!(problems.iter().any(|problem| problem.field == "stream"));
         assert_eq!(page_refusal(&feed), None);

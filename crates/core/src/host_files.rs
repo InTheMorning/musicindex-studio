@@ -4,7 +4,9 @@ use crate::collection::{Collection, ConnectorId, FeedId};
 use crate::connector::{Connector, Expected, relative_path};
 use crate::inventory::{self, Hosts, InventoryError};
 use crate::pipeline::{self, AddressCheck, PipelineError, PipelineErrorKind};
+use crate::text;
 use crate::{change_set, file_address, host_layout, library::Library};
+use musicindex_language::Language;
 use serde::Serialize;
 use std::collections::BTreeSet;
 
@@ -69,7 +71,8 @@ pub(crate) fn addresses(
     Ok(addresses)
 }
 
-/// Read each feed that uses a file and its draft base
+/// Read each feed that uses a file and its draft base. The feed titles are for
+/// `language`.
 ///
 /// # Errors
 /// Gives an error when the collection or connector cannot be read.
@@ -78,6 +81,7 @@ pub fn uses(
     hosts: &Hosts,
     host: ConnectorId,
     path: &str,
+    language: Language,
 ) -> Result<Vec<FeedUse>, InventoryError> {
     let connector = hosts.get(host)?;
     let address = connector
@@ -115,7 +119,7 @@ pub fn uses(
                 title: row
                     .title
                     .or(row.path)
-                    .unwrap_or_else(|| "Untitled feed".to_owned()),
+                    .unwrap_or_else(|| text::text(language, "untitled-feed", &[])),
             });
         }
     }
@@ -283,6 +287,7 @@ pub fn plan(
     hosts: &Hosts,
     id: ConnectorId,
     paths: &[(String, String)],
+    language: Language,
 ) -> Result<Vec<Move>, PipelineError> {
     require(actions(&collection.connector(id)?.kind).rename_and_move)?;
     for (from, to) in paths {
@@ -338,7 +343,7 @@ pub fn plan(
                 "Each file needs a different new path.",
             ));
         }
-        let feeds = uses(collection, hosts, id, from)?;
+        let feeds = uses(collection, hosts, id, from, language)?;
         let old = host
             .public_url(from)
             .unwrap_or_else(|| inventory::placeholder_address(from));
@@ -494,7 +499,8 @@ pub fn check_delete(
         &paths.iter().map(String::as_str).collect::<Vec<_>>(),
     )?;
     for path in paths {
-        for feed in uses(collection, hosts, id, path)? {
+        // The names go into an error, so they stay English.
+        for feed in uses(collection, hosts, id, path, Language::En)? {
             if !feeds.contains(&feed) {
                 feeds.push(feed);
             }
@@ -616,6 +622,7 @@ mod tests {
             &setup.hosts,
             setup.host,
             &[("old/song.mp3".to_owned(), "new/song.mp3".to_owned())],
+            Language::En,
         )
         .unwrap();
         move_unused(
@@ -640,6 +647,7 @@ mod tests {
             &setup.hosts,
             setup.host,
             &[("old/song.mp3".to_owned(), "new/song.mp3".to_owned())],
+            Language::En,
         )
         .unwrap();
         assert_eq!(
@@ -669,6 +677,7 @@ mod tests {
             &setup.hosts,
             setup.host,
             &[("old/song.mp3".to_owned(), "new/song.mp3".to_owned())],
+            Language::En,
         )
         .unwrap();
         let set = draft_moves(
@@ -805,6 +814,7 @@ mod tests {
                 &setup.hosts,
                 setup.host,
                 &[(alias.to_owned(), "Other/album.xml".to_owned())],
+                Language::En,
             )
             .unwrap_err();
             assert_eq!(error.kind(), PipelineErrorKind::InvalidOperation, "{alias}");
@@ -853,6 +863,7 @@ mod tests {
             &setup.hosts,
             setup.host,
             &[("kept/song.mp3".to_owned(), "other/song.mp3".to_owned())],
+            Language::En,
         )
         .unwrap_err();
         assert_eq!(error.kind(), PipelineErrorKind::FileInUse);
@@ -871,7 +882,14 @@ mod tests {
             paths,
             [("Album/album.xml".to_owned(), "Renamed/album.xml".to_owned())]
         );
-        let error = plan(&setup.collection, &setup.hosts, setup.host, &paths).unwrap_err();
+        let error = plan(
+            &setup.collection,
+            &setup.hosts,
+            setup.host,
+            &paths,
+            Language::En,
+        )
+        .unwrap_err();
         assert_eq!(error.kind(), PipelineErrorKind::FeedFileMoveRefused);
         assert_eq!(
             error.file_users(),
@@ -906,6 +924,7 @@ mod tests {
                 ("First.xml".to_owned(), "new/First.xml".to_owned()),
                 ("Second.xml".to_owned(), "new/Second.xml".to_owned()),
             ],
+            Language::En,
         )
         .unwrap_err();
         assert_eq!(error.kind(), PipelineErrorKind::FeedFileMoveRefused);
@@ -938,6 +957,7 @@ mod tests {
             &setup.hosts,
             setup.host,
             &[("cover.jpg".to_owned(), "new/cover.jpg".to_owned())],
+            Language::En,
         )
         .unwrap_err();
         assert_eq!(error.kind(), PipelineErrorKind::FileMissing);
@@ -960,7 +980,14 @@ mod tests {
         host.write("older/keep.txt", b"keep", &Expected::Absent)
             .unwrap();
         let paths = folder_paths(host, "old", "new").unwrap();
-        let moves = plan(&setup.collection, &setup.hosts, setup.host, &paths).unwrap();
+        let moves = plan(
+            &setup.collection,
+            &setup.hosts,
+            setup.host,
+            &paths,
+            Language::En,
+        )
+        .unwrap();
         let set = draft_moves(
             &setup.collection,
             &setup.hosts,

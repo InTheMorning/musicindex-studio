@@ -374,7 +374,7 @@ impl SftpHost {
         test: &mut crate::host_test::HostTest,
         web: &crate::web::Web,
     ) {
-        use crate::host_test::{PROBE, probe_name};
+        use crate::host_test::{Check, CheckResult, Fix, PROBE, probe_name};
 
         let path = probe_name();
         let source = self.full_path(&[&path]);
@@ -384,10 +384,10 @@ impl SftpHost {
             !matches!(&write, Err(error) if error.kind() == ConnectorErrorKind::Conflict);
         if test
             .step(
-                "Write",
+                Check::Write,
                 write,
-                "Studio wrote the probe file.",
-                "Give the login permission to write to the folder.",
+                CheckResult::ProbeWritten,
+                Fix::AllowLoginWrite,
                 None,
                 true,
             )
@@ -410,10 +410,10 @@ impl SftpHost {
         };
         if test
             .step(
-                "Rename",
+                Check::Rename,
                 rename,
-                "The server renamed the probe file.",
-                "Use an SFTP server that supports posix-rename.",
+                CheckResult::ProbeRenamed,
+                Fix::UsePosixRename,
                 None,
                 true,
             )
@@ -425,10 +425,10 @@ impl SftpHost {
         }
         test.public_probe(web, self.public_url(&renamed).as_deref());
         let _ = test.step(
-            "Delete",
+            Check::Delete,
             self.cleanup_probe(wire, &target),
-            "Studio deleted the probe file.",
-            "Give the login permission to delete files from the folder.",
+            CheckResult::ProbeDeleted,
+            Fix::AllowLoginDelete,
             None,
             false,
         );
@@ -841,13 +841,13 @@ impl Connector for SftpHost {
         web: &crate::web::Web,
         _input: crate::host_test::TestInput<'_>,
     ) {
-        use crate::host_test::FixControl;
+        use crate::host_test::{Check, CheckResult, Fix, FixControl};
 
         let Some(session) = test.step(
-            "Connect",
+            Check::Connect,
             handshake(&self.config.host, self.config.port, &self.policy),
-            "Studio connected to the server.",
-            "Check the server address and port.",
+            CheckResult::Connected,
+            Fix::CheckServerAddress,
             None,
             true,
         ) else {
@@ -863,10 +863,10 @@ impl Connector for SftpHost {
         let control = test.host_key.as_ref().map(|_| FixControl::AcceptHostKey);
         if test
             .step(
-                "Host key",
+                Check::HostKey,
                 key,
-                "The host key matches.",
-                "Compare the fingerprint with the fingerprint from your provider.",
+                CheckResult::HostKeyMatches,
+                Fix::CompareFingerprint,
                 control,
                 true,
             )
@@ -878,10 +878,10 @@ impl Connector for SftpHost {
             (self.credentials.login() != SftpLogin::Agent).then_some(FixControl::EnterKey);
         if test
             .step(
-                "Login",
+                Check::Login,
                 self.log_in(&session),
-                "The server accepted the login.",
-                "Check the login method and its credentials.",
+                CheckResult::LoginAccepted,
+                Fix::CheckLogin,
                 control,
                 true,
             )
@@ -894,10 +894,10 @@ impl Connector for SftpHost {
             Ok(wire)
         });
         let Some(mut wire) = test.step(
-            "Folder",
+            Check::Folder,
             folder,
-            "The folder exists.",
-            "Check the folder path and its permissions.",
+            CheckResult::FolderExists,
+            Fix::CheckFolderPath,
             None,
             true,
         ) else {

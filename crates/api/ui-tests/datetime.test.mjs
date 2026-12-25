@@ -3,7 +3,7 @@ process.env.TZ = 'Europe/Berlin';
 const { test } = await import('node:test');
 const assert = (await import('node:assert/strict')).default;
 const { readFileSync, readdirSync } = await import('node:fs');
-const { localInputToIso, isoToLocalInput, offsetText, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions } =
+const { localInputToIso, isoToLocalInput, offsetText, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, clockTime, displayDateTime } =
   await import('../ui/datetime.js');
 
 test('the offset comes from the selected date', () => {
@@ -82,7 +82,7 @@ test('only DateTimeField of app.js has a date input, and no file has a datetime-
 });
 
 test('a date shows the day, the short month name and the year, and a date text keeps its day', async () => {
-  const { displayDate, displayDateTime } = await import('../ui/datetime.js');
+  const { displayDate } = await import('../ui/datetime.js');
   const rule = 'musicindex ADR 0085 R-DATE-1 item 1: displayDate and displayDateTime in datetime.js give the day, the short month name and the year.';
   assert.equal(displayDate('2026-12-01', 'en-US'), 'Dec 1, 2026', rule);
   assert.equal(displayDate('2026-12-01T23:30:00-08:00', 'en-US'), 'Dec 1, 2026', rule);
@@ -127,4 +127,22 @@ test('the track date field explains the publication date and the sort order', as
     'This is the release date of the track. Some apps sort the tracks by this date.');
   const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
   assert.match(editor, /note=\$\{TRACK_PUBLICATION_NOTE\}/);
+});
+
+test('each date, time, list and number uses the language of the page', () => {
+  const folder = new URL('../ui/', import.meta.url);
+  for (const name of readdirSync(folder).filter((file) => file.endsWith('.js') && file !== 'text.js' && file !== 'datetime.js')) {
+    const source = readFileSync(new URL(name, folder), 'utf8');
+    const found = source.match(/\.toLocale(?:Date|Time)?String\(|\bIntl\.\w+\((?!\)\.resolvedOptions\(\)\.timeZone)|\.toFixed\(/g) ?? [];
+    assert.deepEqual(found, [], `musicindex ADR 0162 R-LANG-5: ${name} makes a date, a time, a list or a number itself. `
+      + 'Use datetime.js for a date or a time, and text.js for a list or a number.');
+  }
+});
+
+test('a clock time and a date with seconds use the language of the page', () => {
+  const time = new Date(2026, 11, 1, 14, 5, 9);
+  assert.match(clockTime(time), /^2:05\sPM$/);
+  assert.match(clockTime(time.getTime(), { seconds: true }), /^2:05:09\sPM$/);
+  assert.equal(clockTime(time, {}, 'fr'), '14:05');
+  assert.match(displayDateTime(time, undefined, { seconds: true }), /^Dec 1, 2026, 2:05:09\sPM$/);
 });

@@ -9,6 +9,7 @@ import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
 import { QUIET_BAR_LABEL, QUIET_BAR_HINT, quietBarOn, storeQuietBar } from './quietbar.js';
 import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
+import { filesOf, pageLanguage, setTexts, textLanguage } from './text.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine, hostOf } from './failures.js';
 import { mergeIsNecessary, OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, VersionsSheet, useOpenVersions, OpenChangeSetContext, useSheet, DiffView, OutsideReview, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, useAnnounceChoice, InvalidValues, GuidChangePanel, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, HostOperations, breakableText } from './editor.js';
@@ -52,7 +53,7 @@ import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, us
 import { deletedNotice } from './feeddelete.js';
 import { addressDifferenceRows, checkingMark, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, reloadChecksIndex, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, conflictFeedView, mergeFeedView, canRefreshFeed, followMoveReview } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
-import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime } from './datetime.js';
+import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime, clockTime } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
 import { coverOf } from './cover.js';
 import { heldMap, imageSource } from './media.js';
@@ -202,10 +203,19 @@ async function withUnlock(work) {
   }
 }
 
-// The language of the page texts (musicindex ADR 0162 R-LANG-7 item 2). The
-// server makes its shown texts in this language. The value stays English until
-// each text of the page has a message.
-export const PAGE_LANGUAGE = 'en';
+// Loads the texts of the page language (musicindex ADR 0162 R-LANG-2). It is
+// the one request that does not go through `exchange`: a text file has its
+// language in its name.
+async function loadTexts() {
+  const tag = pageLanguage(navigator.languages ?? []);
+  const sources = await Promise.all(filesOf(tag).map(async (file) => {
+    const response = await fetch(`/ui/texts/${file}.ftl`);
+    if (!response.ok) throw new Error(`texts/${file}.ftl: status ${response.status}`);
+    return [file, await response.text()];
+  }));
+  setTexts(tag, sources);
+  document.documentElement.lang = tag;
+}
 
 // One request and its answer. `raw` is true for a response that is not JSON,
 // such as an image (ADR 0025). It then gives the body as a `Blob` instead of
@@ -216,7 +226,7 @@ export const PAGE_LANGUAGE = 'en';
 async function exchange(url, headers, { method = 'GET', body, raw = false }) {
   const isBlob = body instanceof Blob;
   if (body !== undefined && !isBlob) headers['Content-Type'] = 'application/json';
-  headers['Accept-Language'] = PAGE_LANGUAGE;
+  headers['Accept-Language'] = textLanguage();
   let response;
   try {
     response = await fetch(url, {
@@ -3863,7 +3873,7 @@ function ConnectedAppsPanel() {
   };
   useEffect(() => { run(load); }, []);
   const timeText = (seconds) => displayDateTime(seconds * 1000);
-  const clockText = (seconds) => new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const clockText = (seconds) => clockTime(seconds * 1000);
   // While the app waits, read its state every 2 seconds. The app pairs when
   // its state is not `waiting`. A missing app (404) means that the code ended.
   const waitingId = made && phase === 'waiting' ? made.id : null;
@@ -8628,4 +8638,21 @@ watchFileDrags(window, document.documentElement);
 // The stored UI scale is on the page before the first render (ADR 0134).
 measureWindowUnits();
 window.addEventListener('keydown', askSheetOnEscape);
-render(html`<${App} />`, document.getElementById('app'));
+
+// The page has no texts after a failed load, so this message is English and is
+// not in a text file.
+async function start() {
+  const root = document.getElementById('app');
+  try {
+    await loadTexts();
+  } catch (error) {
+    console.error(error);
+    // This Preact tree does not take the place of the line in `index.html`.
+    document.querySelector('p.boot')?.remove();
+    render(html`<main class="boot"><div role="alert"><p>Studio could not load its texts.</p>
+      <div class="actions"><button class="button" type="button" onClick=${start}>Try Again</button></div></div></main>`, root);
+    return;
+  }
+  render(html`<${App} />`, root);
+}
+start();

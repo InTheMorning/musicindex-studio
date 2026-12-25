@@ -17,7 +17,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 # ADR 0042: the UI models have Node tests. tools/node runs the pinned Node.js.
-tools/node --test crates/api/ui-tests/*.test.mjs
+tools/node --import ./crates/api/ui-tests/texts.mjs --test crates/api/ui-tests/*.test.mjs
 # project-baseline "A Binding Rule Lives In A Decision Record": the link lines
 # of each ADR, the limit of global CLAUDE.md §Consolidate A Changed Decision
 # and the status rule of AGENTS.md. No check is skipped. The bar check starts

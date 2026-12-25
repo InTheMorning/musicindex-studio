@@ -2,7 +2,9 @@
 // to 29, ADR 0042). The functions have no Preact and no browser state.
 // `editor.js` shows the player and does the requests.
 
+import { megabytesText } from './assets.js';
 import { durationText } from './duration.js';
+import { t } from './text.js';
 
 // The short format name of a media type, for a badge and for the summary of
 // "Properties". An unknown type gives the part after the slash, in capitals.
@@ -26,7 +28,7 @@ const isSize = (bytes) => Number.isFinite(bytes) && bytes >= 0;
 export function propertiesSummary(enclosure, duration) {
   const { length, media_type: mediaType } = enclosure || {};
   const bytes = bytesOf(length);
-  const size = isSize(bytes) ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : MISSING;
+  const size = isSize(bytes) ? megabytesText(bytes / (1024 * 1024)) : MISSING;
   const type = mediaType ? shortType(mediaType) : MISSING;
   if (!duration) return `${size} · ${type}`;
   return `${size} · ${type} · ${duration.seconds != null ? durationText(duration.seconds) : MISSING}`;
@@ -36,7 +38,7 @@ export function propertiesSummary(enclosure, duration) {
 export function propertyRows(enclosure, duration) {
   const { length, media_type: mediaType } = enclosure || {};
   const bytes = bytesOf(length);
-  const size = isEmpty(length) ? 'Missing' : (isSize(bytes) ? `${bytes.toLocaleString()} bytes` : String(length));
+  const size = isEmpty(length) ? 'Missing' : (isSize(bytes) ? t('size-in-bytes', { count: bytes }) : String(length));
   const rows = [
     { label: 'Size', value: size },
     { label: 'Type', value: mediaType || 'Missing' },

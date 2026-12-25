@@ -71,10 +71,11 @@ test('ADR 0300 items 4, 10 and 11 give the final sheet and the pre-write steps',
 });
 
 test('ADR 0300 items 12 and 13 give the written states and head lines', () => {
-  const written = retireSteps(state({ ask: 'written', hide_written_at: '11:06:23', hide_podping: true }));
+  const at = new Date(2026, 10, 26, 11, 6, 23).getTime() / 1000;
+  const written = retireSteps(state({ ask: 'written', hide_written_at: at, hide_podping: true }));
   assert.equal(written[0].done, true, 'ADR 0300 item 12: mark the written step done. Fix retireSteps.');
-  assert.equal(written[0].text, 'Written at 11:06:23, with a podping.', 'ADR 0300 item 12: show the write time and podping. Fix retireSteps.');
-  assert.equal(retireSteps(state({ ask: 'written', hide_written_at: '11:06:23' }))[0].text, 'Written at 11:06:23.', 'ADR 0300 item 12: omit the podping phrase when none went out. Fix retireSteps.');
+  assert.equal(written[0].text.replace('\u202f', ' '), 'Written at 11:06:23 AM, with a podping.', 'ADR 0300 item 12: show the write time and podping. Fix retireSteps.');
+  assert.equal(retireSteps(state({ ask: 'written', hide_written_at: at }))[0].text.replace('\u202f', ' '), 'Written at 11:06:23 AM.', 'ADR 0300 item 12: omit the podping phrase when none went out. Fix retireSteps.');
   assert.equal(retireHeadLine(state({ ask: 'written_cleared' })), 'Review and write to stop.', 'ADR 0300 item 13: give the stop head line. Fix retireHeadLine.');
   assert.equal(retireHeadLine(state({ ask: 'draft_only' })), 'Review and write to start.', 'ADR 0300 item 10: give the start head line. Fix retireHeadLine.');
   assert.equal(retireHeadLine(state({ removal_done: true })), 'Ready to delete the file', 'ADR 0299 item 109: give the head line after the removal. Fix retireHeadLine.');

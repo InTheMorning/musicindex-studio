@@ -5365,8 +5365,10 @@ fn the_ui_names_no_other_server_and_sends_the_token() {
         .find(|(name, _)| *name == "app.js")
         .unwrap()
         .1;
+    // The load of the text files (musicindex ADR 0162) is not an API call.
+    let text_loads = app_js.matches("fetch(`/ui/texts/").count();
     assert_eq!(
-        app_js.matches("fetch(").count(),
+        app_js.matches("fetch(").count() - text_loads,
         1,
         "app.js must call the API through api()"
     );

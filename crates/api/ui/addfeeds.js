@@ -3,6 +3,8 @@
 import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole, nameMatches, nameMatchKey, releaseKindLabel, feedCover } from './shell.js';
 import { foldMarks } from './name-keys.mjs';
 import { hostOf } from './failures.js';
+import { megabytesText } from './assets.js';
+import { listText } from './text.js';
 
 // The entries of the add menu of Releases and of a page head (ADR 0261 items
 // 1 to 3, ADR 0240 items 1 and 4). `release` is the add action of the artist
@@ -224,7 +226,7 @@ export function copyLine(preview, isPage = false) {
     [isPage ? preview.linked_feeds : 0, 'linked feed', 'linked feeds'],
   ].filter(([count]) => count > 0)
     .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
-  const contents = parts.length ? new Intl.ListFormat('en').format(parts) : 'the description and the artwork';
+  const contents = parts.length ? listText(parts) : 'the description and the artwork';
   return `Copies ${contents} from ${preview.title || ''}.`;
 }
 
@@ -274,7 +276,7 @@ export function bringFilesLabel(preview) {
   if (audio > 0) parts.push(audio === 1 ? 'the audio file' : `the ${audio} audio files`);
   if (images > 0) parts.push(images === 1 ? 'the cover' : `the ${images} images`);
   const megabytes = Number.isSafeInteger(preview.total_length) && preview.total_length > 0
-    ? ` (${(preview.total_length / 1e6).toFixed(1)} MB)` : '';
+    ? ` (${megabytesText(preview.total_length / 1e6)})` : '';
   return {
     label: `Bring ${parts.join(' and ')} to my file host`,
     line: `Studio downloads them now${megabytes}. The first write puts them on "${preview.file_host}".`,

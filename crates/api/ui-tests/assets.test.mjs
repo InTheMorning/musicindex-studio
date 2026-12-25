@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  dayText, canCopyFile, fileState, fileStatus, canDownloadToDevice, missingCount, missingNotice,
+  canCopyFile, fileState, fileStatus, canDownloadToDevice, missingCount, missingNotice,
   reviewNotice, serverFilesRows, sizeText, SERVER_NOTICE, ADD_TRACKS_NOTICE,
 } from '../ui/assets.js';
 
@@ -10,18 +10,12 @@ import {
 // of the day at the edge.
 const at = (year, month, day) => new Date(year, month - 1, day, 12, 0, 0);
 const sec = (date) => Math.floor(date.getTime() / 1000);
-const NOW = at(2026, 11, 1);
-const OFF = { holdAssets: false, now: NOW };
+const OFF = { holdAssets: false };
 
 const row = (extra) => ({
   local: false, copies: [], in_use: true, removed_at: null, expires_at: null, ...extra,
 });
 const copy = { connector_id: 1, path: 'a/b.mp3' };
-
-test('dayText gives the local day and month, and the year when it differs', () => {
-  assert.equal(dayText(sec(at(2026, 11, 8)), NOW), '8 November');
-  assert.equal(dayText(sec(at(2025, 12, 30)), NOW), '30 December 2025');
-});
 
 test('a file on its file host', () => {
   const file = row({ local: false, copies: [copy] });
@@ -32,7 +26,7 @@ test('a file on its file host', () => {
 test('a pending file waits for the write and gives the day of the removal', () => {
   const file = row({ local: true, expires_at: sec(at(2026, 11, 8)) });
   assert.equal(fileState(file, OFF), 'pending');
-  assert.equal(fileStatus(file, OFF), 'Waits for the write · Studio removes it on 8 November');
+  assert.equal(fileStatus(file, OFF), 'Waits for the write · Studio removes it on Nov 8, 2026');
 });
 
 test('a file on this server only', () => {
@@ -44,7 +38,7 @@ test('a file on this server only', () => {
 test('a removed file gives the day of the removal', () => {
   const file = row({ local: false, removed_at: sec(at(2026, 10, 25)) });
   assert.equal(fileState(file, OFF), 'removed');
-  assert.equal(fileStatus(file, OFF), 'Removed from this server on 25 October');
+  assert.equal(fileStatus(file, OFF), 'Removed from this server on Oct 25, 2026');
 });
 
 test('the removed state wins over the pending state', () => {

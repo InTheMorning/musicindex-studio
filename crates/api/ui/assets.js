@@ -5,17 +5,8 @@
 // `local`, `copies`, `expires_at` and `removed_at`, and the UI only names
 // the state (ADR 0065).
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-  'August', 'September', 'October', 'November', 'December'];
-
-// The date of a time in seconds, in the local time of the browser (ADR 0093),
-// such as "8 November". The year follows when it differs from the year of
-// `now`.
-export function dayText(seconds, now = new Date()) {
-  const time = new Date(seconds * 1000);
-  const text = `${time.getDate()} ${MONTHS[time.getMonth()]}`;
-  return time.getFullYear() === now.getFullYear() ? text : `${text} ${time.getFullYear()}`;
-}
+import { displayDate } from './datetime.js';
+import { decimal, t } from './text.js';
 
 // The state of a file on a server that holds no assets: `removed`, `pending`,
 // `server_only` or `on_host`. The result is `null` for a file with none of
@@ -30,10 +21,10 @@ export function fileState(file, { holdAssets = true } = {}) {
 }
 
 // The status line of a file, or `null` when `fileState` gives no state.
-export function fileStatus(file, { holdAssets = true, now = new Date() } = {}) {
+export function fileStatus(file, { holdAssets = true } = {}) {
   switch (fileState(file, { holdAssets })) {
-    case 'removed': return `Removed from this server on ${dayText(file.removed_at, now)}`;
-    case 'pending': return `Waits for the write · Studio removes it on ${dayText(file.expires_at, now)}`;
+    case 'removed': return `Removed from this server on ${displayDate(file.removed_at * 1000)}`;
+    case 'pending': return `Waits for the write · Studio removes it on ${displayDate(file.expires_at * 1000)}`;
     case 'server_only': return 'On this server only';
     case 'on_host': return 'On its file host';
     default: return null;
@@ -99,15 +90,26 @@ export const ENTRY_TEXT = {
   }),
 };
 
-// The size of a number of bytes for the Settings section, such as "7.8 MB".
+const SIZE_TEXTS = [
+  (value) => t('size-b', { value }),
+  (value) => t('size-kb', { value }),
+  (value) => t('size-mb', { value }),
+  (value) => t('size-gb', { value }),
+  (value) => t('size-tb', { value }),
+];
+
+// The size of a number of bytes in a short and plain unit, such as "7.8 MB".
 export function sizeText(bytes) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let value = bytes;
   let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
-  return unit === 0 || (value >= 10 && Number.isInteger(value))
-    ? `${value} ${units[unit]}` : `${value.toFixed(1)} ${units[unit]}`;
+  while (value >= 1024 && unit < SIZE_TEXTS.length - 1) { value /= 1024; unit += 1; }
+  const whole = unit === 0 || (value >= 10 && Number.isInteger(value));
+  return SIZE_TEXTS[unit](whole ? value : decimal(value, 1));
 }
+
+// A number of megabytes with one decimal, for a list that shows each size in
+// the same unit.
+export const megabytesText = (value) => t('size-mb', { value: decimal(value, 1) });
 
 // The rows of the Settings section "Files on this server" (ADR 0105 item
 // 17). `storage` is `{ used, limit }` from the status route, or `null`.

@@ -2,6 +2,8 @@
 // and no browser state. The Node tests in `ui-tests/datetime.test.mjs`
 // examine it. The time zone is the zone of the process that runs it.
 
+import { textLanguage } from './text.js';
+
 const pad = (n) => String(n).padStart(2, '0');
 
 // The offset text of a number of minutes east of UTC, such as `+01:00`.
@@ -78,7 +80,7 @@ export function joinLocalInput(date, hour, minute) {
 
 // The entries of the hour menu: the value with two digits and the text of
 // the hour in the format of `locale`, such as "1 AM" or "13".
-export function hourOptions(locale) {
+export function hourOptions(locale = textLanguage()) {
   const format = new Intl.DateTimeFormat(locale, { hour: 'numeric' });
   return Array.from({ length: 24 }, (_, h) => [pad(h), format.format(new Date(2026, 0, 1, h))]);
 }
@@ -95,6 +97,7 @@ export function unreadDateHint(text) {
 
 const DATE_PARTS = { day: 'numeric', month: 'short', year: 'numeric' };
 const TIME_PARTS = { hour: 'numeric', minute: '2-digit' };
+const SECOND_PART = { second: '2-digit' };
 const DAY_TEXT = /^(\d{4})-(\d{2})-(\d{2})(T.*)?$/;
 
 // The calendar day of a date text as a local `Date`, or null. The text is
@@ -110,10 +113,10 @@ function dayOf(text) {
 }
 
 // The text of a date: the day, the short month name and the year, in the
-// language of the browser (musicindex ADR 0085 R-DATE-1 item 1). `value` is a
+// language of the page (musicindex ADR 0163 R-DATE-1). `value` is a
 // `Date`, a time in milliseconds or a date text. A date text keeps its
 // calendar day in each zone. A value that is not a date gives null.
-export function displayDate(value, locale = []) {
+export function displayDate(value, locale = textLanguage()) {
   if (value == null || value === '') return null;
   const date = typeof value === 'string' ? dayOf(value) : new Date(value);
   return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(locale, DATE_PARTS) : null;
@@ -123,12 +126,21 @@ export function displayDate(value, locale = []) {
 // `displayDate`. The style "medium" is not sufficient: it gives a month
 // number in some languages. A date text with no time gives only its date.
 // Each other text needs a time of day, so a year alone is not a time.
-export function displayDateTime(value, locale = []) {
+// `seconds` adds the seconds, and `zone` gives a time zone for the tests.
+export function displayDateTime(value, locale = textLanguage(), { seconds = false, zone } = {}) {
   if (value == null || value === '') return null;
   if (typeof value === 'string' && DAY_TEXT.test(value) && !value.includes('T')) return displayDate(value, locale);
   if (typeof value === 'string' && !value.includes(':')) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale, { ...DATE_PARTS, ...TIME_PARTS });
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale, {
+    ...DATE_PARTS, ...TIME_PARTS, ...(seconds && SECOND_PART), timeZone: zone,
+  });
+}
+
+// The time of day of a `Date` or of a time in milliseconds, such as
+// "2:05 PM". `seconds` adds the seconds.
+export function clockTime(value, { seconds = false } = {}, locale = textLanguage()) {
+  return new Date(value).toLocaleTimeString(locale, { ...TIME_PARTS, ...(seconds && SECOND_PART) });
 }
 
 export const TRACK_PUBLICATION_NOTE = 'This is the release date of the track. Some apps sort the tracks by this date.';

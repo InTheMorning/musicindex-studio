@@ -3,6 +3,8 @@
 
 // The goals of the choice sheet (ADR 0300 items 1 to 3). `action` is the
 // stable key of a row, so the sheet does not compare titles.
+import { clockTime } from './datetime.js';
+
 const DELETE_CHOICES = [
   {
     action: 'move',
@@ -101,11 +103,7 @@ export function deletedNotice(feed) {
 const step = (number, title, text, done, button = null) => ({ number, title, text, done, button });
 
 export function retireCheckedLine(time) {
-  if (!time) return null;
-  const value = Number.isFinite(time)
-    ? new Date(time * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-    : time;
-  return `Checked at ${value}`;
+  return time ? `Checked at ${time}` : null;
 }
 
 // The state line of the head of the Retire block (ADR 0299 item 109).
@@ -133,8 +131,7 @@ function removalLine(state) {
 function askLine(state) {
   if (state.ask === 'draft_only') return 'Not written yet.';
   if (state.ask === 'written') {
-    const time = retireCheckedLine(state.hide_written_at)?.slice('Checked at '.length);
-    const at = time ? ` at ${time}` : '';
+    const at = state.hide_written_at ? ` at ${clockTime(state.hide_written_at * 1000, { seconds: true })}` : '';
     return `Written${at}${state.hide_podping ? ', with a podping.' : '.'}`;
   }
   if (state.ask === 'written_cleared') return 'Hide from apps is off in the draft. The last write still hides the feed.';

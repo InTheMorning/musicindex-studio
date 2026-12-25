@@ -1,4 +1,4 @@
-import { displayDateTime } from './datetime.js';
+import { clockTime, displayDateTime } from './datetime.js';
 import { unlinkedReleases, unlinkedPlaylists, otherFeeds, isPodcast, isPersonFeed } from './shell.js';
 import { INDEX_READ_AGAIN_MS, INDEX_READ_AGAIN_MAX } from './releasemove.js';
 import { musicindexFeedUrl } from './people.js';
@@ -201,7 +201,7 @@ export const localTime = (seconds) => displayDateTime(seconds * 1000);
 export function tagTime(seconds, nowSeconds) {
   const date = new Date(seconds * 1000);
   const now = new Date(nowSeconds * 1000);
-  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (date.toDateString() === now.toDateString()) return clockTime(date);
   return displayDateTime(date);
 }
 

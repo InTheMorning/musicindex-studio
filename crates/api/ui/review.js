@@ -9,6 +9,7 @@ import { guidChangeView } from './feedcheck.js';
 import { feedFieldTab, trackFieldTab } from './pages.js';
 import { entryFeed, pageTabs, roleWord, trackKey } from './shell.js';
 import { liveKey } from './live.js';
+import { displayDateTime } from './datetime.js';
 import { profileName, keyWarning, openLabel } from './people.js';
 import { percentages, percentText, isFee, recipientLabel, WALLET_TYPES, NODE_ADDRESS } from './recipients.js';
 
@@ -83,9 +84,7 @@ const LIVE_LINE = /<podcast:liveItem\b/;
 export function localTime(text, zone) {
   const time = Date.parse(text);
   if (Number.isNaN(time)) return null;
-  // The date has the day, the short month name and the year (musicindex ADR
-  // 0085 R-DATE-1 item 1). The style "medium" gives a month number in some languages.
-  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: zone }).format(time);
+  return displayDateTime(time, undefined, { seconds: true, zone });
 }
 
 // The present parts of a live item that Review names when it is added or removed.

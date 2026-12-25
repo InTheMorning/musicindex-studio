@@ -107,7 +107,7 @@ jobs:
           node-version: '22'
       - name: Test UI models
         if: matrix.slug == 'linux-x86_64'
-        run: node --test crates/api/ui-tests/*.test.mjs
+        run: node --import ./crates/api/ui-tests/texts.mjs --test crates/api/ui-tests/*.test.mjs
       - name: Import signing identity
         if: startsWith(matrix.slug, 'macos-')
         shell: bash

@@ -412,6 +412,62 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/vendor/htm-preact-standalone.module.js"),
     ),
     (
+        "vendor/fluent-bundle/ast.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle/ast.js"),
+    ),
+    (
+        "vendor/fluent-bundle/builtins.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle/builtins.js"),
+    ),
+    (
+        "vendor/fluent-bundle/bundle.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle/bundle.js"),
+    ),
+    (
+        "vendor/fluent-bundle/index.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle/index.js"),
+    ),
+    (
+        "vendor/fluent-bundle/memoizer.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle/memoizer.js"),
+    ),
+    (
+        "vendor/fluent-bundle/resolver.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle/resolver.js"),
+    ),
+    (
+        "vendor/fluent-bundle/resource.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle/resource.js"),
+    ),
+    (
+        "vendor/fluent-bundle/scope.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle/scope.js"),
+    ),
+    (
+        "vendor/fluent-bundle/types.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle/types.js"),
+    ),
+    (
+        "text.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/text.js"),
+    ),
+    // The texts of the page (musicindex ADR 0162).
+    (
+        "texts/en.ftl",
+        "text/plain; charset=utf-8",
+        include_bytes!("../ui/texts/en.ftl"),
+    ),
+    (
         "assets/figtree-latin.woff2",
         "font/woff2",
         include_bytes!("../ui/assets/figtree-latin.woff2"),
@@ -471,6 +527,11 @@ const FILES: &[(&str, &str, &[u8])] = &[
         "vendor/htm-LICENSE.txt",
         "text/plain; charset=utf-8",
         include_bytes!("../ui/vendor/htm-LICENSE.txt"),
+    ),
+    (
+        "vendor/fluent-bundle-LICENSE.txt",
+        "text/plain; charset=utf-8",
+        include_bytes!("../ui/vendor/fluent-bundle-LICENSE.txt"),
     ),
 ];
 

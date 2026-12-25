@@ -2,7 +2,7 @@
 # Run a pinned Node.js from a folder in the repository (ADR 0042).
 #
 # Usage: tools/node <node arguments>
-# Example: tools/node --test crates/api/ui-tests/*.test.mjs
+# Example: tools/node --import ./crates/api/ui-tests/texts.mjs --test crates/api/ui-tests/*.test.mjs
 #
 # The first run downloads the Node.js archive for Linux x64 from
 # nodejs.org. The script compares the SHA-256 of the archive with the value

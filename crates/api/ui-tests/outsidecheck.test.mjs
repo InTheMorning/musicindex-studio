@@ -441,9 +441,9 @@ test('ADR 0229 item 7: the tag of a podping line has a short time', () => {
   const now = new Date(2026, 10, 20, 15, 0).getTime() / 1000;
   const sameDay = new Date(2026, 10, 20, 10, 46, 4).getTime() / 1000;
   const otherDay = new Date(2026, 10, 19, 10, 46, 4).getTime() / 1000;
-  assert.equal(tagTime(sameDay, now), new Date(sameDay * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), 'ADR 0229 item 7: on the same day the tag gives only the hour and the minute. Correct tagTime in crates/api/ui/outsidecheck.js.');
+  assert.equal(tagTime(sameDay, now), new Date(sameDay * 1000).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }), 'ADR 0229 item 7: on the same day the tag gives only the hour and the minute. Correct tagTime in crates/api/ui/outsidecheck.js.');
   assert.ok(!tagTime(sameDay, now).includes('2026'), 'ADR 0229 item 7: on the same day the tag gives no date.');
-  assert.equal(tagTime(otherDay, now), new Date(otherDay * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), 'musicindex ADR 0085 R-DATE-1 item 1: on a different day the tag gives the date and the time.');
+  assert.equal(tagTime(otherDay, now), new Date(otherDay * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' }), 'musicindex ADR 0085 R-DATE-1 item 1: on a different day the tag gives the date and the time.');
 });
 
 test('A feed with a done delete is not "not checked" (task 210 item 1)', () => {
@@ -555,7 +555,7 @@ test('Public feed dates control the marks and notice words (ADR 0343)', () => {
       const notice = outsideNotice({ ...check, draft_edited });
       assert.equal(notice.strong, sentence + (draft_edited ? ' You have edits that are not written.' : ''));
       assert.equal(notice.buttons.length, draft_edited ? 3 : 2);
-      const time = new Date(1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+      const time = new Date(1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
       assert.equal(notice.dates, `Public feed: ${time}. Copy in Studio: no date.`);
     }
   }

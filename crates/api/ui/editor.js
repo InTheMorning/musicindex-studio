@@ -1,5 +1,5 @@
 import { outsideReviewPath } from './outsidecheck.js';
-import { displayDateTime, TRACK_PUBLICATION_NOTE } from './datetime.js';
+import { clockTime, displayDate, displayDateTime, TRACK_PUBLICATION_NOTE } from './datetime.js';
 import { missingFileFinding, addressLine, keptOperations } from './fileaddress.js';
 import { SaveNotice } from './savenoticeview.js';
 import { uploadSheetModel, folderUploadView, uploadProgress } from './manualupload.js';
@@ -51,7 +51,7 @@ import { releaseCreditFields, NEW_PAGE_PREFIX, pageSheet, pageNow, pageChoiceRow
   pageChangeBody, startSelection, pageSheetResult, gatherPagesModel } from './movepages.js';
 import { nextStep, firstStart, releaseAdd, releaseArtistChoices, FIRST_STEPS, HOST_STEP } from './welcome.js';
 import {
-  fileState, fileStatus, canDownloadToDevice, canCopyFile, missingCount, missingNotice, reviewNotice, dayText,
+  fileState, fileStatus, canDownloadToDevice, canCopyFile, missingCount, missingNotice, reviewNotice,
   SERVER_NOTICE, ADD_TRACKS_NOTICE, ENTRY_TEXT, sizeText,
 } from './assets.js';
 import { isExplicit } from './explicit.js';
@@ -654,7 +654,7 @@ function AlternateEnclosures({ list, onChange, changedPath }) {
     const label = enc.title || enc.media_type || 'Alternate file';
     return html`<div class="alt-enclosure" key=${enc._cid}>
       <span class="title">${label}${isChangedEntry(`${changedPath}/${enc._cid}`, changedPlaces) && html` <${ChangedCount} path=${`${changedPath}/${enc._cid}`} label=${label} />`}</span>
-      <span class="sub">${enc.length ? fileSize(Number(enc.length)) : '—'}</span>
+      <span class="sub">${enc.length ? sizeText(Number(enc.length)) : '—'}</span>
       <button class="button destructive" type="button"
         aria-label=${`Remove ${label}`} onClick=${() => onChange(list.filter((_, j) => j !== i))}>Remove</button>
     </div>`;
@@ -1236,7 +1236,7 @@ function usePickerList(path) {
 // cannot be selected (ADR 0062 item 9).
 function PickerFile({ file, kind, onSelect, treeAttrs }) {
   const ok = canSelect(file);
-  const facts = [file.size > 0 ? fileSize(file.size) : null, file.media_type ? formatLabel(file.media_type) : null, ok ? null : reasonText(file)];
+  const facts = [file.size > 0 ? sizeText(file.size) : null, file.media_type ? formatLabel(file.media_type) : null, ok ? null : reasonText(file)];
   return html`<button class="link-row picker-file" type="button" ...${treeAttrs} aria-disabled=${treeAttrs ? (!ok ? 'true' : 'false') : undefined}
       disabled=${!treeAttrs && !ok} onClick=${() => { if (ok) onSelect(file); }}>
     ${kind === 'image' && html`<${ImageThumb} url=${ok ? file.address : null} glow="var(--c-track)" className="picker-thumb" always />`}
@@ -1479,13 +1479,6 @@ function isGifFile(file) {
 
 const GIF_NOTICE = 'Apple Podcasts asks for JPEG or PNG art. Other apps show this GIF image.';
 
-// The size of a file, in a short and plain unit.
-function fileSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 const IMPORT_ERRORS = {
   unsupported_media: 'Studio does not read this kind of file.',
   file_pending: 'A track or an image of this draft uses a file with this name. Remove it from the draft first.',
@@ -1530,7 +1523,7 @@ function FileRows({ facts, role }) {
         <span class="file" title=${file.file_name}>${file.file_name}</span>
         <span class="role">${text}${file.on_host ? ' · On the file host already' : ''}</span>
       </span>
-      <span class="size">${fileSize(file.size)}</span>
+      <span class="size">${sizeText(file.size)}</span>
     </li>`)}
   </ul>`;
 }
@@ -2092,7 +2085,7 @@ function HostOperationRow({ op, connectors, onRemove, busy }) {
       <span class="review-note">${operationNote(op)}</span>
       ${op.waiting && html`<span class="review-note waiting">Waiting for the download. Studio writes it after the download.</span>`}
     </span>
-    <span class="size">${fileSize(op.size)}</span>
+    <span class="size">${sizeText(op.size)}</span>
     ${onRemove && op.operation_id !== null && html`<button class="button" type="button" disabled=${busy}
       onClick=${() => onRemove(op.operation_id)}>Undo</button>`}
   </div>`;
@@ -3452,14 +3445,14 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
           saveTicket(answer.ticket);
         })}>Save the Pointer File</button>`}
       </section>`)}
-      ${!sheet.keepsNames && (view?.rows || []).map((row) => html`<p key=${row.file_id}><span class="breakable-value" data-fit-allow-break>${row.path}</span>${row.size != null ? ` · ${fileSize(row.size)}` : ''} · ${['checked', 'accepted'].includes(row.status) ? row.status : 'No address yet'}</p>`)}
+      ${!sheet.keepsNames && (view?.rows || []).map((row) => html`<p key=${row.file_id}><span class="breakable-value" data-fit-allow-break>${row.path}</span>${row.size != null ? ` · ${sizeText(row.size)}` : ''} · ${['checked', 'accepted'].includes(row.status) ? row.status : 'No address yet'}</p>`)}
       ${model.rows.filter((row) => row.replacement).map((row) => html`<div class="notice" role="status">
         <strong class="breakable-value" data-fit-allow-break>${row.label}</strong><p>Old audio file: <span class="breakable-value" data-fit-allow-break>${row.replacement.address}</span></p>
         <p>${row.replacement.text}</p>
       </div>`)}
       ${model.rows.filter((row) => row.kind === 'feed').map((row) => html`<section class="group upload-row" key=${row.kind === 'feed' ? 'feed' : row.file_id}>
         <div class="upload-row-head"><strong class="breakable-value" data-fit-allow-break>${row.label}</strong>
-          ${row.kind === 'file' && html`<span class="hint">${fileSize(row.size)}</span>`}
+          ${row.kind === 'file' && html`<span class="hint">${sizeText(row.size)}</span>`}
           ${['checked', 'accepted'].includes(row.status) && html`<span class="upload-row-done" role="status">✓ ${row.status}</span>`}</div>
         ${!sheet.keepsNames && addressNotice}
             ${row.status === 'ready' && row.ticket && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => save(row)}>Save File</button></div>`}
@@ -3796,7 +3789,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
   const retireRequest = useRef(0);
   const showRetire = (state) => {
     setRetire(state);
-    setRetireCheckedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    setRetireCheckedAt(clockTime(Date.now(), { seconds: true }));
   };
   const loadRetire = () => {
     const request = ++retireRequest.current;
@@ -5612,7 +5605,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
       if (streamUrl.current !== url) return;
       setCheck({
         result,
-        at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        at: clockTime(Date.now()),
         typeWarning: checkTypeWarning(result, selectedType.current),
       });
       fillType(result.fill_type);
@@ -6311,7 +6304,7 @@ function DownloadControls({ download, busy, onDownload, onStop }) {
   return html`<div class="download-state">
     <div class="download-bar" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100"
       aria-valuenow=${percent}><span style=${`width: ${percent}%`}></span></div>
-    <p class="hint">${download.state === 'queued' ? 'Queued' : `${fileSize(download.bytes)}${download.total ? ` of ${fileSize(download.total)}` : ''}`}</p>
+    <p class="hint">${download.state === 'queued' ? 'Queued' : `${sizeText(download.bytes)}${download.total ? ` of ${sizeText(download.total)}` : ''}`}</p>
     <div class="actions">
       <button class="button" type="button" disabled=${busy} onClick=${onStop}>Stop</button>
     </div>
@@ -6381,7 +6374,7 @@ function FileEntry({ file, defaultHost, connectors, busy, download, onDownload, 
   // A copy of a remote file asks first (ADR 0204 item 12). The size comes
   // from the row.
   const askFirst = async () => file.local || !mode.holdAssets
-    || await askConfirm(CONFIRMS.downloadFirst(file.size > 0 ? fileSize(file.size) : null));
+    || await askConfirm(CONFIRMS.downloadFirst(file.size > 0 ? sizeText(file.size) : null));
   const copyTo = async (connectorId) => {
     if (await askFirst()) onOperation({ op: 'copy', file: file.id, connector_id: connectorId });
   };
@@ -6396,13 +6389,13 @@ function FileEntry({ file, defaultHost, connectors, busy, download, onDownload, 
     <div class="file-rows">
       ${state === 'removed' && html`<div class="notice error" role="alert"><strong>${ENTRY_TEXT.removed().strong}</strong> ${ENTRY_TEXT.removed().text}</div>
         <${AddFileAgain} file=${file} busy=${busy} onAgain=${onAgain} />`}
-      ${state === 'pending' && ENTRY_TEXT.pending(dayText(file.expires_at), hostName).map((text) => html`<p class="hint" key=${text}>${text}</p>`)}
+      ${state === 'pending' && ENTRY_TEXT.pending(displayDate(file.expires_at * 1000), hostName).map((text) => html`<p class="hint" key=${text}>${text}</p>`)}
       ${state === 'on_host' && html`<p class="hint">${ENTRY_TEXT.on_host(connectorName(connectors, file.copies[0].connector_id))}</p>`}
       ${state === 'server_only' && html`<div class="notice error" role="alert"><strong>${ENTRY_TEXT.server_only(hostName).strong}</strong> ${ENTRY_TEXT.server_only(hostName).text}</div>`}
       ${!file.local && mode.holdAssets && html`<p class="hint">Not in the library. Studio uses the file on its file host.</p>`}
       ${!file.local && mode.holdAssets && html`<${DownloadControls} download=${download} busy=${busy}
         onDownload=${() => onDownload(file.id)} onStop=${() => onStop(file.id)} />`}
-      ${sizeDiffers && html`<p class="hint">The feed gives ${fileSize(file.length_in_feed)}. The file is ${fileSize(file.size)}.</p>`}
+      ${sizeDiffers && html`<p class="hint">The feed gives ${sizeText(file.length_in_feed)}. The file is ${sizeText(file.size)}.</p>`}
       ${file.local && file.copies.length === 0 && file.pending_copies.length === 0 && state === null
         && html`<p class="hint">Studio sends this file to its file host when you write.</p>`}
       ${canDownloadToDevice(file, mode) && html`<div class="actions">
@@ -6453,7 +6446,7 @@ function AddFileAgain({ file, busy, onAgain }) {
 // with "Undo". A file that the feed uses keeps its "Delete" button, but
 // disabled, since the user must take the file out of the feed first.
 function OtherFileRow({ file, connectors, busy, onDelete, onUndo }) {
-  const base = `${connectorName(connectors, file.connector_id)} · ${fileSize(file.size)}`;
+  const base = `${connectorName(connectors, file.connector_id)} · ${sizeText(file.size)}`;
   if (file.pending) {
     const text = PENDING_TEXT[file.pending.kind] || 'Copy pending';
     return html`<div class="alt-enclosure">
@@ -6501,7 +6494,7 @@ function ChangeRow({ difference, file, busy, onAct }) {
   let text;
   let buttons;
   if (difference.kind === 'new') {
-    text = html`New file: ${name} (${fileSize(difference.size)})`;
+    text = html`New file: ${name} (${sizeText(difference.size)})`;
     buttons = html`<button class="button action" type="button" disabled=${off}
       onClick=${() => act({ action: 'add', path: difference.path })}>Add to the Library</button>`;
   } else if (difference.kind === 'missing') {
@@ -6517,7 +6510,7 @@ function ChangeRow({ difference, file, busy, onAct }) {
         onClick=${() => act({ action: 'download', file: difference.file })}>Download Again</button>`}`;
   } else {
     const hasCopy = file && file.copies.length > 0;
-    text = html`Changed: ${name} (${fileSize(difference.size)}${file ? `, was ${fileSize(file.size)}` : ''})`;
+    text = html`Changed: ${name} (${sizeText(difference.size)}${file ? `, was ${sizeText(file.size)}` : ''})`;
     buttons = html`<button class="button destructive" type="button" disabled=${off || !hasCopy}
         onClick=${async () => {
           if (await askConfirm(CONFIRMS.restoreHostedCopy(difference.path))) {
@@ -7057,7 +7050,7 @@ function FilesPage({ feed, connectors, onOpsChanged, reloadKey, differences, onR
       ${mode.holdAssets && data.remote_count > 0 && html`<div class="notice download-notice">
         <span>${activeCount > 0
           ? `Downloading ${activeCount} ${activeCount === 1 ? 'file' : 'files'}…`
-          : `${data.remote_count} ${data.remote_count === 1 ? 'file is' : 'files are'} not in the library (${fileSize(data.remote_bytes)}).`}</span>
+          : `${data.remote_count} ${data.remote_count === 1 ? 'file is' : 'files are'} not in the library (${sizeText(data.remote_bytes)}).`}</span>
         <div class="actions">
           ${activeCount > 0
             ? html`<button class="button" type="button" disabled=${busy} onClick=${stopAll}>Stop All</button>`

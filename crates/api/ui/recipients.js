@@ -5,6 +5,7 @@
 
 import { shortKey } from './nostrkey.js';
 import { typeWord } from './writeresult.js';
+import { decimal, t } from './text.js';
 import { closedNodeWarning, memberLine, memberText, withFee, reviewLabel, checkedIds, payeesWithNoPerson } from './people.js';
 
 // Run due Lightning address lookups after the page reads the cached recipients (ADR 0201).
@@ -315,10 +316,10 @@ export function lookupHint(address) {
 export function percentText(p) {
   if (p === null || p === undefined) return '—';
   const text = String(p);
-  if (/[eE]/.test(text)) return '0.0\u00a0%';
+  if (/[eE]/.test(text)) return t('percent', { value: decimal(0, 1) });
   const [whole, fraction = ''] = text.split('.');
   const tenths = Number(whole) * 10 + Number(fraction[0] || 0) + (fraction[1] >= '5' ? 1 : 0);
-  return `${Math.floor(tenths / 10)}.${tenths % 10}\u00a0%`;
+  return t('percent', { value: decimal(tenths / 10, 1) });
 }
 
 // The row of a recipient: the name, the count of feeds and one line for each

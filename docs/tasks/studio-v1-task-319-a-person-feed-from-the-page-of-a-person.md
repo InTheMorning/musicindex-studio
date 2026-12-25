@@ -58,6 +58,12 @@ Each line is open for the operator.
 
 - The time of a confirmation has seconds. Two confirmations of the same second have no order after an undo (ADR 0335 item 22). A person cannot make two confirmations in one second.
 - The credit index gets the link fields at the update only from a copy of the recorded version. A feed with no such copy gets them at its next read or write.
+- The sheet and "New credits to add" show only a release that Studio can write and that has a GUID or an address (ADR 0335 items 6 and 11).
+- A credit with no `feedGuid` and with a `feedUrl` of a different feed stays unchanged, as a credit with a different `feedGuid` (ADR 0335 item 6).
+- A linked feed with a different medium from outside is no person feed (ADR 0335 item 1). The person then can make a new person feed, and the old link goes.
+- The number in **Review in N Feeds** can be too low in one case. A credit has the GUID of the new address already, and it has no `feedUrl`. Review shows each changed feed.
+- **Discard** does not see a written release that the user then removed from the collection (ADR 0335 item 21). Its hosted credit then names a person feed that was never written.
+- The sheet shows no member page without a GUID, because the listing of a page needs the GUID (ADR 0335 item 5).
 
 ## Rules For Each Part
 

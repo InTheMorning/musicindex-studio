@@ -125,9 +125,9 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 42. The core supplies the People row markers and compares names. The UI calculates no name match. The UI displays the markers on a line below the role line. The markers replace the line "Linked to {feed}, {feed}". [ADR 0332](0332-people.md) item 37.
     - "Artist page: {title}" or "Label page: {title}" for each linked publisher feed, with its role dot. [ADR 0383](0383-catalog-and-overview.md) item 11.
     - "{title} has an artist page. Link It" or "{title} has a label page. Link It" as an action button for an unlinked collection publisher feed. Its normal title must match the normal nickname or name of the person.
-    - "No page" in outline when the person has no linked page and no **Link It**.
+    - "Person feed", or "No person feed" in outline. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) item 15 gives the condition of each.
 43. **Link It** opens **Profile** with the same pending change as an add in "Linked artist and label pages". **Save** uses the same credit offers as the other link actions. Each feed write goes through Review. The user is the evidence of each link. [ADR 0332](0332-people.md) items 19 and 44, [ADR 0379](0379-the-page-of-a-person.md).
-44. The hint below the People list starts with "An artist or label page is a feed of releases." When Studio can make a person feed, the list also shows "Person feed" or "No person feed" where applicable. The hint then has two more sentences. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) items 15 to 17 and 19.
+44. The hint below the People list starts with "An artist or label page is a feed of releases." The hint then has two more sentences for the person feed. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) items 15 to 17 and 19.
 
 ## Rejected Options
 

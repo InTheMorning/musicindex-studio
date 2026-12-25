@@ -14,7 +14,7 @@ use std::time::Duration;
 use rusqlite::{Connection, OptionalExtension, params, types::ValueRef};
 use serde::{Deserialize, Serialize};
 
-use crate::change_set::RecipientKey;
+use crate::change_set::{CorrectMatch, RecipientKey};
 use crate::collection::{
     Collection, CollectionError, CollectionErrorKind, ConnectorId, CreditRow, FeedId, now,
 };
@@ -818,8 +818,15 @@ pub enum PageMarker {
         /// The proposed feed.
         feed_id: FeedId,
     },
-    /// The person has no page and no proposed link.
-    NoPage {
+    /// The feed of the person.
+    PersonFeed {
+        /// The marker text.
+        text: String,
+        /// The person feed.
+        feed_id: FeedId,
+    },
+    /// The person has no person feed or linked page.
+    NoPersonFeed {
         /// The marker text.
         text: String,
     },
@@ -862,9 +869,18 @@ pub fn page_markers(
             });
         }
     }
-    if markers.is_empty() {
-        markers.push(PageMarker::NoPage {
-            text: "No page".into(),
+    if let Some(record) = crate::person_feed::current_person_feed(collection, person.id)? {
+        markers.push(PageMarker::PersonFeed {
+            text: "Person feed".into(),
+            feed_id: record.feed_id,
+        });
+    } else if person.pages.is_empty()
+        && !markers
+            .iter()
+            .any(|marker| matches!(marker, PageMarker::Page { .. }))
+    {
+        markers.push(PageMarker::NoPersonFeed {
+            text: "No person feed".into(),
         });
     }
     Ok(markers)
@@ -2689,33 +2705,21 @@ fn check_state(findings: &[Finding]) -> CheckState {
 
 /// The credits of a person (ADR 0203 item 65). A credit of the person has a
 /// credit name or a key of the person, or the normal name of the person or
-/// of a credit name. `person_names` holds those normal names.
+/// of a credit name.
 fn person_credits(
     collection: &Collection,
     person: &Person,
-    person_names: &HashSet<String>,
 ) -> Result<Vec<CreditRow>, CollectionError> {
-    let identities: HashSet<&str> = person
-        .credit_names
-        .iter()
-        .map(|c| c.identity.as_str())
-        .collect();
-    let npubs: HashSet<&str> = person.keys.iter().map(|k| k.npub.as_str()).collect();
+    let credits = CorrectMatch::for_person(person);
     Ok(collection
         .people_credits()?
         .into_iter()
-        .filter(|row| {
-            let npub = row.npub.to_lowercase();
-            let named = Identity::of(&row.name, &row.npub)
-                .is_some_and(|i| identities.contains(i.key().as_str()))
-                || person_names.contains(&normal_name(&row.name));
-            named || (!npub.is_empty() && npubs.contains(npub.as_str()))
-        })
+        .filter(|row| credits.matches_credit(&row.name, &row.npub))
         .collect())
 }
 
 /// The normal names of a person and of the credit names of the person.
-fn person_normal_names(person: &Person) -> HashSet<String> {
+pub(crate) fn person_normal_names(person: &Person) -> HashSet<String> {
     std::iter::once(person.name.as_str())
         .chain(person.credit_names.iter().map(|c| c.name.as_str()))
         .map(normal_name)
@@ -2760,7 +2764,7 @@ pub fn feed_members(
     let mut list = Vec::new();
     for person in people(collection)? {
         let member = person.members.contains(&feed_id);
-        let in_credits = person_credits(collection, &person, &person_normal_names(&person))?
+        let in_credits = person_credits(collection, &person)?
             .iter()
             .any(|row| row.feed_id == feed_id);
         if member || in_credits {
@@ -2816,7 +2820,7 @@ pub fn credit_roles(
     // Each pair that a credit of the person has. A credit with a role and no
     // group gives each group of the list that holds the role.
     let mut found: HashSet<(String, String)> = HashSet::new();
-    for row in person_credits(collection, person, &person_normal_names(person))? {
+    for row in person_credits(collection, person)? {
         let role = normal_name(&row.role);
         if row.group.trim().is_empty() {
             for group in crate::roles::groups_of(&row.role) {
@@ -3057,7 +3061,7 @@ pub fn linked_credits(
     collection: &Collection,
     person: &Person,
 ) -> Result<Vec<FeedId>, CollectionError> {
-    let credits = person_credits(collection, person, &person_normal_names(person))?;
+    let credits = person_credits(collection, person)?;
     Ok(person
         .members
         .iter()
@@ -3071,13 +3075,12 @@ pub fn linked_credits(
 fn credit_findings(
     collection: &Collection,
     person: &Person,
-    person_names: &HashSet<String>,
 ) -> Result<Vec<(i64, Option<Finding>)>, CollectionError> {
     let npubs: HashSet<&str> = person.keys.iter().map(|k| k.npub.as_str()).collect();
     let img = person.img.trim();
     let href = person.href.trim();
     let mut found = Vec::new();
-    for row in person_credits(collection, person, person_names)? {
+    for row in person_credits(collection, person)? {
         let npub = row.npub.to_lowercase();
         let feed = row.feed_id.0;
         found.push((feed, None));
@@ -3187,7 +3190,7 @@ pub fn check<S: BuildHasher>(
         }
     }
 
-    for (feed, finding) in credit_findings(collection, person, &names)? {
+    for (feed, finding) in credit_findings(collection, person)? {
         add(feed, finding);
     }
 
@@ -4003,6 +4006,13 @@ pub fn merge_people(
     )?;
     tx.execute(
         "UPDATE OR IGNORE person_address_dismissals SET person_id = ?1 WHERE person_id = ?2",
+        params![keep.0, other.0],
+    )?;
+    // An old link to a feed that is no longer a person feed does not count (ADR 0335 item 1).
+    tx.execute(
+        "DELETE FROM person_feeds WHERE person_id = ?1
+             AND feed_id IN (SELECT id FROM feeds WHERE medium IS NOT 'person')
+             AND EXISTS (SELECT 1 FROM person_feeds WHERE person_id = ?2)",
         params![keep.0, other.0],
     )?;
     for table in ["person_feeds", "declined_person_credits"] {
@@ -5723,7 +5733,7 @@ pub fn detail_suggestions(
             href.profile.push((details.npub.clone(), value.clone()));
         }
     }
-    for row in person_credits(collection, person, &person_normal_names(person))? {
+    for row in person_credits(collection, person)? {
         img.credit.push((row.feed_id.0, row.img));
         href.credit.push((row.feed_id.0, row.href));
     }
@@ -6033,7 +6043,7 @@ mod tests {
         let before = person(&collection, id).unwrap();
         let markers = page_markers(&collection, &before).unwrap();
         assert!(
-            matches!(&markers[..], [PageMarker::LinkIt { feed_id: FeedId(1), text }] if text == "  MIDDLE   season  has an artist page. Link It")
+            matches!(&markers[..], [PageMarker::LinkIt { feed_id: FeedId(1), text }, PageMarker::NoPersonFeed { .. }] if text == "  MIDDLE   season  has an artist page. Link It")
         );
         assert_eq!(before.members, Vec::<FeedId>::new());
         add_member(&collection, id, FeedId(1)).unwrap();
@@ -6044,7 +6054,7 @@ mod tests {
     }
 
     #[test]
-    fn page_markers_match_the_nickname_and_hide_no_page_for_each_marker() {
+    fn page_markers_keep_no_person_feed_with_a_proposed_link() {
         use crate::collection::PublisherRole;
 
         let collection = Collection::open_in_memory().unwrap();
@@ -6059,8 +6069,8 @@ mod tests {
         .unwrap();
         assert_eq!(
             page_markers(&collection, &person(&collection, id).unwrap()).unwrap(),
-            vec![PageMarker::NoPage {
-                text: "No page".into()
+            vec![PageMarker::NoPersonFeed {
+                text: "No person feed".into()
             }]
         );
         publisher(&collection, 1);
@@ -6073,7 +6083,7 @@ mod tests {
             .unwrap();
         let markers = page_markers(&collection, &person(&collection, id).unwrap()).unwrap();
         assert!(
-            matches!(&markers[..], [PageMarker::LinkIt { text, .. }] if text == "OUR  LABEL has a label page. Link It")
+            matches!(&markers[..], [PageMarker::LinkIt { text, .. }, PageMarker::NoPersonFeed { .. }] if text == "OUR  LABEL has a label page. Link It")
         );
         add_member(&collection, id, FeedId(1)).unwrap();
         let markers = page_markers(&collection, &person(&collection, id).unwrap()).unwrap();
@@ -6087,7 +6097,7 @@ mod tests {
         let other = add_person(&collection, &fields("Other")).unwrap();
         assert!(matches!(
             &page_markers(&collection, &person(&collection, other).unwrap()).unwrap()[..],
-            [PageMarker::NoPage { .. }]
+            [PageMarker::NoPersonFeed { .. }]
         ));
     }
 

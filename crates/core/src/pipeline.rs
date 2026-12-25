@@ -2142,7 +2142,7 @@ pub fn new_feed_with(
     };
     let mut feed = Feed {
         title: Some(title.to_owned()),
-        author: Some(author.to_owned()),
+        author: (medium != "person").then(|| author.to_owned()),
         podcast_guid: Some(guid.clone()),
         medium: Some(medium.to_owned()),
         language: Some("en".to_owned()),
@@ -2648,7 +2648,10 @@ fn relink(feed: &mut Feed, change: &FeedChange) {
         return;
     };
     for (guid, url) in feed.feed_links_mut(true) {
-        if guid.as_deref() == Some(old.as_str()) {
+        if guid
+            .as_deref()
+            .is_some_and(|guid| guid.eq_ignore_ascii_case(old))
+        {
             *guid = Some(new.clone());
             url.clone_from(&change.address);
         }
@@ -2675,7 +2678,11 @@ pub fn fill_feed_url(
         };
         let changed = changed_draft(draft.clone(), |feed| {
             for (link_guid, url) in feed.feed_links_mut(true) {
-                if link_guid.as_deref() == Some(guid) && url.as_deref() != Some(address) {
+                if link_guid
+                    .as_deref()
+                    .is_some_and(|link| link.eq_ignore_ascii_case(guid))
+                    && url.as_deref() != Some(address)
+                {
                     *url = Some(address.to_owned());
                 }
             }
@@ -3431,17 +3438,39 @@ fn apply_duration_seconds(current: &Feed, sent: &mut Feed) {
 fn sort_changed_recipients(current: &Feed, sent: &mut Feed) {
     sort_changed_blocks(&current.values, &mut sent.values);
     for item in &mut sent.items {
-        let old = current.items.iter().find(|old| old.guid == item.guid);
+        let old = match item.key() {
+            Some(key) => current.items.get(key),
+            None => item
+                .guid
+                .as_deref()
+                .filter(|guid| !guid.is_empty())
+                .and_then(|guid| {
+                    current
+                        .items
+                        .iter()
+                        .find(|old| old.guid.as_deref() == Some(guid))
+                }),
+        };
         sort_changed_blocks(
             old.map_or(&[], |old| old.values.as_slice()),
             &mut item.value.values,
         );
     }
     for live in &mut sent.live_items {
-        let old = current
-            .live_items
-            .iter()
-            .find(|old| old.item.guid == live.item.guid);
+        let old = match live.key() {
+            Some(key) => current.live_items.get(key),
+            None => live
+                .item
+                .guid
+                .as_deref()
+                .filter(|guid| !guid.is_empty())
+                .and_then(|guid| {
+                    current
+                        .live_items
+                        .iter()
+                        .find(|old| old.item.guid.as_deref() == Some(guid))
+                }),
+        };
         sort_changed_blocks(
             old.map_or(&[], |old| old.item.values.as_slice()),
             &mut live.value.item.values,
@@ -9530,6 +9559,34 @@ mod sort_tests {
             ["big", "small"],
             "ADR 0144 item 5"
         );
+    }
+
+    #[test]
+    fn recipient_sort_uses_entry_keys_before_guids_for_items_and_live_items() {
+        let small_first = block(&[("small", "1", false), ("big", "99", false)]);
+        let big_first = block(&[("big", "99", false), ("small", "1", false)]);
+        for guid in ["", "<guid></guid>", "<guid>shared</guid>"] {
+            let xml = format!(
+                r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+                <item>{guid}{big_first}</item><item>{guid}{small_first}</item>
+                <podcast:liveItem status="ended">{guid}{big_first}</podcast:liveItem>
+                <podcast:liveItem status="ended">{guid}{small_first}</podcast:liveItem>
+                </channel></rss>"#
+            );
+            let current = Feed::read(&Document::parse_bytes(xml.as_bytes()).unwrap()).unwrap();
+            let mut sent = current.clone();
+            let mut new_item = current.items[1].value.clone();
+            new_item.guid = None;
+            sent.items.push(Entry::new(new_item));
+            let mut new_live = current.live_items[1].value.clone();
+            new_live.item.guid = Some(String::new());
+            sent.live_items.push(Entry::new(new_live));
+            sort_changed_recipients(&current, &mut sent);
+            assert_eq!(names(&sent.items[1].values), ["small", "big"]);
+            assert_eq!(names(&sent.live_items[1].item.values), ["small", "big"]);
+            assert_eq!(names(&sent.items[2].values), ["big", "small"]);
+            assert_eq!(names(&sent.live_items[2].item.values), ["big", "small"]);
+        }
     }
 
     #[test]

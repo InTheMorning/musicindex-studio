@@ -169,6 +169,20 @@ pub fn wire(text: &str) -> String {
     text.trim().to_lowercase()
 }
 
+/// Normalize a role as the index does.
+pub(crate) fn normalize_role(role: Option<&str>) -> Option<String> {
+    let role = role?.trim();
+    if role.is_empty() {
+        return None;
+    }
+    Some(
+        role.split_whitespace()
+            .map(str::to_ascii_lowercase)
+            .collect::<Vec<_>>()
+            .join(" "),
+    )
+}
+
 /// Whether `group` is `name`, with no regard to case and to the space at
 /// each end.
 pub(crate) fn is_group(group: &str, name: &str) -> bool {

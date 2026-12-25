@@ -18074,7 +18074,7 @@ async fn a_person_is_added_read_changed_and_removed() {
     assert_eq!(list[0]["credited"], 0);
     assert_eq!(
         list[0]["markers"],
-        json!([{ "kind": "no_page", "text": "No page" }])
+        json!([{ "kind": "no_person_feed", "text": "No person feed" }])
     );
     assert_eq!(body["markers"], list[0]["markers"]);
 

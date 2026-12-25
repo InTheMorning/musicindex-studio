@@ -272,7 +272,7 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
           <div class="people-row-details">
             <div class="people-page-markers">${row.markers.map((marker, i) => marker.kind === 'link_it'
               ? html`<button class="button action" type="button" key=${i} onClick=${() => go(linkItView(person.id, marker.feed_id))}>${marker.text}</button>`
-              : html`<span class=${`people-page-marker${marker.kind === 'no_page' ? ' outline' : ''}`} key=${i}>
+              : html`<span class=${`people-page-marker${marker.kind === 'no_person_feed' ? ' outline' : ''}`} key=${i}>
                 ${marker.kind === 'page' && html`<span class=${`dot ${marker.role || 'feed'}`} aria-hidden="true"></span>`}${marker.text}</span>`)}</div>
             <span class="summary">${row.lines[row.lines.length - 1]}</span>
           </div></div>`;

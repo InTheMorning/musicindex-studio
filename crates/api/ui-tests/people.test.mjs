@@ -2591,8 +2591,8 @@ test('People rows use core page markers without person feed markers or Linked to
   assert.deepEqual(row.markers, markers);
   assert.deepEqual(row.lines, ['Singer', 'No payment address']);
   assert.doesNotMatch(JSON.stringify(row), /Linked to|[Pp]erson feed/);
-  assert.deepEqual(personRow({ name: 'Other', markers: [{ kind: 'no_page', text: 'No page' }] }).markers,
-    [{ kind: 'no_page', text: 'No page' }]);
+  assert.deepEqual(personRow({ name: 'Other', markers: [{ kind: 'no_person_feed', text: 'No person feed' }] }).markers,
+    [{ kind: 'no_person_feed', text: 'No person feed' }]);
 });
 
 test('Link It opens Profile with the same pending link as FindForm and sends no save request', () => {

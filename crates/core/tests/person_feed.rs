@@ -1,0 +1,1422 @@
+//! Person feed drafts and credit links on a local file host.
+
+use std::collections::HashMap;
+
+use studio_core::change_set::{self, Cause, Outcome, RecipientKey};
+use studio_core::collection::{Collection, ConnectorId, DraftRow, FeedId, PublisherRole};
+use studio_core::connector::{
+    Connector, Expected, LocalFolder, ManualHost, ManualHostConfig, Version,
+};
+use studio_core::feed::Feed;
+use studio_core::inventory::Hosts;
+use studio_core::keysend::{Lookup, LookupStatus};
+use studio_core::library::Library;
+use studio_core::move_link::ScriptedReader;
+use studio_core::people::{self, LinkEvidence, PageMarker, Person, PersonFields, PersonId};
+use studio_core::person_feed::{self, FeedLink, MakePersonFeed, PersonFeedChange, Section};
+use studio_core::pipeline::{self, AddressCheck, PipelineError, PipelineErrorKind};
+use studio_core::xml::Document;
+
+const ANN: &str = r#"<podcast:person role="vocalist" group="music">Ann</podcast:person>"#;
+const VALUE: &str = "<podcast:value method='keysend' type='lightning'><podcast:valueRecipient split='75' address='node' type='node'/></podcast:value>";
+
+struct Studio {
+    dir: tempfile::TempDir,
+    collection: Collection,
+    library: Library,
+    host: LocalFolder,
+    host_id: ConnectorId,
+    person: PersonId,
+    models: HashMap<FeedId, Feed>,
+}
+
+fn xml(name: &str, medium: &str, children: &str) -> String {
+    format!(
+        r#"<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>{name}</title><podcast:guid>{name}-guid</podcast:guid><podcast:medium>{medium}</podcast:medium>{children}</channel></rss>"#
+    )
+}
+
+fn parse(bytes: &[u8]) -> Feed {
+    Feed::read(&Document::parse_bytes(bytes).unwrap()).unwrap()
+}
+
+impl Studio {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let collection = Collection::open_in_memory().unwrap();
+        let host = LocalFolder::new(
+            dir.path().join("host"),
+            Some("https://music.example".into()),
+        );
+        std::fs::create_dir(dir.path().join("host")).unwrap();
+        let host_id = collection
+            .add_connector(LocalFolder::KIND, "Home folder", &host.config(), None)
+            .unwrap();
+        let person = people::add_person(
+            &collection,
+            &PersonFields {
+                name: "Ann".into(),
+                img: "https://music.example/ann.jpg".into(),
+                href: "https://music.example/ann".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        let library = Library::open(dir.path().join("library")).unwrap();
+        Self {
+            dir,
+            collection,
+            library,
+            host,
+            host_id,
+            person,
+            models: HashMap::new(),
+        }
+    }
+
+    fn add(&mut self, name: &str, medium: &str, children: &str) -> FeedId {
+        let path = format!("{name}.xml");
+        let xml = xml(name, medium, children);
+        self.host
+            .write(&path, xml.as_bytes(), &Expected::Absent)
+            .unwrap();
+        let id = self
+            .collection
+            .add_feed(
+                self.host.public_url(&path).as_deref(),
+                Some((self.host_id, &path)),
+            )
+            .unwrap();
+        let feed = pipeline::refresh(&mut self.collection, &self.host, id).unwrap();
+        self.models.insert(id, feed);
+        id
+    }
+
+    fn page(&mut self, name: &str, children: &str) -> FeedId {
+        let id = self.add(name, "publisher", children);
+        self.collection
+            .set_publisher_roles(id, &[PublisherRole::Artist], true)
+            .unwrap();
+        people::add_member(&self.collection, self.person, id).unwrap();
+        id
+    }
+
+    fn person(&self) -> Person {
+        people::person(&self.collection, self.person).unwrap()
+    }
+
+    fn start(&self, id: FeedId) -> Result<(), String> {
+        pipeline::start_draft(&self.collection, &self.host, id)
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+
+    fn model(&self, id: FeedId) -> Result<Option<Feed>, PipelineError> {
+        Ok(self
+            .collection
+            .written_xml(id)?
+            .as_deref()
+            .map(parse)
+            .or_else(|| self.models.get(&id).cloned()))
+    }
+
+    fn request(&self, releases: Vec<FeedId>) -> MakePersonFeed {
+        MakePersonFeed {
+            confirmed: true,
+            host: self.host_id,
+            path: "ann.xml".into(),
+            official_name: true,
+            picture: false,
+            websites: Vec::new(),
+            npubs: Vec::new(),
+            member_pages: Vec::new(),
+            releases,
+            payment: false,
+        }
+    }
+
+    fn make(&self, request: &MakePersonFeed) -> change_set::ChangeSet {
+        person_feed::make_person_feed(
+            &self.collection,
+            &mut |id| self.start(id),
+            self.person,
+            request,
+            &self.host,
+            |id| self.model(id),
+        )
+        .unwrap()
+    }
+
+    fn add_credit(&self, release: FeedId) -> change_set::ChangeSet {
+        person_feed::add_to_person_feed(
+            &self.collection,
+            &mut |id| self.start(id),
+            self.person,
+            release,
+            |id| self.model(id),
+        )
+        .unwrap()
+    }
+
+    fn draft(&self, id: FeedId) -> Feed {
+        pipeline::draft_model(&self.collection, id).unwrap().0
+    }
+
+    fn write(&mut self, id: FeedId) {
+        let mut hosts = Hosts::default();
+        hosts.insert(self.host_id, Box::new(self.host.clone()));
+        let diff = pipeline::diff(&self.collection, &hosts, &self.library, id).unwrap();
+        pipeline::write_draft(
+            &mut self.collection,
+            &hosts,
+            &self.library,
+            &LocalAddress,
+            &ScriptedReader::empty(),
+            id,
+            &diff.id,
+        )
+        .unwrap();
+    }
+
+    fn discard(&self, set: i64) {
+        change_set::discard_change_set(&self.collection, set).unwrap();
+    }
+}
+
+struct LocalAddress;
+
+impl AddressCheck for LocalAddress {
+    fn check(&self, _url: &str) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[test]
+fn confirmation_is_required_and_the_record_keeps_the_text_and_time() {
+    let studio = Studio::new();
+    let mut request = studio.request(Vec::new());
+    request.confirmed = false;
+    let error = person_feed::make_person_feed(
+        &studio.collection,
+        &mut |_| panic!("Started a draft"),
+        studio.person,
+        &request,
+        &studio.host,
+        |_| panic!("Read a model"),
+    )
+    .unwrap_err();
+    assert!(error.to_string().contains("Confirm permission"));
+    assert_eq!(studio.collection.feeds().unwrap(), []);
+    request.confirmed = true;
+    let set = studio.make(&request);
+    let record = person_feed::person_feed(&studio.collection, studio.person)
+        .unwrap()
+        .unwrap();
+    assert_eq!(record.feed_id, set.feeds[0].feed_id);
+    assert_eq!(
+        record.confirmation,
+        "I am Ann, or Ann asked me to keep their feed."
+    );
+    assert!(record.confirmed_at > 0);
+    assert!(matches!(
+        people::page_markers(&studio.collection, &studio.person()).unwrap().as_slice(),
+        [PageMarker::PersonFeed { feed_id, text }] if *feed_id == record.feed_id && text == "Person feed"
+    ));
+}
+
+#[test]
+fn half_a_keeps_other_credits_and_value_bytes_and_half_b_lists_the_channel() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", &format!(
+        r#"{ANN}<podcast:person feedGuid="other-guid">Ann</podcast:person><podcast:person>Ben</podcast:person>{VALUE}<item><guid>track</guid>{ANN}{VALUE}</item>"#
+    ));
+    let set = studio.make(&studio.request(vec![release]));
+    assert!(!set.feeds[0].had_draft);
+    let id = set.feeds[0].feed_id;
+    let person = studio.draft(id);
+    assert_eq!(person.medium.as_deref(), Some("person"));
+    assert!(person.podcast_guid.is_some());
+    assert_eq!(person.items, []);
+    assert_eq!(person.values, []);
+    assert!(person.author.is_none());
+    assert!(person.explicit.is_none());
+    assert_eq!(person.remote_items.len(), 1);
+    let listing = &person.remote_items[0].value;
+    assert_eq!(listing.feed_guid.as_deref(), Some("Album-guid"));
+    assert!(listing.item_guid.is_none());
+    assert_eq!(listing.role.as_deref(), Some("vocalist"));
+    assert_eq!(listing.group.as_deref(), Some("music"));
+    let model = studio.draft(release);
+    for credit in [
+        &model.persons[0].value,
+        &model.items[0].value.persons[0].value,
+    ] {
+        assert_eq!(credit.feed_guid, person.podcast_guid);
+        assert_eq!(
+            credit.feed_url,
+            studio.collection.feed(id).unwrap().public_url
+        );
+    }
+    assert_eq!(
+        model.persons[1].value.feed_guid.as_deref(),
+        Some("other-guid")
+    );
+    assert!(model.persons[2].value.feed_guid.is_none());
+    let bytes = studio.collection.draft(release).unwrap().unwrap().draft_xml;
+    assert_eq!(String::from_utf8(bytes).unwrap().matches(VALUE).count(), 2);
+}
+
+#[test]
+fn track_and_live_credits_give_item_links_and_a_missing_guid_lists_the_release() {
+    let mut studio = Studio::new();
+    let scoped = studio.add("Scoped", "podcast", &format!(
+        r#"<item><guid>first</guid>{ANN}</item><item><guid>second</guid>{ANN}</item><podcast:liveItem status="ended"><guid>live</guid>{ANN}</podcast:liveItem>"#
+    ));
+    let no_guid = studio.add(
+        "NoGuid",
+        "music",
+        &format!(
+            "<item><guid>first</guid>{ANN}</item><item><podcast:person>Ann</podcast:person></item>"
+        ),
+    );
+    let set = studio.make(&studio.request(vec![scoped, no_guid]));
+    let person = studio.draft(set.feeds[0].feed_id);
+    let items: Vec<_> = person
+        .remote_items
+        .iter()
+        .map(|item| item.value.item_guid.as_deref())
+        .collect();
+    assert_eq!(items, [Some("first"), Some("second"), Some("live"), None]);
+    let full = &person.remote_items[3].value;
+    assert_eq!(full.feed_guid.as_deref(), Some("NoGuid-guid"));
+    assert!(full.role.is_none() && full.group.is_none());
+    for (_, credit) in studio.draft(scoped).credit_places() {
+        assert_eq!(credit.feed_guid, person.podcast_guid);
+        assert!(credit.feed_url.is_some());
+    }
+}
+
+#[test]
+fn role_and_group_require_agreement_in_the_scope() {
+    let mut studio = Studio::new();
+    let release = studio.add(
+        "Album",
+        "music",
+        &format!(r#"{ANN}<podcast:person role="vocalist" group="production">Ann</podcast:person>"#),
+    );
+    let unnamed = studio.add("NoRole", "music", "<podcast:person>Ann</podcast:person>");
+    let set = studio.make(&studio.request(vec![release, unnamed]));
+    let listings = studio.draft(set.feeds[0].feed_id).remote_items;
+    assert_eq!(listings.len(), 2);
+    for (listing, guid) in listings.iter().zip(["Album-guid", "NoRole-guid"]) {
+        assert_eq!(listing.value.feed_guid.as_deref(), Some(guid));
+        assert!(listing.value.role.is_none() && listing.value.group.is_none());
+    }
+}
+
+#[test]
+fn member_pages_get_one_channel_credit_and_a_member_listing() {
+    let mut studio = Studio::new();
+    let band = studio.page("Band", "");
+    let credited = studio.page("Credited", ANN);
+    let no_role = studio.page("NoRole", "<podcast:person>Ann</podcast:person>");
+    let mut request = studio.request(Vec::new());
+    request.member_pages = vec![band, credited, no_role];
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap();
+    assert_eq!(
+        sheet
+            .member_pages
+            .iter()
+            .map(|page| page.role.as_deref())
+            .collect::<Vec<_>>(),
+        [Some("band member"), Some("vocalist"), None]
+    );
+    let list = person_feed::write_list(&studio.collection, &studio.person(), &request, |id| {
+        studio.model(id)
+    })
+    .unwrap();
+    assert_eq!(
+        list.lines,
+        [
+            "A new feed: Ann (person)",
+            "Band: Ann as a band member",
+            "Credited: the credit of Ann gets the address of the person feed.",
+            "NoRole: the credit of Ann gets the address of the person feed."
+        ]
+    );
+    let set = studio.make(&request);
+    let person = studio.draft(set.feeds[0].feed_id);
+    for listing in &person.remote_items {
+        assert_eq!(listing.value.rel.as_deref(), Some("member"));
+        assert_eq!(listing.value.medium.as_deref(), Some("publisher"));
+        assert!(listing.value.feed_guid.is_some());
+        assert!(listing.value.feed_url.is_some());
+    }
+    assert_eq!(person.remote_items.len(), 3);
+    for (id, role) in [
+        (band, Some("band member")),
+        (credited, Some("vocalist")),
+        (no_role, None),
+    ] {
+        let page = studio.draft(id);
+        assert_eq!(page.persons.len(), 1);
+        assert_eq!(page.persons[0].value.role.as_deref(), role);
+        assert_eq!(page.persons[0].value.feed_guid, person.podcast_guid);
+        assert!(page.persons[0].value.feed_url.is_some());
+    }
+}
+
+#[test]
+fn busy_feeds_and_failed_starts_get_neither_half() {
+    let mut studio = Studio::new();
+    let busy = studio.add("Busy", "music", ANN);
+    let failed = studio.add("Failed", "music", ANN);
+    let operation = change_set::PersonOperation::Correct {
+        key: None,
+        payment: false,
+        picture: true,
+        website: false,
+        role: false,
+        other_payees: false,
+    };
+    change_set::make_person_change_set(
+        &studio.collection,
+        &mut |id| studio.start(id),
+        studio.person,
+        &operation,
+        &[busy],
+    )
+    .unwrap();
+    let busy_snapshot = studio.collection.draft(busy).unwrap();
+    let request = studio.request(vec![busy, failed]);
+    let set = person_feed::make_person_feed(
+        &studio.collection,
+        &mut |id| {
+            studio.start(id)?;
+            Err("The host is unavailable.".into())
+        },
+        studio.person,
+        &request,
+        &studio.host,
+        |id| studio.model(id),
+    )
+    .unwrap();
+    assert_eq!(studio.draft(set.feeds[0].feed_id).remote_items, []);
+    assert_eq!(studio.collection.draft(busy).unwrap(), busy_snapshot);
+    assert!(matches!(
+        set.feeds
+            .iter()
+            .find(|row| row.feed_id == busy)
+            .unwrap()
+            .outcome,
+        Outcome::NotChanged {
+            cause: Cause::InOpenChangeSet,
+            ..
+        }
+    ));
+    assert!(studio.collection.draft(failed).unwrap().is_none());
+}
+
+#[test]
+fn an_invalid_draft_in_the_middle_rolls_back_the_feed_record_and_drafts() {
+    let mut studio = Studio::new();
+    let first = studio.add("First", "music", ANN);
+    let second = studio.add("Second", "music", ANN);
+    let result = person_feed::make_person_feed(
+        &studio.collection,
+        &mut |id| {
+            if id == second {
+                studio
+                    .collection
+                    .save_draft(
+                        id,
+                        &DraftRow {
+                            base_version: None,
+                            base_xml: vec![],
+                            draft_xml: b"invalid".to_vec(),
+                        },
+                    )
+                    .unwrap();
+                Ok(())
+            } else {
+                studio.start(id)
+            }
+        },
+        studio.person,
+        &studio.request(vec![first, second]),
+        &studio.host,
+        |id| studio.model(id),
+    );
+    assert!(result.is_err());
+    assert_eq!(studio.collection.feeds().unwrap().len(), 2);
+    assert_eq!(studio.collection.change_set_rows().unwrap(), []);
+    assert!(
+        person_feed::person_feed(&studio.collection, studio.person)
+            .unwrap()
+            .is_none()
+    );
+    for id in [first, second] {
+        assert!(studio.collection.draft(id).unwrap().is_none());
+    }
+}
+
+#[test]
+fn discard_removes_the_new_feed_only_before_any_write() {
+    for written in [None, Some(false), Some(true)] {
+        let mut studio = Studio::new();
+        let release = studio.add("Album", "music", ANN);
+        studio.start(release).unwrap();
+        let before = studio.collection.draft(release).unwrap();
+        let set = studio.make(&studio.request(vec![release]));
+        let person_feed_id = set.feeds[0].feed_id;
+        if let Some(person_first) = written {
+            studio.write(if person_first {
+                person_feed_id
+            } else {
+                release
+            });
+        }
+        studio.discard(set.id);
+        let record = person_feed::person_feed(&studio.collection, studio.person).unwrap();
+        assert_eq!(record.is_some(), written.is_some());
+        assert_eq!(
+            studio.collection.feed(person_feed_id).is_ok(),
+            written.is_some()
+        );
+        assert_eq!(
+            studio.collection.draft(person_feed_id).unwrap().is_some(),
+            written == Some(false)
+        );
+        assert_eq!(
+            studio.collection.draft(release).unwrap(),
+            if written == Some(false) { None } else { before }
+        );
+    }
+}
+
+#[test]
+fn additions_restore_both_drafts_on_discard_and_leave_the_existing_feed() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", ANN);
+    let created = studio.make(&studio.request(Vec::new()));
+    let id = created.feeds[0].feed_id;
+    studio.write(id);
+    let added = studio.add_credit(release);
+    assert_eq!(studio.draft(id).remote_items.len(), 1);
+    assert_eq!(
+        studio.draft(release).persons[0].value.feed_guid,
+        studio.draft(id).podcast_guid
+    );
+    studio.discard(added.id);
+    assert!(studio.collection.feed(id).is_ok());
+    for id in [id, release] {
+        assert!(studio.collection.draft(id).unwrap().is_none());
+    }
+}
+
+#[test]
+fn new_credits_follow_item_scope_declines_and_other_feed_links() {
+    let mut studio = Studio::new();
+    let album = studio.add(
+        "Album",
+        "music",
+        &format!("<item><guid>first</guid>{ANN}</item>"),
+    );
+    let another = studio.add("Another", "music", ANN);
+    let elsewhere = studio.add(
+        "Elsewhere",
+        "music",
+        r#"<podcast:person feedGuid="another-feed">Ann</podcast:person>"#,
+    );
+    let set = studio.make(&studio.request(vec![album]));
+    let person_feed_id = set.feeds[0].feed_id;
+    studio.write(person_feed_id);
+    studio.write(album);
+    let new = || {
+        person_feed::new_credits(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap()
+    };
+    let rows = new();
+    assert_eq!(rows.len(), 1, "{elsewhere:?}");
+    assert_eq!(rows[0].feed_id, another);
+    assert_eq!(rows[0].text, "Another credits Ann as vocalist");
+    person_feed::decline_credit(&studio.collection, studio.person, another).unwrap();
+    assert_eq!(new(), []);
+    studio.start(album).unwrap();
+    pipeline::edit_draft(&studio.collection, album, |feed| {
+        let credit = feed.items[0].value.persons[0].value.clone();
+        feed.items
+            .push(studio_core::feed::Entry::new(studio_core::feed::Item {
+                guid: Some("second".into()),
+                persons: vec![studio_core::feed::Entry::new(credit)],
+                ..studio_core::feed::Item::default()
+            }));
+    })
+    .unwrap();
+    let rows = new();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].feed_id, album);
+    let set = studio.add_credit(album);
+    assert_eq!(studio.draft(person_feed_id).remote_items.len(), 2);
+    studio.discard(set.id);
+    pipeline::edit_draft(&studio.collection, album, |feed| {
+        feed.items[1].value.guid = None;
+    })
+    .unwrap();
+    studio.add_credit(album);
+    let listings = studio.draft(person_feed_id).remote_items;
+    assert_eq!(listings.len(), 1);
+    assert!(listings[0].value.item_guid.is_none());
+}
+
+#[test]
+fn write_list_counts_changed_rows_and_uses_the_article_of_the_member_role() {
+    for release_count in [1, 2] {
+        let mut studio = Studio::new();
+        let releases: Vec<_> = (0..release_count)
+            .map(|index| studio.add(&format!("Album{index}"), "music", ANN))
+            .collect();
+        let band = studio.page("Band", "");
+        people::change_person(
+            &studio.collection,
+            studio.person,
+            &PersonFields {
+                name: "Ann".into(),
+                usual_role: "engineer".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        let mut request = studio.request(releases);
+        request.member_pages = vec![band];
+        let list = person_feed::write_list(&studio.collection, &studio.person(), &request, |id| {
+            studio.model(id)
+        })
+        .unwrap();
+        assert_eq!(list.count, release_count + 2);
+        assert_eq!(list.lines[0], "A new feed: Ann (person)");
+        let word = if release_count == 1 {
+            "release"
+        } else {
+            "releases"
+        };
+        assert_eq!(
+            list.lines[1],
+            format!(
+                "{release_count} {word}: the credit of Ann gets the address of the person feed. No split changes."
+            )
+        );
+        assert_eq!(list.lines[2], "Band: Ann as an engineer");
+        let set = studio.make(&request);
+        assert_eq!(
+            list.count,
+            set.feeds
+                .iter()
+                .filter(|row| row.outcome.is_changed())
+                .count()
+        );
+    }
+}
+
+#[test]
+fn section_gives_the_host_listings_and_time_of_the_first_write() {
+    let mut studio = Studio::new();
+    let album = studio.add("Album", "music", ANN);
+    let band = studio.page("Band", "");
+    assert_eq!(
+        person_feed::section(&studio.collection, studio.person, |id| studio.model(id)).unwrap(),
+        Section::NoPersonFeed
+    );
+    let mut request = studio.request(vec![album]);
+    request.member_pages = vec![band];
+    let id = studio.make(&request).feeds[0].feed_id;
+    for written in [false, true] {
+        if written {
+            studio.write(id);
+        }
+        let section =
+            person_feed::section(&studio.collection, studio.person, |id| studio.model(id)).unwrap();
+        let Section::PersonFeed {
+            feed_id,
+            host_name,
+            written_at,
+            release_count,
+            pages,
+        } = section
+        else {
+            panic!("Missing person feed");
+        };
+        assert_eq!(feed_id, id);
+        assert_eq!(host_name.as_deref(), Some("Home folder"));
+        assert_eq!(written_at.is_some(), written);
+        assert_eq!(release_count, 1);
+        assert_eq!(pages.len(), 1);
+        assert_eq!(pages[0].feed_id, Some(band));
+        assert_eq!(pages[0].title.as_deref(), Some("Band"));
+    }
+}
+
+#[test]
+fn the_profile_has_selected_websites_npub_picture_and_direct_payment() {
+    let studio = Studio::new();
+    let npub = studio_core::nostr_events::npub_text(&"01".repeat(32)).unwrap();
+    people::add_key(&studio.collection, studio.person, &npub).unwrap();
+    let key = RecipientKey {
+        address: "ann@music.example".into(),
+        custom_key: None,
+        custom_value: None,
+    };
+    let node = RecipientKey {
+        address: "ann-node".into(),
+        custom_key: None,
+        custom_value: None,
+    };
+    people::add_wallet(
+        &studio.collection,
+        studio.person,
+        &node,
+        "node",
+        LinkEvidence::User,
+    )
+    .unwrap();
+    studio
+        .collection
+        .set_keysend_lookup(&Lookup {
+            address: key.address.clone(),
+            pubkey: Some(node.address),
+            custom_key: None,
+            custom_value: None,
+            status: LookupStatus::Found,
+            checked_at: 1,
+        })
+        .unwrap();
+    people::set_default_address(&studio.collection, studio.person, Some(&key)).unwrap();
+    people::save_person(
+        &studio.collection,
+        studio.person,
+        &people::PersonSave {
+            websites: Some(vec![
+                people::PersonValue {
+                    value: "https://music.example/ann".into(),
+                    source: None,
+                    profile: None,
+                },
+                people::PersonValue {
+                    value: "https://ann.example".into(),
+                    source: None,
+                    profile: None,
+                },
+            ]),
+            ..people::PersonSave::default()
+        },
+    )
+    .unwrap();
+    let mut request = studio.request(Vec::new());
+    request.official_name = false;
+    request.picture = true;
+    request.payment = true;
+    request.npubs = vec![npub.clone()];
+    request.websites = vec![
+        "https://music.example/ann".into(),
+        "https://ann.example".into(),
+    ];
+    let id = studio.make(&request).feeds[0].feed_id;
+    let model = studio.draft(id);
+    assert_eq!(model.title.as_deref(), Some("Ann"));
+    assert!(model.atom_links.iter().any(|entry| {
+        entry.value.rel.as_deref() == Some("alternate")
+            && entry.value.href.as_deref() == Some("https://ann.example")
+    }));
+    assert_eq!(model.link.as_deref(), Some("https://music.example/ann"));
+    assert_eq!(
+        model.image.as_deref(),
+        Some("https://music.example/ann.jpg")
+    );
+    assert_eq!(model.txts[0].value.purpose.as_deref(), Some("npub"));
+    assert_eq!(model.txts[0].value.value, npub);
+    assert_eq!(model.values.len(), 1);
+    assert_eq!(model.values[0].value.recipients.len(), 1);
+    let recipient = &model.values[0].value.recipients[0].value;
+    assert_eq!(recipient.address.as_deref(), Some(key.address.as_str()));
+    assert_eq!(recipient.split.as_deref(), Some("100"));
+    assert_eq!(recipient.recipient_type.as_deref(), Some("lnaddress"));
+}
+
+#[test]
+fn credit_states_use_both_halves_and_respect_the_scope_and_source() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", r#"
+        <item><guid>a</guid><podcast:person feedGuid="ANN-GUID" role="VOCALIST">Ann</podcast:person></item>
+        <item><guid>b</guid><podcast:person feedGuid="Ann-guid" role="drums">Ann</podcast:person></item>
+        <item><guid>c</guid><podcast:person feedGuid="Ann-guid">Ann</podcast:person></item>
+        <item><guid>d</guid><podcast:person>Ann</podcast:person></item>
+        <item><guid>e</guid><podcast:person feedGuid="outside-guid">Ann</podcast:person></item>
+        <item><guid>f</guid><podcast:person>Ann</podcast:person></item>
+        <item><guid>g</guid><podcast:person feedGuid="Band-guid" role="vocalist">Ann</podcast:person></item>
+        <item><guid>h</guid><podcast:person feedGuid="Label-guid" role="vocalist">Ann</podcast:person></item>
+    "#);
+    let entity = studio.add(
+        "Ann",
+        "person",
+        r#"
+        <podcast:remoteItem feedGuid="old-guid" feedUrl="https://music.example/Album.xml" itemGuid="a" role="vocalist"/>
+        <podcast:remoteItem feedGuid="Album-guid" itemGuid="b" role="vocalist"/>
+        <podcast:remoteItem feedGuid="Album-guid" itemGuid="c"/>
+        <podcast:remoteItem feedGuid="Album-guid" itemGuid="d"/>
+    "#,
+    );
+    person_feed::set_person_feed(&studio.collection, studio.person, entity, "Ann asked me.")
+        .unwrap();
+    studio.page(
+        "Band",
+        r#"<podcast:remoteItem feedGuid="Album-guid" itemGuid="g" role="vocalist"/>"#,
+    );
+    let label = studio.add(
+        "Label",
+        "publisher",
+        r#"<podcast:remoteItem feedGuid="Album-guid" itemGuid="h" role="vocalist"/>"#,
+    );
+    studio
+        .collection
+        .set_publisher_roles(label, &[PublisherRole::Label], true)
+        .unwrap();
+    let states = person_feed::credit_link_states(&studio.collection, &studio.person(), |id| {
+        studio.model(id)
+    })
+    .unwrap();
+    assert!(states.iter().all(|row| row.feed_id == release));
+    let states: Vec<_> = states
+        .iter()
+        .map(|row| (row.state.label, row.source))
+        .collect();
+    assert_eq!(
+        states,
+        [
+            ("Confirmed", Some("person feed")),
+            ("Role from the release", Some("person feed")),
+            ("Role from the release", Some("person feed")),
+            ("Claim", Some("person feed")),
+            ("Claim", None),
+            ("Name", None),
+            ("Confirmed", Some("artist page")),
+            ("Confirmed", Some("label page")),
+        ]
+    );
+}
+
+#[test]
+fn a_feed_without_an_address_gets_guid_links_until_studio_can_fill_the_address() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", ANN);
+    studio.host = LocalFolder::new(studio.dir.path().join("host"), None);
+    let id = studio.make(&studio.request(vec![release])).feeds[0].feed_id;
+    let guid = studio.draft(id).podcast_guid.unwrap();
+    let draft = studio.draft(release);
+    assert_eq!(
+        draft.persons[0].value.feed_guid.as_deref(),
+        Some(guid.as_str())
+    );
+    assert!(draft.persons[0].value.feed_url.is_none());
+    pipeline::edit_draft(&studio.collection, release, |feed| {
+        feed.persons[0].value.feed_guid = Some(guid.to_uppercase());
+    })
+    .unwrap();
+    assert_eq!(
+        pipeline::fill_feed_url(&studio.collection, &guid, "https://music.example/ann.xml")
+            .unwrap(),
+        [release]
+    );
+    assert_eq!(
+        studio.draft(release).persons[0].value.feed_url.as_deref(),
+        Some("https://music.example/ann.xml")
+    );
+}
+
+#[test]
+fn discard_keeps_the_person_feed_after_the_host_accepts_its_file() {
+    let mut studio = Studio::new();
+    let set = studio.make(&studio.request(Vec::new()));
+    let id = set.feeds[0].feed_id;
+    let mut draft = studio.collection.draft(id).unwrap().unwrap();
+    let version = studio
+        .host
+        .write("ann.xml", &draft.draft_xml, &Expected::Absent)
+        .unwrap();
+    studio
+        .collection
+        .record_state(id, &studio.draft(id), &version)
+        .unwrap();
+    draft.base_version = Some(version);
+    studio.collection.save_draft(id, &draft).unwrap();
+    assert!(studio.collection.feed_write(id).unwrap().is_none());
+
+    studio.discard(set.id);
+    assert_eq!(studio.collection.draft(id).unwrap(), Some(draft));
+    assert_eq!(
+        person_feed::person_feed(&studio.collection, studio.person)
+            .unwrap()
+            .unwrap()
+            .feed_id,
+        id
+    );
+}
+
+#[test]
+fn discard_of_one_release_draft_does_not_keep_the_new_person_feed() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", ANN);
+    for earlier_write in [false, true] {
+        let set = studio.make(&studio.request(vec![release]));
+        let id = set.feeds[0].feed_id;
+        if earlier_write {
+            studio
+                .collection
+                .record_feed_write(release, set.made_at - 1, None)
+                .unwrap();
+        }
+        pipeline::discard_draft(&studio.collection, release).unwrap();
+        studio.collection.delete_draft(release).unwrap();
+        let closed = change_set::find_change_set(&studio.collection, set.id).unwrap();
+        assert!(closed.feeds[1].written_at.is_some());
+        studio.discard(set.id);
+        assert!(studio.collection.feed(id).is_err());
+        assert!(
+            person_feed::person_feed(&studio.collection, studio.person)
+                .unwrap()
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn a_new_target_needs_an_unwritten_draft_without_a_base_version() {
+    for state in ["hosted", "recorded write", "based draft", "no draft"] {
+        let mut studio = Studio::new();
+        let id = pipeline::new_feed_with(
+            &studio.collection,
+            &studio.host,
+            studio.host_id,
+            "ann.xml",
+            "Ann",
+            "",
+            "person",
+            &pipeline::FirstValues::default(),
+        )
+        .unwrap();
+        let feed = studio.draft(id);
+        let version = Version::new("accepted");
+        let mut draft = studio.collection.draft(id).unwrap().unwrap();
+        person_feed::set_person_feed(&studio.collection, studio.person, id, "Ann asked me.")
+            .unwrap();
+        match state {
+            "hosted" => studio.collection.record_state(id, &feed, &version).unwrap(),
+            "recorded write" => studio.collection.record_feed_write(id, 1, None).unwrap(),
+            "based draft" => {
+                draft.base_version = Some(version);
+                studio.collection.save_draft(id, &draft).unwrap();
+            }
+            _ => studio.collection.delete_draft(id).unwrap(),
+        }
+
+        let operation = change_set::PersonOperation::LinkPersonFeed {
+            target: PersonFeedChange {
+                feed_id: id,
+                new: true,
+                link: FeedLink {
+                    guid: feed.podcast_guid.unwrap(),
+                    url: None,
+                    unstable_url: None,
+                },
+                member_pages: Vec::new(),
+            },
+        };
+        let result = change_set::make_person_change_set(
+            &studio.collection,
+            &mut |_| panic!("Started a draft"),
+            studio.person,
+            &operation,
+            &[id],
+        );
+        assert_eq!(
+            result.unwrap_err().kind(),
+            PipelineErrorKind::InvalidOperation,
+            "{state}"
+        );
+        assert_eq!(studio.collection.change_set_rows().unwrap(), []);
+    }
+}
+
+#[test]
+fn url_only_credits_must_name_the_person_feed() {
+    let mut studio = Studio::new();
+    let elsewhere = r#"<podcast:person feedUrl="https://outside.example/person.xml" role="engineer">Ann</podcast:person>"#;
+    let here = r#"<podcast:person feedUrl="https://music.example/Ann.xml" role="producer">Ann</podcast:person>"#;
+    let outside = studio.add("Outside", "music", elsewhere);
+    let both = studio.add("Both", "music", &format!("{elsewhere}{here}"));
+    let page = studio.page("Page", &format!("{elsewhere}{here}"));
+    let mut request = studio.request(vec![outside, both]);
+    request.member_pages = vec![page];
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap();
+    assert_eq!(sheet.releases.len(), 2);
+    assert!(
+        sheet
+            .releases
+            .iter()
+            .all(|release| release.points_elsewhere)
+    );
+    let list = person_feed::write_list(&studio.collection, &studio.person(), &request, |id| {
+        studio.model(id)
+    })
+    .unwrap();
+    assert_eq!(list.count, 1);
+
+    let id = studio.add("Ann", "person", "");
+    person_feed::set_person_feed(&studio.collection, studio.person, id, "Ann asked me.").unwrap();
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap();
+    assert_eq!(sheet.member_pages[0].role.as_deref(), Some("producer"));
+    let rows =
+        person_feed::new_credits(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap();
+    assert_eq!(
+        rows.iter().map(|row| row.feed_id).collect::<Vec<_>>(),
+        [both]
+    );
+    studio.add_credit(both);
+    let draft = studio.draft(both);
+    assert_eq!(draft.persons[0].value.feed_guid, None);
+    assert_eq!(
+        draft.persons[1].value.feed_guid.as_deref(),
+        Some("Ann-guid")
+    );
+    assert_eq!(
+        studio.draft(id).remote_items[0].value.role.as_deref(),
+        Some("producer")
+    );
+}
+
+#[test]
+fn releases_need_a_writable_feed_and_a_listing_address() {
+    let mut studio = Studio::new();
+    studio.host = LocalFolder::new(studio.dir.path().join("host"), None);
+    let no_address = studio.add("WithoutAddress", "music", ANN);
+    studio.start(no_address).unwrap();
+    pipeline::edit_draft(&studio.collection, no_address, |feed| {
+        feed.podcast_guid = None;
+    })
+    .unwrap();
+    let model = studio.draft(no_address);
+    studio
+        .collection
+        .record_state(no_address, &model, &Version::new("read"))
+        .unwrap();
+    let read_only = studio
+        .collection
+        .add_feed(Some("https://music.example/read.xml"), None)
+        .unwrap();
+    studio
+        .models
+        .insert(read_only, parse(xml("Read", "music", ANN).as_bytes()));
+
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap();
+    assert_eq!(sheet.releases, []);
+    let set = studio.make(&studio.request(Vec::new()));
+    let id = set.feeds[0].feed_id;
+    studio.write(id);
+    assert_eq!(
+        person_feed::new_credits(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap(),
+        []
+    );
+
+    let before = studio.collection.draft(no_address).unwrap();
+    let set = studio.add_credit(no_address);
+    assert!(
+        matches!(&set.feeds.iter().find(|row| row.feed_id == no_address).unwrap().outcome,
+        Outcome::NotChanged { cause: Cause::CannotStart(reason), .. }
+        if reason == "The release has no GUID and no public address.")
+    );
+    assert_eq!(studio.collection.draft(no_address).unwrap(), before);
+    assert!(studio.collection.draft(id).unwrap().is_none());
+}
+
+#[test]
+fn links_omit_addresses_from_a_manual_host_that_changes_them() {
+    let mut studio = Studio::new();
+    let release = studio.add(
+        "Album",
+        "music",
+        &format!(
+            r#"{ANN}<podcast:person feedUrl="https://music.example/Ann.xml">Ann</podcast:person>"#
+        ),
+    );
+    let id = studio.add("Ann", "person", "");
+    person_feed::set_person_feed(&studio.collection, studio.person, id, "Ann asked me.").unwrap();
+    let manual = ManualHost::new(ManualHostConfig::default());
+    let host = studio
+        .collection
+        .add_connector(ManualHost::KIND, "Manual", &manual.config(), None)
+        .unwrap();
+    for (feed, path) in [(id, "Ann.xml"), (release, "Album.xml")] {
+        studio.start(feed).unwrap();
+        let url = format!("https://music.example/{path}");
+        studio
+            .collection
+            .set_feed_location(feed, host, path, Some(&url))
+            .unwrap();
+        assert_eq!(
+            studio.collection.feed(feed).unwrap().public_url.as_deref(),
+            Some(url.as_str())
+        );
+    }
+    studio.add_credit(release);
+    let draft = studio.draft(release);
+    assert_eq!(
+        draft.persons[0].value.feed_guid.as_deref(),
+        Some("Ann-guid")
+    );
+    assert_eq!(draft.persons[0].value.feed_url, None);
+    assert_eq!(
+        draft.persons[1].value.feed_guid.as_deref(),
+        Some("Ann-guid")
+    );
+    assert_eq!(
+        draft.persons[1].value.feed_url.as_deref(),
+        Some("https://music.example/Ann.xml")
+    );
+    let feed = studio.draft(id);
+    assert_eq!(feed.remote_items.len(), 1);
+    assert_eq!(
+        feed.remote_items[0].value.feed_guid.as_deref(),
+        Some("Album-guid")
+    );
+    assert_eq!(feed.remote_items[0].value.feed_url, None);
+}
+
+#[test]
+fn listings_resolve_by_known_guid_then_by_address() {
+    let mut studio = Studio::new();
+    let album = studio.add("Album", "music", ANN);
+    let other = studio.add("Other", "music", ANN);
+    let band = studio.page("Band", "");
+    let id = studio.add("Ann", "person", r#"
+        <podcast:remoteItem feedGuid="unknown-guid" feedUrl="https://music.example/Album.xml"/>
+        <podcast:remoteItem feedGuid="Album-guid"/>
+        <podcast:remoteItem feedGuid="Other-guid" feedUrl="https://music.example/Album.xml"/>
+        <podcast:remoteItem feedGuid="external-one" feedUrl="https://outside.example/feed.xml"/>
+        <podcast:remoteItem feedGuid="external-two" feedUrl="https://outside.example/feed.xml"/>
+        <podcast:remoteItem feedGuid="unknown-page" feedUrl="https://music.example/Band.xml" medium="publisher"/>
+        <podcast:remoteItem feedGuid="Album-guid" feedUrl="https://music.example/Band.xml" medium="publisher"/>
+    "#);
+    person_feed::set_person_feed(&studio.collection, studio.person, id, "Ann asked me.").unwrap();
+
+    let section =
+        person_feed::section(&studio.collection, studio.person, |id| studio.model(id)).unwrap();
+    let Section::PersonFeed {
+        release_count,
+        pages,
+        ..
+    } = section
+    else {
+        panic!("Missing person feed");
+    };
+    assert_eq!(release_count, 4);
+    assert_eq!(
+        pages.iter().map(|page| page.feed_id).collect::<Vec<_>>(),
+        [Some(band), None]
+    );
+
+    studio.start(id).unwrap();
+    pipeline::edit_draft(&studio.collection, id, |feed| {
+        feed.remote_items.retain(|entry| {
+            matches!(
+                entry.value.feed_guid.as_deref(),
+                Some("unknown-guid" | "Other-guid")
+            )
+        });
+    })
+    .unwrap();
+    let new = person_feed::new_credits(&studio.collection, &studio.person(), |id| studio.model(id))
+        .unwrap();
+    assert_eq!(new, []);
+    let before = studio.collection.draft(id).unwrap();
+    studio.add_credit(album);
+    assert_eq!(studio.collection.draft(id).unwrap(), before);
+    assert!(studio.collection.draft(other).unwrap().is_none());
+}
+
+#[test]
+fn listings_resolve_a_new_release_by_its_placeholder_guid() {
+    let mut studio = Studio::new();
+    let id = studio.add("Ann", "person", "");
+    person_feed::set_person_feed(&studio.collection, studio.person, id, "Ann asked me.").unwrap();
+    studio.host = LocalFolder::new(studio.dir.path().join("host"), None);
+    let release = pipeline::new_feed_with(
+        &studio.collection,
+        &studio.host,
+        studio.host_id,
+        "album.xml",
+        "Album",
+        "",
+        "music",
+        &pipeline::FirstValues::default(),
+    )
+    .unwrap();
+    pipeline::edit_draft(&studio.collection, release, |feed| {
+        feed.persons = parse(xml("Album", "music", ANN).as_bytes()).persons;
+        for credit in &mut feed.persons {
+            *credit = studio_core::feed::Entry::new(credit.value.clone());
+        }
+    })
+    .unwrap();
+    let guid = studio.draft(release).podcast_guid;
+    assert!(guid.as_deref().unwrap().starts_with("pending-"));
+    studio.add_credit(release);
+    let person = studio.draft(id);
+    assert_eq!(person.remote_items.len(), 1);
+    assert_eq!(person.remote_items[0].value.feed_guid, guid);
+    assert_eq!(person.remote_items[0].value.feed_url, None);
+    assert_eq!(
+        person_feed::new_credits(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap(),
+        []
+    );
+}
+
+#[test]
+fn roles_and_groups_agree_after_index_normalization() {
+    let mut studio = Studio::new();
+    let release = studio.add(
+        "Album",
+        "music",
+        r#"
+        <podcast:person role="Audio  Engineer" group="Audio  Production">Ann</podcast:person>
+        <podcast:person role="audio engineer" group="audio production">Ann</podcast:person>
+    "#,
+    );
+    let id = studio.make(&studio.request(vec![release])).feeds[0].feed_id;
+    let person = studio.draft(id);
+    assert_eq!(person.remote_items.len(), 1);
+    let listing = &person.remote_items[0].value;
+    assert_eq!(listing.role.as_deref(), Some("Audio  Engineer"));
+    assert_eq!(listing.group.as_deref(), Some("Audio  Production"));
+    let states = person_feed::credit_link_states(&studio.collection, &studio.person(), |id| {
+        studio.model(id)
+    })
+    .unwrap();
+    assert_eq!(
+        states
+            .iter()
+            .map(|state| state.state.label)
+            .collect::<Vec<_>>(),
+        ["Confirmed", "Confirmed"]
+    );
+}
+
+#[test]
+fn a_link_to_a_feed_with_a_changed_medium_can_be_replaced() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", ANN);
+    let old = studio.add(
+        "Ann",
+        "person",
+        r#"<podcast:remoteItem feedGuid="Album-guid"/>"#,
+    );
+    person_feed::set_person_feed(&studio.collection, studio.person, old, "Ann asked me.").unwrap();
+    let mut changed = studio.model(old).unwrap().unwrap();
+    changed.medium = Some("podcast".into());
+    studio
+        .collection
+        .record_state(old, &changed, &Version::new("changed"))
+        .unwrap();
+    assert_eq!(
+        person_feed::person_feed(&studio.collection, studio.person)
+            .unwrap()
+            .unwrap()
+            .feed_id,
+        old
+    );
+    assert!(matches!(
+        people::page_markers(&studio.collection, &studio.person())
+            .unwrap()
+            .as_slice(),
+        [PageMarker::NoPersonFeed { .. }]
+    ));
+    assert_eq!(
+        person_feed::section(&studio.collection, studio.person, |id| studio.model(id)).unwrap(),
+        Section::NoPersonFeed
+    );
+    assert_eq!(
+        person_feed::new_credits(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap(),
+        []
+    );
+    let states = person_feed::credit_link_states(&studio.collection, &studio.person(), |id| {
+        studio.model(id)
+    })
+    .unwrap();
+    assert_eq!(states[0].state.label, "Name");
+    let result = person_feed::add_to_person_feed(
+        &studio.collection,
+        &mut |_| panic!("Started a draft"),
+        studio.person,
+        release,
+        |id| studio.model(id),
+    );
+    assert_eq!(
+        result.unwrap_err().to_string(),
+        "This person has no person feed."
+    );
+
+    let set = studio.make(&studio.request(vec![release]));
+    let id = set.feeds[0].feed_id;
+    assert_ne!(id, old);
+    assert_eq!(
+        person_feed::person_feed(&studio.collection, studio.person)
+            .unwrap()
+            .unwrap()
+            .feed_id,
+        id
+    );
+    assert!(
+        person_feed::person_of_feed(&studio.collection, old)
+            .unwrap()
+            .is_none()
+    );
+    assert!(studio.collection.feed(old).is_ok());
+}
+
+#[test]
+fn discard_keeps_the_person_feed_that_a_hosted_release_names() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", ANN);
+    let set = studio.make(&studio.request(vec![release]));
+    let id = set.feeds[0].feed_id;
+    // The host has the file, but the check of an address failed. No write is recorded.
+    let mut draft = studio.collection.draft(release).unwrap().unwrap();
+    draft.base_version = Some(Version::new("accepted"));
+    draft.base_xml.clone_from(&draft.draft_xml);
+    studio.collection.save_draft(release, &draft).unwrap();
+    assert!(studio.collection.feed_write(release).unwrap().is_none());
+
+    studio.discard(set.id);
+    assert!(studio.collection.draft(id).unwrap().is_some());
+    assert!(
+        person_feed::person_feed(&studio.collection, studio.person)
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[test]
+fn a_write_after_the_discard_of_a_release_draft_does_not_keep_the_person_feed() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", ANN);
+    let set = studio.make(&studio.request(vec![release]));
+    let id = set.feeds[0].feed_id;
+    pipeline::discard_draft(&studio.collection, release).unwrap();
+    studio.start(release).unwrap();
+    pipeline::edit_draft(&studio.collection, release, |feed| {
+        feed.title = Some("New title".into());
+    })
+    .unwrap();
+    studio.write(release);
+
+    studio.discard(set.id);
+    assert!(studio.collection.feed(id).is_err());
+}
+
+#[test]
+fn discard_restores_the_releases_after_the_person_feed_is_removed() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", ANN);
+    let set = studio.make(&studio.request(vec![release]));
+    studio.collection.delete_feed(set.feeds[0].feed_id).unwrap();
+    studio.discard(set.id);
+    assert!(studio.collection.draft(release).unwrap().is_none());
+}
+
+#[test]
+fn a_draft_guid_that_the_collection_does_not_have_names_its_release() {
+    let mut studio = Studio::new();
+    let release = studio.add("Album", "music", ANN);
+    let id = studio.add("Ann", "person", "");
+    person_feed::set_person_feed(&studio.collection, studio.person, id, "Ann asked me.").unwrap();
+    studio.start(release).unwrap();
+    pipeline::edit_draft(&studio.collection, release, |feed| {
+        feed.podcast_guid = Some("restored-guid".into());
+    })
+    .unwrap();
+    let set = studio.add_credit(release);
+    let listings = studio.draft(id).remote_items;
+    assert_eq!(listings.len(), 1);
+    assert_eq!(
+        listings[0].value.feed_guid.as_deref(),
+        Some("restored-guid")
+    );
+    let new = person_feed::new_credits(&studio.collection, &studio.person(), |id| studio.model(id))
+        .unwrap();
+    assert_eq!(new, []);
+    assert_eq!(set.feeds.len(), 2);
+}
+
+#[test]
+fn a_member_page_without_a_guid_is_not_in_the_sheet() {
+    let mut studio = Studio::new();
+    let band = studio.page("Band", "");
+    let no_guid = studio.page("NoGuid", "");
+    let mut model = studio.model(no_guid).unwrap().unwrap();
+    model.podcast_guid = None;
+    studio.models.insert(no_guid, model);
+    let sheet =
+        person_feed::sheet_values(&studio.collection, &studio.person(), |id| studio.model(id))
+            .unwrap();
+    assert_eq!(
+        sheet
+            .member_pages
+            .iter()
+            .map(|page| page.feed_id)
+            .collect::<Vec<_>>(),
+        [band]
+    );
+}
+
+#[test]
+fn a_merge_replaces_a_link_that_does_not_count() {
+    let mut studio = Studio::new();
+    let old = studio.add("Ann", "person", "");
+    let feed = studio.add("Lee", "person", "");
+    let lee = people::add_person(
+        &studio.collection,
+        &PersonFields {
+            name: "Lee".into(),
+            ..PersonFields::default()
+        },
+    )
+    .unwrap();
+    person_feed::set_person_feed(&studio.collection, studio.person, old, "Ann asked me.").unwrap();
+    person_feed::set_person_feed(&studio.collection, lee, feed, "Lee asked me.").unwrap();
+    let mut changed = studio.model(old).unwrap().unwrap();
+    changed.medium = Some("podcast".into());
+    studio
+        .collection
+        .record_state(old, &changed, &Version::new("changed"))
+        .unwrap();
+    people::merge_people(&studio.collection, studio.person, lee).unwrap();
+    let kept = |person| {
+        person_feed::person_feed(&studio.collection, person)
+            .unwrap()
+            .map(|record| record.feed_id)
+    };
+    assert_eq!(kept(studio.person), Some(feed));
+    people::undo_merge(&studio.collection, studio.person).unwrap();
+    assert_eq!(kept(studio.person), Some(old));
+    assert_eq!(kept(lee), Some(feed));
+}

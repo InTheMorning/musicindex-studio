@@ -4370,11 +4370,17 @@ impl Collection {
     ///
     /// Gives [`CollectionErrorKind::NotFound`] when the feed does not exist.
     pub fn delete_feed(&mut self, id: FeedId) -> Result<(), CollectionError> {
-        self.feed(id)?;
-        let tx = self.db.transaction()?;
-        tx.execute("DELETE FROM snapshots WHERE feed_id = ?1", [id.0])?;
-        tx.execute("DELETE FROM feeds WHERE id = ?1", [id.0])?;
+        let tx = self.db.unchecked_transaction()?;
+        self.delete_feed_rows(id)?;
         tx.commit()?;
+        Ok(())
+    }
+
+    pub(crate) fn delete_feed_rows(&self, id: FeedId) -> Result<(), CollectionError> {
+        self.feed(id)?;
+        self.db
+            .execute("DELETE FROM snapshots WHERE feed_id = ?1", [id.0])?;
+        self.db.execute("DELETE FROM feeds WHERE id = ?1", [id.0])?;
         Ok(())
     }
 

@@ -15,6 +15,7 @@ use crate::collection::{ChangeSetFeedRow, Collection, FeedId, now};
 use crate::feed::{AtomLink, Entry, FeeReading, Feed, Funding, Person, Recipient, ValueBlock};
 use crate::keysend::{self, Lookup};
 use crate::people::{self, Identity, PersonId};
+use crate::person_feed::{self, PersonFeedChange};
 use crate::pipeline::{self, PipelineError, PipelineErrorKind};
 use crate::publisher::Catalog;
 use crate::roles;
@@ -188,7 +189,7 @@ impl Picks {
 }
 
 /// The `atom:link` of a website that is not the channel link.
-fn alternate_link(website: &str) -> AtomLink {
+pub(crate) fn alternate_link(website: &str) -> AtomLink {
     AtomLink {
         href: Some(website.to_owned()),
         rel: Some("alternate".into()),
@@ -471,6 +472,15 @@ impl Wallet {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RecipientOperation {
+    /// Link the credits and the listings of a person feed.
+    LinkPersonFeed {
+        /// The feed that receives the listings.
+        target: PersonFeedChange,
+        /// The credits of the person.
+        credits: CorrectMatch,
+        /// The credit for a new channel entry on a member page.
+        member: NewCredit,
+    },
     /// Move each release from one file host to a different file host (ADR
     /// 0148 items 16 to 18). No recipient changes. The caller gives the
     /// change of each feed through [`make_move_change_set`].
@@ -855,11 +865,31 @@ pub fn possible_corrections(
 }
 
 impl CorrectMatch {
+    pub(crate) fn for_person(person: &people::Person) -> Self {
+        let mut names: Vec<_> = people::person_normal_names(person).into_iter().collect();
+        names.sort();
+        Self {
+            names,
+            credits: CreditMatch {
+                identities: person
+                    .credit_names
+                    .iter()
+                    .map(|c| c.identity.clone())
+                    .collect(),
+                npubs: person.keys.iter().map(|k| k.npub.clone()).collect(),
+            },
+        }
+    }
+
     /// True when `person` matches `credits`, or has a normal name in
     /// `names`.
     #[must_use]
     pub fn matches(&self, person: &Person) -> bool {
-        self.credits.matches(person) || self.names.contains(&people::normal_name(&person.name))
+        self.matches_credit(&person.name, person.npub.as_deref().unwrap_or_default())
+    }
+
+    pub(crate) fn matches_credit(&self, name: &str, npub: &str) -> bool {
+        self.credits.matches_credit(name, npub) || self.names.contains(&people::normal_name(name))
     }
 }
 
@@ -878,8 +908,11 @@ impl CreditMatch {
     /// `npub` is in `npubs`.
     #[must_use]
     pub fn matches(&self, person: &Person) -> bool {
-        let npub = person.npub.as_deref().unwrap_or("");
-        if Identity::of(&person.name, npub)
+        self.matches_credit(&person.name, person.npub.as_deref().unwrap_or_default())
+    }
+
+    fn matches_credit(&self, name: &str, npub: &str) -> bool {
+        if Identity::of(name, npub)
             .is_some_and(|identity| self.identities.contains(&identity.key()))
         {
             return true;
@@ -938,6 +971,21 @@ pub struct NewCredit {
     pub href: String,
     /// `npub`.
     pub npub: String,
+}
+
+impl NewCredit {
+    pub(crate) fn to_person(&self) -> Person {
+        let text = |value: &str| (!value.is_empty()).then(|| value.to_owned());
+        Person {
+            name: self.name.clone(),
+            role: text(&self.role),
+            group: text(&self.group),
+            img: text(&self.img),
+            href: text(&self.href),
+            npub: text(&self.npub),
+            ..Person::default()
+        }
+    }
 }
 
 /// The support link that Add to all releases adds.
@@ -1049,6 +1097,15 @@ impl Outcome {
     #[must_use]
     pub fn is_changed(&self) -> bool {
         matches!(self, Self::Changed { .. })
+    }
+
+    fn channel_changed() -> Self {
+        Self::Changed {
+            channel: true,
+            items: 0,
+            live_items: 0,
+            parts: Vec::new(),
+        }
     }
 
     fn not_changed(cause: Cause) -> Self {
@@ -1240,7 +1297,9 @@ fn apply_block(
             None => BlockResult::Skipped(Cause::NothingSelected),
         },
         // A credit feed has no payee, as Add to all releases with only a credit.
-        RecipientOperation::CreditFeed { .. } => BlockResult::Skipped(Cause::NothingSelected),
+        RecipientOperation::CreditFeed { .. } | RecipientOperation::LinkPersonFeed { .. } => {
+            BlockResult::Skipped(Cause::NothingSelected)
+        }
         RecipientOperation::MoveReleases { .. }
         | RecipientOperation::MovePages { .. }
         | RecipientOperation::Catalog => BlockResult::Skipped(Cause::NothingToMove),
@@ -1417,6 +1476,7 @@ fn wants_blocks(operation: &RecipientOperation) -> bool {
             other_payees,
             ..
         } => *payment || *other_payees,
+        RecipientOperation::LinkPersonFeed { .. } => false,
         _ => true,
     }
 }
@@ -1425,6 +1485,9 @@ fn wants_blocks(operation: &RecipientOperation) -> bool {
 /// true when a credit changed.
 fn apply_credits(persons: &mut Vec<Entry<Person>>, operation: &RecipientOperation) -> bool {
     match operation {
+        RecipientOperation::LinkPersonFeed {
+            target, credits, ..
+        } => target.link.set_credits(persons, credits),
         RecipientOperation::RenamePerson {
             name,
             credit: true,
@@ -1566,16 +1629,7 @@ fn add_to_releases(feed: &mut Feed, wallet: &Wallet, operation: &RecipientOperat
         let result = if feed.persons.iter().any(|e| credits.matches(&e.value)) {
             Err(Cause::HasCredit)
         } else {
-            let text = |value: &str| (!value.is_empty()).then(|| value.to_owned());
-            feed.persons.push(Entry::new(Person {
-                name: credit.name.clone(),
-                role: text(&credit.role),
-                group: text(&credit.group),
-                img: text(&credit.img),
-                href: text(&credit.href),
-                npub: text(&credit.npub),
-                ..Person::default()
-            }));
+            feed.persons.push(Entry::new(credit.to_person()));
             Ok(())
         };
         part(Part::Credit, result);
@@ -1795,6 +1849,7 @@ fn pick_cause(causes: &[Cause], operation: &RecipientOperation) -> Cause {
             RecipientOperation::Add { .. }
             | RecipientOperation::AddToReleases { .. }
             | RecipientOperation::CreditFeed { .. } => Cause::NoValueBlock,
+            RecipientOperation::LinkPersonFeed { .. } => Cause::NoCredit,
             _ => Cause::NoRecipient,
         };
     }
@@ -1811,6 +1866,29 @@ fn pick_cause(causes: &[Cause], operation: &RecipientOperation) -> Cause {
         }
     }
     Cause::NoRecipient
+}
+
+fn apply_member_link(
+    feed: &mut Feed,
+    target: &PersonFeedChange,
+    credits: &CorrectMatch,
+    member: &NewCredit,
+) -> Outcome {
+    if !feed
+        .persons
+        .iter()
+        .any(|entry| credits.matches(&entry.value))
+    {
+        let mut credit = member.to_person();
+        target.link.set(&mut credit);
+        feed.persons.push(Entry::new(credit));
+        return Outcome::channel_changed();
+    }
+    if target.link.set_credits(&mut feed.persons, credits) {
+        Outcome::channel_changed()
+    } else {
+        Outcome::not_changed(Cause::HasCredit)
+    }
 }
 
 /// Apply `operation` to each value block of the channel, of each item and
@@ -1846,6 +1924,18 @@ pub fn apply(feed: &mut Feed, wallet: &Wallet, operation: &RecipientOperation) -
         };
         return add_to_releases(feed, wallet, &as_add);
     }
+    if let RecipientOperation::LinkPersonFeed {
+        target,
+        credits,
+        member,
+    } = operation
+    {
+        match feed.medium.as_deref() {
+            Some("person") => return Outcome::not_changed(Cause::NoCredit),
+            Some("publisher") => return apply_member_link(feed, target, credits, member),
+            _ => {}
+        }
+    }
     let mut causes = Vec::new();
     let mut run = |blocks: &mut [Entry<ValueBlock>], persons: &mut Vec<Entry<Person>>| -> bool {
         let mut changed = false;
@@ -1867,7 +1957,7 @@ pub fn apply(feed: &mut Feed, wallet: &Wallet, operation: &RecipientOperation) -
     let items = feed
         .items
         .iter_mut()
-        .filter(|_| !podcast)
+        .filter(|_| !podcast || matches!(operation, RecipientOperation::LinkPersonFeed { .. }))
         .map(|item| run(&mut item.value.values, &mut item.value.persons))
         .filter(|&changed| changed)
         .count();
@@ -2338,7 +2428,9 @@ pub fn correct_drafts(
     let mut outcomes = Vec::new();
     for &feed in feeds.iter().filter(|&&feed| seen.insert(feed)) {
         let had_draft = collection.draft(feed)?.is_some();
-        let outcome = change_feed(collection, start, &wallet, &snapshot, feed, had_draft)?;
+        let outcome = change_feed(collection, start, feed, had_draft, |model| {
+            Ok(apply(model, &wallet, &snapshot))
+        })?;
         outcomes.push((feed, outcome));
     }
     Ok(outcomes)
@@ -2366,7 +2458,9 @@ fn check_credit_feed(collection: &Collection, feeds: &[FeedId]) -> Result<(), Pi
 }
 
 /// The stored keysend lookups, by lowercase address.
-fn lookup_map(collection: &Collection) -> Result<HashMap<String, Lookup>, PipelineError> {
+pub(crate) fn lookup_map(
+    collection: &Collection,
+) -> Result<HashMap<String, Lookup>, PipelineError> {
     Ok(collection
         .keysend_lookups()?
         .into_iter()
@@ -2379,6 +2473,12 @@ fn lookup_map(collection: &Collection) -> Result<HashMap<String, Lookup>, Pipeli
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PersonOperation {
+    /// Link the credits and the listings of a person feed.
+    #[serde(skip_deserializing)]
+    LinkPersonFeed {
+        /// The feed that receives the listings.
+        target: PersonFeedChange,
+    },
     /// Use one address of a wallet of the person.
     UseAddress {
         /// The address. It must be a member of a wallet of the person.
@@ -2444,7 +2544,7 @@ pub enum PersonOperation {
 
 /// The type of a wallet address of a person: the type of the wallet row
 /// with that key, else `lnaddress` for an address with `@`, else `node`.
-fn wallet_type(person: &people::Person, key: &RecipientKey) -> String {
+pub(crate) fn wallet_type(person: &people::Person, key: &RecipientKey) -> String {
     person
         .wallets
         .iter()
@@ -2465,7 +2565,7 @@ fn wallet_type(person: &people::Person, key: &RecipientKey) -> String {
 /// items 5 and 7). A usual role that is not of the list stays as it is, with
 /// the usual group. A usual role of the list gets the usual group when it is
 /// a group of the role, else its first group. Both become the wire form.
-fn usual_role_and_group(person: &people::Person) -> (String, String) {
+pub(crate) fn usual_role_and_group(person: &people::Person) -> (String, String) {
     role_and_group(&person.usual_role, &person.usual_group)
 }
 
@@ -2652,6 +2752,14 @@ pub fn person_operation<S: BuildHasher>(
         npubs: person.keys.iter().map(|k| k.npub.clone()).collect(),
     };
     let snapshot = match operation {
+        PersonOperation::LinkPersonFeed { target } => {
+            let (role, group) = person_feed::member_role(&person);
+            RecipientOperation::LinkPersonFeed {
+                target: target.clone(),
+                credits: CorrectMatch::for_person(&person),
+                member: credit_of(&person, role, group),
+            }
+        }
         PersonOperation::UseAddress { key } => {
             if !wallet.has(key) {
                 return Err(invalid("the address is not in a wallet of the person"));
@@ -2715,6 +2823,34 @@ pub fn person_operation<S: BuildHasher>(
     Ok((wallet, snapshot))
 }
 
+fn check_person_feed_target(
+    collection: &Collection,
+    target: &PersonFeedChange,
+    person: Option<PersonId>,
+    feeds: &[FeedId],
+) -> Result<(), PipelineError> {
+    let id = target.feed_id;
+    if person.is_none()
+        || !feeds.contains(&id)
+        || person != person_feed::person_of_feed(collection, id)?
+        || target.new
+            && (change_sets(collection)?
+                .iter()
+                .flat_map(|set| &set.feeds)
+                .any(|feed| feed.feed_id == id)
+                || collection.feed(id)?.last_version.is_some()
+                || collection.feed_write(id)?.is_some()
+                || collection
+                    .draft(id)?
+                    .is_none_or(|draft| draft.base_version.is_some()))
+    {
+        return Err(invalid(
+            "The target must be the person feed of this person.",
+        ));
+    }
+    Ok(())
+}
+
 /// The code that [`make_change_set`] and [`make_person_change_set`] share.
 fn build_change_set(
     collection: &Collection,
@@ -2725,6 +2861,16 @@ fn build_change_set(
     feeds: &[FeedId],
 ) -> Result<ChangeSet, PipelineError> {
     check_operation(operation)?;
+    let known_guids = if let RecipientOperation::LinkPersonFeed { target, .. } = operation {
+        check_person_feed_target(collection, target, person, feeds)?;
+        person_feed::known_guids(&person_feed::collection_references(
+            collection,
+            &collection.feeds()?,
+        )?)
+    } else {
+        HashSet::new()
+    };
+    let mut listings = Vec::new();
     let set = record_change_set(
         collection,
         &wallet.key,
@@ -2732,9 +2878,78 @@ fn build_change_set(
         person,
         feeds,
         &mut |feed_id, had_draft| {
-            change_feed(collection, start, wallet, operation, feed_id, had_draft)
+            let RecipientOperation::LinkPersonFeed {
+                target, credits, ..
+            } = operation
+            else {
+                return change_feed(collection, start, feed_id, had_draft, |model| {
+                    Ok(apply(model, wallet, operation))
+                });
+            };
+            if feed_id == target.feed_id && target.new {
+                return Ok(Outcome::channel_changed());
+            }
+            let row = collection.feed(feed_id)?;
+            if !person_feed::writable(&row) {
+                return Ok(Outcome::not_changed(Cause::CannotStart(
+                    "The feed is read-only.".into(),
+                )));
+            }
+            if feed_id == target.feed_id && listings.is_empty() {
+                return Ok(Outcome::not_changed(Cause::NoCredit));
+            }
+            change_feed(collection, start, feed_id, had_draft, |model| {
+                if feed_id == target.feed_id {
+                    if model.medium.as_deref() != Some("person") || !target.link.names(model) {
+                        return Err(invalid("The identity of the person feed changed."));
+                    }
+                    return Ok(
+                        if person_feed::add_listings(
+                            model,
+                            std::mem::take(&mut listings),
+                            &known_guids,
+                        ) {
+                            Outcome::channel_changed()
+                        } else {
+                            Outcome::not_changed(Cause::HasCredit)
+                        },
+                    );
+                }
+                if target.member_pages.contains(&feed_id) {
+                    if model.medium.as_deref() != Some("publisher") || model.podcast_guid.is_none()
+                    {
+                        return Err(invalid(
+                            "The member page needs medium publisher and a GUID.",
+                        ));
+                    }
+                } else if !person_feed::is_release(&row, model) {
+                    return Err(invalid("Select a release for a credit link."));
+                }
+                let address = person_feed::listing_address(collection, &row, model)?;
+                if address.feed_guid.is_none() && address.feed_url.is_none() {
+                    return Ok(Outcome::not_changed(Cause::CannotStart(
+                        "The release has no GUID and no public address.".into(),
+                    )));
+                }
+                let reference = person_feed::reference(&row, Some(model));
+                let outcome = apply(model, wallet, operation);
+                listings.extend(
+                    person_feed::listings(address, model, credits, &target.link)
+                        .into_iter()
+                        .map(|listing| (listing, reference.clone())),
+                );
+                Ok(outcome)
+            })
         },
     )?;
+    if let RecipientOperation::LinkPersonFeed { target, .. } = operation
+        && target.new
+        && !listings.is_empty()
+    {
+        pipeline::edit_draft(collection, target.feed_id, |feed| {
+            person_feed::add_listings(feed, listings, &known_guids);
+        })?;
+    }
     let changed = set.feeds.iter().any(|feed| feed.outcome.is_changed());
     // A Rename that changed a feed also renames the people with a wallet of
     // the change set. Discard does not put the name back (ADR 0203 item 29).
@@ -2802,7 +3017,14 @@ fn record_change_set(
         let (before_files_connector_id, before_files_connector_kept) =
             collection.files_connector_snapshot(feed_id)?;
         let outcome = change(feed_id, had_draft)?;
-        let kept = if outcome.is_changed() { before } else { None };
+        let is_new = matches!(operation, RecipientOperation::LinkPersonFeed { target, .. }
+            if target.new && target.feed_id == feed_id);
+        let had_draft = had_draft && !is_new;
+        let kept = if outcome.is_changed() && had_draft {
+            before
+        } else {
+            None
+        };
         collection.add_change_set_feed(
             id,
             &ChangeSetFeedRow {
@@ -2846,6 +3068,9 @@ fn set_person_name(collection: &Collection, id: PersonId, name: &str) -> Result<
 /// Gives a [`PipelineError`] for an operation that is not valid.
 pub fn check_operation(operation: &RecipientOperation) -> Result<(), PipelineError> {
     match operation {
+        RecipientOperation::LinkPersonFeed { target, .. } if target.link.guid.trim().is_empty() => {
+            Err(invalid("The person feed needs a GUID."))
+        }
         RecipientOperation::ChangeAddress { recipient_type, .. }
         | RecipientOperation::Add { recipient_type, .. }
             if recipient_type
@@ -2925,10 +3150,9 @@ fn check_address(address: &str, recipient_type: &str) -> Result<(), PipelineErro
 fn change_feed(
     collection: &Collection,
     start: &mut dyn FnMut(FeedId) -> Result<(), String>,
-    wallet: &Wallet,
-    operation: &RecipientOperation,
     feed_id: FeedId,
     had_draft: bool,
+    change: impl FnOnce(&mut Feed) -> Result<Outcome, PipelineError>,
 ) -> Result<Outcome, PipelineError> {
     if !had_draft && let Err(reason) = start(feed_id) {
         // A failed start can leave a part of a draft.
@@ -2938,11 +3162,9 @@ fn change_feed(
     // Calculate the outcome before the edit, so that an unchanged draft
     // keeps its bytes.
     let (mut model, _) = pipeline::draft_model(collection, feed_id)?;
-    let outcome = apply(&mut model, wallet, operation);
+    let outcome = change(&mut model)?;
     if outcome.is_changed() {
-        pipeline::edit_draft(collection, feed_id, |feed| {
-            apply(feed, wallet, operation);
-        })?;
+        pipeline::edit_draft(collection, feed_id, |feed| *feed = model)?;
     } else if !had_draft {
         remove_new_draft(collection, feed_id)?;
     }
@@ -2973,10 +3195,16 @@ fn change_set(collection: &Collection, id: i64) -> Result<ChangeSet, PipelineErr
             written_at: feed.written_at,
         });
     }
+    let operation = from_json(&row.operation)?;
+    if let RecipientOperation::LinkPersonFeed { target, .. } = &operation
+        && target.new
+    {
+        feeds.sort_by_key(|feed| feed.feed_id != target.feed_id);
+    }
     Ok(ChangeSet {
         id,
         recipient: from_json(&row.recipient)?,
-        operation: from_json(&row.operation)?,
+        operation,
         made_at: row.made_at,
         feeds,
         person: row.person_id.map(PersonId),
@@ -3018,12 +3246,66 @@ pub fn discard_change_set(collection: &Collection, id: i64) -> Result<(), Pipeli
     }
 }
 
+/// Tell if Discard can remove a new person feed (ADR 0335 item 21).
+///
+/// The host must have no file of the person feed. No feed of the change set can have a hosted
+/// file with a credit that names the person feed. The base of a draft is the hosted file when
+/// the check of its address failed after the write.
+fn can_remove_person_feed(
+    collection: &Collection,
+    target: &PersonFeedChange,
+    feeds: &[ChangeSetFeed],
+) -> Result<bool, PipelineError> {
+    let id = target.feed_id;
+    // The user can remove the person feed before Discard.
+    let Some(row) = collection.feeds()?.into_iter().find(|row| row.id == id) else {
+        return Ok(false);
+    };
+    if row.last_version.is_some() || collection.feed_write(id)?.is_some() {
+        return Ok(false);
+    }
+    let guid = pipeline::draft_model(collection, id)?.0.podcast_guid;
+    for feed in feeds.iter().filter(|feed| feed.outcome.is_changed()) {
+        let base = collection
+            .draft(feed.feed_id)?
+            .filter(|draft| draft.base_version.is_some())
+            .map(|draft| draft.base_xml);
+        for bytes in collection
+            .written_xml(feed.feed_id)?
+            .into_iter()
+            .chain(base)
+        {
+            let hosted = Feed::read(&crate::xml::Document::parse_bytes(&bytes)?)?;
+            if hosted.credit_places().iter().any(|(_, credit)| {
+                target.link.points_here(credit)
+                    || guid.is_some() && credit.feed_guid.as_deref() == guid.as_deref()
+            }) {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
+}
+
 fn discard_change_set_inner(collection: &Collection, id: i64) -> Result<(), PipelineError> {
     let set = change_set(collection, id)?;
     let is_file_move = matches!(set.operation, RecipientOperation::MoveReleases { .. });
+    let new_person_feed = match &set.operation {
+        RecipientOperation::LinkPersonFeed { target, .. } if target.new => Some(target.feed_id),
+        _ => None,
+    };
+    let remove_person_feed = match &set.operation {
+        RecipientOperation::LinkPersonFeed { target, .. } if target.new => {
+            can_remove_person_feed(collection, target, &set.feeds)?
+        }
+        _ => false,
+    };
     for row in collection.change_set_feed_rows(id)? {
         let outcome: Outcome = from_json(&row.outcome)?;
         if !outcome.is_changed() || row.written_at.is_some() {
+            continue;
+        }
+        if Some(row.feed_id) == new_person_feed && !remove_person_feed {
             continue;
         }
         let restore_address = is_file_move
@@ -3084,6 +3366,10 @@ fn discard_change_set_inner(collection: &Collection, id: i64) -> Result<(), Pipe
         )?;
     }
     collection.delete_change_set(id)?;
+    if remove_person_feed && let Some(feed_id) = new_person_feed {
+        collection.delete_feed_rows(feed_id)?;
+    }
+
     Ok(())
 }
 

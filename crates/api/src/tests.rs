@@ -4716,6 +4716,27 @@ async fn a_feed_without_an_address_is_read_only_and_a_missing_file_gives_404() {
 }
 
 #[tokio::test]
+async fn a_removed_file_host_clears_the_undo_of_a_feed_removal() {
+    let app = app();
+    let id = set_up(&app).await;
+    let (_, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
+    let host = format!("/api/v1/connectors/{}", connectors[0]["id"]);
+    assert_eq!(
+        call(&app, "DELETE", &host, None).await.0,
+        StatusCode::CONFLICT
+    );
+    let feed = format!("/api/v1/feeds/{id}");
+    let (status, body) = call(&app, "DELETE", &feed, None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        call(&app, "DELETE", &host, None).await.0,
+        StatusCode::NO_CONTENT
+    );
+    let (_, body) = call(&app, "DELETE", "/api/v1/undo", None).await;
+    assert_eq!(body["exists"], false, "ADR 0375 item 13. Clear the record.");
+}
+
+#[tokio::test]
 async fn a_feed_and_then_its_connector_go_out_of_the_collection() {
     let app = app();
     let id = set_up(&app).await;
@@ -25700,6 +25721,43 @@ async fn catalog_routes_add_two_steps_and_undo_each_step() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert!(body["change_set"].is_null());
     assert_eq!(move_draft_rows(&app, &ids), before);
+}
+
+#[tokio::test]
+async fn catalog_undo_does_not_change_a_restored_page_of_an_undone_step() {
+    let (app, connector) = publisher_app().await;
+    let [first, second, label, ..] = move_pages(&app, connector).await;
+    let third = make_artist_page(&app, connector, "third.xml", "Third").await;
+    let third = third["id"].as_i64().unwrap();
+    let sign = async |page: i64| {
+        let path = format!("/api/v1/feeds/{page}/page-change");
+        let change = json!({ "action": "sign_to_label", "page": label, "releases": [] });
+        let (status, body) = call(&app, "POST", &path, Some(change)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        body["change_set"]["catalog_steps"].clone()
+    };
+    let undo = async |path: &str| {
+        let (status, body) = call(&app, "POST", path, None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        body
+    };
+    assert_eq!(sign(first).await, 1);
+    let after_first = move_draft_rows(&app, &[first, label]);
+    assert_eq!(sign(second).await, 2);
+    let removed = format!("/api/v1/feeds/{second}");
+    let (status, body) = call(&app, "DELETE", &removed, None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    undo("/api/v1/catalog/undo").await;
+    assert_eq!(sign(third).await, 2);
+    undo("/api/v1/undo").await;
+    let restored = move_draft_rows(&app, &[second]);
+
+    let body = undo("/api/v1/catalog/undo").await;
+    assert_eq!(body["change_set"]["catalog_steps"], 1);
+    assert_eq!(move_draft_rows(&app, &[second]), restored);
+    assert_eq!(move_draft_rows(&app, &[first, label]), after_first);
+    let body = undo("/api/v1/catalog/undo").await;
+    assert!(body["change_set"].is_null());
 }
 
 #[tokio::test]

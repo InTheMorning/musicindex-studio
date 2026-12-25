@@ -830,6 +830,14 @@ impl LibraryUses {
     }
 }
 
+/// Tell if the library folder overlaps the folder of a local file host.
+pub(crate) fn overlaps_local_host(collection: &Collection) -> Result<bool, FolderError> {
+    match collection.library_root()? {
+        Some(root) => local_host_overlap(collection, &Library { root }),
+        None => Ok(false),
+    }
+}
+
 fn local_host_overlap(collection: &Collection, library: &Library) -> Result<bool, FolderError> {
     let root = library.root.canonicalize()?;
     for host in collection
@@ -1835,6 +1843,31 @@ mod tests {
             assert!(library.root.join("Artist/Album/album.xml").exists());
             assert!(delete_unused_folders(&collection, &library, &["Artist".to_owned()]).is_err());
             assert!(library.root.join("Artist/Album/song.mp3").exists());
+        }
+    }
+
+    #[test]
+    fn a_removed_file_host_keeps_its_files_in_the_library() {
+        for overlaps in [true, false] {
+            let (dir, collection, library, first) = removal_setup();
+            let root = if overlaps {
+                library.root.join("Artist")
+            } else {
+                dir.path().join("host")
+            };
+            fs::create_dir_all(&root).unwrap();
+            let config = serde_json::json!({ "root": root }).to_string();
+            let host = collection
+                .add_connector("local", "File host", &config, None)
+                .unwrap();
+            crate::people::remove_feed(&collection, first).unwrap();
+            crate::people::remove_connector(&collection, host).unwrap();
+            assert!(!crate::people::clear_delete_undo(&collection).unwrap());
+            assert_eq!(
+                library.root.join("Artist/Album/album.xml").exists(),
+                overlaps,
+                "ADR 0382 item 189. Keep the files of a file host."
+            );
         }
     }
 

@@ -4650,6 +4650,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
 }
 
 function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
+  const deleteUndo = useDeleteUndo();
   const { busy, error, run } = useAction();
   const [addedTest, setAddedTest] = useState(null);
   const [linked, setLinked] = useState(null);
@@ -4667,6 +4668,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
     if (!await askConfirm(CONFIRMS.removeFileHost(connector.name))) return;
     run(async () => {
       await api(`/connectors/${connector.id}`, { method: 'DELETE' });
+      deleteUndo.clear();
       onChanged();
     });
   };

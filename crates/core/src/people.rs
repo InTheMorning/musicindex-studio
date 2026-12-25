@@ -15,7 +15,9 @@ use rusqlite::{Connection, OptionalExtension, params, types::ValueRef};
 use serde::{Deserialize, Serialize};
 
 use crate::change_set::RecipientKey;
-use crate::collection::{Collection, CollectionError, CollectionErrorKind, CreditRow, FeedId, now};
+use crate::collection::{
+    Collection, CollectionError, CollectionErrorKind, ConnectorId, CreditRow, FeedId, now,
+};
 use crate::feed::{
     CreditPlace, Feed, Recipient, RecipientPlace, is_web_address, short_address_repair,
 };
@@ -3941,7 +3943,8 @@ pub fn merge_people(
     check_person(&tx, keep)?;
     check_person(&tx, other)?;
     tx.execute("DELETE FROM person_merge_undo", [])?;
-    let snapshot = merge_snapshot(&tx, keep, other)?;
+    let mut snapshot = merge_snapshot(&tx, keep, other)?;
+    move_removed_members(&tx, keep, other, &mut snapshot)?;
     let keep_nickname: String = tx.query_row(
         "SELECT nickname FROM people WHERE id = ?1",
         [keep.0],
@@ -4067,6 +4070,90 @@ fn merge_snapshot(
     Ok(serde_json::Value::Object(tables))
 }
 
+/// Change the memberships in the undo record of a removed feed.
+///
+/// `change` gets the ID of the removed feed and its rows of `person_members`. Without the change,
+/// the undo of the removal gives the feed to a person that a merge or its undo removed.
+/// The function ignores a record that Studio cannot read, because Studio cannot restore it.
+fn change_removed_members(
+    db: &Connection,
+    change: impl FnOnce(i64, &mut Vec<[i64; 2]>),
+) -> Result<(), CollectionError> {
+    let text: Option<String> = db
+        .query_row(
+            "SELECT snapshot FROM delete_undo WHERE id = 1 AND operation = 'feed'",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(mut record) =
+        text.and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+    else {
+        return Ok(());
+    };
+    let feed = record["feeds"]["columns"]
+        .as_array()
+        .and_then(|columns| columns.iter().position(|name| name == "id"))
+        .and_then(|column| record["feeds"]["rows"][0][column].as_i64());
+    let members = serde_json::from_value(record["person_members"]["rows"].clone());
+    let (Some(feed), Ok(mut members)) = (feed, members) else {
+        return Ok(());
+    };
+    change(feed, &mut members);
+    record["person_members"]["rows"] = serde_json::json!(members);
+    db.execute(
+        "UPDATE delete_undo SET snapshot = ?1 WHERE id = 1",
+        [record.to_string()],
+    )?;
+    Ok(())
+}
+
+/// Give each membership of `other` in a removed feed to `keep`. The merge snapshot gets the
+/// memberships from before the merge.
+fn move_removed_members(
+    db: &Connection,
+    keep: PersonId,
+    other: PersonId,
+    snapshot: &mut serde_json::Value,
+) -> Result<(), CollectionError> {
+    change_removed_members(db, |feed, members| {
+        let count = members.len();
+        let before = members
+            .extract_if(.., |[person, _]| [keep.0, other.0].contains(person))
+            .collect::<Vec<_>>();
+        if members.len() < count {
+            members.push([keep.0, feed]);
+        }
+        if let Some(rows) = snapshot["person_members"]["rows"].as_array_mut() {
+            rows.extend(before.iter().map(|row| serde_json::json!(row)));
+        }
+    })
+}
+
+/// Put back the memberships of the two persons in a removed feed, from the merge snapshot.
+fn restore_removed_members(
+    db: &Connection,
+    kept: PersonId,
+    other: i64,
+    snapshot: &serde_json::Value,
+) -> Result<(), CollectionError> {
+    let before =
+        serde_json::from_value::<Vec<[i64; 2]>>(snapshot["person_members"]["rows"].clone())
+            .map_err(|error| CollectionError::invalid(error.to_string()))?;
+    change_removed_members(db, |feed, members| {
+        members.retain(|[person, _]| ![kept.0, other].contains(person));
+        members.extend(before.into_iter().filter(|[_, member]| *member == feed));
+    })
+}
+
+fn has_feed(db: &Connection, feed: i64) -> Result<bool, CollectionError> {
+    Ok(db.query_row(
+        "SELECT EXISTS (SELECT 1 FROM feeds WHERE id = ?1)",
+        [feed],
+        |row| row.get(0),
+    )?)
+}
+
 /// Restore the last person merge when neither person changed afterward.
 ///
 /// # Errors
@@ -4088,6 +4175,7 @@ pub fn undo_merge(collection: &Collection, kept: PersonId) -> Result<(), Collect
         })?;
     let snapshot: serde_json::Value =
         serde_json::from_str(&snapshot).map_err(|e| CollectionError::invalid(e.to_string()))?;
+    restore_removed_members(&tx, kept, other, &snapshot)?;
     for (table, key) in MERGE_TABLES.iter().rev() {
         if *table == "change_sets" {
             continue;
@@ -4142,7 +4230,16 @@ pub fn undo_merge(collection: &Collection, kept: PersonId) -> Result<(), Collect
                 .collect::<Vec<_>>()
                 .join(",")
         );
+        // A feed that left the collection after the merge has no membership.
+        let feed_column = names
+            .iter()
+            .position(|name| *table == "person_members" && *name == "feed_id");
         for values in rows {
+            if let Some(feed) = feed_column.and_then(|column| values[column].as_i64())
+                && !has_feed(&tx, feed)?
+            {
+                continue;
+            }
             let params = values
                 .as_array()
                 .ok_or_else(|| CollectionError::invalid("invalid merge snapshot"))?
@@ -4204,10 +4301,11 @@ const FEED_DELETE_TABLES: &[(&str, &str)] = &[
     ("show_grants", "feed_id"),
     ("feed_grants", "feed_id"),
     ("grant_writes", "grant_id"),
-    ("change_set_feeds", "feed_id"),
-    ("change_set_kept_levels", "upper_id"),
+    // `change_set_is_gone` reads the restored rows of the Catalog steps.
     ("catalog_step_feeds", "feed_id"),
     ("catalog_step_kept_levels", "upper_id"),
+    ("change_set_feeds", "feed_id"),
+    ("change_set_kept_levels", "upper_id"),
     ("feed_credits", "feed_id"),
     ("draft_grants", "feed_id"),
     ("placed_feed_files", "feed_id"),
@@ -4220,6 +4318,14 @@ const FEED_DELETE_TABLES: &[(&str, &str)] = &[
     ("person_members", "feed_id"),
     ("kept_levels", "upper_id"),
 ];
+
+/// Each table that the undo of a removed feed or person restores.
+pub(crate) fn delete_undo_tables() -> impl Iterator<Item = &'static str> {
+    FEED_DELETE_TABLES
+        .iter()
+        .chain(PERSON_DELETE_TABLES)
+        .map(|(table, _)| *table)
+}
 
 /// Tell if the collection has `table`. The move into the library drops the
 /// old table `draft_files` (`migrate::into_library`), so a list of tables
@@ -4292,38 +4398,46 @@ fn delete_snapshot(
     Ok(serde_json::Value::Object(snapshot))
 }
 
-/// The first new ID for the rows of `table`, when the ID of `row` is in use.
+/// Tell if a link row refers to a change set or a Catalog step that is gone.
 ///
-/// SQLite can give the ID of a removed row to a new row. No table refers to the
-/// ID of a snapshot or of a draft operation, so a row whose ID is in use gets a
-/// new one. The rows after it also get new IDs, to keep the sequence. Each new
-/// ID is higher than each ID of the record: an open page can still ask for an
-/// old ID, and that ID must not give a different version.
-fn first_new_id(
+/// A new change set removes each closed one, and the undo of a feed must not depend on it.
+/// A Catalog change set keeps a feed or a level only while one of its steps has it.
+fn change_set_is_gone(
     tx: &rusqlite::Transaction<'_>,
     table: &str,
     names: &[&str],
-    rows: &[serde_json::Value],
     row: &[serde_json::Value],
-) -> Result<Option<i64>, CollectionError> {
-    let id_index = names
-        .iter()
-        .position(|name| *name == "id")
-        .ok_or_else(|| CollectionError::invalid("invalid delete undo snapshot"))?;
-    let (used, highest): (bool, i64) = tx.query_row(
-        &format!(
-            "SELECT EXISTS (SELECT 1 FROM {table} WHERE id = ?1), \
-             (SELECT COALESCE(MAX(id), 0) FROM {table})"
+) -> Result<bool, CollectionError> {
+    let value = |name: &str| {
+        names
+            .iter()
+            .position(|found| *found == name)
+            .and_then(|index| row.get(index))
+            .and_then(serde_json::Value::as_i64)
+    };
+    let (query, keys) = match table {
+        "catalog_step_feeds" | "catalog_step_kept_levels" => (
+            "SELECT NOT EXISTS (SELECT 1 FROM catalog_steps WHERE change_set_id = ?1 AND step = ?2)",
+            &["change_set_id", "step"][..],
         ),
-        [row.get(id_index).and_then(serde_json::Value::as_i64)],
-        |found| Ok((found.get(0)?, found.get(1)?)),
-    )?;
-    let recorded = rows
-        .iter()
-        .filter_map(|row| row.get(id_index).and_then(serde_json::Value::as_i64))
-        .max()
-        .unwrap_or(0);
-    Ok(used.then(|| highest.max(recorded) + 1))
+        "change_set_feeds" => (
+            "SELECT NOT EXISTS (SELECT 1 FROM change_sets WHERE id = ?1)
+             OR (EXISTS (SELECT 1 FROM catalog_steps WHERE change_set_id = ?1)
+                 AND NOT EXISTS (SELECT 1 FROM catalog_step_feeds
+                                 WHERE change_set_id = ?1 AND feed_id = ?2))",
+            &["change_set_id", "feed_id"][..],
+        ),
+        "change_set_kept_levels" => (
+            "SELECT NOT EXISTS (SELECT 1 FROM change_sets WHERE id = ?1)
+             OR (EXISTS (SELECT 1 FROM catalog_steps WHERE change_set_id = ?1)
+                 AND NOT EXISTS (SELECT 1 FROM catalog_step_kept_levels
+                                 WHERE change_set_id = ?1 AND upper_id = ?2 AND lower_id = ?3))",
+            &["change_set_id", "upper_id", "lower_id"][..],
+        ),
+        _ => return Ok(false),
+    };
+    let values = rusqlite::params_from_iter(keys.iter().map(|name| value(name)));
+    Ok(tx.query_row(query, values, |found| found.get(0))?)
 }
 
 fn restore_delete_snapshot(
@@ -4358,7 +4472,6 @@ fn restore_delete_snapshot(
                 .collect::<Vec<_>>()
                 .join(",")
         );
-        let mut new_id: Option<i64> = None;
         for row in rows {
             let row = row
                 .as_array()
@@ -4381,19 +4494,12 @@ fn restore_delete_snapshot(
                 )?;
                 continue;
             }
-            if let Some(id) = new_id.as_mut() {
-                *id += 1;
-            } else if matches!(*table, "snapshots" | "draft_operations") {
-                new_id = first_new_id(tx, table, &names, rows, row)?;
+            if change_set_is_gone(tx, table, &names, row)? {
+                continue;
             }
             let values = row
                 .iter()
-                .zip(&names)
-                .map(|(value, name)| match value {
-                    _ if new_id.is_some() && *name == "id" => new_id.map_or(
-                        rusqlite::types::Value::Null,
-                        rusqlite::types::Value::Integer,
-                    ),
+                .map(|value| match value {
                     serde_json::Value::Null | serde_json::Value::Object(_) => {
                         rusqlite::types::Value::Null
                     }
@@ -4706,6 +4812,31 @@ pub(crate) fn delete_undo_snapshot(
     .transpose()
 }
 
+/// The highest number of a step of the Catalog change set `id` in the delete undo record.
+///
+/// Gives 0 when no record has a step. Studio cannot restore rows of an unreadable record.
+pub(crate) fn undo_record_catalog_step(collection: &Collection, id: i64) -> i64 {
+    let Ok(Some(snapshot)) = delete_undo_snapshot(collection) else {
+        return 0;
+    };
+    ["catalog_step_feeds", "catalog_step_kept_levels"]
+        .iter()
+        .filter_map(|table| {
+            let entry = snapshot.get(*table)?;
+            let columns = entry["columns"].as_array()?;
+            let set = columns.iter().position(|name| name == "change_set_id")?;
+            let step = columns.iter().position(|name| name == "step")?;
+            entry["rows"]
+                .as_array()?
+                .iter()
+                .filter(|row| row[set].as_i64() == Some(id))
+                .filter_map(|row| row[step].as_i64())
+                .max()
+        })
+        .max()
+        .unwrap_or(0)
+}
+
 fn removal_for_cleanup(collection: &Collection) -> Option<crate::library::RemovedFolder> {
     delete_undo_removal(collection).unwrap_or_else(|error| {
         eprintln!("studio: Studio could not read the removed folder. It keeps the files: {error}");
@@ -4722,6 +4853,30 @@ fn finish_delete_folder(collection: &Collection, removed: Option<&crate::library
             removed.folder
         );
     }
+}
+
+/// Remove a file host and the undo record of the last removal.
+///
+/// The record can refer to the file host (ADR 0375 item 13). The cleanup of the record keeps the
+/// files of a library that overlaps a local file host. Thus Studio looks for an overlap while
+/// the collection has the file host.
+///
+/// # Errors
+///
+/// Gives the errors of [`Collection::delete_connector`], or the SQLite error when the record
+/// cannot be removed.
+pub fn remove_connector(collection: &Collection, id: ConnectorId) -> Result<(), CollectionError> {
+    let removed = match crate::library::overlaps_local_host(collection) {
+        Ok(false) => removal_for_cleanup(collection),
+        // Studio keeps the files when it cannot examine each file host.
+        Ok(true) | Err(_) => None,
+    };
+    let tx = collection.db().unchecked_transaction()?;
+    collection.delete_connector(id)?;
+    tx.execute("DELETE FROM delete_undo", [])?;
+    tx.commit()?;
+    finish_delete_folder(collection, removed.as_ref());
+    Ok(())
 }
 
 /// Remove the last delete undo record when its notice ends or another
@@ -7192,41 +7347,7 @@ mod tests {
     }
 
     #[test]
-    fn a_snapshot_after_a_removal_does_not_stop_the_undo() {
-        let mut collection = Collection::open_in_memory().unwrap();
-        let other = collection.add_feed(None, None).unwrap();
-        let feed = collection.add_feed(None, None).unwrap();
-        for version in ["v1", "v2"] {
-            collection
-                .add_snapshot(
-                    feed,
-                    &crate::connector::Version::new(version),
-                    version.as_bytes(),
-                )
-                .unwrap();
-        }
-        remove_feed(&collection, feed).unwrap();
-        collection
-            .add_snapshot(other, &crate::connector::Version::new("other"), b"other")
-            .unwrap();
-        undo_delete(&collection).expect(
-            "ADR 0384. Give each restored snapshot a new ID, because SQLite can use the old ID again.",
-        );
-        let versions: Vec<_> = collection
-            .snapshots(feed)
-            .unwrap()
-            .iter()
-            .map(|snapshot| snapshot.version.as_str().to_owned())
-            .collect();
-        assert_eq!(
-            versions,
-            ["v2", "v1"],
-            "Keep the sequence of the snapshots."
-        );
-    }
-
-    #[test]
-    fn an_undo_keeps_the_snapshot_ids_that_are_not_in_use() {
+    fn an_undo_keeps_each_snapshot_id_after_a_new_version_of_a_different_feed() {
         let mut collection = Collection::open_in_memory().unwrap();
         let feed = collection.add_feed(None, None).unwrap();
         let other = collection.add_feed(None, None).unwrap();
@@ -7249,53 +7370,12 @@ mod tests {
         };
         let before = ids(&collection);
         remove_feed(&collection, feed).unwrap();
+        // The new version must not get an ID of the removed feed.
+        collection
+            .add_snapshot(other, &crate::connector::Version::new("new"), b"new")
+            .unwrap();
         undo_delete(&collection).unwrap();
         assert_eq!(ids(&collection), before, "ADR 0375 item 13. Keep each ID.");
-    }
-
-    #[test]
-    fn an_undo_never_gives_the_old_id_of_a_version_to_a_different_version() {
-        let mut collection = Collection::open_in_memory().unwrap();
-        let feed = collection.add_feed(None, None).unwrap();
-        let other = collection.add_feed(None, None).unwrap();
-        let add = |collection: &mut Collection, id, version: &str| {
-            collection
-                .add_snapshot(
-                    id,
-                    &crate::connector::Version::new(version),
-                    version.as_bytes(),
-                )
-                .unwrap();
-        };
-        add(&mut collection, feed, "v1");
-        add(&mut collection, feed, "v2");
-        let versions = |collection: &Collection| {
-            let mut rows = collection
-                .snapshots(feed)
-                .unwrap()
-                .iter()
-                .map(|snapshot| (snapshot.id.0, snapshot.version.as_str().to_owned()))
-                .collect::<Vec<_>>();
-            rows.sort();
-            rows
-        };
-        let before = versions(&collection);
-        remove_feed(&collection, feed).unwrap();
-        // The new version of the other feed gets the ID of the version v1.
-        add(&mut collection, other, "other");
-        undo_delete(&collection).unwrap();
-        let after = versions(&collection);
-        assert_eq!(
-            after.iter().map(|row| row.1.as_str()).collect::<Vec<_>>(),
-            ["v1", "v2"],
-            "ADR 0375 item 13. Keep the sequence of the versions."
-        );
-        let other_id = collection.snapshots(other).unwrap()[0].id.0;
-        let highest = before.iter().map(|row| row.0).max().unwrap().max(other_id);
-        assert!(
-            after.iter().all(|row| row.0 > highest),
-            "ADR 0375 item 13. Give a restored row a new ID that no row had."
-        );
     }
 
     #[test]

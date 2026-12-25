@@ -4427,7 +4427,7 @@ pub(crate) async fn delete_connector(
         if row.secret_ref.is_some() && w.vault.is_none() {
             w.require_open_vault()?;
         }
-        w.collection.delete_connector(row.id)?;
+        people::remove_connector(&w.collection, row.id)?;
         if let (Some(secret_ref), Some(vault)) = (&row.secret_ref, w.vault.as_mut()) {
             vault.remove(secret_ref);
             w.save_vault()?;

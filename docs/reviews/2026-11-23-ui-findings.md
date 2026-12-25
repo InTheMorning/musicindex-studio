@@ -3192,6 +3192,21 @@ Found on 2026-12-24 by the main session, after a point of the review of finding 
 
 Steps: remove the newest feed of the collection, add a feed, then select **Undo**. SQLite gives the ID of the removed feed to the new feed. The undo then fails with "UNIQUE constraint failed: feeds.id", and the removed feed does not come back. The same fault can occur for the other tables with an ID, such as `library_files`, `announcements` and `old_copies`.
 
-Status: corrected for the versions and the pending operations of a feed ([ADR 0375](../adr/0375-undo-and-changed-fields.md) item 13). Open for the other tables.
+Status: corrected on 2026-12-25 ([ADR 0375](../adr/0375-undo-and-changed-fields.md) item 13). Schema version 77 makes the ID column of each table in `FEED_DELETE_TABLES` and `PERSON_DELETE_TABLES` `AUTOINCREMENT`. SQLite then gives no ID a second time. The step clears the older undo records of a removal and of a person merge, because no page shows their undo steps after a restart.
 
-Recommendation: a schema step makes the ID columns of the tables in `FEED_DELETE_TABLES` and of `people` `AUTOINCREMENT`. SQLite then gives no ID a second time.
+The independent reviews found more faults of an undo that comes after a later change. These faults are corrected too:
+
+- The undo of a removed feed failed when a new change set had removed the closed one of that feed.
+- The undo failed after the removal of the file host of the feed. It could also select a new host with the same ID. Now the removal of a file host clears that undo step.
+- The undo of a person merge could delete a new person who had the ID of the merged person. It also failed when a linked feed had left the collection. Now it omits that feed.
+- A restored feed could join a later Catalog step with the number of an undone step. A subsequent Catalog **Undo** then changed that feed too.
+
+### Finding 235: Undo of a removal replaces later changes of a linked page
+
+Found on 2026-12-25 by the independent review of finding 234.
+
+When Studio removes a release, it removes the link of the release from the draft of each linked page. The undo then puts back the full draft of the page from before the removal (`restore_linked_drafts` in `crates/core/src/people.rs`).
+
+Steps: remove a release of an artist, change a field of the artist page or add a different release to it, then select **Undo**. The later change of the artist page is lost.
+
+Status: open. Recommendation: when the draft of the page changed after the removal, the undo puts back only the link.

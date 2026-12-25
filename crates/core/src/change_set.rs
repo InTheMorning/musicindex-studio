@@ -2218,10 +2218,9 @@ pub fn undo_catalog_step(collection: &Collection) -> Result<Option<ChangeSet>, P
         if set.feeds.iter().any(|feed| feed.written_at.is_some()) {
             return Err(invalid("a written feed cannot use Undo"));
         }
-        let step = i64::from(set.catalog_steps);
-        if step == 0 {
-            return Err(invalid("the Catalog has no change to undo"));
-        }
+        let step = collection
+            .last_catalog_step(set.id)?
+            .ok_or_else(|| invalid("the Catalog has no change to undo"))?;
         for (feed, before) in collection.catalog_step_feeds(set.id, step)? {
             match before {
                 Some(draft) => collection.save_draft(feed, &draft)?,
@@ -2233,7 +2232,7 @@ pub fn undo_catalog_step(collection: &Collection) -> Result<Option<ChangeSet>, P
             &collection.catalog_step_kept_levels(set.id, step)?,
         )?;
         collection.delete_catalog_step(set.id, step)?;
-        if step == 1 {
+        if set.catalog_steps == 1 {
             discard_change_set(collection, set.id)?;
             Ok(None)
         } else {

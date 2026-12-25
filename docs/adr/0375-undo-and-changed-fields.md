@@ -41,7 +41,13 @@ Studio has undo for edits before Save or Write and for some changes that Studio 
 
 11. **Delete Person** and **Remove from Collection** require confirmation. [ADR 0332](0332-people.md) item 51 and musicindex ADR 0085 R-CONFIRM-1.
 12. For a feed with no written version, **Discard the {Type}…** removes the feed from the collection. The removal uses the delete history subject to item 14. The label and confirmation follow [ADR 0369](0369-review-and-write.md) items 50 and 51.
-13. The core stores the deleted rows and the undo record in the same transaction as the delete. The next delete replaces or clears the record. The record can stay in the collection after the app ends. `POST /api/v1/undo` restores the rows with their IDs and consumes the record in one transaction. A version or a pending operation gets a new ID when a different row has its ID. Remove from Collection and its undo skip each table that the collection does not have. This includes `draft_files` after the migration into the library.
+13. The core stores the deleted rows and the undo record in the same transaction as the delete. The next delete replaces or clears the record. The record can stay in the collection after the app ends. `POST /api/v1/undo` restores the rows with their IDs and consumes the record in one transaction.
+
+    No new row gets the ID of a deleted row, from schema version 77. The step to that version clears an older record of a removal or a merge, because a different row can have one of its IDs. The number of a Catalog step in the record is also not used again.
+
+    The undo of a removed feed omits a change set or a Catalog step that is gone. The removal of a file host also clears the record, because the record can refer to that host. If the library overlaps a local file host at that time, Studio keeps the files of the removed feed.
+
+    Remove from Collection and its undo skip each table that the collection does not have. This includes `draft_files` after the migration into the library.
 
     [ADR 0378](0378-credits-and-nostr-keys.md) items 46 and 47 gives the migration that clears a person deletion record. [ADR 0332](0332-people.md) item 52 gives the separate merge undo. [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 189 gives library folder cleanup.
 14. A removal with pending files or pending host operations deletes the pending files and gives no undo record. The confirmation says "This cannot be undone." The core cannot restore those files.

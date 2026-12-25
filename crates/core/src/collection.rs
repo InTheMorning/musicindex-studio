@@ -939,7 +939,8 @@ CREATE TABLE outgoing_links (
          held_address TEXT NOT NULL,
          PRIMARY KEY (feed_id, guid, held_address)
      );",
-
+    // ADR 0375 item 13: `migrate_undo_ids` changes the undo tables.
+    "",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -987,6 +988,9 @@ const APP_KEYS_MIGRATION: usize = 24;
 const PERSON_NOSTR_KEYS_MIGRATION: usize = 53;
 /// The index of the migration that removes credit name websites (ADR 0279 item 4).
 const CREDIT_NAME_WEBSITES_MIGRATION: usize = 55;
+
+/// The index of the migration that reserves each ID of the undo tables (ADR 0375 item 13).
+const UNDO_IDS_MIGRATION: usize = 76;
 
 /// The index in `MIGRATIONS` of the migration that adds the places of each
 /// credit (ADR 0203 item 6). A run that applies it refills the credit index
@@ -1844,6 +1848,85 @@ pub fn now() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
+type ForeignKeyViolation = (String, Option<i64>, String, i64);
+
+fn foreign_key_violations(db: &Connection) -> rusqlite::Result<HashSet<ForeignKeyViolation>> {
+    db.prepare("PRAGMA foreign_key_check")?
+        .query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        })?
+        .collect()
+}
+
+/// Make each ID column of the undo tables `AUTOINCREMENT` (ADR 0375 item 13).
+///
+/// SQLite cannot change a key column in place, so each table is made again. `migrate` sets
+/// `foreign_keys` to off before this step.
+fn migrate_undo_ids(tx: &rusqlite::Transaction<'_>) -> Result<(), CollectionError> {
+    // A different row can already have an ID of these records. No page shows their
+    // undo steps after a restart, so no person loses a step.
+    tx.execute("DELETE FROM delete_undo", [])?;
+    tx.execute("DELETE FROM person_merge_undo", [])?;
+    let before = foreign_key_violations(tx)?;
+    for table in crate::people::delete_undo_tables() {
+        let sql: Option<String> = tx
+            .query_row(
+                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?1",
+                [table],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some((_, columns)) = sql.as_deref().and_then(|sql| sql.split_once('(')) else {
+            continue;
+        };
+        // The Studio schema declares each eligible ID first, with this spelling.
+        let Some(rest) = columns.trim_start().strip_prefix("id INTEGER PRIMARY KEY,") else {
+            continue;
+        };
+        let mut schema = tx.prepare(
+            "SELECT sql FROM sqlite_master
+             WHERE tbl_name = ?1 AND type IN ('index', 'trigger') AND sql IS NOT NULL
+             ORDER BY rowid",
+        )?;
+        let objects = schema
+            .query_map([table], |row| row.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        tx.execute(
+            &format!(
+                "CREATE TABLE studio_undo_id_new (id INTEGER PRIMARY KEY AUTOINCREMENT,{rest}"
+            ),
+            [],
+        )?;
+        tx.execute(
+            &format!("INSERT INTO studio_undo_id_new SELECT * FROM \"{table}\""),
+            [],
+        )?;
+        tx.execute(&format!("DROP TABLE \"{table}\""), [])?;
+        tx.execute(
+            &format!("ALTER TABLE studio_undo_id_new RENAME TO \"{table}\""),
+            [],
+        )?;
+        for object in objects {
+            tx.execute(&object, [])?;
+        }
+        tx.execute("DELETE FROM sqlite_sequence WHERE name = ?1", [table])?;
+        tx.execute(
+            &format!(
+                "INSERT INTO sqlite_sequence (name, seq)
+                 SELECT ?1, COALESCE(MAX(id), 0) FROM \"{table}\""
+            ),
+            [table],
+        )?;
+    }
+    let after = foreign_key_violations(tx)?;
+    if let Some((table, rowid, parent, _)) = after.difference(&before).next() {
+        return Err(CollectionError::new(format!(
+            "The ID migration broke a reference from {table} row {rowid:?} to {parent}."
+        )));
+    }
+    Ok(())
+}
+
 impl Collection {
     /// Open a collection file, and make or migrate its schema.
     ///
@@ -1918,6 +2001,9 @@ impl Collection {
                 crate::people::migrate_credit_name_websites(&tx)?;
             }
             tx.execute_batch(migration)?;
+            if index == UNDO_IDS_MIGRATION {
+                migrate_undo_ids(&tx)?;
+            }
             let version = i64::try_from(index + 1)
                 .map_err(|_| CollectionError::new("too many migrations"))?;
             tx.pragma_update(None, "user_version", version)?;
@@ -6222,12 +6308,22 @@ impl Collection {
         )?)
     }
 
-    pub(crate) fn add_catalog_step(&self, id: i64) -> Result<i64, CollectionError> {
-        let step = self.db.query_row(
-            "SELECT COALESCE(MAX(step), 0) + 1 FROM catalog_steps WHERE change_set_id = ?1",
+    /// The number of the last step of a Catalog change set. The numbers can have gaps.
+    pub(crate) fn last_catalog_step(&self, id: i64) -> Result<Option<i64>, CollectionError> {
+        Ok(self.db.query_row(
+            "SELECT MAX(step) FROM catalog_steps WHERE change_set_id = ?1",
             [id],
-            |row| row.get::<_, i64>(0),
-        )?;
+            |row| row.get(0),
+        )?)
+    }
+
+    pub(crate) fn add_catalog_step(&self, id: i64) -> Result<i64, CollectionError> {
+        // The undo record of a removed feed can hold the number of a step that is gone.
+        let step = self
+            .last_catalog_step(id)?
+            .unwrap_or(0)
+            .max(crate::people::undo_record_catalog_step(self, id))
+            + 1;
         self.db.execute(
             "INSERT INTO catalog_steps (change_set_id, step) VALUES (?1, ?2)",
             params![id, step],
@@ -6890,6 +6986,11 @@ mod tests {
             .db
             .execute("DELETE FROM feeds WHERE id = ?1", [old.0])
             .unwrap();
+        // A feed that a user removed before schema version 77 did not reserve its ID.
+        collection
+            .db
+            .execute("DELETE FROM sqlite_sequence WHERE name = 'feeds'", [])
+            .unwrap();
         assert_eq!(collection.add_feed(None, None).unwrap(), old);
         for key in &keys {
             assert_eq!(collection.setting(key).unwrap(), None, "{key}");
@@ -7028,7 +7129,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 76);
+        assert_eq!(SCHEMA_VERSION, 77);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -9833,6 +9934,531 @@ mod host_layout_migration_tests {
             Some("Songs/Album/feed.xml")
         );
         assert_eq!(std::fs::read(file).unwrap(), b"keep");
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod undo_id_tests {
+    use super::*;
+    use crate::account_archive::{self, LibraryPolicy, Manifest};
+    use crate::people::{self, PersonFields};
+    use rusqlite::types::Value as SqlValue;
+
+    const PREVIOUS_VERSION: usize = 76;
+
+    pub(crate) fn previous_collection(db: Connection) -> Collection {
+        db.pragma_update(None, "foreign_keys", false).unwrap();
+        for migration in &MIGRATIONS[..PREVIOUS_VERSION] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(
+            None,
+            "user_version",
+            i64::try_from(PREVIOUS_VERSION).unwrap(),
+        )
+        .unwrap();
+        db.pragma_update(None, "foreign_keys", true).unwrap();
+        Collection {
+            db,
+            data_dir: None,
+            asset_rules: None,
+        }
+    }
+
+    #[test]
+    fn undo_ids_keep_a_removed_feed_and_its_successor() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let old = collection.add_feed(None, None).unwrap();
+        people::remove_feed(&collection, old).unwrap();
+        let new = collection.add_feed(None, None).unwrap();
+        people::undo_delete(&collection).unwrap();
+        assert!(new.0 > old.0);
+        assert!(collection.feed(old).is_ok());
+        assert!(collection.feed(new).is_ok());
+    }
+
+    #[test]
+    fn undo_ids_keep_a_deleted_person_and_their_successor() {
+        let collection = Collection::open_in_memory().unwrap();
+        let add = |name: &str| {
+            people::add_person(
+                &collection,
+                &PersonFields {
+                    name: name.to_owned(),
+                    ..PersonFields::default()
+                },
+            )
+            .unwrap()
+        };
+        let old = add("Ann");
+        people::remove_person(&collection, old).unwrap();
+        let new = add("Ben");
+        people::undo_delete(&collection).unwrap();
+        assert!(new.0 > old.0);
+        assert_eq!(people::person(&collection, old).unwrap().name, "Ann");
+        assert_eq!(people::person(&collection, new).unwrap().name, "Ben");
+    }
+
+    #[test]
+    fn undo_ids_keep_the_rows_of_a_removed_feed_and_its_successor() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = collection
+            .add_connector("local", "Host", "{}", None)
+            .unwrap();
+        let add = |collection: &mut Collection, name: &str| {
+            let feed = collection.add_feed(None, None).unwrap();
+            let file = collection
+                .add_library_file(feed, name, 4, None, "audio/mpeg", false, None, None)
+                .unwrap();
+            let url = format!("https://example.org/{name}");
+            collection
+                .insert_announcement(feed, &url, false, 1, 1)
+                .unwrap();
+            collection
+                .add_old_copy(feed, host, name, None, 1, 7)
+                .unwrap();
+            (
+                feed,
+                file,
+                collection.announcements(feed).unwrap()[0].id,
+                collection.old_copies(feed).unwrap()[0].id,
+            )
+        };
+        let old = add(&mut collection, "old.mp3");
+        people::remove_feed(&collection, old.0).unwrap();
+        let new = add(&mut collection, "new.mp3");
+        people::undo_delete(&collection).unwrap();
+        assert!(new.0.0 > old.0.0);
+        assert!(new.1.0 > old.1.0);
+        assert!(new.2 > old.2);
+        assert!(new.3 > old.3);
+        for (feed, file, announcement, copy) in [old, new] {
+            assert_eq!(collection.library_files(feed).unwrap()[0].id, file);
+            assert_eq!(collection.announcements(feed).unwrap()[0].id, announcement);
+            assert_eq!(collection.old_copies(feed).unwrap()[0].id, copy);
+        }
+    }
+
+    fn rows(db: &Connection, sql: &str) -> Vec<Vec<SqlValue>> {
+        let mut statement = db.prepare(sql).unwrap();
+        let columns = statement.column_count();
+        statement
+            .query_map([], |row| {
+                (0..columns).map(|column| row.get(column)).collect()
+            })
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    }
+
+    fn previous_collection_with_rows(path: &Path) -> Collection {
+        let previous = previous_collection(Connection::open(path).unwrap());
+        let db = previous.db();
+        db.execute_batch(
+            "INSERT INTO connectors (id, kind, name, config, created_at) VALUES (1, 'local', 'Host', '{}', 1);
+             INSERT INTO feeds (id, created_at) VALUES (11, 1);
+             INSERT INTO people (id, name, created_at) VALUES (12, 'Ann', 1);
+             INSERT INTO person_wallets (id, person_id, address, position, evidence, linked_at)
+                 VALUES (13, 12, 'node', 0, 'user', 1);
+             INSERT INTO person_keys (id, person_id, npub, evidence, linked_at)
+                 VALUES (14, 12, 'npub1ann', 'user', 1);
+             INSERT INTO person_credit_names (id, person_id, identity, evidence, linked_at)
+                 VALUES (15, 12, 'Ann', 'user', 1);
+             INSERT INTO person_support_links (id, person_id, url, position)
+                 VALUES (16, 12, 'https://example.org/tip', 0);
+             INSERT INTO person_values (id, person_id, kind, value, position, created_at)
+                 VALUES (17, 12, 'website', 'https://example.org', 0, 1);
+             INSERT INTO change_sets (id, operation, recipient, made_at, person_id)
+                 VALUES (18, 'remove_person', 'node', 1, 12);
+             INSERT INTO snapshots (id, feed_id, version, xml, taken_at)
+                 VALUES (19, 11, 'v1', X'003C', 1);
+             INSERT INTO library_files (id, feed_id, path, size, media_type, local, added_at)
+                 VALUES (20, 11, 'song.mp3', 4, 'audio/mpeg', 0, 1);
+             INSERT INTO draft_operations (id, feed_id, kind, library_file_id, connector_id, path, added_at)
+                 VALUES (21, 11, 'copy', 20, 1, 'song.mp3', 1);
+             INSERT INTO announcements (id, feed_id, url, podping, state, created_at, next_at)
+                 VALUES (22, 11, 'https://example.org/feed.xml', 0, 'sent', 1, 1);
+             INSERT INTO old_copies (id, feed_id, connector_id, path, moved_at, wait_days)
+                 VALUES (23, 11, 1, 'old.xml', 1, 7);
+             INSERT INTO show_grants (id, feed_id, item_guid, created_at)
+                 VALUES (24, 11, 'show', 1);
+             INSERT INTO feed_grants (id, feed_id, app_id, live_value_origin, created_at)
+                 VALUES (25, 11, 1, 'https://example.org', 1);
+             INSERT INTO grant_writes (id, grant_id, item_guid, app_name, change, written_at)
+                 VALUES (26, 24, 'show', 'App', 'changed', 1);
+             CREATE INDEX test_announcements_due ON announcements(next_at) WHERE state = 'waiting';",
+        )
+        .unwrap();
+        previous
+    }
+
+    #[test]
+    fn undo_ids_migration_keeps_rows_indexes_triggers_and_foreign_keys() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let previous = previous_collection_with_rows(&path);
+        let table_rows = |db: &Connection| {
+            rows(
+                db,
+                "SELECT name FROM sqlite_master
+                 WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+            )
+            .into_iter()
+            .map(|table| {
+                let SqlValue::Text(name) = &table[0] else {
+                    panic!("Expected a table name.");
+                };
+                (
+                    name.clone(),
+                    rows(db, &format!("SELECT * FROM \"{name}\" ORDER BY rowid")),
+                )
+            })
+            .collect::<Vec<_>>()
+        };
+        let schema_objects = "SELECT type, name, tbl_name, sql FROM sqlite_master
+                              WHERE type IN ('index', 'trigger') ORDER BY type, name";
+        let foreign_keys =
+            "SELECT m.name, fk.* FROM sqlite_master m, pragma_foreign_key_list(m.name) fk
+                            WHERE m.type = 'table' ORDER BY m.name, fk.id, fk.seq";
+        let before = table_rows(previous.db());
+        let objects = rows(previous.db(), schema_objects);
+        let references = rows(previous.db(), foreign_keys);
+        assert_eq!(
+            rows(previous.db(), "PRAGMA foreign_key_check"),
+            Vec::<Vec<SqlValue>>::new()
+        );
+        drop(previous);
+
+        let migrated = Collection::open(&path).unwrap();
+        assert_eq!(table_rows(migrated.db()), before);
+        assert_eq!(rows(migrated.db(), schema_objects), objects);
+        assert_eq!(rows(migrated.db(), foreign_keys), references);
+        assert_eq!(
+            rows(migrated.db(), "PRAGMA foreign_key_check"),
+            Vec::<Vec<SqlValue>>::new()
+        );
+        assert!(
+            migrated
+                .db()
+                .execute("UPDATE snapshots SET version = 'new' WHERE id = 19", [])
+                .is_err()
+        );
+        let sequences = rows(migrated.db(), "SELECT name, seq FROM sqlite_sequence");
+        for (table, id) in [
+            ("feeds", 11),
+            ("people", 12),
+            ("person_wallets", 13),
+            ("person_keys", 14),
+            ("person_credit_names", 15),
+            ("person_support_links", 16),
+            ("person_values", 17),
+            ("change_sets", 18),
+            ("snapshots", 19),
+            ("library_files", 20),
+            ("draft_operations", 21),
+            ("announcements", 22),
+            ("old_copies", 23),
+            ("show_grants", 24),
+            ("feed_grants", 25),
+            ("grant_writes", 26),
+        ] {
+            assert!(
+                sequences.contains(&vec![
+                    SqlValue::Text(table.to_owned()),
+                    SqlValue::Integer(id)
+                ]),
+                "Missing sequence for {table} at {id}."
+            );
+        }
+
+        migrated
+            .db()
+            .execute("DELETE FROM change_sets WHERE id = 18", [])
+            .unwrap();
+        migrated.db().execute(
+            "INSERT INTO change_sets (operation, recipient, made_at) VALUES ('remove_person', 'next', 1)",
+            [],
+        ).unwrap();
+        assert!(migrated.db().last_insert_rowid() > 18);
+    }
+
+    #[test]
+    fn undo_ids_migration_accepts_an_existing_broken_reference() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let previous = previous_collection(Connection::open(&path).unwrap());
+        previous
+            .db()
+            .pragma_update(None, "foreign_keys", false)
+            .unwrap();
+        previous.db().execute(
+            "INSERT INTO snapshots (id, feed_id, version, xml, taken_at) VALUES (12, 99, 'v1', X'00', 1)",
+            [],
+        ).unwrap();
+        let before = rows(previous.db(), "PRAGMA foreign_key_check");
+        assert_eq!(before.len(), 1);
+        drop(previous);
+        let migrated = Collection::open(&path).unwrap();
+        assert!(migrated.schema_version().unwrap() > PREVIOUS_VERSION);
+        assert_eq!(rows(migrated.db(), "PRAGMA foreign_key_check"), before);
+    }
+
+    #[test]
+    fn undo_of_a_merge_omits_a_feed_that_left_the_collection() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let add = |collection: &Collection, name: &str| {
+            let fields = PersonFields {
+                name: name.to_owned(),
+                ..PersonFields::default()
+            };
+            people::add_person(collection, &fields).unwrap()
+        };
+        let kept = add(&collection, "Ann");
+        let merged = add(&collection, "Ben");
+        let [gone, stays] = [(); 2].map(|()| collection.add_feed(None, None).unwrap());
+        for feed in [gone, stays] {
+            collection
+                .db()
+                .execute(
+                    "INSERT INTO person_members (person_id, feed_id) VALUES (?1, ?2)",
+                    [merged.0, feed.0],
+                )
+                .unwrap();
+        }
+        people::merge_people(&collection, kept, merged).unwrap();
+        people::remove_feed(&collection, gone).unwrap();
+        people::undo_merge(&collection, kept).unwrap();
+        assert_eq!(
+            people::person(&collection, merged).unwrap().members,
+            [stays]
+        );
+    }
+
+    #[test]
+    fn undo_of_a_merge_and_of_a_feed_removal_keep_the_membership() {
+        // The value tells if the merge occurs before the removal of the feed.
+        for merge_first in [true, false] {
+            // The value tells if the undo of the merge occurs before the undo of the removal.
+            for merge_undo_first in [true, false] {
+                let mut collection = Collection::open_in_memory().unwrap();
+                let [kept, merged] = ["Ann", "Ben"].map(|name| {
+                    let fields = PersonFields {
+                        name: name.to_owned(),
+                        ..PersonFields::default()
+                    };
+                    people::add_person(&collection, &fields).unwrap()
+                });
+                let feed = collection.add_feed(None, None).unwrap();
+                collection
+                    .db()
+                    .execute(
+                        "INSERT INTO person_members (person_id, feed_id) VALUES (?1, ?2)",
+                        [merged.0, feed.0],
+                    )
+                    .unwrap();
+                if merge_first {
+                    people::merge_people(&collection, kept, merged).unwrap();
+                    people::remove_feed(&collection, feed).unwrap();
+                } else {
+                    people::remove_feed(&collection, feed).unwrap();
+                    people::merge_people(&collection, kept, merged).unwrap();
+                }
+                if merge_undo_first {
+                    people::undo_merge(&collection, kept).unwrap();
+                    people::undo_delete(&collection).unwrap();
+                } else {
+                    people::undo_delete(&collection).unwrap();
+                    let members = people::person(&collection, kept).unwrap().members;
+                    assert_eq!(members, [feed]);
+                    people::undo_merge(&collection, kept).unwrap();
+                }
+                let members = people::person(&collection, kept).unwrap().members;
+                assert_eq!(members, [] as [FeedId; 0]);
+                let members = people::person(&collection, merged).unwrap().members;
+                assert_eq!(members, [feed]);
+            }
+        }
+    }
+
+    fn changed_feed(feed: FeedId) -> ChangeSetFeedRow {
+        ChangeSetFeedRow {
+            feed_id: feed,
+            outcome: r#"{"outcome":"changed"}"#.to_owned(),
+            before: None,
+            had_draft: false,
+            before_files_connector_id: None,
+            before_files_connector_kept: None,
+            written_at: None,
+        }
+    }
+
+    #[test]
+    fn undo_restores_a_feed_whose_change_set_is_closed() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let old = collection.add_feed(None, None).unwrap();
+        let other = collection.add_feed(None, None).unwrap();
+        let closed = collection
+            .add_change_set("change", "node", 1, None)
+            .unwrap();
+        collection
+            .add_change_set_feed(closed, &changed_feed(old))
+            .unwrap();
+        people::remove_feed(&collection, old).unwrap();
+        assert_eq!(collection.delete_closed_change_sets().unwrap(), 1);
+        let next = collection
+            .add_change_set("change", "node", 2, None)
+            .unwrap();
+        collection
+            .add_change_set_feed(next, &changed_feed(other))
+            .unwrap();
+        people::undo_delete(&collection).unwrap();
+        assert!(collection.feed(old).is_ok());
+        assert!(next > closed);
+        assert_eq!(
+            rows(collection.db(), "SELECT feed_id FROM change_set_feeds"),
+            [[SqlValue::Integer(other.0)]]
+        );
+    }
+
+    #[test]
+    fn undo_ids_migration_clears_the_older_undo_records() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let previous = previous_collection(Connection::open(&path).unwrap());
+        previous
+            .db()
+            .execute_batch(
+                "INSERT INTO delete_undo (id, operation, snapshot) VALUES (1, 'feed', '{}');
+                 INSERT INTO person_merge_undo (kept_id, other_id, snapshot) VALUES (1, 2, '{}');",
+            )
+            .unwrap();
+        drop(previous);
+        let migrated = Collection::open(&path).unwrap();
+        for table in ["delete_undo", "person_merge_undo"] {
+            assert!(
+                rows(migrated.db(), &format!("SELECT * FROM {table}")).is_empty(),
+                "ADR 0375 item 13. A different row can have an ID of the record in {table}."
+            );
+        }
+    }
+
+    #[test]
+    fn undo_of_a_removed_feed_does_not_join_a_later_catalog_step() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let [label, a, b, c] = [(); 4].map(|()| collection.add_feed(None, None).unwrap());
+        let set = collection
+            .add_change_set("catalog", "node", 1, None)
+            .unwrap();
+        let sign = |feed: FeedId| {
+            let step = collection.add_catalog_step(set).unwrap();
+            collection
+                .add_change_set_kept_level(set, label, feed, false)
+                .unwrap();
+            collection
+                .add_catalog_step_kept_level(set, step, label, feed, false)
+                .unwrap();
+            collection
+                .add_catalog_step_feed(set, step, feed, None)
+                .unwrap();
+            collection
+                .add_change_set_feed(set, &changed_feed(feed))
+                .unwrap();
+            step
+        };
+        sign(a);
+        let undone = sign(b);
+        people::remove_feed(&collection, b).unwrap();
+        collection.delete_catalog_step(set, undone).unwrap();
+        let next = sign(c);
+        people::undo_delete(&collection).unwrap();
+        assert!(collection.feed(b).is_ok());
+        assert!(
+            next > undone,
+            "ADR 0375 item 13. Do not use a step number again."
+        );
+        assert_eq!(collection.last_catalog_step(set).unwrap(), Some(next));
+        for (table, column) in [
+            ("catalog_step_feeds", "feed_id"),
+            ("catalog_step_kept_levels", "lower_id"),
+            ("change_set_feeds", "feed_id"),
+            ("change_set_kept_levels", "lower_id"),
+        ] {
+            assert_eq!(
+                rows(
+                    collection.db(),
+                    &format!("SELECT {column} FROM {table} ORDER BY {column}")
+                ),
+                [[SqlValue::Integer(a.0)], [SqlValue::Integer(c.0)]],
+                "ADR 0375 item 13. Omit the rows of a step that is gone from {table}."
+            );
+        }
+    }
+
+    #[test]
+    fn undo_of_a_removed_feed_keeps_its_catalog_step() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let [label, a] = [(); 2].map(|()| collection.add_feed(None, None).unwrap());
+        let set = collection
+            .add_change_set("catalog", "node", 1, None)
+            .unwrap();
+        let step = collection.add_catalog_step(set).unwrap();
+        collection
+            .add_change_set_kept_level(set, label, a, false)
+            .unwrap();
+        collection
+            .add_catalog_step_kept_level(set, step, label, a, false)
+            .unwrap();
+        collection
+            .add_catalog_step_feed(set, step, a, None)
+            .unwrap();
+        collection
+            .add_change_set_feed(set, &changed_feed(a))
+            .unwrap();
+        let links = |collection: &Collection| {
+            [
+                "catalog_step_feeds",
+                "catalog_step_kept_levels",
+                "change_set_feeds",
+                "change_set_kept_levels",
+            ]
+            .map(|table| rows(collection.db(), &format!("SELECT * FROM {table}")))
+        };
+        let before = links(&collection);
+        people::remove_feed(&collection, a).unwrap();
+        people::undo_delete(&collection).unwrap();
+        assert_eq!(links(&collection), before);
+    }
+
+    #[test]
+    fn undo_ids_migration_applies_on_account_import() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source");
+        std::fs::create_dir(&source).unwrap();
+        let mut previous =
+            previous_collection(Connection::open(source.join("collection.sqlite")).unwrap());
+        let old = previous.add_feed(None, None).unwrap();
+        drop(previous);
+        let vault = crate::vault::OpenVault::create("correct horse battery").unwrap();
+        std::fs::write(source.join("vault.json"), vault.file().to_json()).unwrap();
+        let manifest = Manifest {
+            schema_version: PREVIOUS_VERSION,
+            ..Manifest::new(None, vec![])
+        };
+        let mut bytes = Vec::new();
+        account_archive::write_archive(&source, &manifest, false, &mut bytes).unwrap();
+
+        let target = dir.path().join("import");
+        let manifest = account_archive::unpack_archive(&bytes[..], &target).unwrap();
+        assert_eq!(manifest.schema_version, PREVIOUS_VERSION);
+        account_archive::clear_queues(&target).unwrap();
+        account_archive::reset_library_root(&target, LibraryPolicy::Relative).unwrap();
+        let mut imported = Collection::open(&target.join("collection.sqlite")).unwrap();
+        people::remove_feed(&imported, old).unwrap();
+        let new = imported.add_feed(None, None).unwrap();
+        people::undo_delete(&imported).unwrap();
+        assert!(new.0 > old.0);
+        assert!(imported.feed(old).is_ok());
+        assert!(imported.feed(new).is_ok());
     }
 }
 

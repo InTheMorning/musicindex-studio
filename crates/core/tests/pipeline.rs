@@ -4399,54 +4399,6 @@ fn a_kept_file_of_a_temporary_area_follows_a_changed_final_address() {
 }
 
 #[test]
-fn a_new_feed_with_the_id_of_a_removed_feed_has_no_upload_package() {
-    use studio_core::manual_upload;
-
-    let server = TestServer::start(Vec::new());
-    let mut s = temporary_area(Some(server.url("/music")));
-    let web = Web::new();
-    let reader = WebFeedReader::with_web(web.clone());
-    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
-    pipeline::write_draft(
-        &mut s.collection,
-        &s.hosts,
-        &s.library,
-        &web,
-        &reader,
-        s.feed,
-        &diff.id,
-    )
-    .unwrap();
-    assert!(
-        !manual_upload::saved_folder_package(&s.collection, s.feed)
-            .unwrap()
-            .is_empty()
-    );
-    let held = format!("folder_announcement_{}", s.feed.0);
-    assert!(s.collection.setting(&held).unwrap().is_some());
-    let area = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
-    s.collection.delete_feed(s.feed).unwrap();
-
-    let next = pipeline::new_feed(
-        &mut s.collection,
-        s.connector.as_ref(),
-        area,
-        "other.xml",
-        "Other",
-        "Artist",
-        "music",
-    )
-    .unwrap();
-    assert_eq!(next, s.feed);
-    assert!(
-        manual_upload::saved_folder_package(&s.collection, next)
-            .unwrap()
-            .is_empty()
-    );
-    assert!(s.collection.setting(&held).unwrap().is_none());
-}
-
-#[test]
 fn adding_and_renaming_files_in_a_temporary_area_do_not_request_the_final_address() {
     use studio_core::host_files::{self, Move};
 

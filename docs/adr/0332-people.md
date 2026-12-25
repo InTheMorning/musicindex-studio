@@ -153,7 +153,9 @@
     - **Undo** puts back the other person, with its ID, and each row of the two persons that the merge moved, changed or deleted. The core does it in one transaction. An undo changes no feed (item 32).
     - The core keeps the undo data of the last merge only. It deletes the data at the next merge, and at each change of one of the two persons. An undo after that is refused with the text "Studio cannot undo this merge, because a person changed after it."
     - The undo data stays in the collection, so that it stays after a restart of Studio.
-    - The migration of [ADR 0378](0378-credits-and-nostr-keys.md) items 46 and 47 deletes the undo data of the last merge. After that update, Studio cannot undo a merge from before the update.
+    - The undo omits the link to a feed that left the collection after the merge.
+    - A merge and its undo also change the persons in the undo record of a removed feed. Thus the undo of the removal links the feed to the correct person, in each sequence of the two undo steps.
+    - The migration of [ADR 0378](0378-credits-and-nostr-keys.md) items 46 and 47 and the step to schema version 77 ([ADR 0375](0375-undo-and-changed-fields.md) item 13) delete the undo data of the last merge. After such an update, Studio cannot undo a merge from before the update.
 
 ### More From Your Feeds
 

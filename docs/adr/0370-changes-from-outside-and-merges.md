@@ -71,7 +71,7 @@ Studio can see a different file at the public address of a feed. It can also fin
 
    It gives "Public feed: DATE, TIME. Copy in Studio: DATE, TIME." A missing date shows as "no date".
 25. The warning names the writer with "Written by TEXT on DATE, TIME". With no `generator`, it says "Written by an unknown app". With no build date, it omits the date and time.
-26. The editor offers "Refresh" only for a feed with a hosted version and no check result. A feed page without the editor keeps **Read Again**. The "Refresh" menu item and its busy state follow [ADR 0376](0376-shell-navigation-and-page-fit.md) items 37 and 54.
+26. The editor offers "Refresh" on a feed with a hosted version. It does not offer it while a change from outside waits for a choice. A feed page without the editor keeps **Read Again**. The "Refresh" menu item and its busy state follow [ADR 0376](0376-shell-navigation-and-page-fit.md) items 37 and 54.
 
 ### Identify The Writer
 

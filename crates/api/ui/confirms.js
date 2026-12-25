@@ -133,3 +133,17 @@ export function confirmButtons(entry) {
   const action = { label: entry.action, role: entry.role, kind: 'action', focus: false };
   return entry.role === 'destructive' ? [action, cancel] : [cancel, action];
 }
+
+export function cancelOnEnter(entry, key, buttonFocused) {
+  return entry.role === 'destructive' && key === 'Enter' && !buttonFocused;
+}
+
+// A sheet refuses Escape in its `cancel` event, for example while its work
+// runs. The browser gives that event only one time after each user action, so
+// a second Escape closes the sheet. This function asks the sheet at each
+// Escape key, and stops the key when the sheet refuses.
+export function askSheetOnEscape(event, cancelEvent = () => new Event('cancel', { cancelable: true })) {
+  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  const sheet = event.target.closest?.('dialog:modal') || [...document.querySelectorAll('dialog:modal')].at(-1);
+  if (sheet && !sheet.dispatchEvent(cancelEvent())) event.preventDefault();
+}

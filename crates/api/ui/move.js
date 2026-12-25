@@ -62,6 +62,13 @@ export const EXPORT_WARNING_DESKTOP = {
   text: 'Make a recovery key first. Keep it in a safe place.',
 };
 
+export const ASSET_CHOICE = 'Include the audio and images';
+
+// The facts after the user made a vault with a passphrase in the sheet.
+export function factsWithVault(facts, recovery) {
+  return { ...facts, vault_state: 'present', movable: true, methods: recovery ? ['passphrase', 'recovery'] : ['passphrase'] };
+}
+
 // The view of the export sheet. `facts` is the answer of `GET
 // /account/export-facts`. `includeAssets` is the state of the check box. The
 // `screen` is `warn` (screen 3 of the mockups), `plain` (screen 1: the
@@ -109,7 +116,7 @@ export function exportView(facts, { server, includeAssets = true, collection = f
     notice: EXPORT_NOTICE,
     error: false,
     rows,
-    checkbox: choice ? 'Include the audio and images' : null,
+    checkbox: choice ? ASSET_CHOICE : null,
     hint: server
       ? 'The export changes nothing. This account stays on this server until you delete it.'
       : 'The export changes nothing. Your data stays in this Studio.',

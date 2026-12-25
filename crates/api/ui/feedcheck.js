@@ -5,6 +5,7 @@
 
 import { grantActive } from './live.js';
 import { writablePages } from './movepages.js';
+import { isRelease } from './shell.js';
 
 // The text of a page with no finding (item 21).
 export const CHECK_NONE = 'Studio found no problem in this feed.';
@@ -307,7 +308,7 @@ export function checkCount(check, { release = false } = {}) {
 // The row "Feed check" follows ADR 0316 items 2 and 3.
 export function feedCheckRow(check, { failed = false, release = false, reading = false } = {}) {
   if (reading || (!check && !failed)) return { mark: 'none', symbol: '–', text: 'Checking…', show: false };
-  if (!check) return { mark: 'none', symbol: '–', text: 'Not checked', show: true };
+  if (failed) return { mark: 'none', symbol: '–', text: 'Not checked', show: true };
   const count = checkCount(check, { release });
   if (count > 0) return { mark: 'cross', symbol: '×', text: `${count} ${count === 1 ? 'finding' : 'findings'}`, show: true };
   const unread = unreadableRows(check).length;
@@ -364,7 +365,7 @@ export function releaseChecklist(check, { failed = false, deleted = false, readi
   // with no audio file are one thing that the release needs.
   const count = rows.filter((row) => row.mark === 'cross').length;
   const title = deleted ? 'The feed file is deleted. Put the file back to check this release.'
-    : !check ? 'Checking this release…' : count === 0 ? 'This release has each thing it needs.' : `This release needs ${count} ${count === 1 ? 'thing' : 'things'}`;
+    : !check ? (failed && !reading ? 'Studio could not check this release.' : 'Checking this release…') : count === 0 ? 'This release has each thing it needs.' : `This release needs ${count} ${count === 1 ? 'thing' : 'things'}`;
   const feed = deleted ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
     : feedCheckRow(check, { failed, release: true, reading });
   return { title, rows, feed };
@@ -414,7 +415,7 @@ export function checkRows(check, { release = false } = {}) {
     if (finding.kind === 'unlisted_by_page') return {
       key: findingKey(finding), level: LEVELS[finding.level] || finding.level,
       warning: false, title: finding.title, reason: finding.reason,
-      button: `Write ${finding.page_title}…`, action: 'write-page', pageId: finding.page_id,
+      button: check.read_only ? null : `Write ${finding.page_title}…`, action: check.read_only ? null : 'write-page', pageId: finding.page_id,
     };
     if (finding.kind === 'copy_other_recipients') return {
       key: findingKey(finding), level: LEVELS[finding.level] || finding.level,
@@ -465,13 +466,14 @@ export function checkRows(check, { release = false } = {}) {
 export const durationReadText = (result) => `Studio read ${result.read} ${result.read === 1 ? 'duration' : 'durations'}.${result.failed > 0 ? ` ${result.failed} ${result.failed === 1 ? 'file did' : 'files did'} not load.` : ''}`;
 
 // Give the row for duration findings and its read result (ADR 0290 items 1 and 4).
-export function durationRow(answer, result = null) {
+export function durationRow(answer, result = null, feed = null) {
+  if (feed && !isRelease(feed)) return null;
   const entries = (answer?.findings || []).filter((finding) => finding.kind === 'no_duration').map((finding) => finding.entry);
   if (!entries.length) return null;
   const count = entries.length;
   return {
     title: count === 1 ? '1 track has no duration' : `${count} tracks have no duration`,
-    button: 'Read the Durations',
+    button: answer.read_only ? null : 'Read the Durations',
     entries,
     text: result ? durationReadText(result) : null,
   };
@@ -483,7 +485,7 @@ export function pubDateRow(answer) {
   const findings = (answer?.findings || []).filter((finding) => finding.kind === 'no_pub_date');
   if (!findings.length) return null;
   const count = findings.length;
-  const releaseDate = answer.release_date || null;
+  const releaseDate = !answer.read_only && answer.release_date;
   return {
     title: count === 1 ? '1 track has no date' : `${count} tracks have no date`,
     button: releaseDate ? REPAIRS.use_the_release_date : null,

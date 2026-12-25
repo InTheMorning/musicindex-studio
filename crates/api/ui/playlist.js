@@ -109,3 +109,7 @@ export function recommendedRow(item) {
     typeLabel: item.medium && !release ? mediumKind(item.medium).label : null,
   };
 }
+
+export function recommendedMark(items, pick) {
+  return hasRecommended(items, pick) ? 'Recommended' : null;
+}

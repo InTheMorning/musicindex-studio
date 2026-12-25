@@ -7,7 +7,7 @@ import {
   pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
   leftPanel, groupDestinations, unlinkedReleases, artistNameGroups, artistMenuItems, addReleasesSheet, releasesList, overviewModel, sameGuidGroups, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
-  narrowStack, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
+  narrowStack, pushView, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
 } from '../ui/shell.js';
 import { stateMark } from '../ui/outsidecheck.js';
 import { makeHistory } from '../ui/undohistory.js';
@@ -403,7 +403,25 @@ test('the narrow stack gives the root page below each view (ADR 0318 item 13)', 
   assert.deepEqual(narrowStack({ name: 'hosts' }), [root, { name: 'hosts' }]);
   assert.deepEqual(narrowStack({ name: 'outline', id: 1 }), [root, releases, { name: 'feed', id: 1 }, { name: 'outline', id: 1 }]);
   const feed = { name: 'feed', id: 1, page: 'track', track: 'g-1' };
-  assert.deepEqual(narrowStack(feed), [root, releases, feed]);
+  assert.deepEqual(narrowStack(feed), [root, releases, { name: 'feed', id: 1 }, { name: 'outline', id: 1 }, feed],
+    'ADR 0373 item 7: the feed page and the outline are below a track. Fix narrowStack in crates/api/ui/shell.js.');
+  const tab = { name: 'feed', id: 1, page: 'credits' };
+  assert.deepEqual(narrowStack(tab), [root, releases, tab]);
+});
+
+test('a track from the page of its feed gets the outline below it on a narrow window', () => {
+  const message = 'ADR 0373 item 7: fix pushView in crates/api/ui/shell.js.';
+  const page = { name: 'feed', id: 1 };
+  const outline = { name: 'outline', id: 1 };
+  const track = { name: 'feed', id: 1, page: 'track', track: 'g-1' };
+  const from = (view) => ({ entries: [{ name: 'root' }, { name: 'overview' }, view], index: 2 });
+  assert.deepEqual(pushView(from(page), track, true).entries.slice(2), [page, outline, track], message);
+  assert.equal(pushView(from(page), track, true).index, 4, message);
+  assert.deepEqual(pushView(from(page), track, false).entries.slice(2), [page, track], message);
+  assert.deepEqual(pushView(from(outline), track, true).entries.slice(2), [outline, track], message);
+  const other = { ...track, track: 'g-2' };
+  assert.deepEqual(pushView(from(track), other, true).entries.slice(2), [track, other], message);
+  assert.deepEqual(pushView(from({ name: 'feed', id: 2 }), track, true).entries.slice(3), [track], message);
 });
 
 test('a selection on Releases opens the feed at narrow width and at wide width (ADR 0223 item 8)', () => {
@@ -1899,4 +1917,60 @@ test('a selected draft host makes the artist page usable before its write (ADR 0
   const group = artistNameGroups([album], [album, feed])[0];
   assert.deepEqual(group.pages.map((page) => page.id), [8]);
   assert.deepEqual(group.needsStep, []);
+});
+
+test('a release row identifies its link address with a space', () => {
+  const page = { id: 10, publisher_roles: ['artist'] };
+  const items = [
+    { medium: 'music', feed_guid: 'a', feed_url: 'https://example.test/my release' },
+    { medium: 'music', feed_url: 'https://example.test/other' },
+  ];
+  const feeds = [{ id: 1, medium: 'music', podcast_guid: 'a', public_url: 'https://example.test/my%20release' },
+    { id: 2, medium: 'music', public_url: 'https://example.test/other' }];
+  const { rows } = releaseRows(page, feeds, { items });
+  assert.deepEqual(rows.map(({ id, spacedAddress }) => [id, spacedAddress]),
+    [[1, 'https://example.test/my release'], [2, null]]);
+});
+
+test('a first-role curator with albums and no playlists shows no playlists', () => {
+  const page = { id: 10, medium: 'publisher', publisher_roles: ['curator'], release_ids: [1] };
+  const album = { id: 1, medium: 'music', track_count: 8 };
+  const row = groupDestinations([page, album], { name: 'root' }).find(({ group }) => group === 10);
+  assert.equal(row.countText, 'no playlists');
+  // The heading of a page with both roles is "Artists", so its count is of releases.
+  const both = { ...page, publisher_roles: ['artist', 'curator'], release_ids: [] };
+  assert.equal(groupDestinations([both], { name: 'root' }).find(({ group }) => group === 10).countText, 'no releases',
+    'ADR 0383 item 26: the heading gives the count. Fix groupDestinations in shell.js.');
+});
+
+test('the alternate publisher line excludes a curator with no publisher role', () => {
+  const feeds = [
+    { id: 1, medium: 'publisher', publisher_roles: ['label'], child_ids: [3] },
+    { id: 2, medium: 'publisher', title: 'Curator', publisher_roles: ['curator'], child_ids: [3] },
+    { id: 3, medium: 'publisher', publisher_roles: ['artist'], parent_ids: [1, 2] },
+  ];
+  const row = groupDestinations(feeds, { name: 'root' }, ['1']).find(({ key }) => key === '1/3');
+  assert.equal(row.also, null);
+});
+
+test('publisher groups show the Catalog child menu and the core link role line', async () => {
+  const { catalogRowMenu } = await import('../ui/movepages.js');
+  const page = { id: 10, medium: 'publisher', publisher_roles: ['label'], child_ids: [11], release_ids: [12, 13] };
+  const child = { id: 11, medium: 'publisher', publisher_roles: ['artist'], parent_ids: [10], connector_id: 1 };
+  const release = { id: 12, medium: 'music', podcast_guid: 'a' };
+  const playlist = { id: 13, medium: 'musicL', publisher_ids: [10], publisher_link_roles: [['curator']] };
+  const feeds = [page, child, release, playlist];
+  const groups = publisherGroups(page, feeds, {
+    items: [{ medium: 'music', feed_guid: 'a', rel: 'label,hosting' }],
+    linkRoles: { 'label,hosting': { roles: ['label', 'hosting'] } },
+  });
+  assert.deepEqual(groups.find(({ id }) => id === 'artists').rows[0].menu, catalogRowMenu(child, feeds));
+  assert.deepEqual(groups.find(({ id }) => id === 'releases').rows.map(({ roleLine }) => roleLine),
+    ['Label · Publisher', 'Curator']);
+  // The two sides of the link give different roles (ADR 0383 item 26).
+  const both = { ...release, publisher_ids: [10], publisher_link_roles: [['artist', 'label']] };
+  const row = publisherGroups(page, [page, child, both], {
+    items: [{ medium: 'music', feed_guid: 'a', rel: 'label' }], linkRoles: { label: { roles: ['label'] } },
+  }).find(({ id }) => id === 'releases').rows[0];
+  assert.equal(row.roleLine, 'Artist · Label', 'ADR 0383 item 26: fix releaseRows in shell.js.');
 });

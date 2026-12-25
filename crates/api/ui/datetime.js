@@ -130,3 +130,5 @@ export function displayDateTime(value, locale = []) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale, { ...DATE_PARTS, ...TIME_PARTS });
 }
+
+export const TRACK_PUBLICATION_NOTE = 'This is the release date of the track. Some apps sort the tracks by this date.';

@@ -120,3 +120,11 @@ test('no module formats a date with a style that can give a month number', () =>
       `musicindex ADR 0085 R-DATE-1 item 1: ${name} formats a date with no month name. Use displayDate or displayDateTime of datetime.js.`);
   }
 });
+
+test('the track date field explains the publication date and the sort order', async () => {
+  const { TRACK_PUBLICATION_NOTE } = await import('../ui/datetime.js');
+  assert.equal(TRACK_PUBLICATION_NOTE,
+    'This is the release date of the track. Some apps sort the tracks by this date.');
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  assert.match(editor, /note=\$\{TRACK_PUBLICATION_NOTE\}/);
+});

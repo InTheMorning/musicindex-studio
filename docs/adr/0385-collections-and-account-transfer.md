@@ -71,7 +71,7 @@ An account archive moves the collection, library and host secrets between server
 
     The desktop warning starts with the text "Your vault cannot open in a different Studio." Its second part says "Make a recovery key first. Keep it in a safe place." The desktop warning has no text about passkeys.
 
-    The sheet offers only **Make a Recovery Key** and **Cancel** for the open collection. Studio shows the new key one time, then makes the file.
+    The sheet offers only **Make a Recovery Key** and **Cancel** for the open collection. Studio shows the new key one time, then makes the file. The sheet stays open while Studio makes the key, and until the user selects the check box for the written key.
 
     The user must open a closed collection to make its recovery key. If the open collection has no vault, **Make the Vault and Export** asks for a passphrase to make the vault first. A closed collection with no vault shows "Open this collection to make its vault, then export it." See [ADR 0362](0362-vault-and-keys.md) item 51 and the [UI record, item 186](../reviews/2026-11-23-ui-findings.md#finding-186-the-export-of-a-collection-with-no-vault-shows-the-passkey-warning-and-its-button-fails).
 

@@ -172,3 +172,12 @@ test('change set signing excludes written feeds and missing diffs', () => {
     [ev('e1'), ev('e3'), ev('e1'), ev('e3')]);
   assert.deepEqual(changeSetEventsToSign([], {}, {}), []);
 });
+
+test('the QR wait shows the five-minute limit', async () => {
+  const { nip46WaitText } = await import('../ui/account.js');
+  assert.equal(nip46WaitText('waiting'), 'Waiting for the signer… The time limit is 5 minutes.');
+  assert.equal(nip46WaitText('signing'), null);
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  assert.match(app.slice(app.indexOf('function Nip46Page(')), /nip46WaitText\(phase\)/);
+});

@@ -7,7 +7,7 @@ const FEED_FIELDS = ['title', 'author', 'nostr', 'artwork', 'description', 'link
 test('pageSequence gives a new copy at each call', () => {
   const a = pageSequence('album');
   const b = pageSequence('album');
-  assert.notEqual(a, b, 'ADR 0071 item 5: pageSequence must give a new copy. Fix the function in crates/api/ui/pages.js.');
+  assert.notEqual(a, b, 'ADR 0376 item 65: pageSequence must give a new copy. Fix the function in crates/api/ui/pages.js.');
   a[0].fields.push('extra');
   assert.equal(pageSequence('album')[0].fields.length, FEED_FIELDS.length);
 });
@@ -84,7 +84,7 @@ for (const server of [true, false]) {
       for (const { id, tier } of sections) {
         assert.ok(
           TIERS.includes(tier),
-          `ADR 0071 item 1: on the page ${page}, the section ${id} has no tier of ADR 0071 item 1. Give the section a tier in crates/api/ui/pages.js.`,
+          `ADR 0376 item 61: on the page ${page}, the section ${id} has no tier of ADR 0376 item 61. Give the section a tier in crates/api/ui/pages.js.`,
         );
       }
       assert.equal(tierError(page, sections), null, tierError(page, sections) ?? '');
@@ -99,13 +99,13 @@ test('tierError gives a message for a list with a lower tier after a higher tier
   ]);
   assert.equal(
     message,
-    'ADR 0071 item 6: on the page album, the section tracks (content) comes after a section of the tier setup. Give the section its tier of ADR 0071 item 1, and put it after each section of a lower tier in crates/api/ui/pages.js.',
+    'ADR 0376 item 62: on the page album, the section tracks (content) comes after a section of the tier setup. Give the section its tier of ADR 0376 item 61, and put it after each section of a lower tier in crates/api/ui/pages.js.',
   );
 });
 
-test('tierError gives a message that names ADR 0071 item 1 for an unknown tier', () => {
+test('tierError gives a message that names ADR 0376 item 61 for an unknown tier', () => {
   const message = tierError('album', [{ id: 'tracks', tier: 'urgent' }]);
-  assert.ok(message && message.includes('ADR 0071 item 1'));
+  assert.equal(message, 'ADR 0376 item 61: on the page album, the section tracks has the tier urgent, which is not a tier. Give the section a tier of ADR 0376 item 61, and put it after each section of a lower tier in crates/api/ui/pages.js.');
   assert.equal(tierError('album', [{ id: 'a', tier: 'setup' }, { id: 'b', tier: 'setup' }]), null);
 });
 

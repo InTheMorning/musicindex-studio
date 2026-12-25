@@ -178,7 +178,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 48. The six rows are "Tracks", "Cover image", "Audio file of each track", "Payment recipient", "Artist page" and "Feed check", in that sequence.
 
-    - Before the first answer, the first five rows show "–" with no buttons. The title is "Checking this release…".
+    - Before the first answer, the first five rows show "–" with no buttons. The title is "Checking this release…". When the check fails without an answer for the present draft, the marks stay "–" and the title is "Studio could not check this release."
     - After the first answer, a finding in the first five rows gives "×" and a button when the action exists. A row with no finding gives "✓", subject to the rule for the audio row below.
     - With more than one track without audio, the third row says "{n} tracks have no audio file". **Open the Track** opens the first of them.
     - With `no_tracks`, the audio row shows "–" with no button.

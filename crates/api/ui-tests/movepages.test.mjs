@@ -457,7 +457,7 @@ test('ADR 0349 gives a publisher only Open and retirement', () => {
   ]);
 });
 
-test('ADR 0349 opens Settings and focuses the retirement heading after a retry', () => {
+test('ADR 0349 opens Settings and focuses each new retirement heading for two seconds', () => {
   const text = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   const start = text.indexOf("onSelect=${(entry) => {", text.indexOf('items=${rowMenu}'));
   const end = text.indexOf('}}', start);
@@ -474,11 +474,25 @@ test('ADR 0349 opens Settings and focuses the retirement heading after a retry',
   assert.deepEqual(calls, [{ name: 'feed', id: 42, page: 'settings' }]);
   pending.shift()();
   assert.equal(pending.length, 1);
-  heading = {
+  const newHeading = (feed = '42') => ({
+    dataset: { feed },
     scrollIntoView: (options) => calls.push(options),
     focus: () => calls.push('focus'),
-  };
+  });
+  heading = newHeading();
   pending.shift()();
   assert.deepEqual(calls.slice(1), [{ block: 'center' }, 'focus']);
-  assert.equal(pending.length, 0);
+  // The same heading gets no second focus, so a focus of the user stays.
+  pending.shift()();
+  assert.equal(calls.length, 3);
+  // The draft replaced the page: the new heading gets the focus.
+  heading = newHeading();
+  pending.shift()();
+  assert.equal(calls.length, 5);
+  // The heading of a different feed gets no focus.
+  heading = newHeading('7');
+  let rest = 0;
+  while (pending.length) { pending.shift()(); rest += 1; }
+  assert.equal(rest, 37);
+  assert.equal(calls.length, 5);
 });

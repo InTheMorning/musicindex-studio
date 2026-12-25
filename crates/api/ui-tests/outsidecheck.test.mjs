@@ -307,7 +307,7 @@ test('eachLimited runs at most the limit and continues after a failure (ADR 0259
   assert.equal(done.length, 8);
 });
 
-test('The setting is a check box, and the section has a tier (ADR 0259 item 10, ADR 0071)', () => {
+test('The setting is a check box, and the section has a tier (ADR 0259 item 10, ADR 0376 item 61)', () => {
   const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   const start = source.indexOf('function OutsidePanel');
   assert.ok(start > 0);
@@ -612,4 +612,14 @@ test('each read of the outside check goes through the limiter', () => {
     'ADR 0343 item 12: the read of a feed page in OutsideNotices must use `limited` of OutsideContext, so that it counts in the maximum of 4 reads.');
   assert.match(source, /ids\.map\(\(id\) => readLimiter\.current\.run\(async \(\) => \{\n\s+const check = await api\(`\/feeds\/\$\{id\}\/outside`\);/,
     'ADR 0343 item 12: the list reads of useOutsideChecks must run in the limiter.');
+});
+
+test('the editor offers Refresh for a hosted version with no waiting change from outside', async () => {
+  const { canRefreshFeed } = await import('../ui/outsidecheck.js');
+  const feed = { last_version: 'v1' };
+  assert.equal(canRefreshFeed(feed, null), true);
+  assert.equal(canRefreshFeed({ last_version: null }, null), false);
+  const fix = 'ADR 0370 item 26: only a change from outside that waits for a choice hides Refresh. Fix canRefreshFeed in outsidecheck.js.';
+  assert.equal(canRefreshFeed(feed, { state: 'changed' }), false, fix);
+  for (const state of ['moved', 'same', 'failed']) assert.equal(canRefreshFeed(feed, { state }), true, fix);
 });

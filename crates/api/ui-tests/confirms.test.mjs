@@ -193,3 +193,30 @@ test('the track confirmations name the release (ADR 0274 item 2)', () => {
   assert.equal(CONFIRMS.removeTrackFundings().text, 'The track then uses the support links of the release.', owner);
   assert.equal(CONFIRMS.removeRecipients('track').text, 'The track then uses the recipients of the release.', owner);
 });
+
+test('Enter selects Cancel in a destructive dialog when focus is outside a button', async () => {
+  const { cancelOnEnter } = await import('../ui/confirms.js');
+  const destructive = { role: 'destructive' };
+  assert.equal(cancelOnEnter(destructive, 'Enter', false), true);
+  assert.equal(cancelOnEnter(destructive, 'Enter', true), false);
+  assert.equal(cancelOnEnter(destructive, 'Escape', false), false);
+  assert.equal(cancelOnEnter({}, 'Enter', false), false);
+});
+
+test('Escape does not close a sheet that refuses it', async () => {
+  const { askSheetOnEscape } = await import('../ui/confirms.js');
+  const fix = 'ADR 0374 item 18: ask the sheet at each Escape key. Fix askSheetOnEscape in confirms.js.';
+  const press = (allows, more = {}) => {
+    let asked = 0;
+    let stopped = 0;
+    const sheet = { dispatchEvent: () => { asked += 1; return allows; } };
+    const event = { key: 'Escape', defaultPrevented: false, target: { closest: () => sheet }, preventDefault: () => { stopped += 1; }, ...more };
+    askSheetOnEscape(event, () => ({}));
+    return [asked, stopped];
+  };
+  assert.deepEqual(press(false), [1, 1], fix);
+  assert.deepEqual(press(true), [1, 0], fix);
+  assert.deepEqual(press(false, { defaultPrevented: true }), [0, 0], 'A menu in the sheet took the key.');
+  assert.deepEqual(press(false, { key: 'Enter' }), [0, 0], fix);
+  assert.match(readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8'), /addEventListener\('keydown', askSheetOnEscape\)/, fix);
+});

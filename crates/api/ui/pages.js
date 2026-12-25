@@ -1,5 +1,5 @@
 // The sequence, the tiers and the fields of the sections of each page
-// (ADR 0071, ADR 0318, ADR 0042). This list is the sequence of the pages. The
+// (ADR 0376 items 61 to 66, ADR 0373). This list is the sequence of the pages. The
 // functions have no Preact and no browser state. `editor.js` maps each ID to a
 // render function.
 import { countedPlaces, changeCount } from './changemark.js';
@@ -8,7 +8,7 @@ import { countedPlaces, changeCount } from './changemark.js';
 // both sides, because a Rust test reads such text as a served address.
 const PAGES_FILE = 'crates/api/ui' + '/pages.js';
 
-// The tiers, in their sequence (ADR 0071 item 1).
+// The tiers, in their sequence (ADR 0376 item 61).
 export const TIERS = ['identity', 'content', 'details', 'setup', 'limits'];
 
 // Hide from apps belongs to the Feed section (ADR 0313 items 1 to 4).
@@ -213,16 +213,17 @@ export function pageNames() {
 }
 
 // The error message for a list of sections of the page `page`, or `null`. A
-// section needs a tier of `TIERS`, and the tiers do not go down (ADR 0071).
+// section needs a tier of `TIERS`, and the tiers do not go down (ADR 0376
+// items 61 and 62).
 export function tierError(page, sections) {
   let previous = null;
   for (const { id, tier } of sections) {
     const index = TIERS.indexOf(tier);
     if (index < 0) {
-      return `ADR 0071 item 1: on the page ${page}, the section ${id} has the tier ${tier}, which is not a tier. Give the section a tier of ADR 0071 item 1 in ${PAGES_FILE}.`;
+      return `ADR 0376 item 61: on the page ${page}, the section ${id} has the tier ${tier}, which is not a tier. Give the section a tier of ADR 0376 item 61, and put it after each section of a lower tier in ${PAGES_FILE}.`;
     }
     if (previous && index < TIERS.indexOf(previous)) {
-      return `ADR 0071 item 6: on the page ${page}, the section ${id} (${tier}) comes after a section of the tier ${previous}. Give the section its tier of ADR 0071 item 1, and put it after each section of a lower tier in ${PAGES_FILE}.`;
+      return `ADR 0376 item 62: on the page ${page}, the section ${id} (${tier}) comes after a section of the tier ${previous}. Give the section its tier of ADR 0376 item 61, and put it after each section of a lower tier in ${PAGES_FILE}.`;
     }
     previous = tier;
   }

@@ -465,3 +465,9 @@ export function conflictFeedView(feed, { pageId, details }) {
 export function mergeFeedView(id, details = null) {
   return { name: 'feed', id, mergeRequest: { details } };
 }
+
+// "Refresh" does not show while a change from outside waits for a choice. The
+// notice of the change gives the buttons (ADR 0370 item 26).
+export function canRefreshFeed(feed, result) {
+  return feed.last_version != null && result?.state !== 'changed';
+}

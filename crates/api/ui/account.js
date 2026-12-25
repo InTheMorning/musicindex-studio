@@ -379,3 +379,11 @@ export function defaultPasskeyName(list) {
     if (!names.has(`Passkey ${n}`)) return `Passkey ${n}`;
   }
 }
+
+export function strengthAdvice(strength) {
+  return [strength.warning, ...(strength.suggestions || [])].filter(Boolean);
+}
+
+export function nip46WaitText(phase) {
+  return phase === 'waiting' ? 'Waiting for the signer… The time limit is 5 minutes.' : null;
+}

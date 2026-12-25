@@ -76,3 +76,19 @@ test('creditSummary shows the credit picture and marks only a People proposal', 
   assert.equal(creditSummary({ name: 'Bob' }, '', false).img, null);
   assert.equal(creditSummary({ name: 'Bob', img: '' }, '', false).img, null);
 });
+
+test('the first empty track support link opens when track support links are selected', async () => {
+  const { readFileSync } = await import('node:fs');
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const action = editor.slice(editor.indexOf('const useTrackFundings'), editor.indexOf('const changeFundings'));
+  const run = (fundings) => {
+    const useTrackFundings = new Function('editItem', 'withTrackFundings', 'model', 'set', 'withCids', 'addOpen',
+      `${action} return useTrackFundings;`)(
+      (change) => change({}), () => ({ fundings: fundings.length ? fundings : ['blank'] }), { fundings },
+      (item, key, value) => value, (list) => ['closed', ...list], (list, entry) => ['open', ...list, entry]);
+    return useTrackFundings();
+  };
+  const message = 'ADR 0373 item 48: only the first empty support link opens. Fix useTrackFundings in editor.js.';
+  assert.deepEqual(run([]), ['open', 'blank'], message);
+  assert.deepEqual(run(['a', 'b']), ['closed', 'a', 'b'], message);
+});

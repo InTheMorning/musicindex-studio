@@ -85,3 +85,19 @@ test('a collection feed gives a pick with its GUID, address and medium (ADR 0268
     'ADR 0268 item 9: a feed with no GUID cannot be a podroll entry. Give null in pickFromCollectionFeed.');
   assert.deepEqual(remoteFeedFromPick(pickFromCollectionFeed(row)), { feed_guid: 'g', feed_url: 'https://h/f.xml', title: 'Morning Field', medium: 'music' });
 });
+
+test('Music Index and collection results use the same recommendation mark', async () => {
+  const { recommendedMark } = await import('../ui/playlist.js');
+  const existing = [{ feed_guid: 'f1' }];
+  assert.equal(recommendedMark(existing, { feed_guid: 'f1' }), 'Recommended');
+  assert.equal(recommendedMark(existing, { feed_guid: 'f2' }), null);
+  const { readFileSync } = await import('node:fs');
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const picker = editor.slice(editor.indexOf('function PlaylistPickerSheet('));
+  assert.match(picker, /markOf=\$\{wholeFeeds \? markOf : undefined\}/);
+  assert.match(picker, /markOf\(pick\)/);
+  assert.match(picker, /feedDisabled=\$\{wholeFeeds/);
+  const results = readFileSync(new URL('../ui/pickers.js', import.meta.url), 'utf8');
+  assert.match(results, /disabled \|\| unavailable \? 'true' : undefined/);
+  assert.match(results, /!unavailable .*class="go"/);
+});

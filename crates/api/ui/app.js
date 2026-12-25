@@ -26,6 +26,7 @@ import {
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
   signerFailText, signInRows, otherSignInMethods, accountPassphraseRow,
   checkedNostrWrapper, finishNostrSignIn, signInRecovery, REPLACED_RECOVERY_TEXT,
+  strengthAdvice, nip46WaitText,
 } from './account.js';
 import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
@@ -35,7 +36,7 @@ import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields, sftpLoginOptions } from './
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, suggestedHostAddress, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
-import { CONFIRMS, confirmButtons } from './confirms.js';
+import { CONFIRMS, askSheetOnEscape, confirmButtons, cancelOnEnter } from './confirms.js';
 import { changeTitle, afterDiscard, changeLine, changeSetView } from './people.js';
 import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, lockStartMenu, SETTING_TABS } from './settingsdraft.js';
 import { changedFieldButton, changeCountLabel, changeCountName } from './changemark.js';
@@ -48,7 +49,7 @@ const settingsHistory = makeHistory();
 import { InboxPage } from './inboxpage.js';
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, mergeFeedView } from './outsidecheck.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, mergeFeedView, canRefreshFeed } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -62,14 +63,14 @@ import { roleChoice, fromChoice, roleOptions, ROLE_PLACEHOLDER, OTHER_ROLE, OTHE
 import { RETRY_DELAYS, findUpload, missingParts, partCount, partRange, receivedBytes } from './upload.js';
 import { canTryAgain, errorStep, retryHelps, writeFailParts } from './errors.js';
 import {
-  exportView, exportTitle, EXPORT_DONE, RECOVERY_KEY_TEXT, importedNotice, showsImportNotice, sendingText, CHECKING_TEXT,
+  exportView, exportTitle, factsWithVault, ASSET_CHOICE, EXPORT_DONE, RECOVERY_KEY_TEXT, importedNotice, showsImportNotice, sendingText, CHECKING_TEXT,
   importFacts, importOpenView, importErrorText, importSelectText, IMPORT_HINT, DESKTOP_IMPORT_HINT,
 } from './move.js';
 import {
   mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, noFileNotice, trackKey, isTrack,
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, artistMenuItems, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
-  startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
-  isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, tabEdgeFades, narrowHeadText, hasRole, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
+  startNav, pushView, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
+  isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, tabEdgeFades, narrowHeadText, hasRole, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder, readAgainClass } from './shell.js';
 import { pageActions, catalogRowMenu, headMenuItems, narrowHeadMenuItems, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
@@ -807,8 +808,9 @@ export function SecretField({ id, label, name, hint, error, children, rootProps,
 export function SecretText({ id, name, value, className, label }) {
   const [shown, setShown] = useState(false);
   return html`<div class="secret">
-    <div id=${id} class=${className} aria-label=${label}>${shown ? value : '•'.repeat(value.length)}</div>
+    <div id=${id} class=${className} aria-label=${label} data-fit-allow-break>${shown ? value : '•'.repeat(value.length)}</div>
     <${EyeButton} shown=${shown} name=${name} controls=${id} onToggle=${() => setShown(!shown)} />
+    <${CopyButton} text=${value} label=${name} />
   </div>`;
 }
 
@@ -907,6 +909,7 @@ function Meter({ strength }) {
       ${[1, 2, 3, 4].map((n) => html`<span class=${strength.score >= n ? 'on' : ''}></span>`)}
     </div>
     <span class="label">Strength: ${STRENGTH_WORDS[strength.score]} (${strength.score} of 4)</span>
+    ${strengthAdvice(strength).map((text) => html`<span class="label">${text}</span>`)}
   </div>`;
 }
 
@@ -915,18 +918,22 @@ function passphraseError(passphrase, strength) {
   const chars = [...passphrase].length;
   if (chars < MIN_CHARS) return `Too short: ${chars} of ${MIN_CHARS} characters.`;
   if (strength && !strength.acceptable) {
-    return `Too easy to guess.${strength.warning ? ` ${strength.warning}` : ''}`;
+    return 'Too easy to guess.';
   }
   return null;
 }
 
-function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step keeps a secret, so Studio makes a vault for it first. Your passphrase or recovery key opens the vault.', buttonLabel = 'Make the Vault', route = '/vault', recoveryChoice = true, onSave = null }) {
+function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step keeps a secret, so Studio makes a vault for it first. Your passphrase or recovery key opens the vault.', buttonLabel = 'Make the Vault', route = '/vault', recoveryChoice = true, onSave = null, extra = null, onWork = null }) {
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
   const [recovery, setRecovery] = useState(true);
   const [device, setDevice] = useState(true);
   const [created, setCreated] = useState(null);
   const { busy, error, run } = useAction();
+  // A sheet around the form stays open while Studio makes the vault, and
+  // while a warning shows before the recovery key.
+  const working = busy || Boolean(created);
+  useLayoutEffect(() => { onWork?.(working); return () => onWork?.(false); }, [working]);
   const strength = useStrength(passphrase);
   const vaultError = splitError(error, ['passphrase_too_short', 'passphrase_too_weak']);
   const passError = passphraseError(passphrase, strength) || vaultError.field;
@@ -956,6 +963,7 @@ function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step 
       onChange=${(e) => setDevice(e.target.checked)} />Unlock on this computer</label>`}
     ${recoveryChoice && html`<label class="check"><input type="checkbox" checked=${recovery} onChange=${(e) => setRecovery(e.target.checked)} />
       Make a recovery key, in case I forget the passphrase</label>`}
+    ${extra}
     <${ErrorNotice} error=${vaultError.other} />
     <div class="actions">
       <${SubmitButton} busy=${busy} off=${!ready}>${busy ? (onSave ? 'Saving…' : 'Making the Vault…') : buttonLabel}<//>
@@ -2877,7 +2885,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
         <${OutsideNotices} feed=${feed} busy=${busy} onChanged=${onChanged} />
         <div class="actions">
           <button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${removeLabel(feed)}</button>
-          <button class="button primary" type="button" disabled=${busy || !(feed.connector_id || feed.public_url)} onClick=${refresh}>
+          <button class=${readAgainClass(mediumView)} type="button" disabled=${busy || !(feed.connector_id || feed.public_url)} onClick=${refresh}>
             ${busy ? 'Reading…' : 'Read Again'}</button>
         </div>
       </div>
@@ -2919,7 +2927,9 @@ export function onSegmentKey(event) {
 export function useFeedCheck(feedId, draft) {
   const [check, setCheck] = useState(null);
   const [reading, setReading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [readError, setReadError] = useState(null);
+  const [localError, setLocalError] = useState(null);
+  const localTurn = useRef(0);
   const [repairing, setRepairing] = useState(null);
   const [error, setError] = useState(null);
   // The message of a refused repair, with the key of its row.
@@ -2927,6 +2937,13 @@ export function useFeedCheck(feedId, draft) {
   const turn = useRef(0);
   const running = useRef(false);
   const readFeeds = useRef(new Set());
+  // The newest reads of each feed, and the error of its failed reads.
+  const lastRead = useRef(new Map());
+  const readErrors = useRef(new Map());
+  const pendingReads = useRef(new Set());
+  // The number of the local request that has no answer yet, or 0.
+  const localPending = useRef(0);
+  const visit = useRef(0);
   // A repair puts its own answer here. The draft that the repair gives then
   // needs no second request.
   const skip = useRef(false);
@@ -2935,11 +2952,13 @@ export function useFeedCheck(feedId, draft) {
 
   useEffect(() => {
     turn.current += 1;
+    visit.current += 1;
     running.current = false;
     skip.current = false;
     setCheck(null);
-    setReading(false);
-    setFailed(false);
+    setReading(pendingReads.current.has(feedId));
+    setReadError(readErrors.current.get(feedId) || null);
+    setLocalError(null);
     setRepairing(null);
     setError(null);
     setRefused(null);
@@ -2947,18 +2966,26 @@ export function useFeedCheck(feedId, draft) {
 
   const load = async () => {
     const mine = turn.current;
+    const request = ++localTurn.current;
+    localPending.current = request;
+    const ended = () => { if (localPending.current === request) localPending.current = 0; };
+    const current = () => mine === turn.current && request === localTurn.current
+      && !running.current && active.current === feedId;
     try {
       const answer = await api(`/feeds/${feedId}/check`);
-      if (mine === turn.current && !running.current && active.current === feedId) {
+      ended();
+      if (current()) {
+        setLocalError(null);
         setCheck(answer);
-        setFailed(false);
         if (!readFeeds.current.has(feedId)) {
           readFeeds.current.add(feedId);
           readAgain();
         }
       }
     } catch (e) {
-      if (mine === turn.current && check === null) setFailed(true);
+      ended();
+      // The earlier findings can be of an older draft, so they do not stay.
+      if (current()) { setLocalError(e); setCheck(null); }
     }
   };
 
@@ -2973,48 +3000,83 @@ export function useFeedCheck(feedId, draft) {
 
   const readAgain = async () => {
     const mine = ++turn.current;
+    const asked = localTurn.current;
+    // The reads replace a local request with no answer. After failed reads, it starts again.
+    let cut = localPending.current !== 0;
+    const newest = () => lastRead.current.get(feedId) === mine;
+    lastRead.current.set(feedId, mine);
+    readErrors.current.delete(feedId);
+    pendingReads.current.add(feedId);
     running.current = true;
     setReading(true);
+    setLocalError(null);
+    setReadError(null);
     setError(null);
     setRefused(null);
     try {
       await draft.saveFirst();
+      readFeeds.current.add(feedId);
       const answer = await api(`/feeds/${feedId}/check/reads`, { method: 'POST' });
-      if (mine === turn.current) { setCheck(answer); setFailed(false); }
+      cut = false;
+      // With a changed draft, the answer is old. The local check below replaces it.
+      if (mine === turn.current && localTurn.current === asked) setCheck(answer);
     } catch (e) {
-      if (mine === turn.current) { setError(e); if (check === null) setFailed(true); }
+      if (newest()) {
+        readErrors.current.set(feedId, e);
+        if (active.current === feedId) setReadError(e);
+      }
     } finally {
-      if (mine === turn.current) { running.current = false; setReading(false); }
+      const here = mine === turn.current;
+      if (here) running.current = false;
+      // The draft changed during the reads, or the user left the feed and came
+      // back. A new local check then gives the findings with the read facts.
+      if (newest() && active.current === feedId && (!here || cut || localTurn.current !== asked)) await load();
+      if (newest()) {
+        pendingReads.current.delete(feedId);
+        if (active.current === feedId) setReading(false);
+      }
     }
   };
 
   const repair = async (row) => {
     if (!check || !row.body) return;
+    // An answer after the user left the feed changes nothing on the page. When
+    // the user is back on the feed, its draft loads again.
+    const mine = visit.current;
     setRepairing(row.key);
     setRefused(null);
     setError(null);
     try {
       await draft.saveFirst();
       const answer = await api(`/feeds/${feedId}/check/repair`, { method: 'POST', body: { ...row.body, revision: check.revision } });
+      if (visit.current !== mine) {
+        if (active.current === feedId) draft.reload();
+        return;
+      }
+      localTurn.current += 1;
       skip.current = true;
       draft.show(answer.draft);
       setCheck(answer.check);
-      setFailed(false);
+      setLocalError(null);
     } catch (e) {
+      if (visit.current !== mine) return;
       if (e.code === 'repair_refused') {
         setRefused({ key: row.key, message: e.message });
       } else if (e.code === 'stale_revision' || e.code === 'no_such_finding' || e.code === 'read_only') {
         await load();
+        if (visit.current !== mine) return;
         setRefused({ key: row.key, message: 'The feed changed. Studio checked it again. Select the button again if the finding is still here.' });
       } else {
         setError(e);
       }
     } finally {
-      setRepairing(null);
+      if (visit.current === mine) setRepairing(null);
     }
   };
 
-  return { check, failed, reading, repairing, error, refused, readAgain, repair };
+  // A failure stays until the same request succeeds (ADR 0388 item 70).
+  const failure = localError || readError;
+  return { check, failed: Boolean(failure), reading, repairing, error: error || failure, refused, readAgain, repair };
 }
 
 // The width of the column that holds the tabs, and the width of each label on
@@ -3341,8 +3403,6 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // path above it, the place in music words and the state of this feed. The
   // Catalog row menus follow ADR 0349. The page head uses the page actions.
   const publisher = isPublisher(feed);
-  // A feed with the result "changed" has no item "Refresh". Its notice gives
-  // the buttons (ADR 0269 item 19, ADR 0317 item 3).
   const { results: outside } = useContext(OutsideContext);
   const place = publisher ? placeText(feed, feeds) : null;
   const stateMarkOfFeed = publisher ? outsideMark(outside[feed.id]) : null;
@@ -3351,7 +3411,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // has no item "Open".
   const onPageAction = useContext(PageActionContext);
   const headMenu = headMenuItems(publisher ? pageActions(feed, feeds) : [], {
-    canRefresh: feed.last_version !== null && outside[feed.id]?.state !== 'changed', busy, versions: quietBarOn(),
+    canRefresh: canRefreshFeed(feed, outside[feed.id]), busy, versions: quietBarOn(),
   });
   const menuName = `More for ${feed.title || 'Untitled feed'}`;
   const onHeadMenuSelect = (entry) => (entry.id === 'refresh' ? refresh()
@@ -3573,7 +3633,12 @@ function UnusedFoldersPanel() {
         </div>`}
       ${!open && html`<${ErrorNotice} error=${error} onRetry=${() => run(load)} />`}
     </div>
-    <dialog ref=${ref} class="sheet" aria-labelledby="unused-folders-title" onClose=${() => setOpen(false)}>
+    <dialog ref=${ref} class="sheet" aria-labelledby="unused-folders-title" onClose=${() => setOpen(false)}
+      onKeyDown=${(event) => {
+        if (busy || !cancelOnEnter({ role: 'destructive' }, event.key, Boolean(event.target.closest('button')))) return;
+        event.preventDefault();
+        ref.current.close();
+      }}>
       <header><h2 id="unused-folders-title">Delete the Folders</h2>
         <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy} onClick=${() => ref.current.close()}>✕</button></header>
       <div class="body form">
@@ -4524,7 +4589,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   useEffect(() => {
     if (adding && addRef.current) addRef.current.scrollIntoView({ block: 'nearest' });
   }, [adding]);
-  // The sections of the page come from `pageSequence('hosts')` (ADR 0071).
+  // The sections of the page come from `pageSequence('hosts')` (ADR 0376 item 61).
   const sections = {
     cards: () => html`${connectors.map((c) => html`<${HostCard} key=${c.id} connector=${c} connectors=${connectors} onMoved=${onMoved} feeds=${feeds} removeBusy=${busy} edit=${Number(view.edit) === c.id} foundList=${foundPlace.cardId === c.id}
         addedTest=${addedTest?.id === c.id ? addedTest.last_test : null} onTestShown=${() => setAddedTest(null)}
@@ -4565,7 +4630,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   </div>`;
 }
 
-// The Settings page (ADR 0071 items 5 and 9, ADR 0166 items 1 to 5). It
+// The Settings page (ADR 0376 items 61 to 70, ADR 0166 items 1 to 5). It
 // shows the tabs of `settingsTabs`, and the panels of the open tab. The open
 // tab is part of the view, so Back and Forward go between tabs. The page
 // opens on General.
@@ -5125,7 +5190,6 @@ function CatalogDropTop() {
 function DestinationRow({ item, open, go }) {
   const { feeds } = useContext(OutsideContext);
   const onToggle = useContext(CatalogContext);
-  const onPageAction = useContext(PageActionContext);
   const drag = useContext(CatalogDragContext);
   const set = item.group === undefined ? [] : panelSet(feeds, item.group);
   const mark = useStateMark(set);
@@ -5186,24 +5250,36 @@ function DestinationRow({ item, open, go }) {
       buttonLabel=${html`<${Icon} name="pencil" />`} chevron=${false}
       accessibleName=${`${mark.text} in ${item.label}`} menuLabel=${mark.text} heading=${mark.text}
       items=${notWrittenPages(set)} onSelect=${(entry) => go({ name: 'feed', id: entry.id })} />`}
-    ${feed && html`<${MenuControl} row=${true} Icon=${Icon} buttonLabel="More"
-      accessibleName=${`More for ${item.label}`} menuLabel=${`More for ${item.label}`} items=${rowMenu}
-      onSelect=${(entry) => {
-        if (entry.id === 'open') { open(item, true); return; }
-        if (entry.id === 'retire') {
-          go({ name: 'feed', id: item.group, page: 'settings' });
-          let tries = 0;
-          const focus = () => {
-            const heading = document.getElementById('section-retire');
-            if (heading) { heading.scrollIntoView({ block: 'center' }); heading.focus(); }
-            else if (tries++ < 20) setTimeout(focus, 50);
-          };
-          setTimeout(focus, 0);
-          return;
-        }
-        onPageAction({ id: item.group, action: entry.id, above: aboveOf(item.key) });
-      }} />`}
+    ${feed && html`<${CatalogRowMenu} item=${item} rowMenu=${rowMenu} open=${open} go=${go} above=${aboveOf(item.key)} />`}
   </div>`;
+}
+
+export function CatalogRowMenu({ item, rowMenu, open, go, above }) {
+  const onPageAction = useContext(PageActionContext);
+  return html`<${MenuControl} row=${true} Icon=${Icon} buttonLabel="More"
+    accessibleName=${`More for ${item.label}`} menuLabel=${`More for ${item.label}`} items=${rowMenu}
+    onSelect=${(entry) => {
+      if (entry.id === 'open') { open(item, true); return; }
+      if (entry.id === 'retire') {
+        go({ name: 'feed', id: item.group, page: 'settings' });
+        // The page of the feed can replace the heading when its draft loads.
+        // Thus each new heading in the first two seconds gets the focus one time.
+        let tries = 0;
+        let focused = null;
+        const focus = () => {
+          const heading = document.getElementById('section-retire');
+          if (heading && heading.dataset.feed === String(item.group) && heading !== focused) {
+            focused = heading;
+            heading.scrollIntoView({ block: 'center' });
+            heading.focus();
+          }
+          if (tries++ < 40) setTimeout(focus, 50);
+        };
+        setTimeout(focus, 0);
+        return;
+      }
+      onPageAction({ id: item.group, action: entry.id, above });
+    }} />`;
 }
 
 // The destination rows: Releases, then the tree of the feeds with roles, then
@@ -5969,9 +6045,11 @@ function Shell({ vault, onLock, version }) {
       history.replaceState({ scope: 'shell', index: base.index, mirrored: mirrored.current }, '');
       return;
     }
-    const pushed = pushNav(base, next);
+    const pushed = pushView(base, next, narrow);
     commit(pushed);
-    history.pushState({ scope: 'shell', index: pushed.index, mirrored: mirrored.current }, '');
+    for (let index = base.index + 1; index <= pushed.index; index += 1) {
+      history.pushState({ scope: 'shell', index, mirrored: mirrored.current }, '');
+    }
   };
   // True while the browser history has one entry for each entry of the
   // state, up to the current one. Then the browser Back button and the back
@@ -6623,7 +6701,8 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
     });
   };
 
-  const waiting = phase === 'waiting' || phase === 'starting';
+  const waitText = nip46WaitText(phase);
+  const waiting = waitText !== null || phase === 'starting';
   return html`<main class="center"><div class="card">
     <${Brand} />
     <div><h1>${title}</h1>
@@ -6635,7 +6714,7 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
         placeholder="bunker://…" value=${bunker} onInput=${(e) => setBunker(e.target.value)} />
       <div class="actions"><${SubmitButton} busy=${paste.busy || phase === 'signing'} off=${!isBunkerAddress(bunker)}>Connect<//></div>
     </form>
-    ${phase === 'waiting' && html`<p role="status">Waiting for the signer…</p>`}
+    ${waitText && html`<p role="status">${waitText}</p>`}
     ${phase === 'connecting' && html`<p role="status">Connecting to the signer…</p>`}
     ${phase === 'signing' && html`<p role="status">${onConnected ? 'Allow the request in your signer app.' : 'Signing in. Allow the request in your signer app.'}</p>`}
     <${AuthNotice} error=${paste.error || qr.error} importing=${!!onConnected} />
@@ -7201,7 +7280,6 @@ function ExportSheet({ onClose, folder = null }) {
   const [facts, setFacts] = useState(null);
   const [include, setInclude] = useState(true);
   const [recoveryKey, setRecoveryKey] = useState(null);
-  const [createdVault, setCreatedVault] = useState(false);
   const [kept, setKept] = useState(false);
   const [done, setDone] = useState(false);
   const { busy, error, run } = useAction();
@@ -7209,39 +7287,59 @@ function ExportSheet({ onClose, folder = null }) {
   const load = () => run(async () => { setFacts(await api(factsPath)); });
   useEffect(() => { load(); }, []);
   const view = facts && exportView(facts, { server: serverMode, includeAssets: include, collection: hasCollections, closed: Boolean(folder) });
-  const makeKey = () => run(async () => {
-    const key = await makeRecoveryKey();
-    setKept(false);
-    setRecoveryKey(key);
-  });
-  // The vault can move now, so the sheet reads the facts again.
-  const afterKey = () => run(async () => {
-    setFacts(await api(factsPath));
-    setRecoveryKey(null);
-  });
-  const send = () => run(async () => {
-    const made = await api(folder ? `/collections/${folder}/export` : '/account/export', { method: 'POST', body: { include_assets: view.checkbox ? include : true } });
-    saveTicket(made.ticket, made.file_name);
-    setDone(true);
-  });
+  const [making, setMaking] = useState(false);
+  const makeKey = () => {
+    setMaking(true);
+    return run(async () => {
+      const key = await makeRecoveryKey();
+      setKept(false);
+      setRecoveryKey(key);
+    }).finally(() => setMaking(false));
+  };
+  // Studio shows a new recovery key one time only, so the sheet stays open
+  // until the user has it.
+  const held = making || Boolean(recoveryKey && !kept);
+  const exporting = useRef(false);
+  // The user can change the check box while Studio makes the vault.
+  const choice = useRef(include);
+  choice.current = include;
+  const send = () => {
+    if (exporting.current) return;
+    exporting.current = true;
+    return run(async () => {
+      const made = await api(folder ? `/collections/${folder}/export` : '/account/export', {
+        method: 'POST', body: { include_assets: facts?.holds_assets ? choice.current : true },
+      });
+      if (!ref.current?.open) return;
+      saveTicket(made.ticket, made.file_name);
+      setRecoveryKey(null);
+      setDone(true);
+    }).finally(() => { exporting.current = false; });
+  };
+  // The new vault is in the facts before the export starts. After a failed
+  // export the sheet then offers the export, and not a second vault.
+  const vaultMade = (key) => {
+    setFacts((old) => factsWithVault(old, Boolean(key)));
+    if (key) setRecoveryKey(key); else send();
+  };
+  const assetChoice = facts?.holds_assets && html`<label class="check"><input type="checkbox" checked=${include}
+    onChange=${(e) => setInclude(e.target.checked)} /> ${ASSET_CHOICE}</label>`;
   const title = view ? view.title : exportTitle(serverMode, hasCollections);
   let body = null;
-  let footer = html`<button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>`;
+  let footer = html`<button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>Cancel</button>`;
   if (done) {
     body = html`<div class="notice" role="status"><strong>${EXPORT_DONE.strong}</strong> ${EXPORT_DONE.text}</div>`;
     footer = html`<button class="button primary" type="button" onClick=${() => ref.current.close()}>Close</button>`;
-  } else if (recoveryKey && createdVault) {
-    body = html`<${ShowRecoveryKey} recoveryKey=${recoveryKey} onDone=${() => { setRecoveryKey(null); load(); }} />`;
-    footer = null;
   } else if (recoveryKey) {
     body = html`<div class="form">
       <p>${RECOVERY_KEY_TEXT}</p>
       <${SecretText} id="export-recovery-key" className="recovery" label="Recovery key" name="recovery key" value=${recoveryKey} />
       <label class="check"><input type="checkbox" checked=${kept} onChange=${(e) => setKept(e.target.checked)} />
-        I wrote down the recovery key in a safe place</label></div>`;
-    footer = html`<button class="button primary" type="button" disabled=${busy || !kept} onClick=${afterKey}>Continue</button>`;
+        I wrote down the recovery key in a safe place</label>
+      ${assetChoice}</div>`;
+    footer = html`<button class="button primary" type="button" disabled=${busy || !kept} onClick=${send}>Continue</button>`;
   } else if (view?.screen === 'no-vault') {
-    body = html`<${CreateVault} heading="Make a vault" text=${view.intro} buttonLabel=${view.primary} onDone=${(key) => { setCreatedVault(true); if (key) setRecoveryKey(key); else load(); }} />`;
+    body = html`<${CreateVault} heading="Make a vault" text=${view.intro} buttonLabel=${view.primary} extra=${assetChoice} onWork=${setMaking} onDone=${vaultMade} />`;
   } else if (view?.screen === 'closed-no-vault') {
     body = html`<p>${view.intro}</p>`;
     footer = html`<button class="button" type="button" onClick=${() => ref.current.close()}>Close</button>`;
@@ -7250,19 +7348,20 @@ function ExportSheet({ onClose, folder = null }) {
       <div class=${`notice${view.error ? ' error' : ''}`} role="status"><strong>${view.notice.strong}</strong> ${view.notice.text}</div>
       ${view.rows.length > 0 && html`<div class="group rows">${view.rows.map((row) => html`<div key=${row.label} class="link-row static">
         <span class="text"><span class="label">${row.label}</span><span class="summary">${row.summary}</span></span></div>`)}</div>`}
-      ${view.checkbox && html`<label class="check"><input type="checkbox" checked=${include} onChange=${(e) => setInclude(e.target.checked)} /> ${view.checkbox}</label>`}
+      ${view.checkbox && assetChoice}
       ${view.size && html`<p class="hint">${view.size}</p>`}
       <p class="hint">${folder && view.screen === 'warn' ? CLOSED_EXPORT_HINT : view.hint}</p>`;
-    footer = html`<button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
+    footer = html`<button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>Cancel</button>
       ${!(folder && view.screen === 'warn') && html`<button class="button primary" type="button" disabled=${busy}
         onClick=${view.screen === 'warn' ? makeKey : send}>${view.primary}</button>`}`;
   } else if (!error) {
     body = html`<p class="empty" role="status">Reading the account…</p>`;
   }
-  return html`<dialog ref=${ref} class="sheet" aria-labelledby="export-title" onClose=${onClose}>
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby="export-title" onClose=${onClose}
+    onCancel=${(event) => { if (held) event.preventDefault(); }}>
     <header>
       <h2 id="export-title">${title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">${body}<${ErrorNotice} error=${error} /></div>
     ${footer && html`<footer>${footer}</footer>`}
@@ -7785,7 +7884,12 @@ function CollectionActionSheet({ kind, collection, onDone, onClose }) {
   };
   const ready = kind === 'rename' ? name.trim() !== '' : kind !== 'replace' || file !== null;
   useEffect(() => { if (words.destructive) cancelRef.current?.focus(); }, [kind]);
-  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="collection-action-title" onClose=${onClose}>
+  const onKeyDown = (event) => {
+    if (!words.destructive || busy || exporting || !cancelOnEnter({ role: 'destructive' }, event.key, Boolean(event.target.closest('button')))) return;
+    event.preventDefault();
+    ref.current.close();
+  };
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="collection-action-title" onClose=${onClose} onKeyDown=${onKeyDown}>
     <header>
       <h2 id="collection-action-title">${words.title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
@@ -8199,7 +8303,12 @@ function ConfirmHost() {
   if (!ask) return null;
   const { title, text } = ask.entry;
   const buttons = confirmButtons(ask.entry);
-  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="confirm-title" onClose=${onClose}>
+  const onKeyDown = (event) => {
+    if (!cancelOnEnter(ask.entry, event.key, Boolean(event.target.closest('button')))) return;
+    event.preventDefault();
+    cancelRef.current.click();
+  };
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="confirm-title" onClose=${onClose} onKeyDown=${onKeyDown}>
     <header>
       <h2 id="confirm-title">${title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
@@ -8279,4 +8388,5 @@ function App() {
 watchFileDrags(window, document.documentElement);
 // The stored UI scale is on the page before the first render (ADR 0134).
 measureWindowUnits();
+window.addEventListener('keydown', askSheetOnEscape);
 render(html`<${App} />`, document.getElementById('app'));

@@ -153,7 +153,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
     On a narrow release or playlist, the first item opens the outline. Its label is "Tracks and Sections" on a release and "Sections" on a playlist. When more items follow the outline item, a separator divides it from them. A publisher feed has no outline item.
 
-    The page actions come next. "Refresh" reads the feed again. The editor offers it only when the feed has a hosted version and no check result. While the read runs, the disabled item says "Refreshing…".
+    The page actions come next. "Refresh" reads the feed again. The editor offers it when the feed has a hosted version and no change from outside waits for a choice. While the read runs, the disabled item says "Refreshing…".
 
     The head of an editable feed has no **Read Again** button. A feed page without the editor keeps **Read Again**. See [ADR 0370](0370-changes-from-outside-and-merges.md) item 26.
 

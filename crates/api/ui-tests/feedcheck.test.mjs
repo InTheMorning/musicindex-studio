@@ -45,7 +45,7 @@ test('ADR 0326 items 47 to 51 and 79: the narrow release checklist line gives it
   assert.equal(narrowReleaseChecklistLine(releaseChecklist(check([]), { reading: true })).symbol, '–', fix);
   assert.equal(narrowReleaseChecklistLine(releaseChecklist(null)).symbol, '–', fix);
   assert.deepEqual(narrowReleaseChecklistLine(releaseChecklist(null, { failed: true })),
-    { mark: 'none', symbol: '–', text: 'Checking this release…', detail: 'Feed check: Not checked', name: 'Checking this release… · Feed check: Not checked' }, fix);
+    { mark: 'none', symbol: '–', text: 'Studio could not check this release', detail: 'Feed check: Not checked', name: 'Studio could not check this release · Feed check: Not checked' }, fix);
   assert.equal(narrowReleaseChecklistLine(releaseChecklist(more, { deleted: true })).symbol, '–', fix);
 });
 
@@ -603,19 +603,18 @@ test('UI finding 115: a release list row with no repair has no button', () => {
 });
 
 
-test('the hook reads once for each feed ID after a local answer (ADR 0316)', async () => {
-  const owner = 'ADR 0316 item 1: read once per feed ID after the first local answer.';
+// The hook with a small copy of the Preact state. `pending` holds the requests
+// that have no answer yet, and `shown` holds the drafts of the repairs.
+function hookHarness() {
   const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   const hook = source.slice(source.indexOf('export function useFeedCheck('), source.indexOf('// The width of the column'));
-  assert.match(hook, /const readFeeds = useRef\(new Set\(\)\)/, owner);
-  assert.match(hook, /if \(!readFeeds.current.has\(feedId\)\)\s*\{\s*readFeeds.current.add\(feedId\);\s*readAgain\(\);/, owner);
-  assert.match(source, /releaseChecklist\(check.check, \{[^}]*reading: check.reading/, owner);
-  assert.match(source, /feedCheckRow\(check.check, \{[^}]*reading: check.reading/, owner);
   const slots = [];
   let cursor = 0;
   let effects = [];
   const calls = [];
   const pending = [];
+  const shown = [];
+  const reloads = [];
   const useState = (initial) => {
     const index = cursor++;
     if (!(index in slots)) slots[index] = initial;
@@ -640,11 +639,170 @@ test('the hook reads once for each feed ID after a local answer (ADR 0316)', asy
   const render = (id, model) => {
     cursor = 0;
     effects = [];
-    const result = useFeedCheck(id, { status: 'saved', model, saveFirst: async () => true });
+    const result = useFeedCheck(id, { status: 'saved', model, saveFirst: async () => true, show: (draft) => shown.push(draft), reload: () => reloads.push(id) });
     effects.forEach((effect) => effect());
     return result;
   };
   const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const answer = async (value) => {
+    const request = pending.shift();
+    if (value instanceof Error) request.reject(value); else request.resolve(value);
+    await settle();
+  };
+  return { source, hook, calls, pending, shown, reloads, render, settle, answer };
+}
+
+test('a local answer from before the end of the reads does not replace their findings', async () => {
+  const fix = 'ADR 0388 item 18: load again after the reads when the draft changed. Fix readAgain in app.js.';
+  const { calls, pending, render, settle, answer } = hookHarness();
+  render('a', {});
+  await answer(check([]));
+  render('a', {});
+  const [reads, early] = pending.splice(0);
+  reads.resolve(check([finding('no_cover', null)]));
+  await settle();
+  early.resolve(check([]));
+  await settle();
+  // The answers are from the earlier draft, so the page still shows "Checking…".
+  assert.equal(render('a', null).reading, true, fix);
+  assert.equal(calls.at(-1), '/feeds/a/check', fix);
+  await answer(check([finding('no_cover', null), finding('no_language', null)]));
+  assert.equal(render('a', null).check.findings.length, 2, fix);
+  assert.equal(render('a', null).reading, false, fix);
+});
+
+test('the page shows Checking… when the user comes back before the end of the reads', async () => {
+  const fix = 'ADR 0388 item 70: while the reads run, the row says "Checking…". Fix pendingReads in app.js.';
+  const { calls, pending, render, settle, answer } = hookHarness();
+  render('a', {});
+  await answer(check([]));
+  const reads = pending.shift();
+  render('b', {});
+  await answer(check([]));
+  await answer(check([]));
+  render('a', {});
+  await answer(check([]));
+  assert.equal(render('a', null).reading, true, fix);
+  reads.resolve(check([finding('no_cover', null)]));
+  await settle();
+  assert.equal(calls.at(-1), '/feeds/a/check', fix);
+  await answer(check([finding('no_cover', null)]));
+  const state = render('a', null);
+  assert.deepEqual([state.reading, state.check.findings.length], [false, 1], fix);
+});
+
+test('a repair of the feed that the user left changes nothing on the open feed', async () => {
+  const fix = 'ADR 0388 item 18: a repair answer applies only to its feed. Fix repair in app.js.';
+  const { calls, pending, shown, reloads, render, settle, answer } = hookHarness();
+  render('a', {});
+  await answer(check([]));
+  await answer(check([finding('no_cover', null)]));
+  render('a', null).repair({ key: 'k', body: { kind: 'no_cover' } });
+  await settle();
+  const repair = pending.shift();
+  render('b', {});
+  await answer(check([]));
+  await answer(check([]));
+  repair.resolve({ draft: { id: 'a' }, check: check([finding('no_cover', null)]) });
+  await settle();
+  assert.equal(render('b', null).check.findings.length, 0, fix);
+  assert.deepEqual(shown, [], fix);
+  // The same rule applies when the user is back on the first feed.
+  render('a', {});
+  await answer(check([]));
+  render('a', null).repair({ key: 'k', body: { kind: 'no_cover' } });
+  await settle();
+  const second = pending.shift();
+  render('b', {});
+  await answer(check([]));
+  render('a', {});
+  await answer(check([]));
+  second.resolve({ draft: { id: 'a' }, check: check([finding('no_cover', null)]) });
+  await settle();
+  assert.deepEqual([shown.length, render('a', null).check.findings.length], [0, 0], fix);
+  assert.deepEqual(reloads, ['a'], 'The draft of the open feed loads again after its late repair. Fix repair in app.js.');
+  render('b', {});
+  await answer(check([]));
+  const before = calls.length;
+  render('b', {});
+  assert.equal(calls.length, before + 1, fix);
+});
+
+test('a failed local check removes the findings of the earlier draft', async () => {
+  const fix = 'ADR 0388 item 70: a failed local check leaves no finding with a button. Fix load in app.js.';
+  const { render, answer } = hookHarness();
+  render('a', {});
+  await answer(check([finding('no_cover', null)]));
+  await answer(check([finding('no_cover', null)]));
+  render('a', {});
+  await answer(new Error('Local check failed'));
+  const state = render('a', null);
+  assert.equal(state.failed, true, fix);
+  assert.equal(state.check, null, fix);
+  assert.equal(releaseChecklist(state.check, { failed: true }).title, 'Studio could not check this release.', fix);
+});
+
+test('a failure of the reads shows again when the user comes back to the feed', async () => {
+  const fix = 'ADR 0388 item 70: a failure stays until the reads succeed. Fix readErrors in app.js.';
+  const { calls, pending, render, settle, answer } = hookHarness();
+  render('a', {});
+  await answer(check([]));
+  const reads = pending.shift();
+  render('b', {});
+  await answer(check([]));
+  await answer(check([]));
+  reads.reject(new Error('Reads failed'));
+  await settle();
+  assert.equal(render('b', null).failed, false, fix);
+  render('a', {});
+  await answer(check([]));
+  assert.equal(render('a', null).failed, true, fix);
+  assert.equal(calls.filter((path) => path === '/feeds/a/check/reads').length, 1, fix);
+  render('a', null).readAgain();
+  await settle();
+  await answer(check([]));
+  assert.equal(render('a', null).failed, false, fix);
+});
+
+test('failed reads start the local check again that they replaced', async () => {
+  const fix = 'ADR 0388 item 18: each saved change updates the local findings. Fix readAgain in app.js.';
+  const { calls, pending, render, settle, answer } = hookHarness();
+  render('a', {});
+  await answer(check([]));
+  await answer(check([finding('no_cover', null)]));
+  render('a', {});
+  const local = pending.shift();
+  render('a', null).readAgain();
+  await settle();
+  local.resolve(check([]));
+  await settle();
+  await answer(new Error('Reads failed'));
+  assert.equal(calls.at(-1), '/feeds/a/check', fix);
+  await answer(check([]));
+  const state = render('a', null);
+  assert.deepEqual([state.failed, state.reading, state.check.findings.length], [true, false, 0], fix);
+});
+
+test('a failed Check Again starts no automatic read later', async () => {
+  const fix = 'ADR 0388 item 18: Check Again counts as the read of the page. Fix readAgain in app.js.';
+  const { calls, render, settle, answer } = hookHarness();
+  render('a', {});
+  await answer(new Error('Local check failed'));
+  render('a', null).readAgain();
+  await settle();
+  await answer(new Error('Reads failed'));
+  render('a', {});
+  await answer(check([]));
+  assert.equal(calls.filter((path) => path.endsWith('/reads')).length, 1, fix);
+});
+
+test('the hook reads once for each feed ID after a local answer (ADR 0316)', async () => {
+  const owner = 'ADR 0316 item 1: read once per feed ID after the first local answer.';
+  const { source, hook, calls, pending, render, settle } = hookHarness();
+  assert.match(hook, /const readFeeds = useRef\(new Set\(\)\)/, owner);
+  assert.match(hook, /if \(!readFeeds.current.has\(feedId\)\)\s*\{\s*readFeeds.current.add\(feedId\);\s*readAgain\(\);/, owner);
+  assert.match(source, /releaseChecklist\(check.check, \{[^}]*reading: check.reading/, owner);
+  assert.match(source, /feedCheckRow\(check.check, \{[^}]*reading: check.reading/, owner);
   const first = {};
   render('a', first);
   assert.deepEqual(calls, ['/feeds/a/check'], owner);
@@ -681,6 +839,47 @@ test('the hook reads once for each feed ID after a local answer (ADR 0316)', asy
   assert.equal(calls.at(-1), '/feeds/failed/check/reads', owner);
   pending.shift().resolve(check([]));
   await settle();
+  // A failure of a later local check or of the reads stays visible with its error.
+  const rule = 'ADR 0388 item 70: a failed check shows "Not checked" and its error. Fix useFeedCheck in app.js.';
+  render('late', {});
+  pending.shift().resolve(check([]));
+  await settle();
+  const reads = new Error('Reads failed');
+  pending.shift().reject(reads);
+  await settle();
+  let late = render('late', null);
+  assert.equal(late.failed, true, rule);
+  assert.equal(late.error, reads, rule);
+  assert.equal(feedCheckRow(late.check, { failed: late.failed }).text, 'Not checked', rule);
+  render('late', {});
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.equal(render('late', null).failed, true, rule);
+  render('late', null).readAgain();
+  await settle();
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.equal(render('late', null).failed, false, rule);
+  const local = new Error('Local check failed');
+  render('late', {});
+  pending.shift().reject(local);
+  await settle();
+  late = render('late', null);
+  assert.equal(late.error, local, rule);
+  assert.equal(late.failed, true, rule);
+  // An explicit read counts as the one read of the page.
+  render('retry', {});
+  pending.shift().reject(local);
+  await settle();
+  render('retry', null).readAgain();
+  await settle();
+  pending.shift().resolve(check([]));
+  await settle();
+  render('retry', {});
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.equal(calls.at(-1), '/feeds/retry/check', owner);
+
   render('old', {});
   const old = pending.shift();
   render('new', {});
@@ -742,4 +941,39 @@ test('a mounted field picker receives a missing file request once (ADR 0352)', (
   const later = subscribeFilePicker(() => { count++; });
   assert.equal(count, 1);
   later();
+});
+
+test('read-only date findings keep their group without a repair', () => {
+  const answer = check([finding('no_pub_date', 'open_the_track', { entry: 'g1' })], {
+    read_only: true, release_date: '2026-10-30T20:00:00+00:00',
+  });
+  assert.deepEqual(pubDateRow(answer), { title: '1 track has no date', button: null, action: null, body: null });
+});
+
+test('read-only duration findings keep their group without a repair', () => {
+  const answer = check([finding('no_duration', 'open_the_track', { entry: 'g1' })], { read_only: true });
+  assert.equal(durationRow(answer).title, '1 track has no duration');
+  assert.equal(durationRow(answer).button, null);
+});
+
+test('only releases and playlists have the duration group', () => {
+  const answer = check([finding('no_duration', 'open_the_track', { entry: 'g1' })]);
+  for (const medium of ['publisher', 'podcast']) assert.equal(durationRow(answer, null, { medium }), null);
+  for (const medium of ['music', 'musicL']) assert.ok(durationRow(answer, null, { medium }));
+});
+
+test('the Feed Check sheet shows the error and starts no read when it opens', () => {
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const sheet = editor.slice(editor.indexOf('function FeedCheckSheet('), editor.indexOf('// A draft that cannot open'));
+  assert.match(sheet, /error=\$\{check.error\}/);
+  assert.match(sheet, /Check Again/);
+  const fix = 'ADR 0388 item 18: only Check Again reads again. Fix FeedCheckSheet in editor.js.';
+  assert.equal(sheet.split('readAgain').length, 2, fix);
+  assert.match(sheet, /onClick=\$\{\(\) => check\.readAgain\(\)\}>\$\{check\.reading \? 'Checking…' : 'Check Again'\}/, fix);
+});
+
+test('a read-only feed offers no write of its page', () => {
+  const found = { ...finding('unlisted_by_page', null), page_title: 'Label', page_id: 4 };
+  assert.equal(checkRows(check([found]))[0].button, 'Write Label…');
+  assert.equal(checkRows(check([found], { read_only: true }))[0].button, null, 'ADR 0388 item 22: fix checkRows in feedcheck.js.');
 });

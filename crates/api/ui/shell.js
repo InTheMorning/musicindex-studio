@@ -9,9 +9,10 @@ import { pageSequence } from './pages.js';
 import { coverOf } from './cover.js';
 import { moveAmong } from './order.js';
 import { compareKeys, foldMatchText, headingLetter, orderKey, sortKey } from './name-keys.mjs';
-import { catalogChangeCount } from './movepages.js';
+import { catalogChangeCount, catalogRowMenu } from './movepages.js';
 import { writableIds } from './recipients.js';
 import { cannotOpen } from './errors.js';
+import { hasSpace } from './feedfacts.js';
 
 // The nine roles of a publisher feed, in the sequence of musicindex ADR
 // 0081 R-CURATOR-1 item 1 (ADR 0083 item 1).
@@ -708,7 +709,7 @@ export function moveRelease(items, slots, from, to) {
 // - `addToList`: this value marks a release that only names this page (ADR 0296 item 5).
 //
 // A move changes each release entry, also an entry with no collection match (ADR 0296 item 6a).
-export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
+export function releaseRows(feed, feeds, { items, from = undefined, linkRoles = {} } = {}) {
   const list = Array.isArray(feeds) ? feeds : [];
   const byId = new Map(list.map((f) => [f.id, f]));
   const channel = [];
@@ -732,13 +733,20 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
     return others.length > 0 ? `Also on ${others.join(', ')}` : null;
   };
   const row = (release, place, entry = null) => {
+    const spacedAddress = hasSpace(entry?.feed_url) ? entry.feed_url : null;
+    const publisherIndex = release?.publisher_ids?.indexOf(feed.id) ?? -1;
+    // The core combines the roles of the two sides (ADR 0383 item 26). The
+    // list has no roles for a link that only the draft has.
+    const combined = release?.publisher_link_roles?.[publisherIndex];
+    const roles = combined?.length ? combined : linkRoles[entry?.rel]?.roles;
+    const roleLine = roles?.map(roleWord).join(' · ') || null;
     if (!release) {
       const moves = canMove ? releaseMoves(place.position, channel.length) : [];
       const menu = [...moves];
       menu.push({ id: 'remove', label: 'Remove from This Page', separatorBefore: moves.length > 0, destructive: true });
       return {
         id: `outside-${entry._cid ?? place.index}`, title: entry.title || entry.feed_url || entry.feed_guid || 'Untitled release',
-        outside: true, addToList: false, entry, view: null, image: null, summary: 'Not in your collection',
+        outside: true, addToList: false, entry, spacedAddress, roleLine, view: null, image: null, summary: 'Not in your collection',
         position: place.position, slot: place.index,
         moves, draggable: moves.length > 0, menu,
       };
@@ -757,6 +765,8 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
     return {
       id: release.id,
       entry,
+      spacedAddress,
+      roleLine,
       outside: false,
       canChangeRoles,
       title: displayTitle(release),
@@ -805,7 +815,7 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
 // - `slots`: only the group Releases has them. These are the indices of the
 //   release entries that the rows show, in `items` (ADR 0296 item 6a).
 // The function lists the feed list fields as they are (ADR 0065).
-export function publisherGroups(feed, feeds, { items = undefined, from = undefined } = {}) {
+export function publisherGroups(feed, feeds, { items = undefined, from = undefined, linkRoles = {} } = {}) {
   const list = Array.isArray(feeds) ? feeds : [];
   const byId = new Map(list.map((f) => [f.id, f]));
   const roles = feed.publisher_roles || [];
@@ -823,6 +833,7 @@ export function publisherGroups(feed, feeds, { items = undefined, from = undefin
         pages === null ? null : countWords(pages, 'page', 'pages'),
       ].filter(Boolean).join(' · '),
       view: openFeedView(page.id, false, childFrom),
+      menu: catalogRowMenu(page, list),
     };
   };
   const kids = ranked((feed.child_ids || []).map((id) => byId.get(id)).filter((kid) => kid && isPublisher(kid) && kid.id !== feed.id));
@@ -856,7 +867,7 @@ export function publisherGroups(feed, feeds, { items = undefined, from = undefin
   const hasReleases = levels.some((role) => ['label', 'curator', 'artist'].includes(role)) || levels.length === 0;
   if (hasReleases) {
     const start = roles.includes('artist') ? releaseStart(feed, displayTitle(feed)) : null;
-    const sequence = releaseRows(feed, list, { items, from: childFrom });
+    const sequence = releaseRows(feed, list, { items, from: childFrom, linkRoles });
     groups.push({
       id: 'releases', heading: 'Releases', empty: 'No releases on this page.',
       add: roles.includes('artist') ? [{ id: 'add-release', label: '＋ Add release', ready: start !== null }] : [],
@@ -986,7 +997,7 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
     // The count of a row below the heading "Curators" is the number of its
     // playlists (ADR 0263 item 10). The first level role of the feed gives
     // its heading (ADR 0253 item 15).
-    const curatorCount = hasPlaylists && headingOf(feed) === 'Curators';
+    const curatorCount = headingOf(feed) === 'Curators';
     const counted = levelCounts(feed, byId, curatorCount ? playlists.map((playlist) => playlist.id) : countIds || feed.release_ids || []);
     const isOpen = (kids.length > 0 || hasPlaylists) && (all || openKeys.has(key));
     const releases = curatorCount ? playlists.length : counted.releases;
@@ -994,12 +1005,13 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
     const parent = path.length > 1 ? path[path.length - 2] : null;
     const others = ranked((feed.parent_ids || []).filter((id) => id !== parent).map((id) => byId.get(id)).filter(Boolean));
     const labels = others.filter((other) => (other.publisher_roles || []).includes('label'));
-    const names = (labels.length > 0 ? labels : others).map(displayTitle);
+    const publishers = others.filter((other) => (other.publisher_roles || []).includes('hosting'));
+    const names = (labels.length > 0 ? labels : publishers).map(displayTitle);
     const kind = feedKind(feed);
     const pageText = counted.pageCounts.join(' · ');
     const countParts = [pageText || null, releases > 0 ? counted.releaseText : null].filter(Boolean);
     const firstRole = ['hosting', 'label', 'curator', 'artist'].find((role) => (feed.publisher_roles || []).includes(role));
-    const emptyText = firstRole === 'hosting' ? 'no pages' : firstRole === 'curator' ? 'no playlists' : 'no releases';
+    const emptyText = firstRole === 'hosting' ? 'no pages' : curatorCount ? 'no playlists' : 'no releases';
     const countText = countParts.length ? countParts.join(' · ') : emptyText;
     rows.push({
       id: `tree-${key}`,
@@ -1016,7 +1028,7 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
       countLabel: countText,
       expandable: kids.length > 0 || hasPlaylists,
       open: isOpen,
-      also: parent === null || others.length === 0 ? null
+      also: parent === null || names.length === 0 ? null
         : `${labels.length > 0 ? 'Also on' : 'Also published by'} ${andNames(names)}`,
       current: key === selected || (isFeedView(view) && view.id === feed.id && (feed.top_release_ids || []).length > 0),
       opens: key !== selected,
@@ -1635,6 +1647,17 @@ export function pushNav(nav, view) {
   return { entries, index: entries.length - 1 };
 }
 
+// A new view that the user opens. On a narrow window a track is a part of the
+// outline. Thus a track that opens from the page of its feed gets the outline
+// below it (ADR 0373 item 7).
+export function pushView(nav, view, narrow) {
+  const current = nav.entries[nav.index];
+  const fromFeedPage = narrow && view.name === 'feed' && view.page === 'track'
+    && current?.name === 'feed' && current.id === view.id && current.page !== 'track';
+  if (!fromFeedPage) return pushNav(nav, view);
+  return pushNav(pushNav(nav, { name: 'outline', id: view.id, ...(view.from ? { from: view.from } : {}) }), view);
+}
+
 // Back. From a feed or its outline, the Overview entry before it keeps its
 // scroll and gets the feed as its marked row. From a feed or an outline at
 // index 0, an Overview entry with the marked feed goes before it.
@@ -1726,6 +1749,11 @@ export function narrowStack(view, feeds = null) {
     case 'feed': {
       const own = (feeds || []).find((feed) => feed.id === view.id);
       if (own && isPublisher(own)) return [root, view];
+      // A track is a part of the outline (ADR 0373 item 7).
+      if (view.page === 'track') {
+        const at = { id: view.id, ...(view.from ? { from: view.from } : {}) };
+        return [...narrowStack({ name: 'outline', ...at }, feeds), view];
+      }
       // A release that opened from a page of a publisher feed goes back to
       // that page.
       return view.from
@@ -1816,4 +1844,8 @@ export function navAtWidth(nav, narrow, feeds = null) {
   const wideForm = nav.entries.every((e) => e.name !== 'root' && e.name !== 'outline');
   if (narrow ? narrowForm : wideForm) return nav;
   return widthNav(nav.entries[nav.index], narrow, feeds);
+}
+
+export function readAgainClass(mediumView) {
+  return mediumView?.menu ? 'button' : 'button primary';
 }

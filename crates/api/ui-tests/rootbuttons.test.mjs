@@ -61,3 +61,12 @@ test('Back is the first control of the bar, and the home button follows Forward'
   assert.match(body, /class="bar-home"[^>]*aria-label="Destinations"/,
     'musicindex ADR 0080 R-TITLE-1 item 7: the accessible name of the home button is "Destinations". Fix Bar in crates/api/ui/app.js.');
 });
+
+test('Read Again uses the primary role only when the type repair is unavailable', async () => {
+  const { readAgainClass } = await import('../ui/shell.js');
+  assert.equal(readAgainClass({ menu: true }), 'button');
+  assert.equal(readAgainClass({ menu: false }), 'button primary');
+  assert.equal(readAgainClass(null), 'button primary');
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  assert.match(app.slice(app.indexOf('function ReadOnlyFeed(')), /class=\$\{readAgainClass\(mediumView\)\}/);
+});

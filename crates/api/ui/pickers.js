@@ -316,7 +316,7 @@ export function PickFillRow({ title, line, lead, after, taken, selected, onSelec
 // it gets `true` as its second argument. `listOpen` is true while the field
 // list of the search field is open. `markOf` gives the mark of a feed row, or
 // null (ADR 0297 items 6 and 7).
-export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, renderFeed = null, noun = 'Feed' }) {
+export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, feedDisabled = () => false, renderFeed = null, noun = 'Feed' }) {
   const words = feedWords(noun);
   const { rows, feeds, note, error } = search;
   const searching = query.trim() !== '';
@@ -331,13 +331,14 @@ export function SearchResults({ query, search, listOpen, disabled, onPick, markO
     ${feeds.length > 0 && html`<section class="page-section"><h2>${words.group}</h2>
       <${RowList} selector=${renderFeed ? ':scope > div > button.link-row' : undefined}>${feeds.map((h) => {
         if (renderFeed) return renderFeed(h);
+        const unavailable = feedDisabled(h);
         const summary = [searchFeedWords(h).line, markOf(h)].filter(Boolean).join(' · ');
-        return html`<button class="link-row" type="button" key=${h.feed_guid} aria-disabled=${disabled ? 'true' : undefined}
-        onClick=${disabled ? undefined : () => onPick(h, true)}>
+        return html`<button class="link-row" type="button" key=${h.feed_guid} aria-disabled=${disabled || unavailable ? 'true' : undefined}
+        onClick=${disabled || unavailable ? undefined : () => onPick(h, true)}>
         <${PersonArt} person=${{ img: h.image_url, name: h.title || '' }} />
-        <span class="text"><span class="label">${h.title || h.feed_guid}</span>
+        <span class="text"><span class="label" data-fit-allow-break>${h.title || h.feed_guid}</span>
           ${summary && html`<span class="summary"><span class="dot feed" aria-hidden="true"></span>${summary}</span>`}</span>
-        <span class="go" aria-hidden="true">›</span>
+        ${!unavailable && html`<span class="go" aria-hidden="true">›</span>`}
       </button>`;
       })}<//></section>`}`;
 }

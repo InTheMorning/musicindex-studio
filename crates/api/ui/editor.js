@@ -1,4 +1,4 @@
-import { displayDateTime } from './datetime.js';
+import { displayDateTime, TRACK_PUBLICATION_NOTE } from './datetime.js';
 import { missingFileFinding, addressLine } from './fileaddress.js';
 import { SaveNotice } from './savenoticeview.js';
 import { uploadSheetModel, folderUploadView } from './manualupload.js';
@@ -8,9 +8,9 @@ import { uploadSheetModel, folderUploadView } from './manualupload.js';
 // the draft saves automatically.
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
-import { CONFIRMS, fileHasSource } from './confirms.js';
+import { CONFIRMS, cancelOnEnter, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice } from './review.js';
-import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow } from './app.js';
+import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
 import { cannotOpen } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
@@ -31,7 +31,7 @@ import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
 import { versionLabel, lockLine, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
 import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, returnWarning, REPLACES_POINTER_NOTE } from './movelink.js';
-import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary, remoteFeedFromPick, pickFromCollectionFeed, hasRecommended, addRecommended, removeRecommended, recommendedRow } from './playlist.js';
+import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary, remoteFeedFromPick, pickFromCollectionFeed, addRecommended, removeRecommended, recommendedRow, recommendedMark } from './playlist.js';
 import { moveTo, trackMenu, trackArt } from './order.js';
 import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
 import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice, signerNeed } from './signing.js';
@@ -155,9 +155,9 @@ export function EntryActions({ list, index, name, onChange }) {
     <button class="button destructive" type="button"
       aria-label=${`Remove ${name}`} onClick=${() => onChange(list.filter((_, i) => i !== index))}>Remove</button>
     <button class="button" type="button" disabled=${index === 0}
-      aria-label=${`Move ${name} up`} onClick=${() => onChange(move(list, index, -1))}>Move Up</button>
+      aria-label=${`Move Up: ${name}`} onClick=${() => onChange(move(list, index, -1))}>Move Up</button>
     <button class="button" type="button" disabled=${index === list.length - 1}
-      aria-label=${`Move ${name} down`} onClick=${() => onChange(move(list, index, 1))}>Move Down</button>
+      aria-label=${`Move Down: ${name}`} onClick=${() => onChange(move(list, index, 1))}>Move Down</button>
   </div>`;
 }
 
@@ -3511,7 +3511,7 @@ function RetireAndRemove({ feed, draft, onRemoved, onListChanged }) {
   const { busy, error, run } = useAction();
   const deleteUndo = useDeleteUndo();
   const remove = () => run(() => removeFeedFromCollection(feed, deleteUndo, onRemoved));
-  return html`<section class="page-section"><h2 id="section-retire" tabIndex="-1">Retire and remove</h2><div class="group">
+  return html`<section class="page-section"><h2 id="section-retire" data-feed=${feed.id} tabIndex="-1">Retire and remove</h2><div class="group">
     <div class="retire-domain"><${DomainLine} domain=${feed.address_host} deleted=${feed.host_deleted} /></div>
     <${FeedDelete} feed=${feed} draft=${draft} onListChanged=${onListChanged} />
     <div class="actions"><button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${removeLabel(feed)}</button></div>
@@ -3699,7 +3699,11 @@ function FeedDelete({ feed, draft, onListChanged }) {
         </div><${DomainLine} domain=${feed.address_host} /><${ErrorNotice} error=${action.error === dismissed.current ? null : action.error} /></div>
       <footer><button class="button" type="button" onClick=${() => firstRef.current.close()}>Cancel</button></footer>
     </dialog>
-    <dialog ref=${finalRef} class="sheet small" aria-labelledby="delete-feed-title" onClose=${discardDelete}>
+    <dialog ref=${finalRef} class="sheet small" aria-labelledby="delete-feed-title" onClose=${discardDelete} onKeyDown=${(event) => {
+      if (action.busy || !cancelOnEnter({ role: 'destructive' }, event.key, Boolean(event.target.closest('button, summary')))) return;
+      event.preventDefault();
+      finalRef.current.close();
+    }}>
       <header><h2 id="delete-feed-title">Delete the Feed</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => finalRef.current.close()}>✕</button></header>
       <div class="body">
         ${preview && html`<div class="group rows"><div class="facts delete-facts"><span class="label">File host</span><span>${preview.names.host_name}</span><span class="label">Path</span><span class="mono" data-fit-allow-break>${preview.names.path}</span></div></div>`}
@@ -3957,10 +3961,10 @@ function ArtistsAndLabels({ feed, feeds, model, update, draft, go, onListChanged
           <button class="button destructive" type="button" disabled=${linkAction.busy}
             aria-label=${`Remove ${row.entry.title || 'this feed'}`} onClick=${() => removeRow(row)}>Remove</button>
           <button class="button" type="button" disabled=${row.index === 0 || linkAction.busy}
-            aria-label=${`Move ${row.entry.title || 'this feed'} up`}
+            aria-label=${`Move Up: ${row.entry.title || 'this feed'}`}
             onClick=${() => movePublisher(row.index, -1)}>Move Up</button>
           <button class="button" type="button" disabled=${row.index === rows.length - 1 || linkAction.busy}
-            aria-label=${`Move ${row.entry.title || 'this feed'} down`}
+            aria-label=${`Move Down: ${row.entry.title || 'this feed'}`}
             onClick=${() => movePublisher(row.index, 1)}>Move Down</button>
         </div>
       </div>`)}
@@ -4624,10 +4628,14 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
   }
   // The feeds of the collection in one group (ADR 0268 item 8).
   const ownFeeds = wholeFeeds ? (mine || []).map(pickFromCollectionFeed).filter((pick) => pick && !excluded(pick)) : [];
-  const feedRow = (pick) => html`<div class="link-row playlist-pick" key=${pick.feed_guid}>
-    <span class="text"><span class="title">${pick.title || pick.feed_url || pick.feed_guid}</span></span>
-    ${hasRecommended(remoteItems, pick) ? html`<span class="summary">Recommended</span>` : html`<button class="button action" type="button" aria-label=${`Add ${pick.title || 'this feed'}`} onClick=${() => onAdd(pick)}>Add</button>`}
-  </div>`;
+  const markOf = (pick) => recommendedMark(remoteItems, pick);
+  const feedRow = (pick) => {
+    const mark = markOf(pick);
+    return html`<div class="link-row playlist-pick" key=${pick.feed_guid}>
+      <span class="text"><span class="title" data-fit-allow-break>${pick.title || pick.feed_url || pick.feed_guid}</span></span>
+      ${mark ? html`<span class="summary">${mark}</span>` : html`<button class="button action" type="button" aria-label=${`Add ${pick.title || 'this feed'}`} onClick=${() => onAdd(pick)}>Add</button>`}
+    </div>`;
+  };
   return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="playlist-picker-title" onClose=${onClose}>
     <header>
       <h2 id="playlist-picker-title">${wholeFeeds ? 'Find music to recommend' : 'Find tracks to add'}</h2>
@@ -4660,6 +4668,8 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
             onPick=${(h) => wholeFeeds
               ? onAdd({ feed_guid: h.feed_guid, feed_url: h.feed_url, title: h.title })
               : openFeed(h.feed_guid)}
+            markOf=${wholeFeeds ? markOf : undefined}
+            feedDisabled=${wholeFeeds ? (h) => Boolean(markOf(h)) : undefined}
             renderFeed=${wholeFeeds ? null : (h) => html`<div key=${h.feed_guid}>
             <button class="link-row playlist-feed" type="button" disabled=${load.busy} aria-expanded=${opened && opened.guid === h.feed_guid ? 'true' : 'false'}
               onClick=${() => openFeed(h.feed_guid)}>
@@ -4993,7 +5003,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
   };
   const useTrackFundings = () => editItem((i) => {
     const next = withTrackFundings(i, model.fundings || []);
-    return set(next, 'fundings', next.fundings.length ? withCids(next.fundings) : []);
+    return set(next, 'fundings', model.fundings?.length ? withCids(next.fundings) : addOpen([], next.fundings[0]));
   });
   const changeFundings = async (e) => {
     const select = e.target;
@@ -5020,7 +5030,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
           // row (UI finding 111). The core gives the release date.
           pub_date: () => html`<${DateTimeField} id=${`${id}-date`} label="Publication date" changed=${isChangedField(`${changedPath}/pub_date`, changedPlaces)}
               value=${item.pub_date_time} sourceText=${item.pub_date} onChange=${change('pub_date_time')} releaseDate=${feed.release_date || null}
-              note="Some apps sort the tracks by this date.">
+              note=${TRACK_PUBLICATION_NOTE}>
             ${isChangedField(`${changedPath}/pub_date`, changedPlaces) && html`<${ChangedMark} path=${`${changedPath}/pub_date`} label="Publication date" target=${`${id}-date`} />`}<//>`,
           artwork: () => {
             const imagesPath = `${changedPath}/images`;
@@ -5628,7 +5638,7 @@ export function PublisherPath({ feeds, feed, from, go }) {
 // the channel. `onMove` gets its slots, the row position and the new position.
 // The shared hook `useRowDrag` keeps the start position of a drag in a ref,
 // because WebKit stops a drag if the page changes during `dragstart` (task 254).
-function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRemoveRelease, onAddToList, onChangeRoles, linkCandidates = [], chosen = '', setChosen = () => {}, onAddLinkedRelease = () => {}, spaced = 0, onCorrectSpaces = () => {}, error = null, addMenu = null }) {
+function PageGroup({ group, busy, onMove, onOpen, pageId, onAddRelease, onAddPage, onRemoveRelease, onAddToList, onChangeRoles, linkCandidates = [], chosen = '', setChosen = () => {}, onAddLinkedRelease = () => {}, spaced = 0, onCorrectSpaces = () => {}, error = null, addMenu = null }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const headingId = `page-group-${group.id}`;
   const channel = group.rows.filter((row) => row.position !== null && row.position !== undefined);
@@ -5653,17 +5663,21 @@ function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRem
             ${isRelease
               ? row.outside ? html`<span class="releases-cover"></span>` : html`<${ArtWithDot} dot=${row.dot}><${ImageThumb} url=${row.image} glow=${row.glow} className="releases-cover" always /><//>`
               : html`<span class=${`dot ${row.dot}`} aria-hidden="true"></span>`}
-            <span class="text"><span class="label">${row.title}</span>
+            <span class="text"><span class="label" data-fit-allow-break>${row.title}</span>
               ${summary && html`<span class="summary">${summary}</span>`}
               ${row.artistLine && html`<span class="summary" data-fit-allow-break>${row.artistLine}</span>`}
-              ${isRelease && row.note && html`<span class="summary">${row.note}</span>`}
+              ${isRelease && row.note && html`<span class="summary" data-fit-allow-break>${row.note}</span>`}
+              ${row.roleLine && html`<span class="summary" data-fit-allow-break>${row.roleLine}</span>`}
+              ${row.spacedAddress && html`<span class="field-error" data-fit-allow-break>Address has a space. ${row.spacedAddress}</span>`}
               ${isRelease && row.unlistedLine && html`<span class="summary">${row.unlistedLine}</span>`}
               ${isRelease && html`<span class="summary">${row.draftLabel}</span>`}</span>
             ${!row.outside && html`<span class="go" aria-hidden="true">›</span>`}</button>
-          ${(!isRelease || (row.menu || []).length > 0) && html`<${MenuControl} row=${true} Icon=${Icon} buttonLabel="More" accessibleName=${`More for ${row.title}`}
-            menuLabel=${`More for ${row.title}`} items=${isRelease ? row.menu : [{ label: 'Open' }]}
+          ${!isRelease
+            ? html`<${CatalogRowMenu} item=${{ group: row.id, label: row.title }} rowMenu=${row.menu}
+              open=${() => onOpen(row.view)} go=${onOpen} above=${pageId} />`
+            : row.menu.length > 0 && html`<${MenuControl} row=${true} Icon=${Icon} buttonLabel="More" accessibleName=${`More for ${row.title}`}
+            menuLabel=${`More for ${row.title}`} items=${row.menu}
             onSelect=${(entry) => {
-              if (!isRelease) { onOpen(row.view); return; }
               if (entry.id === 'add-to-list') { onAddToList(row); return; }
               if (entry.id === 'remove') { onRemoveRelease(row); return; }
               if (entry.id === 'roles') { onChangeRoles(row); return; }
@@ -5764,7 +5778,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   };
   // The groups of the page (ADR 0254 item 13). The group Releases has the
   // sequence of the draft of this feed (ADR 0296 item 1).
-  const groups = publisherGroups(feed, feeds, { items, from: view && view.from }).map((group) => group.id === 'releases'
+  const groups = publisherGroups(feed, feeds, { items, from: view && view.from, linkRoles: draft.linkRoleValues }).map((group) => group.id === 'releases'
     ? {
       ...group,
       spaced,
@@ -5973,6 +5987,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       onRemoveRelease=${(row) => removeRow({ entry: row.entry, match: feeds.find((f) => f.id === row.id) || null })}
       onAddToList=${(row) => twoDrafts(linkAction, async () => (await api(`/feeds/${feed.id}/links`, { method: 'POST', body: { release: row.id } })).changed)}
       onChangeRoles=${(row) => setLinkRolesRow({ entry: row.entry, match: feeds.find((f) => f.id === row.id) })}
+      pageId=${feed.id}
       onOpen=${(target) => go(target)} onAddRelease=${() => openAddRelease(more && more.start)}
       onAddPage=${(add) => nav.addCatalogPage({ id: feed.id, role: add.id === 'publish-label' ? 'label' : 'artist' })} />`)}
     ${showSections(pageSequence('publisher'), shown)}
@@ -6840,8 +6855,8 @@ async function readDurations(model, entries) {
 }
 
 // The sheet "Feed Check" (ADR 0302 items 21 and 72 to 77). The rows come from the
-// core. The reads also run at page open (ADR 0316). The check runs when
-// the sheet opens and at **Check Again**. The
+// core. The reads run one time at page open and at **Check Again** (ADR 0388
+// item 18). The
 // duration read runs only after its button (ADR 0290 item 6). **Show What to
 // Do** and **Show the Ways** open their sheet in place of this one, with
 // **‹ Feed Check**.
@@ -6857,14 +6872,13 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
   const [grants, setGrants] = useState(null);
   useEffect(() => {
     if (!open) return;
-    check.readAgain();
     api(`/feeds/${feed.id}/grants`).then(setGrants, () => {});
   }, [feed.id, open]);
   const answer = check.check;
   const grant = hasFeedGrant(grants);
   const texts = checkTexts(answer, { grant, release });
   const rows = checkRows(answer, { release });
-  const duration = durationRow(answer, durationResult);
+  const duration = durationRow(answer, durationResult, feed);
   const pubDate = pubDateRow(answer);
   const unreadable = unreadableRows(answer);
   const busy = check.reading || check.repairing !== null;
@@ -6905,13 +6919,13 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
       ${texts.grant && html`<div class="notice" role="status">${texts.grant}</div>`}
       <${ErrorNotice} error=${actionError} action="Studio could not add the release to the page." />
       <${ErrorNotice} error=${check.error} />
-      ${texts.reading && html`<p class="hint" role="status">${texts.reading}</p>`}
-      ${texts.none && html`<p class="hint">${texts.none}</p>`}
+      ${texts.reading && (!check.error || check.reading) && html`<p class="hint" role="status">${texts.reading}</p>`}
+      ${texts.none && !check.failed && html`<p class="hint">${texts.none}</p>`}
       ${(duration || pubDate) && html`<div class="group host-ops">
         ${duration && html`<div class="host-op-row">
           <span class="text"><span class="title">${duration.title}</span>${duration.text && html`<span class="sub" role="status">${duration.text}</span>`}</span>
-          <button class="button" type="button" disabled=${busy || actionBusy || readingDurations}
-            onClick=${startDurationRead}>${readingDurations ? 'Reading…' : duration.button}</button>
+          ${duration.button && html`<button class="button" type="button" disabled=${busy || actionBusy || readingDurations}
+            onClick=${startDurationRead}>${readingDurations ? 'Reading…' : duration.button}</button>`}
         </div>`}
         ${pubDate && html`<div class="host-op-row">
           <span class="text"><span class="title">${pubDate.title}</span></span>

@@ -495,3 +495,77 @@ test('NIP-07 checks a new wrapper before it completes an incomplete sign-up', as
   await assert.rejects(() => finishNostrSignIn(first, signer, async () => { sent = true; }));
   assert.equal(sent, false);
 });
+
+test('Continue after the recovery key starts the export once', async () => {
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const sheet = app.slice(app.indexOf('function ExportSheet('), app.indexOf('function ScalePanel('));
+  assert.match(sheet, /onClick=\$\{send\}>Continue/);
+  const action = sheet.slice(sheet.indexOf('const exporting ='), sheet.indexOf('const vaultMade ='));
+  const calls = [];
+  const send = new Function('useRef', 'run', 'api', 'saveTicket', 'setRecoveryKey', 'setDone', 'folder', 'facts', 'include', 'ref',
+    `${action} return send;`)(
+    (current) => ({ current }), async (work) => work(),
+    async (path, options) => {
+      calls.push([path, options]);
+      return { ticket: 'one', file_name: 'studio.tar' };
+    },
+    (...ticket) => calls.push(ticket), (value) => calls.push(value), (value) => calls.push(value),
+    null, { holds_assets: true }, false, { current: { open: true } },
+  );
+  await Promise.all([send(), send()]);
+  assert.deepEqual(calls, [
+    ['/account/export', { method: 'POST', body: { include_assets: false } }],
+    ['one', 'studio.tar'],
+    null,
+    true,
+  ]);
+});
+
+test('the export after a new vault keeps the asset choice and can start again', async () => {
+  const { exportView, factsWithVault } = await import('../ui/move.js');
+  const facts = { vault_state: 'none', movable: false, methods: [], holds_assets: true, asset_bytes: 5, archive_bytes: 9 };
+  assert.equal(exportView(facts, { server: false }).screen, 'no-vault');
+  for (const recovery of [true, false]) {
+    const view = exportView(factsWithVault(facts, recovery), { server: false });
+    assert.equal(view.screen, 'audio', 'ADR 0385 item 28: after the vault, the sheet offers the export. Fix factsWithVault in move.js.');
+  }
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const sheet = app.slice(app.indexOf('function ExportSheet('), app.indexOf('function ScalePanel('));
+  assert.match(sheet, /extra=\$\{assetChoice\} onWork=\$\{setMaking\} onDone=\$\{vaultMade\}/);
+  // The real functions of the sheet. The user changes the check box while the
+  // vault request runs, and the first export fails.
+  const fix = 'ADR 0385 item 28: a failed export starts again without a second vault. Fix ExportSheet in app.js.';
+  const refs = [];
+  const sent = [];
+  const saved = [];
+  const dialog = { current: { open: true } };
+  let state = facts;
+  const render = (include) => {
+    let cursor = 0;
+    const useRef = (initial) => (refs[cursor++] ||= { current: initial });
+    return new Function('useRef', 'run', 'api', 'saveTicket', 'setRecoveryKey', 'setDone', 'folder', 'facts', 'include', 'setFacts', 'factsWithVault', 'ref',
+      `${sheet.slice(sheet.indexOf('const exporting ='), sheet.indexOf('const assetChoice ='))} return { send, vaultMade };`)(
+      useRef, async (work) => { try { await work(); } catch { /* The sheet shows the error. */ } },
+      async (path, options) => {
+        sent.push([path, options.body.include_assets]);
+        if (sent.length === 1) throw new Error('No space');
+        return { ticket: 'one', file_name: 'studio.tar' };
+      }, () => saved.push(1), () => {}, () => {}, null, state, include, (change) => { state = change(state); }, factsWithVault, dialog);
+  };
+  const before = render(true);
+  render(false);
+  before.vaultMade(null);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(exportView(state, { server: false }).screen, 'audio', fix);
+  await render(false).send();
+  assert.deepEqual(sent, [['/account/export', false], ['/account/export', false]], fix);
+  assert.equal(saved.length, 1, fix);
+  dialog.current = null;
+  await render(false).send();
+  assert.equal(saved.length, 1, 'ADR 0385 item 28: a closed sheet starts no download. Fix send in ExportSheet.');
+  const held = 'ADR 0385 item 28: the sheet stays open until the user has the new recovery key. Fix held in ExportSheet.';
+  assert.match(sheet, /const held = making \|\| Boolean\(recoveryKey && !kept\);/, held);
+  assert.match(sheet, /onCancel=\$\{\(event\) => \{ if \(held\) event\.preventDefault\(\); \}\}/, held);
+  assert.equal(sheet.split('disabled=${held}').length, 4, held);
+  assert.match(sheet, /in a safe place<\/label>\s*\$\{assetChoice\}/);
+});

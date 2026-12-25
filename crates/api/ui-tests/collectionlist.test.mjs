@@ -98,7 +98,7 @@ test('The sheet of a copy gives its size and the warning (ADR 0149 item 9)', () 
   assert.equal(collectionSheet('import', 'Production').warning, null);
 });
 
-test('The section has a tier, and a server has none (ADR 0149 item 5, ADR 0071)', () => {
+test('The section has a tier, and a server has none (ADR 0149 item 5, ADR 0376 item 61)', () => {
   const desktop = pageSequence('studio-settings', { server: false });
   assert.ok(desktop.some((s) => s.id === 'collections'));
   assert.equal(tierError('studio-settings', desktop), null);

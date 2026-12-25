@@ -43,3 +43,19 @@ test('each known secret value uses a secret component', () => {
     assert.match(app, tag, `ADR 0078 item 2: the secret value with the ID ${id} is not hidden. ${FIX}`);
   }
 });
+
+test('the passphrase meter shows the API warning and suggestions', async () => {
+  const { strengthAdvice } = await import('../ui/account.js');
+  assert.deepEqual(strengthAdvice({ warning: 'Common phrase', suggestions: ['Add another word'] }),
+    ['Common phrase', 'Add another word']);
+  assert.deepEqual(strengthAdvice({ warning: null, suggestions: [] }), []);
+  const app = sources.find(({ name }) => name === 'app.js').text;
+  assert.match(app.slice(app.indexOf('function Meter('), app.indexOf('function passphraseError(')), /strengthAdvice\(strength\)/);
+});
+
+test('the copy control gets the recovery key while the display stays masked', () => {
+  const app = sources.find(({ name }) => name === 'app.js').text;
+  const display = app.slice(app.indexOf('function SecretText('), app.indexOf('function FailedLine('));
+  assert.match(display, /shown \? value : '•'\.repeat/);
+  assert.match(display, /<\$\{CopyButton\} text=\$\{value\} label=\$\{name\}/);
+});

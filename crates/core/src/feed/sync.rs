@@ -420,15 +420,8 @@ pub(crate) fn write_list<T: Modeled>(
     }
     let extra: Vec<Element> = rendered.collect();
     if !extra.is_empty() {
-        let (mut index, indent) = insertion_point(
-            children,
-            &slots,
-            entries.len(),
-            before,
-            after,
-            hosted,
-            (T::NS, T::NAME),
-        );
+        let (mut index, indent) =
+            insertion_point(children, &slots, before, after, hosted, (T::NS, T::NAME));
         for element in extra {
             index = insert(children, index, indent.as_ref(), element);
             if is_new.next() == Some(true) {
@@ -523,8 +516,7 @@ pub(crate) fn write_single(
             let mut element = names.element(ns, local);
             make(&mut element, names);
             let children = parent.children_mut();
-            let (index, indent) =
-                insertion_point(children, &[], 0, before, &[], hosted, (ns, local));
+            let (index, indent) = insertion_point(children, &[], before, &[], hosted, (ns, local));
             let after = insert(children, index, indent.as_ref(), element);
             xml::format_new(parent, after - 1);
         }
@@ -774,16 +766,14 @@ fn positions(parent: &Element, mut matches: impl FnMut(&Element) -> bool) -> Vec
 fn insertion_point(
     children: &[Node],
     slots: &[usize],
-    used: usize,
     before: &[(Ns, &str)],
     after: &[(Ns, &str)],
     hosted: Option<&[HostedType]>,
     element_type: (Ns, &str),
 ) -> (usize, Option<Node>) {
-    // After the last remaining element of the same kind.
-    if used > 0
-        && let Some(&last) = slots.get(used - 1)
-    {
+    // After the last element of the same kind. Each present element holds an
+    // entry when the list grows (ADR 0367 item 26).
+    if let Some(&last) = slots.last() {
         return (last + 1, xml::indent_before(children, last));
     }
     // At the hosted position, when the parent has no element of this kind

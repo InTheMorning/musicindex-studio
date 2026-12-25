@@ -91,6 +91,7 @@ pub fn server_router(state: &Shared) -> Router {
             state.clone(),
             session::outer,
         ))
+        .layer(middleware::map_response(studio_api::no_referrer))
 }
 
 /// Add the cookie header to a response.

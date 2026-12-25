@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use super::{Entry, Feed, Person};
+use super::{Entry, Feed, Item, Person};
 use crate::nostr_events::npub_text;
 
 /// A key field that does not decode as a Nostr key.
@@ -20,46 +20,95 @@ fn is_bad(value: &str) -> bool {
     !value.is_empty() && npub_text(value).as_deref() != Some(value)
 }
 
-fn persons<'a>(out: &mut Vec<(String, &'a str)>, path: &str, list: &'a [Entry<Person>]) {
+#[derive(PartialEq, Eq, Hash)]
+enum KeyField {
+    Credit,
+    Text,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum ItemIdentity<'a> {
+    Guid(&'a str),
+    // An edit can change each other field, so these items share one identity.
+    WithoutGuid,
+}
+
+impl<'a> ItemIdentity<'a> {
+    fn of(item: &'a Item) -> Self {
+        item.guid
+            .as_deref()
+            .filter(|guid| !guid.is_empty())
+            .map_or(Self::WithoutGuid, Self::Guid)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum KeyScope<'a> {
+    Channel,
+    Track(ItemIdentity<'a>),
+    Live(ItemIdentity<'a>),
+}
+
+struct Field<'a> {
+    scope: KeyScope<'a>,
+    kind: KeyField,
+    path: String,
+    value: &'a str,
+}
+
+fn persons<'a>(
+    out: &mut Vec<Field<'a>>,
+    scope: KeyScope<'a>,
+    path: &str,
+    list: &'a [Entry<Person>],
+) {
     for (i, person) in list.iter().enumerate() {
         if let Some(npub) = person.npub.as_deref() {
-            out.push((format!("{path}persons/{i}/npub"), npub));
+            out.push(Field {
+                scope,
+                kind: KeyField::Credit,
+                path: format!("{path}persons/{i}/npub"),
+                value: npub,
+            });
         }
     }
 }
 
 /// Each key field of the feed, with its path in the JSON model.
-fn fields(feed: &Feed) -> Vec<(String, &str)> {
+fn fields(feed: &Feed) -> Vec<Field<'_>> {
     let mut out = Vec::new();
-    persons(&mut out, "", &feed.persons);
+    persons(&mut out, KeyScope::Channel, "", &feed.persons);
     for (i, txt) in feed.txts.iter().enumerate() {
         if txt.purpose.as_deref() == Some("npub") {
-            out.push((format!("txts/{i}/value"), txt.value.value.as_str()));
+            out.push(Field {
+                scope: KeyScope::Channel,
+                kind: KeyField::Text,
+                path: format!("txts/{i}/value"),
+                value: &txt.value.value,
+            });
         }
     }
     for (j, item) in feed.items.iter().enumerate() {
-        persons(&mut out, &format!("items/{j}/"), &item.persons);
+        let scope = KeyScope::Track(ItemIdentity::of(item));
+        persons(&mut out, scope, &format!("items/{j}/"), &item.persons);
     }
     for (j, live) in feed.live_items.iter().enumerate() {
-        persons(&mut out, &format!("live_items/{j}/"), &live.item.persons);
+        let scope = KeyScope::Live(ItemIdentity::of(&live.item));
+        persons(
+            &mut out,
+            scope,
+            &format!("live_items/{j}/"),
+            &live.item.persons,
+        );
     }
     out
 }
 
 impl Feed {
-    /// Each key field of the feed that is not empty and is not an `npub`
-    /// (ADR 0074 item 5). The core refuses a write for a bad key that the
-    /// hosted feed does not have.
+    /// Each invalid key field of the feed (ADR 0378 item 5).
     #[must_use]
     pub fn bad_keys(&self) -> Vec<BadKey> {
-        fields(self)
-            .into_iter()
-            .filter(|(_, value)| is_bad(value))
-            .map(|(field, value)| BadKey {
-                field,
-                value: value.to_owned(),
-            })
-            .collect()
+        self.new_bad_keys(|| None)
     }
 
     /// The text of each key field of the feed.
@@ -67,7 +116,38 @@ impl Feed {
     pub fn key_texts(&self) -> Vec<String> {
         fields(self)
             .into_iter()
-            .map(|(_, value)| value.to_owned())
+            .map(|field| field.value.to_owned())
+            .collect()
+    }
+
+    /// Each invalid key field that the hosted feed does not have (ADR 0378 item 5).
+    pub fn new_bad_keys(&self, read_hosted: impl FnOnce() -> Option<Self>) -> Vec<BadKey> {
+        let bad: Vec<_> = fields(self)
+            .into_iter()
+            .filter(|field| is_bad(field.value))
+            .collect();
+        if bad.is_empty() {
+            return Vec::new();
+        }
+        let hosted = read_hosted();
+        let mut previous = std::collections::HashMap::<_, usize>::new();
+        for field in hosted.iter().flat_map(fields) {
+            *previous
+                .entry((field.scope, field.kind, field.value))
+                .or_default() += 1;
+        }
+        bad.into_iter()
+            .filter_map(|field| {
+                let key = (field.scope, field.kind, field.value);
+                if let Some(count) = previous.get_mut(&key).filter(|count| **count > 0) {
+                    *count -= 1;
+                    return None;
+                }
+                Some(BadKey {
+                    field: field.path,
+                    value: field.value.to_owned(),
+                })
+            })
             .collect()
     }
 }

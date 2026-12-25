@@ -10608,8 +10608,8 @@ fn assert_stream_alternate(s: &Setup, guid: &str, address: &str, media_type: &st
 
 #[test]
 fn adr_0353_editor_title_change_adds_the_stream_alternate() {
-    let mut s = setup();
-    let guid = write_granted_show(&mut s);
+    let mut s = setup_with_live_without_alternate();
+    let guid = hosted_feed(&s).live_items[0].item.guid.clone().unwrap();
     let before = hosted_feed(&s).live_items[0].value.clone();
     assert_eq!(before.item.alternate_enclosures, Vec::new());
     pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
@@ -10744,8 +10744,8 @@ fn adr_0353_grant_refuses_an_unrelated_alternate_enclosure() {
 
 #[test]
 fn adr_0353_editor_new_item_uses_no_previous_item_at_its_position() {
-    let mut s = setup();
-    let old_guid = write_granted_show(&mut s);
+    let mut s = setup_with_live_without_alternate();
+    let old_guid = hosted_feed(&s).live_items[0].item.guid.clone().unwrap();
     pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
     let (mut model, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
     let fields = studio_core::live::LiveItemFields::from_live(&model.live_items[0]);
@@ -10801,4 +10801,204 @@ fn adr_0353_grant_refuses_changes_to_generated_alternate_values() {
         assert_eq!(error.kind(), PipelineErrorKind::NotCovered, "{field}");
         assert_eq!(live(&s), before);
     }
+}
+
+#[test]
+fn f230_a_second_finish_failure_leaves_blob_records_unchanged() {
+    let mut s = setup();
+    s.collection.set_feed_folder(s.feed, "album").unwrap();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let blobs = vec![KeptBlob {
+        path: "album.xml".into(),
+        sha256: "ab".repeat(32),
+        size: 3,
+    }];
+    let main = s.collection.connectors().unwrap()[0].id;
+    let main_log = record_host(&mut s, false, Some(blobs.clone()));
+    let media_dir = tempfile::tempdir().unwrap();
+    let media_host = LocalFolder::new(media_dir.path(), Some("https://media.example".into()));
+    let media = s
+        .collection
+        .add_connector(LocalFolder::KIND, "Media", &media_host.config(), None)
+        .unwrap();
+    let media_log = Arc::new(Mutex::new(Vec::new()));
+    s.hosts.insert(
+        media,
+        Box::new(Recorder {
+            inner: media_host,
+            log: Arc::clone(&media_log),
+            fail_first_finish: Mutex::new(true),
+            blobs: Some(blobs),
+        }),
+    );
+    s.collection
+        .set_files_connector(s.feed, Some(media))
+        .unwrap();
+    let file = import_file(&s, "01.mp3", b"one");
+    reference_planned(&s, file.library_file_id);
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let error = pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        &ScriptedReader::empty(),
+        s.feed,
+        &diff.id,
+    )
+    .unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::Connector);
+    assert_eq!(main_log.lock().unwrap().last().unwrap(), "finish");
+    assert_eq!(media_log.lock().unwrap().last().unwrap(), "finish failed");
+    assert_eq!(
+        s.collection.kept_blobs(main).unwrap(),
+        Vec::<KeptBlob>::new()
+    );
+    assert_eq!(
+        s.collection.kept_blobs(media).unwrap(),
+        Vec::<KeptBlob>::new()
+    );
+}
+
+#[test]
+fn f230_a_new_credit_cannot_reuse_a_hosted_bad_key() {
+    let (_, npub) = test_key();
+    let mut s = save_keys(&key_feed("hosted bad", &npub), |feed| {
+        feed.persons.push(Entry::new(studio_core::feed::Person {
+            name: "New credit".into(),
+            npub: Some("hosted bad".into()),
+            ..Default::default()
+        }));
+    });
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let error = pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        &ScriptedReader::empty(),
+        s.feed,
+        &diff.id,
+    )
+    .unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::BadKey);
+    assert!(error.to_string().contains("persons/1/npub"));
+}
+
+#[test]
+fn f230_a_moved_track_keeps_its_hosted_bad_key() {
+    let xml = FEED.replace(
+        "</channel>",
+        "<item><title>Another track</title><guid>track-2</guid><podcast:person npub=\"hosted bad\">Ann</podcast:person></item></channel>",
+    );
+    let mut s = save_keys(&xml, |feed| feed.items.rotate_right(1));
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        &ScriptedReader::empty(),
+        s.feed,
+        &diff.id,
+    )
+    .unwrap();
+}
+
+#[test]
+fn f230_a_changed_title_of_a_track_without_a_guid_keeps_its_hosted_bad_key() {
+    let xml = FEED.replace(
+        "</channel>",
+        "<item><title>No GUID</title><podcast:person npub=\"hosted bad\">Ann</podcast:person></item></channel>",
+    );
+    let mut s = save_keys(&xml, |feed| {
+        let track = feed.items.last_mut().unwrap();
+        assert_eq!(track.guid, None);
+        track.title = Some("New title".into());
+    });
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &diff.id).unwrap();
+}
+
+#[test]
+fn f230_core_edits_add_alternates_to_changed_and_new_live_items() {
+    let s = setup_with_live_without_alternate();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        let mut new = feed.live_items[0].value.clone();
+        new.item.guid = Some("new-show".into());
+        feed.live_items[0].item.title = Some("Changed show".into());
+        feed.live_items.insert(0, Entry::new(new));
+    })
+    .unwrap();
+    let (feed, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    assert_eq!(feed.live_items.len(), 2);
+    for show in feed.live_items {
+        assert_eq!(show.item.alternate_enclosures.len(), 1);
+        assert_eq!(
+            show.item.alternate_enclosures[0].default.as_deref(),
+            Some("true")
+        );
+    }
+}
+
+#[test]
+fn f230_core_edit_of_a_track_keeps_the_hosted_live_item() {
+    let s = setup_with_live_without_alternate();
+    let before = live(&s);
+    let start = before.find("<podcast:liveItem").unwrap();
+    let end = before.find("</podcast:liveItem>").unwrap() + "</podcast:liveItem>".len();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].title = Some("Changed track".into());
+    })
+    .unwrap();
+    assert!(draft_xml(&s).contains(&before[start..end]));
+}
+
+fn setup_with_live_without_alternate() -> Setup {
+    setup_with(&FEED.replace(
+        "</channel>",
+        &format!(
+            r#"<podcast:liveItem status="pending" start="{SHOW_START}" end="{SHOW_END}">
+    <title>Show</title>
+    <guid>old-show</guid>
+    <enclosure url="https://example.com/live.mp3" type="audio/mpeg"/>
+    <podcast:contentLink href="https://example.com/show">Watch</podcast:contentLink>
+</podcast:liveItem></channel>"#
+        ),
+    ))
+}
+
+#[test]
+fn f230_a_role_change_keeps_a_hosted_bad_key_but_an_added_credit_cannot_repeat_it() {
+    let xml = FEED.replace(
+        "</item>",
+        r#"<podcast:person group="music" role="artist" npub="hosted bad">Ann</podcast:person></item>"#,
+    );
+    let mut s = save_keys(&xml, |feed| {
+        feed.items[0].persons[0].role = Some("composer".into());
+    });
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &diff.id).unwrap();
+    assert_eq!(
+        hosted_feed(&s).items[0].persons[0].role.as_deref(),
+        Some("composer")
+    );
+
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0]
+            .persons
+            .push(Entry::new(studio_core::feed::Person {
+                name: "Another credit".into(),
+                npub: Some("hosted bad".into()),
+                ..Default::default()
+            }));
+    })
+    .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let error = write_s(&mut s, &diff.id).unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::BadKey);
+    assert!(error.to_string().contains("items/0/persons/1/npub"));
 }

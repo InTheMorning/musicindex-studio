@@ -310,6 +310,20 @@ pub fn local_router_with_desktop_files(
     routes
         .layer(axum::Extension(saved.clone()))
         .layer(middleware::from_fn_with_state(access, access::check))
+        .layer(middleware::map_response(no_referrer))
+}
+
+/// Set the referrer policy for a shell response (ADR 0372 item 54).
+pub fn no_referrer(
+    mut response: axum::response::Response,
+) -> std::future::Ready<axum::response::Response> {
+    use axum::http::{HeaderValue, header};
+
+    response.headers_mut().insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    std::future::ready(response)
 }
 
 /// The routes of one workspace: `/api/v1` and `/app/v1`, with the workers

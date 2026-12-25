@@ -568,45 +568,81 @@ pub fn artist_page(
     })
 }
 
-/// The artist, label and publisher names in a Catalog place (ADR 0322 item 22, ADR 0290 item 15).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum CatalogPageIdentity {
+    Guid(String),
+    Collection(FeedId),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CatalogPage {
+    identity: CatalogPageIdentity,
+    name: String,
+}
+
+impl CatalogPage {
+    fn new(row: &FeedRow, model: Option<&Feed>) -> Self {
+        let guid = model
+            .and_then(|feed| feed.podcast_guid.as_ref())
+            .or(row.podcast_guid.as_ref())
+            .or(row.known_guid.as_ref());
+        Self {
+            identity: guid.cloned().map_or(
+                CatalogPageIdentity::Collection(row.id),
+                CatalogPageIdentity::Guid,
+            ),
+            name: title(row, model),
+        }
+    }
+}
+
+fn add_page(pages: &mut Vec<CatalogPage>, page: &CatalogPage) {
+    if !pages.iter().any(|entry| entry.identity == page.identity) {
+        pages.push(page.clone());
+    }
+}
+
+fn page_names(pages: &[CatalogPage]) -> Vec<String> {
+    let mut names = Vec::new();
+    for page in pages {
+        if !names.contains(&page.name) {
+            names.push(page.name.clone());
+        }
+    }
+    names
+}
+
+/// The artist, label and publisher pages in a Catalog place (ADR 0383 item 153).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogPlaceParts {
-    /// The artist names in Catalog order.
-    pub artists: Vec<String>,
-    /// The label names in Catalog order.
-    pub labels: Vec<String>,
-    /// The publisher names in Catalog order.
-    pub publishers: Vec<String>,
+    artists: Vec<CatalogPage>,
+    labels: Vec<CatalogPage>,
+    publishers: Vec<CatalogPage>,
 }
 
 impl CatalogPlaceParts {
-    /// Give the parts that are different in `after`, with the names before
-    /// and after (ADR 0291 item 13, ADR 0292 item 9).
+    /// Give the changed parts with their names before and after (ADR 0383 item 97).
     #[must_use]
     pub fn changes_to(&self, after: &Self) -> Vec<CatalogPlaceChange> {
-        let mut changes = Vec::new();
-        if self.artists != after.artists {
-            changes.push(CatalogPlaceChange {
-                part: "artist",
-                now: self.artists.clone(),
-                after: after.artists.clone(),
-            });
-        }
-        if self.labels != after.labels {
-            changes.push(CatalogPlaceChange {
-                part: "label",
-                now: self.labels.clone(),
-                after: after.labels.clone(),
-            });
-        }
-        if self.publishers != after.publishers {
-            changes.push(CatalogPlaceChange {
-                part: "publisher",
-                now: self.publishers.clone(),
-                after: after.publishers.clone(),
-            });
-        }
-        changes
+        [
+            ("artist", &self.artists, &after.artists),
+            ("label", &self.labels, &after.labels),
+            ("publisher", &self.publishers, &after.publishers),
+        ]
+        .into_iter()
+        .filter(|(_, now, after)| {
+            now.len() != after.len()
+                || now
+                    .iter()
+                    .any(|page| !after.iter().any(|entry| entry.identity == page.identity))
+        })
+        // Two pages with one name give two entries, so a removal of one shows.
+        .map(|(part, now, after)| CatalogPlaceChange {
+            part,
+            now: now.iter().map(|page| page.name.clone()).collect(),
+            after: after.iter().map(|page| page.name.clone()).collect(),
+        })
+        .collect()
     }
 }
 
@@ -634,15 +670,15 @@ pub fn catalog_place_parts(
                 continue;
             }
             let roles = super::link_roles(feeds, page, index);
-            let name = title(row, model.as_ref());
-            if roles.contains(&PublisherRole::Artist) && !artists.contains(&name) {
-                artists.push(name.clone());
+            let page = CatalogPage::new(row, model.as_ref());
+            if roles.contains(&PublisherRole::Artist) {
+                add_page(&mut artists, &page);
             }
-            if roles.contains(&PublisherRole::Label) && !labels.contains(&name) {
-                labels.push(name.clone());
+            if roles.contains(&PublisherRole::Label) {
+                add_page(&mut labels, &page);
             }
-            if roles.contains(&PublisherRole::Hosting) && !publishers.contains(&name) {
-                publishers.push(name);
+            if roles.contains(&PublisherRole::Hosting) {
+                add_page(&mut publishers, &page);
             }
         }
         above.clear();
@@ -655,7 +691,7 @@ pub fn catalog_place_parts(
         })
     {
         let (row, model) = &feeds[page_index];
-        publishers.push(title(row, model.as_ref()));
+        publishers.push(CatalogPage::new(row, model.as_ref()));
     }
     let mut index = 0;
     while index < above.len() {
@@ -680,18 +716,23 @@ pub fn catalog_place_parts(
                 if link_roles.is_empty() {
                     link_roles.clone_from(&row.publisher_roles);
                 }
-                let name = title(row, model.as_ref());
-                if link_roles.contains(&PublisherRole::Label) && !labels.contains(&name) {
-                    labels.push(name.clone());
+                let page = CatalogPage::new(row, model.as_ref());
+                if link_roles.contains(&PublisherRole::Label) {
+                    add_page(&mut labels, &page);
                 }
-                if link_roles.contains(&PublisherRole::Hosting) && !publishers.contains(&name) {
-                    publishers.push(name);
+                if link_roles.contains(&PublisherRole::Hosting) {
+                    add_page(&mut publishers, &page);
                 }
             }
         }
         index += 1;
     }
-    let order = |name: &String| (crate::people::name_order_key(name), name.to_lowercase());
+    let order = |page: &CatalogPage| {
+        (
+            crate::people::name_order_key(&page.name),
+            page.name.to_lowercase(),
+        )
+    };
     labels.sort_by_cached_key(order);
     publishers.sort_by_cached_key(order);
     // A label page or a publisher page is not on a label, so its place has
@@ -726,8 +767,8 @@ pub fn catalog_place(
     page: FeedId,
 ) -> String {
     let parts = catalog_place_parts(feeds, kept, page);
-    let labels = parts.labels;
-    let publishers = parts.publishers;
+    let labels = page_names(&parts.labels);
+    let publishers = page_names(&parts.publishers);
     // A label page or a publisher page is not on a label, so its place names
     // only its publishers.
     let is_label = is_label_page(feeds, page);

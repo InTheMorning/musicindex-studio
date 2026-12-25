@@ -11,7 +11,7 @@ import { QUIET_BAR_LABEL, QUIET_BAR_HINT, quietBarOn, storeQuietBar } from './qu
 import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
-import { OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, HostAddressReview, breakableText } from './editor.js';
+import { OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, breakableText } from './editor.js';
 import { removeLabel, folderWriteReview } from './writeresult.js';
 import {
   recipientKey,
@@ -4982,6 +4982,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
           <div class="change-diff">
             ${!shown && html`<p class="hint" role="status">Loading the changes…</p>`}
             ${shown && shown.error && html`<${ErrorNotice} error=${shown.error} />`}
+            ${shown?.diff?.link_check?.refusal?.condition === 'index_guid' && html`<${LinkRefusal} refusal=${shown.diff.link_check.refusal} />`}
             ${shown && shown.diff && shown.diff.index_unread && html`<p class="notice" role="status">Studio could not ask Music Index about this address.</p>`}
             ${shown && shown.diff && shown.diff.guid_change && (() => {
               const guid = guidChangeView(shown.diff.guid_change, guidTexts[feed.feed_id] || '');
@@ -5018,7 +5019,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       `}
       ${addressBlocked && html`<p class="hint" role="status">${findings.address.write}</p>`}
       <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${() => findings.act(readAgain)} onClose=${() => setCorrecting(null)} />
-      ${manualUpload && html`<${ManualUploadSheet} feedId=${manualUpload.feedId} hostName=${manualUpload.hostName} diff=${manualUpload.diff}
+      ${manualUpload && html`<${ManualUploadSheet} feedId=${manualUpload.feedId} hostName=${manualUpload.hostName} diff=${manualUpload.diff} confirmGuidChange=${guidTexts[manualUpload.feedId]}
         open=${true} onClose=${() => { setManualUpload(null); manualFinish.current?.(false); manualFinish.current = null; }}
         onReview=${async () => { await loadDiff(manualUpload.feedId); }}
         onWritten=${async () => {
@@ -7563,13 +7564,13 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
   });
   const takeNewFile = async () => {
     // With edits, the user confirms the discard first (ADR 0343 item 16).
-    // Without edits, this is Read Again (ADR 0343 item 15).
+    // Read the public file again (ADR 0370 items 22 and 23).
     const discard = notice?.keep === true;
     if (discard && !await askConfirm(CONFIRMS.takeNewFile())) return;
     run(async () => {
       if (draft && !(await draft.flush())) return;
       if (discard) await api(`/feeds/${feed.id}/draft`, { method: 'DELETE' });
-      const answer = await api(`/feeds/${feed.id}/refresh`, { method: 'POST' });
+      const answer = await api(`/feeds/${feed.id}/refresh?public=true`, { method: 'POST' });
       if (draft) await draft.load();
       await onChanged(answer);
       await load();

@@ -23636,6 +23636,12 @@ async fn move_all_releases_needs_a_release_on_the_file_host() {
 /// An app with a local file host at the address of a test server, and a feed
 /// on it. The test server gives the public address and the musicindex answer.
 async fn outside_app() -> (App, studio_core::testing::TestServer, i64) {
+    outside_app_with(|_| studio_core::move_link::ScriptedReader::empty()).await
+}
+
+async fn outside_app_with(
+    reader: impl FnOnce(&studio_core::testing::TestServer) -> studio_core::move_link::ScriptedReader,
+) -> (App, studio_core::testing::TestServer, i64) {
     let server = studio_core::testing::TestServer::start(vec![]);
     let data = tempfile::tempdir().unwrap();
     let feeds = tempfile::tempdir().unwrap();
@@ -23645,6 +23651,7 @@ async fn outside_app() -> (App, studio_core::testing::TestServer, i64) {
         .unwrap()
         .with_musicindex(&server.url("/index"))
         .with_lookup_relays(vec![UNUSED_RELAY.to_owned()])
+        .with_feed_reader(std::sync::Arc::new(reader(&server)))
         .with_keysend(None)
         .with_address_check(std::sync::Arc::new(PassAll))
         .with_stream_check(std::sync::Arc::new(StubStream));
@@ -28297,4 +28304,573 @@ async fn unused_library_folder_dismiss_keeps_files_and_survives_a_new_connection
     assert!(root.join("Unused").exists());
     let (_, response) = call(&app, "GET", "/api/v1/library/unused-folders", None).await;
     assert_eq!(response["folders"], json!([]));
+}
+
+#[tokio::test]
+async fn f230_manual_guid_change_requires_confirmation_before_upload() {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let (status, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    let feed_id = studio_core::collection::FeedId(id);
+    let guid = "00000000-0000-4000-8000-000000000230";
+    studio_core::pipeline::edit_draft(&workspace.collection, feed_id, |feed| {
+        feed.podcast_guid = Some(guid.into());
+    })
+    .unwrap();
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config = '{\"keeps_address_on_replace\":true}' WHERE id = (SELECT connector_id FROM feeds WHERE id = ?1)",
+        [id],
+    )
+    .unwrap();
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert!(diff["guid_change"].is_object(), "{diff}");
+    let path = format!("/api/v1/feeds/{id}/upload-session");
+    let (status, error) = call(&app, "POST", &path, Some(json!({"diff_id": diff["id"]}))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "guid_change_unconfirmed");
+    assert!(
+        workspace
+            .collection
+            .manual_upload_session(feed_id)
+            .unwrap()
+            .is_none()
+    );
+
+    let (status, started) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({"diff_id": diff["id"], "confirm_guid_change": "Album"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    let (_, session) = call(&app, "GET", &path, None).await;
+    let ticket = session["feed"]["ticket"].as_str().unwrap();
+    let (status, _, bytes) = send_raw(&app, download_request(ticket)).await;
+    assert_eq!(status, StatusCode::OK);
+    server.set("/album.xml", 200, bytes);
+    let (status, recorded) = call(
+        &app,
+        "POST",
+        &format!("{path}/feed/address"),
+        Some(json!({"address":server.url("/album.xml"), "diff_id":diff["id"]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{recorded}");
+    assert_eq!(
+        workspace
+            .collection
+            .feed(feed_id)
+            .unwrap()
+            .known_guid
+            .as_deref(),
+        Some(guid)
+    );
+}
+
+#[tokio::test]
+async fn f230_take_new_file_reads_the_public_copy() {
+    let (app, server, id) = outside_app().await;
+    let public = FEED.replace("<title>Album</title>", "<title>Public copy</title>");
+    server.set("/album.xml", 200, public.into_bytes());
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/refresh?public=true"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["title"], "Public copy");
+    assert_eq!(
+        std::fs::read_to_string(app.feeds.path().join("album.xml")).unwrap(),
+        FEED
+    );
+}
+
+#[tokio::test]
+async fn f230_take_new_file_and_discard_starts_the_draft_from_the_public_copy() {
+    let (app, server, id) = outside_app().await;
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    model["title"] = json!("My edit");
+    let (status, _) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let public = FEED.replace("<title>Album</title>", "<title>Public copy</title>");
+    server.set("/album.xml", 200, public.into_bytes());
+
+    let (status, _) = call(&app, "DELETE", &draft_path, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/refresh?public=true"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    assert_eq!(draft["model"]["title"], "Public copy");
+    assert_eq!(draft["changed"], false);
+}
+
+#[tokio::test]
+async fn f230_the_draft_marks_a_bad_key_of_the_hosted_feed() {
+    let (app, _, id) = outside_app().await;
+    let hosted = FEED.replace(
+        "<item>",
+        "<podcast:person npub=\"hosted bad\">Ann</podcast:person><item>",
+    );
+    std::fs::write(app.feeds.path().join("album.xml"), hosted).unwrap();
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    model["persons"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "name": "Bob", "npub": "new bad" }));
+    let (_, saved) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(
+        saved["bad_keys"],
+        json!([
+            { "field": "persons/0/npub", "value": "hosted bad", "hosted": true },
+            { "field": "persons/1/npub", "value": "new bad" }
+        ])
+    );
+}
+
+#[tokio::test]
+async fn f230_an_upload_session_asks_the_index_for_the_first_address() {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let (status, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config = json_object('keeps_names', json('true'), 'keeps_address_on_replace', json('true'), 'base_url', ?2) WHERE id = (SELECT connector_id FROM feeds WHERE id = ?1)",
+        rusqlite::params![id, server.url("")],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE feeds SET last_version = NULL, known_guid = NULL WHERE id = ?1",
+        [id],
+    )
+    .unwrap();
+    server.set(
+        "/index/v1/feeds/by-url",
+        200,
+        serde_json::to_vec(&json!({"data": {
+            "feed_guid": "other-guid", "href": "/v1/feeds/other-guid",
+            "match": "feed_url", "matched_url": server.url("/album.xml")
+        }}))
+        .unwrap(),
+    );
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(diff["guid_change"]["kind"], "index_address", "{diff}");
+    let path = format!("/api/v1/feeds/{id}/upload-session");
+    let (status, error) = call(&app, "POST", &path, Some(json!({"diff_id": diff["id"]}))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "guid_change_unconfirmed");
+    let (status, started) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({"diff_id": diff["id"], "confirm_guid_change": "Album"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+}
+
+#[tokio::test]
+async fn f230_the_address_check_of_an_upload_asks_the_index_for_a_followed_url() {
+    let (app, server, id) = outside_app_with(|server| {
+        let url = server.url("/followed.xml");
+        studio_core::move_link::ScriptedReader::empty().with_feed(
+            &url,
+            &url,
+            Some("g-1"),
+            Some(&url),
+            None,
+        )
+    })
+    .await;
+    set_library_root(&app);
+    let followed = server.url("/followed.xml");
+    let xml = FEED.replace(
+        "</channel>",
+        &format!("<itunes:new-feed-url xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\">{followed}</itunes:new-feed-url></channel>"),
+    );
+    std::fs::write(app.feeds.path().join("album.xml"), &xml).unwrap();
+    server.set("/album.xml", 200, xml.into_bytes());
+    let (status, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config = json_object('keeps_names', json('true'), 'keeps_address_on_replace', json('true'), 'base_url', ?2) WHERE id = (SELECT connector_id FROM feeds WHERE id = ?1)",
+        rusqlite::params![id, server.url("")],
+    )
+    .unwrap();
+    server.set(
+        "/index/v1/feeds/by-url",
+        200,
+        serde_json::to_vec(&json!({"data": {
+            "feed_guid": "other-guid", "href": "/v1/feeds/other-guid",
+            "match": "feed_url", "matched_url": followed
+        }}))
+        .unwrap(),
+    );
+    let (status, error) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/check"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert_eq!(error["error"]["details"]["condition"], "index_guid");
+}
+
+#[tokio::test]
+async fn f230_local_responses_have_the_referrer_policy() {
+    let (app, _, file, _, _) = app_with_library_file().await;
+    let ticket = ticket_for(&app, file).await;
+    let mut refusal = request("GET", "/api/v1/feeds", None);
+    refusal.headers_mut().remove(header::AUTHORIZATION);
+    for (req, expected) in [
+        (request("GET", "/api/v1/feeds", None), StatusCode::OK),
+        (audio_request(&ticket, None), StatusCode::OK),
+        (audio_request(&"0".repeat(32), None), StatusCode::FORBIDDEN),
+        (refusal, StatusCode::UNAUTHORIZED),
+        (request("GET", "/unknown-path", None), StatusCode::NOT_FOUND),
+    ] {
+        let (status, headers, _) = send_raw(&app, req).await;
+        assert_eq!(status, expected);
+        assert_eq!(
+            headers
+                .get(header::REFERRER_POLICY)
+                .and_then(|v| v.to_str().ok()),
+            Some("no-referrer")
+        );
+    }
+}
+
+#[tokio::test]
+async fn f230_catalog_review_shows_a_move_between_artists_with_the_same_name() {
+    use studio_core::{collection::FeedId, pipeline};
+    let (app, connector) = publisher_app().await;
+    let [first, second, _, _, release] = move_pages(&app, connector).await;
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    pipeline::edit_draft(&workspace.collection, FeedId(second), |feed| {
+        feed.title = Some("First".into());
+    })
+    .unwrap();
+    let (status, linked) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{first}/links"),
+        Some(json!({"release": release})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{linked}");
+    let (status, moved) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/feeds/{release}/credits"),
+        Some(json!({"role":"artist","page":second})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{moved}");
+    let set = moved["change_set_id"].as_i64().unwrap();
+    let (_, review) = call(&app, "GET", &format!("/api/v1/change-sets/{set}"), None).await;
+    let release_row = review["catalog_changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["feed_id"] == release)
+        .expect("Review includes the release");
+    assert_eq!(release_row["artist_page_id"], second);
+    assert_eq!(
+        release_row["place_changes"],
+        json!([{"part":"artist","now":["First"],"after":["First"]}])
+    );
+}
+
+#[tokio::test]
+async fn f230_public_refresh_reads_the_host_when_the_feed_has_no_public_address() {
+    let (app, _, id) = outside_app().await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute("UPDATE feeds SET public_url = NULL WHERE id = ?1", [id])
+        .unwrap();
+    let hosted = FEED.replace("<title>Album</title>", "<title>Connector copy</title>");
+    std::fs::write(app.feeds.path().join("album.xml"), hosted).unwrap();
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/refresh?public=true"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["title"], "Connector copy");
+}
+
+#[tokio::test]
+async fn f230_the_diff_and_write_check_the_index_for_a_move() {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let lookup = "/index/v1/feeds/by-url";
+    let diff_url = format!("/api/v1/feeds/{id}/diff");
+    let (status, diff) = call(&app, "GET", &diff_url, None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert_eq!(server.requests(lookup), 0);
+
+    let new_dir = tempfile::tempdir().unwrap();
+    let new_host = add_host(&app, "New", new_dir.path(), "https://new.example").await;
+    let (status, diff) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/feeds/{id}/feed-host"),
+        Some(json!({"connector_id": new_host})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let url = diff["feed_move"]["url"].as_str().unwrap();
+    assert!(diff["link_check"]["refusal"].is_null());
+    assert!(diff["index_unread"].is_null());
+    assert_eq!(server.requests(lookup), 1);
+
+    server.set(lookup, 503, Vec::new());
+    let (_, unread) = call(&app, "GET", &diff_url, None).await;
+    assert_eq!(unread["index_unread"], true, "{unread}");
+    assert!(unread["link_check"]["refusal"].is_null());
+    assert_eq!(server.requests(lookup), 2);
+
+    server.set(
+        lookup,
+        200,
+        serde_json::to_vec(&json!({"data": {
+            "feed_guid": "other-guid", "href": "/v1/feeds/other-guid",
+            "match": "feed_url", "matched_url": url
+        }}))
+        .unwrap(),
+    );
+    let (_, refused) = call(&app, "GET", &diff_url, None).await;
+    assert_eq!(
+        refused["link_check"]["refusal"]["condition"], "index_guid",
+        "{refused}"
+    );
+    assert_eq!(refused["link_check"]["refusal"]["hops"][0]["url"], url);
+    assert_eq!(server.requests(lookup), 3);
+
+    let (status, refused) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({"diff_id":diff["id"]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert_eq!(refused["error"]["details"]["condition"], "index_guid");
+    assert_eq!(server.requests(lookup), 4);
+    assert!(!new_dir.path().join("album.xml").exists());
+}
+
+#[tokio::test]
+async fn f230_a_move_checks_the_index_without_the_workspace_lock() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let workspace = Workspace::open(data.path())
+        .unwrap()
+        .with_musicindex(&format!("http://{}", listener.local_addr().unwrap()))
+        .with_lookup_relays(vec![UNUSED_RELAY.to_owned()])
+        .with_keysend(None)
+        .with_address_check(Arc::new(PassAll));
+    let (router, handle) = crate::workspace_router(workspace);
+    let shared = handle.shared_for_test();
+    let unlocked = Arc::new(AtomicUsize::new(0));
+    let checked = unlocked.clone();
+    let index = Router::new().route(
+        "/v1/feeds/by-url",
+        axum::routing::get(move || {
+            let shared = shared.clone();
+            let checked = checked.clone();
+            async move {
+                if shared.try_lock().is_ok() {
+                    checked.fetch_add(1, Ordering::SeqCst);
+                }
+                (
+                    StatusCode::NOT_FOUND,
+                    axum::Json(json!({"error": "feed not found"})),
+                )
+            }
+        }),
+    );
+    let server = tokio::spawn(async move { axum::serve(listener, index).await.unwrap() });
+    let app = App {
+        router,
+        data,
+        feeds: tempfile::tempdir().unwrap(),
+    };
+    let host = add_host(&app, "Home", app.feeds.path(), "https://home.example").await;
+    let id = add_paid_feed(&app, host, "album.xml", FEED).await;
+    set_library_root(&app);
+    let (status, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let target = tempfile::tempdir().unwrap();
+    let new_host = add_host(&app, "New", target.path(), "https://new.example").await;
+    let (status, diff) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/feeds/{id}/feed-host"),
+        Some(json!({"connector_id": new_host})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert_eq!(unlocked.load(Ordering::SeqCst), 1);
+    let (model, _) = studio_core::pipeline::draft_model(
+        &collection_of(&app),
+        studio_core::collection::FeedId(id),
+    )
+    .unwrap();
+    let url = diff["feed_move"]["url"].as_str().unwrap();
+    let reader = studio_core::move_link::ScriptedReader::empty().with_body(
+        url,
+        studio_core::move_link::FeedBody::of(&model, url.to_owned()),
+    );
+    handle
+        .with_workspace(move |w| {
+            w.link_reader = crate::workspace::LinkReader(Arc::new(reader));
+        })
+        .await;
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({"diff_id": diff["id"]})),
+    )
+    .await;
+    assert_eq!(unlocked.load(Ordering::SeqCst), 2);
+    assert_eq!(status, StatusCode::OK, "{body}");
+    server.abort();
+}
+
+#[tokio::test]
+async fn f230_a_move_can_replace_the_guid_that_the_file_and_index_give() {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let (status, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let new_dir = tempfile::tempdir().unwrap();
+    let old = "00000000-0000-4000-8000-000000000231";
+    std::fs::write(
+        new_dir.path().join("album.xml"),
+        paid_feed("Earlier album", old, &[], &[], ""),
+    )
+    .unwrap();
+    let url = "https://new.example/album.xml";
+    server.set(
+        "/index/v1/feeds/by-url",
+        200,
+        serde_json::to_vec(&json!({"data": {
+            "feed_guid": old, "href": "/v1/feeds/old", "match": "feed_url", "matched_url": url
+        }}))
+        .unwrap(),
+    );
+    let new_host = add_host(&app, "New", new_dir.path(), "https://new.example").await;
+    let (status, scan) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/hosts/{new_host}/scan"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{scan}");
+    let (status, diff) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/feeds/{id}/feed-host"),
+        Some(json!({"connector_id": new_host, "replace": true})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert_eq!(diff["link_check"]["refusal"], Value::Null);
+    assert_eq!(diff["guid_change"]["kind"], "replaced_file");
+    assert_eq!(diff["guid_change"]["known"], old);
+    let (status, error) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({"diff_id":diff["id"]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "guid_change_unconfirmed");
+
+    server.set(
+        "/index/v1/feeds/by-url",
+        200,
+        serde_json::to_vec(&json!({"data": {
+            "feed_guid": "another-guid", "href": "/v1/feeds/another-guid",
+            "match": "feed_url", "matched_url": url
+        }}))
+        .unwrap(),
+    );
+    let (status, error) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({"diff_id":diff["id"], "confirm_guid_change":"Album"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert_eq!(error["error"]["details"]["condition"], "index_guid");
+    assert!(
+        std::fs::read_to_string(new_dir.path().join("album.xml"))
+            .unwrap()
+            .contains(old)
+    );
+
+    server.set(
+        "/index/v1/feeds/by-url",
+        200,
+        serde_json::to_vec(&json!({"data": {
+            "feed_guid": old, "href": "/v1/feeds/old", "match": "feed_url", "matched_url": url
+        }}))
+        .unwrap(),
+    );
+    let (_, answer) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({"diff_id":diff["id"], "confirm_guid_change":"Album"})),
+    )
+    .await;
+    assert_ne!(
+        answer["error"]["details"]["condition"], "index_guid",
+        "{answer}"
+    );
+    assert!(
+        !std::fs::read_to_string(new_dir.path().join("album.xml"))
+            .unwrap()
+            .contains(old)
+    );
 }

@@ -99,6 +99,31 @@ fn a_changed_split_changes_only_that_recipient() {
 }
 
 #[test]
+fn a_new_entry_goes_after_the_last_element_of_its_name() {
+    let source = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>A</title><podcast:person>Ann</podcast:person><link>https://a.example/</link><podcast:liveItem><guid isPermaLink="false">live</guid></podcast:liveItem><item><guid isPermaLink="false">one</guid></item><podcast:person>Bea</podcast:person></channel></rss>"#;
+    let after = edit(source, |f| {
+        f.persons.push(Entry::new(Person {
+            name: "Carol".into(),
+            ..Person::default()
+        }));
+        f.items.push(Entry::new(Item {
+            guid: Some("two".into()),
+            ..Item::default()
+        }));
+    });
+    let expected = source
+        .replace(
+            "Bea</podcast:person>",
+            "Bea</podcast:person><podcast:person>Carol</podcast:person>",
+        )
+        .replace(
+            "one</guid></item>",
+            r#"one</guid></item><item><guid isPermaLink="false">two</guid></item>"#,
+        );
+    assert_eq!(after, expected);
+}
+
+#[test]
 fn a_new_recipient_goes_after_the_last_recipient() {
     let after = edit(SPLIT_EXAMPLE, |f| {
         f.items[0].values[0].recipients.push(Entry::new(Recipient {

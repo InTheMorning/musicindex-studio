@@ -131,6 +131,9 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 38. A failed read of the index gives a notice and no refusal.
 39. Condition 5 requires the index lookup by URL. A stale row can stop a correct move until the index operator acts.
     The refusal explains this limit. For the lookup, see [ADR 0368](0368-feed-types-and-feed-identity.md) item 18.
+    A move with **Replace the File** has the typed confirmation of [ADR 0368](0368-feed-types-and-feed-identity.md) item 17.
+    Thus condition 5 does not refuse its destination when the index gives the GUID of the replaced file.
+    Operator choice (made by the main session on 2026-12-24, open for a reversal).
 
 ### The Two Stages
 

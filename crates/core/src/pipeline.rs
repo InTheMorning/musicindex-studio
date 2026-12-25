@@ -34,7 +34,9 @@ use crate::library::{Library, file_stamp};
 use crate::live::{self, LiveStatus};
 use crate::media::{op3_prefix, plain_address};
 use crate::medium_problem::is_podcast;
-use crate::move_link::{self, BadMoveLink, FeedReader, LinkReport, OwnedDraftLinks, Repair};
+use crate::move_link::{
+    self, BadMoveLink, CheckedLinks, FeedReader, LinkReport, OwnedDraftLinks, Repair, StageOne,
+};
 use crate::nostr_events::npub_text;
 use crate::roles;
 use crate::xml::{Document, Element, ParseError};
@@ -870,8 +872,7 @@ pub fn draft_edited(collection: &Collection, id: FeedId) -> Result<bool, Pipelin
         || !collection.draft_files(id)?.is_empty())
 }
 
-/// Read a feed that has no connector from its public address, and keep its
-/// facts in the collection (ADR 0020).
+/// Read the public file and record its feed data (ADR 0370 item 22).
 ///
 /// # Errors
 ///
@@ -894,7 +895,20 @@ pub fn refresh_public(
     crate::outside::record_read(collection, id, &read.bytes)?;
     collection.set_address(id, AddressSource::Read, Some(&read.url))?;
     sync_public_folder(collection, id, &read.bytes)?;
-    move_unedited_draft(collection, id, &read.bytes, &read.version)?;
+    if row.connector_id.is_some() && collection.draft(id)?.is_none() {
+        // The next draft of this feed starts from the connector copy, and that
+        // copy can differ from the public file (ADR 0370 items 22 and 23).
+        collection.save_draft(
+            id,
+            &DraftRow {
+                base_version: Some(read.version.clone()),
+                base_xml: read.bytes.clone(),
+                draft_xml: read.bytes.clone(),
+            },
+        )?;
+    } else {
+        move_unedited_draft(collection, id, &read.bytes, &read.version)?;
+    }
     Ok(read.feed)
 }
 
@@ -2695,6 +2709,15 @@ fn changed_draft(
     let mut feed = Feed::read(&doc)?;
     let current = feed.clone();
     change(&mut feed);
+    for entry in &mut feed.live_items {
+        let before = current.live_items.iter().find(|item| {
+            match entry.item.guid.as_deref().filter(|guid| !guid.is_empty()) {
+                Some(guid) => item.item.guid.as_deref() == Some(guid),
+                None => entry.key().is_some_and(|key| item.key() == Some(key)),
+            }
+        });
+        live::keep_stream_alternate(before.map(|item| &item.value), &mut entry.value);
+    }
     sort_changed_recipients(&current, &mut feed);
     let hosted = hosted_document(&draft);
     feed.write_hosted(&mut doc, hosted.as_ref())?;
@@ -2735,6 +2758,26 @@ pub fn guid_change_at(
             .and_then(|movement| movement.replace),
         index_at_address,
     ))
+}
+
+pub(crate) fn check_guid_confirmation(
+    change: Option<&GuidChange>,
+    confirm: Option<&str>,
+) -> Result<(), PipelineError> {
+    if let Some(change) = change {
+        let expected = change
+            .title
+            .as_deref()
+            .filter(|title| !title.trim().is_empty())
+            .unwrap_or("CHANGE");
+        if confirm.map(str::trim) != Some(expected) {
+            return Err(PipelineError::new(
+                PipelineErrorKind::GuidChangeUnconfirmed,
+                "ADR 0249 item 4: this write changes the feed GUID. Type the feed title to confirm.",
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Find the first GUID change in the draft, move and address read (ADR 0249 items 3, 8 and 9).
@@ -4038,7 +4081,11 @@ fn diff_planned(
 }
 
 /// Set the self link before Review when a manual host keeps its verified address.
-fn ensure_manual_self_link(
+///
+/// # Errors
+///
+/// Gives a pipeline error when Studio cannot read the host or change the draft.
+pub fn ensure_manual_self_link(
     collection: &Collection,
     hosts: &Hosts,
     id: FeedId,
@@ -5939,7 +5986,26 @@ pub fn write_draft(
     id: FeedId,
     approved: &DiffId,
 ) -> Result<Version, PipelineError> {
-    write_draft_signed(
+    write_draft_confirmed(
+        collection, hosts, library, addresses, reader, id, approved, None,
+    )
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the write also takes the confirmed title"
+)]
+pub(crate) fn write_draft_confirmed(
+    collection: &mut Collection,
+    hosts: &Hosts,
+    library: &Library,
+    addresses: &dyn AddressCheck,
+    reader: &dyn FeedReader,
+    id: FeedId,
+    approved: &DiffId,
+    confirm: Option<&str>,
+) -> Result<Version, PipelineError> {
+    write_draft_signed_inner(
         collection,
         hosts,
         library,
@@ -5950,6 +6016,9 @@ pub fn write_draft(
         &[],
         unix_now(),
         None,
+        None,
+        confirm,
+        &IndexAtAddress::NotAsked,
     )
 }
 
@@ -5993,6 +6062,8 @@ pub fn write_public_draft(
 pub enum LinkCheck<'a> {
     /// Run stage 1. The reader reads each followed URL.
     Check(&'a dyn FeedReader),
+    /// Use the stage 1 report that the caller made without the workspace lock.
+    Checked(&'a dyn FeedReader, &'a CheckedLinks),
     /// A granted write: it changes no link, makes no read and gets no
     /// refusal from stage 1 (ADR 0126 item 26). Only `write_granted` passes
     /// this value.
@@ -6086,6 +6157,65 @@ pub fn link_inputs_for(
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
     let moved = feed_move(collection, hosts, &row)?;
     link_inputs(hosts, &row, &draft, &feed, moved.as_ref())
+}
+
+/// Get the inputs for stage 1 without reading the destinations or Music Index.
+///
+/// # Errors
+///
+/// Gives a pipeline error when Studio cannot read the draft or its host.
+pub fn stage_one_for(
+    collection: &Collection,
+    hosts: &Hosts,
+    id: FeedId,
+) -> Result<StageOne, PipelineError> {
+    let row = collection.feed(id)?;
+    let draft = current_draft(collection, id)?;
+    let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+    let moved = feed_move(collection, hosts, &row)?;
+    let defer_destination = if let Some(moved) = &moved {
+        crate::manual_upload::temporary_base(&collection.connector(moved.connector_id)?).is_some()
+            && row
+                .connector_id
+                .is_none_or(|host| host == moved.connector_id)
+    } else {
+        false
+    };
+    stage_one(
+        hosts,
+        &row,
+        &draft,
+        &feed,
+        moved.as_ref(),
+        defer_destination,
+    )
+}
+
+fn stage_one(
+    hosts: &Hosts,
+    row: &FeedRow,
+    draft: &DraftRow,
+    feed: &Feed,
+    moved: Option<&FeedMove>,
+    defer_destination: bool,
+) -> Result<StageOne, PipelineError> {
+    let links = link_inputs(hosts, row, draft, feed, moved)?;
+    let replaced_guid = moved
+        .and_then(|moved| moved.replaces_file.as_ref())
+        .and_then(|mark| mark.guid.as_ref())
+        .filter(|old| {
+            !has_placeholder_guid(old)
+                && feed
+                    .podcast_guid
+                    .as_deref()
+                    .is_some_and(|new| new != *old && !has_placeholder_guid(new))
+        })
+        .cloned();
+    Ok(StageOne {
+        links,
+        replaced_guid,
+        defer_destination,
+    })
 }
 
 /// The refusals and the notices of stage 1 for the draft of a feed, for
@@ -6548,25 +6678,13 @@ fn write_draft_signed_inner(
             .and_then(|movement| movement.replace),
         index_at_address,
     );
-    if let Some(change) = &guid_change {
-        if matches!(links, LinkCheck::GrantedWrite) {
-            return Err(PipelineError::new(
-                PipelineErrorKind::GuidChangeRefused,
-                "ADR 0249 item 5: a connected app cannot change the feed GUID",
-            ));
-        }
-        let expected = change
-            .title
-            .as_deref()
-            .filter(|title| !title.trim().is_empty())
-            .unwrap_or("CHANGE");
-        if confirm.map(str::trim) != Some(expected) {
-            return Err(PipelineError::new(
-                PipelineErrorKind::GuidChangeUnconfirmed,
-                "ADR 0249 item 4: this write changes the feed GUID. Type the feed title to confirm.",
-            ));
-        }
+    if guid_change.is_some() && matches!(links, LinkCheck::GrantedWrite) {
+        return Err(PipelineError::new(
+            PipelineErrorKind::GuidChangeRefused,
+            "ADR 0249 item 5: a connected app cannot change the feed GUID",
+        ));
     }
+    check_guid_confirmation(guid_change.as_ref(), confirm)?;
     let (operations, _blocked) = if matches!(links, LinkCheck::GrantedWrite) {
         (Vec::new(), Vec::new())
     } else {
@@ -6630,12 +6748,29 @@ fn write_draft_signed_inner(
     // ADR 0126 stage 1: a bad link stops the write before any file
     // changes. A granted write changes no link and makes no read
     // (ADR 0126 item 26).
-    if let LinkCheck::Check(reader) = links {
-        let mut inputs = link_inputs(hosts, &row, &draft, &feed, feed_move.as_ref())?;
-        if defer_destination {
-            inputs.destination = None;
-        }
-        if let Some(refusal) = inputs.report(reader).refusal {
+    if !granted {
+        let stage = stage_one(
+            hosts,
+            &row,
+            &draft,
+            &feed,
+            feed_move.as_ref(),
+            defer_destination && feed_move.is_some(),
+        )?;
+        let refusal = match links {
+            LinkCheck::Check(reader) => stage.report(reader, None).refusal,
+            LinkCheck::Checked(_, checked) if checked.matches(&stage) => {
+                checked.report().refusal.clone()
+            }
+            LinkCheck::Checked(..) => {
+                return Err(PipelineError::new(
+                    PipelineErrorKind::DiffNotApproved,
+                    "The draft links changed. Examine the diff again.",
+                ));
+            }
+            LinkCheck::GrantedWrite => unreachable!(),
+        };
+        if let Some(refusal) = refusal {
             return Err(PipelineError::refused(refusal));
         }
     }
@@ -6693,25 +6828,18 @@ fn write_draft_signed_inner(
         )));
         return Err(error);
     }
-    // ADR 0074 item 5: a new bad key stops the write. A bad key text that
-    // the hosted feed has does not stop it.
-    let bad_keys = feed.bad_keys();
+    // ADR 0378 item 5: an unchanged hosted key can stay.
+    let bad_keys =
+        feed.new_bad_keys(|| hosted_document(&draft).and_then(|doc| Feed::read(&doc).ok()));
     if !bad_keys.is_empty() {
-        let hosted = hosted_document(&draft)
-            .and_then(|doc| Feed::read(&doc).ok())
-            .map(|f| f.key_texts())
-            .unwrap_or_default();
-        let new: Vec<String> = bad_keys
+        let places: Vec<String> = bad_keys
             .iter()
-            .filter(|b| !hosted.contains(&b.value))
             .map(|b| format!("{} ({:?})", b.field, b.value))
             .collect();
-        if !new.is_empty() {
-            return Err(PipelineError::new(
-                PipelineErrorKind::BadKey,
-                format!("these key fields are not Nostr keys: {}", new.join(", ")),
-            ));
-        }
+        return Err(PipelineError::new(
+            PipelineErrorKind::BadKey,
+            format!("these key fields are not Nostr keys: {}", places.join(", ")),
+        ));
     }
     // ADR 0303 item 39, ADR 0161 item 5: a live item with a refusal stops
     // the write before any change on a host. A warning does not stop it.
@@ -6771,7 +6899,15 @@ fn write_draft_signed_inner(
         };
         let live_version = live.as_ref().map(|f| &f.version);
         let gone = source_gone && live.is_none();
-        if !gone && live_version != draft.base_version.as_ref() {
+        // A public read gives a content version. A connector can give its own version.
+        if !gone
+            && live_version != draft.base_version.as_ref()
+            && !live.as_ref().is_some_and(|file| {
+                file.bytes == draft.base_xml
+                    && draft.base_version.as_ref()
+                        == Some(&crate::digest::content_version(&file.bytes))
+            })
+        {
             let mut error = PipelineError::new(
                 PipelineErrorKind::Conflict,
                 format!("{path} changed on the file host after the draft started"),
@@ -7780,8 +7916,7 @@ pub fn grant_blocked_by_draft(
 }
 
 /// Call `finish` on each host of `ids`, in the sequence of the host IDs.
-/// After each call, the collection keeps the blob records of the host when
-/// the host gives them (ADR 0050 items 6 and 7).
+/// After all calls succeed, record the kept blobs (ADR 0365 item 19).
 ///
 /// # Errors
 ///
@@ -7793,10 +7928,11 @@ fn finish_hosts(
 ) -> Result<(), PipelineError> {
     let mut ordered: Vec<ConnectorId> = ids.iter().copied().collect();
     ordered.sort_by_key(|id| id.0);
+    for &id in &ordered {
+        hosts.get(id)?.finish()?;
+    }
     for id in ordered {
-        let host = hosts.get(id)?;
-        host.finish()?;
-        record_host_blobs(collection, host, id, None)?;
+        record_host_blobs(collection, hosts.get(id)?, id, None)?;
     }
     Ok(())
 }
@@ -7872,7 +8008,7 @@ impl StageTwo<'_> {
         if self.defer_destination {
             return Ok(());
         }
-        let LinkCheck::Check(reader) = self.links else {
+        let (LinkCheck::Check(reader) | LinkCheck::Checked(reader, _)) = self.links else {
             return Ok(());
         };
         let Some(url) = moved.url.as_deref() else {

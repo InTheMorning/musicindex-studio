@@ -4025,3 +4025,51 @@ async fn a_recovery_session_refuses_a_remote_signer_of_another_account() {
         "method_required"
     );
 }
+
+#[tokio::test]
+async fn f230_server_responses_have_the_referrer_policy() {
+    let app = app(Signup::Invite);
+    let user = new_user(&app, "referrer@example.org", PASS_ONE).await;
+    let (_, folder) = app.state.accounts.folders().unwrap().remove(0);
+    let folder = app.state.users.folder_path(&folder);
+    let mut collection =
+        studio_core::collection::Collection::open(&folder.join("collection.sqlite")).unwrap();
+    let feed = collection.add_feed(None, None).unwrap();
+    collection.set_feed_folder(feed, "release").unwrap();
+    let library = folder.join("library/release");
+    std::fs::create_dir_all(&library).unwrap();
+    std::fs::write(library.join("clip.mp3"), b"test").unwrap();
+    let file = collection
+        .add_library_file(feed, "clip.mp3", 4, None, "audio/mpeg", true, None, None)
+        .unwrap();
+    let ticket = api(
+        &app,
+        &user,
+        "POST",
+        "/api/v1/media/tickets",
+        Some(json!({ "file": file.0 })),
+    )
+    .await;
+    assert_eq!(ticket.status, StatusCode::OK, "{}", ticket.json);
+    let played = audio(&app, Some(&user), ticket.json["ticket"].as_str().unwrap()).await;
+    assert_eq!(played.status, StatusCode::OK);
+    let mut refused = call("GET", "/auth/v1/session", None);
+    refused.host = "wrong.example.org";
+    for reply in [
+        played,
+        send(&app, call("GET", "/auth/v1/session", None)).await,
+        api(&app, &user, "GET", "/api/v1/feeds", None).await,
+        audio(&app, Some(&user), &"0".repeat(32)).await,
+        send(&app, refused).await,
+    ] {
+        assert_eq!(
+            reply
+                .headers
+                .get(header::REFERRER_POLICY)
+                .and_then(|v| v.to_str().ok()),
+            Some("no-referrer"),
+            "HTTP {}",
+            reply.status
+        );
+    }
+}

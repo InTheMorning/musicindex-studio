@@ -607,6 +607,21 @@ export function missingFileRows(rows = []) {
   }));
 }
 
+// The incorrect fields that stop a write, with the text of their notice. A bad
+// Nostr key that the hosted feed has already stops no write (ADR 0378 item 5).
+export function badFieldNotice(bad = [], shown = new Set()) {
+  const rows = bad.filter((entry) => !entry.hosted && !shown.has(entry.field));
+  if (!rows.length) return null;
+  const keys = rows.filter((entry) => entry.key).length;
+  const what = !keys ? 'an address' : keys === rows.length ? 'a Nostr key' : 'an address or a Nostr key';
+  return {
+    rows,
+    title: `Studio cannot write while ${what} is not correct.`,
+    text: ['Correct the fields with red text.', keys < rows.length && 'Each address starts with https:// or http://.',
+      keys > 0 && 'Each Nostr key starts with npub1.'].filter(Boolean).join(' '),
+  };
+}
+
 // The core gives the old address and the Warning text (ADR 0352 item 29).
 export function fileMoveRows(rows = []) {
   return rows.map((row) => ({ ...row, level: 'Warning', warning: true }));

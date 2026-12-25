@@ -118,7 +118,7 @@ export const STATUS = {
 // The fields that the core found not correct: the addresses and the Nostr
 // keys, each with its model path (ADR 0023, ADR 0074). The editor looks up a
 // field by its path in this one list.
-const badFields = (answer) => [...(answer.bad_addresses || []), ...(answer.bad_keys || [])];
+const badFields = (answer) => [...(answer.bad_addresses || []), ...(answer.bad_keys || []).map((entry) => ({ ...entry, key: true }))];
 
 // The draft of one feed. A feed ID of `null` means that the selected feed
 // needs no draft now, for example a feed that is not an album (ADR 0029

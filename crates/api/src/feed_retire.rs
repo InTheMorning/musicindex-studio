@@ -14,7 +14,7 @@ use studio_core::collection::FeedId;
 use studio_core::feed_delete;
 use studio_core::feed_retire;
 
-use crate::routes::{ApiResult, Shared, blocking, blocking_unlocked, diff_json, draft_json};
+use crate::routes::{ApiResult, Shared, blocking, blocking_unlocked, diff_after, draft_json};
 use crate::routes::{ensure_writable_draft, writer_check};
 
 /// Read the index for the facts of a feed (ADR 0228 items 20 to 22).
@@ -121,7 +121,7 @@ pub(crate) async fn delete_draft(
     if let Some(answer) = manual {
         return Ok(Json(answer));
     }
-    blocking(shared, move |w| {
+    let (summary, names, operations) = blocking(shared.clone(), move |w| {
         writer_check(w, id)?;
         let hosts = w.hosts()?;
         let library = w.library()?;
@@ -145,12 +145,25 @@ pub(crate) async fn delete_draft(
             }
         })?;
         let names = feed_retire::delete_names(&w.collection, &library, id)?;
-        let mut answer = diff_json(w, id, None)?.0;
-        answer["summary"] = json!(started.summary);
-        answer["names"] = json!(names);
-        Ok(Json(answer))
+        Ok((started.summary, names, w.collection.draft_operations(id)?))
     })
-    .await
+    .await?;
+    let mut answer = diff_after(shared.clone(), id, |_| Ok(())).await?.0;
+    // A second request can select different files during the read of the time.
+    let same = blocking(shared, move |w| {
+        Ok(w.collection.draft_operations(id)? == operations)
+    })
+    .await?;
+    if !same {
+        return Err(crate::error::ApiError::new(
+            axum::http::StatusCode::CONFLICT,
+            "diff_not_approved",
+            "The files of this deletion changed. Examine them again.",
+        ));
+    }
+    answer["summary"] = json!(summary);
+    answer["names"] = json!(names);
+    Ok(Json(answer))
 }
 
 #[derive(Deserialize)]
@@ -202,11 +215,11 @@ fn file_selection_error(error: studio_core::pipeline::PipelineError) -> crate::e
 /// Start the draft that brings the deleted file back to its address (ADR
 /// 0131 item 14). The answer is its diff.
 pub(crate) async fn restore_draft(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
-    blocking(shared, move |w| {
-        let id = FeedId(id);
+    let id = FeedId(id);
+    diff_after(shared, id, move |w| {
         let hosts = w.hosts()?;
         feed_delete::start_restore_draft(&w.collection, &hosts, id)?;
-        diff_json(w, id, None)
+        Ok(())
     })
     .await
 }

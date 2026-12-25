@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { isTitleCase } from '../ui/casing.js';
 import {
-  CONDITION_TEXT, HOP_TEXT, STAGE_TEXT, SOURCE_TEXT, DANGER_TEXT, NEXT_TEXT, REPAIRS, refusalView, refusalOfError, noticeViews, blocksWrite,
+  CONDITION_TEXT, HOP_TEXT, STAGE_TEXT, UPLOADED_TEXT, SOURCE_TEXT, DANGER_TEXT, NEXT_TEXT, REPAIRS, refusalView, refusalOfError, noticeViews, blocksWrite,
   repairButtons, repairRoute, REPLACES_POINTER_NOTE, returnWarning, returnWaitsText,
   RETURN_FOLLOWS, RETURN_UNKNOWN, RETURN_TOO_FAR,
 } from '../ui/movelink.js';
@@ -76,6 +76,7 @@ test('a refusal gives the title, the condition, the state, each hop and the repa
   assert.equal(view.title, 'Studio refuses this write.');
   assert.equal(view.text, CONDITION_TEXT.loop);
   assert.equal(view.state, STAGE_TEXT[1]);
+  assert.equal(refusalView({ condition: 'index_guid', stage: 1 }, true).state, UPLOADED_TEXT);
   assert.deepEqual(view.hops.map((h) => [h.url, h.finalUrl, h.why]), [
     ['https://c.example/a.xml', null, HOP_TEXT.feed],
     ['https://c.example/a.xml', 'https://d.example/a.xml', HOP_TEXT.revisited],
@@ -150,4 +151,16 @@ test('only a return gets the warning, and each state of the wait gives its text 
   assert.equal(returnWarning({ replaces_pointer: false }, { state: 'waits', until }), null, owner);
   assert.equal(returnWarning(null), null, owner);
   assert.equal(returnWarning(undefined), null, owner);
+});
+
+test('an index refusal explains the stale entry and keeps the source texts', () => {
+  const view = refusalView({
+    condition: 'index_guid', source: 'move', stage: 1,
+    hops: [{ url: 'https://new.example/album.xml', result: 'index_guid' }],
+  });
+  assert.equal(view.text, 'Music Index has a different feed at that address.');
+  assert.equal(view.hops[0].why, 'Music Index has a different feed at this address.');
+  assert.equal(view.indexLimit, 'If that entry is out of date, the operator of Music Index must correct it first.');
+  assert.equal(view.danger, DANGER_TEXT.move);
+  assert.equal(view.next, NEXT_TEXT.move);
 });

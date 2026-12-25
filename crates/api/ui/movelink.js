@@ -11,6 +11,7 @@ import { localTime } from './outsidecheck.js';
 export const CONDITION_TEXT = {
   loop: 'The new addresses come back to an address that they visited, or go through more than 10 addresses.',
   read_fails: 'That address does not give a correct feed, or Studio cannot read it.',
+  index_guid: 'Music Index has a different feed at that address.',
   guid_mismatch: 'The feed at that address has a different podcast:guid, so it is a different feed.',
   conflicting_names: 'The feed names two different new addresses.',
   self_link_differs: 'That address is not the address of this feed.',
@@ -48,6 +49,7 @@ export const HOP_TEXT = {
   too_large: 'The file is too large.',
   invalid_address: 'This is not an http or https address.',
   not_public: 'This is not a public address.',
+  index_guid: 'Music Index has a different feed at this address.',
   guid_mismatch: 'Has a different podcast:guid, or none.',
   names_differ: 'Names other addresses than the draft.',
   conflicting_names: 'Names two different new addresses.',
@@ -59,6 +61,9 @@ export const STAGE_TEXT = {
   1: 'Nothing changed on a file host.',
   2: 'The feed stays at its address. The new file stays on the new file host, and the next write replaces it.',
 };
+
+// The state of a feed that the user uploads by hand.
+export const UPLOADED_TEXT = 'Studio did not record a write. A file that you uploaded stays on the file host.';
 
 // The label and the route of each repair (ADR 0126 item 20). The keys are
 // the variants of `Repair`.
@@ -117,7 +122,8 @@ export function repairRoute(id) {
 
 // The text of a refusal of the core: the result of the check, or the
 // `details` of the error `bad_move_link`. `null` when `refusal` is empty.
-export function refusalView(refusal) {
+// `uploaded` is true when the user uploads the files, so a file can be public.
+export function refusalView(refusal, uploaded = false) {
   if (!refusal) return null;
   return {
     title: REFUSAL_TITLE,
@@ -125,7 +131,8 @@ export function refusalView(refusal) {
     text: Object.hasOwn(CONDITION_TEXT, refusal.condition) ? CONDITION_TEXT[refusal.condition] : UNKNOWN_CONDITION,
     danger: Object.hasOwn(DANGER_TEXT, refusal.source) ? DANGER_TEXT[refusal.source] : '',
     next: Object.hasOwn(NEXT_TEXT, refusal.source) ? NEXT_TEXT[refusal.source] : '',
-    state: Object.hasOwn(STAGE_TEXT, refusal.stage) ? STAGE_TEXT[refusal.stage] : '',
+    indexLimit: refusal.condition === 'index_guid' ? 'If that entry is out of date, the operator of Music Index must correct it first.' : '',
+    state: uploaded ? UPLOADED_TEXT : Object.hasOwn(STAGE_TEXT, refusal.stage) ? STAGE_TEXT[refusal.stage] : '',
     hops: (refusal.hops || []).map((hop) => ({
       url: hop.url,
       finalUrl: hop.final_url || null,

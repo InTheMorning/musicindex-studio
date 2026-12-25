@@ -594,17 +594,50 @@ fn unix_seconds() -> i64 {
         })
 }
 
+/// Earlier sessions store an array of rows.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum SavedRows {
+    Confirmed {
+        rows: Vec<UploadRow>,
+        confirm_guid_change: String,
+    },
+    Rows(Vec<UploadRow>),
+}
+
+impl SavedRows {
+    fn decode(json: &str) -> Result<Self, UploadError> {
+        serde_json::from_str(json).map_err(|error| {
+            UploadError::Pipeline(PipelineError::new(
+                PipelineErrorKind::InvalidOperation,
+                format!("Studio cannot read the upload session rows. {error}"),
+            ))
+        })
+    }
+
+    fn confirmation(&self) -> Option<&str> {
+        match self {
+            Self::Confirmed {
+                confirm_guid_change,
+                ..
+            } => Some(confirm_guid_change),
+            Self::Rows(_) => None,
+        }
+    }
+
+    fn into_rows(self) -> Vec<UploadRow> {
+        match self {
+            Self::Confirmed { rows, .. } | Self::Rows(rows) => rows,
+        }
+    }
+}
+
 fn rows_of(session: &ManualUploadSession) -> Result<Vec<UploadRow>, UploadError> {
     decode_rows(&session.rows_json)
 }
 
 pub(crate) fn decode_rows(rows_json: &str) -> Result<Vec<UploadRow>, UploadError> {
-    serde_json::from_str(rows_json).map_err(|error| {
-        UploadError::Pipeline(PipelineError::new(
-            pipeline::PipelineErrorKind::InvalidOperation,
-            format!("the rows of the upload session are not valid: {error}"),
-        ))
-    })
+    Ok(SavedRows::decode(rows_json)?.into_rows())
 }
 
 fn load_session(
@@ -623,10 +656,33 @@ fn save_session(
     session: &mut ManualUploadSession,
     rows: &[UploadRow],
 ) -> Result<(), UploadError> {
-    session.rows_json = serde_json::to_string(rows).map_err(|error| {
+    let current = SavedRows::decode(&session.rows_json)?;
+    put_session(collection, session, rows, current.confirmation())
+}
+
+fn put_session(
+    collection: &Collection,
+    session: &mut ManualUploadSession,
+    rows: &[UploadRow],
+    confirm_guid_change: Option<&str>,
+) -> Result<(), UploadError> {
+    #[derive(Serialize)]
+    struct ConfirmedRows<'a> {
+        rows: &'a [UploadRow],
+        confirm_guid_change: &'a str,
+    }
+
+    session.rows_json = match confirm_guid_change {
+        Some(confirm_guid_change) => serde_json::to_string(&ConfirmedRows {
+            rows,
+            confirm_guid_change,
+        }),
+        None => serde_json::to_string(rows),
+    }
+    .map_err(|error| {
         UploadError::Pipeline(PipelineError::new(
             pipeline::PipelineErrorKind::InvalidOperation,
-            format!("the rows of the upload session cannot be saved: {error}"),
+            format!("Studio cannot save the upload session rows. {error}"),
         ))
     })?;
     session.updated_at = unix_seconds();
@@ -653,10 +709,43 @@ pub fn start(
     feed: FeedId,
     diff_id: &str,
 ) -> Result<Vec<UploadRow>, UploadError> {
+    start_confirmed(
+        collection,
+        hosts,
+        library,
+        web,
+        feed,
+        diff_id,
+        None,
+        &pipeline::IndexAtAddress::NotAsked,
+    )
+}
+
+/// Start the session with the title that confirms a GUID change.
+///
+/// # Errors
+///
+/// Gives the errors of [`start`] or refuses a GUID change without confirmation.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "each part of the approved upload is a separate value"
+)]
+pub fn start_confirmed(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    web: &Web,
+    feed: FeedId,
+    diff_id: &str,
+    confirm_guid_change: Option<&str>,
+    index_at_address: &pipeline::IndexAtAddress,
+) -> Result<Vec<UploadRow>, UploadError> {
     manual_host(collection, feed)?;
     if current_diff_id(collection, hosts, library, feed)? != diff_id {
         return Err(UploadError::DiffNotApproved);
     }
+    let guid_change = pipeline::guid_change_at(collection, feed, index_at_address)?;
+    pipeline::check_guid_confirmation(guid_change.as_ref(), confirm_guid_change)?;
     let draft = pipeline::current_draft(collection, feed)?;
     let row = collection.feed(feed)?;
     let address = row
@@ -681,7 +770,8 @@ pub fn start(
         rows_json: String::new(),
         updated_at: 0,
     };
-    save_session(collection, &mut session, &rows)?;
+    let confirmation = guid_change.and(confirm_guid_change);
+    put_session(collection, &mut session, &rows, confirmation)?;
     Ok(rows)
 }
 
@@ -702,8 +792,9 @@ pub fn view(
     let rows = refresh_rows(collection, hosts, feed, previous)?;
     save_session(collection, &mut session, &rows)?;
     let done = files_done(&rows);
-    let feed_ready =
-        done && current_diff_id(collection, hosts, library, feed)? == session.approved_diff_id;
+    let feed_ready = done
+        && current_diff_id(collection, hosts, library, feed)? == session.approved_diff_id
+        && session_confirmation(collection, feed, &session).is_ok();
     Ok(SessionView {
         rows,
         files_done: done,
@@ -863,7 +954,7 @@ fn approved_session(
     library: &Library,
     feed: FeedId,
     diff_id: &str,
-) -> Result<ManualUploadSession, UploadError> {
+) -> Result<(ManualUploadSession, Option<String>), UploadError> {
     let (session, rows) = load_session(collection, feed)?;
     if session.approved_diff_id != diff_id {
         return Err(UploadError::NoSession);
@@ -874,7 +965,20 @@ fn approved_session(
     if current_diff_id(collection, hosts, library, feed)? != diff_id {
         return Err(UploadError::DiffNotApproved);
     }
-    Ok(session)
+    let confirmation = session_confirmation(collection, feed, &session)?;
+    Ok((session, confirmation))
+}
+
+fn session_confirmation(
+    collection: &Collection,
+    feed: FeedId,
+    session: &ManualUploadSession,
+) -> Result<Option<String>, UploadError> {
+    let rows = SavedRows::decode(&session.rows_json)?;
+    let confirmation = rows.confirmation();
+    let change = pipeline::guid_change(collection, feed)?;
+    pipeline::check_guid_confirmation(change.as_ref(), confirmation)?;
+    Ok(confirmation.map(str::to_owned))
 }
 
 /// Give the approved feed bytes for **Save File** of the feed row, with the
@@ -892,7 +996,7 @@ pub fn feed_download(
     diff_id: &str,
 ) -> Result<(Vec<u8>, String), UploadError> {
     manual_host(collection, feed)?;
-    let session = approved_session(collection, hosts, library, feed, diff_id)?;
+    let (session, _) = approved_session(collection, hosts, library, feed, diff_id)?;
     // Item 19: before Save File, the core repeats the live check of item 13.
     let row = collection.feed(feed)?;
     let address = row
@@ -1209,7 +1313,7 @@ fn write_feed_verified(
     allow_new_address: bool,
 ) -> Result<(), UploadError> {
     let (connector_id, connector_row) = manual_host(collection, feed)?;
-    let session = approved_session(collection, &hosts, library, feed, diff_id)?;
+    let (session, confirmation) = approved_session(collection, &hosts, library, feed, diff_id)?;
     // The live check ran before Save File (item 19). The address can now hold
     // the new upload, so the write does not read it again. The verified
     // connector gives the snapshot of item 13 as the live file.
@@ -1255,7 +1359,16 @@ fn write_feed_verified(
     let model = Feed::read(&Document::parse_bytes(&draft.draft_xml).map_err(PipelineError::from)?)
         .map_err(PipelineError::from)?;
     let announces = pipeline::hide_change(collection, feed, &draft, &model)?.announces;
-    pipeline::write_draft(collection, &hosts, library, web, reader, feed, &approved)?;
+    pipeline::write_draft_confirmed(
+        collection,
+        &hosts,
+        library,
+        web,
+        reader,
+        feed,
+        &approved,
+        confirmation.as_deref(),
+    )?;
     collection.set_feed_location(feed, connector_id, &path, Some(address))?;
     collection.record_manual_feed_address(feed, address)?;
     if allow_new_address && before.as_deref().is_some_and(|before| before != address) {

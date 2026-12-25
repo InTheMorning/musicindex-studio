@@ -3777,12 +3777,24 @@ pub(crate) async fn set_release_kind(
     .await
 }
 
-pub(crate) async fn refresh_feed(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+#[derive(Deserialize)]
+pub(crate) struct RefreshFeedQuery {
+    #[serde(default)]
+    public: bool,
+}
+
+pub(crate) async fn refresh_feed(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Query(query): Query<RefreshFeedQuery>,
+) -> ApiResult {
     blocking(shared, move |w| {
         let id = FeedId(id);
         let row = w.collection.feed(id)?;
-        let Some(connector_id) = row.connector_id else {
-            // A read-only feed reads from its public address (ADR 0020).
+        let Some(connector_id) = row
+            .connector_id
+            .filter(|_| !query.public || row.public_url.is_none())
+        else {
             let hosted = pipeline::refresh_public(&mut w.collection, &w.web, id)?;
             w.record_remote_files(id, &hosted);
             return to_json(w.collection.feed(id)?);
@@ -6344,13 +6356,27 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
     let (model, revision) = pipeline::draft_model(&w.collection, id)?;
     let changed = pipeline::draft_changed(&w.collection, id)?;
     let bad_addresses = model.bad_addresses();
-    let bad_keys = model.bad_keys();
+    let base = draft_source(w, id)?;
+    // The hosted feed can keep its bad key, so that key stops no write
+    // (ADR 0378 item 5).
+    let new_bad_keys = model.new_bad_keys(|| base.clone());
+    let bad_keys: Vec<_> = model
+        .bad_keys()
+        .into_iter()
+        .map(|key| {
+            let mut entry = json!(key);
+            if !new_bad_keys.contains(&key) {
+                entry["hosted"] = json!(true);
+            }
+            entry
+        })
+        .collect();
     let hidden = model.hidden();
     let live_problems = live::problems(&model);
     // Each person keeps its own list, so the panel "From People" can name the
     // person and use its proposals (ADR 0280 items 3 and 4).
     let proposals = change_set::proposals(&w.collection, &[id])?;
-    let changed_places = draft_source(w, id)?
+    let changed_places = base
         .map(|base| studio_core::review::changed_places(&base, &model))
         .unwrap_or_default();
     let op3_tracks = json!({
@@ -6625,16 +6651,19 @@ pub(crate) async fn post_draft_merge(
 /// and releases the lock. The reads then run with no lock, so that a slow
 /// host does not stop another request. The route changes nothing.
 pub(crate) async fn link_check(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
-    let (links, reader) = blocking(shared, move |w| {
+    let request = blocking(shared, move |w| {
         let id = FeedId(id);
         ensure_draft(w, id)?;
         let hosts = w.hosts()?;
-        let links = pipeline::link_inputs_for(&w.collection, &hosts, id)?;
-        Ok((links, w.link_reader.clone()))
+        LinkRequest::new(w, &hosts, id, false)
     })
     .await?;
-    let report = blocking_unlocked(move || Ok(links.report(reader.0.as_ref()))).await?;
-    to_json(report)
+    let checked = blocking_unlocked(move || Ok(request.read().checked)).await?;
+    let mut response = to_json(checked.report())?;
+    if checked.index_unread() {
+        response.0["index_unread"] = json!(true);
+    }
+    Ok(response)
 }
 
 #[derive(Deserialize)]
@@ -7063,56 +7092,59 @@ fn draft_time_url(w: &Workspace, id: FeedId) -> Option<String> {
 /// Run `prepare` under the lock, and then give the diff of the draft with
 /// its build date (ADR 0127 items 4 to 12). Each route that gives a diff
 /// goes through this function.
-async fn diff_after<P>(shared: Shared, id: FeedId, prepare: P) -> ApiResult
+pub(crate) async fn diff_after<P>(shared: Shared, id: FeedId, prepare: P) -> ApiResult
 where
     P: FnOnce(&mut Workspace) -> Result<(), ApiError> + Send + 'static,
 {
-    let (checked, urls, revision, temporary, mut missing, files, streams) = with_checked_time(
-        shared.clone(),
-        move |w| {
-            prepare(w)?;
-            // A draft with no change, or with its new date, needs no time
-            // (ADR 0127 items 4 and 5).
-            Ok(if pipeline::needs_build_date(&w.collection, id)? {
-                TimeNeed::Servers {
-                    feed_url: draft_time_url(w, id),
-                }
-            } else {
-                TimeNeed::None
-            })
-        },
-        move |w, checked| {
-            pipeline::set_build_date(&w.collection, id, checked)?;
-            let hosts = w.hosts()?;
-            let inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
-            let temporary = studio_core::feed_reads::TemporaryFiles::for_feed(
-                &w.collection,
-                &hosts,
-                id,
-                &inputs.links.feed,
-            )?;
-            let missing = crate::feed_check::stored(w, id, &inputs.base_key)
-                .map(|net| net.missing_files.clone())
-                .unwrap_or_default();
-            Ok((
-                checked,
-                pipeline::changed_live_stream_urls(&w.collection, id)?,
-                inputs.revision,
-                temporary,
-                missing,
-                w.file_reader.clone(),
-                w.stream_checker(),
-            ))
-        },
-    )
-    .await?;
-    let (answers, missing) = blocking_unlocked(move || {
+    let (checked, urls, revision, temporary, mut missing, files, streams, links) =
+        with_checked_time(
+            shared.clone(),
+            move |w| {
+                prepare(w)?;
+                // A draft with no change, or with its new date, needs no time
+                // (ADR 0127 items 4 and 5).
+                Ok(if pipeline::needs_build_date(&w.collection, id)? {
+                    TimeNeed::Servers {
+                        feed_url: draft_time_url(w, id),
+                    }
+                } else {
+                    TimeNeed::None
+                })
+            },
+            move |w, checked| {
+                pipeline::set_build_date(&w.collection, id, checked)?;
+                let hosts = w.hosts()?;
+                pipeline::ensure_manual_self_link(&w.collection, &hosts, id)?;
+                let inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
+                let temporary = studio_core::feed_reads::TemporaryFiles::for_feed(
+                    &w.collection,
+                    &hosts,
+                    id,
+                    &inputs.links.feed,
+                )?;
+                let missing = crate::feed_check::stored(w, id, &inputs.base_key)
+                    .map(|net| net.missing_files.clone())
+                    .unwrap_or_default();
+                Ok((
+                    checked,
+                    pipeline::changed_live_stream_urls(&w.collection, id)?,
+                    inputs.revision,
+                    temporary,
+                    missing,
+                    w.file_reader.clone(),
+                    w.stream_checker(),
+                    LinkRequest::new(w, &hosts, id, true)?,
+                ))
+            },
+        )
+        .await?;
+    let (answers, missing, links) = blocking_unlocked(move || {
         temporary.update_missing(files.0.as_ref(), &mut missing);
         let answers = urls
             .into_iter()
             .map(|url| (url.clone(), streams.check_stream(&url)))
             .collect();
-        Ok((answers, missing))
+        Ok((answers, missing, links.read()))
     })
     .await?;
     blocking(shared, move |w| {
@@ -7121,15 +7153,11 @@ where
             id,
             checked,
             &AnsweredStreams(answers),
-            Some((&revision, &missing)),
+            (&revision, &missing),
+            &links,
         )
     })
     .await
-}
-
-pub(crate) fn diff_json(w: &Workspace, id: FeedId, checked: Option<CheckedTime>) -> ApiResult {
-    let streams = w.stream_checker();
-    diff_json_with_streams(w, id, checked, streams.as_ref(), None)
 }
 
 struct AnsweredStreams(HashMap<String, studio_core::stream::StreamStatus>);
@@ -7152,7 +7180,8 @@ fn diff_json_with_streams(
     id: FeedId,
     checked: Option<CheckedTime>,
     streams: &dyn studio_core::stream::StreamCheck,
-    missing: Option<(&str, &HashMap<String, u16>)>,
+    missing: (&str, &HashMap<String, u16>),
+    links: &ReviewLinks,
 ) -> ApiResult {
     let hosts = w.hosts()?;
     let library = w.library()?;
@@ -7175,11 +7204,11 @@ fn diff_json_with_streams(
     } else {
         None
     };
-    let (index_at_address, index_unread) = index_at_draft_address(w, id)?;
-    let guid_change = pipeline::guid_change_at(&w.collection, id, &index_at_address)?;
+    links.check_current(w, &hosts, id)?;
+    let guid_change = pipeline::guid_change_at(&w.collection, id, &links.index_at_address)?;
     let also_write = linked_feeds_to_write(w, &library, id)?;
     let check_inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
-    let missing_files = missing
+    let missing_files = Some(missing)
         .filter(|(revision, _)| *revision == check_inputs.revision)
         .map(|(_, missing)| missing)
         .or_else(|| {
@@ -7227,6 +7256,7 @@ fn diff_json_with_streams(
         "build_date": build_date,
         "newer_writer": newer_writer,
         "page_refusal": page_refusal,
+        "link_check": links.checked.report(),
         "index_warning": feed_index_warning(w, id)?,
         "page_refusal_link": page_refusal_link,
         "also_write": also_write,
@@ -7244,37 +7274,149 @@ fn diff_json_with_streams(
     if let Some(change) = guid_change {
         response["guid_change"] = json!(change);
     }
-    if index_unread {
+    if links.checked.index_unread()
+        || matches!(links.index_at_address, pipeline::IndexAtAddress::Unread)
+    {
         response["index_unread"] = json!(true);
     }
     Ok(Json(response))
 }
 
-fn index_at_draft_address(
+fn first_write_address(
     w: &Workspace,
+    hosts: &Hosts,
     id: FeedId,
-) -> Result<(pipeline::IndexAtAddress, bool), ApiError> {
+) -> Result<Option<String>, ApiError> {
     let row = w.collection.feed(id)?;
     if row.last_version.is_some() || w.collection.feed_write(id)?.is_some() {
-        return Ok((pipeline::IndexAtAddress::NotAsked, false));
+        return Ok(None);
     }
-    let Some(address) = draft_time_url(w, id) else {
-        return Ok((pipeline::IndexAtAddress::NotAsked, false));
-    };
-    match w.index.feeds_by_url(&address) {
-        Ok(rows) => Ok((
-            pipeline::IndexAtAddress::Read(
-                rows.into_iter()
-                    .filter(|(_, matched)| {
-                        matched == &address
-                            || studio_core::feed_check::same_but_spelling(matched, &address)
-                    })
-                    .collect(),
-            ),
-            false,
-        )),
-        Err(_) => Ok((pipeline::IndexAtAddress::Unread, true)),
+    Ok(pipeline::time_url(&w.collection, hosts, id)?)
+}
+
+struct LinkRequest {
+    stage: move_link::StageOne,
+    first_address: Option<String>,
+    index: MusicIndex,
+    reader: crate::workspace::LinkReader,
+}
+
+struct ReviewLinks {
+    checked: move_link::CheckedLinks,
+    first_address: Option<String>,
+    index_at_address: pipeline::IndexAtAddress,
+}
+
+impl LinkRequest {
+    fn new(
+        w: &Workspace,
+        hosts: &Hosts,
+        id: FeedId,
+        check_first_write: bool,
+    ) -> Result<Self, ApiError> {
+        Ok(Self {
+            stage: pipeline::stage_one_for(&w.collection, hosts, id)?,
+            first_address: if check_first_write {
+                first_write_address(w, hosts, id)?
+            } else {
+                None
+            },
+            index: w.index.clone(),
+            reader: w.link_reader.clone(),
+        })
     }
+
+    fn read(self) -> ReviewLinks {
+        // Stage 1 and the first-write check can ask for the same address.
+        let mut answers = HashMap::new();
+        let mut lookup = |url: &str| {
+            answers
+                .entry(url.to_owned())
+                .or_insert_with(|| self.index.feeds_by_url(url).ok())
+                .clone()
+        };
+        let checked = self.stage.check(self.reader.0.as_ref(), &mut lookup);
+        let index_at_address = match self.first_address.as_deref() {
+            Some(address) => match lookup(address) {
+                Some(rows) => pipeline::IndexAtAddress::Read(
+                    rows.into_iter()
+                        .filter(|(_, matched)| {
+                            matched == address
+                                || studio_core::feed_check::same_but_spelling(matched, address)
+                        })
+                        .collect(),
+                ),
+                None => pipeline::IndexAtAddress::Unread,
+            },
+            None => pipeline::IndexAtAddress::NotAsked,
+        };
+        ReviewLinks {
+            checked,
+            first_address: self.first_address,
+            index_at_address,
+        }
+    }
+}
+
+impl ReviewLinks {
+    fn check_upload(&self, w: &Workspace, hosts: &Hosts, id: FeedId) -> Result<(), ApiError> {
+        if !self
+            .checked
+            .matches(&pipeline::stage_one_for(&w.collection, hosts, id)?)
+        {
+            return Err(stale_links());
+        }
+        if let Some(refusal) = &self.checked.report().refusal
+            && refusal.condition == move_link::Condition::IndexGuid
+        {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "bad_move_link",
+                refusal.to_string(),
+            )
+            .with_details(json!(refusal)));
+        }
+        Ok(())
+    }
+
+    fn check_current(&self, w: &Workspace, hosts: &Hosts, id: FeedId) -> Result<(), ApiError> {
+        if self.first_address != first_write_address(w, hosts, id)?
+            || !self
+                .checked
+                .matches(&pipeline::stage_one_for(&w.collection, hosts, id)?)
+        {
+            return Err(stale_links());
+        }
+        Ok(())
+    }
+}
+
+fn stale_links() -> ApiError {
+    ApiError::new(
+        StatusCode::CONFLICT,
+        "diff_not_approved",
+        "The draft links changed. Examine the diff again.",
+    )
+}
+
+async fn read_upload_links(
+    shared: Shared,
+    id: FeedId,
+    check_first_write: bool,
+) -> Result<Option<ReviewLinks>, ApiError> {
+    let request = blocking(shared, move |w| {
+        if w.collection.draft(id)?.is_none() {
+            return Ok(None);
+        }
+        Ok(Some(LinkRequest::new(
+            w,
+            &w.hosts()?,
+            id,
+            check_first_write,
+        )?))
+    })
+    .await?;
+    blocking_unlocked(move || Ok(request.map(LinkRequest::read))).await
 }
 
 /// The feeds with a changed link for Review (ADR 0251 item 2).
@@ -7435,6 +7577,7 @@ pub(crate) fn upload_error(error: manual_upload::UploadError) -> ApiError {
 #[derive(Deserialize)]
 pub(crate) struct ManualSessionRequest {
     diff_id: String,
+    confirm_guid_change: Option<String>,
 }
 
 /// Start or restart the upload session of the approved diff (ADR 0293 item 13).
@@ -7443,12 +7586,20 @@ pub(crate) async fn start_manual_upload_session(
     Path(id): Path<i64>,
     Json(body): Json<ManualSessionRequest>,
 ) -> ApiResult {
+    // The session keeps the confirmation of a GUID change, so only its start
+    // asks for the first address (ADR 0368 item 18).
+    let links = read_upload_links(shared.clone(), FeedId(id), true).await?;
     blocking(shared, move |w| {
         let id = FeedId(id);
         let hosts = w.hosts()?;
+        if let Some(links) = &links {
+            links.check_upload(w, &hosts, id)?;
+        }
         let library = w.library()?;
-        let rows = manual_upload::start(&w.collection, &hosts, &library, &w.web, id, &body.diff_id)
-            .map_err(upload_error)?;
+        let rows = manual_upload::start_confirmed(
+            &w.collection, &hosts, &library, &w.web, id, &body.diff_id, body.confirm_guid_change.as_deref(),
+            links.as_ref().map_or(&pipeline::IndexAtAddress::NotAsked, |links| &links.index_at_address),
+        ).map_err(upload_error)?;
         Ok(Json(json!({
             "feed_id": id.0,
             "rows": rows,
@@ -7742,9 +7893,14 @@ pub(crate) async fn save_manual_upload_files(
 
 /// Check the public files of a folder or a manual file host.
 pub(crate) async fn check_upload(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+    let links = read_upload_links(shared.clone(), FeedId(id), false).await?;
     blocking(shared, move |w| {
         let _work = w.work().write();
         let hosts = w.hosts()?;
+        // The check can record the write (ADR 0382 item 36).
+        if let Some(links) = &links {
+            links.check_upload(w, &hosts, FeedId(id))?;
+        }
         let library = w.library()?;
         let result = manual_upload::check_upload(&mut w.collection, hosts, &library, &w.web, w.link_reader.0.as_ref(), FeedId(id)).map_err(upload_error)?;
         w.announcer.wake();
@@ -7804,10 +7960,14 @@ pub(crate) async fn write_manual_upload_feed(
     Path(id): Path<i64>,
     Json(body): Json<ManualFeedAddressRequest>,
 ) -> ApiResult {
+    let links = read_upload_links(shared.clone(), FeedId(id), false).await?;
     blocking(shared, move |w| {
         // The write counts as work until it ends (ADR 0124 item 17).
         let _work = w.work().write();
         let hosts = w.hosts()?;
+        if let Some(links) = &links {
+            links.check_upload(w, &hosts, FeedId(id))?;
+        }
         let library = w.library()?;
         manual_upload::write_feed(
             &mut w.collection,
@@ -7835,9 +7995,13 @@ pub(crate) async fn use_new_manual_upload_address(
     Path(id): Path<i64>,
     Json(body): Json<ManualFeedAddressRequest>,
 ) -> ApiResult {
+    let links = read_upload_links(shared.clone(), FeedId(id), false).await?;
     blocking(shared, move |w| {
         let _work = w.work().write();
         let hosts = w.hosts()?;
+        if let Some(links) = &links {
+            links.check_upload(w, &hosts, FeedId(id))?;
+        }
         let library = w.library()?;
         manual_upload::use_new_address(
             &mut w.collection,
@@ -7886,11 +8050,27 @@ pub(crate) async fn write_feed(
     Path(id): Path<i64>,
     Json(body): Json<Write>,
 ) -> ApiResult {
+    let id = FeedId(id);
+    let (request, work) = blocking(shared.clone(), move |w| {
+        if w.collection.feed(id)?.connector_id.is_none()
+            && w.collection.draft_feed_move(id)?.is_none()
+        {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "read_only",
+                "Choose a file host for this feed first.",
+            ));
+        }
+        Ok((
+            LinkRequest::new(w, &w.hosts()?, id, true)?,
+            w.work().write(),
+        ))
+    })
+    .await?;
+    let review_links = blocking_unlocked(move || Ok(request.read())).await?;
     let (answer, return_read) = blocking(shared.clone(), move |w| {
         // The write counts as work until it ends (ADR 0124 item 17).
-        let _work = w.work().write();
-        let id = FeedId(id);
-        let (index_at_address, _) = index_at_draft_address(w, id)?;
+        let _work = work;
         let signed = body
             .signed_events
             .iter()
@@ -7928,6 +8108,9 @@ pub(crate) async fn write_feed(
             plan_time,
             signed: signed.clone(),
         })?;
+        if review_links.first_address != first_write_address(w, &hosts, id)? {
+            return Err(stale_links());
+        }
         let library = w.library()?;
         // The write deletes the draft. Keep the feed that the write puts
         // on the host, for the remote file records.
@@ -7974,7 +8157,7 @@ pub(crate) async fn write_feed(
             &hosts,
             &library,
             addresses,
-            pipeline::LinkCheck::Check(w.link_reader.0.as_ref()),
+            pipeline::LinkCheck::Checked(w.link_reader.0.as_ref(), &review_links.checked),
             streams.as_ref(),
             id,
             &approved,
@@ -7982,7 +8165,7 @@ pub(crate) async fn write_feed(
             now,
             public.then_some(&w.web),
             body.confirm_guid_change.as_deref(),
-            &index_at_address,
+            &review_links.index_at_address,
         )?;
         if !deleting
             && let Some(host) = w.collection.feed(id)?.connector_id
@@ -8019,7 +8202,7 @@ pub(crate) async fn write_feed(
     })
     .await?;
     // The write is done. A failure of this step keeps the usual send time.
-    let moved = move_return_send_time(&shared, id, return_read).await;
+    let moved = move_return_send_time(&shared, id.0, return_read).await;
     // The write put its announcements into the queue (ADR 0303).
     blocking(shared, move |w| {
         w.announcer.wake();
@@ -11909,32 +12092,38 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
         .iter()
         .map(|(row, _)| publisher::catalog_place_parts(&after, &after_kept, row.id))
         .collect();
-    value["catalog_changes"] = json!(after.iter().enumerate().filter(|(index, (row, _))| {
-        now[*index] != after_places[*index]
-            || before_parts[*index] != after_parts[*index]
-            || (!publisher::has_catalog_place(row)
-                && set.feeds.iter().any(|feed| feed.feed_id == row.id))
-    }).map(|(index, (row, model))| {
-        let medium = medium_shown(row, model.as_ref());
-        let kind_shown = row_kind_shown(row, medium, model.as_ref().map(|feed| feed.items.len()));
-        let place_changes = if publisher::has_catalog_place(row) {
-            before_parts[index].changes_to(&after_parts[index])
-        } else {
-            Vec::new()
-        };
-        json!({
-        "feed_id": row.id.0,
-        "title": model.as_ref().and_then(|feed| feed.title.clone()).or_else(|| row.title.clone()),
-        "medium": medium,
-        "kind_shown": kind_shown,
-        "publisher_roles": row.publisher_roles,
-        "role_kind": role_kind_json(row),
-        "now": now[index],
-        "after": after_places[index],
-        "place_changes": place_changes,
-        "artist_page_id": publisher::artist_page(&after, &after_kept, row.id).map(|id| id.0),
+    let changes: Vec<_> = after
+        .iter()
+        .enumerate()
+        .filter_map(|(index, (row, model))| {
+            let has_place = publisher::has_catalog_place(row);
+            let place_changes = if has_place {
+                before_parts[index].changes_to(&after_parts[index])
+            } else {
+                Vec::new()
+            };
+            if place_changes.is_empty()
+                && (has_place || !set.feeds.iter().any(|feed| feed.feed_id == row.id))
+            {
+                return None;
+            }
+            let medium = medium_shown(row, model.as_ref());
+            let kind_shown = row_kind_shown(row, medium, model.as_ref().map(|feed| feed.items.len()));
+            Some(json!({
+                "feed_id": row.id.0,
+                "title": model.as_ref().and_then(|feed| feed.title.clone()).or_else(|| row.title.clone()),
+                "medium": medium,
+                "kind_shown": kind_shown,
+                "publisher_roles": row.publisher_roles,
+                "role_kind": role_kind_json(row),
+                "now": now[index],
+                "after": after_places[index],
+                "place_changes": place_changes,
+                "artist_page_id": publisher::artist_page(&after, &after_kept, row.id).map(|id| id.0),
+            }))
         })
-    }).collect::<Vec<_>>());
+        .collect();
+    value["catalog_changes"] = json!(changes);
     Ok(value)
 }
 

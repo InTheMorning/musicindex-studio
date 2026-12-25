@@ -135,6 +135,8 @@ pub enum Condition {
     GuidMismatch,
     /// 4: a body names two different URLs, other than its own URL.
     ConflictingNames,
+    /// 5: Music Index holds the address for a different GUID.
+    IndexGuid,
     /// 6: the draft changes the self link, and it differs from the URL of
     /// the draft.
     SelfLinkDiffers,
@@ -151,6 +153,7 @@ impl Condition {
             Self::ReadFails => 2,
             Self::GuidMismatch => 3,
             Self::ConflictingNames => 4,
+            Self::IndexGuid => 5,
             Self::SelfLinkDiffers => 6,
             Self::NotPublic => 7,
         }
@@ -164,6 +167,7 @@ impl Condition {
             Self::ReadFails => "an address does not give an RSS feed, or Studio cannot read it",
             Self::GuidMismatch => "a feed at an address has a different podcast:guid",
             Self::ConflictingNames => "a feed at an address names two different new addresses",
+            Self::IndexGuid => "Music Index has a different feed at that address",
             Self::SelfLinkDiffers => {
                 "the draft changes the self link to an address other than the address of the feed"
             }
@@ -206,6 +210,8 @@ pub enum HopResult {
     /// The address is the self link, and it differs from the address of
     /// the draft. Studio did not read it.
     DiffersFromDraft,
+    /// Music Index holds the address for a different GUID.
+    IndexGuid,
 }
 
 /// One address of a chain with its result.
@@ -377,6 +383,111 @@ impl OwnedDraftLinks {
     }
 }
 
+/// The inputs for stage 1 of a write.
+pub struct StageOne {
+    pub(crate) links: OwnedDraftLinks,
+    pub(crate) replaced_guid: Option<String>,
+    pub(crate) defer_destination: bool,
+}
+
+/// A stage 1 report with the inputs that it examined.
+pub struct CheckedLinks {
+    inputs: StageOne,
+    /// The refusals and notices of the draft.
+    report: LinkReport,
+    /// Music Index did not give an answer for at least one address.
+    index_unread: bool,
+}
+
+impl StageOne {
+    /// Run stage 1. The lookup gives the feed GUID and address from Music Index.
+    /// If Music Index does not answer, the lookup gives `None`.
+    pub fn check(
+        self,
+        reader: &dyn FeedReader,
+        lookup: &mut dyn FnMut(&str) -> Option<IndexRows>,
+    ) -> CheckedLinks {
+        let mut index = IndexLookup {
+            lookup,
+            unread: false,
+        };
+        let report = self.report(reader, Some(&mut index));
+        CheckedLinks {
+            inputs: self,
+            report,
+            index_unread: index.unread,
+        }
+    }
+
+    pub(crate) fn report(
+        &self,
+        reader: &dyn FeedReader,
+        index: Option<&mut IndexLookup<'_>>,
+    ) -> LinkReport {
+        check_with_index(
+            reader,
+            &DraftLinks {
+                feed: &self.links.feed,
+                url: self.links.url.as_deref(),
+                self_changed: self.links.self_changed,
+                destination: self.links.destination.as_deref(),
+            },
+            self.defer_destination,
+            self.replaced_guid.as_deref(),
+            index,
+        )
+    }
+}
+
+impl CheckedLinks {
+    /// The report for the checked draft.
+    #[must_use]
+    pub fn report(&self) -> &LinkReport {
+        &self.report
+    }
+
+    /// True when Music Index did not answer for at least one address.
+    #[must_use]
+    pub fn index_unread(&self) -> bool {
+        self.index_unread
+    }
+
+    /// True when the current draft has the same link inputs.
+    #[must_use]
+    pub fn matches(&self, current: &StageOne) -> bool {
+        let before = &self.inputs;
+        before.replaced_guid == current.replaced_guid
+            && before.defer_destination == current.defer_destination
+            && before.links.url == current.links.url
+            && before.links.destination == current.links.destination
+            && before.links.self_changed == current.links.self_changed
+            && before.links.feed.podcast_guid == current.links.feed.podcast_guid
+            && BodyNames::of(&before.links.feed) == BodyNames::of(&current.links.feed)
+    }
+}
+
+type IndexRows = Vec<(String, String)>;
+
+pub(crate) struct IndexLookup<'a> {
+    lookup: &'a mut dyn FnMut(&str) -> Option<IndexRows>,
+    unread: bool,
+}
+
+impl IndexLookup<'_> {
+    fn other_guid(&mut self, url: &str, guid: Option<&str>, replaced_guid: Option<&str>) -> bool {
+        let Some(rows) = (self.lookup)(url) else {
+            self.unread = true;
+            return false;
+        };
+        // A draft with no GUID has no different GUID (condition 3).
+        guid.is_some_and(|guid| {
+            rows.iter().any(|(found, address)| {
+                address == url && found != guid && Some(found.as_str()) != replaced_guid
+            })
+        })
+    }
+}
+
 /// The repairs that apply to a draft with the URL `url` (ADR 0126 item 20).
 /// `remove_tag` applies when the draft has the tag. `use_public_address`
 /// applies when the draft has a URL and a self link that differs from it.
@@ -416,7 +527,17 @@ pub fn repair_applies(repair: Repair, feed: &Feed, url: Option<&str>) -> bool {
 /// and the function acts only on the kind `NotPublic` of it.
 #[must_use]
 pub fn check(reader: &dyn FeedReader, links: &DraftLinks<'_>) -> LinkReport {
-    let mut report = check_conditions(reader, links);
+    check_with_index(reader, links, false, None, None)
+}
+
+fn check_with_index(
+    reader: &dyn FeedReader,
+    links: &DraftLinks<'_>,
+    defer_destination: bool,
+    replaced_guid: Option<&str>,
+    index: Option<&mut IndexLookup<'_>>,
+) -> LinkReport {
+    let mut report = check_conditions(reader, links, defer_destination, replaced_guid, index);
     if let Some(refusal) = &report.refusal {
         report.repairs.clone_from(&refusal.repairs);
     }
@@ -426,7 +547,13 @@ pub fn check(reader: &dyn FeedReader, links: &DraftLinks<'_>) -> LinkReport {
     report
 }
 
-fn check_conditions(reader: &dyn FeedReader, links: &DraftLinks<'_>) -> LinkReport {
+fn check_conditions(
+    reader: &dyn FeedReader,
+    links: &DraftLinks<'_>,
+    defer_destination: bool,
+    replaced_guid: Option<&str>,
+    mut index: Option<&mut IndexLookup<'_>>,
+) -> LinkReport {
     let names = BodyNames::of(links.feed);
     let mut report = LinkReport::default();
 
@@ -453,8 +580,9 @@ fn check_conditions(reader: &dyn FeedReader, links: &DraftLinks<'_>) -> LinkRepo
         });
     }
 
-    // Item 13: a move reads the destination only for condition 7.
-    if let Some(destination) = links.destination
+    // The destination feed read checks only condition 7.
+    if !defer_destination
+        && let Some(destination) = links.destination
         && let Err(failure) = reader.read(destination)
         && failure.kind == FailKind::NotPublic
     {
@@ -462,6 +590,20 @@ fn check_conditions(reader: &dyn FeedReader, links: &DraftLinks<'_>) -> LinkRepo
             Condition::NotPublic,
             LinkSource::Move,
             vec![Hop::new(destination, HopResult::NotPublic)],
+        ));
+        return report;
+    }
+
+    let draft_guid = links.feed.podcast_guid.as_deref();
+    if let Some(destination) = links.destination
+        && index
+            .as_mut()
+            .is_some_and(|index| index.other_guid(destination, draft_guid, replaced_guid))
+    {
+        report.refusal = Some(BadMoveLink::new(
+            Condition::IndexGuid,
+            LinkSource::Move,
+            vec![Hop::new(destination, HopResult::IndexGuid)],
         ));
         return report;
     }
@@ -494,13 +636,7 @@ fn check_conditions(reader: &dyn FeedReader, links: &DraftLinks<'_>) -> LinkRepo
     };
     let mut visited: Vec<String> = links.url.map(str::to_owned).into_iter().collect();
     let mut hops = Vec::new();
-    if let Err(condition) = walk(
-        reader,
-        links.feed.podcast_guid.as_deref(),
-        start,
-        &mut visited,
-        &mut hops,
-    ) {
+    if let Err(condition) = walk(reader, draft_guid, start, &mut visited, &mut hops, index) {
         // The repair removes the tag only when the chain started from it.
         let (source, repairs) = if tag.is_some() {
             (LinkSource::Tag, vec![Repair::RemoveTag])
@@ -583,6 +719,7 @@ fn walk(
     start: &str,
     visited: &mut Vec<String>,
     hops: &mut Vec<Hop>,
+    mut index: Option<&mut IndexLookup<'_>>,
 ) -> Result<(), Condition> {
     let mut next = start.to_owned();
     loop {
@@ -634,6 +771,15 @@ fn walk(
             hops.push(hop);
             return Err(Condition::ConflictingNames);
         }
+        // Condition 5: the followed URL and the URL after a redirect.
+        if let Some(index) = index.as_mut()
+            && (index.other_guid(&next, draft_guid, None)
+                || (body.url != next && index.other_guid(&body.url, draft_guid, None)))
+        {
+            hop.result = HopResult::IndexGuid;
+            hops.push(hop);
+            return Err(Condition::IndexGuid);
+        }
         hops.push(hop);
         match others.first() {
             // A body that names nothing else is the end of the chain.
@@ -675,7 +821,7 @@ pub fn tag_chain(
 ) -> TagChain {
     let mut visited: Vec<String> = url.map(str::to_owned).into_iter().collect();
     let mut hops = Vec::new();
-    let stopped = walk(reader, draft_guid, start, &mut visited, &mut hops).err();
+    let stopped = walk(reader, draft_guid, start, &mut visited, &mut hops, None).err();
     TagChain { hops, stopped }
 }
 
@@ -817,5 +963,46 @@ impl FeedReader for ScriptedReader {
 
     fn wait_between_reads(&self) {
         self.waits.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+#[cfg(test)]
+mod index_tests {
+    use super::*;
+
+    #[test]
+    fn a_followed_address_after_a_redirect_uses_the_index() {
+        let start = "https://old.example/feed.xml";
+        let end = "https://new.example/feed.xml";
+        let reader = ScriptedReader::empty().with_feed(start, end, Some("draft"), None, None);
+        let stage = StageOne {
+            links: OwnedDraftLinks {
+                feed: Feed {
+                    podcast_guid: Some("draft".into()),
+                    new_feed_url: Some(start.into()),
+                    ..Feed::default()
+                },
+                url: None,
+                self_changed: false,
+                destination: None,
+            },
+            replaced_guid: None,
+            defer_destination: false,
+        };
+        let mut seen = Vec::new();
+        let checked = stage.check(&reader, &mut |url| {
+            seen.push(url.to_owned());
+            Some(if url == end {
+                vec![("different".into(), end.into())]
+            } else {
+                Vec::new()
+            })
+        });
+        assert_eq!(seen, [start, end]);
+        let refusal = checked.report().refusal.as_ref().unwrap();
+        assert_eq!(refusal.condition, Condition::IndexGuid);
+        assert_eq!(refusal.source, LinkSource::Tag);
+        assert_eq!(refusal.hops[0].final_url.as_deref(), Some(end));
+        assert_eq!(refusal.hops[0].result, HopResult::IndexGuid);
     }
 }

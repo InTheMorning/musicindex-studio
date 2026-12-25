@@ -13,7 +13,7 @@ use studio_core::{file_address, pipeline};
 
 use crate::error::ApiError;
 use crate::routes::{
-    ApiResult, Shared, blocking, blocking_unlocked, diff_json, ensure_draft, ensure_writable_draft,
+    ApiResult, Shared, blocking, blocking_unlocked, diff_after, ensure_draft, ensure_writable_draft,
 };
 
 #[derive(Deserialize)]
@@ -61,7 +61,7 @@ async fn read_change(shared: Shared, id: FeedId, body: AddressChange, add: bool)
     let (facts, net) =
         blocking_unlocked(move || Ok(file_address::read(&inputs, files.0.as_ref(), &index)))
             .await?;
-    blocking(shared, move |w| {
+    let result = blocking(shared.clone(), move |w| {
         let hosts = w.hosts()?;
         let check = pipeline::check_inputs(&w.collection, &hosts, id)?;
         if check.base_key != key || check.revision != revision {
@@ -87,27 +87,30 @@ async fn read_change(shared: Shared, id: FeedId, body: AddressChange, add: bool)
             facts.copies.clone_from(&previous.copies);
         }
         entry.1.index = index;
-        if add {
-            if !file_address::add(
+        if add
+            && !file_address::add(
                 &w.collection,
                 &hosts,
                 &w.library()?,
                 id,
                 &body.old,
                 &body.new,
-            )? {
-                return Err(ApiError::new(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "file_move_refused",
-                    "Studio cannot move this file to that address.",
-                ));
-            }
-            diff_json(w, id, None)
-        } else {
-            Ok(Json(serde_json::json!(facts)))
+            )?
+        {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "file_move_refused",
+                "Studio cannot move this file to that address.",
+            ));
         }
+        Ok(facts)
     })
-    .await
+    .await?;
+    if add {
+        diff_after(shared, id, |_| Ok(())).await
+    } else {
+        Ok(Json(serde_json::json!(result)))
+    }
 }
 
 pub(crate) async fn remove(
@@ -115,8 +118,8 @@ pub(crate) async fn remove(
     Path(id): Path<i64>,
     Json(body): Json<AddressChange>,
 ) -> ApiResult {
-    blocking(shared, move |w| {
-        let id = FeedId(id);
+    let id = FeedId(id);
+    diff_after(shared, id, move |w| {
         ensure_writable_draft(w, id)?;
         file_address::remove(
             &w.collection,
@@ -126,7 +129,7 @@ pub(crate) async fn remove(
             &body.old,
             &body.new,
         )?;
-        diff_json(w, id, None)
+        Ok(())
     })
     .await
 }

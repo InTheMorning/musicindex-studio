@@ -9,7 +9,7 @@ import { uploadSheetModel, folderUploadView } from './manualupload.js';
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, fileHasSource } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badFieldNotice } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow } from './app.js';
 import { cannotOpen } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
@@ -2028,8 +2028,8 @@ function FeedMoveRow({ move, connectors, onUndo, busy, fromConnectorId = null, a
 // The refusal of a write by the core, with each hop and the repair buttons
 // (ADR 0126 items 10 and 20). The core gives the condition, the hops and the
 // repairs. This function only shows them.
-function LinkRefusal({ refusal, busy, onRepair }) {
-  const view = refusalView(refusal);
+export function LinkRefusal({ refusal, busy, onRepair, uploaded = false }) {
+  const view = refusalView(refusal, uploaded);
   if (!view) return null;
   return html`<div class="notice error" role="alert"><strong>${view.title}</strong>
     <p>${view.source} ${view.text} ${view.danger}</p>
@@ -2039,7 +2039,8 @@ function LinkRefusal({ refusal, busy, onRepair }) {
       <span class="why">${hop.why}</span></li>`)}</ol>`}
     <p>${view.state}</p>
     <p>${view.next}</p>
-    ${view.repairs.length > 0 && html`<div class="actions">${view.repairs.map((r) => html`<button class="button" type="button"
+    ${view.indexLimit && html`<p>${view.indexLimit}</p>`}
+    ${onRepair && view.repairs.length > 0 && html`<div class="actions">${view.repairs.map((r) => html`<button class="button" type="button"
       disabled=${busy} onClick=${() => onRepair(r.id)}>${r.label}</button>`)}</div>`}
   </div>`;
 }
@@ -2298,18 +2299,19 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
   const resultTitle = useRef(null);
   useEffect(() => { if (result) resultTitle.current?.focus(); }, [result]);
   // A diff is for one draft. After a user edit, the diff is not current.
-  useEffect(() => { setDiff(null); setLinks(null); }, [draft.edits]);
-  // The check of the links of the draft (ADR 0126 item 13). A request that
-  // fails gives no block: the write runs the same check again in the core.
-  const [links, setLinks] = useState(null);
+  useEffect(() => { setDiff(null); }, [draft.edits]);
+  const links = diff?.link_check;
   const checkLinks = async () => {
-    try { setLinks(await api(`/feeds/${feedId}/link-check`)); } catch (_) { setLinks(null); }
+    const report = await api(`/feeds/${feedId}/link-check`).catch(() => null);
+    setDiff((before) => before && report ? {
+      ...before, link_check: report, index_unread: before.index_unread || report.index_unread,
+    } : before);
   };
   // A new read keeps the Undo history (ADR 0280 item 5). The proposals are
   // for each feed of the review, also the linked feeds (ADR 0280 item 3).
-  const refreshReviewDiff = async () => {
+  const refreshReviewDiff = async (updatedDiff) => {
     await draft.load(true);
-    const read = await api(`/feeds/${feedId}/diff`);
+    const read = updatedDiff || await api(`/feeds/${feedId}/diff`);
     setDiff(read);
     const scope = [feedId, ...((read && read.also_write) || []).map((page) => page.id)];
     const answer = await api('/people/proposals', { method: 'POST', body: { feed_ids: scope } }).catch(() => ({ people: [] }));
@@ -2318,7 +2320,6 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
   const examine = () => { setDiscarding(false); return run(async () => {
     if (!(await draft.flush())) return;
     await refreshReviewDiff();
-    await checkLinks();
   }); };
   const refreshDiff = refreshReviewDiff;
   // The announcement choice of the footer (ADR 0303 item 19).
@@ -2339,10 +2340,9 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
   // Back**, the diff has the restore, and Review gives its usual write.
   const deleted = pageStateView(feed, draft).review === 'restore' && !(diff && diff.changed);
   const setHost = (connectorId) => run(async () => {
-    await api(`/feeds/${feedId}/feed-host`, { method: 'PUT', body: { connector_id: connectorId } });
-    await refreshReviewDiff();
+    const updatedDiff = await api(`/feeds/${feedId}/feed-host`, { method: 'PUT', body: { connector_id: connectorId } });
+    await refreshReviewDiff(updatedDiff);
     onOpsChanged();
-    await checkLinks();
   });
   // A repair of ADR 0126 item 20 changes the draft in the core. The sheet
   // loads the draft again and examines the diff again.
@@ -2351,7 +2351,6 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
     const current = await api(`/feeds/${feedId}/draft`);
     draft.show(await api(`/feeds/${feedId}/draft/${repairRoute(id)}`, { method: 'POST', body: { revision: current.revision } }));
     await refreshReviewDiff();
-    await checkLinks();
   });
   const useStreamType = (problem) => run(async () => {
     draft.update((model) => setLiveStreamType(model, problem.guid, problem.server_type));
@@ -2379,13 +2378,11 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
     const last = answers.get(feedId);
     if (last) draft.show(last.draft);
     await refreshReviewDiff();
-    await checkLinks();
     setReviewTick((n) => n + 1);
   });
   // The corrections of ADR 0245 item 12 change the drafts in the core.
   const afterCorrection = () => findings.act(async () => {
     await refreshReviewDiff();
-    await checkLinks();
     setReviewTick((n) => n + 1);
   });
   // The hosts that can take the file of a read-only feed. The core refuses
@@ -2515,7 +2512,6 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
         // has a placed file (ADR 0126 item 19). Examine again.
         if (e.code === 'bad_move_link') {
           try { await refreshReviewDiff(); } catch (_) { /* The user can examine again. */ }
-          await checkLinks();
         }
         // A signer that fails may be gone. Ask for its state again.
         if (!hasNip07 && e.code === 'signer_refused') loadRemote();
@@ -2625,7 +2621,6 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
     // The feed no longer waits for a choice (ADR 0288 item 12).
     window.dispatchEvent(new CustomEvent(OUTSIDE_TAKE, { detail: { id: feedId, result: 'chosen' } }));
     await refreshReviewDiff();
-    await checkLinks();
   });
   // An operation waits for a download of its file (ADR 0204 item 12). The
   // write refuses the draft until each download is complete.
@@ -2657,8 +2652,8 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
   const addressPanel = !deleted && diff && !deleteWrite(diff) ? findings.address : null;
   const shownFindings = diff && deleteWrite(diff) ? { ...findings, address: null, people: null } : findings;
   const panelFields = new Set(addressPanel ? addressPanel.rows.map((row) => row.field) : []);
-  const otherBad = draft.bad.filter((b) => !panelFields.has(b.field));
-  const addressesBlocked = otherBad.length > 0;
+  const badNotice = badFieldNotice(draft.bad, panelFields);
+  const addressesBlocked = badNotice !== null;
   const stale = releaseError && releaseError.code === 'diff_not_approved';
   // The files that the write sends. On a server that holds no assets,
   // Studio then removes its copies (ADR 0105 item 19).
@@ -2784,9 +2779,9 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
               return { ...m, choices };
             })} />`}
       ${addressesBlocked && html`<div class="notice error" role="alert">
-        <strong>Studio cannot write while an address is not correct.</strong>
-        Correct the fields with red text. Each address starts with https:// or http://.
-        <ul class="address-list">${otherBad.map((b) => html`<li><span class="mono">${b.field}</span>: <span class="mono" data-fit-allow-break>${b.value}</span></li>`)}</ul>
+        <strong>${badNotice.title}</strong>
+        ${badNotice.text}
+        <ul class="address-list">${badNotice.rows.map((b) => html`<li><span class="mono">${b.field}</span>: <span class="mono" data-fit-allow-break>${b.value}</span></li>`)}</ul>
       </div>`}
       ${refusal && html`<${LinkRefusal} refusal=${refusal} busy=${busy} onRepair=${repair} />`}
       ${diff && html`<${IndexWarning} reason=${diff.index_warning} title=${draft.model?.title || thisFeed.title} />`}
@@ -2924,7 +2919,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
       ${result && html`<button class="button primary" type="button" onClick=${() => ref.current.close()}>Close</button>`}
     </footer>
     <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${afterCorrection} onClose=${() => setCorrecting(null)} />
-    <${ManualUploadSheet} feedId=${feedId} feedIds=${folderWrittenIds} hostName=${(connectors || []).find((connector) => connector.id === hostId)?.name || 'file host'} diff=${diff}
+    <${ManualUploadSheet} feedId=${feedId} feedIds=${folderWrittenIds} hostName=${(connectors || []).find((connector) => connector.id === hostId)?.name || 'file host'} diff=${diff} confirmGuidChange=${guidText}
       open=${manualUploadOpen} onClose=${manualClosed} onReview=${async () => { await refreshReviewDiff(); }}
       onWritten=${manualWritten} afterWrite=${Boolean(result?.upload || folderWrittenIds.length)} />
     ${linkedManualUpload && html`<${ManualUploadSheet} feedId=${linkedManualUpload.row.id} hostName=${linkedManualUpload.hostName}
@@ -2940,7 +2935,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
 
 // Show each file and keep its session.
 // The tickets let the person keep each file (ADR 0293 items 14 to 22).
-export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, onWritten, afterWrite = false, checkAtOpen = false, feedIds = [] }) {
+export function ManualUploadSheet({ feedId, hostName, diff, confirmGuidChange, open, onClose, onReview, onWritten, afterWrite = false, checkAtOpen = false, feedIds = [] }) {
   const ref = useSheet(open);
   const [view, setView] = useState(null);
   const [addresses, setAddresses] = useState({});
@@ -2971,7 +2966,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
   const start = async (diffId) => {
     setBusy(true); setError(null);
     try {
-      await api(`/feeds/${feedId}/upload-session`, { method: 'POST', body: { diff_id: diffId } });
+      await api(`/feeds/${feedId}/upload-session`, { method: 'POST', body: { diff_id: diffId, confirm_guid_change: confirmGuidChange } });
       await load();
     } catch (problem) {
       // After the files of item 18, the draft has a newer diff than Review.
@@ -2979,6 +2974,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
       if (problem.code === 'diff_not_approved') {
         try { await load(); return; } catch (_) { /* The first error shows. */ }
       }
+      if (problem.code === 'guid_change_unconfirmed' || refusalOfError(problem)) setView(null);
       setError(problem);
     }
     finally { setBusy(false); }
@@ -3069,11 +3065,16 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
   const model = manualUploadRows(view?.folder_upload ? view.rows.map((row) => ({ ...row, temporary: view.temporary,
     matches: checked?.rows.find((check) => check.feed_id === row.feed_id && check.path === row.path && check.address === row.address)?.matches,
   })) : view?.rows, view?.feed, hostName);
+  const guidUnconfirmed = error?.code === 'guid_change_unconfirmed';
+  const moveRefusal = refusalOfError(error);
   const addressWarning = manualNewAddressWarning(error?.code === 'new_address' ? error.details : null, hostName);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="manual-upload-title" onClose=${() => checked?.written ? onWritten(checked.feed) : onClose()}>
     <header><h2 id="manual-upload-title">${sheet.title || MANUAL_UPLOAD_TEXT.title(view?.host_name || hostName)}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
-    <div class="body"><p class="hint" role="status">${sheet.keepsNames ? '' : model.progress}</p><${ErrorNotice} error=${error?.code === 'new_address' ? null : error} />
+    <div class="body"><p class="hint" role="status">${sheet.keepsNames ? '' : model.progress}</p>
+      <${ErrorNotice} error=${error?.code === 'new_address' || moveRefusal || guidUnconfirmed ? null : error} />
+      ${guidUnconfirmed && html`<div class="notice error" role="alert"><strong>This write changes the feed GUID.</strong><p>Type the feed title in Review.</p></div>`}
+      ${moveRefusal && html`<${LinkRefusal} refusal=${moveRefusal} uploaded=${true} />`}
       <${SaveNotice} saved=${savedPath} showFolder=${view?.show_folder} />
       ${view && html`<section class="group">
         <div class="upload-intro"><p>${sheet.instruction}</p>

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord, codePieces, codeRuns, replacedGeneratorNotice } from '../ui/review.js';
 import { setLiveStreamType } from '../ui/live.js';
-import { audioReplacementRows } from '../ui/review.js';
+import { audioReplacementRows, badFieldNotice } from '../ui/review.js';
 
 test('same-address replacements have the Review warning (ADR 0351)', () => {
   assert.deepEqual(audioReplacementRows(), []);
@@ -516,4 +516,33 @@ test('file move Review rows keep each old address and core text', async () => {
   ];
   assert.deepEqual(fileMoveRows(input), input.map((row) => ({ ...row, level: 'Warning', warning: true })));
   assert.deepEqual(fileMoveRows(), []);
+});
+
+test('both Review pages pass the typed title to the manual upload request', () => {
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  assert.match(editor, /<\$\{ManualUploadSheet\} feedId=\$\{feedId\}[^\n]+confirmGuidChange=\$\{guidText\}/);
+  assert.match(app, /<\$\{ManualUploadSheet\} feedId=\$\{manualUpload\.feedId\}[^>]+confirmGuidChange=\$\{guidTexts\[manualUpload\.feedId\]/);
+  assert.match(editor, /body: \{ diff_id: diffId, confirm_guid_change: confirmGuidChange \}/);
+});
+
+test('the manual upload sheet shows the GUID confirmation step', () => {
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const sheet = editor.slice(editor.indexOf('export function ManualUploadSheet('));
+  assert.match(sheet, /guidUnconfirmed && html`<div class="notice error" role="alert">/);
+  assert.match(sheet, /Type the feed title in Review\./);
+});
+
+test('a bad key of the hosted feed stops no write (ADR 0378 item 5)', () => {
+  const hosted = { field: 'persons/0/npub', value: 'x', key: true, hosted: true };
+  const key = { field: 'persons/1/npub', value: 'y', key: true };
+  const address = { field: 'link', value: 'z' };
+  assert.equal(badFieldNotice([hosted]), null);
+  assert.equal(badFieldNotice([address], new Set(['link'])), null);
+  assert.deepEqual(badFieldNotice([hosted, key]), {
+    rows: [key], title: 'Studio cannot write while a Nostr key is not correct.',
+    text: 'Correct the fields with red text. Each Nostr key starts with npub1.',
+  });
+  assert.equal(badFieldNotice([address]).text, 'Correct the fields with red text. Each address starts with https:// or http://.');
+  assert.deepEqual(badFieldNotice([address, key]).rows, [address, key]);
 });

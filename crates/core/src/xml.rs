@@ -122,6 +122,9 @@ pub enum Node {
     Markup(String),
 }
 
+/// The XML white space at the ends of a modeled text value (ADR 0061 item 1).
+pub(crate) const XML_SPACE: [char; 4] = [' ', '\t', '\r', '\n'];
+
 /// The form of a kept character in a source value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Form {
@@ -457,15 +460,25 @@ impl Element {
             .collect()
     }
 
-    /// Replace the content of the element with one text node.
+    /// Replace the character data and keep the other child nodes.
     ///
-    /// The new text uses a CDATA section when the first text of the source
-    /// used one. The element keeps its source bytes when the text does not
-    /// change.
+    /// Use CDATA if the source uses it and the new text fits in one section.
+    /// The element keeps its source bytes when the text stays the same.
     pub fn set_text(&mut self, value: &str) {
-        if self.text() == value && self.elements().next().is_none() {
+        if self.text() == value {
             return;
         }
+        if value.is_empty() {
+            self.children.retain(|node| !matches!(node, Node::Text(_)));
+            return;
+        }
+        let first_text = self.children.iter().position(|node| {
+            matches!(node, Node::Text(text) if !text.value().trim_matches(XML_SPACE).is_empty())
+        });
+        let position = self.children[..first_text.unwrap_or(0)]
+            .iter()
+            .filter(|node| !matches!(node, Node::Text(_)))
+            .count();
         let cdata = self.children.iter().any(|n| match n {
             Node::Text(t) => t.cdata,
             _ => false,
@@ -483,7 +496,8 @@ impl Element {
                 .collect();
             Text::with_form(value, EscapeForm::of_raw(&source))
         };
-        self.children = vec![Node::Text(text)];
+        self.children.retain(|node| !matches!(node, Node::Text(_)));
+        self.children.insert(position, Node::Text(text));
     }
 
     fn drop_start_tag(&mut self) {
@@ -1151,6 +1165,50 @@ mod tests {
         let mut doc = Document::parse(source).unwrap();
         doc.root_mut().set_text(value);
         doc.write()
+    }
+
+    #[test]
+    fn changed_text_keeps_markup_in_sequence() {
+        assert_eq!(
+            changed_title("<t><!-- first -->Old<?keep data?><x  />more</t>", "New"),
+            "<t><!-- first -->New<?keep data?><x  /></t>"
+        );
+    }
+
+    #[test]
+    fn text_without_a_source_value_goes_before_markup() {
+        let changed = changed_title("<t> \n<!-- first --><?keep data?><x/></t>", "New");
+        assert!(changed.contains("New<!-- first --><?keep data?><x/>"));
+        assert_eq!(
+            Document::parse(&changed).unwrap().root().text().trim(),
+            "New"
+        );
+    }
+
+    #[test]
+    fn unchanged_text_keeps_child_elements() {
+        let source = "<t>It's<x title='child'/><!-- note --></t>";
+        assert_eq!(changed_title(source, "It's"), source);
+    }
+
+    #[test]
+    fn empty_text_removes_all_character_data() {
+        assert_eq!(
+            changed_title("<t> \n<!-- note --><![CDATA[old]]><x/>end</t>", ""),
+            "<t><!-- note --><x/></t>"
+        );
+    }
+
+    #[test]
+    fn changed_text_with_markup_keeps_cdata_or_escape_form() {
+        assert_eq!(
+            changed_title("<t>old<!-- note --><![CDATA[more]]></t>", "new & more"),
+            "<t><![CDATA[new & more]]><!-- note --></t>"
+        );
+        assert_eq!(
+            changed_title("<t><!-- note -->it's<x/>&gt;</t>", "it's >"),
+            "<t><!-- note -->it's &gt;<x/></t>"
+        );
     }
 
     #[test]

@@ -2988,8 +2988,8 @@ On 2026-12-23, the consolidation of the decision records compared each live rule
 
 Examine these entries first:
 
-1. ADR 0367 item 25: a changed text field loses the comments and the extension elements in it. `set_model_text` in `crates/core/src/feed/sync.rs` calls `set_text`, and `set_text` replaces all children.
-2. ADR 0380 items 12 and 13: the draft route accepts a removed episode. The UI does not offer this change, so a different client is necessary for the defect.
+1. ADR 0367 item 25: a changed text field loses the comments and the extension elements in it. `set_model_text` in `crates/core/src/feed/sync.rs` calls `set_text`, and `set_text` replaces all children. Corrected on 2026-12-24.
+2. ADR 0380 items 12 and 13: the draft route accepts a removed episode. The UI does not offer this change, so a different client is necessary for the defect. Corrected on 2026-12-24.
 3. ADR 0377 item 46: a payment change can use an old answer of the LNURL lookup.
 4. ADR 0382 items 36, 38 and 39: the move check does not ask Music Index who has the address.
 5. ADR 0377 item 10: a split change can leave a total below 100 when each other split is zero.
@@ -3007,7 +3007,7 @@ The code does not follow the rule:
 - ADR 0362 item 42, `crates/api/src/workspace.rs:1226`: After a timed lock, device unlock leaves the unlock time unset, so Studio can refuse a passphrase change. (in the code)
 - ADR 0362 item 50, `crates/api/ui/confirms.js:9`: The vault replacement warning covers host keys but omits the need to reconnect apps with grants.
 - ADR 0363 item 25, `crates/api/ui/app.js:6624`: The signer page omits the five-minute limit, so the user cannot tell when the wait ends.
-- ADR 0363 item 50, `crates/server/src/auth.rs:519`, `crates/server/src/session.rs:396`: Sign-out leaves the vault open for a different active session of the same account.
+- ADR 0363 item 50, `crates/server/src/auth.rs:519`, `crates/server/src/session.rs:396`: Sign-out leaves the vault open for a different active session of the same account. Closed on 2026-12-24 with no code change. Operator choice (made by the main session, open for a reversal): the vault locks at the sign-out of the last session, as the user guide and a test give. The text of item 50 now says so.
 - ADR 0363 item 57, `crates/server/src/auth.rs:2379`: Passkey failures use a separate account counter, so the combined sign-in limit can exceed the stated maximum.
 - ADR 0363 item 76, `crates/api/src/workspace.rs:2685`: Startup resumes only queued downloads, so the user must restart failed downloads.
 - ADR 0364 item 14, `crates/server/src/apps.rs:136`: The server reads the pairing code before the body hash check, so a malformed request can give a code error.
@@ -3022,7 +3022,7 @@ The code does not follow the rule:
 - ADR 0366 items 13 and 28, `crates/api/ui/app.js:5007`: The manual feed button says "Upload by Hand…" and gives the same action a different name.
 - ADR 0367 item 15, `crates/api/ui/draft.js:73,269`: The editor keeps the local `explicit` text, so the displayed model can differ from the saved XML.
 - ADR 0367 item 24, `crates/core/src/xml.rs:673,788`: Studio rejects invalid UTF-8 bytes but accepts a different encoding declaration, so other readers can interpret text differently.
-- ADR 0367 item 25, `crates/core/src/xml.rs:486`, `crates/core/src/feed/sync.rs:759`: Changing a text field replaces all children, so the write can delete comments and extension elements. (in the code)
+- ADR 0367 item 25, `crates/core/src/xml.rs:486`, `crates/core/src/feed/sync.rs:759`: Changing a text field replaces all children, so the write can delete comments and extension elements. (in the code) Corrected on 2026-12-24.
 - ADR 0367 item 52, `crates/core/src/feed.rs:280`, `crates/core/src/pipeline.rs:7508`: A granted write can insert the build date before the generator, so the XML has the wrong element order.
 - ADR 0367 item 54, `crates/core/src/checked_time.rs:177`: A slow clock on a different feed's host can set an earlier build time for the current feed.
 - ADR 0367 item 58, `crates/api/src/workspace.rs:738,1413`: Studio keeps only successful time results, so subsequent reviews can send more requests in ten minutes.
@@ -3043,7 +3043,7 @@ The code does not follow the rule:
 - ADR 0370 item 28, `crates/core/src/outside.rs:53`: The comparison includes build metadata, so Studio can report a newer version with equal SemVer precedence.
 - ADR 0370 item 35, `crates/api/ui/app.js:5612`: Changed Feeds opens the feed page, so the user must open Review separately to see merge choices.
 - ADR 0370 items 38 to 40, `crates/api/ui/editor.js:2915`: The merge panel hides the conflict notice, so the user cannot compare the draft and file times there.
-- ADR 0371 item 17, `crates/core/src/pipeline.rs:3336`: With the same track order, the API keeps submitted numbers, so a client can overwrite the source numbers.
+- ADR 0371 item 17, `crates/core/src/pipeline.rs:3336`: With the same track order, the API keeps submitted numbers, so a client can overwrite the source numbers. Corrected on 2026-12-24.
 - ADR 0371 item 54, `crates/api/ui/editor.js:4863`: The field explains sorting but does not tell the user that this date is the track release date.
 - ADR 0371 item 65, `crates/api/ui/feedcheck.js:488`: A read-only feed with a release date can offer a date repair that the API refuses.
 - ADR 0371 item 7, `crates/api/ui/editor.js:5482`: The notice counts addresses with spaces but does not identify the affected releases.
@@ -3083,8 +3083,8 @@ The code does not follow the rule:
 - ADR 0380 item 32, `crates/core/src/stream.rs:231`: The first variant gets a separate 256 KiB allowance, so the stream check can exceed the total limit.
 - ADR 0380 item 33, `crates/core/src/stream.rs:197`: A response without a length can pass as live even when its data is not audio.
 - ADR 0380 item 51, `crates/core/src/change_set.rs:118`, `crates/core/src/pipeline.rs:2476`: A credit change can save a live item without the default alternative stream source, so players can miss it.
-- ADR 0380 items 12 and 13, `crates/core/src/pipeline.rs:2853,3347`: The draft API permits episode removal and publisher link changes, so a podcast can lose preserved content. (in the code)
-- ADR 0380 items 6 and 8, `crates/core/src/pipeline.rs:2852`, `crates/api/src/routes.rs:6524`: The draft API accepts duplicate remote tracks and local items, so a playlist can contain invalid entries.
+- ADR 0380 items 12 and 13, `crates/core/src/pipeline.rs:2853,3347`: The draft API permits episode removal and publisher link changes, so a podcast can lose preserved content. (in the code) Corrected on 2026-12-24.
+- ADR 0380 items 6 and 8, `crates/core/src/pipeline.rs:2852`, `crates/api/src/routes.rs:6524`: The draft API accepts duplicate remote tracks and local items, so a playlist can contain invalid entries. Corrected on 2026-12-24.
 - ADR 0382 items 36, 38 and 39, `crates/core/src/move_link.rs:455`, `crates/core/src/pipeline.rs:6517`: The move check omits the index lookup, so Studio can accept an address that the index assigns to a different GUID. (in the code)
 - ADR 0383 item 48, `crates/api/ui/shell.js:986`: A curator without linked playlists can show an album count, so the row gives the wrong collection size.
 - ADR 0383 item 52, `crates/api/ui/shell.js:993,1017`: The tree names other labels first, but it can describe a curator as a publisher when no other label remains.

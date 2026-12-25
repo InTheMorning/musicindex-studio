@@ -4,7 +4,7 @@
 //! different from the tree. An element that did not change keeps its source
 //! bytes.
 
-use crate::xml::{self, Document, Element, Node, Ns};
+use crate::xml::{self, Document, Element, Node, Ns, XML_SPACE};
 
 /// One entry of a modeled list, with the element that it came from.
 ///
@@ -733,10 +733,6 @@ pub(crate) fn read_text(parent: &Element, ns: Ns, local: &str) -> Option<String>
     parent.child(ns, local).map(model_text)
 }
 
-/// The XML white space that a modeled text value does not have at its ends
-/// (ADR 0061 item 1): space, tab, carriage return and line feed.
-const XML_SPACE: [char; 4] = [' ', '\t', '\r', '\n'];
-
 /// The text of `element` with no XML white space at its start and at its
 /// end (ADR 0061 items 1 and 2). Space in the text stays. An element that
 /// holds only space gives an empty text.
@@ -747,13 +743,11 @@ pub(crate) fn model_text(element: &Element) -> String {
 /// Make `element` hold `value` as a modeled text value (ADR 0061 items 3
 /// to 5).
 ///
-/// The function removes the XML white space from the ends of `value`. When
-/// the result is equal to [`model_text`] of the element, and the element has
-/// no child element, it changes nothing, so the element keeps its source
-/// bytes.
+/// The function removes XML white space from the ends of `value`.
+/// The element keeps its source bytes when its modeled text equals the result.
 pub(crate) fn set_model_text(element: &mut Element, value: &str) {
     let value = value.trim_matches(XML_SPACE);
-    if value == model_text(element) && element.elements().next().is_none() {
+    if value == model_text(element) {
         return;
     }
     element.set_text(value);

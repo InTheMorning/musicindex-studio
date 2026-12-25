@@ -33,6 +33,7 @@ use crate::inventory::{self, Hosts, InventoryError, InventoryErrorKind};
 use crate::library::{Library, file_stamp};
 use crate::live::{self, LiveStatus};
 use crate::media::{op3_prefix, plain_address};
+use crate::medium_problem::is_podcast;
 use crate::move_link::{self, BadMoveLink, FeedReader, LinkReport, OwnedDraftLinks, Repair};
 use crate::nostr_events::npub_text;
 use crate::roles;
@@ -2862,8 +2863,8 @@ pub fn draft_model(collection: &Collection, id: FeedId) -> Result<(Feed, String)
 /// # Errors
 ///
 /// Gives [`PipelineErrorKind::StaleRevision`] when `revision` is not the
-/// current revision, and [`PipelineErrorKind::InvalidModel`] for a key that
-/// is not in the draft or a changed GUID. The draft then does not change.
+/// current revision. Gives [`PipelineErrorKind::InvalidModel`] when the
+/// sent model breaks a draft rule. The draft then does not change.
 pub fn replace_model(
     collection: &Collection,
     id: FeedId,
@@ -2886,6 +2887,9 @@ pub fn replace_model(
     sent.last_build_date.clone_from(&current.last_build_date);
     sent.generator.clone_from(&current.generator);
     sent.adopt(&current).map_err(|e| invalid(e.to_string()))?;
+    let hosted = hosted_document(&draft);
+    let hosted_feed = hosted.as_ref().and_then(|doc| Feed::read(doc).ok());
+    check_draft_feed_type(&current, hosted_feed.as_ref(), &sent).map_err(invalid)?;
     keep_identity(&current, &mut sent).map_err(invalid)?;
     for entry in &mut sent.live_items {
         let before = entry.key().and_then(|key| {
@@ -2898,6 +2902,7 @@ pub fn replace_model(
     }
     live::check_live_values(&sent)
         .map_err(|e| PipelineError::new(PipelineErrorKind::InvalidLiveValue, e.to_string()))?;
+    keep_track_numbers(&current, &mut sent);
     number_tracks(&current, &mut sent);
     keep_cover_form(&current, &mut sent);
     sort_changed_recipients(&current, &mut sent);
@@ -2908,7 +2913,6 @@ pub fn replace_model(
     apply_duration_seconds(&current, &mut sent);
     keep_key_form(&current, &mut sent);
     apply_role_group(&current, &mut sent);
-    let hosted = hosted_document(&draft);
     sent.write_hosted(&mut doc, hosted.as_ref())?;
     draft.draft_xml = doc.write().into_bytes();
     let draft = dated_like_base(draft, &before_xml)?;
@@ -3359,17 +3363,98 @@ fn apply_role_group(current: &Feed, sent: &mut Feed) {
     }
 }
 
-/// Give each track its position as its `podcast:episode` and its
-/// `itunes:episode` when the sent model changes the sequence of the tracks
-/// (ADR 0024, ADR 0079). A `pubDate` does not change.
-fn number_tracks(current: &Feed, sent: &mut Feed) {
-    let same = sent.items.len() == current.items.len()
+fn same_item_sequence(current: &Feed, sent: &Feed) -> bool {
+    sent.items.len() == current.items.len()
         && sent
             .items
             .iter()
             .enumerate()
-            .all(|(i, e)| e.key() == Some(i));
-    if same {
+            .all(|(i, e)| e.key() == Some(i))
+}
+
+/// Apply the podcast and playlist rules to the sent model (ADR 0380).
+///
+/// A playlist can get back a duplicate track of the hosted feed, because
+/// Undo restores a removed entry (ADR 0375 item 5).
+fn check_draft_feed_type(current: &Feed, hosted: Option<&Feed>, sent: &Feed) -> Result<(), String> {
+    if is_podcast(current.medium.as_deref()) {
+        if !same_item_sequence(current, sent) {
+            return Err(
+                "You cannot add, remove, or change the sequence of podcast episodes.".to_owned(),
+            );
+        }
+        if sent.publisher != current.publisher {
+            return Err("You cannot change the publisher link of a podcast.".to_owned());
+        }
+    }
+    if current
+        .medium
+        .as_deref()
+        .is_some_and(|medium| medium.eq_ignore_ascii_case("musicL"))
+    {
+        if sent.items.iter().any(|entry| entry.key().is_none()) {
+            return Err("You cannot add an item to a playlist.".to_owned());
+        }
+        if sent.live_items.iter().any(|entry| entry.key().is_none()) {
+            return Err("You cannot add a liveItem to a playlist.".to_owned());
+        }
+        let current_counts = playlist_track_counts(&current.remote_items);
+        let hosted_counts = hosted
+            .map(|feed| playlist_track_counts(&feed.remote_items))
+            .unwrap_or_default();
+        for (pair, count) in playlist_track_counts(&sent.remote_items) {
+            let present = [&current_counts, &hosted_counts]
+                .into_iter()
+                .filter_map(|counts| counts.get(&pair).copied())
+                .fold(1, usize::max);
+            if count > present {
+                return Err(
+                    "A playlist cannot add a track with the same feedGuid and itemGuid.".to_owned(),
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+fn playlist_track_counts(items: &[Entry<RemoteItem>]) -> HashMap<(String, &str), usize> {
+    let mut counts = HashMap::new();
+    for item in items {
+        if let (Some(feed), Some(track)) = (item.feed_guid.as_deref(), item.item_guid.as_deref()) {
+            *counts
+                .entry((feed.trim().to_ascii_lowercase(), track))
+                .or_default() += 1;
+        }
+    }
+    counts
+}
+
+/// Give each track and each live item its number from the draft. The editor
+/// has no field for a track number, thus a different sent number is not an
+/// edit of the user. A merge does not use this function, because the user can
+/// select a number there (ADR 0370 item 43).
+fn keep_track_numbers(current: &Feed, sent: &mut Feed) {
+    fn keep(source: &Item, item: &mut Item) {
+        item.episode.clone_from(&source.episode);
+        item.itunes_episode.clone_from(&source.itunes_episode);
+    }
+    for entry in &mut sent.items {
+        if let Some(source) = entry.key().and_then(|key| current.items.get(key)) {
+            keep(source, &mut entry.value);
+        }
+    }
+    for entry in &mut sent.live_items {
+        if let Some(source) = entry.key().and_then(|key| current.live_items.get(key)) {
+            keep(&source.item, &mut entry.value.item);
+        }
+    }
+}
+
+/// Give each track its position as its `podcast:episode` and its
+/// `itunes:episode` when the sent model changes the sequence of the tracks
+/// (ADR 0371 item 17). A `pubDate` does not change.
+fn number_tracks(current: &Feed, sent: &mut Feed) {
+    if same_item_sequence(current, sent) {
         return;
     }
     for (number, item) in (1_usize..).zip(sent.items.iter_mut()) {

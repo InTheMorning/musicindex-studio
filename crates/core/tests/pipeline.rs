@@ -5069,6 +5069,288 @@ fn podcast_write_preserves_each_episode_bytes() {
     assert_eq!(items(&live(&s)), before);
 }
 
+const PODCAST_PUBLISHER: &str =
+    "<podcast:publisher><!-- keep --><podcast:remoteItem feedGuid='page' /></podcast:publisher>";
+
+fn draft_writer_source(medium: &str, content: &str) -> String {
+    format!(
+        "<rss xmlns:podcast='https://podcastindex.org/namespace/1.0' xmlns:itunes='http://www.itunes.com/dtds/podcast-1.0.dtd'><channel><title>Feed</title><podcast:medium>{medium}</podcast:medium>{content}</channel></rss>"
+    )
+}
+
+fn draft_writer_edit(
+    source: &str,
+    change: impl FnOnce(&mut Feed),
+) -> Result<(Feed, String), pipeline::PipelineError> {
+    let mut collection = Collection::open_in_memory().unwrap();
+    let id = collection.add_feed(None, None).unwrap();
+    let draft = studio_core::collection::DraftRow {
+        base_version: None,
+        base_xml: source.as_bytes().to_vec(),
+        draft_xml: source.as_bytes().to_vec(),
+    };
+    collection.save_draft(id, &draft).unwrap();
+    let (model, revision) = pipeline::draft_model(&collection, id).unwrap();
+    let mut sent = serde_json::from_value(serde_json::to_value(model).unwrap()).unwrap();
+    change(&mut sent);
+    let result = pipeline::replace_model(&collection, id, &revision, sent);
+    let xml = collection.draft(id).unwrap().unwrap().draft_xml;
+    if result.is_err() {
+        assert_eq!(xml, draft.draft_xml);
+    }
+    result.map(|(saved, _)| (saved, String::from_utf8(xml).unwrap()))
+}
+
+fn assert_draft_writer_refusal(
+    result: Result<(Feed, String), pipeline::PipelineError>,
+    message: &str,
+) {
+    let error = result.unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::InvalidModel);
+    assert!(error.to_string().contains(message), "{error}");
+}
+
+#[test]
+fn finding_230_podcast_keeps_episode_count_and_order() {
+    let source = draft_writer_source(
+        "PODCAST",
+        "<item><title>One</title><guid>one</guid></item><item><title>Two</title><guid>two</guid></item>",
+    );
+    let (saved, _) =
+        draft_writer_edit(&source, |f| f.items[0].title = Some("Edited".into())).unwrap();
+    assert_eq!(saved.items[0].title.as_deref(), Some("Edited"));
+    assert_eq!(saved.items[0].guid.as_deref(), Some("one"));
+    for (change, message) in [
+        ("remove", "remove"),
+        ("add", "add"),
+        ("reorder", "sequence"),
+    ] {
+        let result = draft_writer_edit(&source, |f| match change {
+            "remove" => {
+                f.items.remove(0);
+            }
+            "add" => f.items.push(Entry::new(Item::default())),
+            _ => f.items.swap(0, 1),
+        });
+        assert_draft_writer_refusal(result, message);
+    }
+}
+
+#[test]
+fn finding_230_podcast_keeps_its_publisher() {
+    let source = draft_writer_source("podcast", PODCAST_PUBLISHER);
+    let (_, xml) = draft_writer_edit(&source, |f| f.title = Some("Edited".into())).unwrap();
+    assert!(xml.contains(PODCAST_PUBLISHER));
+    assert_draft_writer_refusal(
+        draft_writer_edit(&source, |f| {
+            f.publisher.as_mut().unwrap().remote_items[0].feed_guid = Some("other".into());
+        }),
+        "publisher",
+    );
+    assert_draft_writer_refusal(
+        draft_writer_edit(&source, |f| f.publisher = None),
+        "publisher",
+    );
+    assert_draft_writer_refusal(
+        draft_writer_edit(&draft_writer_source("podcast", ""), |f| {
+            let publisher = Feed::read(&Document::parse(&source).unwrap())
+                .unwrap()
+                .publisher
+                .unwrap();
+            f.publisher = Some(studio_core::feed::Publisher {
+                remote_items: vec![Entry::new(publisher.remote_items[0].value.clone())],
+            });
+        }),
+        "publisher",
+    );
+}
+
+#[test]
+fn finding_230_playlist_can_keep_local_items_and_cannot_add_them() {
+    let source = draft_writer_source(
+        "musicL",
+        "<item><guid>track</guid></item><podcast:liveItem><guid>show</guid></podcast:liveItem>",
+    );
+    let (saved, _) = draft_writer_edit(&source, |f| {
+        f.items[0].title = Some("Track".into());
+        f.live_items[0].item.title = Some("Show".into());
+    })
+    .unwrap();
+    assert_eq!(saved.items[0].title.as_deref(), Some("Track"));
+    assert_eq!(saved.live_items[0].item.title.as_deref(), Some("Show"));
+    assert_draft_writer_refusal(
+        draft_writer_edit(&source, |f| f.items.push(Entry::new(Item::default()))),
+        "item",
+    );
+    assert_draft_writer_refusal(
+        draft_writer_edit(&source, |f| {
+            f.live_items
+                .push(Entry::new(studio_core::feed::LiveItem::default()));
+        }),
+        "liveItem",
+    );
+    assert_draft_writer_refusal(
+        draft_writer_edit(&source.replace("musicL", "MUSICL"), |f| {
+            f.items.push(Entry::new(Item::default()));
+        }),
+        "item",
+    );
+}
+
+#[test]
+fn finding_230_playlist_can_correct_present_duplicates_and_cannot_add_one() {
+    let source = draft_writer_source(
+        "musicL",
+        "<podcast:remoteItem feedGuid=' Feed-A ' itemGuid='Track'/><podcast:remoteItem feedGuid='feed-a' itemGuid='Track'/><podcast:remoteItem feedGuid='feed-a'/>",
+    );
+    let remote = |feed: &str, item: Option<&str>| {
+        Entry::new(studio_core::feed::RemoteItem {
+            feed_guid: Some(feed.into()),
+            item_guid: item.map(str::to_owned),
+            ..Default::default()
+        })
+    };
+    let (saved, _) = draft_writer_edit(&source, |f| {
+        f.remote_items[1].title = Some("Edited".into());
+        f.remote_items.swap(0, 1);
+        f.remote_items.push(remote("FEED-A", None));
+        f.remote_items.push(remote("feed-a", Some("track")));
+    })
+    .unwrap();
+    assert_eq!(saved.remote_items.len(), 5);
+    assert_eq!(saved.remote_items[0].title.as_deref(), Some("Edited"));
+    let (saved, _) = draft_writer_edit(&source, |f| f.remote_items.truncate(1)).unwrap();
+    assert_eq!(saved.remote_items.len(), 1);
+    assert_draft_writer_refusal(
+        draft_writer_edit(&source, |f| {
+            f.remote_items.push(remote("FEED-A", Some("Track")));
+        }),
+        "feedGuid and itemGuid",
+    );
+    let source = draft_writer_source(
+        "musicL",
+        "<podcast:remoteItem feedGuid='feed-a' itemGuid='Track'/> <podcast:remoteItem feedGuid='feed-b' itemGuid='Track'/>",
+    );
+    assert_draft_writer_refusal(
+        draft_writer_edit(&source, |f| {
+            f.remote_items[1].feed_guid = Some(" FEED-A ".into());
+        }),
+        "feedGuid and itemGuid",
+    );
+}
+
+#[test]
+fn finding_230_unchanged_tracks_keep_both_source_numbers() {
+    let numbers =
+        "<podcast:episode display='A1'> 08 </podcast:episode><itunes:episode>3</itunes:episode>";
+    let source = draft_writer_source(
+        "music",
+        &format!("<item><guid>one</guid>{numbers}</item><item><guid>two</guid></item>"),
+    );
+    let (saved, xml) = draft_writer_edit(&source, |f| {
+        f.items[0].episode = None;
+        f.items[0].itunes_episode = Some("99".into());
+        f.items[1].episode = Some("99".into());
+        f.items[1].itunes_episode = Some("99".into());
+    })
+    .unwrap();
+    assert_eq!(saved.items[0].episode.as_deref(), Some("08"));
+    assert_eq!(saved.items[0].itunes_episode.as_deref(), Some("3"));
+    assert_eq!(saved.items[1].episode, None);
+    assert_eq!(saved.items[1].itunes_episode, None);
+    assert!(xml.contains(numbers));
+}
+
+#[test]
+fn undo_can_put_back_a_duplicate_track_of_the_hosted_playlist() {
+    let track = "<podcast:remoteItem feedGuid='feed-a' itemGuid='Track'/>";
+    let source = draft_writer_source("musicL", &format!("{track}{track}"));
+    let mut collection = Collection::open_in_memory().unwrap();
+    let id = collection.add_feed(None, None).unwrap();
+    let draft = studio_core::collection::DraftRow {
+        base_version: None,
+        base_xml: source.as_bytes().to_vec(),
+        draft_xml: source.as_bytes().to_vec(),
+    };
+    collection.save_draft(id, &draft).unwrap();
+    let (mut model, revision) = pipeline::draft_model(&collection, id).unwrap();
+    model.remote_items.pop();
+    let (mut model, revision) = pipeline::replace_model(&collection, id, &revision, model).unwrap();
+    let again = Entry::new(model.remote_items[0].value.clone());
+    model.remote_items.push(again.clone());
+    let (mut model, revision) = pipeline::replace_model(&collection, id, &revision, model)
+        .expect("ADR 0375 item 5: Undo puts back a removed track");
+    assert_eq!(model.remote_items.len(), 2);
+    model.remote_items.push(again);
+    let error = pipeline::replace_model(&collection, id, &revision, model).unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::InvalidModel);
+}
+
+#[test]
+fn a_merge_keeps_the_track_number_that_the_user_selected() {
+    let item = |guid: &str, number: u8| {
+        format!(
+            "<item><title>{guid}</title><guid>{guid}</guid><podcast:episode>{number}</podcast:episode></item>"
+        )
+    };
+    let feed = |items: &str| draft_writer_source("music", items);
+    let s = setup_with(&feed(&(item("a", 1) + &item("b", 2))));
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |f| {
+        f.items.swap(0, 1);
+        f.items[0].episode = Some("1".into());
+        f.items[1].episode = Some("2".into());
+    })
+    .unwrap();
+    fs::write(
+        s.dir.path().join("album.xml"),
+        feed(&(item("b", 7) + &item("a", 2))),
+    )
+    .unwrap();
+    let (plan, version) =
+        pipeline::merge_plan(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let choices: std::collections::BTreeMap<_, _> = plan
+        .conflicts
+        .iter()
+        .map(|field| (field.id.clone(), studio_core::merge::Side::Mine))
+        .collect();
+    assert_eq!(choices.len(), 1, "{:?}", choices.keys());
+    let row = pipeline::merge_draft(
+        &s.collection,
+        s.connector.as_ref(),
+        s.feed,
+        version.as_str(),
+        &choices,
+    )
+    .unwrap();
+    let merged =
+        Feed::read(&Document::parse(&String::from_utf8(row.draft_xml).unwrap()).unwrap()).unwrap();
+    assert_eq!(merged.items[0].guid.as_deref(), Some("b"));
+    assert_eq!(
+        merged.items[0].episode.as_deref(),
+        Some("1"),
+        "ADR 0370 item 43: the merge keeps the selected value"
+    );
+}
+
+#[test]
+fn finding_230_live_items_keep_source_numbers_when_tracks_move() {
+    let source = draft_writer_source(
+        "music",
+        "<item><guid>one</guid></item><item><guid>two</guid></item><podcast:liveItem><guid>show</guid><podcast:episode>7</podcast:episode></podcast:liveItem>",
+    );
+    let (saved, _) = draft_writer_edit(&source, |f| {
+        f.items.swap(0, 1);
+        f.live_items[0].item.episode = None;
+        f.live_items[0].item.itunes_episode = Some("99".into());
+    })
+    .unwrap();
+    assert_eq!(saved.items[0].episode.as_deref(), Some("1"));
+    assert_eq!(saved.items[1].itunes_episode.as_deref(), Some("2"));
+    assert_eq!(saved.live_items[0].item.episode.as_deref(), Some("7"));
+    assert_eq!(saved.live_items[0].item.itunes_episode, None);
+}
+
 #[test]
 fn a_live_item_with_no_stream_does_not_write() {
     let mut s = setup();

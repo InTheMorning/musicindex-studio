@@ -42,6 +42,23 @@ fn edit(source: &str, change: impl FnOnce(&mut Feed)) -> String {
     doc.write()
 }
 
+#[test]
+fn unchanged_modeled_text_with_child_markup_keeps_its_bytes() {
+    let source = "<rss><channel><title> \nOld<!-- note --><x>child</x> \n</title></channel></rss>";
+    assert_eq!(edit(source, |f| f.title = Some(" Old ".into())), source);
+}
+
+#[test]
+fn changed_modeled_text_with_child_markup_reads_as_the_trimmed_value() {
+    let source = "<rss><channel><title>Old<x/> \n<!-- note -->more</title></channel></rss>";
+    for (sent, expected) in [(" \tNew \r\n", "New"), (" \t\n", "")] {
+        let after = edit(source, |f| f.title = Some(sent.into()));
+        let doc = Document::parse(&after).unwrap();
+        assert_eq!(Feed::read(&doc).unwrap().title.as_deref(), Some(expected));
+        assert!(after.contains("<x/>") && after.contains("<!-- note -->"));
+    }
+}
+
 /// The lines of `after` that are not in the same place in `before`.
 fn changed_lines<'a>(before: &str, after: &'a str) -> Vec<&'a str> {
     let before: Vec<&str> = before.lines().collect();

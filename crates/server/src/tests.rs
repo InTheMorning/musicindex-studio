@@ -750,18 +750,20 @@ async fn a_user_selects_a_lock_time_up_to_the_maximum_and_has_no_never() {
 
 #[tokio::test]
 async fn the_idle_task_locks_the_vault_after_the_idle_limit() {
+    // A limit of ten minutes is not over at the first sweep.
+    let long = app(Signup::Invite);
+    let who = new_user(&long, "a@example.org", PASS_ONE).await;
+    crate::idle::sweep(&long.state).await;
+    let status = api(&long, &who, "GET", "/api/v1/status", None).await;
+    assert_eq!(status.json["vault"], "open");
+    // A limit of zero is over at each sweep. Thus the test does not depend on
+    // the speed of the computer.
     let app = app_with(Signup::Invite, |o| {
-        o.vault_idle = std::time::Duration::from_secs(1);
+        o.vault_idle = std::time::Duration::ZERO;
     });
     let who = new_user(&app, "a@example.org", PASS_ONE).await;
     let status = api(&app, &who, "GET", "/api/v1/status", None).await;
     assert_eq!(status.json["vault"], "open");
-    crate::idle::sweep(&app.state).await;
-    assert_eq!(
-        api(&app, &who, "GET", "/api/v1/status", None).await.json["vault"],
-        "open"
-    );
-    tokio::time::sleep(std::time::Duration::from_millis(2000)).await;
     crate::idle::sweep(&app.state).await;
     let reply = api(&app, &who, "POST", "/api/v1/connectors", Some(s3_body())).await;
     assert_eq!(reply.status, StatusCode::LOCKED, "{:?}", reply.json);

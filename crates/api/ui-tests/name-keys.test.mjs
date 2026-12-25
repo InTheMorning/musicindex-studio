@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { compareKeys, foldMatchText, headingLetter, orderKey, sortKey } from '../ui/name-keys.mjs';
 
-const recorded = 'ac623939e6a1f49c0cbf91362feb032fb54ae978';
+const recorded = '7bfe14a0ccd77752da2276760314295462f42815';
 const lib = fileURLToPath(new URL('../../../../musicindex-lib/', import.meta.url));
 const copies = [
   ['../ui/name-keys.mjs', 'search/web/name-keys.mjs', '7dfa95a56ea1ed53f4296b4193102497dfdbadbc2d740f7384c1ef61f2f60586'],

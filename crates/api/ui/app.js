@@ -202,6 +202,11 @@ async function withUnlock(work) {
   }
 }
 
+// The language of the page texts (musicindex ADR 0162 R-LANG-7 item 2). The
+// server makes its shown texts in this language. The value stays English until
+// each text of the page has a message.
+export const PAGE_LANGUAGE = 'en';
+
 // One request and its answer. `raw` is true for a response that is not JSON,
 // such as an image (ADR 0025). It then gives the body as a `Blob` instead of
 // parsed JSON. A `File` or `Blob` body, such as the body of an upload (task
@@ -211,6 +216,7 @@ async function withUnlock(work) {
 async function exchange(url, headers, { method = 'GET', body, raw = false }) {
   const isBlob = body instanceof Blob;
   if (body !== undefined && !isBlob) headers['Content-Type'] = 'application/json';
+  headers['Accept-Language'] = PAGE_LANGUAGE;
   let response;
   try {
     response = await fetch(url, {

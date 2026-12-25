@@ -6,8 +6,10 @@
 //! Two routes send a request to the index (ADR 0200 item 7). Each reads with
 //! no lock of the workspace (ADR 0015).
 
+use crate::language::RequestLanguage;
 use axum::Json;
 use axum::extract::{Path, State};
+use musicindex_language::Language;
 use serde::Deserialize;
 use serde_json::json;
 use studio_core::collection::FeedId;
@@ -48,22 +50,30 @@ pub(crate) async fn retire_state(State(shared): State<Shared>, Path(id): Path<i6
 
 /// Set "Hide from apps" in the draft (ADR 0131 item 5). The answer is the
 /// draft.
-pub(crate) async fn retire_on(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
-    set_retire(shared, id, true).await
+pub(crate) async fn retire_on(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    set_retire(shared, id, true, language).await
 }
 
 /// Clear "Hide from apps" in the draft (ADR 0131 item 8). The answer is the
 /// draft.
-pub(crate) async fn retire_off(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
-    set_retire(shared, id, false).await
+pub(crate) async fn retire_off(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    set_retire(shared, id, false, language).await
 }
 
-async fn set_retire(shared: Shared, id: i64, on: bool) -> ApiResult {
+async fn set_retire(shared: Shared, id: i64, on: bool, language: Language) -> ApiResult {
     blocking(shared, move |w| {
         let id = FeedId(id);
         ensure_writable_draft(w, id)?;
         feed_retire::set_retire(&w.collection, id, on)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }

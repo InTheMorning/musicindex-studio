@@ -1,5 +1,6 @@
 //! Person feed drafts and credit links on a local file host.
 
+use musicindex_language::Language;
 use studio_core::change_set::{self, Cause, Outcome, RecipientKey};
 use studio_core::collection::{Collection, ConnectorId, DraftRow, FeedId, PublisherRole};
 use studio_core::connector::{
@@ -336,7 +337,8 @@ fn a_release_with_no_model_uses_its_recorded_version_or_is_unread() {
     let values = sheet(&studio);
     assert_eq!(values.releases, []);
     assert_eq!(values.unread, ["Album"]);
-    let state = person_feed::credit_link_states(&studio.collection, &studio.person()).unwrap();
+    let state = person_feed::credit_link_states(&studio.collection, &studio.person(), Language::En)
+        .unwrap();
     let message = "ADR 0335 item 12. Give a link state for an indexed credit with no copy.";
     assert_eq!(state[0].state.label, "Not read", "{message}");
     assert_eq!(
@@ -354,7 +356,9 @@ fn a_release_with_no_model_uses_its_recorded_version_or_is_unread() {
         ["Album"],
         "ADR 0335 item 5. Refuse a copy with an older content version."
     );
-    let states = person_feed::credit_link_states(&studio.collection, &studio.person()).unwrap();
+    let states =
+        person_feed::credit_link_states(&studio.collection, &studio.person(), Language::En)
+            .unwrap();
     assert_eq!(
         states[0].state.label, "Not read",
         "ADR 0335 item 12. Use the index when the folder copy is older."
@@ -394,7 +398,9 @@ fn a_release_with_no_model_uses_its_recorded_version_or_is_unread() {
         r#"<podcast:person feedGuid="outside-person" role="vocalist">Ann</podcast:person>"#,
     );
     studio.forget_copy(linked);
-    let states = person_feed::credit_link_states(&studio.collection, &studio.person()).unwrap();
+    let states =
+        person_feed::credit_link_states(&studio.collection, &studio.person(), Language::En)
+            .unwrap();
     let state = states.iter().find(|state| state.feed_id == linked).unwrap();
     assert_eq!(
         state.state.label, "Claim",
@@ -581,7 +587,8 @@ fn an_invalid_draft_of_one_feed_does_not_stop_the_page_of_a_person() {
     assert!(
         matches!(section, Section::PersonFeed { pages, .. } if pages.len() == 1 && pages[0].title.as_deref() == Some("Band"))
     );
-    let (_, states) = person_feed::credits(&studio.collection, &studio.person()).unwrap();
+    let (_, states) =
+        person_feed::credits(&studio.collection, &studio.person(), Language::En).unwrap();
     let label_of = |id| {
         states
             .iter()
@@ -589,6 +596,7 @@ fn an_invalid_draft_of_one_feed_does_not_stop_the_page_of_a_person() {
             .unwrap()
             .state
             .label
+            .as_str()
     };
     assert_eq!(label_of(broken), "Not read");
     assert_ne!(label_of(release), "Not read");
@@ -890,7 +898,8 @@ fn credit_offers_skip_open_changes_and_agree_with_credit_states() {
         "ADR 0335 item 11. Omit offers when the release has an open change."
     );
     studio.discard(busy.id);
-    let (offers, states) = person_feed::credits(&studio.collection, &studio.person()).unwrap();
+    let (offers, states) =
+        person_feed::credits(&studio.collection, &studio.person(), Language::En).unwrap();
     assert_eq!(offers.rows[0].feed_id, another);
     assert!(states.iter().any(|state| state.feed_id == another));
 }
@@ -1170,11 +1179,13 @@ fn credit_states_use_both_halves_and_respect_the_scope_and_source() {
         .collection
         .set_publisher_roles(label, &[PublisherRole::Label], true)
         .unwrap();
-    let states = person_feed::credit_link_states(&studio.collection, &studio.person()).unwrap();
+    let states =
+        person_feed::credit_link_states(&studio.collection, &studio.person(), Language::En)
+            .unwrap();
     assert!(states.iter().all(|row| row.feed_id == release));
     let states: Vec<_> = states
         .iter()
-        .map(|row| (row.state.label, row.source))
+        .map(|row| (row.state.label.as_str(), row.source))
         .collect();
     assert_eq!(
         states,
@@ -1739,11 +1750,13 @@ fn roles_and_groups_agree_after_index_normalization() {
     let listing = &person.remote_items[0].value;
     assert_eq!(listing.role.as_deref(), Some("Audio  Engineer"));
     assert_eq!(listing.group.as_deref(), Some("Audio  Production"));
-    let states = person_feed::credit_link_states(&studio.collection, &studio.person()).unwrap();
+    let states =
+        person_feed::credit_link_states(&studio.collection, &studio.person(), Language::En)
+            .unwrap();
     assert_eq!(
         states
             .iter()
-            .map(|state| state.state.label)
+            .map(|state| state.state.label.as_str())
             .collect::<Vec<_>>(),
         ["Confirmed", "Confirmed"]
     );
@@ -1788,7 +1801,9 @@ fn a_link_to_a_feed_with_a_changed_medium_can_be_replaced() {
             .rows,
         []
     );
-    let states = person_feed::credit_link_states(&studio.collection, &studio.person()).unwrap();
+    let states =
+        person_feed::credit_link_states(&studio.collection, &studio.person(), Language::En)
+            .unwrap();
     assert_eq!(states[0].state.label, "Name");
     let result = person_feed::add_to_person_feed(
         &studio.collection,

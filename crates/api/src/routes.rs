@@ -1,5 +1,7 @@
 //! The JSON routes of the local API.
 
+use crate::language::RequestLanguage;
+use musicindex_language::Language;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -2548,8 +2550,11 @@ fn connector_base_url(base_url: &str) -> Result<Option<String>, ApiError> {
     clippy::too_many_lines,
     reason = "Feed rows combine stored fields and derived feed values."
 )]
-pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
-    blocking(shared, |w| {
+pub(crate) async fn list_feeds(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+) -> ApiResult {
+    blocking(shared, move |w| {
         let expired = crate::temporary::expired_areas(w)?;
         // The cover image comes from the same source as the file list. A
         // feed with no readable source has no image and no link.
@@ -2727,11 +2732,11 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
             // The two sides of a link give the first role (ADR 0087).
             value["roles_linked"] = json!(catalog.roles_linked);
             if row.medium.as_deref() == Some("publisher") {
-                value["role_kind"] = role_kind_json(row);
+                value["role_kind"] = role_kind_json(row, language);
                 value["other_roles"] = json!(
                     row.other_roles
                         .iter()
-                        .map(|role| json!({ "role": role, "label": publisher::role_label(role) }))
+                        .map(|role| json!({ "role": role, "label": publisher::role_label(role, language) }))
                         .collect::<Vec<_>>()
                 );
             }
@@ -2745,9 +2750,9 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
     .await
 }
 
-fn role_kind_json(row: &studio_core::collection::FeedRow) -> Value {
+fn role_kind_json(row: &studio_core::collection::FeedRow, language: Language) -> Value {
     json!(
-        publisher::role_kind(&row.role_set())
+        publisher::role_kind(&row.role_set(), language)
             .map(|(dot, label)| json!({ "label": label, "dot": dot }))
     )
 }
@@ -2920,7 +2925,7 @@ pub(crate) struct FeedCopyPreviewQuery {
 }
 
 /// The pages that a feed names in `podcast:publisher` (ADR 0297 item 17).
-fn found_pages(feed: &Feed) -> Vec<Value> {
+fn found_pages(feed: &Feed, language: Language) -> Vec<Value> {
     feed.publisher
         .as_ref()
         .map(|publisher| {
@@ -2937,7 +2942,7 @@ fn found_pages(feed: &Feed) -> Vec<Value> {
                         "title": entry.value.title,
                         "rel": entry.value.rel,
                         "roles": roles.words().collect::<Vec<_>>(),
-                        "role_label": publisher::role_kind(&roles).map(|(_, label)| label),
+                        "role_label": publisher::role_kind(&roles, language).map(|(_, label)| label),
                     })
                 })
                 .collect()
@@ -3098,6 +3103,7 @@ async fn copy_unlocked(shared: &Shared, address: Option<String>) -> Result<FeedC
 }
 
 pub(crate) async fn feed_copy_preview(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Query(query): Query<FeedCopyPreviewQuery>,
 ) -> ApiResult {
@@ -3184,7 +3190,7 @@ pub(crate) async fn feed_copy_preview(
             preview["link"] = json!(feed.feed.link);
             preview["guid"] = json!(feed.feed.podcast_guid);
             preview["medium"] = json!(feed.feed.medium);
-            preview["pages"] = Value::Array(found_pages(&feed.feed));
+            preview["pages"] = Value::Array(found_pages(&feed.feed, language));
         }
         Ok(Json(preview))
     })
@@ -4205,6 +4211,7 @@ pub(crate) async fn outside_keep(State(shared): State<Shared>, Path(id): Path<i6
 }
 
 pub(crate) async fn outside_comparison(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
@@ -4240,7 +4247,7 @@ pub(crate) async fn outside_comparison(
         .map_err(ApiError::internal)?
         .plan;
         Ok(Json(json!({
-            "link_role_values": merge_role_values(&plan),
+            "link_role_values": merge_role_values(&plan, language),
             "plan": plan,
             "track_order_changed": outside::track_order_changed(&base, &public.feed),
         })))
@@ -4678,6 +4685,7 @@ fn in_collection(found: &studio_core::discover::Found, keys: &(Vec<String>, Vec<
 
 /// Find feeds from addresses and GUIDs (ADR 0020).
 pub(crate) async fn discover(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Json(body): Json<Discover>,
 ) -> ApiResult {
@@ -4703,7 +4711,7 @@ pub(crate) async fn discover(
             if f.medium.as_deref() == Some("publisher") {
                 let roles = studio_core::collection::inferred_role_set(&f.feed);
                 value["role_kind"] = json!(
-                    publisher::role_kind(&roles)
+                    publisher::role_kind(&roles, language)
                         .map(|(dot, label)| json!({ "label": label, "dot": dot }))
                 );
             }
@@ -4752,10 +4760,11 @@ pub(crate) fn search_request(
 /// `{ "feeds": [...], "note": ... }`. The request runs with no lock of the
 /// workspace.
 pub(crate) async fn search(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     axum::extract::Query(query): axum::extract::Query<Search>,
 ) -> ApiResult {
-    let request = match search_request(plan_search(&query.q, query.plain))? {
+    let request = match search_request(plan_search(&query.q, query.plain, language))? {
         Ok(request) => request,
         Err(note) => return Ok(Json(json!({ "feeds": [], "note": note }))),
     };
@@ -5458,6 +5467,7 @@ pub(crate) struct GatherBody {
 
 /// Sign or publish selected pages through the core (ADR 0254 item 21).
 pub(crate) async fn gather_pages(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<GatherBody>,
@@ -5480,7 +5490,7 @@ pub(crate) async fn gather_pages(
             |id| ensure_draft(w, id),
         )?;
         Ok(Json(
-            json!({ "change_set_id": set.id, "change_set": catalog_review_json(w, &set)? }),
+            json!({ "change_set_id": set.id, "change_set": catalog_review_json(w, &set, language)? }),
         ))
     })
     .await
@@ -6079,7 +6089,7 @@ fn item_guid_of<'a>(model: &'a Feed, field: &str) -> Option<&'a str> {
 /// draft feed move (ADR 0067 item 6).
 ///
 /// This route needs no host and no library: it only shows the draft.
-pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
+pub(crate) fn draft_json(w: &Workspace, id: FeedId, language: Language) -> ApiResult {
     let row = w.collection.feed(id)?;
     let has_host = row.connector_id.is_some() || w.collection.draft_feed_move(id)?.is_some();
     // The state of the feed list, so that the UI updates the row of this
@@ -6125,7 +6135,7 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
         .iter()
         .chain(model.publisher.iter().flat_map(|links| &links.remote_items))
         .filter_map(|item| item.rel.as_deref())
-        .map(|rel| (rel, link_role_value(rel)))
+        .map(|rel| (rel, link_role_value(rel, language)))
         .collect();
     let mut model_json = json!(&model);
     for (entry, item) in model.remote_items.iter().enumerate() {
@@ -6153,17 +6163,22 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
 
 /// The draft of a feed. Studio starts one from the live file when the feed
 /// has none. A feed with no connector starts from its release folder.
-pub(crate) async fn get_draft(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+pub(crate) async fn get_draft(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
     blocking(shared, move |w| {
         let id = FeedId(id);
         ensure_draft(w, id)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
 
 /// Start a draft with the release folder selection of the user.
 pub(crate) async fn resolve_folder_copy(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(choice): Json<pipeline::FolderCopyChoice>,
@@ -6172,7 +6187,7 @@ pub(crate) async fn resolve_folder_copy(
         let id = FeedId(id);
         let library = w.library()?;
         pipeline::resolve_folder_copy(&mut w.collection, &library, &w.web, id, choice)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
@@ -6238,6 +6253,7 @@ pub(crate) async fn feed_medium_problem(
 
 /// Correct the medium in a draft (ADR 0250 items 6 and 7).
 pub(crate) async fn correct_medium(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentMedium>,
@@ -6254,7 +6270,7 @@ pub(crate) async fn correct_medium(
         }
         ensure_draft(w, id)?;
         pipeline::correct_medium(&w.collection, id, &body.revision, &body.medium)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
@@ -6262,6 +6278,7 @@ pub(crate) async fn correct_medium(
 /// Replace the model of the draft (ADR 0022). The hosted file does not
 /// change.
 pub(crate) async fn put_draft(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentDraft>,
@@ -6270,13 +6287,14 @@ pub(crate) async fn put_draft(
         let id = FeedId(id);
         ensure_draft(w, id)?;
         pipeline::replace_model(&w.collection, id, &body.revision, body.model)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
 
 /// Put one changed place of a feed draft back to its source (ADR 0301 items 2 to 4).
 pub(crate) async fn put_back_draft_place(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentPutBack>,
@@ -6316,21 +6334,22 @@ pub(crate) async fn put_back_draft_place(
                 )
             })?;
         pipeline::replace_model(&w.collection, id, &body.revision, updated)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
 
 /// The roles of a `rel` value and their label.
-fn link_role_value(rel: &str) -> serde_json::Value {
+fn link_role_value(rel: &str, language: Language) -> serde_json::Value {
     let roles = studio_core::collection::PublisherRoles::from_rel(rel);
-    let label = publisher::role_kind(&roles).map(|(_, label)| label);
+    let label = publisher::role_kind(&roles, language).map(|(_, label)| label);
     json!({ "roles": roles.words().collect::<Vec<_>>(), "label": label })
 }
 
 /// The roles of each publisher link in a merge plan, for both sides.
 fn merge_role_values(
     plan: &studio_core::merge::MergePlan,
+    language: Language,
 ) -> std::collections::BTreeMap<String, serde_json::Value> {
     plan.kept
         .iter()
@@ -6349,12 +6368,13 @@ fn merge_role_values(
         .filter_map(serde_json::Value::as_array)
         .flatten()
         .filter_map(|link| link["rel"].as_str())
-        .map(|rel| (rel.to_owned(), link_role_value(rel)))
+        .map(|rel| (rel.to_owned(), link_role_value(rel, language)))
         .collect()
 }
 
 /// What a merge of the hosted file into the draft does (ADR 0129 item 2).
 pub(crate) async fn get_draft_merge(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
@@ -6368,7 +6388,7 @@ pub(crate) async fn get_draft_merge(
             pipeline::merge_plan(&w.collection, writer(w, id)?.as_ref(), id)?
         };
         Ok(Json(
-            json!({ "link_role_values": merge_role_values(&plan), "plan": plan, "version": version, "revision": revision }),
+            json!({ "link_role_values": merge_role_values(&plan, language), "plan": plan, "version": version, "revision": revision }),
         ))
     })
     .await
@@ -6384,6 +6404,7 @@ pub(crate) struct SentMerge {
 
 /// Merge the hosted file into the draft (ADR 0129 items 3 to 6).
 pub(crate) async fn post_draft_merge(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentMerge>,
@@ -6397,7 +6418,7 @@ pub(crate) async fn post_draft_merge(
             let made = writer(w, id)?;
             pipeline::merge_draft(&w.collection, made.as_ref(), id, version, revision, choices)?;
         }
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
@@ -6430,26 +6451,36 @@ pub(crate) struct SentRepair {
 /// Apply the repair "Use the Public Address" to the draft (ADR 0126 item
 /// 20). The route changes the draft only. It never writes to a host.
 pub(crate) async fn use_public_address(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentRepair>,
 ) -> ApiResult {
-    repair_draft(shared, id, body, move_link::Repair::UsePublicAddress).await
+    repair_draft(
+        shared,
+        id,
+        body,
+        move_link::Repair::UsePublicAddress,
+        language,
+    )
+    .await
 }
 
 /// Apply the repair "Remove the Tag" to the draft (ADR 0126 item 20). The
 /// route changes the draft only. It never writes to a host.
 pub(crate) async fn remove_tag(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentRepair>,
 ) -> ApiResult {
-    repair_draft(shared, id, body, move_link::Repair::RemoveTag).await
+    repair_draft(shared, id, body, move_link::Repair::RemoveTag, language).await
 }
 
 /// Encode each space in the addresses of the releases of a feed (ADR 0023
 /// item 9).
 pub(crate) async fn encode_link_spaces(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentRepair>,
@@ -6458,7 +6489,7 @@ pub(crate) async fn encode_link_spaces(
         let id = FeedId(id);
         ensure_draft(w, id)?;
         pipeline::encode_link_spaces(&w.collection, id, &body.revision)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
@@ -6468,13 +6499,14 @@ async fn repair_draft(
     id: i64,
     body: SentRepair,
     repair: move_link::Repair,
+    language: Language,
 ) -> ApiResult {
     blocking(shared, move |w| {
         let id = FeedId(id);
         ensure_draft(w, id)?;
         let hosts = w.hosts()?;
         pipeline::apply_repair(&w.collection, &hosts, id, repair, &body.revision)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
@@ -6488,6 +6520,7 @@ pub(crate) struct NewLiveItem {
 /// Add a live item to the draft of a music feed (ADR 0303 items 36 and 37).
 /// The route changes the draft only. It never writes to a host.
 pub(crate) async fn add_live_item(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<NewLiveItem>,
@@ -6517,7 +6550,7 @@ pub(crate) async fn add_live_item(
             .live_items
             .push(Entry::new(live::new_live_item(title, start)));
         pipeline::replace_model(&w.collection, id, &revision, model)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
@@ -6525,8 +6558,8 @@ pub(crate) async fn add_live_item(
 /// The draft answer of a route that replaced the draft `previous`. The page
 /// compares this revision with its own, so that an undo step does not remove a
 /// change of a different window (ADR 0375 item 8).
-fn draft_json_after(w: &Workspace, id: FeedId, previous: &str) -> ApiResult {
-    let mut answer = draft_json(w, id)?;
+fn draft_json_after(w: &Workspace, id: FeedId, previous: &str, language: Language) -> ApiResult {
+    let mut answer = draft_json(w, id, language)?;
     answer.0["previous_revision"] = json!(previous);
     Ok(answer)
 }
@@ -6539,6 +6572,7 @@ pub(crate) struct SentLiveValue {
 
 /// Change one live value in the draft through the core.
 pub(crate) async fn set_live_value(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path((id, guid)): Path<(i64, String)>,
     Json(body): Json<SentLiveValue>,
@@ -6568,7 +6602,7 @@ pub(crate) async fn set_live_value(
             live::remove_live_value(&mut entry.value, body.protocol.as_deref());
         }
         pipeline::replace_model(&w.collection, id, &revision, model)?;
-        draft_json_after(w, id, &revision)
+        draft_json_after(w, id, &revision, language)
     })
     .await
 }
@@ -6581,6 +6615,7 @@ pub(crate) struct SentLiveStatus {
 /// Change the status of a live item in the draft (ADR 0303 item 40). The
 /// route changes the draft only. It never writes to a host.
 pub(crate) async fn set_live_status(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path((id, guid)): Path<(i64, String)>,
     Json(body): Json<SentLiveStatus>,
@@ -6654,7 +6689,7 @@ pub(crate) async fn set_live_status(
         )
         .map_err(|e| bad(e.to_string()))?;
         pipeline::replace_model(&w.collection, id, &revision, model)?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
@@ -6712,6 +6747,7 @@ pub(crate) struct SentListing {
 /// Hide the draft from apps, or show it again (ADR 0063 items 3 and 4, ADR
 /// 0065 item 7). The route changes the draft only. It never writes to a host.
 pub(crate) async fn set_listing(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentListing>,
@@ -6722,7 +6758,7 @@ pub(crate) async fn set_listing(
         let (mut model, revision) = pipeline::draft_model(&w.collection, id)?;
         model.set_hidden(body.hidden);
         pipeline::replace_model(&w.collection, id, &revision, model)?;
-        draft_json_after(w, id, &revision)
+        draft_json_after(w, id, &revision, language)
     })
     .await
 }
@@ -6730,6 +6766,7 @@ pub(crate) async fn set_listing(
 /// Hide the draft from one platform, or show it again (ADR 0063 item 5, ADR
 /// 0065 item 7). The route changes the draft only. It never writes to a host.
 pub(crate) async fn set_platform_listing(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path((id, platform)): Path<(i64, String)>,
     Json(body): Json<SentListing>,
@@ -6746,7 +6783,7 @@ pub(crate) async fn set_platform_listing(
             ));
         }
         pipeline::replace_model(&w.collection, id, &revision, model)?;
-        draft_json_after(w, id, &revision)
+        draft_json_after(w, id, &revision, language)
     })
     .await
 }
@@ -7885,12 +7922,13 @@ pub(crate) async fn use_new_manual_upload_address(
 }
 
 pub(crate) async fn keep_known_guid(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
     blocking(shared, move |w| {
         pipeline::keep_known_guid(&mut w.collection, FeedId(id))?;
-        draft_json(w, FeedId(id))
+        draft_json(w, FeedId(id), language)
     })
     .await
 }
@@ -8196,6 +8234,7 @@ pub(crate) async fn list_snapshots(State(shared): State<Shared>, Path(id): Path<
 /// copies of the pending files of the old draft go out first (ADR 0032
 /// item 12). The user then approves the diff of the new draft.
 pub(crate) async fn draft_from_snapshot(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path((id, snapshot)): Path<(i64, i64)>,
 ) -> ApiResult {
@@ -8205,7 +8244,7 @@ pub(crate) async fn draft_from_snapshot(
         w.collection.snapshot_xml(id, SnapshotId(snapshot))?;
         pipeline::discard_draft(&w.collection, id)?;
         pipeline::draft_from_snapshot(&w.collection, made.as_ref(), id, SnapshotId(snapshot))?;
-        draft_json(w, id)
+        draft_json(w, id, language)
     })
     .await
 }
@@ -11841,6 +11880,7 @@ pub(crate) async fn remove_saved_recipient(
 /// items. A recipient of a value time split does not count (ADR 0207
 /// item 10).
 pub(crate) async fn recipient_uses(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Json(key): Json<RecipientKey>,
 ) -> ApiResult {
@@ -11855,7 +11895,7 @@ pub(crate) async fn recipient_uses(
                     "title": feed.title.clone().or(row.title.clone()),
                     "medium": row.medium,
                     "feed_type": uses.feed_type,
-                    "role_kind": role_kind_json(&row),
+                    "role_kind": role_kind_json(&row, language),
                     "channel": uses.channel,
                     "items": uses.items,
                     "live_items": uses.live_items,
@@ -11927,7 +11967,11 @@ fn catalog_places(
 }
 
 // Add the saved and current places to Catalog Review (ADR 0254 item 36).
-fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Value, ApiError> {
+fn catalog_review_json(
+    w: &Workspace,
+    set: &change_set::ChangeSet,
+    language: Language,
+) -> Result<Value, ApiError> {
     let mut value = change_set_json(w, set);
     if !matches!(set.operation, RecipientOperation::Catalog) {
         return Ok(value);
@@ -11995,7 +12039,7 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
                 "medium": medium,
                 "kind_shown": kind_shown,
                 "publisher_roles": row.publisher_roles,
-                "role_kind": role_kind_json(row),
+                "role_kind": role_kind_json(row, language),
                 "now": now[index],
                 "after": after_places[index],
                 "place_changes": place_changes,
@@ -12306,10 +12350,14 @@ fn existing_change_set(w: &Workspace, id: i64) -> Result<change_set::ChangeSet, 
 }
 
 /// One change set, open or not.
-pub(crate) async fn get_change_set(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+pub(crate) async fn get_change_set(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
     blocking(shared, move |w| {
         let set = existing_change_set(w, id)?;
-        Ok(Json(catalog_review_json(w, &set)?))
+        Ok(Json(catalog_review_json(w, &set, language)?))
     })
     .await
 }

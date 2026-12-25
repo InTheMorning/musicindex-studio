@@ -1,6 +1,8 @@
 //! Collection routes for the Inbox (ADR 0356).
 
+use crate::language::RequestLanguage;
 use axum::{Json, extract::State, http::StatusCode};
+use musicindex_language::Language;
 use serde::Deserialize;
 use serde_json::json;
 use studio_core::{
@@ -26,19 +28,25 @@ impl From<InboxError> for ApiError {
     }
 }
 
-fn response(w: &Workspace) -> ApiResult {
+fn response(w: &Workspace, language: Language) -> ApiResult {
     let library = w.library().ok();
-    let mut result = inbox::view(&w.collection, library.as_ref(), &w.inbox)?;
+    let mut result = inbox::view(&w.collection, library.as_ref(), &w.inbox, language)?;
     result.error.clone_from(&w.inbox_error);
     to_json(result)
 }
 
-pub(crate) async fn get(State(shared): State<Shared>) -> ApiResult {
-    blocking(shared, |w| response(w)).await
+pub(crate) async fn get(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+) -> ApiResult {
+    blocking(shared, move |w| response(w, language)).await
 }
 
-pub(crate) async fn refresh(State(shared): State<Shared>) -> ApiResult {
-    blocking(shared, |w| {
+pub(crate) async fn refresh(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+) -> ApiResult {
+    blocking(shared, move |w| {
         let library = w.library().ok();
         match inbox::refresh(&w.collection, library.as_ref(), &w.index, &w.web) {
             Ok(mut snapshot) => {
@@ -51,7 +59,7 @@ pub(crate) async fn refresh(State(shared): State<Shared>) -> ApiResult {
             Err(InboxError::Index(error)) => w.inbox_error = Some(error.to_string()),
             Err(error) => return Err(error.into()),
         }
-        response(w)
+        response(w, language)
     })
     .await
 }
@@ -66,21 +74,31 @@ pub(crate) fn unconfirmed_log_line(record: &UnconfirmedLink) -> String {
     )
 }
 
-pub(crate) async fn decline(State(shared): State<Shared>, Json(key): Json<LinkKey>) -> ApiResult {
-    set_declined(shared, key, true).await
-}
-
-pub(crate) async fn show_again(
+pub(crate) async fn decline(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Json(key): Json<LinkKey>,
 ) -> ApiResult {
-    set_declined(shared, key, false).await
+    set_declined(shared, key, true, language).await
 }
 
-async fn set_declined(shared: Shared, key: LinkKey, declined: bool) -> ApiResult {
+pub(crate) async fn show_again(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Json(key): Json<LinkKey>,
+) -> ApiResult {
+    set_declined(shared, key, false, language).await
+}
+
+async fn set_declined(
+    shared: Shared,
+    key: LinkKey,
+    declined: bool,
+    language: Language,
+) -> ApiResult {
     blocking(shared, move |w| {
         inbox::decline(&w.collection, &key, declined)?;
-        response(w)
+        response(w, language)
     })
     .await
 }
@@ -94,6 +112,7 @@ pub(crate) struct KeepGuidBody {
 }
 
 pub(crate) async fn keep_guid(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Json(body): Json<KeepGuidBody>,
 ) -> ApiResult {
@@ -106,7 +125,7 @@ pub(crate) async fn keep_guid(
             &body.held_address,
             body.keep,
         )?;
-        response(w)
+        response(w, language)
     })
     .await
 }
@@ -150,7 +169,8 @@ pub(crate) async fn accept(
             })
             .collect::<Result<Vec<_>, ApiError>>()?;
         let library = w.library().ok();
-        let current = inbox::view(&w.collection, library.as_ref(), &w.inbox)?;
+        // This view selects links. The user does not see its words.
+        let current = inbox::view(&w.collection, library.as_ref(), &w.inbox, Language::En)?;
         let offered: Option<Vec<_>> = accepted
             .iter()
             .map(|choice| {
@@ -200,12 +220,16 @@ fn contact_context<'a>(
     context
 }
 
-pub(crate) async fn send(State(shared): State<Shared>, Json(key): Json<LinkKey>) -> ApiResult {
+pub(crate) async fn send(
+    RequestLanguage(language): RequestLanguage,
+    State(shared): State<Shared>,
+    Json(key): Json<LinkKey>,
+) -> ApiResult {
     blocking(shared, move |w| {
         let library = w.library().ok();
         inbox::send(&contact_context(w, library.as_ref()), &key)?;
         w.touch_vault();
-        response(w)
+        response(w, language)
     })
     .await
 }
@@ -217,6 +241,7 @@ pub(crate) struct RequestedBody {
 }
 
 pub(crate) async fn requested(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Json(body): Json<RequestedBody>,
 ) -> ApiResult {
@@ -229,7 +254,7 @@ pub(crate) async fn requested(
             ));
         }
         inbox::requested(&w.collection, &body.key, &body.way)?;
-        response(w)
+        response(w, language)
     })
     .await
 }

@@ -7,6 +7,7 @@
 //! drafts through [`pipeline::edit_draft`]. They never start a draft. The
 //! caller starts each draft before the call.
 
+use musicindex_language::Language;
 use musicindex_publisher::roles::{agreed_values_label, rel_set};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -360,18 +361,18 @@ pub fn typed_roles(
 
 /// Give the label and dot of a role set.
 #[must_use]
-pub fn role_kind(roles: &PublisherRoles) -> Option<(&'static str, String)> {
+pub fn role_kind(roles: &PublisherRoles, language: Language) -> Option<(&'static str, String)> {
     if roles.is_empty() {
         return None;
     }
-    let label = agreed_values_label(&roles.words().collect::<Vec<_>>());
+    let label = agreed_values_label(&roles.words().collect::<Vec<_>>(), language);
     Some((label.dot.token(), label.text))
 }
 
 /// Give the screen word of one role.
 #[must_use]
-pub fn role_label(role: &str) -> String {
-    agreed_values_label(&[role]).text
+pub fn role_label(role: &str, language: Language) -> String {
+    agreed_values_label(&[role], language).text
 }
 
 /// The albums and the playlists that the draft of a publisher feed links

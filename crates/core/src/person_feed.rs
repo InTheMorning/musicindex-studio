@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Instant;
 
+use musicindex_language::Language;
 use musicindex_publisher::link_state::LinkState;
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -2007,8 +2008,9 @@ fn credit_state(
 pub fn credit_link_states(
     collection: &Collection,
     person: &Person,
+    language: Language,
 ) -> Result<Vec<CreditLinkState>, PipelineError> {
-    states_with_models(collection, person, &mut cached_models(collection))
+    states_with_models(collection, person, &mut cached_models(collection), language)
 }
 
 /// Give the offers and credit states from the same local feed models.
@@ -2019,11 +2021,12 @@ pub fn credit_link_states(
 pub fn credits(
     collection: &Collection,
     person: &Person,
+    language: Language,
 ) -> Result<(CreditOffers, Vec<CreditLinkState>), PipelineError> {
     let mut model = cached_models(collection);
     Ok((
         offers_with_models(collection, person, &mut model)?,
-        states_with_models(collection, person, &mut model)?,
+        states_with_models(collection, person, &mut model, language)?,
     ))
 }
 
@@ -2031,6 +2034,7 @@ fn states_with_models(
     collection: &Collection,
     person: &Person,
     model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+    language: Language,
 ) -> Result<Vec<CreditLinkState>, PipelineError> {
     let matches = CorrectMatch::for_person(person);
     let person_feed = current_person_feed(collection, person.id)?.map(|record| record.feed_id);
@@ -2074,7 +2078,7 @@ fn states_with_models(
             states.push(CreditLinkState {
                 feed_id: row.id,
                 place: item,
-                state: LinkStateWords::new(state, &roles),
+                state: LinkStateWords::new(state, &roles, language),
                 source,
             });
         }
@@ -2102,9 +2106,9 @@ fn states_with_models(
                     feed_id: row.feed_id,
                     place,
                     state: if state == LinkState::Name {
-                        LinkStateWords::not_read(roles)
+                        LinkStateWords::not_read(roles, language)
                     } else {
-                        LinkStateWords::new(state, roles)
+                        LinkStateWords::new(state, roles, language)
                     },
                     source,
                 });

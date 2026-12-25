@@ -1,5 +1,6 @@
 //! Checks of the Inbox core (ADR 0356).
 
+use musicindex_language::Language;
 use serde_json::json;
 use studio_core::address::AddressSource;
 use studio_core::change_set;
@@ -195,7 +196,7 @@ fn inbox_proves_a_held_guid_and_counts_it_with_waiting_links() {
     s.candidate(id, "outside-page", "/outside-page", "artist");
     s.copy(id, HELD_GUID);
     let before = s.model(id);
-    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let result = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(s.server.requests("/held"), 1);
     assert_eq!(result.to_confirm.len(), 1);
     assert_eq!(result.to_repair.len(), 1);
@@ -276,12 +277,12 @@ fn inbox_keeps_and_shows_a_held_guid() {
     };
     set_kept(true);
     let reopened = Collection::open(&s.dir.path().join("collection.sqlite")).unwrap();
-    let kept = inbox::view(&reopened, None, &s.snapshot()).unwrap();
+    let kept = inbox::view(&reopened, None, &s.snapshot(), Language::En).unwrap();
     assert!(kept.to_repair.is_empty());
     assert_eq!(kept.not_shown_guids[0].cause, Some("You keep the GUID"));
     assert_eq!(kept.count, 0);
     set_kept(false);
-    let shown = inbox::view(&reopened, None, &s.snapshot()).unwrap();
+    let shown = inbox::view(&reopened, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(shown.to_repair.len(), 1);
     assert!(shown.not_shown_guids.is_empty());
     assert_eq!(shown.count, 1);
@@ -307,7 +308,7 @@ fn inbox_keeps_waiting_links_when_the_guid_lookup_fails() {
         let first = s.snapshot();
         assert_eq!(first.held_guids.len(), 1);
         s.server.set(path, 503, Vec::new());
-        let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+        let result = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
         assert_eq!(result.to_confirm.len(), 1);
         assert!(result.to_repair.is_empty());
         assert!(result.error.is_none());
@@ -322,7 +323,13 @@ fn inbox_finds_both_kinds_from_outside() {
     let release = s.feed("release.xml", "music");
     s.candidate(page, "outside-release", "/outside-release", "artist label");
     s.candidate(release, "outside-page", "/outside-page", "artist");
-    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let snapshot = s.snapshot();
+    let french = inbox::view(&s.collection, None, &snapshot, Language::Fr).unwrap();
+    assert_eq!(
+        french.to_confirm[0].link.label, "Revendication",
+        "musicindex ADR 0162 R-LANG-7 item 2: inbox::view makes the link words again in the language of the request."
+    );
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(result.to_confirm.len(), 2);
     assert_eq!(result.to_confirm[0].key.kind, LinkKind::PageListsRelease);
     assert_eq!(
@@ -412,7 +419,7 @@ fn inbox_reads_the_copy_at_the_address_of_an_inside_link() {
     s.collection.set_release_kind(release, Some("ep")).unwrap();
     s.candidate(page, &guid, "/inside", "artist");
     let snapshot = s.snapshot();
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(result.to_confirm.len(), 1);
     let link = &result.to_confirm[0];
     assert_eq!(
@@ -433,7 +440,7 @@ fn inbox_shows_an_inside_half_link_with_no_pending_change() {
     s.candidate(page, &s.guid(release), "/inside", "artist");
     let snapshot = s.snapshot();
     assert_eq!(s.server.requests("/inside"), 1);
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(result.to_confirm.len(), 1);
     let link = &result.to_confirm[0];
     assert_eq!(link.key.kind, LinkKind::PageListsRelease);
@@ -447,7 +454,7 @@ fn inbox_shows_an_inside_half_link_with_no_pending_change() {
     // The row shows a kind that the user keeps after the last read.
     let summary = |kind: Option<&str>| {
         s.collection.set_release_kind(release, kind).unwrap();
-        let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+        let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
         result.to_confirm[0].summary.clone()
     };
     let fix = "musicindex ADR 0080 R-WORD-1. Read the kept kind again in inbox::view.";
@@ -461,14 +468,14 @@ fn inbox_shows_an_inside_half_link_with_no_pending_change() {
     })
     .unwrap();
     assert!(
-        inbox::view(&s.collection, None, &snapshot)
+        inbox::view(&s.collection, None, &snapshot, Language::En)
             .unwrap()
             .to_confirm
             .is_empty()
     );
     s.collection.save_draft(release, &saved).unwrap();
     assert_eq!(
-        inbox::view(&s.collection, None, &snapshot)
+        inbox::view(&s.collection, None, &snapshot, Language::En)
             .unwrap()
             .to_confirm
             .len(),
@@ -478,7 +485,7 @@ fn inbox_shows_an_inside_half_link_with_no_pending_change() {
     // A pending change writes the side of the page: no row.
     s.add_side(page, &s.guid(release), "Release");
     assert!(
-        inbox::view(&s.collection, None, &snapshot)
+        inbox::view(&s.collection, None, &snapshot, Language::En)
             .unwrap()
             .to_confirm
             .is_empty()
@@ -494,7 +501,7 @@ fn inbox_accepts_an_inside_half_link_into_the_own_draft() {
     s.candidate(release, &s.guid(page), "/inside", "artist");
     let before = [s.model(page), s.model(release)];
     let snapshot = s.snapshot();
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(result.to_confirm.len(), 1);
     assert_eq!(result.to_confirm[0].key.kind, LinkKind::ReleaseNamesPage);
     assert_eq!(result.to_confirm[0].page.id, Some(page.0));
@@ -515,7 +522,7 @@ fn inbox_accepts_an_inside_half_link_into_the_own_draft() {
         assert_eq!(s.model(id).values, before[index].values);
     }
     assert!(
-        inbox::view(&s.collection, None, &snapshot)
+        inbox::view(&s.collection, None, &snapshot, Language::En)
             .unwrap()
             .to_confirm
             .is_empty()
@@ -531,7 +538,7 @@ fn inbox_hides_a_link_missing_from_the_hosted_feed() {
     inbox::decline(&s.collection, &verified.links[0].key, true).unwrap();
     s.hosted(page, "outside", "/outside", "artist", false);
     let snapshot = s.snapshot();
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert!(result.to_confirm.is_empty());
     assert!(result.not_shown.is_empty());
     assert_eq!(snapshot.unconfirmed.len(), 1);
@@ -549,7 +556,7 @@ fn inbox_hides_a_link_missing_from_the_hosted_feed() {
     s.hosted(page, "outside", "/outside", "artist", true);
     let again = s.snapshot();
     assert!(again.unconfirmed.is_empty());
-    let result = inbox::view(&s.collection, None, &again).unwrap();
+    let result = inbox::view(&s.collection, None, &again, Language::En).unwrap();
     assert!(result.to_confirm.is_empty());
     assert_eq!(result.not_shown[0].cause.as_deref(), Some("Declined"));
 }
@@ -569,7 +576,7 @@ fn inbox_reads_a_page_whose_index_medium_has_a_capital_letter() {
 
     let snapshot = s.snapshot();
     assert!(snapshot.unconfirmed.is_empty());
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(result.to_confirm.len(), 1);
 }
 
@@ -611,7 +618,7 @@ fn inbox_skips_an_indexed_playlist_that_claims_a_release() {
     s.hosted(release, "outside", "/outside", "artist", true);
 
     let snapshot = s.snapshot();
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert!(result.to_confirm.is_empty());
     assert!(result.not_shown.is_empty());
     assert!(snapshot.unconfirmed.is_empty());
@@ -635,7 +642,7 @@ fn inbox_names_the_page_that_has_the_release_role() {
     .unwrap();
     s.candidate(release, "outside", "/outside", "artist");
     let snapshot = s.snapshot();
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert!(!result.to_confirm[0].can_accept);
     assert!(
         result.to_confirm[0]
@@ -676,7 +683,7 @@ fn inbox_accepts_only_selected_roles_and_preserves_value_blocks() {
     s.candidate(page, "outside-release", "/outside-release", "artist label");
     s.candidate(release, "outside-page", "/outside-page", "artist label");
     let snapshot = s.snapshot();
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     let choices = result
         .to_confirm
         .iter()
@@ -710,7 +717,7 @@ fn inbox_accepts_only_selected_roles_and_preserves_value_blocks() {
         );
     }
     assert!(
-        inbox::view(&s.collection, None, &snapshot)
+        inbox::view(&s.collection, None, &snapshot, Language::En)
             .unwrap()
             .to_confirm
             .is_empty()
@@ -767,7 +774,7 @@ fn inbox_hosted_reads_use_the_public_network_guard() {
         &Web::with_policy(&studio_core::net::NetPolicy::public()),
     )
     .unwrap();
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert!(result.to_confirm.is_empty());
     assert!(result.not_shown.is_empty());
     assert_eq!(snapshot.unconfirmed.len(), 1);
@@ -821,7 +828,7 @@ fn inbox_accept_can_clear_all_roles_and_hides_an_old_guid() {
     })
     .unwrap();
     assert!(
-        inbox::view(&s.collection, None, &snapshot)
+        inbox::view(&s.collection, None, &snapshot, Language::En)
             .unwrap()
             .to_confirm
             .is_empty()
@@ -862,7 +869,7 @@ fn inbox_reads_all_problem_pages_and_ignores_other_rows() {
     s.problem_page(&format!("{target}&cursor=next%20page%262"), &[], Some("p3"));
     s.problem_page(&format!("{target}&cursor=p3"), &[valid], None);
     s.hosted(page, "outside", "/outside", "label", true);
-    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let result = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(result.to_confirm.len(), 1);
     assert_eq!(result.to_confirm[0].roles, [PublisherRole::Label]);
     assert_eq!(s.server.requests("/v1/feed-problems"), 3);
@@ -887,7 +894,7 @@ fn inbox_checks_directions_for_pages_albums_and_playlists() {
                 None,
             );
             s.hosted(id, "outside", "/outside", "artist", true);
-            let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+            let result = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
             let expected = match medium {
                 "publisher" => direction == "music_to_publisher",
                 "music" | "musicL" => direction != "music_to_publisher",
@@ -947,7 +954,7 @@ fn inbox_uses_the_written_file_instead_of_an_old_snapshot() {
             s.collection.record_written_xml(id, current).unwrap();
             s.collection.delete_draft(id).unwrap();
             let snapshot = s.snapshot();
-            let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+            let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
             assert_eq!(result.to_confirm.len(), usize::from(!current_has_link));
             assert_eq!(snapshot.links.len(), 1);
         }
@@ -968,7 +975,7 @@ fn inbox_checks_release_roles_in_the_written_file() {
     s.collection.record_feed_write(id, 1, None).unwrap();
     s.collection.record_written_xml(id, &current).unwrap();
     s.collection.delete_draft(id).unwrap();
-    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let result = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(result.to_confirm.len(), 1);
     assert!(!result.to_confirm[0].can_accept);
     assert!(
@@ -1004,7 +1011,7 @@ fn inbox_uses_the_hosted_copy_of_an_imported_feed() {
         assert!(s.collection.written_xml(id).unwrap().is_none());
         assert_eq!(s.collection.snapshots(id).unwrap().len(), 0);
         let snapshot = inbox::refresh(&s.collection, Some(&library), &s.index, &s.web).unwrap();
-        let result = inbox::view(&s.collection, Some(&library), &snapshot).unwrap();
+        let result = inbox::view(&s.collection, Some(&library), &snapshot, Language::En).unwrap();
         if medium == "publisher" {
             assert!(result.to_confirm.is_empty());
         } else {
@@ -1079,7 +1086,7 @@ fn inbox_accept_keeps_track_references_separate_from_feed_links() {
         assert_eq!(links[0].feed_guid.as_deref(), Some("outside"));
         assert_eq!(links[0].rel.as_deref(), Some("label"));
         assert!(
-            inbox::view(&s.collection, None, &snapshot)
+            inbox::view(&s.collection, None, &snapshot, Language::En)
                 .unwrap()
                 .to_confirm
                 .is_empty()
@@ -1134,7 +1141,7 @@ fn outgoing_reads_written_sides_and_excludes_collection_feeds() {
             feed.publisher = None;
         })
         .unwrap();
-        let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+        let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
         assert_eq!(view.waiting_for_them.len(), 1);
         let link = &view.waiting_for_them[0];
         assert_eq!(
@@ -1174,9 +1181,42 @@ fn outgoing_reads_written_sides_and_excludes_collection_feeds() {
         let xml = s.collection.draft(other).unwrap().unwrap().draft_xml;
         s.collection.record_written_xml(other, &xml).unwrap();
         let snapshot = s.snapshot();
-        let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+        let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
         assert!(view.waiting_for_them.is_empty());
     }
+}
+
+#[test]
+fn a_french_view_changes_no_stored_outgoing_row() {
+    let mut s = Setup::new();
+    s.outgoing("music");
+    let snapshot = s.snapshot();
+    let stored = || -> String {
+        rusqlite::Connection::open(s.dir.path().join("collection.sqlite"))
+            .unwrap()
+            .query_row("SELECT payload FROM outgoing_links", [], |row| row.get(0))
+            .unwrap()
+    };
+    let before = stored();
+    assert!(before.contains("\"summary\":\"Page\""), "{before}");
+    let view = inbox::view(&s.collection, None, &snapshot, Language::Fr).unwrap();
+    let words = view.waiting_for_them[0]
+        .link
+        .as_ref()
+        .expect("the claim words");
+    assert_eq!(words.label, "Revendication");
+    assert_eq!(
+        stored(),
+        before,
+        "musicindex ADR 0162: the language of a request changes no stored value. \
+         Write nothing to outgoing_links in inbox::view."
+    );
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
+    let words = view.waiting_for_them[0]
+        .link
+        .as_ref()
+        .expect("the claim words");
+    assert_eq!(words.label, "Claim");
 }
 
 #[test]
@@ -1185,7 +1225,7 @@ fn inbox_outgoing_kind_uses_only_collection_data() {
     s.outgoing("publisher");
     let snapshot = s.snapshot();
     let fix = "musicindex ADR 0080 R-WORD-1. Use only the collection data for the outgoing type.";
-    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(view.waiting_for_them[0].summary, "", "{fix}");
 
     let release = s.feed("other.xml", "music");
@@ -1194,10 +1234,10 @@ fn inbox_outgoing_kind_uses_only_collection_data() {
         feed.items.push(Entry::new(Item::default()));
     })
     .unwrap();
-    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(view.waiting_for_them[0].summary, "Single", "{fix}");
     s.collection.set_release_kind(release, Some("ep")).unwrap();
-    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(view.waiting_for_them[0].summary, "EP", "{fix}");
 
     // A second copy at the address of the link gives its own kind and tracks.
@@ -1211,7 +1251,7 @@ fn inbox_outgoing_kind_uses_only_collection_data() {
     s.collection
         .set_address(copy, AddressSource::Read, Some(&s.server.url("/outside")))
         .unwrap();
-    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(view.waiting_for_them[0].summary, "Album", "{fix}");
 }
 
@@ -1225,7 +1265,7 @@ fn inbox_outgoing_link_with_no_medium_has_no_type() {
         .record_written_xml(page, xml.replace(" medium=\"music\"", "").as_bytes())
         .unwrap();
     let snapshot = s.snapshot();
-    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(
         view.waiting_for_them[0].summary, "",
         "musicindex ADR 0080 R-WORD-1 item 7. Give no word for an unknown medium in kind_word."
@@ -1241,14 +1281,14 @@ fn outgoing_confirmation_retention_and_failed_reads() {
         s.problem_page("/v1/feed-problems?guid=outside", &[], None);
         s.server.set("/outside", 503, b"Unavailable".to_vec());
         assert_eq!(
-            inbox::view(&s.collection, None, &s.snapshot())
+            inbox::view(&s.collection, None, &s.snapshot(), Language::En)
                 .unwrap()
                 .waiting_for_them
                 .len(),
             1
         );
         s.hosted(id, "outside", "/outside", "artist", true);
-        let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+        let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
         assert!(view.waiting_for_them.is_empty());
         assert!(view.confirmed[0].confirmed_at.is_some());
         rusqlite::Connection::open(s.dir.path().join("collection.sqlite"))
@@ -1256,7 +1296,7 @@ fn outgoing_confirmation_retention_and_failed_reads() {
             .execute("UPDATE outgoing_links SET confirmed_at=1", [])
             .unwrap();
         assert!(
-            inbox::view(&s.collection, None, &s.snapshot())
+            inbox::view(&s.collection, None, &s.snapshot(), Language::En)
                 .unwrap()
                 .confirmed
                 .is_empty()
@@ -1268,7 +1308,7 @@ fn outgoing_confirmation_retention_and_failed_reads() {
 fn outgoing_contacts_and_address_only_request() {
     let mut s = Setup::new();
     s.outgoing("music");
-    let key = inbox::view(&s.collection, None, &s.snapshot())
+    let key = inbox::view(&s.collection, None, &s.snapshot(), Language::En)
         .unwrap()
         .waiting_for_them[0]
         .key
@@ -1329,16 +1369,16 @@ fn outgoing_contacts_and_address_only_request() {
 fn outgoing_keeps_request_when_written_copy_is_missing() {
     let mut s = Setup::new();
     let id = s.outgoing("music");
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     let key = &view.waiting_for_them[0].key;
     inbox::requested(&s.collection, key, "email").unwrap();
-    let before = inbox::view(&s.collection, None, &s.snapshot())
+    let before = inbox::view(&s.collection, None, &s.snapshot(), Language::En)
         .unwrap()
         .waiting_for_them[0]
         .requested_at;
     s.collection.record_written_xml(id, b"invalid xml").unwrap();
     s.problem_page("/v1/feed-problems?guid=outside", &[], None);
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert!(before.is_some());
     assert_eq!(view.waiting_for_them[0].requested_at, before);
 }
@@ -1362,7 +1402,7 @@ fn outgoing_guid_only_resolves_contact_address() {
             .unwrap(),
     );
     s.server.set("/outside", 200, b"<rss xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>outside</podcast:guid><itunes:owner><itunes:email>test@example.com</itunes:email></itunes:owner></channel></rss>".to_vec());
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(
         view.waiting_for_them[0].page.url.as_deref(),
         Some(s.server.url("/outside").as_str())
@@ -1378,7 +1418,7 @@ fn outgoing_guid_only_resolves_contact_address() {
         "Email"
     );
     s.server.set("/v1/feeds/de", 503, b"Unavailable".to_vec());
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(
         view.waiting_for_them[0].page.url.as_deref(),
         Some(s.server.url("/outside").as_str())
@@ -1392,14 +1432,14 @@ fn outgoing_confirmation_survives_an_old_index_answer() {
     s.snapshot();
     s.problem_page("/v1/feed-problems?guid=outside", &[], None);
     s.hosted(id, "outside", "/outside", "artist", true);
-    let confirmed = inbox::view(&s.collection, None, &s.snapshot())
+    let confirmed = inbox::view(&s.collection, None, &s.snapshot(), Language::En)
         .unwrap()
         .confirmed[0]
         .confirmed_at;
     let mut row = s.problem(id, &s.guid(id), "/own", "music_to_publisher");
     row["feed_guid"] = json!("outside");
     s.problem_page("/v1/feed-problems?guid=outside", &[row], None);
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert!(view.waiting_for_them.is_empty());
     assert_eq!(view.confirmed[0].confirmed_at, confirmed);
 }
@@ -1408,7 +1448,7 @@ fn outgoing_confirmation_survives_an_old_index_answer() {
 fn outgoing_email_encodes_address_and_body_line_breaks() {
     let mut s = Setup::new();
     s.outgoing("music");
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     let key = &view.waiting_for_them[0].key;
     rusqlite::Connection::open(s.dir.path().join("collection.sqlite"))
         .unwrap()
@@ -1454,7 +1494,7 @@ fn outgoing_playlist_direction_and_unrelated_rows() {
         );
         row["feed_guid"] = json!("outside");
         s.problem_page("/v1/feed-problems?guid=outside", &[row], None);
-        let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+        let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
         assert_eq!(view.waiting_for_them.len(), expected);
     }
 }
@@ -1464,7 +1504,7 @@ fn outgoing_index_errors_keep_rows_and_removed_written_sides_delete_rows() {
     let mut s = Setup::new();
     let id = s.outgoing("publisher");
     let snapshot = s.snapshot();
-    let original = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let original = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     let key = &original.waiting_for_them[0].key;
     inbox::requested(&s.collection, key, "website").unwrap();
     s.server.set(
@@ -1473,7 +1513,7 @@ fn outgoing_index_errors_keep_rows_and_removed_written_sides_delete_rows() {
         b"Unavailable".to_vec(),
     );
     assert!(inbox::refresh(&s.collection, None, &s.index, &s.web).is_err());
-    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(view.waiting_for_them.len(), 1);
     assert_eq!(
         view.waiting_for_them[0].requested_way.as_deref(),
@@ -1483,7 +1523,7 @@ fn outgoing_index_errors_keep_rows_and_removed_written_sides_delete_rows() {
     let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
     s.collection.record_written_xml(id, &xml).unwrap();
     s.problem_page("/v1/feed-problems?guid=outside", &[], None);
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert!(view.waiting_for_them.is_empty());
     assert!(view.confirmed.is_empty());
 }
@@ -1498,7 +1538,7 @@ fn outgoing_drafts_do_not_create_rows_and_contact_text_omits_empty_roles() {
     .unwrap();
     let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
     s.collection.record_written_xml(id, &xml).unwrap();
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     let contact = inbox::contact(
         &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
         &view.waiting_for_them[0].key,
@@ -1517,7 +1557,13 @@ fn outgoing_drafts_do_not_create_rows_and_contact_text_omits_empty_roles() {
     let mut draft_only = Setup::new();
     let id = draft_only.feed("draft.xml", "music");
     draft_only.add_side(id, "outside", "Other");
-    let view = inbox::view(&draft_only.collection, None, &draft_only.snapshot()).unwrap();
+    let view = inbox::view(
+        &draft_only.collection,
+        None,
+        &draft_only.snapshot(),
+        Language::En,
+    )
+    .unwrap();
     assert!(view.waiting_for_them.is_empty());
 }
 
@@ -1585,7 +1631,7 @@ fn receiver_feed(s: &Setup, receiver: Option<&nostr::prelude::Keys>) {
 }
 
 fn outgoing_key(s: &Setup) -> inbox::LinkKey {
-    inbox::view(&s.collection, None, &s.snapshot())
+    inbox::view(&s.collection, None, &s.snapshot(), Language::En)
         .unwrap()
         .waiting_for_them[0]
         .key
@@ -1670,9 +1716,14 @@ fn nostr_vault_request_has_the_three_events_and_records_only_an_accepted_send() 
             .contains("Request refused")
     );
     assert!(
-        inbox::view(&s.collection, None, &inbox::Snapshot::default())
-            .unwrap()
-            .waiting_for_them[0]
+        inbox::view(
+            &s.collection,
+            None,
+            &inbox::Snapshot::default(),
+            Language::En
+        )
+        .unwrap()
+        .waiting_for_them[0]
             .requested_at
             .is_none()
     );
@@ -1919,7 +1970,7 @@ fn nostr_uses_the_written_publisher_field_for_each_release() {
         None,
     );
     receiver_feed(&s, Some(&receiver));
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(view.waiting_for_them.len(), 2);
     let cx = inbox::ContactContext::new(&s.collection, &s.web, &s.index)
         .vault(Some(&vault))
@@ -1980,9 +2031,14 @@ fn nostr_sends_to_only_three_relays_and_accepts_one_success() {
     );
     assert_eq!(relays[1].events()[0].id, relays[2].events()[0].id);
     assert_eq!(
-        inbox::view(&s.collection, None, &inbox::Snapshot::default())
-            .unwrap()
-            .waiting_for_them[0]
+        inbox::view(
+            &s.collection,
+            None,
+            &inbox::Snapshot::default(),
+            Language::En
+        )
+        .unwrap()
+        .waiting_for_them[0]
             .requested_way
             .as_deref(),
         Some("Nostr")
@@ -2019,7 +2075,7 @@ fn inbox_stranger_facts_proof_and_artist_fold_survive_the_snapshot() {
     );
     let snapshot = s.snapshot();
     assert_eq!(s.server.requests("/claim-facts"), 1);
-    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     let link = &view.to_confirm[0];
     assert_eq!(link.relation, Relation::Stranger);
     assert_eq!(
@@ -2043,7 +2099,7 @@ fn inbox_stranger_facts_proof_and_artist_fold_survive_the_snapshot() {
     assert_eq!(json["relation"], "stranger");
     assert_eq!(json["facts"].as_array().unwrap().len(), 3);
     inbox::decline(&s.collection, &link.key, true).unwrap();
-    let hidden = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let hidden = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert!(hidden.to_confirm.is_empty());
     assert_eq!(hidden.not_shown[0].cause.as_deref(), Some("Declined"));
     assert_eq!(
@@ -2052,7 +2108,7 @@ fn inbox_stranger_facts_proof_and_artist_fold_survive_the_snapshot() {
     );
     assert_eq!(hidden.not_shown[0].facts, link.facts);
     inbox::decline(&s.collection, &link.key, false).unwrap();
-    let shown = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let shown = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert!(shown.not_shown.is_empty());
     assert_eq!(shown.to_confirm[0].key, link.key);
     assert_eq!(s.server.requests("/claim-facts"), 1);
@@ -2211,14 +2267,14 @@ fn a_hosted_link_confirms_while_the_index_still_reports_waiting() {
     let mut s = Setup::new();
     let id = s.outgoing("music");
     s.hosted(id, "outside", "/outside", "label", true);
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(
         view.waiting_for_them.len(),
         1,
         "A different role is no link."
     );
     s.hosted(id, "outside", "/outside", "artist", true);
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert!(view.waiting_for_them.is_empty());
     assert!(view.confirmed[0].confirmed_at.is_some());
 }
@@ -2228,7 +2284,7 @@ fn a_hosted_link_confirms_at_the_first_read() {
     let mut s = Setup::new();
     let id = s.outgoing("music");
     s.hosted(id, "outside", "/outside", "artist", true);
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert!(view.waiting_for_them.is_empty());
     assert!(view.confirmed[0].confirmed_at.is_some());
 }
@@ -2238,7 +2294,7 @@ fn a_changed_role_ends_the_confirmation() {
     let mut s = Setup::new();
     let id = s.outgoing("music");
     s.hosted(id, "outside", "/outside", "artist", true);
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(view.confirmed.len(), 1);
     let xml = s.collection.written_xml(id).unwrap().unwrap();
     let xml = String::from_utf8(xml).unwrap();
@@ -2249,7 +2305,7 @@ fn a_changed_role_ends_the_confirmation() {
             xml.replace("rel=\"artist\"", "rel=\"label\"").as_bytes(),
         )
         .unwrap();
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert!(view.confirmed.is_empty());
     assert_eq!(view.waiting_for_them.len(), 1);
 }
@@ -2340,14 +2396,19 @@ impl Setup {
     }
 
     fn stored(&self) -> Vec<inbox::OutgoingLink> {
-        inbox::view(&self.collection, None, &inbox::Snapshot::default())
-            .map(|view| {
-                view.waiting_for_them
-                    .into_iter()
-                    .chain(view.confirmed)
-                    .collect()
-            })
-            .unwrap()
+        inbox::view(
+            &self.collection,
+            None,
+            &inbox::Snapshot::default(),
+            Language::En,
+        )
+        .map(|view| {
+            view.waiting_for_them
+                .into_iter()
+                .chain(view.confirmed)
+                .collect()
+        })
+        .unwrap()
     }
 }
 
@@ -2498,7 +2559,7 @@ fn a_write_stores_the_new_link_and_a_refresh_confirms_it() {
         "<podcast:publisher><podcast:remoteItem rel=\"artist\" feedGuid=\"{guid}\"/></podcast:publisher>"
     );
     s.release_xml("/drive.xml", "outside", "music", &claim);
-    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap();
     assert_eq!(view.confirmed.len(), 1, "{WRITTEN}");
 }
 
@@ -2699,7 +2760,7 @@ fn claimed_release(s: &mut Setup, extra: &str) -> FeedId {
 }
 
 fn view(s: &Setup) -> inbox::Inbox {
-    inbox::view(&s.collection, None, &s.snapshot()).unwrap()
+    inbox::view(&s.collection, None, &s.snapshot(), Language::En).unwrap()
 }
 
 #[test]
@@ -2708,7 +2769,7 @@ fn inbox_shows_and_accepts_the_claim_of_a_person_feed() {
     let id = claimed_release(&mut s, &listing(Some("t1")));
     let before = s.model(id);
     let snapshot = s.snapshot();
-    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
     assert_eq!(result.count, 1);
     let link = &result.to_confirm[0];
     assert_eq!(link.key.kind, LinkKind::CreditNamesPerson);

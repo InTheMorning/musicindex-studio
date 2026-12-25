@@ -12,6 +12,7 @@
 
 use std::collections::HashMap;
 
+use musicindex_language::Language;
 use musicindex_publisher::link_state::LinkState;
 use musicindex_publisher::names::{credit_match, publisher_names};
 use musicindex_publisher::roles::{KnownRole, agreed_values_label, known_roles};
@@ -195,7 +196,8 @@ pub struct LookupValues {
 #[must_use]
 pub fn classify(hit: &PublisherHit) -> (Level, Kind) {
     if !hit.agreed_roles.is_empty() {
-        let label = agreed_values_label(&hit.agreed_roles);
+        // Only the dot is read, and it is the same in each language.
+        let label = agreed_values_label(&hit.agreed_roles, Language::En);
         let mut roles: Vec<String> = known_roles(&hit.agreed_roles)
             .into_iter()
             .map(|role| role.word().to_owned())
@@ -271,9 +273,9 @@ pub(crate) fn is_channel_route(recipient: &Recipient) -> bool {
 }
 
 /// The row of a search hit, without its detail.
-fn row_of(hit: &PublisherHit) -> LookupRow {
+fn row_of(hit: &PublisherHit, language: Language) -> LookupRow {
     let (level, kind) = classify(hit);
-    let link = link_state_of(&kind);
+    let link = link_state_of(&kind, language);
     let releases = match kind {
         Kind::Unverified => None,
         _ => hit.two_way_link_count,
@@ -293,12 +295,18 @@ fn row_of(hit: &PublisherHit) -> LookupRow {
 }
 
 /// The link state of a row from its kind (ADR 0333 item 3).
-fn link_state_of(kind: &Kind) -> Option<LinkStateWords> {
+fn link_state_of(kind: &Kind, language: Language) -> Option<LinkStateWords> {
     match kind {
-        Kind::Role { roles, .. } => Some(LinkStateWords::new(LinkState::Confirmed, roles)),
-        Kind::InferredArtist => Some(LinkStateWords::new(LinkState::RoleFromRelease, &["artist"])),
+        Kind::Role { roles, .. } => {
+            Some(LinkStateWords::new(LinkState::Confirmed, roles, language))
+        }
+        Kind::InferredArtist => Some(LinkStateWords::new(
+            LinkState::RoleFromRelease,
+            &["artist"],
+            language,
+        )),
         Kind::NoRole => None,
-        Kind::Unverified => Some(LinkStateWords::new::<&str>(LinkState::Claim, &[])),
+        Kind::Unverified => Some(LinkStateWords::new::<&str>(LinkState::Claim, &[], language)),
     }
 }
 
@@ -324,11 +332,12 @@ fn apply_detail(row: &mut LookupRow, values: &PublisherValues) {
 pub fn search(
     index: &MusicIndex,
     request: &IndexSearchRequest,
+    language: Language,
 ) -> Result<Vec<LookupRow>, WebError> {
     let mut rows: Vec<LookupRow> = index
         .search_publishers(request)?
         .iter()
-        .map(row_of)
+        .map(|hit| row_of(hit, language))
         .collect();
     rows.sort_by_key(|row| row.level);
     for row in rows.iter_mut().take(DETAIL_LIMIT) {
@@ -621,7 +630,7 @@ mod tests {
             },
             "musicindex ADR 0158 R-AGREED-1: each agreed value is one role. Do not divide it."
         );
-        let words = link_state_of(&kind).unwrap();
+        let words = link_state_of(&kind, Language::En).unwrap();
         assert_eq!(words.role_text, "Record label");
     }
 
@@ -650,7 +659,7 @@ mod tests {
             "musicindex ADR 0158 R-AGREED-2 items 1 and 3: the known roles come first, \
              and the dot has the color of the first role. Use the shared library in classify."
         );
-        let words = link_state_of(&kind).unwrap();
+        let words = link_state_of(&kind, Language::En).unwrap();
         assert_eq!(words.role_text, "Publisher · Curator · Studio");
     }
 
@@ -696,15 +705,19 @@ mod tests {
         // ADR 0333 item 3: level 1 is Confirmed, level 2 with a name match
         // is Role from the release, level 2 with no name match has no
         // state, and level 3 is Claim.
-        let words = |hit: &PublisherHit| row_of(hit).link.map(|link| link.row_text);
+        let words = |hit: &PublisherHit| row_of(hit, Language::En).link.map(|link| link.row_text);
         let role = PublisherHit {
             two_way_link_count: Some(3),
             agreed_roles: vec!["label".to_owned()],
             ..hit("g1")
         };
         assert_eq!(
-            row_of(&role).link,
-            Some(LinkStateWords::new(LinkState::Confirmed, &["label"]))
+            row_of(&role, Language::En).link,
+            Some(LinkStateWords::new(
+                LinkState::Confirmed,
+                &["label"],
+                Language::En
+            ))
         );
         assert_eq!(words(&role).as_deref(), Some("Label"));
         let inferred = PublisherHit {
@@ -722,14 +735,14 @@ mod tests {
             confirmed_release_artists: vec!["Someone Else".to_owned()],
             ..hit("g3")
         };
-        assert_eq!(row_of(&no_role).link, None);
+        assert_eq!(row_of(&no_role, Language::En).link, None);
         let claim = PublisherHit {
             two_way_link_count: Some(0),
             ..hit("g4")
         };
-        let link = row_of(&claim).link.expect("a claim");
-        assert_eq!(link.label, LinkState::Claim.label());
-        assert_eq!(link.help_text, LinkState::Claim.help_text());
+        let link = row_of(&claim, Language::En).link.expect("a claim");
+        assert_eq!(link.label, LinkState::Claim.label(Language::En));
+        assert_eq!(link.help_text, LinkState::Claim.help_text(Language::En));
         assert_eq!(link.row_text, "Claim");
     }
 
@@ -836,7 +849,7 @@ mod tests {
             );
         }
         let index = MusicIndex::new(Web::new(), &server.url(""));
-        let rows = search(&index, &IndexSearchRequest::words("row")).unwrap();
+        let rows = search(&index, &IndexSearchRequest::words("row"), Language::En).unwrap();
         assert_eq!(rows.len(), 12);
         // The role rows come first, in the sequence of the search.
         let guids: Vec<&str> = rows.iter().map(|r| r.feed_guid.as_str()).collect();

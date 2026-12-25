@@ -3,6 +3,7 @@
 //! Only the routes of the profile addresses make a request to a host or a
 //! relay. The other routes read the lookups that the collection keeps.
 
+use crate::language::RequestLanguage;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -172,13 +173,14 @@ pub(crate) async fn get_person(State(shared): State<Shared>, Path(id): Path<i64>
 }
 
 pub(crate) async fn person_feed_credits(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
     blocking(shared, move |w| {
         let collection = &w.collection;
         let person = people::person(collection, PersonId(id))?;
-        let (offers, states) = person_feed::credits(collection, &person)?;
+        let (offers, states) = person_feed::credits(collection, &person, language)?;
         let uses = people::uses(collection, &person, &lookups(collection)?)?;
         let mut credit_links = json!(uses.places);
         let mut by_feed = HashMap::<_, Vec<_>>::new();
@@ -194,7 +196,7 @@ pub(crate) async fn person_feed_credits(
                 let links: Vec<_> = states
                     .iter()
                     .filter(|link| same_credit_place(&link.place, &place.place))
-                    .filter(|link| seen.insert((link.state.label, link.source)))
+                    .filter(|link| seen.insert((link.state.label.as_str(), link.source)))
                     .map(|link| json!({ "state": link.state, "source": link.source }))
                     .collect();
                 credit_links[index]["places"][place_index]["credit_links"] = json!(links);
@@ -1044,6 +1046,7 @@ pub(crate) struct MusicIndexQuery {
 /// `searched`, which is true when a request ran (ADR 0151 item 9). The request
 /// runs with no lock of the workspace.
 pub(crate) async fn search_musicindex(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Query(query): Query<MusicIndexQuery>,
@@ -1053,14 +1056,14 @@ pub(crate) async fn search_musicindex(
         Ok(w.index.clone())
     })
     .await?;
-    let request = match search_request(plan_publisher_search(&query.q, query.plain))? {
+    let request = match search_request(plan_publisher_search(&query.q, query.plain, language))? {
         Ok(request) => request,
         Err(note) => {
             return Ok(Json(json!({ "rows": [], "note": note, "searched": false })));
         }
     };
     blocking_unlocked(move || {
-        let rows = lookup::search(&index, &request)?;
+        let rows = lookup::search(&index, &request, language)?;
         Ok(Json(
             json!({ "rows": rows, "note": null, "searched": true }),
         ))
@@ -1080,10 +1083,11 @@ pub(crate) struct IndexValuesQuery {
 /// true when a request ran (ADR 0168 item 3). The requests run with no lock of
 /// the workspace.
 pub(crate) async fn search_index(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Query(query): Query<MusicIndexQuery>,
 ) -> ApiResult {
-    let request = match search_request(plan_search(&query.q, query.plain))? {
+    let request = match search_request(plan_search(&query.q, query.plain, language))? {
         Ok(request) => request,
         Err(note) => {
             return Ok(Json(
@@ -1096,7 +1100,7 @@ pub(crate) async fn search_index(
     })
     .await?;
     let feeds = blocking_unlocked(move || {
-        let rows = lookup::search(&index, &request)?;
+        let rows = lookup::search(&index, &request, language)?;
         let feeds = index.search(&request)?;
         Ok((rows, feeds))
     })
@@ -1326,7 +1330,10 @@ pub(crate) struct FieldsQuery {
 
 /// The rows of the field list for a text and a cursor (musicindex ADR 0118
 /// R-QUERY-7). The core gives each edit range. The route sends no request.
-pub(crate) async fn field_rows(Query(query): Query<FieldsQuery>) -> ApiResult {
+pub(crate) async fn field_rows(
+    RequestLanguage(language): RequestLanguage,
+    Query(query): Query<FieldsQuery>,
+) -> ApiResult {
     let cursor = query
         .cursor
         .unwrap_or_else(|| query.q.encode_utf16().count());
@@ -1341,7 +1348,7 @@ pub(crate) async fn field_rows(Query(query): Query<FieldsQuery>) -> ApiResult {
             ));
         }
     };
-    Ok(Json(json!(field_list(&query.q, cursor, scope))))
+    Ok(Json(json!(field_list(&query.q, cursor, scope, language))))
 }
 
 /// The prefix for artist names, release titles or hosts.

@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::feed::Recipient;
 use crate::web::{Web, WebError, WebErrorKind, path_segment};
+use musicindex_language::Language;
 use musicindex_search::field_list::{FieldListRow, Library, field_list_rows};
 use musicindex_search::note::{SearchNote as CrateNote, scope_note, search_note};
 pub use musicindex_search::plan::IndexEntity;
@@ -359,8 +360,8 @@ pub enum SearchPlan {
 /// text is a start text, and it never gives a field or an exclusion (ADR 0151
 /// item 3).
 #[must_use]
-pub fn plan_search(text: &str, plain: bool) -> SearchPlan {
-    plan_for(text, plain, None)
+pub fn plan_search(text: &str, plain: bool, language: Language) -> SearchPlan {
+    plan_for(text, plain, None, language)
 }
 
 /// The plan of a search text for a search of artist and label feeds only.
@@ -368,15 +369,15 @@ pub fn plan_search(text: &str, plain: bool) -> SearchPlan {
 /// and the note of the crate names each field that causes this (ADR 0151 item
 /// 9).
 #[must_use]
-pub fn plan_publisher_search(text: &str, plain: bool) -> SearchPlan {
-    plan_for(text, plain, Some(IndexEntity::Publisher))
+pub fn plan_publisher_search(text: &str, plain: bool, language: Language) -> SearchPlan {
+    plan_for(text, plain, Some(IndexEntity::Publisher), language)
 }
 
 /// The plan of `text`. The words of each note come from the crate (musicindex
 /// ADR 0118 R-QUERY-8). Studio has no Library in the sense of musicindex ADR
 /// 0049. A `scope` gives the note of the crate when that entity gets no
 /// request, after the general note.
-fn plan_for(text: &str, plain: bool, scope: Option<IndexEntity>) -> SearchPlan {
+fn plan_for(text: &str, plain: bool, scope: Option<IndexEntity>, language: Language) -> SearchPlan {
     // A text with nothing to search has no note.
     if text.trim().is_empty() {
         return SearchPlan::Skip(None);
@@ -393,14 +394,14 @@ fn plan_for(text: &str, plain: bool, scope: Option<IndexEntity>) -> SearchPlan {
     }
     // The first field error in text order (musicindex ADR 0118 R-QUERY-8).
     if let Some((_, error)) = query.field_errors().first() {
-        return SearchPlan::FieldError(error.message());
+        return SearchPlan::FieldError(error.message(language));
     }
     let index_plan = IndexSearchPlan::for_query(&query);
-    if let Some(note) = search_note(&query, &index_plan, Library::Absent) {
+    if let Some(note) = search_note(&query, &index_plan, Library::Absent, language) {
         return SearchPlan::Skip(Some(SearchNote::from_crate(note_code(&index_plan), &note)));
     }
     if let Some(entity) = scope
-        && let Some(note) = scope_note(&query, &index_plan, entity)
+        && let Some(note) = scope_note(&query, &index_plan, entity, language)
     {
         return SearchPlan::Skip(Some(SearchNote::from_crate("not_for_publishers", &note)));
     }
@@ -422,16 +423,16 @@ pub enum FieldRow {
         /// has none.
         values: Vec<&'static str>,
         /// A short text that names the correct values.
-        values_text: &'static str,
+        values_text: String,
         /// One example of the field, with its token. For a text field it is
         /// the token and the quoted placeholder, which runs no search
         /// (musicindex ADR 0118 R-QUERY-11).
-        example: &'static str,
+        example: String,
         /// The placeholder text of a text field, which the UI selects after
         /// the example goes into the field. `None` when the example runs.
-        placeholder: Option<&'static str>,
+        placeholder: Option<String>,
         /// What the field matches.
-        description: &'static str,
+        description: String,
         /// The token and its quoted placeholder, if any.
         insert: String,
         /// The range of the placeholder in `insert`, without the quotes.
@@ -444,7 +445,7 @@ pub enum FieldRow {
         /// The value word.
         value: &'static str,
         /// What the value means.
-        description: &'static str,
+        description: String,
         /// The text that replaces the edit range: the value, with quotes when
         /// it needs them.
         insert: String,
@@ -515,7 +516,8 @@ fn byte_to_utf16(text: &str, byte: usize) -> usize {
 /// `true` when a search with a word and the example of `field` sends a request
 /// for artist and label feeds. The crate decides this.
 fn field_applies_to_publishers(field: QueryFieldName) -> bool {
-    let text = format!("able {}", field.info().example);
+    // The text only asks the crate for a request. The user does not see it.
+    let text = format!("able {}", field.info().example(Language::En));
     match IndexSearchPlan::for_query(&SearchQuery::parse(&text)) {
         IndexSearchPlan::Send(request) => request.for_entity(IndexEntity::Publisher).is_some(),
         IndexSearchPlan::Skip(_) => false,
@@ -527,21 +529,27 @@ fn field_applies_to_publishers(field: QueryFieldName) -> bool {
 /// With the scope `Publisher`, each field that gives no request for artist and
 /// label feeds has no row, and its value rows and its names are gone too.
 /// A term with no letters gives no field row (musicindex ADR 0118 R-QUERY-7
-/// item 4). The crate gives each field for it.
+/// item 4). The crate decides this.
 #[must_use]
-pub fn field_list(text: &str, cursor_utf16: usize, scope: Option<IndexEntity>) -> FieldList {
-    let answer = field_list_rows(text, utf16_to_byte(text, cursor_utf16), Library::Absent);
+pub fn field_list(
+    text: &str,
+    cursor_utf16: usize,
+    scope: Option<IndexEntity>,
+    language: Language,
+) -> FieldList {
+    let cursor = utf16_to_byte(text, cursor_utf16);
+    let answer = field_list_rows(text, cursor, Library::Absent, language);
     let keep = |field: QueryFieldName| {
         scope != Some(IndexEntity::Publisher) || field_applies_to_publishers(field)
     };
-    let empty_term = answer.edit.as_ref().is_some_and(std::ops::Range::is_empty);
     let rows = answer
         .rows
         .iter()
         .filter_map(|row| match *row {
-            FieldListRow::Field(info) => (!empty_term && keep(info.name)).then(|| {
+            FieldListRow::Field(info) => keep(info.name).then(|| {
                 let mut insert = info.token.to_owned();
-                let select = info.placeholder.map(|placeholder| {
+                let placeholder = info.placeholder(language);
+                let select = placeholder.as_deref().map(|placeholder| {
                     let start = insert.encode_utf16().count() + 1;
                     insert.push_str(&quote_field_value(placeholder));
                     Utf16Range {
@@ -552,10 +560,10 @@ pub fn field_list(text: &str, cursor_utf16: usize, scope: Option<IndexEntity>) -
                 FieldRow::Field {
                     token: info.token,
                     values: info.name.fixed_values().iter().map(|v| v.word).collect(),
-                    values_text: info.values_text,
-                    example: info.example,
-                    placeholder: info.placeholder,
-                    description: info.description,
+                    values_text: info.values_text(language),
+                    example: info.example(language),
+                    placeholder,
+                    description: info.description(language),
                     insert,
                     select,
                 }
@@ -563,7 +571,7 @@ pub fn field_list(text: &str, cursor_utf16: usize, scope: Option<IndexEntity>) -
             FieldListRow::Value { field, value } => keep(field).then(|| FieldRow::Value {
                 field: field.info().token,
                 value: value.word,
-                description: value.description,
+                description: value.description(language),
                 insert: quote_field_value(value.word),
             }),
         })
@@ -1540,7 +1548,8 @@ impl MusicIndex {
     ///
     /// Gives a [`WebError`] when the request fails or its answer cannot decode.
     pub fn search_words(&self, text: &str) -> Result<Vec<SearchHit>, WebError> {
-        match plan_search(text, true) {
+        // Only the request of the plan is read. No note and no error is shown.
+        match plan_search(text, true, Language::En) {
             SearchPlan::Send(request) => self.search(&request),
             SearchPlan::Skip(_) | SearchPlan::FieldError(_) => Ok(Vec::new()),
         }
@@ -2204,7 +2213,7 @@ mod tests {
     }
 
     fn sent_q(text: &str, plain: bool) -> Option<String> {
-        match plan_search(text, plain) {
+        match plan_search(text, plain, Language::En) {
             SearchPlan::Send(request) => request.q,
             other => panic!("{text} must send a request, got {other:?}"),
         }
@@ -2216,24 +2225,24 @@ mod tests {
         assert_eq!(sent_q("kind:nope", true).as_deref(), Some("kind:nope"));
         assert_eq!(sent_q("Ann Smith", true).as_deref(), Some("Ann Smith"));
         assert_eq!(sent_q("Ann -Smith", true).as_deref(), Some("Ann -Smith"));
-        assert_eq!(plan_search("", true), SearchPlan::Skip(None));
+        assert_eq!(plan_search("", true, Language::En), SearchPlan::Skip(None));
     }
 
     #[test]
     fn adr_0151_a_typed_text_reads_its_fields() {
         assert!(matches!(
-            plan_search("kind:nope", false),
+            plan_search("kind:nope", false, Language::En),
             SearchPlan::FieldError(message) if message.starts_with("kind:")
         ));
         assert!(matches!(
-            plan_search("in:flux", false),
+            plan_search("in:flux", false, Language::En),
             SearchPlan::FieldError(_)
         ));
         assert_eq!(sent_q("\"in:flux\"", false).as_deref(), Some("\"in:flux\""));
         // The `kind:` values of a text such as `kind:ep` send no request, and
         // the crate gives the note (musicindex ADR 0118 R-QUERY-8).
         assert_eq!(
-            plan_search("kind:ep", false),
+            plan_search("kind:ep", false, Language::En),
             SearchPlan::Skip(Some(SearchNote {
                 code: "no_index_part",
                 message: "No results. Music Index has no rows for these fields.".to_owned(),
@@ -2243,7 +2252,9 @@ mod tests {
 
     #[test]
     fn adr_0151_a_field_error_gives_only_the_first_message() {
-        let SearchPlan::FieldError(message) = plan_search("kind:nope after:soon", false) else {
+        let SearchPlan::FieldError(message) =
+            plan_search("kind:nope after:soon", false, Language::En)
+        else {
             panic!("a field error");
         };
         assert!(message.starts_with("kind:"), "{message}");
@@ -2252,7 +2263,7 @@ mod tests {
 
     #[test]
     fn adr_0151_each_skip_with_a_cause_gives_its_note() {
-        let code = |text: &str| match plan_search(text, false) {
+        let code = |text: &str| match plan_search(text, false, Language::En) {
             SearchPlan::Skip(Some(note)) => note.code,
             other => panic!("{text} must give a note, got {other:?}"),
         };
@@ -2270,7 +2281,7 @@ mod tests {
             code(&format!("ann {}", eleven.join(" "))),
             "too_many_exclusions"
         );
-        let message = |text: &str| match plan_search(text, false) {
+        let message = |text: &str| match plan_search(text, false, Language::En) {
             SearchPlan::Skip(Some(note)) => note.message,
             other => panic!("{text} must give a note, got {other:?}"),
         };
@@ -2286,7 +2297,7 @@ mod tests {
 
     #[test]
     fn adr_0151_a_publisher_search_names_each_field_with_no_request() {
-        let note = |text: &str| match plan_publisher_search(text, false) {
+        let note = |text: &str| match plan_publisher_search(text, false, Language::En) {
             SearchPlan::Skip(Some(note)) => note.message,
             other => panic!("{text} must give a note, got {other:?}"),
         };
@@ -2320,27 +2331,27 @@ mod tests {
     #[test]
     fn adr_0151_a_publisher_search_keeps_each_other_plan() {
         assert!(matches!(
-            plan_publisher_search("able artist:ann -release:x", false),
+            plan_publisher_search("able artist:ann -release:x", false, Language::En),
             SearchPlan::Send(_)
         ));
         assert!(matches!(
-            plan_publisher_search("kind:single", true),
+            plan_publisher_search("kind:single", true, Language::En),
             SearchPlan::Send(_)
         ));
         assert!(matches!(
-            plan_publisher_search("kind:nope", false),
+            plan_publisher_search("kind:nope", false, Language::En),
             SearchPlan::FieldError(_)
         ));
         assert!(matches!(
-            plan_publisher_search("in:index", false),
+            plan_publisher_search("in:index", false, Language::En),
             SearchPlan::Skip(Some(note)) if note.code == "no_index_part"
         ));
         assert!(matches!(
-            plan_publisher_search(r"artist:\", false),
+            plan_publisher_search(r"artist:\", false, Language::En),
             SearchPlan::Skip(Some(note)) if note.code == "no_index_part"
         ));
         assert!(matches!(
-            plan_publisher_search("able is:ready", false),
+            plan_publisher_search("able is:ready", false, Language::En),
             SearchPlan::Skip(Some(note)) if note.code == "library_only"
         ));
     }
@@ -2495,7 +2506,7 @@ mod tests {
 
     #[test]
     fn a_field_start_gives_the_field_row_and_its_edit_range() {
-        let list = field_list("ki", 2, None);
+        let list = field_list("ki", 2, None, Language::En);
         assert_eq!(tokens(&list), vec!["kind:"]);
         assert_eq!(list.edit, Some(Utf16Range { start: 0, end: 2 }));
         let FieldRow::Field { values, insert, .. } = &list.rows[0] else {
@@ -2507,7 +2518,7 @@ mod tests {
 
     #[test]
     fn a_text_field_row_inserts_its_quoted_placeholder_and_selects_the_text() {
-        let list = field_list("art", 3, None);
+        let list = field_list("art", 3, None, Language::En);
         assert_eq!(tokens(&list), vec!["artist:"]);
         let FieldRow::Field {
             example,
@@ -2520,7 +2531,7 @@ mod tests {
             panic!("a field row");
         };
         assert_eq!(
-            (*example, *placeholder, insert.as_str()),
+            (example.as_str(), placeholder.as_deref(), insert.as_str()),
             (
                 "artist:\"artist name\"",
                 Some("artist name"),
@@ -2532,16 +2543,16 @@ mod tests {
             placeholder,
             select,
             ..
-        } = &field_list("ki", 2, None).rows[0]
+        } = &field_list("ki", 2, None, Language::En).rows[0]
         else {
             panic!("a field row");
         };
-        assert_eq!((*placeholder, *select), (None, None));
+        assert_eq!((placeholder.as_deref(), *select), (None, None));
     }
 
     #[test]
     fn a_value_start_gives_the_value_rows() {
-        let list = field_list("kind:s", 6, None);
+        let list = field_list("kind:s", 6, None, Language::En);
         assert_eq!(value_words(&list), vec!["single"]);
         assert_eq!(list.edit, Some(Utf16Range { start: 5, end: 6 }));
         assert_eq!(list.error, None);
@@ -2552,7 +2563,7 @@ mod tests {
         let text = "Bj\u{f6}rk \u{1f3b5} ki";
         let end = text.encode_utf16().count();
         assert!(end < text.len());
-        let list = field_list(text, end, None);
+        let list = field_list(text, end, None, Language::En);
         assert_eq!(tokens(&list), vec!["kind:"]);
         assert_eq!(
             list.edit,
@@ -2567,10 +2578,10 @@ mod tests {
     fn a_cursor_inside_a_surrogate_pair_moves_back_and_a_far_cursor_clamps() {
         // The note is 2 code units and starts at offset 2.
         let text = "a \u{1f3b5}";
-        let inside = field_list(text, 3, None);
-        let before = field_list(text, 2, None);
+        let inside = field_list(text, 3, None, Language::En);
+        let before = field_list(text, 2, None, Language::En);
         assert_eq!(inside, before);
-        let far = field_list("ki", 99, None);
+        let far = field_list("ki", 99, None, Language::En);
         assert_eq!(tokens(&far), vec!["kind:"]);
         assert_eq!(far.edit, Some(Utf16Range { start: 0, end: 2 }));
     }
@@ -2578,7 +2589,7 @@ mod tests {
     #[test]
     fn a_library_field_gives_no_row() {
         for text in ["is", "in", "has", "playlist"] {
-            let list = field_list(text, text.len(), None);
+            let list = field_list(text, text.len(), None, Language::En);
             assert!(
                 !tokens(&list)
                     .iter()
@@ -2586,26 +2597,26 @@ mod tests {
                 "{text}"
             );
         }
-        assert_eq!(field_list("is:", 3, None).rows.len(), 0);
+        assert_eq!(field_list("is:", 3, None, Language::En).rows.len(), 0);
     }
 
     #[test]
     fn a_wrong_value_under_the_cursor_gives_its_error() {
-        let list = field_list("kind:nope", 7, None);
+        let list = field_list("kind:nope", 7, None, Language::En);
         assert!(list.error.as_deref().unwrap().starts_with("kind:"));
         assert_eq!(list.rows.len(), 0);
-        assert_eq!(field_list("kind:single", 3, None).error, None);
+        assert_eq!(field_list("kind:single", 3, None, Language::En).error, None);
     }
 
     #[test]
     fn a_term_with_no_letters_gives_no_field_row() {
-        let fix = "musicindex ADR 0118 R-QUERY-7 item 4, ADR 0154 item 6. Give no field row for an empty edit range in field_list.";
+        let fix = "musicindex ADR 0118 R-QUERY-7 item 4, ADR 0154 item 6. The rows of field_list come from field_list_rows of musicindex-search, which gives no field row for an empty prefix.";
         for (text, cursor) in [("", 0), ("foo ", 4), ("-", 1), ("foo -", 5), (" ki", 0)] {
-            let list = field_list(text, cursor, None);
+            let list = field_list(text, cursor, None, Language::En);
             assert_eq!(tokens(&list), Vec::<&str>::new(), "{text:?}: {fix}");
         }
         // An empty value after a field name still gives its rows.
-        let values = value_words(&field_list("kind:", 5, None));
+        let values = value_words(&field_list("kind:", 5, None, Language::En));
         assert!(values.contains(&"single"), "{values:?}");
     }
 
@@ -2613,43 +2624,56 @@ mod tests {
     fn the_publisher_scope_leaves_out_the_fields_that_give_no_request() {
         let publisher = Some(IndexEntity::Publisher);
         for (term, token) in [("ki", "kind:"), ("af", "after:"), ("re", "release:")] {
-            let shown = |scope| tokens(&field_list(term, 2, scope)).contains(&token);
+            let shown = |scope| tokens(&field_list(term, 2, scope, Language::En)).contains(&token);
             assert!(shown(None), "{token} shows with no scope");
             assert!(!shown(publisher), "{token} has no publisher row");
         }
-        assert_eq!(tokens(&field_list("ar", 2, publisher)), vec!["artist:"]);
-        assert_eq!(field_list("kind:", 5, publisher).rows.len(), 0);
-        assert!(field_list("kind:", 5, None).rows.len() > 1);
-        assert_eq!(field_list("release:ab", 10, publisher).names, None);
+        assert_eq!(
+            tokens(&field_list("ar", 2, publisher, Language::En)),
+            vec!["artist:"]
+        );
+        assert_eq!(
+            field_list("kind:", 5, publisher, Language::En).rows.len(),
+            0
+        );
+        assert!(field_list("kind:", 5, None, Language::En).rows.len() > 1);
+        assert_eq!(
+            field_list("release:ab", 10, publisher, Language::En).names,
+            None
+        );
     }
 
     #[test]
     fn an_artist_field_gives_the_names_request() {
-        let names = field_list("artist:bj", 9, None).names.unwrap();
+        let names = field_list("artist:bj", 9, None, Language::En)
+            .names
+            .unwrap();
         assert_eq!(names.field, "artist:");
         assert_eq!(names.prefix, "bj");
-        let quoted = field_list("artist:\"bj \"", 12, None).names.unwrap();
+        let quoted = field_list("artist:\"bj \"", 12, None, Language::En)
+            .names
+            .unwrap();
         assert_eq!(quoted.prefix, "bj ");
         assert_eq!(
-            field_list("artist:bj", 9, Some(IndexEntity::Publisher))
+            field_list("artist:bj", 9, Some(IndexEntity::Publisher), Language::En)
                 .names
                 .unwrap()
                 .prefix,
             "bj"
         );
-        assert_eq!(field_list("kind:s", 6, None).names, None);
+        assert_eq!(field_list("kind:s", 6, None, Language::En).names, None);
     }
 
     #[test]
     fn a_quoted_release_prefix_gives_names_and_replaces_both_quotes() {
         let text = "release:\"ab\"";
-        let list = field_list(text, 11, None);
+        let list = field_list(text, 11, None, Language::En);
         let names = list.names.unwrap();
         assert_eq!(names.field, "release:");
         assert_eq!(names.prefix, "ab");
         assert_eq!(list.edit, Some(Utf16Range { start: 8, end: 12 }));
 
-        let start = field_list(text, 9, None).names.unwrap();
+        let start = field_list(text, 9, None, Language::En).names.unwrap();
         assert_eq!(start.prefix, "");
     }
 
@@ -2684,7 +2708,7 @@ mod tests {
 
     #[test]
     fn hosts_keep_the_prefix_matches_and_a_node_without_the_list_gives_no_rows() {
-        let names = field_list("host:Wav", 8, None).names.unwrap();
+        let names = field_list("host:Wav", 8, None, Language::En).names.unwrap();
         assert_eq!((names.field, names.prefix.as_str()), ("host:", "Wav"));
         let body = br#"{"data":[{"host":"wavlake.com","feed_count":3},{"host":"www.example.com","feed_count":1}]}"#;
         let server = TestServer::start(vec![("/v1/hosts", 200, body.to_vec())]);

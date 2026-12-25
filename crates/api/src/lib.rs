@@ -17,6 +17,7 @@ mod file_address;
 mod host_files;
 mod import;
 mod inbox;
+mod language;
 mod media;
 mod people;
 mod routes;

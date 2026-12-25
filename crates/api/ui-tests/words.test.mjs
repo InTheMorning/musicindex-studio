@@ -196,8 +196,8 @@ test('the Payments page text does not use the old tab name', () => {
 // the section "rel_roles". The Rust tests of musicindex-lib run each other
 // section against the functions that the core uses.
 const PUBLISHER_CASES = new URL('./vectors/publisher-cases.json', import.meta.url);
-const PUBLISHER_CASES_COMMIT = 'ac623939e6a1f49c0cbf91362feb032fb54ae978';
-const PUBLISHER_CASES_SHA256 = '0331370065aeb52e3528206795887a5ee9f39fb0f2f8f0399e5356c4e8b8d20e';
+const PUBLISHER_CASES_COMMIT = '7bfe14a0ccd77752da2276760314295462f42815';
+const PUBLISHER_CASES_SHA256 = 'c30dc135a5d6da9e12de6bda8bd43eba7eff063b051c388c4a5cf3df31f4fb72';
 const casesFix = `musicindex ADR 0158 R-AGREED-5: crates/api/ui-tests/vectors/publisher-cases.json must have the bytes of publisher/cases/publisher-cases.json at musicindex-lib commit ${PUBLISHER_CASES_COMMIT}.\n`
   + 'Do not change the copy. Copy the file again from the commit that crates/core/Cargo.toml pins, and record that commit and the new hash in this test.';
 

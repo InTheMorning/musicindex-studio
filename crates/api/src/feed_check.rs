@@ -5,6 +5,7 @@
 //! the facts of the draft under the lock, releases it, reads, and then
 //! stores the result.
 
+use crate::language::RequestLanguage;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -261,6 +262,7 @@ fn refused(error: &PipelineError) -> ApiError {
     reason = "The route keeps repair reads and writes in sequence"
 )]
 pub(crate) async fn repair(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentRepair>,
@@ -429,7 +431,7 @@ pub(crate) async fn repair(
         } else {
             pipeline::apply_check_repair(&w.collection, &hosts, id, &finding, &sent, &proof)?;
         }
-        let draft = draft_json(w, id)?.0;
+        let draft = draft_json(w, id, language)?.0;
         let check = check_json(w, id)?.0;
         Ok(Json(json!({ "draft": draft, "check": check })))
     })

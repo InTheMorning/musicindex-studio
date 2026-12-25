@@ -26018,6 +26018,29 @@ async fn the_fields_route_gives_the_rows_and_the_edit_range_and_sends_nothing() 
 }
 
 #[tokio::test]
+async fn the_fields_route_uses_the_language_of_the_request() {
+    let (url, _) = recording_index(ONE_FEED);
+    let app = app_with_index(&url);
+    let path = "/api/v1/musicindex/fields?q=ki";
+    let mut french = request("GET", path, None);
+    french.headers_mut().insert(
+        header::ACCEPT_LANGUAGE,
+        header::HeaderValue::from_static("fr-CA"),
+    );
+    let (status, body, _) = send(&app, french).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body["rows"][0]["description"],
+        "Le type de sortie. Séparez plusieurs types par des virgules"
+    );
+    let (_, body) = call(&app, "GET", path, None).await;
+    assert_eq!(
+        body["rows"][0]["description"],
+        "The release kind. Use commas for more than one kind"
+    );
+}
+
+#[tokio::test]
 async fn the_field_and_name_routes_need_the_access_token() {
     let app = app();
     for uri in [

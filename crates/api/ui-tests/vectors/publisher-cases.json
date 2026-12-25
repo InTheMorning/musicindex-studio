@@ -3,6 +3,35 @@
     {
       "expected": [
         {
+          "count_text": "1,000 playlists",
+          "feed_guid": "large",
+          "label": "Curator",
+          "role": "curator",
+          "dot": "curator",
+          "roles": [
+            "curator"
+          ]
+        }
+      ],
+      "links": [],
+      "name": "a curator count of 1000 has a group sign",
+      "order": "title",
+      "owner": "musicindex ADR 0162 R-LANG-5",
+      "reversed": false,
+      "route": [
+        {
+          "agreed_roles": [
+            "curator"
+          ],
+          "feed_guid": "large",
+          "title": "Curator",
+          "two_way_playlist_link_count": 1000
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
           "count_text": "4 playlists",
           "feed_guid": "n",
           "label": "Curator",

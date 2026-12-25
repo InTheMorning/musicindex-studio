@@ -44,6 +44,7 @@ A document that is complete is not in this index. Its folder keeps it.
 
 - [Studio v1 phase plan](plans/studio-v1-phase-plan.md)
 - [Studio distribution phase plan](plans/distribution-phase-plan.md)
+- [Studio translation plan](plans/translation-plan.md)
 - [Research request on search, shared code and PodSovereign](plans/research-search-request.md)
 - [Research request on the shell](plans/research-ui-shell-request.md)
 - [Research request on a feed check with repairs](plans/research-feed-check-request.md)
@@ -55,6 +56,7 @@ The folder `docs/plans/` also keeps each answered research request.
 
 - [Studio v1 task 319: A person feed from the page of a person](tasks/studio-v1-task-319-a-person-feed-from-the-page-of-a-person.md)
 - [Studio v1 task 369: A one-way link from an artist page to a release on Music Index](tasks/studio-v1-task-369-a-one-way-link-to-a-release-on-music-index.md)
+- [Studio v1 task 370: The shared texts get the language of the request](tasks/studio-v1-task-370-the-shared-texts-get-the-language-of-the-request.md)
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
 

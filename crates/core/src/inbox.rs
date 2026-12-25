@@ -12,8 +12,8 @@ use std::{
     fmt,
 };
 
+use musicindex_language::Language;
 use musicindex_publisher::link_state::LinkState;
-use musicindex_search::kind::ReleaseKind;
 use serde::{Deserialize, Serialize};
 
 use crate::collection::{
@@ -127,6 +127,10 @@ type ClaimedCredit = (Option<String>, String);
 pub struct WaitingLink {
     #[serde(skip)]
     own_id: FeedId,
+    /// The track count of the hosted file of the other feed. [`view`] uses it
+    /// for the kind word.
+    #[serde(skip)]
+    track_count: Option<usize>,
     /// The hosted person feed and the credits of a claim of a person feed.
     #[serde(skip)]
     claim: Option<Box<Claim>>,
@@ -169,6 +173,7 @@ impl WaitingLink {
     fn candidate(own_id: FeedId, kind: LinkKind, page: LinkFeed, release: LinkFeed) -> Self {
         Self {
             own_id,
+            track_count: None,
             claim: None,
             key: LinkKey {
                 page_guid: page.guid.clone(),
@@ -177,7 +182,8 @@ impl WaitingLink {
             },
             page,
             release,
-            link: LinkStateWords::new::<&str>(LinkState::Claim, &[]),
+            // [`view`] gives the words in the language of the request.
+            link: claim_words(&[], Language::En),
             roles: Vec::new(),
             sentence: String::new(),
             summary: String::new(),
@@ -767,7 +773,6 @@ fn claim_row(
     let mut link = WaitingLink::candidate(row.id, LinkKind::CreditNamesPerson, page, release);
     relation_facts(&mut link, person, feeds, people);
     "Person feed → your release · credit".clone_into(&mut link.summary);
-    link.link = claim_words(&[]);
     link.sentence = format!(
         "The person feed of {} lists {}.",
         link.page.title, link.release.title
@@ -1030,9 +1035,12 @@ fn verify_candidate(
     } else {
         format!(" as {roles}")
     };
-    kind_word(link.other(), feeds, Some(track_count)).clone_into(&mut link.summary);
-    link.link = claim_words(&link.roles);
-    // The claims of person feeds get their words in `claim_row`.
+    link.track_count = Some(track_count);
+    // The snapshot gets English words. `view` makes each shown word again in
+    // the language of its request.
+    link.summary = kind_word(link.other(), feeds, Some(track_count), Language::En);
+    link.link = claim_words(&link.roles, Language::En);
+    // The claims of person feeds get their sides in `claim_row`.
     link.your_side = match link.key.kind {
         LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => String::new(),
         LinkKind::PageListsRelease => format!(
@@ -1361,6 +1369,7 @@ fn still_waits(
     own: &LinkFeed,
     feeds: &[(FeedRow, Option<Feed>)],
     owned: &HashSet<String>,
+    language: Language,
 ) -> bool {
     if let Some(claim) = &link.claim {
         // ADR 0335 item 13: a claim shows while the person feed is outside
@@ -1384,9 +1393,9 @@ fn still_waits(
         }
         link.other_mut().id = Some(other_row.id.0);
         // The user can change the kind after the last read.
-        let word = kind_word(link.other(), feeds, None);
+        let word = kind_word(link.other(), feeds, None, language);
         if !word.is_empty() {
-            word.clone_into(&mut link.summary);
+            link.summary = word;
         }
     }
     !model.is_some_and(|feed| {
@@ -1426,6 +1435,7 @@ pub fn view(
     collection: &Collection,
     library: Option<&Library>,
     snapshot: &Snapshot,
+    language: Language,
 ) -> Result<Inbox, InboxError> {
     let mut result = Inbox {
         checked_at: snapshot.checked_at,
@@ -1453,7 +1463,13 @@ pub fn view(
         let Some(own) = link_feed(row, model).filter(|feed| &feed.guid == own_guid) else {
             continue;
         };
-        if !still_waits(&mut link, (row, model), &own, &feeds, &owned) {
+        // The snapshot has English words. A claim of a person feed has its
+        // own summary.
+        link.link = claim_words(&link.roles, language);
+        if link.claim.is_none() {
+            link.summary = kind_word(link.other(), &feeds, link.track_count, language);
+        }
+        if !still_waits(&mut link, (row, model), &own, &feeds, &owned, language) {
             continue;
         }
         if collection.link_declined(
@@ -1486,11 +1502,11 @@ pub fn view(
         }
     }
     for mut link in collection.outgoing_links()? {
-        kind_word(link.sides().1, &feeds, None).clone_into(&mut link.summary);
+        link.summary = kind_word(link.sides().1, &feeds, None, language);
         if link.confirmed_at.is_some() {
             result.confirmed.push(link);
         } else {
-            link.link = Some(claim_words(&link.roles));
+            link.link = Some(claim_words(&link.roles, language));
             result.waiting_for_them.push(link);
         }
     }
@@ -1579,7 +1595,8 @@ pub fn accept(
     web: &Web,
     accepted: &[Acceptance],
 ) -> Result<Vec<FeedId>, InboxError> {
-    let current = view(collection, library, snapshot)?;
+    // This view selects links. The user does not see its words.
+    let current = view(collection, library, snapshot, Language::En)?;
     let feeds = collection_feeds(collection, library)?;
     let owned = collection_guids(&feeds);
     let mut selected = Vec::new();
@@ -2084,7 +2101,9 @@ fn feed_candidates(
         } else {
             format!("{} names {}{phrase}.", own.title, page_feed.title)
         };
-        let summary = kind_word(if page { &release } else { &page_feed }, feeds, None).to_owned();
+        // The collection database stores the summary.
+        let other_side = if page { &release } else { &page_feed };
+        let summary = kind_word(other_side, feeds, None, Language::En);
         candidates.push(OutgoingLink {
             key,
             page: page_feed,
@@ -2222,7 +2241,8 @@ fn person_candidates(
                     "{} credits {} with a link to this person feed.",
                     own.title, credit.name
                 ),
-                summary: kind_word(&page, feeds, None).to_owned(),
+                // The collection database stores the summary.
+                summary: kind_word(&page, feeds, None, Language::En),
                 page,
                 release: own.clone(),
                 roles: Vec::new(),
@@ -2313,7 +2333,8 @@ fn kind_word(
     other: &LinkFeed,
     feeds: &[(FeedRow, Option<Feed>)],
     track_count: Option<usize>,
-) -> &'static str {
+    language: Language,
+) -> String {
     let guid = Some(other.guid.as_str());
     let matching: Vec<_> = feeds
         .iter()
@@ -2344,27 +2365,30 @@ fn kind_word(
         .as_deref()
         .or_else(|| model.and_then(|feed| feed.medium.as_deref()))
         .or_else(|| found.and_then(|(row, _)| row.medium.as_deref()));
-    match medium {
+    let word = match medium {
         None => "",
         Some(medium) if person_feed::is_person_medium(Some(medium)) => "Person feed",
         Some(medium) => match crate::medium_problem::edited_medium(medium) {
-            Some("music") => resolve_known_release_kind(
-                found.and_then(|(row, _)| row.release_kind.as_deref()),
-                track_count.or_else(|| model.map(|feed| feed.items.len())),
-            )
-            .map_or("", ReleaseKind::label),
+            Some("music") => {
+                return resolve_known_release_kind(
+                    found.and_then(|(row, _)| row.release_kind.as_deref()),
+                    track_count.or_else(|| model.map(|feed| feed.items.len())),
+                )
+                .map_or_else(String::new, |kind| kind.label(language));
+            }
             Some("musicL") => "Playlist",
             Some("publisher") => "Page",
             Some("podcast") => "Podcast",
             _ => "Feed",
         },
-    }
+    };
+    word.to_owned()
 }
 
 /// The words of a claim with the roles of the link (ADR 0333 item 7).
-fn claim_words(roles: &[PublisherRole]) -> LinkStateWords {
+fn claim_words(roles: &[PublisherRole], language: Language) -> LinkStateWords {
     let roles = roles.iter().map(|role| role.as_str()).collect::<Vec<_>>();
-    LinkStateWords::new(LinkState::Claim, &roles)
+    LinkStateWords::new(LinkState::Claim, &roles, language)
 }
 
 /// The ways that the other feed supports

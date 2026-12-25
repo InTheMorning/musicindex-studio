@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Deploy a release candidate of studio-server to the VPS (ADR 0066).
+# Deploy a release candidate of studio-server to the VPS (ADR 0387).
 # The VPS pulls the image from GHCR. This script builds nothing.
 #
 # Usage:
@@ -31,7 +31,7 @@ usage: deploy-server.sh --release VERSION [--host USER@HOST] [--dir PATH]
 
   --release VERSION
               Deploy the GHCR image of VERSION, for example 0.1.0-rc.1.
-              VERSION must have a hyphen (ADR 0066 item 9). The local tag
+              VERSION must have a hyphen (ADR 0387 item 9). The local tag
               vVERSION must exist. The script builds nothing.
   --host USER@HOST
               The VPS. The default is STUDIO_DEPLOY_HOST.

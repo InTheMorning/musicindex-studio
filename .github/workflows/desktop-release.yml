@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # A macOS job stops before the build when an Apple secret is missing,
       # because Studio publishes no macOS file that is not signed and
-      # notarized (ADR 0355 item 3).
+      # notarized (ADR 0387 item 39).
       - name: Check Apple secrets
         if: startsWith(matrix.slug, 'macos-')
         shell: bash
@@ -150,8 +150,8 @@ jobs:
         shell: bash
         working-directory: crates/desktop-app
         # Tauri signs with APPLE_SIGNING_IDENTITY from the keychain of the
-        # import step, then notarizes and staples the app (ADR 0355 items 1
-        # and 2). APPLE_CERTIFICATE is not given here, so Tauri imports no
+        # import step, then notarizes and staples the app (ADR 0387 items
+        # 36 to 42). APPLE_CERTIFICATE is not given here, so Tauri imports no
         # second copy. With only dmg, Tauri deletes the app after the DMG,
         # and the verify step needs the app.
         env:

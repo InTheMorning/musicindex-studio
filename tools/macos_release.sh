@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Sign, notarize and verify the macOS files of a desktop release (ADR 0355).
+# Sign, notarize and verify the macOS files of a desktop release (ADR 0387).
 # The release workflow runs it on a macOS runner. It does not run on Linux.
 #
 # Usage:
@@ -25,7 +25,7 @@ PROFILE="Studio-notary"
 RUNBOOK='docs/runbooks/desktop-release.md, section "Sign and notarize the macOS files"'
 
 fail() {
-    echo "::error::ADR 0355: $1" >&2
+    echo "::error::ADR 0387: $1" >&2
     exit 1
 }
 

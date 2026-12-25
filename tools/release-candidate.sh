@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 #
-# Make a release candidate of Studio and deploy it (ADR 0066).
+# Make a release candidate of Studio and deploy it (ADR 0387).
 #
 # Usage:
 #   tools/release-candidate.sh VERSION [--no-deploy] [--yes]
 #
 # The candidate needs its notes file docs/releases/VERSION.md in the commit
-# of the tag (ADR 0100). The script stops before its first change without it.
+# of the tag (ADR 0387 item 18). The script stops before its first change without it.
 # The notes file also needs the line "Fit walk: pass at SHA" of
-# tools/check-fit-walk.sh (ADR 0329).
+# tools/check-fit-walk.sh (ADR 0376 item 155).
 #
 # The script does the steps of the runbooks in their sequence:
 #   1. It sets VERSION in Cargo.toml and Cargo.lock, and commits only these
 #      two files. When the version is already VERSION, it makes no commit.
-#   2. It pushes main, and waits for CI on that commit (ADR 0066 item 7).
+#   2. It pushes main, and waits for CI on that commit (ADR 0387 item 10).
 #   3. It pushes the tag vVERSION. The tag starts server-image.yml and
 #      desktop-release.yml.
 #   4. It waits for the server image of the tag.
@@ -32,7 +32,7 @@ usage() {
 usage: release-candidate.sh VERSION [--no-deploy] [--yes]
 
   VERSION      The candidate version, for example 0.1.0-rc.8. It must have
-               a hyphen (ADR 0066 item 9).
+               a hyphen (ADR 0387 item 9).
   --no-deploy  Stop after the server image. Do not run deploy-server.sh.
   --yes        Do not ask before the first push.
 
@@ -72,7 +72,7 @@ while [[ $# -gt 0 ]]; do
 done
 [[ -n "${version}" ]] || { usage; exit 1; }
 [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.]+$ ]] \
-    || die "ADR 0066 item 9: VERSION must be a candidate with a hyphen, for example 0.1.0-rc.8."
+    || die "ADR 0387 item 9: VERSION must be a candidate with a hyphen, for example 0.1.0-rc.8."
 tag="v${version}"
 
 repo="$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')"
@@ -169,21 +169,21 @@ else
     steps+=("Push the tag ${tag}.")
 fi
 
-# The notes of the candidate (ADR 0100 items 1 and 3). The file must be in
+# The notes of the candidate (ADR 0387 items 17 and 18). The file must be in
 # the commit that the tag names. Candidates up to 0.1.0-rc.9 have none
-# (ADR 0100 item 7).
+# (ADR 0387 item 23).
 notes="docs/releases/${version}.md"
 if [[ ! "${version}" =~ ^0\.1\.0-rc\.[1-9]$ ]]; then
     notes_commit="${tagged:-HEAD}"
     git cat-file -e "${notes_commit}:${notes}" 2>/dev/null \
-        || die "ADR 0100 item 3: the candidate needs the notes file ${notes} in the commit of the tag. Write it, commit it on main, then run this script again."
+        || die "ADR 0387 item 18: the candidate needs the notes file ${notes} in the commit of the tag. Write it, commit it on main, then run this script again."
     [[ -n "$(git show "${notes_commit}:${notes}" | tr -d '[:space:]')" ]] \
-        || die "ADR 0100 item 3: the notes file ${notes} is empty. Write the notes, commit them, then run this script again."
+        || die "ADR 0387 item 18: the notes file ${notes} is empty. Write the notes, commit them, then run this script again."
     if [[ -z "${tagged}" ]] && ! git diff --quiet HEAD -- "${notes}"; then
-        die "ADR 0100 item 3: the notes file ${notes} has changes that are not committed. Commit them, then run this script again."
+        die "ADR 0387 item 18: the notes file ${notes} has changes that are not committed. Commit them, then run this script again."
     fi
 fi
-# ADR 0329: the page walk and the full sheet walk passed on the UI of the candidate.
+# ADR 0376 item 155: the page walk and the full sheet walk passed on the UI of the candidate.
 tools/check-fit-walk.sh "${version}" "${tagged:-HEAD}" || exit 1
 [[ -z "${remote_tag}" && -n "${local_tag}" ]] && steps+=("Push the tag ${tag}.")
 steps+=("Wait for server-image.yml on the tag.")
@@ -212,7 +212,7 @@ if [[ -z "${tagged}" ]]; then
         || die "ADR 0387 item 11: Cargo.toml of the commit ${sha:0:7} does not give ${version}. Nothing was pushed."
     echo "Push main."
     git push --quiet origin main
-    echo "Wait for CI (ADR 0066 item 7)."
+    echo "Wait for CI (ADR 0387 item 10)."
     wait_for ci.yml "${sha}" 45
     git tag "${tag}" "${sha}"
 fi

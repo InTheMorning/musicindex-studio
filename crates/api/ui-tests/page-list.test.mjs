@@ -1,5 +1,5 @@
 // Each destination of the router has an entry in tools/pages.json, so that the
-// page walk checks its fit (ADR 0329, musicindex ADR 0065 R-FIT-3).
+// page walk checks its fit (ADR 0376 item 146, musicindex ADR 0065 R-FIT-3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -40,16 +40,16 @@ function destinations() {
 test('each destination of the router has an entry in tools/pages.json', () => {
   const covered = new Set(list.pages.map((entry) => entry.covers));
   const missing = destinations().filter((name) => !covered.has(name));
-  assert.deepEqual(missing, [], `ADR 0329: no entry in tools/pages.json for ${missing.join(', ')}. `
+  assert.deepEqual(missing, [], `ADR 0376 item 143: no entry in tools/pages.json for ${missing.join(', ')}. `
     + 'Add an entry with these "covers" values and the drive-ui steps that open each page, then run the page walk.');
 });
 
 test('each entry of tools/pages.json has a name, a destination and open steps', () => {
   const names = new Set();
   for (const entry of list.pages) {
-    assert.ok(entry.name && !names.has(entry.name), `ADR 0329: the name "${entry.name}" in tools/pages.json is empty or not unique.`);
+    assert.ok(entry.name && !names.has(entry.name), `ADR 0376 item 146: the name "${entry.name}" in tools/pages.json is empty or not unique.`);
     names.add(entry.name);
-    assert.equal(typeof entry.covers, 'string', `ADR 0329: the entry "${entry.name}" in tools/pages.json has no "covers" value.`);
-    assert.ok(Array.isArray(entry.open), `ADR 0329: the entry "${entry.name}" in tools/pages.json has no "open" steps.`);
+    assert.equal(typeof entry.covers, 'string', `ADR 0376 item 146: the entry "${entry.name}" in tools/pages.json has no "covers" value.`);
+    assert.ok(Array.isArray(entry.open), `ADR 0376 item 146: the entry "${entry.name}" in tools/pages.json has no "open" steps.`);
   }
 });

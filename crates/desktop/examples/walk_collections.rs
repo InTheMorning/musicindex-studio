@@ -1,4 +1,4 @@
-//! The local API with many collections, for the sheet walk (ADR 0329).
+//! The local API with many collections, for the sheet walk (ADR 0376 item 153).
 //!
 //! `studio-desktop` opens `--data-dir` as one collection (ADR 0149 item 4),
 //! so the UI shows no collection control. The Tauri app gives the API a

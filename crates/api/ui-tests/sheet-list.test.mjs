@@ -1,5 +1,5 @@
 // Each component that opens a dialog has an entry in tools/sheets.json, so that
-// the sheet walk checks its fit (ADR 0214 item 5, ADR 0329, musicindex ADR 0077
+// the sheet walk checks its fit (ADR 0376 item 147, musicindex ADR 0077
 // R-SHEET-2).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ test('each component that opens a dialog has an entry in tools/sheets.json', () 
   const named = (component) => list.sheets.some((entry) => entry.source.startsWith(`${component.file} `)
     && new RegExp(`\\b${component.name}\\b`).test(entry.source));
   const missing = dialogComponents().filter((component) => !named(component)).map((component) => `${component.file} ${component.name}`);
-  assert.deepEqual(missing, [], `ADR 0214 item 5 and ADR 0329: no entry in tools/sheets.json for ${missing.join(', ')}. `
+  assert.deepEqual(missing, [], `ADR 0376 item 147: no entry in tools/sheets.json for ${missing.join(', ')}. `
     + 'Add an entry with the source "FILE.js COMPONENT" and the drive-ui steps that open the dialog, then run the sheet walk at 390 px and 761 px.');
 });
 

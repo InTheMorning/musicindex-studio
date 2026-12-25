@@ -306,7 +306,10 @@ export function PickFillRow({ title, line, lead, after, taken, selected, onSelec
 // then the other feeds. `onPick` gets the row, and for a row of the other feeds
 // it gets `true` as its second argument. `listOpen` is true while the field
 // list of the search field is open. `markOf` gives the mark of a feed row, or
-// null (ADR 0297 items 6 and 7).
+// null (ADR 0297 items 6 and 7). With `selection`, each feed row has a check
+// box. `selected` has the GUIDs, and `toggle` gets the GUID and the row.
+// `lines` gives more lines of a row. A row with a text from `tag` shows that tag
+// and cannot be selected.
 export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, feedDisabled = () => false, renderFeed = null, selection = null, noun = 'Feed', emptyText = FIND_ONE_EMPTY }) {
   const words = feedWords(noun);
   const { rows, feeds, note, error } = search;
@@ -319,12 +322,15 @@ export function SearchResults({ query, search, listOpen, disabled, onPick, markO
       <h2>${group.heading}</h2><p class="hint">${group.note}</p>
       <${RowList}>${group.rows.map((row) => html`<${LookupRow} key=${row.feed_guid} row=${row} onClick=${() => onPick(row, false)} />`)}<//>
     </section>`)}
-    ${selection && feeds.length > 0 && html`<fieldset class="choices"><legend>${selection.legend}</legend>
-      ${feeds.map((row) => html`<label class="link-row use-row" key=${row.feed_guid}>
-        <input type="checkbox" checked=${selection.selected.includes(row.feed_guid)}
-          onChange=${() => selection.toggle(row.feed_guid)} />
-        <${FeedSearchContent} row=${row} summary=${searchFeedWords(row).line} />
-      </label>`)}
+    ${selection && feeds.length > 0 && html`<fieldset class=${selection.legend ? 'choices' : 'choices group rows'} aria-label=${selection.label}>${selection.legend && html`<legend>${selection.legend}</legend>`}
+      ${feeds.map((row) => {
+        const tag = selection.tag?.(row);
+        return html`<label class="link-row use-row" key=${row.feed_guid}>
+        <input type="checkbox" checked=${selection.selected.includes(row.feed_guid)} disabled=${Boolean(tag)}
+          onChange=${() => selection.toggle(row.feed_guid, row)} />
+        <${FeedSearchContent} row=${row} summary=${searchFeedWords(row).line} lines=${selection.lines?.(row)} tag=${tag} />
+      </label>`;
+      })}
     </fieldset>`}
     ${!selection && feeds.length > 0 && html`<section class="page-section"><h2>${words.group}</h2>
       <${RowList} selector=${renderFeed ? ':scope > div > button.link-row' : undefined}>${feeds.map((h) => {
@@ -339,12 +345,14 @@ export function SearchResults({ query, search, listOpen, disabled, onPick, markO
       })}<//></section>`}`;
 }
 
-function FeedSearchContent({ row, summary }) {
+function FeedSearchContent({ row, summary, lines = [], tag = null }) {
   const { title, address } = searchFeedTitle(row);
   return html`<${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} />
     <span class="text"><span class="label" data-fit-allow-break>${title}</span>
       ${address && html`<span class="summary mono" data-fit-allow-break>${address}</span>`}
-      ${summary && html`<span class="summary" data-fit-allow-break><span class="dot feed" aria-hidden="true"></span>${summary}</span>`}</span>`;
+      ${summary && html`<span class="summary" data-fit-allow-break><span class="dot feed" aria-hidden="true"></span>${summary}</span>`}
+      ${lines.filter(Boolean).map((line) => html`<span class="summary" data-fit-allow-break>${line}</span>`)}
+      ${tag && html`<span><${TakenTag} text=${tag} /></span>`}</span>`;
 }
 
 // The sheet "Find on musicindex": one selection fills the form (ADR 0145 item 3).

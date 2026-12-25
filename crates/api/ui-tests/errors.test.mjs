@@ -64,6 +64,10 @@ test('the step of role_taken is the message with the page (ADR 0257 item 10)', (
   assert.equal(errorStep({ code: 'role_taken', message }), message);
 });
 
+test('the step of music_index_release is the message with the release (ADR 0383 item 151)', () => {
+  assert.equal(errorStep({ code: 'music_index_release', message: 'Studio cannot add Night Drive.' }), 'Studio cannot add Night Drive.');
+});
+
 test('a folder move error names the file in its visible message', () => {
   const message = 'The new folder has a different file: artist/song.mp3. Select a different folder.';
   assert.equal(errorStep({ code: 'folder_move_failed', message }), message);

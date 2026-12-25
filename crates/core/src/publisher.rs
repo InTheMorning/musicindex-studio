@@ -22,9 +22,10 @@ use crate::pipeline::{self, PipelineError};
 
 mod credits;
 pub use credits::{
-    ArtistReleases, ReleaseCredits, ReleasePage, add_releases_to_artist, artist_release_drafts,
-    clear_release_alias, release_credit_drafts, release_credits, releases_without_artist,
-    remove_other_pages, set_release_page, written_release_publisher,
+    ArtistReleases, MUSIC_INDEX_RELEASE_LIMIT, MusicIndexRelease, ReleaseCredits, ReleasePage,
+    add_releases_to_artist, artist_release_drafts, clear_release_alias, release_credit_drafts,
+    release_credits, releases_without_artist, remove_other_pages, set_release_page,
+    verify_music_index_releases, written_release_publisher,
 };
 
 mod page_change;
@@ -159,6 +160,20 @@ pub fn is_release(medium: Option<&str>) -> bool {
     })
 }
 
+/// True when a hosted feed gives this feed GUID. Music Index and the feed can
+/// write one GUID with different letter cases.
+pub(crate) fn has_podcast_guid(feed: &Feed, guid: &str) -> bool {
+    feed.podcast_guid
+        .as_deref()
+        .is_some_and(|own| own.eq_ignore_ascii_case(guid))
+}
+
+/// True when a hosted feed is a music release that a page can list from its
+/// public file (ADR 0356 item 8, ADR 0383 item 151).
+pub(crate) fn has_music_medium(feed: &Feed) -> bool {
+    is_release(feed.medium.as_deref())
+}
+
 /// The kind of a [`PublisherError`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
@@ -177,6 +192,9 @@ pub enum PublisherErrorKind {
     NoGuid,
     /// A release already has a page for this role.
     RoleTaken,
+    /// A selected release of Music Index cannot go on the page. The message
+    /// names the release and gives the step (ADR 0383 item 151).
+    MusicIndexRelease,
     /// The publisher and release drafts do not contain the same link.
     NotLinked,
     /// A draft or the collection failed. See [`PublisherError::pipeline`].
@@ -190,6 +208,7 @@ pub struct PublisherError {
     message: String,
     pipeline: Option<Box<PipelineError>>,
     read_only_feeds: Option<Box<[ReadOnlyFeed]>>,
+    detail: Option<Box<str>>,
 }
 
 /// A feed that Studio cannot write because it has no connector.
@@ -208,6 +227,7 @@ impl PublisherError {
             message: message.into(),
             pipeline: None,
             read_only_feeds: None,
+            detail: None,
         }
     }
 
@@ -215,6 +235,12 @@ impl PublisherError {
     #[must_use]
     pub fn read_only_feeds(&self) -> Option<&[ReadOnlyFeed]> {
         self.read_only_feeds.as_deref()
+    }
+
+    /// The technical cause below the message, when the core has one.
+    #[must_use]
+    pub fn detail(&self) -> Option<&str> {
+        self.detail.as_deref()
     }
 
     /// The kind of the error.
@@ -246,6 +272,7 @@ impl From<PipelineError> for PublisherError {
             message: error.to_string(),
             pipeline: Some(Box::new(error)),
             read_only_feeds: None,
+            detail: None,
         }
     }
 }
@@ -548,7 +575,7 @@ pub fn list_on_page(
             )
         }
     };
-    check_connector(&publisher_row)?;
+    check_page_connector(collection, &publisher_row)?;
     let publisher_party = party(collection, &publisher_row)?;
     check_named(&publisher_party, "publisher")?;
     check_named(&release_party, "release")?;

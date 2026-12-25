@@ -15,12 +15,14 @@ import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegme
 import { cannotOpen, draftOpenFailureTitle } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
-import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
+import { PersonArt, useLookup, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isMusic, isRelease, isPublisher, isPlaylist, isPodcast, isPersonFeed, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
+import { useAskConfirm } from './inboxpage.js';
+import { releaseLinkState } from './inbox.js';
+import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isMusic, isRelease, isPublisher, isPlaylist, isPodcast, isPersonFeed, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, addReleasesSheet, toggleMusicIndexPick } from './shell.js';
 import { editorBarParts, quietBarOn } from './quietbar.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
@@ -4077,49 +4079,63 @@ export function PageChangeSheet({ page, action, above, startSelected, feeds, con
 // The Add sheet signs or publishes pages (ADR 0254 items 18 to 21).
 export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, renderSearch, onAddHost, onOpenChanges, onClose, releases = false }) {
   const ref = useSheet(true);
-  const { busy, error, run } = useAction();
+  const { busy, error, run, clear } = useAction();
   const [selected, setSelected] = useState(() => releases ? addReleasesSheet(feeds, page).selectedIds : []);
   const [text, setQuery] = useState('');
-  // The releases come only from the collection, so their field has no field list.
   const fields = useFieldList({ id: 'catalog-add-search', value: text, setValue: setQuery });
-  const query = releases ? text : fields.query;
-  const releaseView = releases ? addReleasesSheet(feeds, page, query, selected) : null;
+  const query = fields.query;
+  // The releases also come from Music Index (ADR 0383 item 71). An empty text
+  // sends no request.
+  const search = useLookup(releases ? query : '', '/musicindex/search');
+  const [picked, setPicked] = useState([]);
   const view = releases ? {
-    ...releaseView,
-    newLabel: '+ Make a new release', result: `The selected releases go on ${page.title}.`,
+    ...addReleasesSheet(feeds, page, query, selected, { hits: search.feeds, picked, items: page.remote_items }),
+    newLabel: '+ Make a new release',
   } : gatherPagesModel(feeds, page, role, selected, query);
-  const groups = releases ? releaseView.groups.map((group) => ({ ...group,
+  const groups = releases ? view.groups.map((group) => ({ ...group,
     rows: group.rows.map((row) => ({ ...row, text: row.author })),
   })) : [{ title: 'In your collection', rows: view.rows.map((row) => ({ ...row,
     text: `${row.role} · ${row.releases} ${row.releases === 1 ? 'release' : 'releases'} · ${row.place}`,
   })) }];
   const selectedIds = view.selectedIds;
-  const toggle = (id) => setSelected((current) => {
-    return current.includes(id) ? current.filter((value) => value !== id) : [...current, id];
-  });
+  // The error is about the earlier selection, so a change of the selection clears it.
+  const toggle = (id) => {
+    clear();
+    setSelected((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
+  };
+  const toggleHit = (guid, row) => {
+    clear();
+    setPicked((current) => toggleMusicIndexPick(current, row));
+  };
   const move = () => run(async () => {
     if (prepare) await prepare();
-    const answer = releases ? await addReleasesToArtist(page.id, selectedIds)
+    const answer = releases ? await addReleasesToArtist(page.id, selectedIds, view.musicIndexRequest)
       : await api(`/feeds/${page.id}/gather`, { method: 'POST', body: { role, page_ids: selectedIds } });
     await onMoved(answer, selectedIds);
     if (ref.current) ref.current.close();
   });
-  return html`<dialog ref=${ref} class=${releases ? 'sheet small' : 'sheet small search-sheet'} aria-labelledby="gather-pages-title" onClose=${onClose}>
+  return html`<dialog ref=${ref} class="sheet small search-sheet" aria-labelledby="gather-pages-title" onClose=${onClose}>
     <header><h2 id="gather-pages-title">${view.title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body"><div class="form">
-      <div class=${releases ? undefined : 'pinned-form'}><${Field} id="catalog-add-search" label=${releases ? 'Name' : 'Search'} type="search" placeholder="Name" autofocus
-        value=${text} ...${releases ? { onInput: (event) => setQuery(event.target.value) } : fields.input}>${!releases && fields.list}<//></div>
+      <div class="pinned-form"><${Field} id="catalog-add-search" label=${releases ? 'Name' : 'Search'} type="search" placeholder="Name" autofocus
+        value=${text} ...${fields.input}>${fields.list}<//></div>
       ${groups.map((group, index) => html`<section class="page-section" aria-labelledby=${`catalog-add-collection-${index}`}>
         <h3 id=${`catalog-add-collection-${index}`} class="page-change-heading">${group.title}</h3>
         <div class="group rows">${group.rows.map((row) => html`<${FeedCheckRow} key=${row.id} title=${row.title}
           text=${row.text} checked=${row.checked} onChange=${() => toggle(row.id)} />`)}</div>
         ${!group.rows.length && html`<p class="empty">${releases ? 'No release matches.' : 'No other page of your collection matches.'}</p>`}
       </section>`)}
-      ${!releases && html`<section class="page-section" aria-labelledby="catalog-add-index">
+      <section class="page-section" aria-labelledby="catalog-add-index">
         <h3 id="catalog-add-index" class="page-change-heading">On Music Index</h3>
-        ${renderSearch(fields, () => ref.current?.open === true)}
-      </section>`}
+        ${releases ? html`${view.musicIndexHint && html`<p class="hint">${view.musicIndexHint}</p>`}
+          <${SearchResults} query=${query} search=${{ ...search, rows: search.rows && [], feeds: view.musicIndex }}
+            listOpen=${fields.open} emptyText="No release on Music Index has this name."
+            selection=${{ label: 'On Music Index', selected: view.musicIndexSelected,
+              toggle: toggleHit,
+              lines: (row) => [row.host], tag: (row) => (row.listed ? 'On this page' : null) }} />`
+          : renderSearch(fields, () => ref.current?.open === true)}
+      </section>
       <section class="page-section" aria-labelledby=${releases ? undefined : 'catalog-add-new'} aria-label=${releases ? 'New' : undefined}>
         ${!releases && html`<h3 id="catalog-add-new" class="page-change-heading">New</h3>`}
         <button class="link-row add" type="button" disabled=${busy} onClick=${() => onMake(query.trim())}>${view.newLabel}</button>
@@ -4127,6 +4143,7 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
       <div aria-live="polite">
         ${view.note && html`<p class="hint">${view.note}</p>`}
         ${view.result && html`<p>${view.result}</p>${view.hint && html`<p class="hint">${view.hint}</p>`}`}
+        ${view.ownerLine && html`<p>${view.ownerLine}</p>`}
       </div>
       ${releases ? html`<${ErrorNotice} error=${error} action="Studio could not add the releases." />`
         : html`<${MoveRefusal} error=${error} feeds=${feeds} onAddHost=${onAddHost} onOpenChanges=${onOpenChanges} />`}
@@ -5864,7 +5881,7 @@ export function PublisherPath({ feeds, feed, from, go }) {
 // the channel. `onMove` gets its slots, the row position and the new position.
 // The shared hook `useRowDrag` keeps the start position of a drag in a ref,
 // because WebKit stops a drag if the page changes during `dragstart` (task 254).
-function PageGroup({ group, busy, onMove, onOpen, pageId, onAddRelease, onAddPage, onRemoveRelease, onAddToList, onChangeRoles, linkCandidates = [], chosen = '', setChosen = () => {}, onAddLinkedRelease = () => {}, spaced = 0, onCorrectSpaces = () => {}, error = null, addMenu = null }) {
+function PageGroup({ group, busy, onMove, onOpen, pageId, onAddRelease, onAddPage, onRemoveRelease, onAddToList, onChangeRoles, linkCandidates = [], chosen = '', setChosen = () => {}, onAddLinkedRelease = () => {}, spaced = 0, onCorrectSpaces = () => {}, error = null, addMenu = null, onAsk = () => {}, askBusy = false }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const headingId = `page-group-${group.id}`;
   const channel = group.rows.filter((row) => row.position !== null && row.position !== undefined);
@@ -5882,7 +5899,8 @@ function PageGroup({ group, busy, onMove, onOpen, pageId, onAddRelease, onAddPag
         const summary = isRelease ? row.summary : [row.typeLabel, row.countText].filter(Boolean).join(' · ');
         const moves = row.moves || [];
         const position = row.position;
-        return html`<div class=${`panel-row-with-menu page-group-row${rowDrag.drag && rowDrag.drag.from === position ? ' dragging' : ''}${position === null || position === undefined ? '' : rowDrag.markOf(position)}`} key=${row.entry?._cid || row.id} ...${position === null || position === undefined ? {} : rowDrag.dropTargets(position)}>
+        const link = row.linkState;
+        return html`<div class=${`panel-row-with-menu page-group-row${link?.canAsk ? ' has-action' : ''}${rowDrag.drag && rowDrag.drag.from === position ? ' dragging' : ''}${position === null || position === undefined ? '' : rowDrag.markOf(position)}`} key=${row.entry?._cid || row.id} ...${position === null || position === undefined ? {} : rowDrag.dropTargets(position)}>
           ${anyHandle && html`<span class=${`drag-handle${row.draggable ? '' : ' drag-handle-space'}`} aria-hidden="true"
             ...${rowDrag.dragHandle(position, row.draggable, row.title)}>${row.draggable && html`<${Icon} name="grip" />`}</span>`}
           <button class="link-row" type="button" disabled=${row.outside} onClick=${() => row.view && onOpen(row.view)}>
@@ -5891,6 +5909,7 @@ function PageGroup({ group, busy, onMove, onOpen, pageId, onAddRelease, onAddPag
               : html`<span class=${`dot ${row.dot}`} aria-hidden="true"></span>`}
             <span class="text"><span class="label" data-fit-allow-break>${row.title}</span>
               ${summary && html`<span class="summary">${summary}</span>`}
+              ${link && link.lines.map((line) => html`<span class="summary" data-fit-allow-break>${line}</span>`)}
               ${row.artistLine && html`<span class="summary" data-fit-allow-break>${row.artistLine}</span>`}
               ${isRelease && row.note && html`<span class="summary" data-fit-allow-break>${row.note}</span>`}
               ${row.roleLine && html`<span class="summary" data-fit-allow-break>${row.roleLine}</span>`}
@@ -5910,6 +5929,8 @@ function PageGroup({ group, busy, onMove, onOpen, pageId, onAddRelease, onAddPag
               const to = moveTarget(entry.id, row.position, channel.length);
               if (to !== null && !busy) onMove(group.slots, row.position, to);
             }} />`}
+          ${link?.canAsk && html`<div class="actions"><button class="button" type="button" disabled=${askBusy}
+            aria-label=${`Ask to Confirm: ${row.title}`} onClick=${() => onAsk(link.link)}>Ask to Confirm…</button></div>`}
         </div>`;
       })}
       ${group.add.map((add) => add.id === 'link-release' ? html`<div key=${add.id}>
@@ -5934,6 +5955,8 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   const nav = useContext(NavContext);
   const roleAction = useAction();
   const linkAction = useAction();
+  const askAction = useAction();
+  const asker = useAskConfirm(askAction, nav.setInbox);
   const [linkRolesRow, setLinkRolesRow] = useState(null);
   // The feeds whose draft the last link or role change altered.
   const [changed, setChanged] = useState([]);
@@ -5969,11 +5992,14 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   const spaced = rows.filter((row) => hasSpace(row.entry.feed_url)).length;
   // The core corrects each address in the draft, and Review shows the change
   // (ADR 0023 item 9).
-  const correctSpaces = () => linkAction.run(async () => {
-    if (!await draft.flush()) return;
-    const current = await api(`/feeds/${feed.id}/draft`);
-    draft.show(await api(`/feeds/${feed.id}/draft/encode-link-spaces`, { method: 'POST', body: { revision: current.revision } }));
-  });
+  const correctSpaces = () => {
+    askAction.clear();
+    return linkAction.run(async () => {
+      if (!await draft.flush()) return;
+      const current = await api(`/feeds/${feed.id}/draft`);
+      draft.show(await api(`/feeds/${feed.id}/draft/encode-link-spaces`, { method: 'POST', body: { revision: current.revision } }));
+    });
+  };
   // A release is an album or a playlist (ADR 0086 item 1).
   const candidates = feeds.filter((f) => f.connector_id && isRelease(f) && !linkedIds.has(f.id));
   const roles = feed.publisher_roles || [];
@@ -6002,7 +6028,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   };
   const openAddRelease = (start) => {
     start = start || releaseAdd(feed, model.title)?.start || {};
-    if (!readOnly && roles.includes('artist') && unlinkedReleases(feeds).length > 0) {
+    if (!readOnly && roles.includes('artist')) {
       setAddStart(start || {});
       setAddOpen('artist-releases');
     } else openReleaseForm(start);
@@ -6013,6 +6039,8 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     ? {
       ...group,
       spaced,
+      rows: group.rows.map((row) => (row.outside ? { ...row,
+        linkState: releaseLinkState(nav.inbox, model.podcast_guid || feed.podcast_guid, row.entry.feed_guid) } : row)),
       add: [...group.add, ...(candidates.length > 0 && !readOnly ? [{ id: 'link-release', label: '+ Link a Release' }] : [])],
     }
     : group);
@@ -6033,7 +6061,15 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   };
 
   // The steps of this page for one change of two drafts.
-  const twoDrafts = (action, call) => changeTwoDrafts(action, { feedId: feed.id, draft, onListChanged, setChanged, call });
+  // The group Releases shows one error, so each action removes the old one.
+  const twoDrafts = (action, call) => {
+    askAction.clear();
+    return changeTwoDrafts(action, { feedId: feed.id, draft, onListChanged, setChanged, call });
+  };
+  const askConfirm = (link) => {
+    linkAction.clear();
+    return asker.ask(link);
+  };
   // Save and confirm a set of roles (ADR 0082 items 5 and 8).
   // The releases that keep a page of a role (ADR 0257 item 10a).
   const [keptFolds, setKeptFolds] = useState([]);
@@ -6212,7 +6248,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     ${(first === 'label' || first === 'hosting') && html`<div class="group">${FIRST_STEPS[first].map((step) => html`<button class="link-row" type="button" key=${step.title}
       onClick=${() => { setAddRole(step.role || null); setAddOpen(step.open); }}><span class="step-icon" aria-hidden="true"><${Icon} name=${step.icon} /></span>
       <span class="text"><span class="label">${step.title}</span><span class="summary">${step.line}</span></span><span class="go" aria-hidden="true">›</span></button>`)}</div>`}
-    ${addOpen === 'artist-releases' && html`<${GatherPagesSheet} releases=${true} page=${{ ...feed, title: model.title }} feeds=${feeds}
+    ${addOpen === 'artist-releases' && html`<${GatherPagesSheet} releases=${true} page=${{ ...feed, title: model.title, remote_items: model.remote_items }} feeds=${feeds}
       prepare=${draft.saveFirst} onMoved=${(answer) => nav.catalogChanged(answer)}
       onMake=${() => openReleaseForm(addStart || (more && more.start))} onClose=${closeAdd} />`}
     ${addOpen === 'release-form' && html`<${AddFeedRowSheet} open="album" connectors=${connectors} feeds=${feeds}
@@ -6222,7 +6258,8 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     ${!addInGroup && html`<div class="page-tools">${addMenu}</div>`}
     ${groups.map((group, index) => html`<${PageGroup} key=${group.id} group=${group} busy=${linkAction.busy} onMove=${moveInGroup}
       addMenu=${addInGroup && index === 0 ? addMenu : null}
-      spaced=${group.spaced || 0} onCorrectSpaces=${correctSpaces} error=${group.id === 'releases' ? publisherError(linkAction.error || newReleaseError, PUBLISHER_ROLE_TEXT) : null}
+      spaced=${group.spaced || 0} onCorrectSpaces=${correctSpaces} error=${group.id === 'releases' ? askAction.error || publisherError(linkAction.error || newReleaseError, PUBLISHER_ROLE_TEXT) : null}
+      onAsk=${askConfirm} askBusy=${askAction.busy}
       linkCandidates=${candidates} chosen=${chosen} setChosen=${setChosen} onAddLinkedRelease=${addRelease}
       onRemoveRelease=${(row) => removeRow({ entry: row.entry, match: feeds.find((f) => f.id === row.id) || null })}
       onAddToList=${linkRelease}
@@ -6230,6 +6267,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       pageId=${feed.id}
       onOpen=${(target) => go(target)} onAddRelease=${() => openAddRelease(more && more.start)}
       onAddPage=${(add) => nav.addCatalogPage({ id: feed.id, role: add.id === 'publish-label' ? 'label' : 'artist' })} />`)}
+    ${asker.sheet}
     ${showSections(pageSequence('publisher'), shown)}
     <${RoleMoveSheet} move=${roleMove} busy=${roleAction.busy} error=${roleAction.error}
       onApply=${() => applyRoleSet(roleMove.next)} onClose=${() => { setRoleMove(null); setCustom(false); setOtherText(null); }} />`;

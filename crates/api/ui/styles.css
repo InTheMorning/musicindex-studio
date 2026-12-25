@@ -1360,7 +1360,7 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
 .card h1 + p, .form h1 + p { margin-top: 8px; }
 
 /* A list of choices, such as the feed files of a host (ADR 0019). */
-.choices { border: 0; display: grid; gap: 4px; }
+.choices { border: 0; display: grid; gap: 4px; min-width: 0; }
 .choices legend { font-weight: 600; margin-bottom: 6px; }
 .choice {
   display: flex;
@@ -3212,6 +3212,9 @@ span.row-preview .mark {
 }
 .page-group-row > .link-row { flex: 1 1 0; min-width: 0; width: auto; }
 .page-group-row > .row-menu-wrap { margin-inline-end: 8px; }
+/* A button of the row has its own line below the text (ADR 0383 item 73). */
+.page-group-row.has-action { flex-wrap: wrap; }
+.page-group-row > .actions { flex-basis: 100%; justify-content: flex-end; padding: 0 16px 10px; }
 .link-row.add:disabled { color: var(--muted); cursor: default; }
 .link-row.add:disabled:hover { background: none; }
 

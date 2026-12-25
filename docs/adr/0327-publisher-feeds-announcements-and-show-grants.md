@@ -43,7 +43,7 @@
 
 ### The Link
 
-5. A link joins a publisher feed and a release of the collection. A release is an album (`music`) or a playlist (`musicL`) ([ADR 0383](0383-catalog-and-overview.md) item 1). Each of the two feeds is on a connected host. A feed on a `manual` file host can be one side of a link ([ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 28). Studio does not offer a release that is not in the collection, or a release that is read-only.
+5. A link joins a publisher feed and a release of the collection. A release is an album (`music`) or a playlist (`musicL`) ([ADR 0383](0383-catalog-and-overview.md) item 1). Each of the two feeds is on a connected host. A feed on a `manual` file host can be one side of a link ([ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 28). Studio offers a release that is read-only or not in the collection only for a one-way link from an artist page ([ADR 0383](0383-catalog-and-overview.md) items 71 and 151).
 6. In the publisher feed, a link is a channel `podcast:remoteItem` with the release `medium`: `music` or `musicL` ([ADR 0383](0383-catalog-and-overview.md) item 2). A channel `remoteItem` with no `medium` is also a release link if it names a collection feed with medium `music` or `musicL` ([ADR 0369](0369-review-and-write.md) item 18). Discovery and the store of a read file have no list of the releases of the collection. They keep the medium test of the first sentence.
 
    A link has the `feedGuid` and the `feedUrl` of the release, its title in `title`, and the roles in `rel`. `rel` has the roles of that link with one space between two roles ([ADR 0383](0383-catalog-and-overview.md) items 22 and 140).

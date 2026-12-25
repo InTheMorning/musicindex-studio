@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inboxView, claimLine, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet } from '../ui/inbox.js';
+import { inboxView, claimLine, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet, releaseLinkState } from '../ui/inbox.js';
+import { readFileSync } from 'node:fs';
 import { leftPanel } from '../ui/shell.js';
 
 const link = (id, can_accept = true) => ({
@@ -146,4 +147,38 @@ test('the Nostr sheet permits the first send and waits seven days before another
   assert.equal(waiting.sent, `Sent on ${new Date(100000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. You can send again on ${new Date(604900000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.`);
   assert.equal(nostrSheet(way, 604900).button, 'Send Again');
   assert.equal(nostrSheet(way, 604900).sent, null);
+});
+
+test('an outside release row has three states (ADR 0383 item 73)', () => {
+  const message = 'ADR 0383 item 73 and ADR 0386 item 22: show the state of the stored release_names_page link. Fix releaseLinkState.';
+  const stored = (release_guid, extra = {}) => ({
+    key: { kind: 'release_names_page', page_guid: 'page', release_guid }, ...extra,
+  });
+  const data = {
+    waiting_for_them: [stored('new'), stored('asked', { requested_at: 100, requested_way: 'Email' }),
+      { key: { kind: 'page_lists_release', page_guid: 'page', release_guid: 'other-side' } }],
+    confirmed: [stored('done', { confirmed_at: 100 })],
+  };
+  assert.equal(releaseLinkState(data, 'page', 'none'), null, message);
+  assert.equal(releaseLinkState(data, 'page', 'other-side'), null, message);
+  assert.equal(releaseLinkState(data, 'another', 'new'), null, message);
+  assert.equal(releaseLinkState(null, 'page', 'new'), null, message);
+  const waiting = releaseLinkState(data, 'page', 'new');
+  assert.deepEqual([waiting.lines, waiting.canAsk], [['Waiting for the owner'], true], message);
+  const asked = releaseLinkState(data, 'page', 'asked');
+  assert.equal(asked.lines.length, 2, message);
+  assert.match(asked.lines[1], /^Asked by Email on ./, message);
+  assert.equal(asked.link, data.waiting_for_them[1], message);
+  const done = releaseLinkState(data, 'page', 'done');
+  assert.equal(done.canAsk, false, message);
+  assert.match(done.lines[0], /^Confirmed on ./, message);
+});
+
+test('the Inbox and the artist page use one Ask to Confirm sheet (ADR 0383 item 73)', () => {
+  const message = 'ADR 0383 item 73: open the sheet of the Inbox through useAskConfirm. Fix InboxPage and PublisherPage.';
+  const inbox = readFileSync(new URL('../ui/inboxpage.js', import.meta.url), 'utf8');
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  assert.match(inbox, /const asker = useAskConfirm\(action, onData\)/, message);
+  assert.match(editor, /const asker = useAskConfirm\(askAction, nav.setInbox\)/, message);
+  assert.equal(inbox.match(/<\$\{AskConfirmSheet\}/g).length, 1, message);
 });

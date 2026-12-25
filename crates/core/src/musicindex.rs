@@ -40,6 +40,8 @@ pub struct SearchHit {
     pub track_count: Option<u64>,
     /// The value for the type label of a search result. `None` gives no type label.
     pub kind_shown: Option<&'static str>,
+    /// The medium that Music Index gives.
+    pub medium: Option<String>,
 }
 
 /// The value for the type label of a search result (ADR 0298 item 5, musicindex
@@ -1432,6 +1434,7 @@ impl MusicIndex {
                     i.release_kind.as_deref(),
                     i.episode_count,
                 ),
+                medium: i.medium,
             })
             .collect())
     }
@@ -1621,6 +1624,7 @@ impl MusicIndex {
                                     None,
                                     item.remote_episode_count,
                                 ),
+                                medium: item.medium,
                             })
                         })
                         .collect(),
@@ -2102,6 +2106,7 @@ mod tests {
             "{message}"
         );
         assert_eq!(hits[2].kind_shown, Some("playlist"), "{message}");
+        assert_eq!(hits[2].medium.as_deref(), Some("musicL"), "{message}");
     }
 
     fn sent_q(text: &str, plain: bool) -> Option<String> {

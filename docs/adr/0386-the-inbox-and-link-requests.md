@@ -70,8 +70,8 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 
 ### Outgoing Links And Contact Ways
 
-22. The core finds outgoing links from the written side and the same index rows in the other direction. A collection release names an external page that omits it, or a collection page lists an external release that omits the page. This section only shows links to feeds outside the collection.
-23. An outgoing row shows its sentence, the claim summary and **Ask to Confirm…**. For example, the sentence can say "Salt Flats names Harbor Records as label." The summary starts with the type of the other feed when known. Then it gives the role words and "· claim". With no type, it starts with the role words.
+22. The core finds outgoing links from the written side and the same index rows in the other direction. A collection release names an external page that omits it, or a collection page lists an external release that omits the page. This section only shows links to feeds outside the collection. After a write, the core also adds each such link that the new file has and the file before the write did not have. Music Index is not necessary for that row. The next refresh confirms the link when the hosted file of the other feed has its side.
+23. The page of an artist shows the same state and **Ask to Confirm…** on the row of the release ([ADR 0383](0383-catalog-and-overview.md) item 73). An outgoing row in the Inbox shows its sentence, the claim summary and **Ask to Confirm…**. For example, the sentence can say "Salt Flats names Harbor Records as label." The summary starts with the type of the other feed when known. Then it gives the role words and "· claim". With no type, it starts with the role words.
 
     If the core records a request, the row shows "Asked by {way} on {date}". **Ask to Confirm…** opens "Ask {name} to Confirm".
 24. A confirmed link leaves "Waiting for the other side" when the index or the hosted file of the other feed gives its side. It moves to the closed fold "Confirmed: N" for 30 days and shows "Confirmed on {date}".

@@ -22,6 +22,23 @@ export function claimLine(link) {
   };
 }
 
+const askedLine = (link) => (link.requested_at
+  ? `Asked by ${link.requested_way} on ${displayDateTime(link.requested_at * 1000)}` : null);
+const confirmedLine = (link) => `Confirmed on ${displayDateTime(link.confirmed_at * 1000)}`;
+
+// The state of the link of a release that a page lists and the collection does
+// not have (ADR 0383 item 73, ADR 0386 item 22). The kind of an Inbox link names
+// the missing side. A release with no stored link gives null.
+export function releaseLinkState(data, pageGuid, releaseGuid) {
+  const same = (link) => link.key.kind === 'release_names_page'
+    && link.key.page_guid === pageGuid && link.key.release_guid === releaseGuid;
+  const confirmed = (data?.confirmed || []).find(same);
+  if (confirmed) return { link: confirmed, lines: [confirmedLine(confirmed)], canAsk: false };
+  const waiting = (data?.waiting_for_them || []).find(same);
+  if (!waiting) return null;
+  return { link: waiting, lines: ['Waiting for the owner', askedLine(waiting)].filter(Boolean), canAsk: true };
+}
+
 export function inboxView(data) {
   const rows = (data?.to_confirm || []).map((link) => ({ ...link, accept: link.can_accept === true, line: claimLine(link) }));
   const groups = [
@@ -48,11 +65,11 @@ export function inboxView(data) {
     // The fold shows only when it has a row (ADR 0356 item 8).
     declinedTitle: declined.length > 0 ? `Declined: ${declined.length}` : null,
     waiting: (data?.waiting_for_them || []).map((link) => ({ ...link, line: claimLine(link),
-      asked: link.requested_at ? `Asked by ${link.requested_way} on ${displayDateTime(link.requested_at * 1000)}` : null,
+      asked: askedLine(link),
     })),
     showWaiting: (data?.waiting_for_them || []).length > 0,
     confirmed: (data?.confirmed || []).map((link) => ({ ...link,
-      confirmed: `Confirmed on ${displayDateTime(link.confirmed_at * 1000)}`,
+      confirmed: confirmedLine(link),
     })),
     confirmedTitle: `Confirmed: ${(data?.confirmed || []).length}`,
     empty: rows.length === 0 ? INBOX_EMPTY : null,

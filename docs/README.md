@@ -54,6 +54,7 @@ The folder `docs/plans/` also keeps each answered research request.
 ## Open Tasks
 
 - [Studio v1 task 319: A person feed from the page of a person](tasks/studio-v1-task-319-a-person-feed-from-the-page-of-a-person.md)
+- [Studio v1 task 369: A one-way link from an artist page to a release on Music Index](tasks/studio-v1-task-369-a-one-way-link-to-a-release-on-music-index.md)
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
 

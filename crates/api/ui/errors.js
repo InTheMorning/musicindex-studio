@@ -49,8 +49,10 @@ export function canTryAgain(error) {
 // that has the role and the place to change it (ADR 0257 item 10). The
 // message of `no_index_match` names the address that Music Index does not
 // have (ADR 0268 item 16). The message of `query_field` tells what is
-// incorrect in the search text (ADR 0374 item 41).
-const MESSAGE_IS_STEP = new Set(['bad_address', 'role_taken', 'no_index_match', 'not_in_index', 'folder_move_failed', 'query_field', 'person_feed_sheet_changed', 'person_feed_not_written', 'person_feed_in_changes']);
+// incorrect in the search text (ADR 0374 item 41). The message of
+// `music_index_release` names the release that the page cannot list (ADR 0383
+// item 151).
+const MESSAGE_IS_STEP = new Set(['bad_address', 'role_taken', 'no_index_match', 'not_in_index', 'folder_move_failed', 'query_field', 'person_feed_sheet_changed', 'person_feed_not_written', 'person_feed_in_changes', 'music_index_release']);
 
 export function errorStep(error) {
   if (MESSAGE_IS_STEP.has(error?.code) && error.message) return error.message;

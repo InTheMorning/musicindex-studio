@@ -5,16 +5,19 @@
 
 use std::collections::HashSet;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::page_change::{
     add_release_pages, catalog_change, models, publisher_above, remove_page_roles, title,
 };
 use super::{
     Collection, Feed, FeedId, FeedRow, Library, PublisherError, PublisherErrorKind, PublisherRole,
-    RemoteItem, catalogs_with_kept, check_connector, check_page_connector, check_release, names,
-    party_of, pipeline, roles, roles_from_rel, same_name,
+    RemoteItem, catalogs_with_kept, check_connector, check_page_connector, check_release,
+    has_music_medium, has_podcast_guid, is_release, list_on_page, names, party_of, pipeline, roles,
+    roles_from_rel, same_name,
 };
+use crate::discover;
+use crate::web::Web;
 
 type Models = [(FeedRow, Option<Feed>)];
 
@@ -56,6 +59,10 @@ pub struct ReleaseCredits {
 
 fn invalid(message: &str) -> PublisherError {
     PublisherError::new(PublisherErrorKind::InvalidAction, message)
+}
+
+fn refused_release(message: &str) -> PublisherError {
+    PublisherError::new(PublisherErrorKind::MusicIndexRelease, message)
 }
 
 fn check_role(role: PublisherRole) -> Result<(), PublisherError> {
@@ -529,6 +536,74 @@ pub fn releases_without_artist(
         .collect()
 }
 
+/// The maximum number of releases from Music Index in one step (ADR 0383 item 151)
+pub const MUSIC_INDEX_RELEASE_LIMIT: usize = 20;
+
+/// A release that the user selected on Music Index
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct MusicIndexRelease {
+    /// The feed GUID that Music Index gives.
+    pub feed_guid: String,
+    /// The feed address that Music Index gives.
+    pub feed_url: String,
+}
+
+/// Verify each release of Music Index in its hosted feed (ADR 0383 item 151)
+///
+/// The GUID, the title and the medium of each link come from the hosted feed. The link
+/// keeps the given address. The function changes nothing.
+///
+/// # Errors
+/// Gives a publisher error when there are too many releases, when a feed
+/// cannot be read, or when a feed has a different GUID or is not a music
+/// release.
+pub fn verify_music_index_releases(
+    web: &Web,
+    releases: &[MusicIndexRelease],
+) -> Result<Vec<RemoteItem>, PublisherError> {
+    check_music_index_limit(releases.len())?;
+    releases
+        .iter()
+        .map(|release| {
+            let url = &release.feed_url;
+            let read = discover::read_feed(web, url).map_err(|error| {
+                let mut refusal = refused_release(&format!(
+                    "Studio cannot read the feed at {url}. Clear its check box, or try again later."
+                ));
+                refusal.detail = Some(error.message.into());
+                refusal
+            })?;
+            let name = read.feed.title.as_deref().unwrap_or(url);
+            if !has_podcast_guid(&read.feed, &release.feed_guid) {
+                return Err(refused_release(&format!(
+                    "Studio cannot add {name}. Its feed has a different GUID than Music Index gives. Clear its check box."
+                )));
+            }
+            if !has_music_medium(&read.feed) {
+                return Err(refused_release(&format!(
+                    "Studio cannot add {name}. Its feed does not have the type of a release. Clear its check box."
+                )));
+            }
+            Ok(RemoteItem {
+                medium: read.feed.medium.clone(),
+                feed_guid: read.feed.podcast_guid.clone(),
+                feed_url: Some(url.clone()),
+                title: read.feed.title.clone(),
+                ..RemoteItem::default()
+            })
+        })
+        .collect()
+}
+
+fn check_music_index_limit(count: usize) -> Result<(), PublisherError> {
+    if count > MUSIC_INDEX_RELEASE_LIMIT {
+        return Err(refused_release(&format!(
+            "Select a maximum of {MUSIC_INDEX_RELEASE_LIMIT} releases from Music Index."
+        )));
+    }
+    Ok(())
+}
+
 /// The releases changed or kept by one artist selection
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ArtistReleases {
@@ -536,32 +611,38 @@ pub struct ArtistReleases {
     pub changed: Vec<FeedId>,
     /// The releases that already have this artist, in request sequence.
     pub unchanged: Vec<FeedId>,
+    /// The titles of the releases from Music Index that the step adds to the
+    /// page, in request sequence.
+    pub listed: Vec<String>,
 }
 
-fn check_artist_releases(
+/// Check the full selection. Give the result and the verified releases that
+/// the page does not list yet.
+fn check_artist_releases<'a>(
     collection: &Collection,
     library: Option<&Library>,
     artist: FeedId,
     releases: &[FeedId],
-) -> Result<ArtistReleases, PublisherError> {
+    music_index: &'a [RemoteItem],
+) -> Result<(ArtistReleases, Vec<&'a RemoteItem>), PublisherError> {
     check_page_connector(collection, &super::check_publisher(collection, artist)?)?;
     if !roles(collection, artist)?.contains(&PublisherRole::Artist) {
-        return Err(invalid(
-            "Select a page with the artist role (ADR 0322 item 20).",
-        ));
+        return Err(invalid("Select a page with the artist role."));
     }
-    if releases.is_empty() {
-        return Err(invalid("Select at least one release (ADR 0322 item 20)."));
+    check_music_index_limit(music_index.len())?;
+    if releases.is_empty() && music_index.is_empty() {
+        return Err(invalid("Select at least one release."));
     }
     let feeds = models(collection, library)?;
     let mut seen = HashSet::new();
     let mut result = ArtistReleases {
         changed: Vec::new(),
         unchanged: Vec::new(),
+        listed: Vec::new(),
     };
     for &release in releases {
         if !seen.insert(release) {
-            return Err(invalid("Select each release only once (ADR 0322 item 20)."));
+            return Err(invalid("Select each release only once."));
         }
         check_connector(&check_release(collection, release)?)?;
         let before = credits(collection, &feeds, release)?;
@@ -571,9 +652,7 @@ fn check_artist_releases(
             .chain(&before.other_artists)
             .any(|page| page.id != Some(artist))
         {
-            return Err(invalid(
-                "Change a different artist in the release fields (ADR 0322 item 20).",
-            ));
+            return Err(invalid("Change a different artist in the release fields."));
         }
         if before.artist.is_some() {
             result.unchanged.push(release);
@@ -581,7 +660,47 @@ fn check_artist_releases(
             result.changed.push(release);
         }
     }
-    Ok(result)
+    let page = feeds
+        .iter()
+        .find(|(row, _)| row.id == artist)
+        .and_then(|(_, model)| model.as_ref());
+    let mut guids = HashSet::new();
+    let mut unlisted = Vec::new();
+    for item in music_index {
+        let guid = item.feed_guid.as_deref();
+        if !guids.insert(guid) {
+            return Err(invalid("Select each release only once."));
+        }
+        // A read-only feed of the collection is permitted (ADR 0383 item 151).
+        if let Some((row, model)) = feeds.iter().find(|(row, model)| {
+            row.connector_id.is_some()
+                && is_release(row.medium.as_deref())
+                && (party_of(row, model.as_ref()).guid.as_deref() == guid
+                    || row.podcast_guid.as_deref() == guid)
+        }) {
+            return Err(refused_release(&format!(
+                "{} is in your collection. Select it there.",
+                title(row, model.as_ref())
+            )));
+        }
+        let party = super::Party {
+            guid: item.feed_guid.clone(),
+            url: item.feed_url.clone(),
+            title: item.title.clone(),
+        };
+        let listed = page.is_some_and(|feed| {
+            feed.remote_items
+                .iter()
+                .any(|entry| entry.item_guid.is_none() && names(&entry.value, &party))
+        });
+        if !listed {
+            result
+                .listed
+                .push(item.title.clone().unwrap_or_else(|| "Untitled feed".into()));
+            unlisted.push(item);
+        }
+    }
+    Ok((result, unlisted))
 }
 
 /// Give the drafts for many release credits (ADR 0322 item 21)
@@ -595,10 +714,13 @@ pub fn artist_release_drafts(
     library: Option<&Library>,
     artist: FeedId,
     releases: &[FeedId],
+    music_index: &[RemoteItem],
 ) -> Result<Vec<FeedId>, PublisherError> {
-    let result = check_artist_releases(collection, library, artist, releases)?;
+    let (result, unlisted) =
+        check_artist_releases(collection, library, artist, releases, music_index)?;
     let feeds = models(collection, library)?;
-    let mut ids = Vec::new();
+    // A release from Music Index changes only the page.
+    let mut ids = Vec::from_iter((!unlisted.is_empty()).then_some(artist));
     for release in result.changed {
         ids.extend(credit_drafts_from_models(
             collection,
@@ -613,6 +735,8 @@ pub fn artist_release_drafts(
 }
 
 /// Add releases to an artist in one Catalog step (ADR 0322 items 20 and 21)
+/// Give releases of Music Index from [`verify_music_index_releases`]. Each one
+/// changes only the page draft (ADR 0383 item 151).
 /// The caller starts each required draft.
 /// The hosted copy gives the model of a release with no draft.
 ///
@@ -624,11 +748,21 @@ pub fn add_releases_to_artist(
     library: Option<&Library>,
     artist: FeedId,
     releases: &[FeedId],
+    music_index: &[RemoteItem],
 ) -> Result<ArtistReleases, PublisherError> {
     catalog_change(collection, || {
-        let result = check_artist_releases(collection, library, artist, releases)?;
+        let (result, unlisted) =
+            check_artist_releases(collection, library, artist, releases, music_index)?;
         for &release in &result.changed {
             change_release_page(collection, release, PublisherRole::Artist, Some(artist))?;
+        }
+        for item in unlisted {
+            list_on_page(
+                collection,
+                artist,
+                item.clone(),
+                Some(&[PublisherRole::Artist]),
+            )?;
         }
         Ok(result)
     })

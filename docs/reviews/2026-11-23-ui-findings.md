@@ -3248,3 +3248,21 @@ Found on 2026-12-25 on a laptop, in the desktop app and on the web.
 Each add button and add row used the full-width plus sign (U+FF0B). The fonts of Studio do not have this sign. A computer with no East Asian font shows an empty box or nothing.
 
 Status: corrected on 2026-12-25. Studio uses the usual plus sign (U+002B), which its own font has. A test refuses U+FF0B in the UI files. Older records keep the old sign.
+
+### Finding 238: "Add to an Artist Page" stops when a group has a read-only release
+
+Found on 2026-12-25 by the main session in the code, during task 369.
+
+In "No artist yet", a name group can contain a release that Studio cannot write. **Add to an Artist Page** sends each release of the group. The core then refuses the full step with "feed {ID} has no connector, so Studio cannot write it". The other releases of the group stay without an artist.
+
+Status: open. The sheet "Add releases to {artist}" had the same fault. Task 369 corrected it there ([ADR 0383](../adr/0383-catalog-and-overview.md) item 71).
+
+### Finding 239: a second request to an HTTP/1.0 server can fail
+
+Found on 2026-12-25 by the main session in the walk of task 369.
+
+Studio read some feeds in sequence from a test server that uses HTTP/1.0 and closes each connection. Approximately 1 request in 100 failed with "io: Peer disconnected". The failure did not occur when the server sent `Connection: close`.
+
+The library `ureq` 3.5.0 makes the requests. It can use a connection again that the server closes. This cause is an inference. The change list of `ureq` 3.5.1 names a correction of the connection reuse. An HTTP/1.0 server that sends no `Connection: close` can give the same failure for a user. Such servers are rare.
+
+Status: open. Update `ureq` to 3.5.2 and do the same test. Version 3.6.0 also changes the TLS key exchange library, and that change needs its own check.

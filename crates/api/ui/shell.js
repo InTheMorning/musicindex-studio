@@ -13,6 +13,7 @@ import { catalogChangeCount, catalogRowMenu } from './movepages.js';
 import { writableIds } from './recipients.js';
 import { cannotOpen, OPEN_ERRORS } from './errors.js';
 import { hasSpace } from './feedfacts.js';
+import { searchFeedTitle } from './addfeeds.js';
 
 // The nine roles of a publisher feed, in the sequence of musicindex ADR
 // 0081 R-CURATOR-1 item 1 (ADR 0083 item 1).
@@ -1216,21 +1217,67 @@ export function artistMenuItems(group) {
     { make: true, label: 'Make an Artist Page' }];
 }
 
-// The selection aid changes no feed values (ADR 0322 items 17 to 19).
-export function addReleasesSheet(feeds, artist, query = '', selected = null) {
+// The host name of a feed address, or null when the text is not an address.
+function addressHost(url) {
+  try { return new URL(url).host || null; } catch { return null; }
+}
+
+// The rows of the group "On Music Index" of the add releases sheet (ADR 0383
+// item 71). `hits` are the feeds of the search. `picked` are the selected hits,
+// and a selected hit stays when the search text changes. `items` are the
+// `remote_items` of the draft of the artist page. A hit with no address has no
+// row, because the request needs the address.
+function musicIndexRows(hits, picked, items) {
+  const listed = (items || []).filter((entry) => !entry.item_guid);
+  const onPage = (hit) => listed.some((entry) => (entry.feed_guid
+    ? entry.feed_guid.toLowerCase() === hit.feed_guid.toLowerCase() : entry.feed_url === hit.feed_url));
+  const shown = new Set((hits || []).map((hit) => hit.feed_guid));
+  return [...(hits || []), ...picked.filter((hit) => !shown.has(hit.feed_guid))]
+    .filter((hit) => /^music(l)?$/i.test(hit.medium || '') && hit.feed_url && !(hit.in_studio_id != null && hit.writable === true))
+    .map((hit) => ({ ...hit, host: addressHost(hit.feed_url), listed: onPage(hit) }));
+}
+
+// Add a hit of Music Index to the selection, or remove it.
+export function toggleMusicIndexPick(picked, hit) {
+  return picked.some((row) => row.feed_guid === hit.feed_guid)
+    ? picked.filter((row) => row.feed_guid !== hit.feed_guid) : [...picked, hit];
+}
+
+// The line under the result line. It shows with a selection from Music Index
+// (ADR 0383 item 71).
+function ownerLine(picked) {
+  if (picked.length === 0) return null;
+  if (picked.length > 1) return 'The owner of each release from Music Index must confirm the link. Until then, apps show a claim.';
+  return `The owner of ${searchFeedTitle(picked[0]).title} must confirm this link. Until then, apps show a claim.`;
+}
+
+// The selection aid changes no feed values (ADR 0322 items 17 to 19, ADR 0383
+// item 71). The count includes the releases of the collection and of Music Index.
+export function addReleasesSheet(feeds, artist, query = '', selected = null, { hits = [], picked = [], items = [] } = {}) {
   const key = nameMatchKey(artist.title);
-  const rows = byName(unlinkedReleases(feeds), displayTitle).map((feed) => ({
+  const free = unlinkedReleases(feeds).filter((feed) => !isReadOnly(feed));
+  const rows = byName(free, displayTitle).map((feed) => ({
     id: feed.id, title: displayTitle(feed), author: feed.author || '',
     checked: nameMatchKey(feed.author) === key,
   }));
   const selectedIds = rows.filter((row) => selected === null ? row.checked : selected.includes(row.id)).map((row) => row.id);
+  const musicIndex = musicIndexRows(hits, picked, items);
+  const chosen = musicIndexRows([], picked, items).filter((row) => !row.listed);
+  const count = selectedIds.length + chosen.length;
   return {
     title: `Add releases to ${displayTitle(artist)}`,
     selectedIds,
-    count: selectedIds.length,
-    button: `Add ${selectedIds.length} ${selectedIds.length === 1 ? 'Release' : 'Releases'}`,
-    ready: selectedIds.length > 0,
-    groups: [true, false].map((same) => ({
+    count,
+    button: `Add ${count} ${count === 1 ? 'Release' : 'Releases'}`,
+    ready: count > 0,
+    result: `The selected releases go on ${displayTitle(artist)}.`,
+    ownerLine: ownerLine(chosen),
+    musicIndex,
+    musicIndexSelected: chosen.map((row) => row.feed_guid),
+    musicIndexRequest: chosen.map((row) => ({ feed_guid: row.feed_guid, feed_url: row.feed_url })),
+    musicIndexHint: query.trim() === '' ? 'Enter a name to search Music Index.' : null,
+    // The two groups of the collection do not show when it has no free release.
+    groups: rows.length === 0 ? [] : [true, false].map((same) => ({
       title: same ? 'Same artist name' : 'In your collection',
       rows: rows.filter((row) => row.checked === same
         && nameMatches([row.title, row.author], query))

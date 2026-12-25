@@ -331,7 +331,7 @@ pub fn refresh(
             continue;
         };
         let page = own.medium.as_deref() == Some("publisher");
-        if !page && !matches!(own.medium.as_deref(), Some("music" | "musicL")) {
+        if !page && !publisher::is_release(own.medium.as_deref()) {
             continue;
         }
         for candidate in index.waiting_links(&own.guid)? {
@@ -827,11 +827,9 @@ fn verify_side(
         .as_deref()
         .ok_or_else(|| format!("The feed of {} has no address.", other.title))?;
     let read = discover::read_feed(web, url).map_err(|error| error.message)?;
-    if read.feed.podcast_guid.as_deref() != Some(&other.guid)
+    if !publisher::has_podcast_guid(&read.feed, &other.guid)
         || match kind {
-            LinkKind::PageListsRelease => {
-                !matches!(read.feed.medium.as_deref(), Some("music" | "musicL"))
-            }
+            LinkKind::PageListsRelease => !publisher::has_music_medium(&read.feed),
             LinkKind::ReleaseNamesPage => read.feed.medium.as_deref() != Some("publisher"),
         }
     {
@@ -1159,11 +1157,7 @@ fn refresh_outgoing(
     web: &Web,
 ) -> Result<(), InboxError> {
     let feeds = collection_feeds(collection, library)?;
-    let mut owned = feeds
-        .iter()
-        .filter_map(|(row, model)| link_feed(row, model.as_ref()).map(|feed| feed.guid))
-        .collect::<std::collections::HashSet<_>>();
-    owned.extend(feeds.iter().filter_map(|(row, _)| row.podcast_guid.clone()));
+    let owned = owned_guids(&feeds);
     let (mut candidates, read_feeds) = outgoing_candidates(collection, library, &feeds, &owned);
     let mut lookup_failed = Vec::new();
     for link in &mut candidates {
@@ -1217,19 +1211,7 @@ fn refresh_outgoing(
             continue;
         }
         if let Some(old) = old {
-            link.requested_at = old.requested_at;
-            link.requested_way.clone_from(&old.requested_way);
-            // A changed role needs a new confirmation.
-            link.confirmed_at = old.confirmed_at.filter(|_| old.roles == link.roles);
-            link.nostr_sent_at = old.nostr_sent_at;
-            // The index can lose the address of a link with only a GUID.
-            let (new, old) = match link.key.kind {
-                LinkKind::PageListsRelease => (&mut link.page, &old.page),
-                LinkKind::ReleaseNamesPage => (&mut link.release, &old.release),
-            };
-            if new.url.is_none() {
-                new.url.clone_from(&old.url);
-            }
+            keep_stored(&mut link, old);
         }
         links.push(link);
     }
@@ -1299,92 +1281,173 @@ fn outgoing_candidates(
     collection: &Collection,
     library: Option<&Library>,
     feeds: &[(FeedRow, Option<Feed>)],
-    owned: &std::collections::HashSet<String>,
-) -> (Vec<OutgoingLink>, std::collections::HashSet<String>) {
+    owned: &HashSet<String>,
+) -> (Vec<OutgoingLink>, HashSet<String>) {
     let mut candidates: Vec<OutgoingLink> = Vec::new();
-    let mut read_feeds = std::collections::HashSet::new();
+    let mut read_feeds = HashSet::new();
     for (row, _) in feeds {
         let Some(model) = crate::pipeline::written_copy(collection, library, row) else {
             continue;
         };
-        let Some(own) = link_feed(row, Some(&model)) else {
-            continue;
-        };
-        read_feeds.insert(own.guid.clone());
-        let page = model.medium.as_deref() == Some("publisher");
-        if !page && !matches!(model.medium.as_deref(), Some("music" | "musicL")) {
-            continue;
+        if let Some(own) = link_feed(row, Some(&model)) {
+            read_feeds.insert(own.guid);
         }
-        let items = if page {
-            &model.remote_items[..]
-        } else {
-            model
-                .publisher
-                .as_ref()
-                .map_or(&[][..], |value| &value.remote_items)
-        };
-        for item in items {
-            let Some(guid) = item.feed_guid.as_ref().filter(|_| item.item_guid.is_none()) else {
-                continue;
-            };
-            if owned.contains(guid) {
-                continue;
-            }
-            let kind = if page {
-                LinkKind::ReleaseNamesPage
-            } else {
-                LinkKind::PageListsRelease
-            };
-            let other = LinkFeed {
-                id: None,
-                guid: guid.clone(),
-                url: item.feed_url.clone(),
-                title: item.title.clone().unwrap_or_else(|| "Untitled feed".into()),
-                medium: item.medium.clone(),
-            };
-            let (page_feed, release) = if page {
-                (own.clone(), other)
-            } else {
-                (other, own.clone())
-            };
-            let key = LinkKey {
-                page_guid: page_feed.guid.clone(),
-                release_guid: release.guid.clone(),
-                kind,
-            };
-            if candidates.iter().any(|link| link.key == key) {
-                continue;
-            }
-            let roles = roles_from_rel(item.rel.as_deref().unwrap_or_default());
-            let words = role_words(&roles);
-            let phrase = if words.is_empty() {
-                String::new()
-            } else {
-                format!(" as {words}")
-            };
-            let sentence = if page {
-                format!("{} lists {}{phrase}.", own.title, release.title)
-            } else {
-                format!("{} names {}{phrase}.", own.title, page_feed.title)
-            };
-            let summary =
-                kind_word(if page { &release } else { &page_feed }, feeds, None).to_owned();
-            candidates.push(OutgoingLink {
-                key,
-                page: page_feed,
-                release,
-                roles,
-                sentence,
-                summary,
-                requested_at: None,
-                requested_way: None,
-                confirmed_at: None,
-                nostr_sent_at: None,
-                link: None,
-            });
-        }
+        feed_candidates(row, &model, feeds, owned, &mut candidates);
     }
     (candidates, read_feeds)
+}
+
+/// Add the links from one written feed to feeds outside the collection.
+fn feed_candidates(
+    row: &FeedRow,
+    model: &Feed,
+    feeds: &[(FeedRow, Option<Feed>)],
+    owned: &HashSet<String>,
+    candidates: &mut Vec<OutgoingLink>,
+) {
+    let Some(own) = link_feed(row, Some(model)) else {
+        return;
+    };
+    let page = model.medium.as_deref() == Some("publisher");
+    if !page && !publisher::is_release(model.medium.as_deref()) {
+        return;
+    }
+    let items = if page {
+        &model.remote_items[..]
+    } else {
+        model
+            .publisher
+            .as_ref()
+            .map_or(&[][..], |value| &value.remote_items)
+    };
+    for item in items {
+        let Some(guid) = item.feed_guid.as_ref().filter(|_| item.item_guid.is_none()) else {
+            continue;
+        };
+        if owned.contains(guid) {
+            continue;
+        }
+        let kind = if page {
+            LinkKind::ReleaseNamesPage
+        } else {
+            LinkKind::PageListsRelease
+        };
+        let other = LinkFeed {
+            id: None,
+            guid: guid.clone(),
+            url: item.feed_url.clone(),
+            title: item.title.clone().unwrap_or_else(|| "Untitled feed".into()),
+            medium: item.medium.clone(),
+        };
+        let (page_feed, release) = if page {
+            (own.clone(), other)
+        } else {
+            (other, own.clone())
+        };
+        let key = LinkKey {
+            page_guid: page_feed.guid.clone(),
+            release_guid: release.guid.clone(),
+            kind,
+        };
+        if candidates.iter().any(|link| link.key == key) {
+            continue;
+        }
+        let roles = roles_from_rel(item.rel.as_deref().unwrap_or_default());
+        let words = role_words(&roles);
+        let phrase = if words.is_empty() {
+            String::new()
+        } else {
+            format!(" as {words}")
+        };
+        let sentence = if page {
+            format!("{} lists {}{phrase}.", own.title, release.title)
+        } else {
+            format!("{} names {}{phrase}.", own.title, page_feed.title)
+        };
+        let summary = kind_word(if page { &release } else { &page_feed }, feeds, None).to_owned();
+        candidates.push(OutgoingLink {
+            key,
+            page: page_feed,
+            release,
+            roles,
+            sentence,
+            summary,
+            requested_at: None,
+            requested_way: None,
+            confirmed_at: None,
+            nostr_sent_at: None,
+            link: None,
+        });
+    }
+}
+
+/// The GUIDs of the feeds of the collection.
+fn owned_guids(feeds: &[(FeedRow, Option<Feed>)]) -> HashSet<String> {
+    feeds
+        .iter()
+        .filter_map(|(row, model)| link_feed(row, model.as_ref()).map(|feed| feed.guid))
+        .chain(feeds.iter().filter_map(|(row, _)| row.podcast_guid.clone()))
+        .collect()
+}
+
+/// Give a new read of a link the request and confirmation of its stored row.
+fn keep_stored(link: &mut OutgoingLink, stored: &OutgoingLink) {
+    link.requested_at = stored.requested_at;
+    link.requested_way.clone_from(&stored.requested_way);
+    // A changed role needs a new confirmation.
+    link.confirmed_at = stored.confirmed_at.filter(|_| stored.roles == link.roles);
+    link.nostr_sent_at = stored.nostr_sent_at;
+    // The index can lose the address of a link with only a GUID.
+    let (new, old) = match link.key.kind {
+        LinkKind::PageListsRelease => (&mut link.page, &stored.page),
+        LinkKind::ReleaseNamesPage => (&mut link.release, &stored.release),
+    };
+    if new.url.is_none() {
+        new.url.clone_from(&old.url);
+    }
+}
+
+/// Store each outgoing link that a write added to a feed (ADR 0386 item 22)
+///
+/// `before` is the written copy from before the write. Music Index is not
+/// necessary for these rows.
+///
+/// # Errors
+/// Gives an [`InboxError`] when the collection cannot be read or changed.
+pub(crate) fn record_written_links(
+    collection: &Collection,
+    library: Option<&Library>,
+    id: FeedId,
+    before: Option<&Feed>,
+    after: &Feed,
+) -> Result<(), InboxError> {
+    let feeds = collection_feeds(collection, library)?;
+    let Some((row, _)) = feeds.iter().find(|(row, _)| row.id == id) else {
+        return Ok(());
+    };
+    let owned = owned_guids(&feeds);
+    let mut old = Vec::new();
+    if let Some(before) = before {
+        feed_candidates(row, before, &feeds, &owned, &mut old);
+    }
+    let mut links = Vec::new();
+    feed_candidates(row, after, &feeds, &owned, &mut links);
+    // A placeholder GUID changes at a later write. That write stores the link
+    // with the real GUID.
+    links.retain(|link| {
+        !crate::pipeline::has_placeholder_guid(&link.sides().0.guid)
+            && !old.iter().any(|old| old.key == link.key)
+    });
+    let stored = collection.outgoing_links()?;
+    collection.catalog_transaction(|| {
+        for mut link in links {
+            if let Some(stored) = stored.iter().find(|stored| stored.key == link.key) {
+                keep_stored(&mut link, stored);
+            }
+            collection.save_outgoing_link(&link)?;
+        }
+        Ok(())
+    })
 }
 
 /// The kind word of the other feed of a link (ADR 0356 item 8). An empty text

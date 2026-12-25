@@ -7128,6 +7128,10 @@ fn write_draft_signed_inner(
         one_cover(draft)?
     };
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+    // The write replaces this copy, so read it first (ADR 0386 item 22). A feed
+    // that Studio did not write yet has its hosted copy as the draft base.
+    let written_before = written_copy(collection, Some(library), &row)
+        .or_else(|| Feed::read(&Document::parse_bytes(&draft.base_xml).ok()?).ok());
     let hidden = feed.hidden();
     let change = hide_change(collection, id, &draft, &feed)?;
     let guid_change = guid_change_of(
@@ -7504,6 +7508,18 @@ fn write_draft_signed_inner(
         library
             .write_feed_xml(folder, file_name, &draft.draft_xml)
             .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?;
+    }
+    // ADR 0386 item 22: the Inbox gets each new link to a feed outside the
+    // collection. The file is on the host, so an error here does not fail the
+    // write. The next refresh finds the link again when Music Index has it.
+    if !deleting_feed {
+        let _ = crate::inbox::record_written_links(
+            collection,
+            Some(library),
+            id,
+            written_before.as_ref(),
+            &feed,
+        );
     }
     // Step 3: confirm that each new file is on its host, and that the
     // public address of each file works, before Studio deletes any file

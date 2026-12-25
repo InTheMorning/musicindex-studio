@@ -522,8 +522,10 @@ export function dropAreaClass(over, busy) {
 }
 
 // One Catalog operation for all selected releases (ADR 0322 items 20 and 21).
-export function addReleasesToArtist(artistId, releaseIds) {
-  return api(`/feeds/${artistId}/releases`, { method: 'POST', body: { releases: releaseIds } });
+// `musicIndex` has the releases of Music Index (ADR 0383 item 151).
+export function addReleasesToArtist(artistId, releaseIds, musicIndex = []) {
+  return api(`/feeds/${artistId}/releases`, { method: 'POST', body: { releases: releaseIds,
+    ...(musicIndex.length > 0 ? { music_index: musicIndex } : {}) } });
 }
 
 export function ErrorNotice({ error, action, onRetry, alwaysRetry = false, children }) {
@@ -6342,6 +6344,30 @@ function Shell({ vault, onLock, version }) {
     go({ ...base.entries[base.index], ...patch }, { replace: true });
   };
 
+  const [inbox, setInbox] = useState(null);
+  const [inboxError, setInboxError] = useState(null);
+  // Each new Inbox answer makes an earlier read old.
+  const inboxOrder = useRef(null);
+  if (!inboxOrder.current) inboxOrder.current = makeRequestOrder();
+  const inboxRead = useRef(false);
+  const takeInbox = useCallback((answer) => {
+    inboxOrder.current.next();
+    inboxRead.current = true;
+    setInbox(answer);
+  }, []);
+  // A write can change the links, so each load of the list reads the Inbox
+  // again. The first answer comes from the refresh at the start.
+  const readInbox = useCallback(async () => {
+    if (!inboxRead.current) return;
+    const request = inboxOrder.current.next();
+    try {
+      const answer = await api('/inbox');
+      if (inboxOrder.current.isCurrent(request)) setInbox(answer);
+    } catch {
+      // The rows keep the last answer. The Inbox shows its own errors.
+    }
+  }, []);
+
   const load = useCallback(async () => {
     const request = loadOrder.current.next();
     try {
@@ -6357,6 +6383,7 @@ function Shell({ vault, onLock, version }) {
       setFeeds(f);
       setConnectors(c);
       setError(null);
+      readInbox();
       return { feeds: f, connectors: c };
     } catch (e) {
       if (!loadOrder.current.isCurrent(request)) return;
@@ -6465,14 +6492,17 @@ function Shell({ vault, onLock, version }) {
   const releasesOpened = useRef({ shown: false, count: 0 });
   if (view.name === 'overview' && !releasesOpened.current.shown) releasesOpened.current.count += 1;
   releasesOpened.current.shown = view.name === 'overview';
-  const [inbox, setInbox] = useState(null);
-  const [inboxError, setInboxError] = useState(null);
   const refreshInbox = async () => {
     try {
       const answer = await api('/inbox/refresh', { method: 'POST' });
-      setInbox(answer);
+      takeInbox(answer);
       setInboxError(null);
-    } catch (error) { setInboxError(error); }
+    } catch (error) {
+      // The stored rows are available after a failed refresh.
+      inboxRead.current = true;
+      setInboxError(error);
+      readInbox();
+    }
   };
   const { results, takes, running, check, remember, limited } = useOutsideChecks(feeds, releasesOpened.current.count, load, refreshInbox);
   const outsideValue = { feeds: feeds || [], results, takes, running, check, remember, limited, version };
@@ -6603,7 +6633,7 @@ function Shell({ vault, onLock, version }) {
   } else if (view.name === 'settings') {
     main = html`<${SettingsPage} view=${view} go=${go} version=${version} />`;
   } else if (view.name === 'inbox') {
-    main = html`<${InboxPage} data=${inbox} error=${inboxError} onData=${setInbox} onRefresh=${refreshInbox}
+    main = html`<${InboxPage} data=${inbox} error=${inboxError} onData=${takeInbox} onRefresh=${refreshInbox}
       feeds=${feeds} connectors=${connectors} onChanged=${load} go=${go} />`;
   } else if (view.name === 'people') {
     // The People list keeps its sort in the navigation record, as a feed
@@ -6642,6 +6672,7 @@ function Shell({ vault, onLock, version }) {
 
   const navValue = { destination: view.name, coarse, canBack: canBack(nav), canForward: canForward(nav), back, forward, setLeaveGuard,
     rootButtons: showsRootButtons(nav, narrow), toRoot, go, reloadCollection: load, addCatalogPage: setGather, catalogChanged,
+    inbox, setInbox: takeInbox,
     prepareFileMove: async () => { if (draftFeedId !== null) await draft.saveFirst(); },
     fileMovesChanged: async (answer) => {
       await load();

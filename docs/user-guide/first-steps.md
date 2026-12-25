@@ -43,7 +43,7 @@ If your label page has no releases or pages below it, it shows **Add an artist**
 ## Add your first release
 
 An artist page with no releases or pages below it shows "Add your first release".
-Select **Add a Release**. If Studio offers releases that have no artist page, select **+ Make a new release**.
+Select **Add a Release**. In the sheet, select **+ Make a new release**.
 The new release sheet uses the same fields as the sheet on Overview. See [Make a new release](new-release.md).
 
 Studio adds the new album to the releases of your artist page.

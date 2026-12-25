@@ -101,7 +101,7 @@ Studio helps an artist, a label or a publisher start a collection, add published
     Release opens the release form. Artist, Label and Publisher start the publisher form with that role. Show and Playlist open their respective forms. For placement, ranked menus and navigation after creation, see [ADR 0383](0383-catalog-and-overview.md) items 27 to 29, 77, 107 and 108.
 25. Only an artist page offers the Release action among the ranked pages. It supplies that artist as the parent. An artist page with a file host and no first-step row shows **+ Add release** last in Releases.
 
-    The row opens "Add releases to {artist}" if Studio can write the artist page and an eligible release has no artist. **+ Make a new release** opens the form for that artist. In other cases, the row opens the form directly. See [ADR 0383](0383-catalog-and-overview.md) items 69 to 72 and 148 to 151.
+    The row opens "Add releases to {artist}" if Studio can write the artist page. **+ Make a new release** opens the form for that artist. If Studio cannot write the page, the row opens the form directly. See [ADR 0383](0383-catalog-and-overview.md) items 69 to 72 and 148 to 151.
 
     The UI uses one function to give the add action with its text and start value. The function gives no action when none applies. Earlier group page addresses of an owner open that owner's feed. See [ADR 0383](0383-catalog-and-overview.md) item 107.
 26. A label's first-step row "Add a release" offers the writable artist pages in the collection. Selecting a page starts its release form. With no eligible artist page, it opens the artist page form. A label or publisher page has no row to make a release in Releases.

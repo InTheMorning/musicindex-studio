@@ -16,15 +16,11 @@ function typeLine(link) {
   return html`<span class="summary" title=${line.help} aria-description=${line.help}><span class=${`dot ${line.dot}`} aria-hidden="true"></span>${line.lead}${line.separator}${line.state && html`<span class="state-word">${line.state}</span>`}</span>`;
 }
 
-export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, onChanged, go }) {
-  const action = useAction();
+// "Ask to Confirm…" of an outgoing link: the sheet and its calls. The Inbox and
+// the artist page use it (ADR 0383 item 73, ADR 0386 item 24). `action` is the
+// `useAction` of the page. `onData` gets each new Inbox answer.
+export function useAskConfirm(action, onData) {
   const [asking, setAsking] = useState(null);
-  const [accepting, setAccepting] = useState(null);
-  const [reviewing, setReviewing] = useState([]);
-  const view = inboxView(data);
-  const update = (path, link) => action.run(async () => {
-    onData(await api(`/inbox/${path}`, { method: 'POST', body: link.key }));
-  });
   const ask = (link) => action.run(async () => {
     const contact = await api('/inbox/contact', { method: 'POST', body: link.key });
     setAsking({ ...contact, key: link.key });
@@ -32,10 +28,28 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
   const record = (way) => action.run(async () => {
     onData(await api('/inbox/requested', { method: 'POST', body: { key: asking.key, way } }));
   });
+  const send = async () => {
+    onData(await api('/inbox/send', { method: 'POST', body: asking.key }));
+    setAsking(null);
+  };
+  const sheet = asking && html`<${AskConfirmSheet} contact=${asking} onRequested=${record} onSend=${send}
+    onClose=${() => setAsking(null)} />`;
+  return { ask, sheet };
+}
+
+export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, onChanged, go }) {
+  const action = useAction();
+  const asker = useAskConfirm(action, onData);
+  const [accepting, setAccepting] = useState(null);
+  const [reviewing, setReviewing] = useState([]);
+  const view = inboxView(data);
+  const update = (path, link) => action.run(async () => {
+    onData(await api(`/inbox/${path}`, { method: 'POST', body: link.key }));
+  });
   const outgoingRow = (link, confirmed = false) => html`<div class="link-row static inbox-row" key=${JSON.stringify(link.key)}>
     <span class="text"><span class="label">${link.sentence}</span>${typeLine(link)}
       ${(confirmed || link.asked) && html`<span class="summary">${confirmed ? link.confirmed : link.asked}</span>`}</span>
-    ${!confirmed && html`<div class="actions"><button class="button" type="button" disabled=${action.busy} onClick=${() => ask(link)}>Ask to Confirm…</button></div>`}
+    ${!confirmed && html`<div class="actions"><button class="button" type="button" disabled=${action.busy} onClick=${() => asker.ask(link)}>Ask to Confirm…</button></div>`}
   </div>`;
   const accept = async (links) => {
     const answer = await api('/inbox/accept', { method: 'POST', body: acceptanceBody(links) });
@@ -94,10 +108,7 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
       ${view.declinedTitle && html`<${PickFold} id="inbox-declined" title=${view.declinedTitle} showCount=${false} startOpen=${false}
         selector=":scope > .inbox-row button" rows=${view.declined.map((link) => row(link, true))} />`}
     </section>
-    ${asking && html`<${AskConfirmSheet} contact=${asking} onRequested=${record} onSend=${async () => {
-      onData(await api('/inbox/send', { method: 'POST', body: asking.key }));
-      setAsking(null);
-    }} onClose=${() => setAsking(null)} />`}
+    ${asker.sheet}
     ${accepting && html`<${AcceptLinksSheet} key=${accepting.title} sheet=${accepting} onAccept=${accept} onClose=${() => setAccepting(null)} />`}
     ${reviewing.length > 0 && html`<${InboxReview} key=${reviewing[0]} id=${reviewing[0]} feeds=${feeds} connectors=${connectors}
       onChanged=${onChanged} go=${go} onClose=${() => setReviewing((ids) => ids.slice(1))} />`}

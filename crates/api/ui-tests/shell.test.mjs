@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
-  leftPanel, groupDestinations, unlinkedReleases, artistNameGroups, artistMenuItems, addReleasesSheet, releasesList, overviewModel, sameGuidGroups, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
+  leftPanel, groupDestinations, unlinkedReleases, artistNameGroups, artistMenuItems, addReleasesSheet, toggleMusicIndexPick, releasesList, overviewModel, sameGuidGroups, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
   narrowStack, pushView, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
 } from '../ui/shell.js';
@@ -1890,14 +1890,85 @@ test('the add releases sheet uses the match form for search and start selection'
   assert.deepEqual(view.groups[1].rows, []);
 });
 
-test('Add release opens the form when no release has no_artist (ADR 0322 item 19)', () => {
-  const message = 'ADR 0322 item 19: open the form when the no-artist set is empty. Fix openAddRelease.';
+test('Add release opens the sheet on each artist page that Studio can write (ADR 0383 item 71)', () => {
+  const message = 'ADR 0383 item 71: open the sheet with no condition on the free releases. Fix openAddRelease.';
   const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
   const action = source.slice(source.indexOf('const openAddRelease ='), source.indexOf('// The groups of the page', source.indexOf('const openAddRelease =')));
-  assert.match(action, /!readOnly && roles.includes\('artist'\) && unlinkedReleases\(feeds\).length > 0/, message);
+  assert.match(action, /if \(!readOnly && roles.includes\('artist'\)\) \{/, message);
   assert.match(action, /else openReleaseForm\(start\)/, message);
   assert.match(action, /start = start \|\| releaseAdd\(feed, model.title\)\?\.start \|\| \{\}/, message);
   assert.match(source, /onAddRelease=\$\{\(\) => openAddRelease\(more && more.start\)\}/, message);
+  assert.match(source, /if \(entry.id === 'release'\) \{ openAddRelease\(entry.start\); return; \}/, message);
+  assert.match(source, /onClick=\$\{\(\) => openAddRelease\(\)\}>\$\{FIRST_STEPS.album.action\}/, message);
+});
+
+const hit = (guid, extra = {}) => ({
+  feed_guid: guid, feed_url: `https://host.example:8443/${guid}.xml`, title: `Title ${guid}`, artist: 'Ann', kind_shown: 'album', medium: 'music', ...extra,
+});
+
+test('the add releases sheet has no collection group with no free release (ADR 0383 item 71)', () => {
+  const message = 'ADR 0383 item 71: leave out both collection groups and keep Music Index. Fix addReleasesSheet.';
+  const view = addReleasesSheet([], artist);
+  assert.deepEqual(view.groups, [], message);
+  assert.deepEqual(view.musicIndex, [], message);
+  assert.equal(view.musicIndexHint, 'Enter a name to search Music Index.', message);
+  assert.equal(addReleasesSheet([], artist, 'ann').musicIndexHint, null, message);
+  assert.deepEqual([view.button, view.ready, view.ownerLine], ['Add 0 Releases', false, null], message);
+  assert.equal(view.result, `The selected releases go on ${artist.title}.`, message);
+});
+
+test('the group On Music Index gives its rows (ADR 0383 item 71)', () => {
+  const message = 'ADR 0383 item 71: give music feeds only, with the host and On this page. Fix addReleasesSheet.';
+  const hits = [
+    hit('a'),
+    hit('b', { kind_shown: null, medium: 'podcast' }),
+    hit('h', { kind_shown: null, medium: 'musicL' }),
+    hit('c', { in_studio_id: 4, writable: true }),
+    hit('d', { in_studio_id: 5, writable: false }),
+    hit('e'),
+    hit('f'),
+    hit('g', { feed_url: null }),
+  ];
+  const items = [
+    // A link with no type is also a link of this page.
+    { is_release: false, feed_guid: 'E' },
+    { is_release: true, feed_guid: 'a', item_guid: 'track' },
+    { is_release: true, feed_url: 'https://host.example:8443/f.xml' },
+  ];
+  const view = addReleasesSheet([], artist, 'ann', null, { hits, items });
+  assert.deepEqual(view.musicIndex.map((row) => [row.feed_guid, row.listed]),
+    [['a', false], ['h', false], ['d', false], ['e', true], ['f', true]], message);
+  assert.equal(view.musicIndex[0].host, 'host.example:8443', message);
+});
+
+test('a selection from Music Index stays and counts (ADR 0383 items 71 and 151)', () => {
+  const message = 'ADR 0383 item 71: keep a selected row after a new search, and count both sources. Fix addReleasesSheet.';
+  let picked = toggleMusicIndexPick([], hit('a'));
+  const one = addReleasesSheet([], artist, 'ann', null, { hits: [hit('a')], picked });
+  assert.deepEqual([one.button, one.ready, one.musicIndexSelected], ['Add 1 Release', true, ['a']], message);
+  assert.equal(one.ownerLine, 'The owner of Title a must confirm this link. Until then, apps show a claim.', message);
+
+  picked = toggleMusicIndexPick(picked, hit('b'));
+  const later = addReleasesSheet([], artist, 'other', null, { hits: [hit('z')], picked });
+  assert.deepEqual(later.musicIndex.map((row) => row.feed_guid), ['z', 'a', 'b'], message);
+  assert.equal(later.button, 'Add 2 Releases', message);
+  assert.equal(later.ownerLine,
+    'The owner of each release from Music Index must confirm the link. Until then, apps show a claim.', message);
+  assert.deepEqual(later.musicIndexRequest, [
+    { feed_guid: 'a', feed_url: 'https://host.example:8443/a.xml' },
+    { feed_guid: 'b', feed_url: 'https://host.example:8443/b.xml' },
+  ], message);
+
+  const both = addReleasesSheet(nameFeeds, nameFeeds.find((feed) => feed.id === 201), '', [104], { picked });
+  assert.equal(both.button, 'Add 3 Releases', message);
+  assert.deepEqual(toggleMusicIndexPick(picked, hit('a')).map((row) => row.feed_guid), ['b'], message);
+});
+
+test('the add releases sheet has no read-only release in the collection groups (ADR 0383 item 71)', () => {
+  const message = 'ADR 0383 items 71 and 151: the add step refuses a release that Studio cannot write. Fix addReleasesSheet.';
+  assert.deepEqual(addReleasesSheet([readOnly], artist).groups, [], message);
+  const view = addReleasesSheet([readOnly, album], artist);
+  assert.deepEqual(view.groups.flatMap((group) => group.rows.map((row) => row.id)), [album.id], message);
 });
 
 test('Remove from This Page follows a divider after Change Roles (ADR 0345 item 73)', () => {
@@ -1911,10 +1982,10 @@ test('both release actions record Catalog undo (ADR 0322 items 20 and 21)', () =
   const message = 'ADR 0322 items 20 and 21: share the route and record Catalog undo. Fix both release actions.';
   const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
-  assert.match(app, /export function addReleasesToArtist\(artistId, releaseIds\)/, message);
+  assert.match(app, /export function addReleasesToArtist\(artistId, releaseIds, musicIndex = \[\]\)/, message);
   assert.match(app, /await onCatalogChanged\(answer\)/, message);
   assert.match(app, /onCatalogChanged=\$\{catalogChanged\}/, message);
-  assert.match(editor, /releases \? await addReleasesToArtist\(page.id, selectedIds\)/, message);
+  assert.match(editor, /releases \? await addReleasesToArtist\(page.id, selectedIds, view.musicIndexRequest\)/, message);
   assert.match(editor, /onMoved=\$\{\(answer\) => nav.catalogChanged\(answer\)\}/, message);
 });
 

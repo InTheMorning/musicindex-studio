@@ -13723,6 +13723,22 @@ async fn a_search_result_of_the_collection_shows_the_kept_kind() {
         (&copy["id"], &json!("single")),
         "Select the feed at the address of the result first in mark_feed_hits. {body}"
     );
+    assert_eq!(hit["writable"], false, "{body}");
+
+    // One writable copy makes the result writable, so that the user selects
+    // the release in the collection.
+    database
+        .execute_batch(&format!(
+            "PRAGMA foreign_keys = OFF; UPDATE feeds SET connector_id = 1 WHERE id = {id};"
+        ))
+        .unwrap();
+    let (_, body) = call(&app, "GET", "/api/v1/musicindex/search?q=kept", None).await;
+    let hit = &body["feeds"][0];
+    assert_eq!(
+        (&hit["in_studio_id"], &hit["writable"]),
+        (&copy["id"], &json!(true)),
+        "ADR 0383 item 71: examine each feed with the GUID in mark_feed_hits. {body}"
+    );
 }
 
 #[tokio::test]
@@ -31010,4 +31026,141 @@ async fn the_legacy_page_move_route_is_gone() {
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(body.is_null(), "{body}");
+}
+
+/// A public server with one hosted release for each `(path, guid)`.
+fn hosted_releases(releases: &[(&str, &str)]) -> studio_core::testing::TestServer {
+    let server = studio_core::testing::TestServer::start(Vec::new());
+    for (path, guid) in releases {
+        server.set(path, 200, format!("<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>{guid} title</title><podcast:guid>{guid}</podcast:guid><podcast:medium>music</podcast:medium></channel></rss>").into_bytes());
+    }
+    server
+}
+
+#[tokio::test]
+async fn artist_releases_route_adds_both_sources_in_one_step_and_undo_restores_them() {
+    let message =
+        "ADR 0383 item 151: add both sources in one Catalog step. Fix add_artist_releases.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, host, release] = move_pages(&app, connector).await;
+    let server = hosted_releases(&[("/one.xml", "one"), ("/two.xml", "two")]);
+    let ids = [artist, host, release];
+    let before = move_draft_rows(&app, &ids);
+    let path = format!("/api/v1/feeds/{artist}/releases");
+    let outside =
+        |guid: &str| json!({"feed_guid": guid, "feed_url": server.url(&format!("/{guid}.xml"))});
+    let (status, changed) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({"releases": [release], "music_index": [outside("one"), outside("two")]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message} {changed}");
+    assert_eq!(changed["changed"], json!([release]), "{message}");
+    assert_eq!(changed["unchanged"], json!([]), "{message}");
+    assert_eq!(
+        changed["listed"],
+        json!(["one title", "two title"]),
+        "{message}"
+    );
+    assert_eq!(
+        changed["notice"], "3 releases are now on First. Not written yet.",
+        "{message}"
+    );
+    assert_eq!(changed["change_set"]["catalog_steps"], 1, "{message}");
+    let (status, undone) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    assert_eq!(status, StatusCode::OK, "{message} {undone}");
+    assert_eq!(move_draft_rows(&app, &ids), before, "{message}");
+
+    // The list of collection releases can be absent.
+    let (status, changed) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({"music_index": [outside("one")]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message} {changed}");
+    assert_eq!(changed["changed"], json!([]), "{message}");
+    assert_eq!(
+        changed["notice"], "1 release is now on First. Not written yet.",
+        "{message}"
+    );
+
+    let (status, again) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({"music_index": [outside("one")]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message} {again}");
+    assert_eq!(
+        again["notice"], "Each selected release is already on First.",
+        "{message}"
+    );
+}
+
+#[tokio::test]
+async fn artist_releases_route_refuses_a_bad_music_index_release_with_no_draft() {
+    use studio_core::collection::FeedId;
+    let message =
+        "ADR 0383 item 151: read each hosted feed before a draft starts. Fix add_artist_releases.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, _, release] = move_pages(&app, connector).await;
+    let server = hosted_releases(&[("/one.xml", "one")]);
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    // The page has a written file and no draft, so the step must start one.
+    let draft = workspace.collection.draft(FeedId(artist)).unwrap().unwrap();
+    let row = workspace.collection.feed(FeedId(artist)).unwrap();
+    std::fs::write(app.feeds.path().join(row.path.unwrap()), &draft.draft_xml).unwrap();
+    workspace
+        .collection
+        .record_feed_write(FeedId(artist), 1, None)
+        .unwrap();
+    workspace
+        .collection
+        .record_written_xml(FeedId(artist), &draft.draft_xml)
+        .unwrap();
+    workspace.collection.delete_draft(FeedId(artist)).unwrap();
+    let before = catalog_database_rows(&app);
+    let good = json!({"feed_guid": "one", "feed_url": server.url("/one.xml")});
+    let bad = json!({"feed_guid": "other", "feed_url": server.url("/one.xml")});
+    let path = format!("/api/v1/feeds/{artist}/releases");
+    let (status, body) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({"releases": [release], "music_index": [good.clone(), bad]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{message} {body}");
+    assert_eq!(body["error"]["code"], "music_index_release", "{message}");
+    assert_eq!(catalog_database_rows(&app), before, "{message}");
+
+    // An incorrect page or selection makes no read.
+    let reads = server.requests("/one.xml");
+    for (page, selection) in [(release, vec![&good]), (artist, vec![&good, &good])] {
+        let (status, body) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{page}/releases"),
+            Some(json!({"music_index": selection})),
+        )
+        .await;
+        assert!(status.is_client_error(), "{message} {body}");
+    }
+    assert_eq!(server.requests("/one.xml"), reads, "{message}");
+    assert_eq!(catalog_database_rows(&app), before, "{message}");
+    let (status, body) = call(&app, "POST", &path, Some(json!({"music_index": [good]}))).await;
+    assert_eq!(status, StatusCode::OK, "{message} {body}");
+    assert!(
+        workspace
+            .collection
+            .draft(FeedId(artist))
+            .unwrap()
+            .is_some(),
+        "{message}"
+    );
 }

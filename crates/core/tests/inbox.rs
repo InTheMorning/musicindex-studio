@@ -2,14 +2,18 @@
 
 use serde_json::json;
 use studio_core::address::AddressSource;
+use studio_core::change_set;
 use studio_core::collection::{Collection, ConnectorId, FeedId, PublisherRole};
 use studio_core::connector::{LocalFolder, Version};
 use studio_core::feed::{Entry, Feed, Item, Publisher, RemoteItem};
 use studio_core::guid::podcast_guid_for_url;
 use studio_core::inbox::{self, Acceptance, LinkKind, Relation};
+use studio_core::inventory::Hosts;
 use studio_core::library::Library;
+use studio_core::move_link::ScriptedReader;
 use studio_core::musicindex::MusicIndex;
 use studio_core::pipeline;
+use studio_core::publisher::{self, MusicIndexRelease};
 use studio_core::testing::TestServer;
 use studio_core::web::Web;
 
@@ -2271,4 +2275,335 @@ fn nostr_explains_an_unreadable_sender_when_the_receiver_has_a_key() {
             .is_some_and(|reason| reason.contains("cannot read"))
     );
     assert!(!contact.ways.iter().any(|way| way.way == "nostr"));
+}
+
+// ADR 0383 item 151 and ADR 0386 item 22: one-way links
+
+struct PassAll;
+
+impl pipeline::AddressCheck for PassAll {
+    fn check(&self, _url: &str) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+const ADD: &str = "ADR 0383 item 151: correct add_releases_to_artist or the release verification.";
+const WRITTEN: &str = "ADR 0386 item 22: correct record_written_links at the end of the write.";
+
+impl Setup {
+    fn release_xml(&self, path: &str, guid: &str, medium: &str, links: &str) {
+        self.server.set(path, 200, format!("<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Night Drive</title><podcast:guid>{guid}</podcast:guid><podcast:medium>{medium}</podcast:medium>{links}</channel></rss>").into_bytes());
+    }
+
+    fn selected(&self, guid: &str, path: &str) -> MusicIndexRelease {
+        MusicIndexRelease {
+            feed_guid: guid.into(),
+            feed_url: self.server.url(path),
+        }
+    }
+
+    fn verified(&self, guid: &str, path: &str) -> RemoteItem {
+        self.release_xml(path, guid, "music", "");
+        publisher::verify_music_index_releases(&self.web, &[self.selected(guid, path)])
+            .unwrap()
+            .remove(0)
+    }
+
+    fn add(
+        &self,
+        page: FeedId,
+        releases: &[FeedId],
+        music_index: &[RemoteItem],
+    ) -> Result<publisher::ArtistReleases, publisher::PublisherError> {
+        publisher::add_releases_to_artist(&self.collection, None, page, releases, music_index)
+    }
+
+    fn write(&mut self, id: FeedId) {
+        let mut hosts = Hosts::new();
+        hosts.insert(self.connector_id, Box::new(self.connector.clone()));
+        let library = Library::open(self.dir.path().join("library")).unwrap();
+        let diff = pipeline::diff(&self.collection, &hosts, &library, id).unwrap();
+        pipeline::write_draft(
+            &mut self.collection,
+            &hosts,
+            &library,
+            &PassAll,
+            &ScriptedReader::empty(),
+            id,
+            &diff.id,
+        )
+        .unwrap();
+    }
+
+    fn start(&self, id: FeedId) {
+        pipeline::start_draft(&self.collection, &self.connector, id).unwrap();
+    }
+
+    fn stored(&self) -> Vec<inbox::OutgoingLink> {
+        inbox::view(&self.collection, None, &inbox::Snapshot::default())
+            .map(|view| {
+                view.waiting_for_them
+                    .into_iter()
+                    .chain(view.confirmed)
+                    .collect()
+            })
+            .unwrap()
+    }
+}
+
+#[test]
+fn music_index_release_gets_its_values_from_the_hosted_feed() {
+    let s = Setup::new();
+    let item = s.verified("outside", "/drive.xml");
+    assert_eq!(item.title.as_deref(), Some("Night Drive"), "{ADD}");
+    assert_eq!(item.medium.as_deref(), Some("music"), "{ADD}");
+    assert_eq!(item.feed_url, Some(s.server.url("/drive.xml")), "{ADD}");
+
+    let refusal = |selected: &[MusicIndexRelease]| {
+        publisher::verify_music_index_releases(&s.web, selected)
+            .unwrap_err()
+            .to_string()
+    };
+    assert_eq!(
+        refusal(&[s.selected("different", "/drive.xml")]),
+        "Studio cannot add Night Drive. Its feed has a different GUID than Music Index gives. Clear its check box.",
+        "{ADD}"
+    );
+    // The letter case of the GUID and of the type is not important.
+    s.release_xml("/case.xml", "OutSide", "Music", "");
+    let item =
+        &publisher::verify_music_index_releases(&s.web, &[s.selected("outside", "/case.xml")])
+            .unwrap()[0];
+    assert_eq!(item.feed_guid.as_deref(), Some("OutSide"), "{ADD}");
+    s.release_xml("/page.xml", "outside", "publisher", "");
+    assert_eq!(
+        refusal(&[s.selected("outside", "/page.xml")]),
+        "Studio cannot add Night Drive. Its feed does not have the type of a release. Clear its check box.",
+        "{ADD}"
+    );
+    let absent = s.selected("outside", "/absent.xml");
+    let error = publisher::verify_music_index_releases(&s.web, &[absent]).unwrap_err();
+    assert!(error.to_string().contains("/absent.xml"), "{ADD}");
+    assert!(error.detail().is_some(), "{ADD}");
+    let many = vec![s.selected("outside", "/drive.xml"); 21];
+    let reads = s.server.requests("/drive.xml");
+    assert!(refusal(&many).contains("maximum of 20"), "{ADD}");
+    assert_eq!(s.server.requests("/drive.xml"), reads, "{ADD}");
+}
+
+#[test]
+fn music_index_release_changes_only_the_page_and_undo_removes_it() {
+    let mut s = Setup::new();
+    let page = s.feed("artist.xml", "publisher");
+    let release = s.feed("release.xml", "music");
+    let other = s.collection.draft(release).unwrap();
+    let before = s.collection.draft(page).unwrap();
+    let claim = "<podcast:publisher><podcast:remoteItem rel=\"artist\" feedGuid=\"elsewhere\"/></podcast:publisher>";
+    s.release_xml("/drive.xml", "outside", "musicL", claim);
+    let item =
+        publisher::verify_music_index_releases(&s.web, &[s.selected("outside", "/drive.xml")])
+            .unwrap()
+            .remove(0);
+
+    let result = s.add(page, &[], std::slice::from_ref(&item)).unwrap();
+    assert_eq!(result.listed, ["Night Drive"], "{ADD}");
+    let link = s.model(page).remote_items[0].value.clone();
+    assert_eq!(link.feed_guid.as_deref(), Some("outside"), "{ADD}");
+    assert_eq!(link.rel.as_deref(), Some("artist"), "{ADD}");
+    assert_eq!(link.medium.as_deref(), Some("musicL"), "{ADD}");
+    assert_eq!(s.collection.draft(release).unwrap(), other, "{ADD}");
+
+    let listed = s.collection.draft(page).unwrap();
+    let again = s.add(page, &[], std::slice::from_ref(&item)).unwrap();
+    assert!(again.listed.is_empty(), "{ADD}");
+    assert_eq!(s.collection.draft(page).unwrap(), listed, "{ADD}");
+
+    change_set::undo_catalog_step(&s.collection).unwrap();
+    assert_eq!(s.collection.draft(page).unwrap(), before, "{ADD}");
+
+    // A link with no GUID matches by its address.
+    let address = item.feed_url.clone();
+    pipeline::edit_draft(&s.collection, page, |feed| {
+        feed.remote_items.push(Entry::new(RemoteItem {
+            feed_url: address,
+            ..RemoteItem::default()
+        }));
+    })
+    .unwrap();
+    assert!(
+        s.add(page, &[], &[item]).unwrap().listed.is_empty(),
+        "{ADD}"
+    );
+}
+
+#[test]
+fn music_index_release_in_the_collection_stops_the_full_step() {
+    let mut s = Setup::new();
+    let page = s.feed("artist.xml", "publisher");
+    let first = s.feed("first.xml", "music");
+    let own = s.feed("own.xml", "music");
+    let guid = s.guid(own);
+    let item = s.verified(&guid, "/own-copy.xml");
+    let outside = s.verified("outside", "/drive.xml");
+    let drafts = |s: &Setup| [page, first, own].map(|id| s.collection.draft(id).unwrap());
+    let before = drafts(&s);
+
+    let error = s
+        .add(page, &[first], &[outside.clone(), item.clone()])
+        .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "own.xml is in your collection. Select it there.",
+        "{ADD}"
+    );
+    assert_eq!(drafts(&s), before, "{ADD}");
+    assert!(s.add(page, &[], &[]).is_err(), "{ADD}");
+    assert!(
+        s.add(page, &[], &[outside.clone(), outside]).is_err(),
+        "{ADD}"
+    );
+    assert_eq!(drafts(&s), before, "{ADD}");
+
+    // A read-only feed of the collection is permitted.
+    rusqlite::Connection::open(s.dir.path().join("collection.sqlite"))
+        .unwrap()
+        .execute(
+            "UPDATE feeds SET connector_id = NULL WHERE id = ?1",
+            [own.0],
+        )
+        .unwrap();
+    assert_eq!(s.add(page, &[], &[item]).unwrap().listed.len(), 1, "{ADD}");
+}
+
+#[test]
+fn a_write_stores_the_new_link_and_a_refresh_confirms_it() {
+    let mut s = Setup::new();
+    let page = s.feed("artist.xml", "publisher");
+    let guid = s.guid(page);
+    let item = s.verified("outside", "/drive.xml");
+    s.add(page, &[], &[item]).unwrap();
+    assert!(s.stored().is_empty(), "{WRITTEN}");
+    s.write(page);
+    let links = s.stored();
+    assert_eq!(links.len(), 1, "{WRITTEN}");
+    assert_eq!(links[0].key.page_guid, guid, "{WRITTEN}");
+    assert_eq!(links[0].key.release_guid, "outside", "{WRITTEN}");
+    assert_eq!(links[0].key.kind, LinkKind::ReleaseNamesPage, "{WRITTEN}");
+    assert_eq!(links[0].roles, [PublisherRole::Artist], "{WRITTEN}");
+    assert_eq!(links[0].confirmed_at, None, "{WRITTEN}");
+
+    // Music Index does not give the link. The hosted file of the release does.
+    s.problem_page("/v1/feed-problems?guid=outside", &[], None);
+    let claim = format!(
+        "<podcast:publisher><podcast:remoteItem rel=\"artist\" feedGuid=\"{guid}\"/></podcast:publisher>"
+    );
+    s.release_xml("/drive.xml", "outside", "music", &claim);
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(view.confirmed.len(), 1, "{WRITTEN}");
+}
+
+#[test]
+fn a_write_keeps_the_request_of_a_stored_link_and_adds_only_new_links() {
+    let mut s = Setup::new();
+    let page = s.feed("artist.xml", "publisher");
+    let item = s.verified("outside", "/drive.xml");
+    s.add(page, &[], std::slice::from_ref(&item)).unwrap();
+    s.write(page);
+    let database = rusqlite::Connection::open(s.dir.path().join("collection.sqlite")).unwrap();
+    database
+        .execute(
+            "UPDATE outgoing_links SET requested_at=5, requested_way='Email', confirmed_at=?1",
+            [i64::MAX],
+        )
+        .unwrap();
+
+    // A link that the written copy has already makes no row.
+    database
+        .execute("CREATE TABLE saved AS SELECT * FROM outgoing_links", [])
+        .unwrap();
+    database.execute("DELETE FROM outgoing_links", []).unwrap();
+    s.start(page);
+    pipeline::edit_draft(&s.collection, page, |feed| {
+        feed.title = Some("New title".into());
+    })
+    .unwrap();
+    s.write(page);
+    assert!(s.stored().is_empty(), "{WRITTEN}");
+    database
+        .execute("INSERT INTO outgoing_links SELECT * FROM saved", [])
+        .unwrap();
+
+    // A link that returns keeps its request. A changed role removes the
+    // confirmation.
+    for role in ["", "label"] {
+        s.start(page);
+        pipeline::edit_draft(&s.collection, page, |feed| feed.remote_items.clear()).unwrap();
+        s.write(page);
+        s.start(page);
+        s.add(page, &[], std::slice::from_ref(&item)).unwrap();
+        if !role.is_empty() {
+            pipeline::edit_draft(&s.collection, page, |feed| {
+                feed.remote_items[0].value.rel = Some(role.into());
+            })
+            .unwrap();
+        }
+        s.write(page);
+        let links = s.stored();
+        assert_eq!(links.len(), 1, "{WRITTEN}");
+        assert_eq!(links[0].requested_at, Some(5), "{WRITTEN}");
+        assert_eq!(
+            links[0].requested_way.as_deref(),
+            Some("Email"),
+            "{WRITTEN}"
+        );
+        assert_eq!(
+            links[0].confirmed_at.is_some(),
+            role.is_empty(),
+            "{WRITTEN}"
+        );
+    }
+}
+
+#[test]
+fn the_first_write_of_an_imported_feed_stores_only_the_new_link() {
+    let mut s = Setup::new();
+    let page = s.feed("artist.xml", "publisher");
+    let old = s.verified("old", "/old.xml");
+    s.add(page, &[], &[old]).unwrap();
+    s.write(page);
+    // An imported feed has no written copy. Its base has the old link.
+    let database = rusqlite::Connection::open(s.dir.path().join("collection.sqlite")).unwrap();
+    database
+        .execute_batch("DELETE FROM outgoing_links; UPDATE feed_writes SET written_xml=NULL;")
+        .unwrap();
+    s.start(page);
+    let new = s.verified("new", "/new.xml");
+    s.add(page, &[], &[new]).unwrap();
+    s.write(page);
+    let links = s.stored();
+    assert_eq!(links.len(), 1, "{WRITTEN}");
+    assert_eq!(links[0].key.release_guid, "new", "{WRITTEN}");
+}
+
+#[test]
+fn a_write_with_a_placeholder_guid_stores_no_link() {
+    let mut s = Setup::new();
+    let page = s.feed("artist.xml", "publisher");
+    let guid = s.guid(page);
+    let item = s.verified("outside", "/drive.xml");
+    s.add(page, &[], &[item]).unwrap();
+    for (own, count) in [("pending-1", 0), (guid.as_str(), 1)] {
+        pipeline::edit_draft(&s.collection, page, |feed| {
+            feed.podcast_guid = Some(own.into());
+        })
+        .unwrap();
+        s.write(page);
+        let links = s.stored();
+        assert_eq!(links.len(), count, "{WRITTEN}");
+        assert!(
+            links.iter().all(|link| link.key.page_guid == guid),
+            "{WRITTEN}"
+        );
+        s.start(page);
+    }
 }

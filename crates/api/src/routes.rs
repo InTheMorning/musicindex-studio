@@ -5614,7 +5614,10 @@ pub(crate) async fn set_release_credit(
 
 #[derive(Deserialize)]
 pub(crate) struct ArtistReleasesBody {
+    #[serde(default)]
     releases: Vec<FeedId>,
+    #[serde(default)]
+    music_index: Vec<publisher::MusicIndexRelease>,
 }
 
 /// Add releases to an artist through the core (ADR 0322 items 20 and 21).
@@ -5623,12 +5626,43 @@ pub(crate) async fn add_artist_releases(
     Path(id): Path<i64>,
     Json(body): Json<ArtistReleasesBody>,
 ) -> ApiResult {
-    blocking(shared, move |w| {
-        let artist = FeedId(id);
+    let artist = FeedId(id);
+    let selected = body.music_index;
+    // Refuse an incorrect page or selection before the reads.
+    let asked: Vec<_> = selected
+        .iter()
+        .map(|release| studio_core::feed::RemoteItem {
+            feed_guid: Some(release.feed_guid.clone()),
+            feed_url: Some(release.feed_url.clone()),
+            ..Default::default()
+        })
+        .collect();
+    let releases = body.releases.clone();
+    let web = blocking(shared.clone(), move |w| {
         w.collection.feed(artist)?;
-        for &release in &body.releases {
+        for &release in &releases {
             w.collection.feed(release)?;
         }
+        if !asked.is_empty() {
+            let library = w.library().ok();
+            publisher::artist_release_drafts(
+                &w.collection,
+                library.as_ref(),
+                artist,
+                &releases,
+                &asked,
+            )?;
+        }
+        Ok(w.web.clone())
+    })
+    .await?;
+    // The reads of the hosted feeds hold no lock of the workspace, and they
+    // come before each draft (ADR 0383 item 151).
+    let music_index = blocking_unlocked(move || {
+        publisher::verify_music_index_releases(&web, &selected).map_err(ApiError::from)
+    })
+    .await?;
+    blocking(shared, move |w| {
         let library = w.library().ok();
         let mut started = Vec::new();
         let result = (|| {
@@ -5637,6 +5671,7 @@ pub(crate) async fn add_artist_releases(
                 library.as_ref(),
                 artist,
                 &body.releases,
+                &music_index,
             )? {
                 if w.collection.feed(id)?.connector_id.is_some()
                     && w.collection.draft(id)?.is_none()
@@ -5650,6 +5685,7 @@ pub(crate) async fn add_artist_releases(
                 library.as_ref(),
                 artist,
                 &body.releases,
+                &music_index,
             )
             .map_err(ApiError::from)
         })();
@@ -5667,16 +5703,17 @@ pub(crate) async fn add_artist_releases(
             .and_then(|feed| feed.title)
             .or(row.title)
             .unwrap_or_else(|| "Untitled feed".into());
-        let n = result.changed.len();
-        let notice = if n == 1 {
-            format!("1 release is now on {name}. Not written yet.")
-        } else {
-            format!("{n} releases are now on {name}. Not written yet.")
+        let n = result.changed.len() + result.listed.len();
+        let notice = match n {
+            0 => format!("Each selected release is already on {name}."),
+            1 => format!("1 release is now on {name}. Not written yet."),
+            _ => format!("{n} releases are now on {name}. Not written yet."),
         };
         let set = catalog_change_set(w)?;
         Ok(Json(json!({
             "changed": result.changed,
             "unchanged": result.unchanged,
+            "listed": result.listed,
             "notice": notice,
             "change_set_id": set.as_ref().map(|set| set.id),
             "change_set": set.as_ref().map(|set| change_set_json(w, set)),

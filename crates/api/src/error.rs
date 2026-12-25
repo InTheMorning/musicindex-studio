@@ -404,13 +404,20 @@ impl From<PublisherError> for ApiError {
             PublisherErrorKind::NoRole => (StatusCode::CONFLICT, "role_required"),
             PublisherErrorKind::NoGuid => (StatusCode::UNPROCESSABLE_ENTITY, "no_guid"),
             PublisherErrorKind::RoleTaken => (StatusCode::CONFLICT, "role_taken"),
+            PublisherErrorKind::MusicIndexRelease => {
+                (StatusCode::UNPROCESSABLE_ENTITY, "music_index_release")
+            }
             PublisherErrorKind::NotLinked => (StatusCode::NOT_FOUND, "not_linked"),
             PublisherErrorKind::InvalidAction => {
                 (StatusCode::UNPROCESSABLE_ENTITY, "invalid_action")
             }
             _ => (StatusCode::INTERNAL_SERVER_ERROR, "publisher"),
         };
-        Self::new(status, code, error.to_string())
+        let answer = Self::new(status, code, error.to_string());
+        match error.detail() {
+            Some(detail) => answer.with_details(json!({ "detail": detail })),
+            None => answer,
+        }
     }
 }
 

@@ -35,7 +35,7 @@
    - **Add Releases** of an artist page.
    - A Catalog move or a gather ([ADR 0383](0383-catalog-and-overview.md)).
 2. One feed of a link, or the two feeds, can be read-only. The core and the API do not refuse a link change because a feed has no connector. A link change on a read-only feed starts its draft from the last public read ([ADR 0382](0382-feed-moves-retirement-and-copies.md) item 17).
-3. This changes ADR 0327 item 5. The sentence "Each of the two feeds is on a connected host." is replaced by "A feed of a link can be read-only (ADR 0336)." The sentence "Studio does not offer a release that is not in the collection, or a release that is read-only." is replaced by "Studio does not offer a release that is not in the collection."
+3. This changes ADR 0327 item 5. The sentence "Each of the two feeds is on a connected host." is replaced by "A feed of a link can be read-only (ADR 0336)." The sentence that starts with "Studio offers a release that is read-only or not in the collection" is replaced by "Studio offers a release that is not in the collection only for a one-way link from an artist page (ADR 0383 items 71 and 151)."
 4. The other checks of a link stay: the medium of each feed, the GUID, and a role on the page (ADR 0327 item 4).
 
 ### The Controls

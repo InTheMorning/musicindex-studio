@@ -174,12 +174,14 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
     - Artist shows Releases with **+ Add release**.
     - A group for a different role shows only with rows and has no add row.
 70. An empty group says "Nothing published here yet.", "No artists on this label yet." or "No releases on this page.", as applicable.
-71. The body row **+ Add release** on an artist page is the action **+ Add a Release** in [ADR 0381](0381-the-start-and-the-add-pages.md) item 25. Items 33 and 34 of that ADR give the release form and the artist parent. If Studio cannot write the page or no release has no artist, open the new release form at once. Otherwise open "Add releases to {artist}" with these parts in sequence.
-    - The search field "Name".
-    - "Same artist name", with selected releases from the set of item 148 whose author matches the page name as in item 149.
-    - "In your collection", with other releases from that set, initially clear.
+71. The body row **+ Add release** on an artist page is the action **+ Add a Release** in [ADR 0381](0381-the-start-and-the-add-pages.md) item 25. Items 33 and 34 of that ADR give the release form and the artist parent. If Studio cannot write the page, open the new release form at once. Otherwise open "Add releases to {artist}" with these parts in sequence.
+    - The search field "Name" with the field list. It filters the collection releases and searches Music Index.
+    - "Same artist name", with selected releases that Studio can write, from the set of item 148, whose author matches the page name as in item 149.
+    - "In your collection", with the other such releases, initially clear. The two groups do not show when no such release exists.
+    - "On Music Index", with the feeds of the type `music` and `musicL` as check boxes. A selected row stays when the search text changes. A release that the collection can write is not in this group. A release that the page lists shows "On this page" and cannot be selected.
     - **+ Make a new release**, which opens the form with that artist as the parent.
-    - "The selected releases go on {artist}.", **Cancel**, and **Add {n} Releases** or **Add 1 Release**. The primary button is unavailable with no selection.
+    - "The selected releases go on {artist}." With a selection from Music Index, a second line comes: "The owner of {title} must confirm this link. Until then, apps show a claim." For more than one such release, the line starts with "The owner of each release from Music Index must confirm the link."
+    - **Cancel** and **Add {n} Releases** or **Add 1 Release**. The primary button is unavailable with no selection.
 
     A release with an artist uses the Artist field (see [ADR 0381](0381-the-start-and-the-add-pages.md) items 42 and 47).
 
@@ -194,7 +196,7 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
     **Remove from This Page** removes the link from the draft of the page. For a collection release, Review writes both sides. See [ADR 0369](0369-review-and-write.md) items 19 to 22. Removal of an outside entry changes no other feed.
     - A group with one channel row or a page that Studio cannot write offers no drag or moves. The removal action stays. The role action uses the conditions above.
     - A release that only names the page follows the channel rows, with "⚠ {page} does not list it yet". It has no handle. Its only menu action, **Add to the List**, puts it first in the channel (item 75).
-    - A channel entry outside the collection keeps its place. The row shows a blank cover, the entry title or address, and "Not in your collection". It has the applicable handle, moves and removal action. It opens no page and has no role action.
+    - A channel entry outside the collection keeps its place. The row shows a blank cover, the entry title or address, and "Not in your collection". It has the applicable handle, moves and removal action. It opens no page and has no role action. When the collection has an outgoing link for the entry ([ADR 0386](0386-the-inbox-and-link-requests.md) item 22), the row also shows "Waiting for the owner" with **Ask to Confirm…**, or "Confirmed on {date}".
 74. A move can move any release entry of the channel, including an entry outside the collection. Each other channel entry keeps its position. **Move to the Top** puts the release before every other release entry. The move is one draft save with Undo and appears in that feed's diff. It stays outside the Catalog change set. See [ADR 0375](0375-undo-and-changed-fields.md) items 1 to 7 for draft Undo.
 75. A new link goes first among the release entries of the publisher channel. This includes creation on an artist page, **Add the Release** and changes to a release field. The user can move it after the add. For a removed link that the user adds again, follow [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 30. For the sequence on the release, see [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 9.
 76. A group page row shows dot, name, type and number of releases or pages, with **⋯** (item 86). A release row shows art, title, type, track count, release date and draft status. Its link roles appear in one line. A curator playlist uses the same row, handle and menu.
@@ -403,6 +405,8 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 
 151. The group menu and the add releases sheet use `POST /feeds/{artist}/releases` with `{"releases": [ID, …]}`. The core checks each release before it changes any. It requires a writable artist page as the target. Each release must be writable and in the collection. A different linked artist on one release stops the whole step. An empty list or a repeated ID also stops the step.
 
+    The body can also have `"music_index": [{"feed_guid": …, "feed_url": …}, …]`, with a maximum of 20 releases that the collection cannot write. For each one, the core reads the hosted feed before a draft changes. The feed must have that GUID and the type `music` or `musicL`. The title and the type come from the hosted feed. The page then gets a link with the role `artist`, and no other feed changes. This is a one-way link. A release that names a different artist page is permitted, because the link is a claim until the owner confirms it. One incorrect release stops the whole step. The error code is `music_index_release`. The sheet shows its message, which names the release or its address.
+
     A release with this artist stays unchanged. The answer gives `changed` and `unchanged` IDs in request sequence. It also gives `notice`, `change_set_id` and `change_set`. The notice is "{n} releases are now on {artist}. Not written yet." or "1 release is now on {artist}. Not written yet."
 152. Each changed release gets the Artist field change of [ADR 0381](0381-the-start-and-the-add-pages.md) item 47. This can also set the author, the following publisher and links on both sides. The batch is one Catalog step and one Undo snapshot. **Undo** restores every changed release and its links. The API removes drafts it started if the operation fails.
 153. The core place comparison includes the artist page as well as the label and publisher. Review treats an artist change as a place change (item 97).
@@ -500,7 +504,7 @@ The agent examines the screenshots first. The operator then examines the screens
 - At 390 px, check the narrow artist and release heads and their **⋯** menus. Check that "Tracks and Sections" is the first item of the release head menu. Check that it opens the release outline. Check the position of **Add** on the artist page.
 - After **Connect**, examine the deep folder notice with a long path at 1280 px and 390 px. Check the "Same GUID" mark and "Files with the same GUID" sheet.
 - Check the "No artist yet" headings and open group menu at 1280 px and 390 px in both themes. Check that each artist group heading has one button. Check the same-name page first and **Make an Artist Page** last. Check the step section and separator. Assign a group. Use **Undo**.
-- Check the start selection and the button in "Add releases to {artist}".
+- Check the start selection and the button in "Add releases to {artist}". Select a release in "On Music Index". Write the page, and check the row "Waiting for the owner" and **Ask to Confirm…** at 1280 px, 761 px and 390 px in both themes.
 - Check the closed node warning on the payee row, person page and wallet page. Check the warning and action in Use the LNURL Address.
 
 Open human checks

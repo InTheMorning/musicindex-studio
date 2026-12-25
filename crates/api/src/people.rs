@@ -1192,6 +1192,15 @@ fn mark_feed_hits(
                 })
             });
             let id = matched.map(|feed| feed.id);
+            // One writable feed with this GUID is sufficient.
+            let writable = matched.is_some_and(|feed| feed.writable)
+                || marks.feeds.iter().any(|feed| {
+                    feed.writable
+                        && feed
+                            .guid
+                            .as_deref()
+                            .is_some_and(|guid| guid.eq_ignore_ascii_case(&hit.feed_guid))
+                });
             let yours = hit.feed_url.as_deref().is_some_and(|url| {
                 studio_core::outside::host_for_address(&marks.connectors, url).is_some()
             });
@@ -1200,7 +1209,7 @@ fn mark_feed_hits(
             value["yours"] = json!(yours);
             value["in_studio_id"] = id.map_or(Value::Null, |id| json!(id));
             if let Some(feed) = matched {
-                value["writable"] = json!(feed.writable);
+                value["writable"] = json!(writable);
                 if let Some(kind) = feed.kept_kind {
                     value["kind_shown"] = json!(kind);
                 }

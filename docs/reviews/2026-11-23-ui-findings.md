@@ -3111,37 +3111,37 @@ The code does not follow the rule:
 - ADR 0381 item 55, `crates/api/ui/app.js:2266`: The search of Welcome has its own result rows with no cover. No second model examined this line. Corrected on 2026-12-24.
 - ADR 0381 item 62, `crates/api/ui/app.js:2013`: Studio does not set "Kind" from the track count of Music Index. (in the code) Corrected on 2026-12-24.
 - ADR 0381 item 66, `crates/api/ui/app.js:1839`: The card of a named page starts a new page. It does not open, add or copy that page. No second model examined this line. Corrected on 2026-12-24.
-- ADR 0383 items 69 and 71, `crates/api/ui/shell.js`: Label and curator pages have no row "Link a Release". No second model examined this line.
+- ADR 0383 items 69 and 71, `crates/api/ui/shell.js`: Label and curator pages have no row "Link a Release". No second model examined this line. Examined on 2026-12-25: the two pages have the row when an eligible release exists. The code and the items agree.
 - ADR 0368 item 18, `crates/core/src/manual_upload.rs`: On a host that does not keep file names, the first feed address is a pasted address. Studio does not ask Music Index about it. Review cannot show the panel, because it does not know the address. Thus the title field needs a place in the upload sheet.
 - ADR 0367 item 26, `crates/core/src/feed/sync.rs`: A new track or a new credit went before the present ones when the feed had them after a live show or after the tracks. The writer looked for a place after an element that did not exist. Corrected on 2026-12-24.
-- ADR 0382 item 38, `crates/api/src/routes.rs`: The notice of a failed index read shows in Review only. A read that fails at the write gives no notice.
+- ADR 0382 item 38, `crates/api/src/routes.rs`: The notice of a failed index read shows in Review only. A read that fails at the write gives no notice. Decided on 2026-12-25: the code stays, and the item says so.
 
 The rule and a test do not agree, or the rule has two meanings. Decide the rule first, then correct the code or the record:
 
-- ADR 0363 item 26, `crates/api/src/workspace.rs:2066`: The signer key stays available until the session ends, as archived ADR 0056 item 14 specifies.
-- ADR 0364 item 10, `crates/core/src/apps.rs:993`: The test measures expiry from issue, so a late pairing leaves less time to detect reuse.
+- ADR 0363 item 26, `crates/api/src/workspace.rs:2066`: The signer key stays available until the session ends, as archived ADR 0056 item 14 specifies. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0364 item 10, `crates/core/src/apps.rs:993`: The test measures expiry from issue, so a late pairing leaves less time to detect reuse. Decided on 2026-12-25: the code stays, and the item says so.
 - ADR 0366 item 46, `crates/core/src/address.rs:259`, `crates/api/src/tests/host_address_move.rs:229`: The remote host test keeps one stored path and omits the pointer, so a separate old address can stop working.
-- ADR 0370 item 23, `crates/api/ui/app.js:7533`, `crates/api/ui-tests/outsidecheck.test.mjs:464`: A test requires the previous result immediately, so the user can see a warning before startup checks finish.
-- ADR 0371 item 10, `crates/api/ui/audio.js:59`, `crates/api/ui-tests/audio.test.mjs:81`: The test suppresses the duration notice until a read fails, so a missing value alone gives no advice.
-- ADR 0372 item 38, `crates/api/ui/filedrop.js:57`, `crates/api/ui-tests/filedrop.test.mjs:85`: A test requires the drop outline to disappear after five seconds without a different drag event.
-- ADR 0372 item 61, `crates/core/src/pipeline.rs:2897`: With OP3 on, Studio also adds the prefix to replacement audio, and item 61 gives conflicting instructions.
-- ADR 0373 item 22, `crates/api/ui-tests/pages.test.mjs:316`: The test keeps Feed facts on the first publisher page, so Settings lacks the fold.
-- ADR 0376 item 51, `crates/api/ui/editor.js:5819`, `crates/api/ui-tests/pages.test.mjs:316`: The publisher page test puts Feed facts on the first page, so the user cannot find it in Settings.
+- ADR 0370 item 23, `crates/api/ui/app.js:7533`, `crates/api/ui-tests/outsidecheck.test.mjs:464`: A test requires the previous result immediately, so the user can see a warning before startup checks finish. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0371 item 10, `crates/api/ui/audio.js:59`, `crates/api/ui-tests/audio.test.mjs:81`: The test suppresses the duration notice until a read fails, so a missing value alone gives no advice. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0372 item 38, `crates/api/ui/filedrop.js:57`, `crates/api/ui-tests/filedrop.test.mjs:85`: A test requires the drop outline to disappear after five seconds without a different drag event. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0372 item 61, `crates/core/src/pipeline.rs:2897`: With OP3 on, Studio also adds the prefix to replacement audio, and item 61 gives conflicting instructions. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0373 item 22, `crates/api/ui-tests/pages.test.mjs:316`: The test keeps Feed facts on the first publisher page, so Settings lacks the fold. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0376 item 51, `crates/api/ui/editor.js:5819`, `crates/api/ui-tests/pages.test.mjs:316`: The publisher page test puts Feed facts on the first page, so the user cannot find it in Settings. Decided on 2026-12-25: the code stays, and the item says so.
 - ADR 0377 item 47, `crates/api/ui/recipients.js:199`, `crates/api/ui-tests/recipients.test.mjs:212`: The test uses the first address as the title of an unnamed wallet, so the address appears twice.
 - ADR 0377 item 52, `crates/api/ui/recipients.js:589`, `crates/api/ui-tests/recipients.test.mjs:386`: The operation row test lists places and counts without a feed type, so similar titles are hard to distinguish.
-- ADR 0379 item 42, `crates/api/ui/peoplepages.js:1489`, `crates/core/src/change_set.rs:4104`: The tested removal operation also removes matching track and live show credits when the user writes the change set.
-- ADR 0379 item 68, `crates/api/ui/people.js:1398`, `crates/api/ui-tests/people.test.mjs:2379`: The test requires different source text for a suggestion and its saved value, so the wording changes after acceptance.
-- ADR 0382 item 129, `crates/core/src/feed_delete.rs:310`, `crates/core/tests/feed_delete.rs:473`: The restore test requires the original bytes, so a previously visible feed can return with hiding off.
-- ADR 0383 item 75, `crates/core/src/publisher.rs:1641`, `crates/core/tests/publisher.rs:3035`: A test keeps earlier unrelated entries first, so the new release can appear later in the channel.
-- ADR 0383 items 149 and 150, `crates/api/ui/shell.js:1125`, `crates/api/ui-tests/shell.test.mjs:1864`: The test groups "A & B" with "A and B", so Studio can select a different artist's releases.
-- ADR 0383 items 17, 48 and 50, `crates/api/ui/shell.js:942`, `crates/api/ui-tests/shell.test.mjs:782`: The count test treats an artist with a second label role as a label, so the tree can miscount artists.
-- ADR 0384 item 118, `crates/core/src/inventory.rs:929`: The planner can put new artwork with most existing files, as archived ADR 0359 item 24 specifies.
-- ADR 0384 item 119, `crates/core/src/host_layout.rs:300,1458`: The test accepts a different filename inside the audio folder, so Studio can report a pattern instead of Mixed.
-- ADR 0384 item 148, `crates/core/src/review.rs:2664`, `crates/core/tests/pipeline.rs:9975`: The test uses the draft base and index membership, so Review can misreport which address Music Index has.
-- ADR 0385 item 36, `crates/server/src/import.rs:181`, `crates/api/ui-tests/move.test.mjs:156`: The import test requires an email field when the manifest has none, and the server accepts that address.
-- ADR 0385 item 37, `crates/api/src/collections.rs:395`: Replacement keeps the imported vault locked with its original opening methods, as archived ADR 0176 item 9 specifies.
-- ADR 0388 item 11, `crates/core/src/missing_file.rs:305`, `crates/api/src/tests/feed_check.rs:790`: The test requires a Notice for a planned upload, so the user sees a lower severity than the archived Warning.
-- ADR 0388 item 48, `crates/api/ui/feedcheck.js:375`, `crates/api/ui-tests/feedcheck.test.mjs:40`: The narrow view removes the final period, as its test requires.
+- ADR 0379 item 42, `crates/api/ui/peoplepages.js:1489`, `crates/core/src/change_set.rs:4104`: The tested removal operation also removes matching track and live show credits when the user writes the change set. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0379 item 68, `crates/api/ui/people.js:1398`, `crates/api/ui-tests/people.test.mjs:2379`: The test requires different source text for a suggestion and its saved value, so the wording changes after acceptance. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0382 item 129, `crates/core/src/feed_delete.rs:310`, `crates/core/tests/feed_delete.rs:473`: The restore test requires the original bytes, so a previously visible feed can return with hiding off. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0383 item 75, `crates/core/src/publisher.rs:1641`, `crates/core/tests/publisher.rs:3035`: A test keeps earlier unrelated entries first, so the new release can appear later in the channel. Examined on 2026-12-25: the item puts the link first among the release entries, and the code does that.
+- ADR 0383 items 149 and 150, `crates/api/ui/shell.js:1125`, `crates/api/ui-tests/shell.test.mjs:1864`: The test groups "A & B" with "A and B", so Studio can select a different artist's releases. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0383 items 17, 48 and 50, `crates/api/ui/shell.js:942`, `crates/api/ui-tests/shell.test.mjs:782`: The count test treats an artist with a second label role as a label, so the tree can miscount artists. Examined on 2026-12-25: item 17 puts `label` before `artist`, so the first level role is Label. The code and the items agree.
+- ADR 0384 item 118, `crates/core/src/inventory.rs:929`: The planner can put new artwork with most existing files, as archived ADR 0359 item 24 specifies. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0384 item 119, `crates/core/src/host_layout.rs:300,1458`: The test accepts a different filename inside the audio folder, so Studio can report a pattern instead of Mixed. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0384 item 148, `crates/core/src/review.rs:2664`, `crates/core/tests/pipeline.rs:9975`: The test uses the draft base and index membership, so Review can misreport which address Music Index has. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0385 item 36, `crates/server/src/import.rs:181`, `crates/api/ui-tests/move.test.mjs:156`: The import test requires an email field when the manifest has none, and the server accepts that address. Decided on 2026-12-25: the code stays, and the item says so.
+- ADR 0385 item 37, `crates/api/src/collections.rs:395`: Replacement keeps the imported vault locked with its original opening methods, as archived ADR 0176 item 9 specifies. Examined on 2026-12-25: the code and the item agree.
+- ADR 0388 item 11, `crates/core/src/missing_file.rs:305`, `crates/api/src/tests/feed_check.rs:790`: The test requires a Notice for a planned upload, so the user sees a lower severity than the archived Warning. Examined on 2026-12-25: ADR 0384 item 126 gives the Notice. The code and the records agree.
+- ADR 0388 item 48, `crates/api/ui/feedcheck.js:375`, `crates/api/ui-tests/feedcheck.test.mjs:40`: The narrow view removes the final period, as its test requires. Decided on 2026-12-25: the code stays, and the item says so.
 
 ### Finding 231: the tag v0.1.0-rc.44 is on a commit with the version rc.43
 

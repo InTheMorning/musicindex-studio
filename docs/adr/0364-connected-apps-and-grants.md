@@ -27,7 +27,7 @@ A feed grant lets one connected app manage the live items of one feed. In a gran
 9. The user gives the pairing text to the app. The app makes its key pair and signs `POST /app/v1/pair` with the new key. The body contains `code` and `live_value_origin`. Studio uses the code hash to find the waiting app. It records the public key and live value origin and makes the app active.
 
    Studio sends no long-term secret to the app. The app sends no long-term secret to the user.
-10. An unknown or expired code gives 401 `app_code_invalid`. A code that an app used in the last 15 minutes gives 409 `app_code_used`. The error tells the user that a different program possibly used the pairing text and that the user must remove that app. A key active in a different account gives 409 `app_key_in_use`.
+10. An unknown or expired code gives 401 `app_code_invalid`. A used code gives 409 `app_code_used` until 15 minutes after its start. The error tells the user that a different program possibly used the pairing text and that the user must remove that app. A key active in a different account gives 409 `app_key_in_use`.
 11. The live value origin is the scheme, host and port of the address where listeners get the live value. It uses `https` or `wss`. The origin has no path. An invalid origin gives 400 `live_value_origin_invalid`. To change the origin, the user connects the app again.
 
 ### Signed requests and the server index

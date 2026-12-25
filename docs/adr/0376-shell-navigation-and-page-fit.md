@@ -141,7 +141,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     At 760 px or less, a feed or track page has one row of segments with horizontal scroll. The row holds only the tabs. It has no select menu or "‹ Sections".
 
     Each tab has the width of its label plus padding. The selected tab moves into view. Each edge with a tab out of view has a fade. See [ADR 0373](0373-editor-pages-and-fields.md) items 11 and 12 and musicindex ADR 0051 R-SEG-1 item 9.
-51. The first feed page has no row for Payments, Credits or Settings. "Feed facts" is a fold that starts closed. On a publisher page, it is in Settings. On other feed pages, it is on the first page. See [ADR 0383](0383-catalog-and-overview.md) items 66 and 84.
+51. The first feed page has no row for Payments, Credits or Settings. "Feed facts" is a fold that starts closed. It is on the first page of each feed, in the section "Feed" ([ADR 0373](0373-editor-pages-and-fields.md) item 22). See [ADR 0383](0383-catalog-and-overview.md) items 66 and 84.
 52. The tabs of a feed page are in `pageTabs` of `crates/api/ui/shell.js`. `pages.js` gives the tabs of a track page from its sections, as for the person page and Settings (item 95, [ADR 0373](0373-editor-pages-and-fields.md) item 35).
 
 ### The Editor Pages

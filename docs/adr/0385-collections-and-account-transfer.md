@@ -101,7 +101,7 @@ An account archive moves the collection, library and host secrets between server
     - The list in item 30 does not include an entry in the archive.
     - The vault has only a passkey wrapper. A passkey works only at the server origin for which Studio registered it. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 29.
 
-36. The user opens the imported vault with its passphrase, recovery key or Nostr signer. A replacement vault stays locked until the user opens it. A new server makes the account with the method that opens the vault. An email account uses the email in the manifest. A vault that opens proves the sign-in. See [ADR 0362](0362-vault-and-keys.md) item 4.
+36. The user opens the imported vault with its passphrase, recovery key or Nostr signer. A replacement vault stays locked until the user opens it. A new server makes the account with the method that opens the vault. An email account uses the email in the manifest. When the manifest has none, the user types an email address. A vault that opens proves the sign-in. See [ADR 0362](0362-vault-and-keys.md) item 4.
 37. The import keeps the vault, collection and library as they are, subject to this item and item 38. Studio migrates an older collection schema. The import changes no feed and writes nothing to a file host.
 
     At the end of a desktop import, Studio asks for a new passphrase if the vault has no passphrase wrapper. Studio adds the passphrase wrapper. With "Unlock on this computer", Studio then adds the device wrapper. See [ADR 0362](0362-vault-and-keys.md) items 38 and 52.

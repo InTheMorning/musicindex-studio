@@ -66,7 +66,7 @@ The server shell lets users work on their collections from a browser. Each user 
     If no relay connects and the network policy refused an address, item 65 applies. If all connections fail for other causes, the exchange gives `Unavailable` as soon as the connection attempts end. The server gives `signer_unavailable`. The UI says "Studio cannot reach the relay of the signer. Try again later."
 
     The server permits 4 pending `nostrconnect://` connections for each client address. A fifth pending connection gives 429 `too_many_attempts`.
-26. Each NIP-46 connection has a new client key. The server keeps the client key only in memory. It clears the key at the end of the session. If the vault window ends first, it clears the key then. After a restart, the user connects the signer again when Studio needs it.
+26. Each NIP-46 connection has a new client key. The server keeps the client key only in memory. It clears the key at the end of the session. The key stays when the vault window ends first, so the same signer can open the vault again. After a restart, the user connects the signer again when Studio needs it.
 27. NIP-46 sign-in asks the signer for its public key and a signature of the event in item 18. For sign-in and unlock, the server asks the signer to decrypt the Nostr wrapper with NIP-44. A new unlock needs approval at the remote signer, also when the vault is open.
 
     At sign-up, the server asks the signer to decrypt its wrapper and compares the result with the vault key. A different value gives 502 `signer_invalid`. The server removes the new account and releases its invite code if it used one.

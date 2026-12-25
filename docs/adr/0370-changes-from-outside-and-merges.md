@@ -60,7 +60,7 @@ Studio can see a different file at the public address of a feed. It can also fin
 
 21. For `changed`, the feed page shows a Warning with the triangle icon. The answer gives `draft_edited` under [ADR 0369](0369-review-and-write.md) item 3. The UI selects the buttons only from `draft_edited`.
 22. With no edits, **Take the New File** reads the public file again. **Show What Changed** opens the comparison in Review. The comparison lists only the public changes and changes no draft.
-23. With edits, the warning adds "You have edits that are not written." It shows only if the feed waits for a choice or the change came after the start step. Studio preserves each edit unless the user confirms its removal.
+23. With edits, the warning adds "You have edits that are not written." It shows only if the feed waits for a choice or the change came after the start step. Until the read of the page ends, the page shows the known result of the last check. Studio preserves each edit unless the user confirms its removal.
    - **Merge My Edits…** opens the merge in Review.
    - **Take the New File, Discard My Edits…** asks the user to confirm. After a confirmation, Studio discards the draft and reads the public file again.
    - **Keep My Draft** hides the warning until the public file changes again. A later write still checks for a conflict.

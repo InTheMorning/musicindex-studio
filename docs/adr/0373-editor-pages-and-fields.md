@@ -75,7 +75,7 @@ The core applies the rules for feed data. The editor shows the current values an
 21. The first field section is flat on a playlist, on a publisher page and on an album that is not a release. That section has tier `identity`. Its field sequence is Title, the author field, Nostr profile, Artwork, Description, Website and Explicit. The author field is "Artist" on an album, "Author" on a playlist and "Name" on a publisher page.
 
     "Explicit" comes last in each flat field list. On a release it comes last in "This release". [ADR 0380](0380-live-shows-playlists-and-podcasts.md) gives the podcast editor.
-22. The "Feed" section has tier `setup`. Its first row is "Hide from apps". On a release, "Nostr profile" precedes that row.
+22. The "Feed" section has tier `setup`. Its first row is "Hide from apps". On a release, "Nostr profile" precedes that row. The fold "Feed facts" follows that row on each feed page.
 
     On a publisher page, the fold "Feed facts" is in **Settings**. On each other feed page, it follows "Hide from apps" on the first tab. The fold starts closed ([ADR 0376](0376-shell-navigation-and-page-fit.md) item 51). The first tab has no row for Payments, Credits or Settings. Playlist tracks stay on **Tracks** ([ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 5).
 23. "Nostr profile" holds the key of the feed, as [ADR 0378](0378-credits-and-nostr-keys.md) items 2 and 32 specify. The artist key belongs on the artist page and in the artist's credit. Studio does not propose the artist page key for the release feed.

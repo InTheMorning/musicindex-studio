@@ -172,7 +172,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 ### The Release List
 
-47. The release list is always below the header and above the tabs. At 760 px or less, its line starts closed each time the page opens. The line uses the target height and is a button with `aria-expanded`. It shows a mark, the list title and a chevron. It opens and closes the six rows in place.
+47. The release list is always below the header and above the tabs. At 760 px or less, its line starts closed each time the page opens. The line uses the target height and is a button with `aria-expanded`. It shows a mark, the list title without its last period and a chevron. It opens and closes the six rows in place.
 
     When the row "Feed check" has **Show**, the line also shows "Feed check: " and the row text in the muted color. This part moves to a second line when the two parts do not fit. The accessible name separates the two parts with " · ". A cross takes priority over "–", and "–" takes priority over "✓".
 

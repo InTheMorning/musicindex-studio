@@ -128,7 +128,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 | 7 | A followed URL or the destination is not a global address (item 34) | 1 |
 
 37. The refusal gives the condition and each hop with its URL and result. The write gives the code `bad_move_link`. Studio has no override.
-38. A failed read of the index gives a notice and no refusal.
+38. A failed read of the index gives a notice in Review and no refusal. A read that fails at the write gives no second notice.
 39. Condition 5 requires the index lookup by URL. A stale row can stop a correct move until the index operator acts.
     The refusal explains this limit. For the lookup, see [ADR 0368](0368-feed-types-and-feed-identity.md) item 18.
     A move with **Replace the File** has the typed confirmation of [ADR 0368](0368-feed-types-and-feed-identity.md) item 17.
@@ -430,7 +430,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 127. The notice of item 124 is the only place for **Put the File Back**. It also shows for a feed that is visible.
 128. **Put the File Back** calls `POST /feeds/{id}/delete/restore`, shows the returned draft and opens Review.
      The user writes the draft under [ADR 0369](0369-review-and-write.md) items 1 to 4. A discard returns to the state after the delete.
-129. The file comes back as it was at the delete, with "Hide from apps" on.
+129. The file comes back as it was at the delete. The switch "Hide from apps" keeps its value from that file.
      The UI uses the returned draft. A route error, such as a file already at the path, shows by **Put the File Back** in the notice.
 
 ### A Write Of Only Deletions

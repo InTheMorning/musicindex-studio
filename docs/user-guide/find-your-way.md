@@ -108,6 +108,7 @@ Select **Artist Page** or **Label Page** to edit that page.
 **No artist yet** lists the releases that have no artist page.
 The list groups releases by artist name. The search limits the releases that each group step changes.
 Open **Add to an Artist Page** for the group. Select **Make an Artist Page** to make a page and add the releases. To use an existing page, select its name in the menu.
+A read-only release stays in the group, because Studio cannot write it.
 
 **Podcasts** lists podcast feeds. See [Podcasts](podcasts.md).
 **Other feeds** lists feeds that Studio does not edit. Their page shows only the facts of the feed.

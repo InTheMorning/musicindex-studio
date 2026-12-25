@@ -395,11 +395,13 @@ Overview shows the collection and gives access to drafts and notices. The Catalo
 149. Only the "No artist yet" list groups by artist name. The comparison is `nameMatchKey` in `crates/api/ui/shell.js`. It gives the same key as `name_match_key` in `crates/core/src/people.rs`, which compares names for a proposal in People. Thus "A & B" and "A and B" are one group. The user sees each release before the assignment. The heading uses the author of the first release by title from A to Z and gives the count, as in "Mike Epting · 7 releases". Groups go A to Z. "No artist name" comes last and holds empty authors.
 
     A search hides nonmatching rows and empty groups. The count and the action of the heading use only the rows that show.
-150. Each group heading has one button, **Add to an Artist Page**, which opens a `MenuControl` menu. Use the name comparison of item 149 to find the artist page with the name of the group. The same-name writable artist page comes first with "Same name as these releases". The other writable artist pages follow by name, with no duplicate. "No artist name" uses the same menu without the same-name item. Selecting a page assigns it to the shown releases in the Catalog change set.
+150. Each group heading has one button, **Add to an Artist Page**, which opens a `MenuControl` menu. Use the name comparison of item 149 to find the artist page with the name of the group. The same-name writable artist page comes first with "Same name as these releases". The other writable artist pages follow by name, with no duplicate. "No artist name" uses the same menu without the same-name item. Selecting a page assigns it to the shown releases that Studio can write in the Catalog change set.
+
+    A shown release that Studio cannot write stays in the group. A line below the heading says "Studio cannot write 1 release of this group. That release stays here." For more, it says "Studio cannot write {n} releases of this group. Those releases stay here." With no release that Studio can write, the heading has no button.
 
     See [ADR 0381](0381-the-start-and-the-add-pages.md) items 71 and 72 for "Needs a step first" and its actions. Its empty menu line is "No artist page that Studio can write." After the page choices and any step section, a separator precedes **Make an Artist Page**. When there are no choices, the empty line takes the place of the separator.
 
-    **Make an Artist Page** opens "Make a new artist page" with the group name. For "No artist name", the Name field starts empty. **Make the Page** creates it and assigns it to the shown releases.
+    **Make an Artist Page** opens "Make a new artist page" with the group name. For "No artist name", the Name field starts empty. **Make the Page** creates it and assigns it to the shown releases that Studio can write.
 
 ### One Step For Many Releases
 

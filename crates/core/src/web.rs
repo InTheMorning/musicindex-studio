@@ -138,7 +138,8 @@ pub struct WebFile {
 pub struct Web {
     agent: ureq::Agent,
     /// The client for [`Web::get_to_file`]. It has no time limit for the
-    /// whole transfer, because a large file takes minutes.
+    /// whole transfer, because a large file takes minutes. Each read has a
+    /// limit, so a server that sends nothing more cannot stop Studio.
     transfer: ureq::Agent,
     /// The client for [`Web::server_date`]. It has a limit of 5 seconds and
     /// follows no redirect (ADR 0127 item 13).
@@ -164,6 +165,10 @@ impl Web {
     /// redirect, and it uses no proxy from the environment (ADR 0057).
     #[must_use]
     pub fn with_policy(policy: &NetPolicy) -> Self {
+        Self::with_read_limit(policy, TRANSFER_READ_LIMIT)
+    }
+
+    fn with_read_limit(policy: &NetPolicy, read_limit: Duration) -> Self {
         let config = ureq::Agent::config_builder()
             .proxy(net::proxy(policy))
             .timeout_global(Some(Duration::from_secs(20)))
@@ -175,6 +180,7 @@ impl Web {
             .proxy(net::proxy(policy))
             .timeout_connect(Some(Duration::from_secs(20)))
             .timeout_recv_response(Some(Duration::from_secs(20)))
+            .timeout_per_read(Some(read_limit))
             .http_status_as_error(false)
             .max_redirects(5)
             .user_agent(net::USER_AGENT)
@@ -281,6 +287,9 @@ impl Web {
         })
     }
 }
+
+/// The longest wait for the next bytes of a large file.
+const TRANSFER_READ_LIMIT: Duration = Duration::from_secs(60);
 
 /// The most bytes of the body of a 404 answer that [`WebError::body`] keeps.
 const NOT_FOUND_BODY_BYTES: u64 = 16 * 1024;
@@ -849,6 +858,41 @@ pub fn host_of(url: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::testing::TestServer;
+
+    /// A server that sends `answer` to each request, keeps the connection
+    /// open and sends nothing more.
+    fn silent_server(answer: &'static str) -> String {
+        use std::io::{Read as _, Write as _};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let mut open = Vec::new();
+            for mut stream in listener.incoming().flatten() {
+                let _ = stream.read(&mut [0; 4096]);
+                let _ = stream.write_all(answer.as_bytes());
+                open.push(stream);
+            }
+        });
+        format!("http://{address}/a.mp3")
+    }
+
+    #[test]
+    fn a_large_file_read_stops_when_the_server_sends_nothing_more() {
+        let web = Web::with_read_limit(&NetPolicy::Open, Duration::from_millis(200));
+        for answer in [
+            "HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nabc",
+            "HTTP/1.1 302 Found\r\nLocation: /b.mp3\r\n\r\n",
+        ] {
+            let url = silent_server(answer);
+            let (send, receive) = std::sync::mpsc::channel();
+            let web = web.clone();
+            std::thread::spawn(move || send.send(web.hash_file(&url, 1_000_000)));
+            let result = receive.recv_timeout(Duration::from_secs(10)).expect(
+                "finding 239: a read of a large file has a limit for each read. Fix: keep timeout_per_read on the transfer client of web.rs",
+            );
+            assert_eq!(result.unwrap_err().kind(), WebErrorKind::Network);
+        }
+    }
 
     #[test]
     fn a_file_reads_and_errors_have_a_kind() {

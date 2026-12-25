@@ -1845,6 +1845,19 @@ test('the menu has the missing parts after pages and before the separator (ADR 0
     ['No role · No file host', 'No file host']);
 });
 
+test('an artist group adds only the releases that Studio can write (ADR 0383 item 150)', () => {
+  const message = 'ADR 0383 item 150: a read-only release stays in its group. Fix artistNameGroups in crates/api/ui/shell.js.';
+  const release = (id, author, connector_id) => ({ ...album, id, title: `T${id}`, author, connector_id });
+  const groups = groupedNames([
+    release(1, 'Amy', 'c1'), release(2, 'Amy', null), release(3, 'Bo', null), release(4, 'Bo', null), release(5, 'Cy', 'c1'),
+  ]);
+  assert.deepEqual(groups.map((group) => [group.count, group.writable.map((row) => row.id), group.readOnlyLine]), [
+    [2, [1], 'Studio cannot write 1 release of this group. That release stays here.'],
+    [2, [], 'Studio cannot write 2 releases of this group. Those releases stay here.'],
+    [1, [5], null],
+  ], message);
+});
+
 test('artist group actions use only searched rows (ADR 0322 item 15)', () => {
   const message = 'ADR 0322 item 15: filter before grouping and assigning releases. Fix artistNameGroups and releasesList.';
   const groups = groupedNames(nameFeeds, 'zebra');

@@ -1164,6 +1164,14 @@ export function nameMatches(texts, query) {
   return texts.some((text) => form(String(text ?? '')).includes(wanted));
 }
 
+// The line for the releases of a name group that Studio cannot write (ADR 0383
+// item 150).
+function readOnlyLine(count) {
+  if (count === 0) return null;
+  return count === 1 ? 'Studio cannot write 1 release of this group. That release stays here.'
+    : `Studio cannot write ${count} releases of this group. Those releases stay here.`;
+}
+
 // Group only the shown rows (ADR 0322 items 14 and 15, ADR 0344).
 export function artistNameGroups(rows, feeds) {
   const list = feeds || [];
@@ -1178,8 +1186,10 @@ export function artistNameGroups(rows, feeds) {
     groups.get(key).rows.push(row);
   }
   return [...groups.values()].sort((a, b) => !a.key ? 1 : !b.key ? -1 : compareNames(a.name, b.name))
+    .map((group) => ({ ...group, writable: group.rows.filter((row) => !isReadOnly(byId.get(row.id))) }))
     .map((group) => ({
       ...group,
+      readOnlyLine: readOnlyLine(group.rows.length - group.writable.length),
       count: group.rows.length,
       countText: `${group.name} · ${group.rows.length} ${group.rows.length === 1 ? 'release' : 'releases'}`,
       match: group.key ? pages.find((page) => nameMatchKey(page.title) === group.key) || null : null,

@@ -5717,15 +5717,16 @@ function GroupPage({ feeds, allFeeds, connectors, marked, group, changedFeeds, o
         ? groups.map((artistGroup) => html`<section class="overview-group" key=${artistGroup.key}>
           ${group === 'none' && html`<div class="releases-head artist-name-head">
             <h2 class="overview-heading">${artistGroup.countText}</h2>
-            <div class="actions">
+            ${artistGroup.writable.length > 0 && html`<div class="actions">
               <${MenuControl} buttonLabel="Add to an Artist Page" menuLabel="Artist pages" disabled=${action.busy}
                 className="host-pick-wrap"
                 items=${artistMenuItems(artistGroup).map((entry) => ({ ...entry,
                   content: entry.line ? html`<span class="text"><span class="label">${entry.label}</span><span class="address">${entry.line}</span></span>${entry.step && html`<span aria-hidden="true">›</span>`}` : undefined,
                 }))}
-                onSelect=${(entry) => entry.make ? setMaking(artistGroup) : entry.step ? setPageStep({ feed: feeds.find((feed) => feed.id === entry.id), group: artistGroup }) : assign(entry.id, artistGroup.rows, artistGroup.key)} />
-            </div>
+                onSelect=${(entry) => entry.make ? setMaking(artistGroup) : entry.step ? setPageStep({ feed: feeds.find((feed) => feed.id === entry.id), group: artistGroup }) : assign(entry.id, artistGroup.writable, artistGroup.key)} />
+            </div>`}
           </div>`}
+          ${artistGroup.readOnlyLine && html`<p class="hint">${artistGroup.readOnlyLine}</p>`}
           ${group === 'none' && actionKey === artistGroup.key && html`<${ErrorNotice} error=${action.error} action="Studio could not add the releases." />`}
           <${RowList} as="ul" className="releases-list rows" mode="list" selector=":scope > li > button">
             ${artistGroup.rows.map((row) => {
@@ -5753,12 +5754,12 @@ function GroupPage({ feeds, allFeeds, connectors, marked, group, changedFeeds, o
       onClose=${() => setPageStep(null)} onConnect=${() => { setPageStep(null); onConnect(); }}
       onDone=${async (id) => {
         await onListChanged?.();
-        await assign(id, pageStep.group.rows, pageStep.group.key);
+        await assign(id, pageStep.group.writable, pageStep.group.key);
         setPageStep(null);
       }} />`}
     ${making && html`<${AddFeedRowSheet} open="publisher" connectors=${connectors} feeds=${allFeeds}
       start=${{ title: making.key ? making.name : '', role: 'artist' }} onConnect=${onConnect} onClose=${() => setMaking(null)}
-      onAdded=${async (page) => { const { rows, key } = making; setMaking(null); await onListChanged?.(); await assign(page.id, rows, key); }} />`}
+      onAdded=${async (page) => { const { writable, key } = making; setMaking(null); await onListChanged?.(); await assign(page.id, writable, key); }} />`}
   </div>`;
 }
 

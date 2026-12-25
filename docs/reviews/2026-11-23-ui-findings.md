@@ -3255,7 +3255,7 @@ Found on 2026-12-25 by the main session in the code, during task 369.
 
 In "No artist yet", a name group can contain a release that Studio cannot write. **Add to an Artist Page** sends each release of the group. The core then refuses the full step with "feed {ID} has no connector, so Studio cannot write it". The other releases of the group stay without an artist.
 
-Status: open. The sheet "Add releases to {artist}" had the same fault. Task 369 corrected it there ([ADR 0383](../adr/0383-catalog-and-overview.md) item 71).
+Status: corrected on 2026-12-25. The button adds only the releases that Studio can write. A line gives the number of the other releases ([ADR 0383](../adr/0383-catalog-and-overview.md) item 150). The sheet "Add releases to {artist}" had the same fault. Task 369 corrected it there (item 71 of the same record).
 
 ### Finding 239: a second request to an HTTP/1.0 server can fail
 
@@ -3265,4 +3265,8 @@ Studio read some feeds in sequence from a test server that uses HTTP/1.0 and clo
 
 The library `ureq` 3.5.0 makes the requests. It can use a connection again that the server closes. This cause is an inference. The change list of `ureq` 3.5.1 names a correction of the connection reuse. An HTTP/1.0 server that sends no `Connection: close` can give the same failure for a user. Such servers are rare.
 
-Status: open. Update `ureq` to 3.5.2 and do the same test. Version 3.6.0 also changes the TLS key exchange library, and that change needs its own check.
+Status: corrected on 2026-12-25. Studio uses `ureq` 3.5.2. In the same test with many requests at the same time, version 3.5.0 failed on approximately 900 to 1160 of each 4000 requests. Version 3.5.2 had no failure in 7 runs of 4000 requests. Version 3.6.0 also changes the TLS key exchange library, and that change needs its own check.
+
+Operator choice, open: each read of a large file now has a time limit. The limit is 60 seconds for a web address, 120 seconds for S3 and 300 seconds for Blossom. Before, a server that sent nothing more could stop a download with no end.
+
+The new `ureq` version also waits for the end of a redirect that gives no length. If the server then keeps the connection open, the request ends with an error. Version 3.5.0 followed such a redirect. An upload to a server that stops its read still has no limit.

@@ -39,6 +39,11 @@ export const ALSO_WRITE_HINT = 'A link is written on its two feeds.';
 // A page row is in Review of a release, and a release row is in Review of a
 // page.
 function linkNote(page, title, reviewed, viaTitle) {
+  if (page.change === 'role_changed') {
+    return page.side === 'release'
+      ? `Changes the role of ${reviewed} on ${title}.`
+      : `Changes the role of the link to ${page.via ? viaTitle : reviewed} on ${title}.`;
+  }
   const added = page.change !== 'removed';
   if (page.side === 'release') {
     return added

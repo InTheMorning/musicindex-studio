@@ -9,6 +9,7 @@ export const MANUAL_UPLOAD_TEXT = {
   readFailed: 'Studio could not read this address.',
   feedDifferent: 'The file at this address is not the file that Studio saved. Upload the saved file again.',
   review: 'Review the Feed',
+  approve: 'Approve the Changes',
   reviewHint: 'Each file is on the file host. Studio put their addresses into the feed. Review the feed, then save it.',
   filesNotChecked: 'Check each file row before you save the feed.',
   addressBefore: (address) => `Before: ${address}`,

@@ -6334,6 +6334,70 @@ fn draft_source(w: &Workspace, id: FeedId) -> Result<Option<Feed>, ApiError> {
     Ok(source)
 }
 
+/// Each bad key of a draft. The hosted feed can keep its bad key, so that key
+/// has the mark `hosted` and stops no write (ADR 0378 item 5).
+fn bad_key_entries(model: &Feed, base: Option<&Feed>) -> Vec<Value> {
+    let new_bad_keys = model.new_bad_keys(|| base.cloned());
+    model
+        .bad_keys()
+        .into_iter()
+        .map(|key| {
+            let mut entry = json!(key);
+            if !new_bad_keys.contains(&key) {
+                entry["hosted"] = json!(true);
+            }
+            entry
+        })
+        .collect()
+}
+
+/// Each field that stops the write of a draft: an address that is not
+/// correct, a support link with no address and a bad key (ADR 0369 item 41,
+/// ADR 0373 item 50). A field of a track or of a live item also gives the
+/// GUID of that item, so that Review can open its page. An address with only
+/// spaces is one missing address.
+fn bad_field_entries(model: &Feed, base: Option<&Feed>) -> Vec<Value> {
+    let mut missing = model.empty_support_addresses();
+    let mut addresses = model.bad_addresses();
+    addresses.retain(|address| missing.iter().all(|empty| empty.field != address.field));
+    for empty in &mut missing {
+        empty.value.clear();
+    }
+    let addresses = addresses
+        .into_iter()
+        .chain(missing)
+        .map(|address| json!(address));
+    let keys = bad_key_entries(model, base).into_iter().map(|mut key| {
+        key["key"] = json!(true);
+        key
+    });
+    addresses
+        .chain(keys)
+        .map(|mut entry| {
+            if let Some(guid) = entry["field"]
+                .as_str()
+                .and_then(|field| item_guid_of(model, field))
+            {
+                entry["guid"] = json!(guid);
+            }
+            entry
+        })
+        .collect()
+}
+
+/// The GUID of the track or of the live item that the model path names.
+fn item_guid_of<'a>(model: &'a Feed, field: &str) -> Option<&'a str> {
+    let mut parts = field.split('/');
+    let list = parts.next()?;
+    let index: usize = parts.next()?.parse().ok()?;
+    let item = match list {
+        "items" => &model.items.get(index)?.value,
+        "live_items" => &model.live_items.get(index)?.value.item,
+        _ => return None,
+    };
+    item.guid.as_deref()
+}
+
 /// The draft as the UI edits it: the model, its revision, `changed`,
 /// `bad_addresses`, `bad_keys`, `hidden` and `live_problems` (ADR 0065 item 9,
 /// ADR 0074, ADR 0161 item 6). It also gives `proposals`, the People values
@@ -6357,20 +6421,7 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
     let changed = pipeline::draft_changed(&w.collection, id)?;
     let bad_addresses = model.bad_addresses();
     let base = draft_source(w, id)?;
-    // The hosted feed can keep its bad key, so that key stops no write
-    // (ADR 0378 item 5).
-    let new_bad_keys = model.new_bad_keys(|| base.clone());
-    let bad_keys: Vec<_> = model
-        .bad_keys()
-        .into_iter()
-        .map(|key| {
-            let mut entry = json!(key);
-            if !new_bad_keys.contains(&key) {
-                entry["hosted"] = json!(true);
-            }
-            entry
-        })
-        .collect();
+    let bad_keys = bad_key_entries(&model, base.as_ref());
     let hidden = model.hidden();
     let live_problems = live::problems(&model);
     // Each person keeps its own list, so the panel "From People" can name the
@@ -6611,9 +6662,16 @@ pub(crate) async fn get_draft_merge(
 ) -> ApiResult {
     blocking(shared, move |w| {
         let id = FeedId(id);
-        let made = writer(w, id)?;
-        let (plan, version) = pipeline::merge_plan(&w.collection, made.as_ref(), id)?;
-        Ok(Json(json!({ "plan": plan, "version": version })))
+        // A feed with no file host merges the file at its public address
+        // (ADR 0370 item 38).
+        let (plan, version, revision) = if w.collection.feed(id)?.connector_id.is_none() {
+            pipeline::merge_plan_public(&w.collection, &w.web, id)?
+        } else {
+            pipeline::merge_plan(&w.collection, writer(w, id)?.as_ref(), id)?
+        };
+        Ok(Json(
+            json!({ "plan": plan, "version": version, "revision": revision }),
+        ))
     })
     .await
 }
@@ -6621,6 +6679,7 @@ pub(crate) async fn get_draft_merge(
 #[derive(Deserialize)]
 pub(crate) struct SentMerge {
     version: String,
+    revision: String,
     #[serde(default)]
     choices: std::collections::BTreeMap<String, studio_core::merge::Side>,
 }
@@ -6633,14 +6692,13 @@ pub(crate) async fn post_draft_merge(
 ) -> ApiResult {
     blocking(shared, move |w| {
         let id = FeedId(id);
-        let made = writer(w, id)?;
-        pipeline::merge_draft(
-            &w.collection,
-            made.as_ref(),
-            id,
-            &body.version,
-            &body.choices,
-        )?;
+        let (version, revision, choices) = (&body.version, &body.revision, &body.choices);
+        if w.collection.feed(id)?.connector_id.is_none() {
+            pipeline::merge_draft_public(&w.collection, &w.web, id, version, revision, choices)?;
+        } else {
+            let made = writer(w, id)?;
+            pipeline::merge_draft(&w.collection, made.as_ref(), id, version, revision, choices)?;
+        }
         draft_json(w, id)
     })
     .await
@@ -6803,7 +6861,11 @@ pub(crate) async fn set_live_value(
             live::remove_live_value(&mut entry.value, body.protocol.as_deref());
         }
         pipeline::replace_model(&w.collection, id, &revision, model)?;
-        draft_json(w, id)
+        // The page compares this revision with its own, so that an undo step
+        // does not remove a change of a different window.
+        let mut answer = draft_json(w, id)?;
+        answer.0["previous_revision"] = json!(revision);
+        Ok(answer)
     })
     .await
 }
@@ -7196,8 +7258,9 @@ fn diff_json_with_streams(
         .and_then(|writer| writer.newer)
         .unwrap_or(false);
     let page_refusal = feed_page_refusal(w, id)?;
+    let (feed, _) = pipeline::draft_model(&w.collection, id)?;
+    let bad_fields = bad_field_entries(&feed, draft_source(w, id)?.as_ref());
     let page_refusal_link = if page_refusal == Some("no_artist_page") {
-        let (feed, _) = pipeline::draft_model(&w.collection, id)?;
         let targets = studio_core::feed_check::link_targets(&w.collection)?;
         studio_core::feed_check::link_with_no_role(&feed)
             .and_then(|link| studio_core::feed_check::no_role_link_title(link, &targets))
@@ -7231,6 +7294,7 @@ fn diff_json_with_streams(
     let grant_apps = serde_json::Map::<String, Value>::new();
     let mut response = json!({
         "id": diff.id.as_str(),
+        "revision": check_inputs.revision,
         "unified": diff.unified,
         "fields": diff.fields,
         "lines": diff.lines,
@@ -7256,6 +7320,7 @@ fn diff_json_with_streams(
         "build_date": build_date,
         "newer_writer": newer_writer,
         "page_refusal": page_refusal,
+        "bad_fields": bad_fields,
         "link_check": links.checked.report(),
         "index_warning": feed_index_warning(w, id)?,
         "page_refusal_link": page_refusal_link,
@@ -8098,7 +8163,7 @@ pub(crate) async fn write_feed(
                 reason,
                 match reason {
                     "no_artist_page" => "This release has no artist page.",
-                    "no_publisher_page" => "This feed has no artist, label or hosting page.",
+                    "no_publisher_page" => "This feed has no artist, label or publisher page.",
                     _ => unreachable!("page refusal codes come from PageRefusal"),
                 },
             ));

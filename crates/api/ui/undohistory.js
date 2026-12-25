@@ -189,6 +189,14 @@ export const keysOf = (model) => positions(model, new Map(), (entry) => entry.ke
 // give it the source element of a different entry (ADR 0022 item 5).
 export const restoreKeys = (value, serverKeys) => rekey(value, serverKeys);
 
+// An undo step from before the first save of a new track has no GUID for it.
+// The server draft has the GUID, and the core refuses a track without it.
+export function restoreGuids(model, server) {
+  if (!Array.isArray(model?.items)) return model;
+  const guids = new Map((server?.items || []).map((item) => [item._cid, item.guid]));
+  return { ...model, items: model.items.map((item) => (item.guid || !guids.get(item._cid) ? item : { ...item, guid: guids.get(item._cid) })) };
+}
+
 // Give each entry of a loaded model the client ID of the entry with the same
 // key in `old`. Use it only when `old` holds the same server draft, so that
 // the undo steps of an earlier visit match the entries again (ADR 0227 item 7).

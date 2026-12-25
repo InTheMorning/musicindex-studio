@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef, useCallback } from './vendor/htm-preact-standalone.module.js';
 import { api } from './app.js';
 import { withSavedCover } from './cover.js';
-import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, restoreKeys, carryCids, carryCidsByContent, clearHistories as clearHistoryMap } from './undohistory.js';
+import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, restoreKeys, restoreGuids, carryCids, carryCidsByContent, clearHistories as clearHistoryMap } from './undohistory.js';
 import { changedPlacesWithCids, proposalsWithCids } from './people.js';
 import { indexedPath } from './changemark.js';
 import { savedLiveValues } from './live.js';
@@ -31,11 +31,11 @@ function rememberServer(feedId, model, revision, keys) {
   serverStates.set(feedId, { model, revision, keys });
 }
 
-// The restored model of an undo or a redo step, with the keys of the server
-// draft.
+// The restored model of an undo or a redo step, with the keys and the track
+// GUIDs of the server draft.
 function withServerKeys(feedId, model) {
   const state = serverStates.get(feedId);
-  return state ? restoreKeys(model, state.keys) : model;
+  return state ? restoreGuids(restoreKeys(model, state.keys), state.model) : model;
 }
 
 // ---- Client IDs and keys ----
@@ -103,6 +103,35 @@ export function copyServerFields(local, saved, found, sent = null) {
 
 // ---- The draft and its automatic save ----
 
+// The work on the draft of each feed. The save of a feed that the user left
+// continues, and the feed gets its work back when the user returns.
+const works = new Map();
+
+const newWork = (feedId) => ({
+  feedId,
+  // The draft of the page and its revision on the server.
+  current: { current: null },
+  revision: { current: null },
+  dirty: { current: false },
+  inflight: { current: null },
+  timer: { current: null },
+  pendingChanges: { current: new Set() },
+  // The edits during a change route, or null with no such route.
+  late: { current: null },
+  // The number of server drafts from a save or a route. A read that started
+  // before one of them is old.
+  received: { current: 0 },
+  // The number of edits, for a read that is in progress.
+  touched: { current: 0 },
+});
+
+function workFor(feedId) {
+  if (!works.has(feedId)) works.set(feedId, newWork(feedId));
+  return works.get(feedId);
+}
+
+const isPending = (work) => Boolean(work.dirty.current || work.inflight.current || work.pendingChanges.current.size);
+
 export const SAVE_DELAY = 700;
 
 // The long status of the draft, for the review sheet (ADR 0029 item 2). The
@@ -118,7 +147,10 @@ export const STATUS = {
 // The fields that the core found not correct: the addresses and the Nostr
 // keys, each with its model path (ADR 0023, ADR 0074). The editor looks up a
 // field by its path in this one list.
-const badFields = (answer) => [...(answer.bad_addresses || []), ...(answer.bad_keys || []).map((entry) => ({ ...entry, key: true }))];
+export const badFields = (answer) => [
+  ...(answer.bad_addresses || []),
+  ...(answer.bad_keys || []).map((entry) => ({ ...entry, key: true })),
+];
 
 // The draft of one feed. A feed ID of `null` means that the selected feed
 // needs no draft now, for example a feed that is not an album (ADR 0029
@@ -160,18 +192,15 @@ export function useDraft(feedId) {
   const [error, setError] = useState(null);
   // The number of user edits. After an edit, a diff is not current.
   const [edits, setEdits] = useState(0);
-  const pendingChanges = useRef(new Set());
-  const current = useRef(null);
-  const revision = useRef(null);
-  const dirty = useRef(false);
-  const inflight = useRef(null);
-  const timer = useRef(null);
-  // The feed of the current draft. A load for a different feed that ends
-  // late does not show its draft.
-  const active = useRef(feedId);
-  active.current = feedId;
+  // The work of the current draft. A load for a different feed that ends late
+  // does not show its draft.
+  const own = workFor(feedId);
+  const active = useRef(own);
+  active.current = own;
+  const { current, revision, dirty, inflight, timer, pendingChanges, late, received, touched } = own;
 
   const show = (draft) => {
+    received.current += 1;
     clearTimeout(timer.current);
     // The entries of the server draft keep their client IDs, so that the
     // undo steps of an earlier visit match them. The same revision matches by
@@ -185,6 +214,8 @@ export function useDraft(feedId) {
     rememberServer(feedId, current.current, draft.revision, keysOf(current.current));
     revision.current = draft.revision;
     dirty.current = false;
+    // An answer for the feed before does not replace the page of this feed.
+    if (active.current !== own) return;
     setModel(current.current);
     setChanged(draft.changed);
     setHidden(draft.hidden);
@@ -203,6 +234,26 @@ export function useDraft(feedId) {
     setStepError(null);
   };
 
+  // The answer of a route. An edit that Studio did not save yet stays: Studio
+  // saves it and reads the draft again. When the route changed the draft
+  // first, that save stops with `stale_revision`, and the user selects.
+  const showAnswer = (answer) => {
+    if (active.current !== own) return undefined;
+    if (dirty.current || inflight.current) return load(true);
+    show(answer);
+    return undefined;
+  };
+
+  // The answer of a route with no undo step of its own. It clears the undo
+  // history (ADR 0375 item 8).
+  const showRoute = (answer) => {
+    if (active.current !== own) return undefined;
+    history.clear();
+    setCanUndo(history.canUndo);
+    setCanRedo(history.canRedo);
+    return showAnswer(answer);
+  };
+
   // A load after Write, Discard or a route other than the draft save clears
   // the undo history (ADR 0227 items 8 and 10). The first load of the page
   // gives `keepHistory` true, so that the history stays when the user comes
@@ -212,29 +263,49 @@ export function useDraft(feedId) {
       setStatus('idle');
       return;
     }
+    if (active.current !== own) return;
     if (keepHistory !== true) history.clear();
     setCanUndo(history.canUndo);
     setCanRedo(history.canRedo);
     setStatus('loading');
     try {
-      const draft = await api(`/feeds/${feedId}/draft`);
-      if (active.current === feedId) show(draft);
+      let seen = received.current;
+      const before = touched.current;
+      let draft = await api(`/feeds/${feedId}/draft`);
+      // An edit during the read stays: Studio saves it and reads the draft
+      // again. A read that keeps the history also saves the edits before it.
+      // After a save during the read, the answer can be the draft before that
+      // save.
+      while (active.current === own && (received.current !== seen
+        || ((keepHistory === true || touched.current !== before) && (dirty.current || inflight.current)))) {
+        if (!(await flush())) return;
+        seen = received.current;
+        draft = await api(`/feeds/${feedId}/draft`);
+      }
+      if (active.current === own) show(draft);
     } catch (e) {
-      if (active.current !== feedId) return;
+      if (active.current !== own) return;
       setError(e);
       setStatus('failed');
     }
   }, [feedId, history]);
 
+  // The draft after a route that read the file again. It clears the undo
+  // history. An edit during the route stays, and Studio saves it.
+  const reload = () => {
+    history.clear();
+    return load(true);
+  };
+
   useEffect(() => {
     // A new feed ID means a different draft, or no draft at all. Clear the
-    // old model first, so that the page never shows the draft of the feed
-    // before this one while the new draft loads.
-    clearTimeout(timer.current);
-    current.current = null;
-    revision.current = null;
-    dirty.current = false;
-    setModel(null);
+    // page first, so that it never shows the draft of the feed before this one
+    // while the new draft loads. A feed with a save in progress shows its edits.
+    if (!isPending(own)) {
+      current.current = null;
+      revision.current = null;
+    }
+    setModel(current.current);
     setChanged(false);
     setHidden(false);
     setOp3Tracks(null);
@@ -247,27 +318,40 @@ export function useDraft(feedId) {
     setChangedPlaces({ fields: [], new_entries: [], removed_from: [] });
     setError(null);
     setEdits(0);
+    setStepError(null);
     load(true);
-    return () => clearTimeout(timer.current);
+    return () => {
+      clearTimeout(timer.current);
+      // The user opened a different feed or page. Studio saves each edit of
+      // this one. After an error, the edits stay in the work of the feed.
+      if (isPending(own)) save();
+    };
   }, [load]);
 
   const saveOnce = async () => {
     dirty.current = false;
     const sent = current.current;
-    setStatus('saving');
-    const saved = await api(`/feeds/${feedId}/draft`, {
+    if (active.current === own) setStatus('saving');
+    acceptSaved(await api(`/feeds/${feedId}/draft`, {
       method: 'PUT',
       body: { revision: revision.current, model: strip(sent) },
-    });
-    // The server keeps the save. When the user selected a different feed
-    // during the save, this hook does not show the result.
+    }), sent);
+  };
+
+  // Take the answer of a save of the model `sent`. An edit after the send
+  // stays in the draft of the page.
+  const acceptSaved = (saved, sent) => {
     const found = positions(sent);
     const synchronized = copyServerFields(rekey(sent, found), saved.model, found, sent);
     rememberServer(feedId, synchronized, saved.revision, keysOf(synchronized));
-    if (active.current !== feedId) return;
+    received.current += 1;
     revision.current = saved.revision;
     const copied = copyServerFields(rekey(current.current, found), saved.model, found, sent);
     current.current = withSavedCover(copied, sent, saved.model);
+    // The feed list also gets the state of a feed that the user left. The page
+    // of a different feed does not show the result.
+    if (saved.draft_state) setDraftState({ id: feedId, state: saved.draft_state });
+    if (active.current !== own) return;
     setModel(current.current);
     setChanged(saved.changed);
     setHidden(saved.hidden);
@@ -277,21 +361,25 @@ export function useDraft(feedId) {
     setLiveProblems(saved.live_problems || []);
     if (saved.stream_types) setStreamTypes(saved.stream_types);
     if (saved.has_host !== undefined) setHasHost(saved.has_host);
-    if (saved.draft_state) setDraftState({ id: feedId, state: saved.draft_state });
     setBad(badFields(saved));
     setProposals(proposalsWithCids(saved.proposals, sent));
     setChangedPlaces(changedPlacesWithCids(saved.changed_places, sent));
   };
 
-  // Send each change that is not saved. Only one save runs at a time.
-  const flush = useCallback(async (skipChanges = false) => {
+  // Send each change that is not saved. Only one save runs at a time. This
+  // also saves a feed that the user left. Its page shows no result.
+  const save = async (skipChanges = false) => {
     clearTimeout(timer.current);
-    try {
-      if (!skipChanges) await Promise.all(pendingChanges.current);
-    } catch (e) {
+    const failed = (e) => {
+      if (active.current !== own) return false;
       setError(e);
       setStatus('failed');
       return false;
+    };
+    try {
+      if (!skipChanges) await Promise.all(pendingChanges.current);
+    } catch (e) {
+      return failed(e);
     }
     while (dirty.current || inflight.current) {
       if (inflight.current) {
@@ -303,29 +391,88 @@ export function useDraft(feedId) {
         await inflight.current;
       } catch (e) {
         dirty.current = true;
-        setError(e);
-        setStatus('failed');
-        return false;
+        return failed(e);
       } finally {
         inflight.current = null;
       }
     }
+    if (active.current !== own) return true;
     setError(null);
     setStatus('saved');
     return true;
-  }, [feedId]);
+  };
 
-  // Review waits for a change that saves through a separate draft route.
-  const changeSaved = async (work) => {
+  // Save, and tell the caller if it can continue. The action of a page does
+  // not continue after the user opens a different feed.
+  const flush = useCallback(async () => (await save()) && active.current === own, [feedId]);
+
+  // A sheet covers the save error of the page. Its action stops with an error
+  // that the sheet shows.
+  const saveFirst = async () => {
+    if (!(await flush())) throw Object.assign(new Error('The save of the draft failed.'), { code: 'draft_not_saved' });
+    return true;
+  };
+
+  const saveSoon = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, SAVE_DELAY);
+  };
+
+  const showSteps = () => {
+    if (active.current !== own) return;
+    setCanUndo(history.canUndo);
+    setCanRedo(history.canRedo);
+  };
+
+  // Review waits for a change that saves through a separate draft route. The
+  // route changes the draft of the server. Studio makes each edit during the
+  // request again on the answer. Thus the answer replaces no edit, and the
+  // edits replace no change of a different window. `field` is the undo field
+  // of the change. Gives false when an earlier save failed.
+  const changeSaved = async (work, field = null) => {
+    const earlier = [...pendingChanges.current];
     const promise = (async () => {
-      if (!(await flush(true))) return;
-      history.record(current.current, focusedField(), Date.now());
-      const answer = await work();
-      if (active.current !== feedId) return;
+      await Promise.allSettled(earlier);
+      if (!(await save(true))) return false;
+      const sent = current.current;
+      const sentRevision = revision.current;
+      const at = Date.now();
+      const lateEdits = [];
+      late.current = lateEdits;
+      let answer;
+      try {
+        answer = await work();
+      } catch (e) {
+        for (const edit of lateEdits) history.record(edit.before, edit.field, edit.at);
+        showSteps();
+        if (dirty.current) saveSoon();
+        throw e;
+      } finally {
+        late.current = null;
+      }
+      // The change is one undo step (ADR 0375 item 4). An undo step holds the
+      // full draft. After a change of a different window, each earlier step
+      // would remove that change. Thus the history then starts again.
+      const previous = answer.previous_revision;
+      if (previous === undefined || previous === sentRevision) history.record(sent, field, at);
+      else history.clear();
       show(answer);
-      setCanUndo(history.canUndo);
-      setCanRedo(history.canRedo);
+      for (const edit of lateEdits) {
+        history.record(current.current, edit.field, edit.at);
+        current.current = edit.change(current.current);
+      }
+      if (lateEdits.length) {
+        dirty.current = true;
+        saveSoon();
+      }
+      if (active.current !== own) return true;
+      if (lateEdits.length) {
+        setModel(current.current);
+        setStatus('waiting');
+      }
+      showSteps();
       setEdits((count) => count + 1);
+      return true;
     })();
     pendingChanges.current.add(promise);
     try {
@@ -336,66 +483,63 @@ export function useDraft(feedId) {
   };
 
   const update = useCallback((change, undoField) => {
+    // A late answer for the feed before does not edit this feed.
+    if (active.current !== own) return;
     setStepError(null);
-    history.record(current.current, undoField === undefined ? focusedField() : undoField, Date.now());
+    const field = undoField === undefined ? focusedField() : undoField;
+    if (late.current) late.current.push({ change, field, at: Date.now(), before: current.current });
+    else history.record(current.current, field, Date.now());
     current.current = change(current.current);
     setCanUndo(history.canUndo);
     setCanRedo(history.canRedo);
     dirty.current = true;
+    touched.current += 1;
     setModel(current.current);
     setEdits((n) => n + 1);
     setStatus('waiting');
-    clearTimeout(timer.current);
-    timer.current = setTimeout(flush, SAVE_DELAY);
-  }, [flush, history]);
+    saveSoon();
+  }, [feedId, flush, history]);
 
-  const putBack = useCallback(async (path) => {
+  // Put back one field. An edit during the request stays, as in `changeSaved`.
+  const putBack = async (path) => {
     if (feedId === null || !current.current) return false;
-    if (!(await flush())) return false;
-    const place = indexedPath(path, current.current);
-    if (!place) {
-      const error = new Error('Studio could not find this field in the draft. Load the draft again, then retry Undo. (ADR 0301 item 3).');
-      error.code = 'put_back_failed';
-      setError(error);
-      setStatus('failed');
-      return false;
-    }
-    const before = current.current;
+    let place = null;
     try {
-      const answer = await api(`/feeds/${feedId}/draft/put-back`, {
-        method: 'POST',
-        body: { revision: revision.current, place },
-      });
-      history.record(before, path, Date.now());
-      setCanUndo(history.canUndo);
-      setCanRedo(history.canRedo);
-      if (active.current === feedId) show(answer);
-      return true;
+      return await changeSaved(() => {
+        place = indexedPath(path, current.current);
+        if (!place) throw new Error('This field is not in the draft.');
+        return api(`/feeds/${feedId}/draft/put-back`, {
+          method: 'POST',
+          body: { revision: revision.current, place },
+        });
+      }, path);
     } catch (cause) {
+      if (active.current !== own) return false;
       const error = cause instanceof Error ? cause : new Error(String(cause));
       error.code = error.code || 'put_back_failed';
-      error.message = 'Studio could not put back this field. Load the draft again, then retry Undo. (ADR 0301 item 4).';
+      error.message = place
+        ? 'Studio could not put back this field. Load the draft again, then retry Undo.'
+        : 'Studio could not find this field in the draft. Load the draft again, then retry Undo.';
       setError(error);
       setStatus('failed');
       return false;
     }
-  }, [feedId, flush, history]);
+  };
 
   // Adds a step for an operation that saves through its own route, such as
   // the menu Kind (ADR 0228 item 2). The step holds `undo` and `redo`.
   const recordOperation = useCallback((step) => {
     if (history === null) return;
-    setStepError(null);
     const recorded = history.recordOperation(step);
-    setCanUndo(history.canUndo);
-    setCanRedo(history.canRedo);
+    if (active.current === own) setStepError(null);
+    showSteps();
     return recorded;
   }, [history]);
 
   // A Catalog control can complete the same operation from a different page.
   const forgetOperation = useCallback((step) => {
     history.forgetOperation(step);
-    if (active.current !== feedId) return;
+    if (active.current !== own) return;
     setCanUndo(history.canUndo);
     setCanRedo(history.canRedo);
   }, [feedId, history]);
@@ -409,14 +553,24 @@ export function useDraft(feedId) {
     try {
       await history.perform(step, direction);
     } catch (e) {
-      setStepError((e && e.message) || 'Studio could not undo this action.');
+      if (active.current === own) setStepError((e && e.message) || 'Studio could not undo this action.');
     }
+    if (active.current !== own) return;
     setCanUndo(history.canUndo);
     setCanRedo(history.canRedo);
-  }, [history]);
+  }, [feedId, history]);
+
+  // Undo and Redo wait for the answer of a change route. Before the draft
+  // loads, there is no model that a step can replace.
+  const isLoaded = () => current.current !== null && revision.current !== null;
+  const afterRoute = async () => {
+    if (late.current) await Promise.allSettled([...pendingChanges.current]);
+    return active.current === own && isLoaded();
+  };
 
   // Restore the prior model and save it (ADR 0227 items 5 and 9).
-  const undo = useCallback(() => {
+  const undo = useCallback(async () => {
+    if (!(await afterRoute())) return undefined;
     const previous = history.undo(current.current);
     if (previous === null) return;
     if (isOperationStep(previous)) return runStep(previous, 'undo');
@@ -426,12 +580,12 @@ export function useDraft(feedId) {
     setCanRedo(history.canRedo);
     dirty.current = true;
     setStatus('waiting');
-    clearTimeout(timer.current);
-    timer.current = setTimeout(flush, SAVE_DELAY);
+    saveSoon();
   }, [feedId, flush, history, runStep]);
 
   // Restore the next model and save it (ADR 0227 items 5 and 9).
-  const redo = useCallback(() => {
+  const redo = useCallback(async () => {
+    if (!(await afterRoute())) return;
     const next = history.redo(current.current);
     if (next === null) return;
     if (isOperationStep(next)) { runStep(next, 'redo'); return; }
@@ -441,9 +595,8 @@ export function useDraft(feedId) {
     setCanRedo(history.canRedo);
     dirty.current = true;
     setStatus('waiting');
-    clearTimeout(timer.current);
-    timer.current = setTimeout(flush, SAVE_DELAY);
+    saveSoon();
   }, [feedId, flush, history, runStep]);
 
-  return { model, changed, hidden, op3Tracks, linkRoleValues, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, proposals, changedPlaces, status, error, edits, update, putBack, flush, load, show, undo, redo, canUndo, canRedo, recordOperation, forgetOperation, stepError, changeSaved };
+  return { model, changed, hidden, op3Tracks, linkRoleValues, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, proposals, changedPlaces, status, error, edits, update, putBack, flush, saveFirst, load, reload, show: showRoute, undo, redo, canUndo: canUndo && model !== null, canRedo: canRedo && model !== null, recordOperation, forgetOperation, stepError, changeSaved };
 }

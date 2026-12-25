@@ -134,21 +134,26 @@ export function trackTabs() {
     { track: 'Track', credits: 'Credits', lyrics: 'Lyrics', payments: 'Payments', more: 'More' });
 }
 
+const TRACK_TAB_FIELDS = {
+  title: 'track', enclosure: 'track', duration: 'track', alternate_enclosures: 'track', image: 'track', images: 'track', description: 'track',
+  persons: 'credits', fundings: 'credits', transcripts: 'lyrics', values: 'payments',
+  pub_date: 'track', explicit: 'more', season: 'more', guid: 'more',
+};
+
+export function trackFieldTab(path) {
+  return TRACK_TAB_FIELDS[path.split('/')[0]];
+}
+
 // The count of changed places of each track tab (ADR 0281 item 3, ADR 0301
 // items 7 and 8). The core gives the changed places. A tab with no change is
 // not in the map.
 export function trackTabChangeCounts(changedPlaces, cid) {
   const prefix = `items/${cid}/`;
-  const fields = {
-    title: 'track', enclosure: 'track', duration: 'track', alternate_enclosures: 'track', image: 'track', images: 'track', description: 'track',
-    persons: 'credits', fundings: 'credits', transcripts: 'lyrics', values: 'payments',
-    pub_date: 'track', explicit: 'more', season: 'more', guid: 'more',
-  };
   const counts = new Map();
   const places = new Set(countedPlaces(changedPlaces));
   for (const path of places) {
     if (!path.startsWith(prefix)) continue;
-    const tab = fields[path.slice(prefix.length).split('/')[0]];
+    const tab = trackFieldTab(path.slice(prefix.length));
     if (tab) counts.set(tab, (counts.get(tab) || 0) + 1);
   }
   return counts;
@@ -168,6 +173,11 @@ const FEED_TAB_FIELDS = {
   managing_editor: 'settings', web_master: 'settings',
 };
 
+export function feedFieldTab(path, pages) {
+  const tab = FEED_TAB_FIELDS[path.split('/')[0]];
+  return pages.includes(tab) ? tab : pages[0];
+}
+
 // The count of the changed places of the core on each tab of a feed page
 // (ADR 0301 items 7 and 8). `pages` are the page IDs of the tabs, the first
 // tab first. The tab "Files" edits no field of the model, so it has no count.
@@ -176,8 +186,7 @@ export function feedTabChangeCounts(changedPlaces, pages) {
   if (!pages || pages.length === 0) return counts;
   const places = new Set(countedPlaces(changedPlaces));
   for (const path of places) {
-    const mapped = FEED_TAB_FIELDS[path.split('/')[0]];
-    const tab = mapped && pages.includes(mapped) ? mapped : pages[0];
+    const tab = feedFieldTab(path, pages);
     counts.set(tab, (counts.get(tab) || 0) + 1);
   }
   return counts;

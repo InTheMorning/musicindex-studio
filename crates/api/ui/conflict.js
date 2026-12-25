@@ -3,7 +3,7 @@ import { displayDateTime } from './datetime.js';
 
 const localTime = (seconds) => displayDateTime(seconds * 1000);
 
-export function conflictNotice(given) {
+export function conflictNotice(given, merging = false) {
   const details = given || {};
   const lines = [];
   if (Number.isFinite(details.draft_started)) {
@@ -15,6 +15,7 @@ export function conflictNotice(given) {
   return {
     heading: 'The hosted file changed after your draft started. Studio did not write.',
     times: lines,
+    showAction: !merging,
     cause: 'The change can come from a different collection, a different Studio version, a different tool or a different person.',
   };
 }

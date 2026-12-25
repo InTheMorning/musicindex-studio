@@ -52,6 +52,8 @@ pub enum LinkChange {
     Added,
     /// The draft removes the link (ADR 0251 item 3).
     Removed,
+    /// The draft changes the role of an existing link (ADR 0369 item 19).
+    RoleChanged,
 }
 
 /// A feed whose link changes when `feed` is written (ADR 0251 item 2).
@@ -133,10 +135,10 @@ pub fn changed_links(
                 } else {
                     LinkSide::Page
                 },
-                change: if draft_link.is_some() {
-                    LinkChange::Added
-                } else {
-                    LinkChange::Removed
+                change: match (written_link, draft_link) {
+                    (Some(_), Some(_)) => LinkChange::RoleChanged,
+                    (None, _) => LinkChange::Added,
+                    (_, None) => LinkChange::Removed,
                 },
             });
         }

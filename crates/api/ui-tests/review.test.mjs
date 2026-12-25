@@ -521,9 +521,9 @@ test('file move Review rows keep each old address and core text', async () => {
 test('both Review pages pass the typed title to the manual upload request', () => {
   const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-  assert.match(editor, /<\$\{ManualUploadSheet\} feedId=\$\{feedId\}[^\n]+confirmGuidChange=\$\{guidText\}/);
-  assert.match(app, /<\$\{ManualUploadSheet\} feedId=\$\{manualUpload\.feedId\}[^>]+confirmGuidChange=\$\{guidTexts\[manualUpload\.feedId\]/);
-  assert.match(editor, /body: \{ diff_id: diffId, confirm_guid_change: confirmGuidChange \}/);
+  assert.match(editor, /<\$\{ManualUploadSheet\} feedId=\$\{feedId\}[^\n]+guidTexts=\$\{guidTexts\}/);
+  assert.match(app, /<\$\{ManualUploadSheet\} feedId=\$\{manualUpload\.feedId\}[^>]+guidTexts=\$\{guidTexts\}/);
+  assert.match(editor, /diff_id: approved\.id, confirm_guid_change: guidText\(guidTexts, feedId, approved\.guid_change\)/);
 });
 
 test('the manual upload sheet shows the GUID confirmation step', () => {

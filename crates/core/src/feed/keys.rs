@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use super::links::{credit_part, join, title_part};
 use super::{Entry, Feed, Item, Person};
 use crate::nostr_events::npub_text;
 
@@ -11,6 +12,8 @@ pub struct BadKey {
     /// The path of the field in the JSON model, such as
     /// `items/2/persons/0/npub`.
     pub field: String,
+    /// The place of the key in words.
+    pub place: String,
     /// The value of the field.
     pub value: String,
 }
@@ -53,6 +56,7 @@ struct Field<'a> {
     scope: KeyScope<'a>,
     kind: KeyField,
     path: String,
+    place: String,
     value: &'a str,
 }
 
@@ -60,14 +64,22 @@ fn persons<'a>(
     out: &mut Vec<Field<'a>>,
     scope: KeyScope<'a>,
     path: &str,
+    head: &str,
     list: &'a [Entry<Person>],
 ) {
     for (i, person) in list.iter().enumerate() {
         if let Some(npub) = person.npub.as_deref() {
+            let credit = credit_part(&person.name);
+            let place = if head.is_empty() {
+                join(&[&credit, "Nostr key"])
+            } else {
+                join(&[head, &credit, "Nostr key"])
+            };
             out.push(Field {
                 scope,
                 kind: KeyField::Credit,
                 path: format!("{path}persons/{i}/npub"),
+                place,
                 value: npub,
             });
         }
@@ -77,20 +89,28 @@ fn persons<'a>(
 /// Each key field of the feed, with its path in the JSON model.
 fn fields(feed: &Feed) -> Vec<Field<'_>> {
     let mut out = Vec::new();
-    persons(&mut out, KeyScope::Channel, "", &feed.persons);
+    persons(&mut out, KeyScope::Channel, "", "", &feed.persons);
     for (i, txt) in feed.txts.iter().enumerate() {
         if txt.purpose.as_deref() == Some("npub") {
             out.push(Field {
                 scope: KeyScope::Channel,
                 kind: KeyField::Text,
                 path: format!("txts/{i}/value"),
+                place: "Nostr key".to_owned(),
                 value: &txt.value.value,
             });
         }
     }
     for (j, item) in feed.items.iter().enumerate() {
         let scope = KeyScope::Track(ItemIdentity::of(item));
-        persons(&mut out, scope, &format!("items/{j}/"), &item.persons);
+        let head = format!("Track {} · {}", j + 1, title_part(item.title.as_deref()));
+        persons(
+            &mut out,
+            scope,
+            &format!("items/{j}/"),
+            &head,
+            &item.persons,
+        );
     }
     for (j, live) in feed.live_items.iter().enumerate() {
         let scope = KeyScope::Live(ItemIdentity::of(&live.item));
@@ -98,6 +118,7 @@ fn fields(feed: &Feed) -> Vec<Field<'_>> {
             &mut out,
             scope,
             &format!("live_items/{j}/"),
+            &format!("Live item · {}", title_part(live.item.title.as_deref())),
             &live.item.persons,
         );
     }
@@ -145,6 +166,7 @@ impl Feed {
                 }
                 Some(BadKey {
                     field: field.path,
+                    place: field.place,
                     value: field.value.to_owned(),
                 })
             })

@@ -79,13 +79,15 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
     | Release | Label or publisher page | "Adds the link to {release} on {page}." | "Removes the link to {release} from {page}." |
     | Page | Release | "Adds {page} as the artist or label of {release}." | "Removes {page} from the artist or label of {release}." |
 
+    A change of only the role of a present link is not an added link. In Review of a release, the note is "Changes the role of the link to {release} on {page}." In Review of a page, it is "Changes the role of {page} on {release}."
+
 22. One press of **Write to the File Host** writes the releases before their pages. In Review of a page, the release rows come before the page write. In Review of a release, the page rows follow the release write. Each feed uses its own diff, signed events and write. See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 8 for the announcement choice. For manual uploads and folder writes, see [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 28 and the accepted items 19 to 21 of [ADR 0336](0336-a-read-only-feed-keeps-link-changes-in-its-draft.md).
 23. A failed write stops the sequence. Review names the feed whose write failed. Earlier writes stay complete. See [ADR 0384](0384-library-and-file-operations.md) items 104 and 105.
 
     When the release write fails, Studio writes no linked page. When a page write fails, Review shows the error for that page. Its release stays written. Feed Check reports a resulting one-sided link under item 35.
 
     For `signer_refused`, Review names each feed already written, in write order. See [ADR 0365](0365-file-host-connectors.md) item 51 for the messages before and after a completed write.
-24. The diff route, `GET /api/v1/feeds/{id}/diff`, returns `also_write`. Each entry has `id`, `title`, `side` (`page` or `release`), `artist`, `change` (`added` or `removed`), `refusal` and `via`. The draft's page refusal gives `no_artist_page`, `no_publisher_page` or `null`. The field `via` gives the release ID for an additional page or `null`.
+24. The diff route, `GET /api/v1/feeds/{id}/diff`, returns `also_write`. Each entry has `id`, `title`, `side` (`page` or `release`), `artist`, `change` (`added`, `removed` or `role_changed`), `refusal` and `via`. The draft's page refusal gives `no_artist_page`, `no_publisher_page` or `null`. The field `via` gives the release ID for an additional page or `null`.
 
     The UI uses `side` for the write order. It uses `artist` and `change` for the notes.
 

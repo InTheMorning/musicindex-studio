@@ -166,7 +166,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 54. nsite holds path changes in memory and publishes one NIP-5A manifest for each changed write step. Its tags include `path`, `server`, `d` and the aggregate `x` tag. Before publication, `finish` reads the newest manifest from each relay. If the newest differs from the one at the start of the step, Studio gives `Conflict` and publishes nothing.
 
     It publishes the signed manifest to each relay and reads each relay again. A newer manifest from another client gives `Conflict`. The relays have no compare-and-swap. Studio shows the site as inconsistent until each relay gives the same manifest.
-55. An nsite deletion removes the manifest path and does not delete its blob from the servers. A write with deletions publishes two manifests. It publishes one before confirmation and one after deletions. Studio never deletes a blob that a manifest of the host references.
+55. An nsite deletion removes the manifest path and does not delete its blob from the servers. A write with new files and deletions publishes two manifests. It publishes one before confirmation and one after deletions. A write with only deletions has no new file to confirm, so it publishes only the final manifest. Studio never deletes a blob that a manifest of the host references.
 56. Blossom uses the SHA-256 of the content as its version and stamp. A Blossom write records the blob for its path. A deletion removes that record. Studio sends a signed deletion to each server only when no other record of that host references the same SHA-256.
 
 ### Test servers

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { makeHistory, catalogUndoButtons, undoKey, focusedField, keysOf, restoreKeys, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
+import { makeHistory, catalogUndoButtons, undoKey, focusedField, keysOf, restoreKeys, restoreGuids, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
 
 test('ADR 0290 items 8 and 9: Catalog undo buttons appear only on Catalog pages', () => {
   assert.deepEqual(catalogUndoButtons(false, 'overview'), { canUndo: false, canRedo: false },
@@ -195,6 +195,15 @@ test('ADR 0022 item 5: an undo of a saved removal gives the restored entry no ke
   assert.equal('key' in restored.items[1], false, 'The server draft has no element for a removed entry.');
   assert.equal('key' in restored.items[0].persons[0], false);
   assert.equal(restored.items[0].persons[1].key, 0);
+});
+
+test('ADR 0375 item 4: an undo step from before the first save of a track gets the GUID of the server draft', () => {
+  const server = { items: [{ _cid: 1, guid: 'made-by-the-core' }, { _cid: 2, guid: 'b' }] };
+  const step = { title: 'T', items: [{ _cid: 1, guid: null }, { _cid: 2, guid: 'own' }, { _cid: 3, guid: null }] };
+  assert.deepEqual(restoreGuids(step, server).items.map((item) => item.guid), ['made-by-the-core', 'own', null],
+    'The core refuses a track that has a key and no GUID; fix restoreGuids in crates/api/ui/undohistory.js.');
+  assert.equal(step.items[0].guid, null, 'The step in the history does not change.');
+  assert.deepEqual(restoreGuids({ title: 'T' }, server), { title: 'T' }, 'A feed with no tracks stays.');
 });
 
 test('ADR 0022 item 5: an entry with an unknown client ID gets no key', () => {

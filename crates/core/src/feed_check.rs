@@ -508,7 +508,10 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
     if let Some(refusal) = page_refusal(feed) {
         let (kind, title) = match refusal {
             PageRefusal::NoArtistPage => (FindingKind::NoArtistPage, "No artist page"),
-            PageRefusal::NoPublisherPage => (FindingKind::NoPublisherPage, "No linked page"),
+            PageRefusal::NoPublisherPage => (
+                FindingKind::NoPublisherPage,
+                "This feed has no artist, label or publisher page.",
+            ),
         };
         let no_role_link = (kind == FindingKind::NoArtistPage)
             .then(|| link_with_no_role(feed))
@@ -526,10 +529,13 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
         } else {
             (
                 match kind {
-                    FindingKind::NoArtistPage => "This release has no artist page. Studio cannot write it before the link.",
-                    FindingKind::NoPublisherPage => "This feed has no artist, label or hosting page. Studio cannot write it before the link.",
+                    FindingKind::NoArtistPage => {
+                        "This release has no artist page. Studio cannot write it before the link."
+                    }
+                    FindingKind::NoPublisherPage => "Studio cannot write it before the link.",
                     _ => unreachable!(),
-                }.to_owned(),
+                }
+                .to_owned(),
                 Some(RepairKind::LinkAPage),
                 None,
                 None,

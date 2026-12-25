@@ -2981,6 +2981,7 @@ Choices that are open for the operator. Studio uses the recommended option now:
 - 279: the source line of the picture of a new person, the head and the checklist of a deleted feed, and the page after the discard of a Catalog change set.
 - 316: a browser signer (NIP-07) as a sender of the request to confirm a link.
 - 332: the layout of the sign-up page.
+- ADR 0327 item 54: **Write** on the page of a change set also writes a feed whose row the user did not open. The page shows each feed and its state, but the diff of a closed row does not show. The recommended option is no change.
 
 ### Finding 230: the code and the consolidated decisions do not agree in each location
 
@@ -2992,12 +2993,12 @@ Examine these entries first:
 2. ADR 0380 items 12 and 13: the draft route accepts a removed episode. The UI does not offer this change, so a different client is necessary for the defect. Corrected on 2026-12-24.
 3. ADR 0377 item 46: a payment change can use an old answer of the LNURL lookup. Corrected on 2026-12-24.
 4. ADR 0382 items 36, 38 and 39: the move check does not ask Music Index who has the address. Corrected on 2026-12-24.
-5. ADR 0377 item 10: a split change can leave a total below 100 when each other split is zero.
+5. ADR 0377 item 10: a split change can leave a total below 100 when each other split is zero. Decided on 2026-12-24: the code stays, and the item says so.
 6. ADR 0368 items 11 and 12: Studio can refuse to record an upload by hand with a changed GUID, after the file is public. Corrected on 2026-12-24.
 7. ADR 0383 items 97 and 153: Review omits a move between two pages with the same name. Corrected on 2026-12-24.
 8. ADR 0370 item 22: **Take the New File** can read a different file from the public file of the warning. Corrected on 2026-12-24.
 9. ADR 0378 item 5: a new credit can get an incorrect Nostr key when a different field of the hosted feed has the same text. Corrected on 2026-12-24.
-10. ADR 0369 items 38 and 43: Review does not examine the addresses and the People values of the linked drafts.
+10. ADR 0369 items 38 and 43: Review does not examine the addresses and the People values of the linked drafts. Corrected on 2026-12-24.
 
 The code does not follow the rule:
 
@@ -3014,11 +3015,11 @@ The code does not follow the rule:
 - ADR 0364 item 29, `crates/api/src/routes.rs:13042,13135`: Some invalid requests fail before Studio records the refusal, so the grant history can omit failed changes.
 - ADR 0364 item 39, `crates/core/src/pipeline.rs:7377`: Studio counts pending shows that the user created, so an app can reach its limit before it creates 20 shows.
 - ADR 0364 item 41, `crates/api/src/routes.rs:13029`, `crates/api/src/workspace.rs:2315`: A host without secrets accepts a signed write without a grant key, while a host with secrets refuses it.
-- ADR 0364 item 55, `crates/app-client/src/client.rs:442`: The client reports a clock correction only through an optional callback, so the app can miss the warning.
+- ADR 0364 item 55, `crates/app-client/src/client.rs:442`: The client reports a clock correction only through an optional callback, so the app can miss the warning. Decided on 2026-12-24: the callback stays optional, and the item says so.
 - ADR 0365 item 19, `crates/core/src/pipeline.rs:7678`: Studio saves each host record immediately, so a later failure can leave changed blob records with an unwritten draft. Corrected on 2026-12-24.
 - ADR 0365 item 32, `crates/api/ui/app.js:1364`: The server form offers `ssh-agent` and tells the user that Studio can use keys on this computer. Corrected on 2026-12-24. The server also does not use its own ssh-agent for a stored host.
-- ADR 0365 item 55, `crates/core/src/connector/nsite.rs:781`: For deletions alone, nsite publishes only the final manifest, so no publication occurs before confirmation.
-- ADR 0366 item 44, `crates/api/src/routes.rs:2379,2496`: Clearing the public address skips Review, so the user can save the change without seeing its effect on written feeds.
+- ADR 0365 item 55, `crates/core/src/connector/nsite.rs:781`: For deletions alone, nsite publishes only the final manifest, so no publication occurs before confirmation. Decided on 2026-12-24: the code stays, and the item says so.
+- ADR 0366 item 44, `crates/api/src/routes.rs:2379,2496`: Clearing the public address skips Review, so the user can save the change without seeing its effect on written feeds. Operator choice of 2026-12-24, open for a reversal: Studio refuses an empty address when the host has a written feed.
 - ADR 0366 items 13 and 28, `crates/api/ui/app.js:5007`: The manual feed button says "Upload by Hand…" and gives the same action a different name.
 - ADR 0367 item 15, `crates/api/ui/draft.js:73,269`: The editor keeps the local `explicit` text, so the displayed model can differ from the saved XML.
 - ADR 0367 item 24, `crates/core/src/xml.rs:673,788`: Studio rejects invalid UTF-8 bytes but accepts a different encoding declaration, so other readers can interpret text differently.
@@ -3026,23 +3027,23 @@ The code does not follow the rule:
 - ADR 0367 item 52, `crates/core/src/feed.rs:280`, `crates/core/src/pipeline.rs:7508`: A granted write can insert the build date before the generator, so the XML has the wrong element order.
 - ADR 0367 item 54, `crates/core/src/checked_time.rs:177`: A slow clock on a different feed's host can set an earlier build time for the current feed.
 - ADR 0367 item 58, `crates/api/src/workspace.rs:738,1413`: Studio keeps only successful time results, so subsequent reviews can send more requests in ten minutes.
-- ADR 0368 items 11 and 12, `crates/api/ui/editor.js:2485`: Review can include a linked page with a changed GUID, but its write lacks confirmation and fails.
+- ADR 0368 items 11 and 12, `crates/api/ui/editor.js:2485`: Review can include a linked page with a changed GUID, but its write lacks confirmation and fails. Corrected on 2026-12-24.
 - ADR 0368 items 11 and 12, `crates/core/src/manual_upload.rs:1258`: Studio omits the title confirmation after manual upload, so the core refuses to record the write. (in the code) Corrected on 2026-12-24.
-- ADR 0369 item 19, `crates/core/src/publisher.rs:136`: Review shows role changes as additions and omits title changes, so the user can mistake a changed role for a new link.
-- ADR 0369 item 32, `crates/api/ui/feedcheck.js:122`: An empty page list gives the menu, so the user must select a menu item to create a page.
-- ADR 0369 item 34, `crates/core/src/feed_check.rs:530`: Feed Check calls the publisher a hosting page, so the user sees different terms for the same role.
-- ADR 0369 item 37, `crates/api/ui/shell.js:767`, `crates/api/ui/editor.js:5499`: Release rows omit the different artist name, so the user cannot see that difference below the page.
-- ADR 0369 item 40, `crates/api/ui/app.js:4932`: Write can start before the address checks finish, so the user can start a batch before Studio shows a stop.
-- ADR 0369 item 41, `crates/api/ui/editor.js:2789`: Review shows the internal field path without an Open action, so the user must find the field themselves.
-- ADR 0369 item 51, `crates/api/ui/editor.js:2585,2751`: A failed discard of a new feed can show a write error, so the user can misunderstand which action failed.
-- ADR 0369 items 38 and 43, `crates/api/ui/editor.js:2367`: Review checks only the open feed, so the user can miss address and People findings for linked drafts.
+- ADR 0369 item 19, `crates/core/src/publisher.rs:136`: Review shows role changes as additions and omits title changes, so the user can mistake a changed role for a new link. Corrected on 2026-12-24.
+- ADR 0369 item 32, `crates/api/ui/feedcheck.js:122`: An empty page list gives the menu, so the user must select a menu item to create a page. Corrected on 2026-12-24.
+- ADR 0369 item 34, `crates/core/src/feed_check.rs:530`: Feed Check calls the publisher a hosting page, so the user sees different terms for the same role. Corrected on 2026-12-24.
+- ADR 0369 item 37, `crates/api/ui/shell.js:767`, `crates/api/ui/editor.js:5499`: Release rows omit the different artist name, so the user cannot see that difference below the page. Corrected on 2026-12-24.
+- ADR 0369 item 40, `crates/api/ui/app.js:4932`: Write can start before the address checks finish, so the user can start a batch before Studio shows a stop. Corrected on 2026-12-24.
+- ADR 0369 item 41, `crates/api/ui/editor.js:2789`: Review shows the internal field path without an Open action, so the user must find the field themselves. Corrected on 2026-12-24.
+- ADR 0369 item 51, `crates/api/ui/editor.js:2585,2751`: A failed discard of a new feed can show a write error, so the user can misunderstand which action failed. Corrected on 2026-12-24.
+- ADR 0369 items 38 and 43, `crates/api/ui/editor.js:2367`: Review checks only the open feed, so the user can miss address and People findings for linked drafts. Corrected on 2026-12-24.
 - ADR 0370 item 14, `crates/api/src/routes.rs:4081`: Studio remembers the folder pointer, so a change to the public file alone can leave the warning hidden.
 - ADR 0370 item 17, `crates/api/ui/app.js:7589`: Follow the Move keeps draft edits and loads the page again, so the user must open the merge separately.
 - ADR 0370 item 22, `crates/api/src/routes.rs:3790`: Take the New File reads the connector path, so the user can receive a different copy from the public file. Corrected on 2026-12-24.
 - ADR 0370 item 22, `crates/api/ui/app.js:7623,2876`: On read-only pages without an editor, Show What Changed sends an event that no comparison control receives.
 - ADR 0370 item 28, `crates/core/src/outside.rs:53`: The comparison includes build metadata, so Studio can report a newer version with equal SemVer precedence.
-- ADR 0370 item 35, `crates/api/ui/app.js:5612`: Changed Feeds opens the feed page, so the user must open Review separately to see merge choices.
-- ADR 0370 items 38 to 40, `crates/api/ui/editor.js:2915`: The merge panel hides the conflict notice, so the user cannot compare the draft and file times there.
+- ADR 0370 item 35, `crates/api/ui/app.js:5612`: Changed Feeds opens the feed page, so the user must open Review separately to see merge choices. Corrected on 2026-12-24.
+- ADR 0370 items 38 to 40, `crates/api/ui/editor.js:2915`: The merge panel hides the conflict notice, so the user cannot compare the draft and file times there. Corrected on 2026-12-24.
 - ADR 0371 item 17, `crates/core/src/pipeline.rs:3336`: With the same track order, the API keeps submitted numbers, so a client can overwrite the source numbers. Corrected on 2026-12-24.
 - ADR 0371 item 54, `crates/api/ui/editor.js:4863`: The field explains sorting but does not tell the user that this date is the track release date.
 - ADR 0371 item 65, `crates/api/ui/feedcheck.js:488`: A read-only feed with a release date can offer a date repair that the API refuses.
@@ -3052,7 +3053,7 @@ The code does not follow the rule:
 - ADR 0372 item 32, `crates/api/ui/editor.js:545`, `crates/api/ui/media.js:61`: Studio blocks HTTP playback and shows a player notice, but Properties gives no duration notice.
 - ADR 0372 item 50, `crates/api/src/routes.rs:11355`, `crates/api/src/media.rs:387`: The media routes accept local copies even after upload, so the user can receive the local version.
 - ADR 0372 item 54, `crates/api/src/ui.rs:486`: Only UI responses set the referrer policy, so API and audio responses lack that protection. Corrected on 2026-12-24.
-- ADR 0373 item 34, `crates/api/ui/editor.js:2894`: Review shows the hidden feed notice even when the draft and the hosted file are identical.
+- ADR 0373 item 34, `crates/api/ui/editor.js:2894`: Review shows the hidden feed notice even when the draft and the hosted file are identical. Corrected on 2026-12-24.
 - ADR 0373 item 48, `crates/api/ui/editor.js:4838`, `crates/api/ui/credits.js:36`: The first empty support link starts closed, so the user must open it before typing.
 - ADR 0373 item 53, `crates/api/ui/editor.js:4501`: Music Index results lack the Recommended mark, so the user cannot identify music already on the list.
 - ADR 0373 item 7, `crates/api/ui/shell.js:1730`: After a direct track open, Back can skip the outline and feed page and return to Overview.
@@ -3066,7 +3067,7 @@ The code does not follow the rule:
 - ADR 0376 item 54, `crates/api/ui/app.js:3353`: A moved feed can offer Refresh, so the user sees it beside the move actions.
 - ADR 0376 item 66, `crates/api/ui/pages.js:213`: The message names the unknown tier but omits the order instruction, so authors get incomplete repair steps.
 - ADR 0376 items 146 and 157, `tools/drive-ui.mjs:503`, `tools/check-fit-walk.sh:31`: The walk errors cite archived ADR 0329, so operators must use the item map to find the current steps.
-- ADR 0377 item 10, `crates/api/ui/recipients.js:86,112`: When the other shares total zero, Studio leaves them at zero, so the new total can be below 100. (in the code)
+- ADR 0377 item 10, `crates/api/ui/recipients.js:86,112`: When the other shares total zero, Studio leaves them at zero, so the new total can be below 100. (in the code) Decided on 2026-12-24: the code stays, and the item says so.
 - ADR 0377 item 24, `crates/core/src/feed_check.rs:832`: Identical names, addresses and fee values produce one warning, so the user can miss other affected recipients.
 - ADR 0377 item 34, `crates/core/src/keysend.rs:496`: Different custom keys with the same value can identify a provider, so Studio can display an incorrect domain.
 - ADR 0377 item 46, `crates/api/src/routes.rs:12148`: Studio can reuse a cached match, so a payment change can use an address that now identifies a different wallet. (in the code) Corrected on 2026-12-24.
@@ -3097,7 +3098,7 @@ The code does not follow the rule:
 - ADR 0386 item 24, `crates/core/src/inbox.rs:1237`: An old index row prevents the first confirmation check, so a complete link can appear pending.
 - ADR 0386 item 26, `crates/core/src/inbox/nostr.rs:212`: An unreadable local copy can hide the Nostr option without a reason, even when the recipient has a key.
 - ADR 0387 item 53, `README.md:5`, `Cargo.toml:6`: The four README images show rc.37, so readers see an earlier interface than rc.43.
-- ADR 0387 items 19, 20 and 23, `.github/workflows/desktop-release.yml:83,224`: Stable tags require notes, and relative links without `../` can remain incorrect on the Release page.
+- ADR 0387 items 19, 20 and 23, `.github/workflows/desktop-release.yml:83,224`: Stable tags require notes, and relative links without `../` can remain incorrect on the Release page. Corrected on 2026-12-24. The notes requirement also applies to a stable tag.
 - ADR 0388 item 11, `crates/core/src/feed_check.rs:1023`: The notice gives only the first and last addresses, so the user cannot check intermediate moves.
 - ADR 0388 item 22, `crates/api/ui/editor.js:6751,6758`: The grouped rows offer duration and date repairs even when the user cannot write the feed.
 - ADR 0388 item 28, `crates/core/src/feed_check/index.rs:70`: A superseded GUID gives both the warning and the absent feed message, so the index status is misleading.
@@ -3149,3 +3150,31 @@ Found on 2026-12-24 by the main session in the workflow runs of the tag.
 A first run of `tools/release-candidate.sh` stopped after it changed `Cargo.toml` and before it made the version commit. The cause of that stop is not known. In a copy of the commit, the version step passed. The second run read the version from the working tree. It found the version of the candidate there, so it made no version commit and gave no error. It pushed d0aacd4 and its tag. The version check then stopped the server image and the desktop release.
 
 Status: corrected. The script reads the version from the commit, and it stops when `Cargo.toml` or `Cargo.lock` has a change that is not committed ([ADR 0387](../adr/0387-process-packages-and-releases.md) item 11). The test `crates/api/ui-tests/release-candidate.test.mjs` runs the script on a temporary repository. The candidate after rc.43 is rc.45. The tag `v0.1.0-rc.44` stays, and it has no image and no draft release.
+
+### Finding 232: an edit goes away when the user opens a different page immediately
+
+Found on 2026-12-24 by the main session, after a point of the review of finding 230 (in the code).
+
+The page sends the draft save 700 ms after the last edit. When the user opened a different page before that time, the page stopped the timer and sent no save. Studio showed no error, and the edit went away. An edit during the save of a live value could also replace a change of a different window, and one **Undo** then removed two edits.
+
+Status: corrected. Studio keeps the save work of each feed and saves the edits of the page that the user left ([ADR 0367](../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) item 44). An edit during the live value route applies again to the answer of the route. A Chromium walk examined these cases at 1280 px and 390 px.
+
+A second review found five related defects. All five are corrected:
+
+- An edit during a link change, a feed move or a read of a new file went away.
+- An edit during the **Undo** of one field caused a conflict.
+- **Undo** during the load of the draft stopped each subsequent save.
+- **Undo** of an edit before the first save of a new track removed the track GUID, and the core refused the draft.
+- **Versions** replaced an edit that was not saved yet, with no confirmation.
+
+The walk examined the second and the third defect. A Node test examines the fourth. No walk examined the first and the fifth.
+
+Open: a live value whose route fails after the user left the page does not come back. The user must type it again.
+
+### Finding 233: the undo history of an account stays after a sign-in with a different account
+
+Found on 2026-12-24 by the main session in the code.
+
+On a server, a sign-out did not load the page again. The undo steps in memory use the feed number as their key. After a sign-in with a different account in the same tab, **Undo** could show the draft of the first account.
+
+Status: corrected. A sign-in with a different account loads the page again ([ADR 0375](../adr/0375-undo-and-changed-fields.md) item 7). A test examines the comparison of the two accounts. No walk examined the sign-in of two accounts on a server.

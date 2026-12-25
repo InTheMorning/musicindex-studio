@@ -4647,6 +4647,37 @@ async fn a_support_link_with_no_address_stops_the_write() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{saved}");
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(
+        diff["bad_fields"][0]["field"], "fundings/0/url",
+        "ADR 0373 item 50: Review needs the empty support link; add it to bad_field_entries: {diff}"
+    );
+    let (status, body) = write_with_own_diff(&app, id).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(
+        body["error"]["details"]["fields"],
+        json!(["fundings/0/url"]),
+        "ADR 0309 item 3: a write refuses an empty support link: {body}"
+    );
+    let mut spaces = saved["model"].clone();
+    spaces["fundings"][0]["url"] = json!("  ");
+    let (status, saved) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": saved["revision"], "model": spaces })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(diff["revision"], saved["revision"], "{diff}");
+    let fields = diff["bad_fields"].as_array().unwrap();
+    assert_eq!(
+        fields.len(),
+        1,
+        "an address of spaces is one missing address: {diff}"
+    );
+    assert_eq!(fields[0]["value"], "");
     let (status, body) = write_with_own_diff(&app, id).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(
@@ -7469,9 +7500,23 @@ async fn the_draft_and_the_save_give_bad_keys() {
     .await;
     assert_eq!(
         saved["bad_keys"],
-        json!([{ "field": "persons/0/npub", "value": "npub1xyz" }])
+        json!([{
+            "field": "persons/0/npub",
+            "place": "Credit · Ann · Nostr key",
+            "value": "npub1xyz"
+        }])
     );
     let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(
+        diff["bad_fields"],
+        json!([{
+            "field": "persons/0/npub",
+            "place": "Credit \u{b7} Ann \u{b7} Nostr key",
+            "value": "npub1xyz",
+            "key": true
+        }]),
+        "ADR 0369 item 41: the diff gives each field that stops its write"
+    );
     let (status, body) = call(
         &app,
         "POST",
@@ -21232,6 +21277,23 @@ async fn the_temporary_start_step_merges_a_public_track_and_detects_a_title_conf
     assert_eq!(conflicts[0]["key"], "title");
     assert_eq!(conflicts[0]["mine"], "Draft title");
     assert_eq!(conflicts[0]["hosted"], "Public title");
+
+    // A plan of an earlier draft does not replace a newer edit.
+    rename_through_route(&app, id, "Newer title").await;
+    let path = format!("/api/v1/feeds/{id}/draft/merge");
+    let body = |revision: &Value| {
+        json!({
+            "version": merge["version"], "revision": revision, "choices": {"title": "mine"},
+        })
+    };
+    let (status, refused) = call(&app, "POST", &path, Some(body(&merge["revision"]))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert_eq!(refused["error"]["code"], "stale_revision");
+    let (status, newer) = call(&app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::OK, "{newer}");
+    let (status, applied) = call(&app, "POST", &path, Some(body(&newer["revision"]))).await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    assert_eq!(applied["model"]["title"], "Newer title");
 }
 
 #[tokio::test]
@@ -27092,6 +27154,7 @@ async fn live_value_draft_route_edits_one_protocol_and_returns_the_socket_io_war
         .as_str()
         .unwrap();
     let route = format!("/api/v1/feeds/{id}/live-items/{guid}/live-value");
+    let mut revision = draft["revision"].clone();
     for protocol in ["socket.io", "musicindex", "sse"] {
         let (status, answer) = call(
             &app,
@@ -27101,6 +27164,12 @@ async fn live_value_draft_route_edits_one_protocol_and_returns_the_socket_io_war
         )
         .await;
         assert_eq!(status, StatusCode::OK, "{answer}");
+        assert_eq!(
+            answer["previous_revision"], revision,
+            "ADR 0375 item 4: the live value route must give the revision from before its change. The page keeps its undo steps only when it has that revision."
+        );
+        revision = answer["revision"].clone();
+        assert_ne!(answer["previous_revision"], revision);
     }
     let (status, answer) = call(
         &app,
@@ -28449,8 +28518,17 @@ async fn f230_the_draft_marks_a_bad_key_of_the_hosted_feed() {
     assert_eq!(
         saved["bad_keys"],
         json!([
-            { "field": "persons/0/npub", "value": "hosted bad", "hosted": true },
-            { "field": "persons/1/npub", "value": "new bad" }
+            {
+                "field": "persons/0/npub",
+                "place": "Credit · Ann · Nostr key",
+                "value": "hosted bad",
+                "hosted": true
+            },
+            {
+                "field": "persons/1/npub",
+                "place": "Credit · Bob · Nostr key",
+                "value": "new bad"
+            }
         ])
     );
 }
@@ -28873,4 +28951,22 @@ async fn f230_a_move_can_replace_the_guid_that_the_file_and_index_give() {
             .unwrap()
             .contains(old)
     );
+}
+
+#[tokio::test]
+async fn f230_draft_gives_the_place_of_invalid_credit_keys() {
+    let app = app();
+    let id = set_up(&app).await;
+    let path = format!("/api/v1/feeds/{id}/draft");
+    let (_, draft) = call(&app, "GET", &path, None).await;
+    let mut model = draft["model"].clone();
+    model["persons"] = json!([{ "name": "Ann", "npub": "npub1xyz" }]);
+    let (_, saved) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(saved["bad_keys"][0]["place"], "Credit · Ann · Nostr key");
 }

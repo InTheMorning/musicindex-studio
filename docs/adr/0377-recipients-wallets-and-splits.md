@@ -40,7 +40,7 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 9. Below "Split", "Shares" shows "{percent} of this block", for example "25.0 % of this block". "Percent" shows "{shares} shares of {total}", for example "25 shares of 100". The field hint is "A recipient gets its shares divided by the total shares of the block." See [ADR 0369](0369-review-and-write.md) item 57.
 10. In "Percent", the field shows the recipient's percentage rounded to a whole number. The user enters a whole number from 1 to 99. An invalid entry shows "Type a whole number from 1 to 99." and changes nothing.
 
-    On Enter or when focus leaves the field, Studio gives the recipient the entered number of shares. Studio scales all the other shares, with the fees, as the core function `scale` does. The total becomes 100. Review shows each changed split.
+    On Enter or when focus leaves the field, Studio gives the recipient the entered number of shares. Studio scales all the other shares, with the fees, as the core function `scale` does. The total becomes 100. When each other share is zero, `scale` keeps these shares at zero, and the total is the entered number. Review shows each changed split.
 11. The field error "Give a split." replaces the other value for an empty split. The row meter and percentage show "—", even for one recipient. With one recipient and a split, "Percent" shows 100 in a read-only field. Its hint is "One recipient gets each payment."
 
     The share bar gives one recipient 100 % as musicindex ADR 0075 R-VALUE-5 item 5 specifies.

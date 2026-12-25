@@ -181,12 +181,12 @@ macro_rules! walk_item {
 }
 
 /// Join the parts of a place with " \u{b7} " (ADR 0245 item 3).
-fn join(parts: &[&str]) -> String {
+pub(super) fn join(parts: &[&str]) -> String {
     parts.join(" \u{b7} ")
 }
 
 /// The part of a place for a credit (ADR 0245 item 3).
-fn credit_part(name: &str) -> String {
+pub(super) fn credit_part(name: &str) -> String {
     match Some(name.trim()).filter(|n| !n.is_empty()) {
         Some(name) => format!("Credit \u{b7} {name}"),
         None => "Credit".to_owned(),
@@ -195,7 +195,7 @@ fn credit_part(name: &str) -> String {
 
 /// The title part of a place. The editor shows "Untitled track" for an item
 /// with no title (ADR 0245 item 3).
-fn title_part(title: Option<&str>) -> &str {
+pub(super) fn title_part(title: Option<&str>) -> &str {
     title
         .map(str::trim)
         .filter(|t| !t.is_empty())

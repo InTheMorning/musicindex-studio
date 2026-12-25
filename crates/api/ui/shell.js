@@ -721,6 +721,7 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
   });
   const named = (feed.release_ids || []).map((id) => byId.get(id)).filter((r) => r && !seen.has(r.id));
   const canMove = !isReadOnly(feed) && channel.length > 1;
+  const artistPage = (feed.publisher_roles || []).includes('artist');
   // A release of two pages names the other pages. A page above or below this
   // page is in the tree already, so the note leaves it out (ADR 0254 item 9).
   const related = relatedLevels(list, feed);
@@ -745,6 +746,7 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
     const kind = feedKind(release);
     const moves = canMove && place ? releaseMoves(place.position, channel.length) : [];
     const date = dateText(release.release_date);
+    const artist = release.author?.trim();
     const countText = trackCountText(release.track_count);
     const canChangeRoles = Boolean(place && !isReadOnly(feed));
     const menu = place ? [...moves] : [{ id: 'add-to-list', label: 'Add to the List' }];
@@ -765,6 +767,7 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
       countText,
       date,
       summary: [kind.label, countText, date].filter(Boolean).join(' · '),
+      artistLine: artistPage && artist && artist !== feed.title?.trim() ? `Artist: ${artist}` : null,
       draftLabel: draftLabel(release),
       note: noteOf(release),
       // A release that names this page, but the page does not list it.

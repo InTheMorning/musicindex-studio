@@ -43,6 +43,13 @@ export function bootView(session, status) {
   return session.recovery ? 'add_method' : 'shell';
 }
 
+// Whether two sessions belong to the same account. A user can change the email
+// address or the Nostr key, but a change replaces only one of them.
+export function sameAccount(before, after) {
+  return Boolean((before.email && before.email === after.email)
+    || (before.pubkey && before.pubkey === after.pubkey));
+}
+
 // The kind of an HTTP authorization event (NIP-98).
 export const KIND_HTTP_AUTH = 27235;
 

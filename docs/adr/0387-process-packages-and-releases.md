@@ -52,7 +52,7 @@ Studio ships a server image, desktop installers and desktop shell archives. Rele
 20. A candidate tag makes a draft GitHub Release when the desktop jobs pass. The draft gives the notes from the tag first, then the fixed text about the desktop archives, installers and server image. A new run replaces the notes of an existing draft with the same text. Repository document links stay relative in the file. The workflow makes each such link on the Release page point to the document at the tag.
 21. For `0.1.0-rc.30`, the operator puts the revised notes on the draft by hand. A new run of `desktop-release.yml` for `v0.1.0-rc.30` restores the notes from the tag commit.
 22. A candidate image uses the notes of the GitHub Release for its tag and contains no copy. A release notes page in the Studio UI is out of scope.
-23. Candidates `0.1.0-rc.9` and earlier need no notes file. The operator can write a file for `0.1.0-rc.9` and put its text on that draft by hand. The notes requirement covers candidates with a hyphen.
+23. Candidates `0.1.0-rc.9` and earlier need no notes file. The operator can write a file for `0.1.0-rc.9` and put its text on that draft by hand. Each later tag needs its notes file, and this includes a tag of a stable version.
 24. The notes use ASD-STE100 Simplified Technical English. They are for testers other than the operator. The three sections are "What's new", "Try this" and "Known problems".
 25. "What's new" gives one short item for each change that a user can see. It groups small fixes to one area in one item. It uses the control names from the app.
 26. "Try this" gives steps that testers can do with their own data and file host. A step uses no name of the operator's feeds, persons, file hosts or releases.

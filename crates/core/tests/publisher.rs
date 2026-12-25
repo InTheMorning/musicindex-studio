@@ -3291,3 +3291,25 @@ fn many_artist_releases_roll_back_when_a_later_draft_is_missing() {
     );
     assert_eq!(catalog_steps(&s), 0, "{message}");
 }
+
+#[test]
+fn f230_a_link_role_change_has_its_own_json_value() {
+    let mut s = setup();
+    let (page, release) = pair(&mut s);
+    let roles = [PublisherRole::Label, PublisherRole::Producer];
+    s.collection
+        .set_publisher_roles(page, &roles, true)
+        .unwrap();
+    publisher::link(&s.collection, page, release, Some(&roles[..1])).unwrap();
+    remember_written(&s, page);
+    remember_written(&s, release);
+    publisher::set_link_roles(&s.collection, page, release, &roles[1..], None).unwrap();
+
+    for feed in [page, release] {
+        let rows = publisher::changed_links(&s.collection, None, feed).unwrap();
+        assert_eq!(
+            serde_json::to_value(rows[0].change).unwrap(),
+            "role_changed"
+        );
+    }
+}

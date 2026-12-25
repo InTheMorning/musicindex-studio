@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bootView, signInEvent, normalEmail, authErrorText, unlockMethods,
+  bootView, sameAccount, signInEvent, normalEmail, authErrorText, unlockMethods,
   accountName, deleteConfirmation, recoveryAccount, addMethodChoices, recoveryErrorText,
   toBase64Url, fromBase64Url, creationOptions, requestOptions, registrationPayload,
   assertionPayload, prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
@@ -14,6 +14,15 @@ import {
 import { readFileSync } from 'node:fs';
 
 const PUBKEY = '7e7e9c42a91bfef19fa929e5fda1b72e0ebc1a4c1141673e2794234d86addf4e';
+
+test('a different account is not the account of the session before', () => {
+  const both = { email: 'a@example.org', pubkey: 'aa' };
+  assert.equal(sameAccount(both, { email: 'a@example.org', pubkey: 'bb' }), true);
+  assert.equal(sameAccount(both, { email: null, pubkey: 'aa' }), true);
+  assert.equal(sameAccount(both, { email: 'b@example.org', pubkey: null }), false);
+  assert.equal(sameAccount({ email: null, pubkey: 'aa' }, { email: null, pubkey: 'bb' }), false);
+  assert.equal(sameAccount({ email: 'a@example.org', pubkey: null }, { email: 'b@example.org', pubkey: null }), false);
+});
 
 test('bootView gives local for the desktop', () => {
   assert.equal(bootView({ mode: 'local' }, null), 'local');

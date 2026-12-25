@@ -51,6 +51,7 @@ import {
   addressErrorView, lookupAddress, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
 } from './people.js';
 import { addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView } from './feedcheck.js';
+import { reviewChecksCurrent, reviewChecksReady } from './review.js';
 import { eachLimited } from './outsidecheck.js';
 import { changedFieldButton, changeCountLabel, changeCountName } from './changemark.js';
 
@@ -1731,14 +1732,18 @@ const APPLY_BUSY = 'Applying…';
 // when `active` is true, and again after each change of `token`. `act` runs a
 // repair or a correction and keeps its busy state and its error. The core
 // finds each address and each difference. The hook only reads the answers.
-export function useReviewFindings({ feedIds, active, token, titleOf }) {
-  const key = feedIds.join(',');
-  const [state, setState] = useState({ loading: false, checks: [], people: null, persons: new Map(), error: null });
+// `rows` has the diff of each feed. When a check read a newer draft than its
+// diff, `onOldDiff` reads the diffs again.
+export function useReviewFindings({ rows, active, token, titleOf, onOldDiff }) {
+  const feedIds = rows.map(({ id }) => id);
+  const [attempt, setAttempt] = useState(0);
+  const request = active && token !== null ? JSON.stringify([feedIds, token, attempt]) : null;
+  const [state, setState] = useState({ token: null, loading: false, checks: [], people: null, persons: new Map(), error: null });
   const [acting, setActing] = useState(false);
   const [actError, setActError] = useState(null);
   useEffect(() => {
-    if (!active || feedIds.length === 0) {
-      setState({ loading: false, checks: [], people: null, persons: new Map(), error: null });
+    if (request === null || feedIds.length === 0) {
+      setState({ token: null, loading: false, checks: [], people: null, persons: new Map(), error: null });
       return undefined;
     }
     let live = true;
@@ -1758,13 +1763,13 @@ export function useReviewFindings({ feedIds, active, token, titleOf }) {
             try { persons.set(p.person_id, await api(`/people/${p.person_id}`)); } catch (_) { /* The block then shows no value of the person. */ }
           }));
         const checks = feedIds.map((feedId) => ({ feedId, check: found.get(feedId) }));
-        if (live) setState({ loading: false, checks, people, persons, error: null });
+        if (live) setState({ token: request, loading: false, checks, people, persons, error: null });
       } catch (e) {
-        if (live) setState({ loading: false, checks: [], people: null, persons: new Map(), error: e });
+        if (live) setState({ token: request, loading: false, checks: [], people: null, persons: new Map(), error: e });
       }
     })();
     return () => { live = false; };
-  }, [active, key, token]);
+  }, [request]);
   const act = async (work) => {
     setActing(true);
     setActError(null);
@@ -1772,29 +1777,34 @@ export function useReviewFindings({ feedIds, active, token, titleOf }) {
   };
   const address = addressPanelView(state.checks.map(({ feedId, check }) => ({ feedId, title: titleOf(feedId), check })));
   const people = peoplePanelView(state.people, titleOf);
-  return { loading: state.loading, address, people, persons: state.persons, error: state.error, acting, actError, act };
+  const checked = reviewChecksReady(request, state);
+  const ready = checked && reviewChecksCurrent(rows, state.checks);
+  const old = checked && !ready ? request : null;
+  useEffect(() => { if (old !== null) act(onOldDiff); }, [old]);
+  const error = request !== null && state.token === request ? state.error : null;
+  return { ready, address, people, persons: state.persons, error, acting, actError, act, retry: () => setAttempt((n) => n + 1) };
 }
 
 // The two panels of a review. The address panel stops the write. The People
 // panel does not (ADR 0245 items 7 and 13). `onRepair` repairs each listed
 // address. `onUse(group)` opens the sheet of the person.
 export function ReviewPanels({ findings, feeds, busy, onRepair, onUse, proposals, onUseAll }) {
-  const { address, people, persons, acting, actError, error } = findings;
+  const { address, people, persons, acting, actError, error, ready, retry } = findings;
   const fromPeople = proposalsPanelView(proposals);
   const feedOf = (feedId) => (feeds || []).find((f) => f.id === feedId);
   return html`<${Fragment}>
-    <${ErrorNotice} error=${actError || error} action="Studio could not check the addresses and the People values." />
+    <${ErrorNotice} error=${error || actError} action="Studio could not check the addresses and the People values." onRetry=${error ? retry : null} alwaysRetry=${true} />
     ${address && html`<div class="notice error" role="alert"><strong>${address.title}</strong>
-      <div class="actions"><button class="button action" type="button" disabled=${busy || acting} onClick=${onRepair}>${address.button}</button></div>
-      ${address.feeds.map((feed) => html`<div key=${feed.feedId}><div class="notice-label">${feed.title}</div>
-        <div class="group">${feed.rows.map((row) => html`<div class="link-row static" key=${row.key}><span class="text">
-          <span class="label">${row.place}</span>
+      <div class="actions"><button class="button action" type="button" disabled=${busy || acting || !ready} onClick=${onRepair}>${address.button}</button></div>
+      ${address.feeds.map((feed) => html`<div key=${feed.feedId}><div class="notice-label" data-fit-allow-break>${feed.title}</div>
+        <div class="group rows">${feed.rows.map((row) => html`<div class="link-row static" key=${row.key}><span class="text">
+          <span class="label" data-fit-allow-break>${row.place}</span>
           <span class="summary">Address · <span class="mono address-text" data-fit-allow-break>${row.address}</span></span>
           <span class="summary">New address · <span class="mono address-text" data-fit-allow-break>${row.newAddress}</span></span></span></div>`)}</div></div>`)}</div>`}
     ${people && html`<div class="notice" role="status"><strong>${people.title}</strong>
       ${people.groups.map((group) => html`<div key=${group.personId}><div class="notice-label">${group.name}</div>
-        <div class="actions"><button class="button action" type="button" disabled=${busy || acting} onClick=${() => onUse(group)}>${group.button}</button></div>
-        <div class="group">${group.entries.map((entry) => {
+        <div class="actions"><button class="button action" type="button" disabled=${busy || acting || !ready} onClick=${() => onUse(group)}>${group.button}</button></div>
+        <div class="group rows">${group.entries.map((entry) => {
           const feed = feedOf(entry.feedId);
           const summary = checkSummary(entry.entry, feed);
           return html`<details class="disclosure" key=${entry.feedId}>

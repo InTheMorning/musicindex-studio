@@ -823,23 +823,39 @@ fn a_merge_keeps_the_edit_takes_the_outside_change_and_the_write_passes() {
     let outside = FEED.replace("Track One", "Track One (outside)");
     fs::write(&path, &outside).unwrap();
 
-    let (plan, version) =
+    let (plan, version, revision) =
         pipeline::merge_plan(&s.collection, s.connector.as_ref(), s.feed).unwrap();
     assert_eq!(plan.conflicts.len(), 0);
     let none = std::collections::BTreeMap::new();
-    let error = pipeline::merge_draft(&s.collection, s.connector.as_ref(), s.feed, "old", &none)
-        .unwrap_err();
+    let merge = |version: &str, revision: &str| {
+        pipeline::merge_draft(
+            &s.collection,
+            s.connector.as_ref(),
+            s.feed,
+            version,
+            revision,
+            &none,
+        )
+    };
     assert_eq!(
-        error.kind(),
+        merge("old", &revision).unwrap_err().kind(),
         PipelineErrorKind::Conflict,
         "ADR 0129 item 6: a plan of an earlier file does not apply."
     );
+    let before = s.collection.draft(s.feed).unwrap();
+    assert_eq!(
+        merge(version.as_str(), "old").unwrap_err().kind(),
+        PipelineErrorKind::StaleRevision,
+        "A plan of an earlier draft does not apply."
+    );
+    assert_eq!(s.collection.draft(s.feed).unwrap(), before);
 
     pipeline::merge_draft(
         &s.collection,
         s.connector.as_ref(),
         s.feed,
         version.as_str(),
+        &revision,
         &none,
     )
     .unwrap();
@@ -1057,7 +1073,7 @@ fn a_merge_with_a_field_that_both_sides_changed_needs_a_choice() {
         FEED.replace(&format!("<title>{title}</title>"), "<title>Theirs</title>"),
     )
     .unwrap();
-    let (plan, version) =
+    let (plan, version, revision) =
         pipeline::merge_plan(&s.collection, s.connector.as_ref(), s.feed).unwrap();
     assert_eq!(plan.conflicts.len(), 1);
     assert_eq!(plan.conflicts[0].id, "title");
@@ -1066,6 +1082,7 @@ fn a_merge_with_a_field_that_both_sides_changed_needs_a_choice() {
         s.connector.as_ref(),
         s.feed,
         version.as_str(),
+        &revision,
         &std::collections::BTreeMap::new(),
     )
     .unwrap_err();
@@ -1082,6 +1099,7 @@ fn a_merge_with_a_field_that_both_sides_changed_needs_a_choice() {
         s.connector.as_ref(),
         s.feed,
         version.as_str(),
+        &revision,
         &choices,
     )
     .unwrap();
@@ -5307,7 +5325,7 @@ fn a_merge_keeps_the_track_number_that_the_user_selected() {
         feed(&(item("b", 7) + &item("a", 2))),
     )
     .unwrap();
-    let (plan, version) =
+    let (plan, version, revision) =
         pipeline::merge_plan(&s.collection, s.connector.as_ref(), s.feed).unwrap();
     let choices: std::collections::BTreeMap<_, _> = plan
         .conflicts
@@ -5320,6 +5338,7 @@ fn a_merge_keeps_the_track_number_that_the_user_selected() {
         s.connector.as_ref(),
         s.feed,
         version.as_str(),
+        &revision,
         &choices,
     )
     .unwrap();
@@ -6672,6 +6691,27 @@ fn a_public_file_that_changed_after_the_draft_started_gives_conflict_and_writes_
     assert_eq!(error.kind(), PipelineErrorKind::Conflict);
     assert!(!s.dir.path().join("target/album/album.xml").exists());
     assert!(s.collection.feed(s.feed).unwrap().connector_id.is_none());
+
+    // ADR 0370 item 38: the user merges the edits into the public file, and
+    // the write then passes.
+    let (plan, version, revision) =
+        pipeline::merge_plan_public(&s.collection, &s.web, s.feed).unwrap();
+    assert_eq!(plan.conflicts.len(), 1);
+    assert_eq!(plan.conflicts[0].id, "title");
+    let choices = [("title".to_owned(), studio_core::merge::Side::Mine)].into();
+    pipeline::merge_draft_public(
+        &s.collection,
+        &s.web,
+        s.feed,
+        version.as_str(),
+        &revision,
+        &choices,
+    )
+    .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    public_write(&mut s, &diff.id).unwrap();
+    let written = fs::read_to_string(s.dir.path().join("target/album/album.xml")).unwrap();
+    assert!(written.contains("Album (Deluxe)"), "{written}");
 }
 
 #[test]

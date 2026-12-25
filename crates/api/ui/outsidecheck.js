@@ -2,6 +2,7 @@ import { displayDateTime } from './datetime.js';
 import { unlinkedReleases, unlinkedPlaylists, otherFeeds, isPodcast } from './shell.js';
 import { INDEX_READ_AGAIN_MS, INDEX_READ_AGAIN_MAX } from './releasemove.js';
 import { musicindexFeedUrl } from './people.js';
+import { neverWritten } from './writeresult.js';
 
 // The check for a change from outside Studio (ADR 0259). This module has no
 // Preact and no browser state. The core makes the comparison and gives the
@@ -453,4 +454,14 @@ export function limiter(limit) {
       next();
     }),
   };
+}
+
+// The page of a linked feed after a conflict of its write. A feed with no
+// written file has no base for a merge, so its page opens with no merge.
+export function conflictFeedView(feed, { pageId, details }) {
+  return neverWritten(feed) ? { name: 'feed', id: pageId } : mergeFeedView(pageId, details || {});
+}
+
+export function mergeFeedView(id, details = null) {
+  return { name: 'feed', id, mergeRequest: { details } };
 }

@@ -78,10 +78,10 @@ jobs:
         if: github.ref_type == 'tag'
         shell: bash
         run: |
-          # A candidate after 0.1.0-rc.9 needs its notes file (ADR 0100 items 1, 4 and 7).
+          # A candidate after 0.1.0-rc.9 needs its notes file (ADR 0387 items 19 and 23).
           version="${GITHUB_REF_NAME#v}"
           if [[ ! "$version" =~ ^0\.1\.0-rc\.[1-9]$ && ! -s "docs/releases/$version.md" ]]; then
-            echo "ADR 0100 item 4: the tag $GITHUB_REF_NAME needs the notes file docs/releases/$version.md. Commit it on main, then make a new candidate." >&2
+            echo "ADR 0387 item 19: the tag $GITHUB_REF_NAME needs the notes file docs/releases/$version.md. Commit it on main, then make a new candidate." >&2
             exit 1
           fi
       - name: Install Linux packages
@@ -216,12 +216,15 @@ jobs:
         run: |
           tag="$GITHUB_REF_NAME"
           version="${tag#v}"
-          # The notes file of the candidate, then the fixed sentence (ADR 0100 item 5).
+          # The notes file of the candidate, then the fixed text (ADR 0387 item 20).
           # A link to a repository document must name the tag, because a relative
           # link gives 404 on a Release page.
           {
             if [[ -f "docs/releases/$version.md" ]]; then
-              sed "s#](\.\./#](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/#g" "docs/releases/$version.md"
+              # A link with no "../" names a file in docs/releases. A link with a
+              # colon has its own scheme, and a link with a hash stays on the page.
+              base="https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs"
+              sed -e "s#](\.\./#]($base/#g" -e "s#](\(\./\)\{0,1\}\([A-Za-z0-9_][^:)]*\))#]($base/releases/\2)#g" "docs/releases/$version.md"
               echo
             fi
             echo "Desktop archives and installers. The macOS files are signed and notarized. The Windows and Linux files are unsigned. The server image is ghcr.io/inthemorning/studio-server:$version."

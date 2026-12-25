@@ -113,9 +113,12 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
                 FindingKind::NoArtistPage | FindingKind::NoPublisherPage
             ) {
                 finding.level = FindingLevel::Notice;
-                finding.reason = finding
+                // The reason of a feed with no publisher page is only this
+                // sentence.
+                let reason = finding
                     .reason
-                    .replace(" Studio cannot write it before the link.", "");
+                    .replace("Studio cannot write it before the link.", "");
+                finding.reason = String::from(reason.trim_end());
             }
         }
     }

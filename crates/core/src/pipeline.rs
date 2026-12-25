@@ -1086,6 +1086,23 @@ fn merge_inputs(
     Ok((draft, file))
 }
 
+/// The inputs of [`merge_inputs`] for a feed with no connector. The hosted
+/// file is the file at the public address of the feed.
+fn public_merge_inputs(
+    collection: &Collection,
+    web: &crate::web::Web,
+    id: FeedId,
+) -> Result<(DraftRow, crate::connector::FileRead), PipelineError> {
+    let draft = current_draft(collection, id)?;
+    let read = read_public_base(&collection.feed(id)?, web)?;
+    let file = crate::connector::FileRead {
+        bytes: read.bytes,
+        version: read.version,
+        last_modified: None,
+    };
+    Ok((draft, file))
+}
+
 fn merged(
     draft: &DraftRow,
     hosted: &[u8],
@@ -1104,7 +1121,8 @@ fn merged(
 }
 
 /// What a merge of the hosted file into the draft does (ADR 0129 item 2). It
-/// changes nothing. Gives the version of the hosted file that the plan used.
+/// changes nothing. Gives the version of the hosted file and the revision of
+/// the draft that the plan used.
 ///
 /// # Errors
 ///
@@ -1114,10 +1132,29 @@ pub fn merge_plan(
     collection: &Collection,
     connector: &dyn Connector,
     id: FeedId,
-) -> Result<(crate::merge::MergePlan, Version), PipelineError> {
-    let (draft, file) = merge_inputs(collection, connector, id)?;
-    let plan = merged(&draft, &file.bytes, &std::collections::BTreeMap::new())?.plan;
-    Ok((plan, file.version))
+) -> Result<(crate::merge::MergePlan, Version, String), PipelineError> {
+    plan_of(&merge_inputs(collection, connector, id)?)
+}
+
+/// Like [`merge_plan`], for a feed with no connector (ADR 0370 item 38). The
+/// hosted file is the file at the public address.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the public feed cannot be read or merged.
+pub fn merge_plan_public(
+    collection: &Collection,
+    web: &crate::web::Web,
+    id: FeedId,
+) -> Result<(crate::merge::MergePlan, Version, String), PipelineError> {
+    plan_of(&public_merge_inputs(collection, web, id)?)
+}
+
+fn plan_of(
+    (draft, file): &(DraftRow, crate::connector::FileRead),
+) -> Result<(crate::merge::MergePlan, Version, String), PipelineError> {
+    let plan = merged(draft, &file.bytes, &std::collections::BTreeMap::new())?.plan;
+    Ok((plan, file.version.clone(), revision(draft)))
 }
 
 /// Merge the hosted file into the draft (ADR 0129 items 3 to 6). The hosted
@@ -1127,16 +1164,53 @@ pub fn merge_plan(
 /// # Errors
 ///
 /// Gives [`PipelineErrorKind::Conflict`] when the hosted file is not the
-/// version of the plan, and [`PipelineErrorKind::InvalidModel`] when a field
-/// that both sides changed has no choice. The draft then does not change.
+/// version of the plan, [`PipelineErrorKind::StaleRevision`] when the draft is
+/// not the draft of the plan, and [`PipelineErrorKind::InvalidModel`] when a
+/// field that both sides changed has no choice. The draft then does not change.
 pub fn merge_draft(
     collection: &Collection,
     connector: &dyn Connector,
     id: FeedId,
     version: &str,
+    sent_revision: &str,
     choices: &std::collections::BTreeMap<String, crate::merge::Side>,
 ) -> Result<DraftRow, PipelineError> {
-    let (draft, file) = merge_inputs(collection, connector, id)?;
+    let inputs = merge_inputs(collection, connector, id)?;
+    merge_checked(collection, id, inputs, version, sent_revision, choices)
+}
+
+/// Like [`merge_draft`], for a feed with no connector (ADR 0370 item 38). The
+/// hosted file is the file at the public address.
+///
+/// # Errors
+///
+/// Gives the errors of [`merge_draft`].
+pub fn merge_draft_public(
+    collection: &Collection,
+    web: &crate::web::Web,
+    id: FeedId,
+    version: &str,
+    sent_revision: &str,
+    choices: &std::collections::BTreeMap<String, crate::merge::Side>,
+) -> Result<DraftRow, PipelineError> {
+    let inputs = public_merge_inputs(collection, web, id)?;
+    merge_checked(collection, id, inputs, version, sent_revision, choices)
+}
+
+fn merge_checked(
+    collection: &Collection,
+    id: FeedId,
+    (draft, file): (DraftRow, crate::connector::FileRead),
+    version: &str,
+    sent_revision: &str,
+    choices: &std::collections::BTreeMap<String, crate::merge::Side>,
+) -> Result<DraftRow, PipelineError> {
+    if revision(&draft) != sent_revision {
+        return Err(PipelineError::new(
+            PipelineErrorKind::StaleRevision,
+            "the draft changed after this plan was made; examine the changes again",
+        ));
+    }
     if file.version.as_str() != version {
         return Err(PipelineError::new(
             PipelineErrorKind::Conflict,
@@ -6795,72 +6869,7 @@ fn write_draft_signed_inner(
             ),
         ));
     }
-    let bad = feed.bad_addresses();
-    if !bad.is_empty() {
-        // ADR 0245 item 4: the message gives the places in words. The
-        // model paths go in the details of the error.
-        let places: Vec<String> = bad
-            .iter()
-            .map(|b| format!("{} ({:?})", b.place, b.value))
-            .collect();
-        let mut error = PipelineError::new(
-            PipelineErrorKind::BadAddress,
-            format!(
-                "these address fields are not full http or https addresses: {}",
-                places.join(", ")
-            ),
-        );
-        error.bad_fields = Some(Box::new(BadFields(
-            bad.iter().map(|b| b.field.clone()).collect(),
-        )));
-        return Err(error);
-    }
-    // ADR 0309 item 3: a support link with no address stops the write.
-    let empty = feed.empty_support_addresses();
-    if !empty.is_empty() {
-        let places: Vec<String> = empty.iter().map(|b| b.place.clone()).collect();
-        let mut error = PipelineError::new(
-            PipelineErrorKind::BadAddress,
-            format!("these support links have no address: {}", places.join(", ")),
-        );
-        error.bad_fields = Some(Box::new(BadFields(
-            empty.iter().map(|b| b.field.clone()).collect(),
-        )));
-        return Err(error);
-    }
-    // ADR 0378 item 5: an unchanged hosted key can stay.
-    let bad_keys =
-        feed.new_bad_keys(|| hosted_document(&draft).and_then(|doc| Feed::read(&doc).ok()));
-    if !bad_keys.is_empty() {
-        let places: Vec<String> = bad_keys
-            .iter()
-            .map(|b| format!("{} ({:?})", b.field, b.value))
-            .collect();
-        return Err(PipelineError::new(
-            PipelineErrorKind::BadKey,
-            format!("these key fields are not Nostr keys: {}", places.join(", ")),
-        ));
-    }
-    // ADR 0303 item 39, ADR 0161 item 5: a live item with a refusal stops
-    // the write before any change on a host. A warning does not stop it.
-    let live_refusals: Vec<_> = crate::live::problems(&feed)
-        .into_iter()
-        .filter(|p| p.level == crate::live::LiveProblemLevel::Refusal)
-        .collect();
-    if !live_refusals.is_empty() {
-        if granted {
-            let problem = &live_refusals[0];
-            return Err(PipelineError::invalid_live(&problem.field, &problem.text));
-        }
-        let texts: Vec<String> = live_refusals
-            .iter()
-            .map(|p| format!("{} ({})", p.text, p.guid))
-            .collect();
-        return Err(PipelineError::new(
-            PipelineErrorKind::BadLiveItem,
-            format!("a live item is not correct: {}", texts.join(" ")),
-        ));
-    }
+    check_written_values(&feed, &draft, granted)?;
     if let Some(streams) = streams
         && let Some(problem) = changed_stream_problems(&draft.base_xml, &draft.draft_xml, streams)
             .into_iter()
@@ -8279,6 +8288,84 @@ fn keep_refused_destination(
     Ok(())
 }
 
+/// Refuse a draft with a value that no write can have: an incorrect address,
+/// a support link with no address, a new bad key or a live item with a
+/// refusal (ADR 0369 item 41, ADR 0373 item 50). An upload by hand makes the
+/// same check before it starts.
+pub(crate) fn check_written_values(
+    feed: &Feed,
+    draft: &DraftRow,
+    granted: bool,
+) -> Result<(), PipelineError> {
+    let bad = feed.bad_addresses();
+    if !bad.is_empty() {
+        // ADR 0245 item 4: the message gives the places in words. The
+        // model paths go in the details of the error.
+        let places: Vec<String> = bad
+            .iter()
+            .map(|b| format!("{} ({:?})", b.place, b.value))
+            .collect();
+        let mut error = PipelineError::new(
+            PipelineErrorKind::BadAddress,
+            format!(
+                "these address fields are not full http or https addresses: {}",
+                places.join(", ")
+            ),
+        );
+        error.bad_fields = Some(Box::new(BadFields(
+            bad.iter().map(|b| b.field.clone()).collect(),
+        )));
+        return Err(error);
+    }
+    // ADR 0309 item 3: a support link with no address stops the write.
+    let empty = feed.empty_support_addresses();
+    if !empty.is_empty() {
+        let places: Vec<String> = empty.iter().map(|b| b.place.clone()).collect();
+        let mut error = PipelineError::new(
+            PipelineErrorKind::BadAddress,
+            format!("these support links have no address: {}", places.join(", ")),
+        );
+        error.bad_fields = Some(Box::new(BadFields(
+            empty.iter().map(|b| b.field.clone()).collect(),
+        )));
+        return Err(error);
+    }
+    // ADR 0378 item 5: an unchanged hosted key can stay.
+    let bad_keys =
+        feed.new_bad_keys(|| hosted_document(draft).and_then(|doc| Feed::read(&doc).ok()));
+    if !bad_keys.is_empty() {
+        let places: Vec<String> = bad_keys
+            .iter()
+            .map(|b| format!("{} ({:?})", b.field, b.value))
+            .collect();
+        return Err(PipelineError::new(
+            PipelineErrorKind::BadKey,
+            format!("these key fields are not Nostr keys: {}", places.join(", ")),
+        ));
+    }
+    // ADR 0303 item 39, ADR 0161 item 5: a live item with a refusal stops
+    // the write before any change on a host. A warning does not stop it.
+    let live_refusals: Vec<_> = crate::live::problems(feed)
+        .into_iter()
+        .filter(|p| p.level == crate::live::LiveProblemLevel::Refusal)
+        .collect();
+    if !live_refusals.is_empty() {
+        if granted {
+            let problem = &live_refusals[0];
+            return Err(PipelineError::invalid_live(&problem.field, &problem.text));
+        }
+        let texts: Vec<String> = live_refusals
+            .iter()
+            .map(|p| format!("{} ({})", p.text, p.guid))
+            .collect();
+        return Err(PipelineError::new(
+            PipelineErrorKind::BadLiveItem,
+            format!("a live item is not correct: {}", texts.join(" ")),
+        ));
+    }
+    Ok(())
+}
+
 /// Check that the public address of a feed with no connector still gives
 /// the base of the draft (ADR 0067 item 9). `web` applies the network
 /// policy of the caller.
@@ -8292,13 +8379,7 @@ fn check_public_base(
     web: &crate::web::Web,
     draft: &DraftRow,
 ) -> Result<(), PipelineError> {
-    let url = row.public_url.as_deref().ok_or_else(|| {
-        PipelineError::new(
-            PipelineErrorKind::ReadOnly,
-            format!("feed {} has no public address", row.id.0),
-        )
-    })?;
-    let read = read_public_feed(web, url)?;
+    let read = read_public_base(row, web)?;
     if Some(&read.version) != draft.base_version.as_ref() {
         return Err(PipelineError::new(
             PipelineErrorKind::Conflict,
@@ -8306,6 +8387,20 @@ fn check_public_base(
         ));
     }
     Ok(())
+}
+
+/// The feed file at the public address of a feed.
+fn read_public_base(
+    row: &FeedRow,
+    web: &crate::web::Web,
+) -> Result<crate::discover::PublicFeed, PipelineError> {
+    let url = row.public_url.as_deref().ok_or_else(|| {
+        PipelineError::new(
+            PipelineErrorKind::ReadOnly,
+            format!("feed {} has no public address", row.id.0),
+        )
+    })?;
+    read_public_feed(web, url)
 }
 
 /// The new host of a feed with no connector, and the path on it.

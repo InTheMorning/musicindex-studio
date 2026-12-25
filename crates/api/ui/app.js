@@ -3,7 +3,7 @@ import { DownloadNotice, SaveNotice } from './savenoticeview.js';
 import { addressAfterBlur } from './address.js';
 import { missingRequired, requiredError } from './required.js';
 import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } from './vendor/htm-preact-standalone.module.js';
-import { requestFilePicker, releaseChecklist, feedCheckRow, narrowFeedCheckLine, narrowReleaseChecklistLine, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
+import { requestFilePicker, releaseChecklist, feedCheckRow, narrowFeedCheckLine, narrowReleaseChecklistLine, repairAddresses, OPEN_ACTIONS } from './feedcheck.js';
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
@@ -11,7 +11,7 @@ import { QUIET_BAR_LABEL, QUIET_BAR_HINT, quietBarOn, storeQuietBar } from './qu
 import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
-import { OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, breakableText } from './editor.js';
+import { mergeIsNecessary, OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, useAnnounceChoice, InvalidValues, GuidChangePanel, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, HostOperations, breakableText } from './editor.js';
 import { removeLabel, folderWriteReview } from './writeresult.js';
 import {
   recipientKey,
@@ -19,7 +19,7 @@ import {
   finishWrite, nextToWrite, retryStatuses, statusText, statusError, writeLabel, hasWrittenFeed, setAfterWrite, changeSetWriteOrder,
 } from './recipients.js';
 import {
-  bootView, signInEvent, normalEmail, authErrorText, unlockMethods, accountName, deleteConfirmation,
+  bootView, sameAccount, signInEvent, normalEmail, authErrorText, unlockMethods, accountName, deleteConfirmation,
   recoveryAccount, addMethodChoices, recoveryErrorText,
   toBase64Url, creationOptions, requestOptions, registrationPayload, assertionPayload,
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
@@ -36,7 +36,7 @@ import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
 import { CONFIRMS, confirmButtons } from './confirms.js';
-import { changeTitle, afterDiscard, changeLine, changeSetView, openLabel } from './people.js';
+import { changeTitle, afterDiscard, changeLine, changeSetView } from './people.js';
 import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, lockStartMenu, SETTING_TABS } from './settingsdraft.js';
 import { changedFieldButton, changeCountLabel, changeCountName } from './changemark.js';
 import { makeHistory, catalogUndoButtons } from './undohistory.js';
@@ -48,7 +48,7 @@ const settingsHistory = makeHistory();
 import { InboxPage } from './inboxpage.js';
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, mergeFeedView } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -56,6 +56,7 @@ import { coverOf } from './cover.js';
 import { heldMap, imageSource } from './media.js';
 import { SignerConnect } from './signer.js';
 import { dropHandlers, watchFileDrags, accountDropResult } from './filedrop.js';
+import { badValuesView, guidText, guidTextKey, reviewCheckToken, reviewGuidBlocked } from './review.js';
 import { useDraft, clearHistories } from './draft.js';
 import { roleChoice, fromChoice, roleOptions, ROLE_PLACEHOLDER, OTHER_ROLE, OTHER_HINT, NO_ROLE_HINT } from './roles.js';
 import { RETRY_DELAYS, findUpload, missingParts, partCount, partRange, receivedBytes } from './upload.js';
@@ -521,14 +522,14 @@ export function addReleasesToArtist(artistId, releaseIds) {
   return api(`/feeds/${artistId}/releases`, { method: 'POST', body: { releases: releaseIds } });
 }
 
-export function ErrorNotice({ error, action, onRetry }) {
+export function ErrorNotice({ error, action, onRetry, alwaysRetry = false }) {
   if (!error) return null;
   const step = errorStep(error);
   const detailText = error.details?.detail || error.message;
   const details = detailText && detailText !== step;
   return html`<div class="notice error" role="alert"><strong>${action || title(error)}</strong><p>${step}</p>
     ${details && html`<details class="disclosure"><summary class="link-row"><span class="summary">Details</span></summary><p>${detailText}</p></details>`}
-    ${onRetry && retryHelps(error) && html`<div class="actions"><button class="button action" type="button" onClick=${onRetry}>Try Again</button></div>`}</div>`;
+    ${onRetry && (alwaysRetry || retryHelps(error)) && html`<div class="actions"><button class="button action" type="button" onClick=${onRetry}>Try Again</button></div>`}</div>`;
 }
 
 // A list that cannot load: one line in the place of the list, and "Try
@@ -2977,7 +2978,7 @@ export function useFeedCheck(feedId, draft) {
     setError(null);
     setRefused(null);
     try {
-      if (!await draft.flush()) return;
+      await draft.saveFirst();
       const answer = await api(`/feeds/${feedId}/check/reads`, { method: 'POST' });
       if (mine === turn.current) { setCheck(answer); setFailed(false); }
     } catch (e) {
@@ -2993,7 +2994,7 @@ export function useFeedCheck(feedId, draft) {
     setRefused(null);
     setError(null);
     try {
-      if (!await draft.flush()) return;
+      await draft.saveFirst();
       const answer = await api(`/feeds/${feedId}/check/repair`, { method: 'POST', body: { ...row.body, revision: check.revision } });
       skip.current = true;
       draft.show(answer.draft);
@@ -3207,7 +3208,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const refresh = () => run(async () => {
     if (!await draft.flush()) return;
     onChanged(await api(`/feeds/${feed.id}/refresh`, { method: 'POST' }));
-    await draft.load();
+    await draft.reload();
   });
   const glow = kindGlow(kind);
   // A host operation can change the draft XML, and `draft.changed` from
@@ -3376,7 +3377,11 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   return html`<div>
     <${Bar}>
       <${Crumb} feed=${feed} view=${view} draft=${draft} />
-      <${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'} headStatus=${publisher && (!narrow || hasRole(feed)) ? draftLabel(feed) : null}
+      <${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'}
+        mergeRequest=${view.mergeRequest} onMergeOpened=${() => {
+          const { mergeRequest, ...next } = view;
+          go(next, { replace: true });
+        }} headStatus=${publisher && (!narrow || hasRole(feed)) ? draftLabel(feed) : null}
         onOpenHosts=${() => go({ name: 'hosts' })}
         onOpsChanged=${() => { opsChanged(); reloadFiles(); }} onOpsCleared=${reloadFiles} go=${go} />
     <//>
@@ -4732,21 +4737,14 @@ export function FeedCheckRow({ title, text, lines, checked, onChange }) {
     <span class="text"><span class="label">${title}</span>${shown.map((line) => html`<span class="summary">${line}</span>`)}</span></label>`;
 }
 
-// Write one feed of a change set: the diff, the signer, then the write
-// (ADR 0207 item 30, task 054c item 8). A plan that expired gets one new try.
-async function writeChangeSetFeed(feedId, confirmGuidChange) {
-  for (let attempt = 0; ; attempt++) {
-    const diff = await api(`/feeds/${feedId}/diff`);
-    const toSign = eventsToSign(diff);
-    const choice = await currentSignerChoice(toSign);
-    const signedEvents = await signPlanned(toSign, choice, () => {});
-    try {
-      await api(`/feeds/${feedId}/write`, { method: 'POST', body: { diff_id: diff.id, signed_events: signedEvents, confirm_guid_change: confirmGuidChange } });
-      return;
-    } catch (e) {
-      if (e.code !== 'plan_expired' || attempt > 0) throw e;
-    }
-  }
+// Write the diff that Review examined for this feed (ADR 0369 item 22).
+async function writeChangeSetFeed(feedId, diff, confirmGuidChange) {
+  const toSign = eventsToSign(diff);
+  const choice = await currentSignerChoice(toSign);
+  const signedEvents = await signPlanned(toSign, choice, () => {});
+  await api(`/feeds/${feedId}/write`, {
+    method: 'POST', body: { diff_id: diff.id, signed_events: signedEvents, confirm_guid_change: confirmGuidChange },
+  });
 }
 
 // The review of a change set and its write (ADR 0207 items 28 to 31).
@@ -4769,6 +4767,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   const [statuses, setStatuses] = useState({});
   const [openId, setOpenId] = useState(null);
   const [diffs, setDiffs] = useState({});
+  const diffRequests = useRef(new Map());
   const [remote, setRemote] = useState(null);
   const [connecting, setConnecting] = useState(false);
   const hasNip07 = !!window.nostr;
@@ -4781,8 +4780,6 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   const [manualUpload, setManualUpload] = useState(null);
   const manualFinish = useRef(null);
   const [folderUploads, setFolderUploads] = useState([]);
-  // The feeds that a write refused with `bad_address` (ADR 0245 item 8).
-  const [badFeeds, setBadFeeds] = useState(() => new Set());
   const { busy, error, run } = useAction();
   useEffect(() => {
     run(async () => {
@@ -4821,10 +4818,13 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     };
   }, [id]);
   // A feed opens its diff in a closed entry. One entry is open at a time.
-  const loadDiff = (feedId) => api(`/feeds/${feedId}/diff`).then(
-    (diff) => setDiffs((all) => ({ ...all, [feedId]: { diff } })),
-    (e) => setDiffs((all) => ({ ...all, [feedId]: { error: e } })),
-  );
+  const loadDiff = async (feedId) => {
+    const request = {};
+    diffRequests.current.set(feedId, request);
+    setDiffs((all) => ({ ...all, [feedId]: { loading: true } }));
+    const answer = await api(`/feeds/${feedId}/diff`).then((diff) => ({ diff }), (error) => ({ error }));
+    if (diffRequests.current.get(feedId) === request) setDiffs((all) => ({ ...all, [feedId]: answer }));
+  };
   const loadProposals = async (feedIds) => {
     const answer = await api('/people/proposals', { method: 'POST', body: { feed_ids: feedIds } }).catch(() => ({ people: [] }));
     setProposalAnswer(answer);
@@ -4838,6 +4838,9 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     <span class="label">${row.title}</span>${row.placeChanges.map((change) => html`<span class="summary">${change}</span>`)}
   </span></div>`;
   const order = set ? writableIds(set) : [];
+  const reviewRows = order.filter((feedId) => statuses[feedId]?.state !== 'written')
+    .map((id) => ({ id, diff: diffs[id]?.diff }));
+  const checkToken = reviewCheckToken(reviewRows);
   const toSign = changeSetEventsToSign(order, diffs, statuses);
   const choice = signerChoice({ hasNip07, remote, events: toSign });
   const { needed: needsSigner, label: signerLabel } = signerNeed({ hasNip07, remote, events: toSign });
@@ -4850,23 +4853,29 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     const owner = (feeds || []).find((feed) => feed.id === feedId);
     return (connectors || []).find((connector) => connector.id === owner?.connector_id && connector.kind === 'manual');
   };
-  const openManualUpload = async (feedId, batch = false) => {
+  const openManualUpload = async (feedId) => {
     const host = manualHostFor(feedId);
-    const diff = diffs[feedId]?.diff || await api(`/feeds/${feedId}/diff`);
-    setManualUpload({ feedId, diff, hostName: host?.name || 'file host', batch });
+    if (uploadBlocked(feedId)) return;
+    setManualUpload({ feedId, diff: diffs[feedId].diff, hostName: host?.name || 'file host', batch: false });
   };
-  const findings = useReviewFindings({ feedIds: order, active: set !== null, token: reviewTick, titleOf: titleOfFeed });
+  const findings = useReviewFindings({
+    rows: reviewRows, active: set !== null, onOldDiff: () => readAgain(),
+    token: checkToken === null ? null : JSON.stringify([checkToken, reviewTick]), titleOf: titleOfFeed,
+  });
   // After a repair or a correction, the drafts are not the same, so the
   // diffs are read again (ADR 0245 items 6 and 12).
   const readAgain = async () => {
-    await loadProposals(order);
-    setDiffs({});
-    order.forEach((feedId) => loadDiff(feedId));
     setReviewTick((n) => n + 1);
+    await Promise.all([loadProposals(order), ...order.map(loadDiff)]);
   };
+  // The planned announcements are a part of each diff ID (ADR 0327 item 26).
+  const announce = useAnnounceChoice(readAgain);
   const repairShortAddresses = () => findings.act(async () => {
-    await repairAddresses(findings.address, (feedId, body) => api(`/feeds/${feedId}/check/repair`, { method: 'POST', body }));
-    await readAgain();
+    try {
+      await repairAddresses(findings.address, (feedId, body) => api(`/feeds/${feedId}/check/repair`, { method: 'POST', body }));
+    } finally {
+      await readAgain();
+    }
   });
   const useAllPeople = (group) => findings.act(async () => {
     const used = await api(`/people/${group.personId}/proposals/use`, { method: 'POST', body: { feed_ids: order } });
@@ -4875,14 +4884,13 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   });
   const pending = Object.values(statuses).filter((s) => s.state === 'waiting' || s.state === 'failed').length;
   const writeAll = async () => {
-    // A feed that the user did not open has no loaded diff, so read it here
-    // (ADR 0269 item 10).
-    const known = await Promise.all(order.map((feedId) => (diffs[feedId]?.diff
-      ? diffs[feedId].diff
-      : api(`/feeds/${feedId}/diff`).catch(() => null))));
-    const older = order.filter((feedId, index) => known[index]?.newer_writer === true);
-    if (older.length > 0 && !await askConfirm(CONFIRMS.olderStudioChangeSet(older.map(titleOfFeed)))) return;
+    if (writeBlocked) return;
     setWriting(true);
+    const older = reviewRows.filter(({ diff }) => diff.newer_writer === true).map(({ id }) => id);
+    if (older.length > 0 && !await askConfirm(CONFIRMS.olderStudioChangeSet(older.map(titleOfFeed)))) {
+      setWriting(false);
+      return;
+    }
     let current = retryStatuses(statuses);
     setStatuses(current);
     const writeOrder = changeSetWriteOrder(set);
@@ -4893,23 +4901,24 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       let failure = null;
       try {
         const host = manualHostFor(feedId);
+        const diff = diffs[feedId].diff;
         if (host?.kind === 'manual') {
-          const diff = known[order.indexOf(feedId)] || await api(`/feeds/${feedId}/diff`);
           const uploaded = await new Promise((resolve) => {
             manualFinish.current = resolve;
             setManualUpload({ feedId, diff, hostName: host.name, batch: true });
           });
           if (!uploaded) failure = 'Upload by hand was not completed.';
         } else {
-          await writeChangeSetFeed(feedId, guidTexts[feedId] || '');
-          if (known[order.indexOf(feedId)]?.folder_upload) writtenFolders.push(feedId);
+          await writeChangeSetFeed(feedId, diff, guidText(guidTexts, feedId, diff.guid_change));
+          if (diff.folder_upload) writtenFolders.push(feedId);
         }
         if (failure) throw new Error(failure);
         window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feedId } }));
         window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
       } catch (e) {
+        if (e.code === 'conflict') mergeIsNecessary(feedId, (feeds || []).find((feed) => feed.id === feedId));
         failure = e.message === 'Upload by hand was not completed.' ? { text: e.message, details: null } : writeFailParts(e, signErrorText(e.code));
-        if (e.code === 'bad_address') setBadFeeds((before) => new Set(before).add(feedId));
+        if (['plan_expired', 'diff_not_approved', 'bad_address'].includes(e.code)) await loadDiff(feedId);
       }
       current = finishWrite(current, feedId, failure?.text || null, failure?.details || null);
       setStatuses(current);
@@ -4930,14 +4939,20 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   const notFound = error && error.status === 404;
   const pendingWrite = set !== null && pending > 0;
   const addressBlocked = Boolean(findings.address);
-  const guidBlocked = order.some((feedId) => {
-    const shown = diffs[feedId];
-    // The core also refuses an unconfirmed GUID change (ADR 0249 item 4). Thus a diff that is not loaded does not block the button.
-    return Boolean(shown && shown.diff && shown.diff.guid_change && !guidChangeView(shown.diff.guid_change, guidTexts[feedId] || '').confirmed);
-  });
+  // The incorrect values of each feed that waits for its write (ADR 0369
+  // item 41).
+  const badValues = new Map(reviewRows.map((row) => [
+    row.id, badValuesView((feeds || []).find((feed) => feed.id === row.id) || { id: row.id }, row.diff, findings.address),
+  ]));
+  const checksBlocked = writing || busy || announce.busy || [...badValues.values()].some(Boolean) || !findings.ready || findings.acting || addressBlocked;
+  const writeBlocked = checksBlocked || reviewGuidBlocked(reviewRows, guidTexts) || needsSigner || !pendingWrite;
+  // An upload by hand of one feed needs no signer and no confirmation of a
+  // different feed.
+  const uploadBlocked = (feedId) => checksBlocked || !diffs[feedId]?.diff
+    || reviewGuidBlocked(reviewRows.filter((row) => row.id === feedId), guidTexts);
   const folderReview = folderWriteReview((set ? changeSetWriteOrder(set) : []).map((feedId) => ({ id: feedId, diff: diffs[feedId]?.diff })));
   const controls = set && set.open !== false && html`<div class="draft-toolbar"><button class="button destructive" type="button" disabled=${writing || busy} onClick=${discard}>Discard</button>
-      ${(pendingWrite || catalog) && html`<button class="button primary" type="button" disabled=${writing || busy || addressBlocked || guidBlocked || needsSigner || !pendingWrite} onClick=${writeAll}>
+      ${(pendingWrite || catalog) && html`<button class="button primary" type="button" disabled=${writeBlocked} onClick=${writeAll}>
         ${writing ? 'Writing…' : catalog ? 'Write' : folderReview.rows.length ? folderReview.button : writeLabel(pending)}</button>`}</div>`;
   return html`<div><${Bar}><span class="bar-title">Review the changes</span>
     ${catalog && catalogUndo?.canUndo && html`<${UndoButtons} hideRedo=${true} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
@@ -4959,7 +4974,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       </div></section>`}
       <${ReviewPanels} findings=${findings} feeds=${feeds} busy=${busy || writing} proposals=${proposalAnswer} onUseAll=${useAllPeople} onRepair=${repairShortAddresses}
         onUse=${(group) => setCorrecting({ personId: group.personId, feedIds: group.feedIds })} />
-      <${AnnounceChoice} folder=${folderReview.rows.length > 0} />
+      <${AnnounceChoice} choice=${announce} writing=${writing} folder=${folderReview.rows.length > 0} />
       ${folderReview.rows.length > 0 && html`<section class="group"><p class="hint">${folderReview.text}</p>
         ${folderReview.rows.map((row) => html`<div class="change-row" key=${row.id}><span class="title">${row.label}</span>
           <span class="sub" data-fit-allow-break>${breakableText(row.path)}</span></div>`)}</section>`}
@@ -4974,39 +4989,37 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
           ${status && html`<span class=${`status ${status.state}`} role="status">${statusText(status)}</span>`}`;
         if (!outcome.changed) return html`<div key=${feed.feed_id} class="link-row static">${summary}</div>`;
         const shown = diffs[feed.feed_id];
-        const openFeed = badFeeds.has(feed.feed_id) && html`<div class="actions" key=${`open-${feed.feed_id}`}>
-          <button class="button action" type="button" onClick=${() => go({ name: 'feed', id: feed.feed_id })}>${openLabel((feeds || []).find((f) => f.id === feed.feed_id))}</button></div>`;
+        const guidChange = shown?.diff?.guid_change;
         return [html`<details key=${feed.feed_id} class="disclosure" open=${openId === feed.feed_id}
           onToggle=${(e) => toggle(feed.feed_id, e.currentTarget.open)}>
           <summary class="link-row">${summary}</summary>
           <div class="change-diff">
-            ${!shown && html`<p class="hint" role="status">Loading the changes…</p>`}
-            ${shown && shown.error && html`<${ErrorNotice} error=${shown.error} />`}
+            ${(!shown || shown.loading) && html`<p class="hint" role="status">Loading the changes…</p>`}
+            ${shown && shown.error && html`<${ErrorNotice} error=${shown.error} onRetry=${() => loadDiff(feed.feed_id)} />`}
             ${shown?.diff?.link_check?.refusal?.condition === 'index_guid' && html`<${LinkRefusal} refusal=${shown.diff.link_check.refusal} />`}
             ${shown && shown.diff && shown.diff.index_unread && html`<p class="notice" role="status">Studio could not ask Music Index about this address.</p>`}
-            ${shown && shown.diff && shown.diff.guid_change && (() => {
-              const guid = guidChangeView(shown.diff.guid_change, guidTexts[feed.feed_id] || '');
-              return html`<div class="notice error" role="alert"><strong>${guid.title}</strong>${guid.guids && html`<p class="mono">${guid.guids}</p>`}
-                ${guid.lines.map((line) => html`<p>${line}</p>`)}
-                ${guid.keep && html`<div class="actions"><button class="button" type="button" disabled=${writing || busy} onClick=${() => run(async () => {
-                  await api(`/feeds/${feed.feed_id}/keep-known-guid`, { method: 'POST' });
-                  await readAgain();
-                })}>${guid.keep}</button></div>`}
-                <div class="field"><label for=${`guid-confirm-${feed.feed_id}`}>${guid.prompt}</label>
-                  <input id=${`guid-confirm-${feed.feed_id}`} value=${guidTexts[feed.feed_id] || ''} onInput=${(e) => setGuidTexts((before) => ({ ...before, [feed.feed_id]: e.target.value }))} /></div>
-              </div>`;
-            })()}
+            <${GuidChangePanel} change=${guidChange} id=${`guid-confirm-${feed.feed_id}`}
+              text=${guidText(guidTexts, feed.feed_id, guidChange)} busy=${writing || busy}
+              onText=${(text) => setGuidTexts((before) => ({ ...before, [guidTextKey(feed.feed_id, guidChange)]: text }))}
+              onKeep=${() => run(async () => {
+                await api(`/feeds/${feed.feed_id}/keep-known-guid`, { method: 'POST' });
+                setGuidTexts((before) => ({ ...before, [guidTextKey(feed.feed_id, guidChange)]: '' }));
+                await readAgain();
+              })} />
             <${HostAddressReview} diff=${shown?.diff} feedId=${feed.feed_id} busy=${writing || busy}
               onError=${(problem) => run(async () => { throw problem; })} />
             ${shown && shown.diff && (shown.diff.changed
               ? html`<${DiffView} diff=${shown.diff} />`
               : html`<p class="hint">The draft is the same as the hosted file.</p>`)}
+            ${shown?.diff && html`<${HostOperations} diff=${shown.diff} connectors=${connectors || []}
+              fromConnectorId=${(feeds || []).find((item) => item.id === feed.feed_id)?.connector_id} />`}
           </div>
         </details>`, status?.details && html`<details class="disclosure write-details" key=${`details-${feed.feed_id}`}><summary class="link-row"><span class="summary">Details</span></summary><p data-fit-allow-break>${status.details}</p></details>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
-          <button class="button primary" type="button" disabled=${writing || busy || status?.state === 'written'
+          <button class="button primary" type="button" disabled=${uploadBlocked(feed.feed_id) || status?.state === 'written'
             || (feed.medium !== 'music' && set.feeds.some((item) => item.medium === 'music' && item.outcome?.outcome === 'changed' && statuses[item.feed_id]?.state !== 'written'))}
             onClick=${() => run(async () => openManualUpload(feed.feed_id))}>Upload by Hand…</button></div>`,
-        html`<${IndexWarning} key=${`warning-${feed.feed_id}`} reason=${shown?.diff ? shown.diff.index_warning : feed.index_warning} title=${feed.title} />`, openFeed];
+        html`<${IndexWarning} key=${`warning-${feed.feed_id}`} reason=${shown?.diff ? shown.diff.index_warning : feed.index_warning} title=${feed.title} />`,
+        html`<${InvalidValues} key=${`invalid-${feed.feed_id}`} view=${badValues.get(feed.feed_id)} busy=${writing || busy} onOpen=${go} />`];
       })}</div></section>
       ${catalog && controls}
       ${needsSigner && choice.kind !== 'loading' && html`
@@ -5019,8 +5032,8 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       `}
       ${addressBlocked && html`<p class="hint" role="status">${findings.address.write}</p>`}
       <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${() => findings.act(readAgain)} onClose=${() => setCorrecting(null)} />
-      ${manualUpload && html`<${ManualUploadSheet} feedId=${manualUpload.feedId} hostName=${manualUpload.hostName} diff=${manualUpload.diff} confirmGuidChange=${guidTexts[manualUpload.feedId]}
-        open=${true} onClose=${() => { setManualUpload(null); manualFinish.current?.(false); manualFinish.current = null; }}
+      ${manualUpload && html`<${ManualUploadSheet} feedId=${manualUpload.feedId} hostName=${manualUpload.hostName} diff=${manualUpload.diff} guidTexts=${guidTexts}
+        feeds=${feeds} onOpen=${go} open=${true} onClose=${() => { setManualUpload(null); manualFinish.current?.(false); manualFinish.current = null; }}
         onReview=${async () => { await loadDiff(manualUpload.feedId); }}
         onWritten=${async () => {
           window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: manualUpload.feedId } }));
@@ -5610,7 +5623,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
     ${adding && html`<${AddFeedRowSheet} open=${adding.open} connectors=${connectors} feeds=${feeds}
       start=${adding.start} onAdded=${addedRelease} onConnect=${onConnect} onClose=${() => setAdding(null)} />`}
     ${sameGuidList && html`<${SameGuidSheet} feeds=${feeds} connectors=${connectors} onListChanged=${onListChanged} onClose=${() => setSameGuidList(false)} />`}
-    ${outsideList && html`<${ChangedFeedsSheet} feeds=${notice?.choose || []} onOpen=${(feed) => { setOutsideList(false); onOpen({ name: 'feed', id: feed.id }); }} onClose=${() => setOutsideList(false)} />`}
+    ${outsideList && html`<${ChangedFeedsSheet} feeds=${notice?.choose || []} onOpen=${(feed) => { setOutsideList(false); onOpen(mergeFeedView(feed.id)); }} onClose=${() => setOutsideList(false)} />`}
   </div>`;
 }
 
@@ -6167,7 +6180,7 @@ function Shell({ vault, onLock, version }) {
   }, [feeds, rescan]);
   const changedFeeds = new Set(differences.map((d) => d.feed_id));
 
-  const lock = async () => { lockedByUser = true; await api('/vault/lock', { method: 'POST' }).catch(() => {}); onLock(); };
+  const lock = async () => { lockedByUser = true; if (draftFeedId !== null) await draft.flush(); await api('/vault/lock', { method: 'POST' }).catch(() => {}); onLock(); };
   const selected = isFeedView(view) && feeds ? feeds.find((f) => f.id === view.id) : null;
   const sheetFeed = pageSheet === null || !feeds ? null : feeds.find((feed) => feed.id === pageSheet.id);
   // The shell holds the one draft of the selected feed (ADR 0029 item 4).
@@ -6194,11 +6207,11 @@ function Shell({ vault, onLock, version }) {
   // the list takes it, with no new read of the list (ADR 0259 item 21).
   useEffect(() => {
     const given = draft.draftState;
-    if (!given || given.id !== draftFeedId) return;
+    if (!given) return;
     setFeeds((list) => (list && list.some((f) => f.id === given.id && f.draft_state !== given.state)
       ? list.map((f) => (f.id === given.id ? { ...f, draft_state: given.state } : f))
       : list));
-  }, [draftFeedId, draft.draftState]);
+  }, [draft.draftState]);
   // A different feed closes the Add a track sheet and the import sheet of
   // the feed before it.
   useEffect(() => {
@@ -6292,7 +6305,7 @@ function Shell({ vault, onLock, version }) {
     await catalogChanged(answer);
   };
   const gatherFoundPage = async (id) => {
-    if (draftFeedId !== null && !(await draft.flush())) return;
+    if (draftFeedId !== null) await draft.saveFirst();
     const answer = await api(`/feeds/${gather.id}/gather`, { method: 'POST', body: { role: gather.role, page_ids: [id] } });
     await gathered(answer, [id]);
   };
@@ -6385,7 +6398,7 @@ function Shell({ vault, onLock, version }) {
 
   const navValue = { coarse, canBack: canBack(nav), canForward: canForward(nav), back, forward, setLeaveGuard,
     rootButtons: showsRootButtons(nav, narrow), toRoot, go, addCatalogPage: setGather, catalogChanged,
-    prepareFileMove: async () => { if (draftFeedId !== null && !await draft.flush()) throw new Error('Save the edits, then try again.'); },
+    prepareFileMove: async () => { if (draftFeedId !== null) await draft.saveFirst(); },
     fileMovesChanged: async (answer) => {
       await load();
       // With no answer, the move failed, and Studio cannot tell which drafts changed.
@@ -6425,13 +6438,13 @@ function Shell({ vault, onLock, version }) {
     ${pageSheet && sheetFeed && html`<${PageChangeSheet} key=${`${pageSheet.id}-${pageSheet.action}`}
       page=${{ ...sheetFeed, parent_ids: sheetFeed.parent_ids || [], release_ids: sheetFeed.release_ids || [] }}
       action=${pageSheet.action} above=${pageSheet.above} startSelected=${pageSheet.selected} feeds=${feeds} connectors=${connectors} onListChanged=${load}
-      prepare=${draftFeedId !== null ? () => draft.flush() : undefined}
+      prepare=${draftFeedId !== null ? draft.saveFirst : undefined}
       onChanged=${pageChanged}
       onAddHost=${() => { setPageSheet(null); go({ name: 'hosts', add: true }); }}
       onOpenChanges=${(id) => { setPageSheet(null); openChangeSet(id); }}
       onClose=${() => setPageSheet(null)} />`}
     ${gather && feeds.find((feed) => feed.id === gather.id) && html`<${GatherPagesSheet} page=${feeds.find((feed) => feed.id === gather.id)} role=${gather.role}
-      feeds=${feeds} prepare=${draftFeedId !== null ? () => draft.flush() : undefined} onMoved=${gathered}
+      feeds=${feeds} prepare=${draftFeedId !== null ? draft.saveFirst : undefined} onMoved=${gathered}
       onMake=${(title) => makeCatalogPage(title)}
       renderSearch=${(query) => html`<${AddFindSheet} open=${true} embedded=${true} query=${query}
         type=${'publisher'} role=${gather.role} feeds=${feeds} connectors=${connectors}
@@ -7571,7 +7584,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
       if (draft && !(await draft.flush())) return;
       if (discard) await api(`/feeds/${feed.id}/draft`, { method: 'DELETE' });
       const answer = await api(`/feeds/${feed.id}/refresh?public=true`, { method: 'POST' });
-      if (draft) await draft.load();
+      if (draft) await draft.reload();
       await onChanged(answer);
       await load();
     });
@@ -8204,9 +8217,14 @@ function App() {
   const [bootError, setBootError] = useState(null);
   const [unlockAsk, setUnlockAsk] = useState(null);
   const [epoch, setEpoch] = useState(0);
+  const account = useRef(null);
   const reload = useCallback(async () => {
     try {
       const next = await authCall('/session', { method: 'GET' });
+      // The page keeps the undo steps and the edits of an account in memory.
+      // A different account gets a new page.
+      if (next.signed_in && account.current && !sameAccount(account.current, next)) { location.reload(); return; }
+      if (next.signed_in) account.current = next;
       applySession(next);
       setSession(next);
       setBootError(null);

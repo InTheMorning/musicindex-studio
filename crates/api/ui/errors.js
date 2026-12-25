@@ -19,6 +19,7 @@ export const ERROR_STEPS = Object.freeze({
   host_key_missing: { step: 'Open File hosts, then select Enter the Key on this file host.', needsUser: true },
   vault_locked: { step: 'Unlock the vault, then try again.', needsUser: true },
   signature_required: { step: 'Connect your Nostr signer, then try again.', needsUser: true },
+  draft_not_saved: { step: 'Studio could not save the edits of the page. Close this sheet, save the edits, then try again.', needsUser: true },
   stale_revision: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
   folder_copy_not_uploaded: { step: 'Select Keep My Copy or Use the Hosted File.', needsUser: true },
   folder_not_read: { step: 'Read the feed again with Read Again on the page, then do the change again.', needsUser: true },

@@ -114,12 +114,13 @@ export const NEW_PAGE_CHOICE = 'new';
 // The refusal panel of Review (ADR 0218 items 1 to 6). `selected` is true
 // after a selection in the menu. The last choice of the menu makes an artist
 // page (ADR 0251 item 13).
-export function pageRefusalView(reason, selected = false, noRoleTitle = null) {
+export function pageRefusalView(reason, selected = false, noRoleTitle = null, candidateCount) {
   const title = PAGE_FINDING_TEXT[reason];
   if (!title) return null;
+  const makePage = reason === 'no_publisher_page' && candidateCount === 0;
   return {
     title, ...PAGE_REFUSAL_TEXT[reason], placeholder: 'Select a page',
-    button: 'Link and Continue', menu: true, linkDisabled: !selected,
+    button: makePage ? 'Make an Artist Page…' : 'Link and Continue', menu: !makePage, linkDisabled: !makePage && !selected,
     newChoice: 'New artist page…',
     noRole: noRoleTitle ? {
       line: `The link to ${noRoleTitle} has no role.`,

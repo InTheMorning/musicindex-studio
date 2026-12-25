@@ -98,7 +98,7 @@ Studio can see a different file at the public address of a feed. It can also fin
 
 ### Resolve A Conflict In Review
 
-38. A write that finds a hosted file conflict stops under [ADR 0369](0369-review-and-write.md) items 2 to 4. Review opens the merge at once with the conflict times. If a linked page has the conflict, Review names that page and its row opens the same merge.
+38. A write that finds a hosted file conflict stops under [ADR 0369](0369-review-and-write.md) items 2 to 4. Review opens the merge at once with the conflict times. If a linked page has the conflict, Review names that page and its row opens the same merge. For a feed with no file host, the merge reads the file at its public address.
 39. The conflict notice says "The hosted file changed after your draft started. Studio did not write." It gives "Draft started {time}" and "File changed {time}". It says "The change can come from a different collection, a different Studio version, a different tool or a different person." The notice has **Apply My Edits to the New File**.
 40. The core supplies the two times. The UI does not calculate them. The collection keeps the time when the draft got its base file. An edit does not change it. If an older draft has no time, "Draft started" does not show.
 

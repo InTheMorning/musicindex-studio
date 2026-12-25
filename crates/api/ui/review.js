@@ -5,7 +5,11 @@
 // profile names and the warning are display aids (ADR 0065).
 
 import { shortKey } from './nostrkey.js';
-import { profileName, keyWarning } from './people.js';
+import { guidChangeView } from './feedcheck.js';
+import { feedFieldTab, trackFieldTab } from './pages.js';
+import { pageTabs, trackKey } from './shell.js';
+import { liveKey } from './live.js';
+import { profileName, keyWarning, openLabel } from './people.js';
 import { percentages, percentText, isFee, recipientTitle, WALLET_TYPES, NODE_ADDRESS } from './recipients.js';
 
 const rowText = (row) => row.parts.map((part) => part.text).join('');
@@ -607,6 +611,63 @@ export function missingFileRows(rows = []) {
   }));
 }
 
+export function reviewDiffs(feedId, diff, linked, linkedDiffs) {
+  return [{ id: feedId, diff }, ...linked.map(({ id }) => ({ id, diff: linkedDiffs?.[id] }))];
+}
+
+export function reviewCheckToken(rows) {
+  return rows.length && rows.every(({ diff }) => diff?.id != null)
+    ? JSON.stringify(rows.map(({ id, diff }) => [id, diff.id]))
+    : null;
+}
+
+// True when each check read the draft of its diff. A draft can change between
+// the two reads.
+export function reviewChecksCurrent(rows, checks) {
+  return rows.every(({ id, diff }) => {
+    const found = checks.find(({ feedId }) => feedId === id);
+    return !found || found.check?.revision === diff?.revision;
+  });
+}
+
+export function reviewChecksReady(token, result) {
+  return token !== null && result.token === token && !result.loading && !result.error;
+}
+
+// A typed confirmation is for one GUID change of one feed (ADR 0368). A
+// different GUID needs a new confirmation.
+export const guidTextKey = (id, change) => JSON.stringify([id, change?.kind || 'feed', change?.known, change?.new]);
+export const guidText = (texts, id, change) => (change && texts[guidTextKey(id, change)]) || '';
+
+export function reviewGuidBlocked(rows, texts) {
+  return rows.some(({ id, diff }) => diff?.guid_change && !guidChangeView(diff.guid_change, guidText(texts, id, diff.guid_change)).confirmed);
+}
+
+export function showHiddenReviewNotice(draft, diff) {
+  return Boolean(draft.model && draft.hidden && diff?.changed);
+}
+
+// The core gives the GUID of the track or of the live item of a field.
+export function badFieldRows(rows, feed) {
+  const button = openLabel(feed);
+  return rows.map(({ field, place, value, guid }) => {
+    const [list, , ...path] = field.split('/');
+    const target = { name: 'feed', id: feed.id };
+    if (list === 'items' && guid) {
+      Object.assign(target, { page: 'track', track: trackKey({ guid }) });
+      const tab = trackFieldTab(path.join('/'));
+      if (tab && tab !== 'track') target.tab = tab;
+    } else if (list === 'live_items' && guid) {
+      Object.assign(target, { page: 'live', track: liveKey({ item: { guid } }) });
+    } else {
+      const pages = pageTabs(feed, target).map(({ page }) => page);
+      const page = feedFieldTab(field, pages);
+      if (page && page !== pages[0]) target.page = page;
+    }
+    return { place, value, button, target };
+  });
+}
+
 // The incorrect fields that stop a write, with the text of their notice. A bad
 // Nostr key that the hosted feed has already stops no write (ADR 0378 item 5).
 export function badFieldNotice(bad = [], shown = new Set()) {
@@ -620,6 +681,15 @@ export function badFieldNotice(bad = [], shown = new Set()) {
     text: ['Correct the fields with red text.', keys < rows.length && 'Each address starts with https:// or http://.',
       keys > 0 && 'Each Nostr key starts with npub1.'].filter(Boolean).join(' '),
   };
+}
+
+// The incorrect fields of one feed of a review. The diff gives them, so they
+// are from the draft that the write uses. `panel` is the address panel, which
+// shows its own fields (ADR 0369 item 41).
+export function badValuesView(feed, diff, panel = null) {
+  const shown = new Set((panel?.rows || []).filter((row) => row.feedId === feed.id).map((row) => row.field));
+  const notice = badFieldNotice(diff?.bad_fields, shown);
+  return notice && { ...notice, rows: badFieldRows(notice.rows, feed) };
 }
 
 // The core gives the old address and the Warning text (ADR 0352 item 29).

@@ -625,6 +625,11 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .deep-folder-report .hint strong { display: inline; }
 /* A button in a notice, such as "Close" of the notice after an import. */
 .notice > .actions { margin-top: 10px; }
+/* A field, a named group of rows or a list of rows below the text or the
+   button of a notice (finding 230). */
+.notice > .field, .notice > .group, .notice > div > .notice-label { margin-top: 10px; }
+.notice > div > .notice-label + .group { margin-top: 6px; }
+.also-write-row > .notice { margin-top: 8px; }
 
 .eyebrow {
   display: inline-flex;
@@ -1167,6 +1172,7 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
    Each row has the inner space of a group row, so that the rows have the
    same distance from the edge as on a page (ADR 0029 items 11 and 12). */
 .sheet .group.rows { padding: 0; }
+.sheet .group.also-write > .hint { padding-inline: 0; }
 /* A row of the upload sheet of ADR 0293 items 14 to 22. */
 .sheet .group.upload-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 16px; margin-bottom: 12px; }
 .sheet .group.upload-row > * { min-width: 0; }
@@ -2720,11 +2726,13 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .download-bar span { display: block; height: 100%; background: var(--accent); }
 .hint.error-text { color: var(--error); }
 .host-op-row .review-note.waiting { color: var(--text); font-weight: 600; }
-/* In a group narrower than 560 px, the kind word and the text keep the first
-   line and the button goes below the text (ADR 0126, ADR 0197 item 7). */
+/* In a group narrower than 560 px, the kind word and the size keep the first
+   line. The text and the button go below them (ADR 0373 item 14). */
 @container (max-width: 559px) {
-  .host-op-row .text { flex: 1 1 0; }
-  .host-op-row > .button, .host-op-row > button { flex: 0 0 100%; }
+  .host-op-row { row-gap: 4px; }
+  .host-op-row .size { margin-inline-start: auto; }
+  .host-op-row .text { flex: 0 0 100%; order: 1; }
+  .host-op-row > .button, .host-op-row > button { flex: 0 0 100%; order: 2; margin-top: 4px; }
 }
 /* The hops of a refused write (ADR 0126 item 10). */
 .hops { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }

@@ -640,7 +640,7 @@ test('the hook reads once for each feed ID after a local answer (ADR 0316)', asy
   const render = (id, model) => {
     cursor = 0;
     effects = [];
-    const result = useFeedCheck(id, { status: 'saved', model, flush: async () => true });
+    const result = useFeedCheck(id, { status: 'saved', model, saveFirst: async () => true });
     effects.forEach((effect) => effect());
     return result;
   };

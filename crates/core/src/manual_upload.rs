@@ -747,6 +747,9 @@ pub fn start_confirmed(
     let guid_change = pipeline::guid_change_at(collection, feed, index_at_address)?;
     pipeline::check_guid_confirmation(guid_change.as_ref(), confirm_guid_change)?;
     let draft = pipeline::current_draft(collection, feed)?;
+    let model = Feed::read(&Document::parse_bytes(&draft.draft_xml).map_err(PipelineError::from)?)
+        .map_err(PipelineError::from)?;
+    pipeline::check_written_values(&model, &draft, false)?;
     let row = collection.feed(feed)?;
     let address = row
         .public_url

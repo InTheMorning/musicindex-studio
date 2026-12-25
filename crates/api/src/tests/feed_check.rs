@@ -220,7 +220,7 @@ async fn page_refusal_is_in_the_diff_and_blocks_release_and_playlist_writes() {
                 "<podcast:medium>musicL</podcast:medium>",
             ),
             "no_publisher_page",
-            "This feed has no artist, label or hosting page.",
+            "This feed has no artist, label or publisher page.",
         ),
     ] {
         let (app, id) = app_with_scripted_index(
@@ -508,9 +508,15 @@ async fn a_read_only_feed_gives_its_findings_with_no_repair_and_the_repair_route
 }
 
 #[tokio::test]
-async fn a_read_only_release_without_an_artist_page_is_a_notice_without_a_repair() {
+async fn a_read_only_feed_without_a_page_is_a_notice_without_a_repair() {
+    for (medium, kind) in [("music", "no_artist_page"), ("musicL", "no_publisher_page")] {
+        read_only_feed_without_a_page(medium, kind).await;
+    }
+}
+
+async fn read_only_feed_without_a_page(medium: &str, kind: &str) {
     let server = web_feeds();
-    let xml = feed_xml("");
+    let xml = feed_xml("").replace(">music<", &format!(">{medium}<"));
     server.set("/plain.xml", 200, xml.as_bytes().to_vec());
     let app = app_with_index(&server.url(""));
     set_library_root(&app);
@@ -534,17 +540,17 @@ async fn a_read_only_release_without_an_artist_page_is_a_notice_without_a_repair
         StatusCode::OK,
         "ADR 0252 item 6: read the read-only check; fix check_json. {check}"
     );
-    let no_artist = finding(&check, "no_artist_page", None);
+    let found = finding(&check, kind, None);
     assert_eq!(
-        no_artist["level"], "notice",
+        found["level"], "notice",
         "ADR 0252 item 6: make read-only page findings a Notice; fix check_json"
     );
     assert!(
-        no_artist["repair"].is_null(),
+        found["repair"].is_null(),
         "ADR 0252 item 6: remove page repairs on read-only feeds; fix check_json"
     );
     assert!(
-        !no_artist["reason"]
+        !found["reason"]
             .as_str()
             .unwrap()
             .contains("Studio cannot write it before the link."),
@@ -1025,4 +1031,31 @@ async fn file_address_status_read_does_not_hold_the_workspace_lock() {
     let (status, facts) = pending.await.unwrap();
     assert_eq!(status, StatusCode::OK, "{facts}");
     assert_eq!(facts["status"]["http_status"], 404);
+}
+
+#[tokio::test]
+async fn f230_feed_check_names_the_missing_publisher_page() {
+    let playlist = feed_xml("").replace(
+        "<podcast:medium>music</podcast:medium>",
+        "<podcast:medium>musicL</podcast:medium>",
+    );
+    let (app, id) = app_with_scripted_index(
+        ScriptedReader::empty(),
+        ScriptedFileReads::empty(),
+        "http://127.0.0.1:9",
+        &playlist,
+    )
+    .await;
+    let (status, check) = call(&app, "GET", &format!("/api/v1/feeds/{id}/check"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let finding = check["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|finding| finding["kind"] == "no_publisher_page")
+        .unwrap();
+    assert_eq!(
+        finding["title"],
+        "This feed has no artist, label or publisher page."
+    );
 }

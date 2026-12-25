@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { op3Hint, op3Page } from '../ui/op3.js';
+import { shownSource } from './shown.mjs';
 
 test('op3Hint gives no text when no track or each track has the prefix', () => {
   assert.equal(op3Hint({ prefixed: 0, tracks: 9 }), null);
@@ -22,7 +23,7 @@ test('op3Page gives the OP3 page of the feed GUID', () => {
 
 test('an Undo of the OP3 switch during its save keeps the earlier addresses', async () => {
   const { readFileSync } = await import('node:fs');
-  const draft = readFileSync(new URL('../ui/draft.js', import.meta.url), 'utf8');
+  const draft = shownSource('draft.js');
   const start = draft.indexOf('export function copyServerFields(');
   const source = draft.slice(start, draft.indexOf('// ---- The draft and its automatic save', start));
   const copyServerFields = new Function('savedExplicit',

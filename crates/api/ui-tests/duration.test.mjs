@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { readDuration, durationText, DURATION_ERROR, unreadDurationHint } from '../ui/duration.js';
+import { shownSource } from './shown.mjs';
 
 test('readDuration reads each form', () => {
   for (const text of ['4:21', '04:21', '0:04:21', '261', ' 4:21 ', '261.9']) {
@@ -32,10 +33,10 @@ test('the texts of the field', () => {
 test('ADR 0094 item 6: only duration.js makes duration text from seconds', () => {
   const dir = new URL('../ui/', import.meta.url);
   for (const name of readdirSync(dir).filter((n) => n.endsWith('.js') && n !== 'duration.js')) {
-    assert.ok(!readFileSync(new URL(name, dir), 'utf8').includes('durationFromSeconds'),
+    assert.ok(!shownSource(name).includes('durationFromSeconds'),
       `ADR 0094 item 6: ${name} must not have durationFromSeconds. Use duration_seconds and durationText of duration.js.`);
   }
-  const editor = readFileSync(new URL('editor.js', dir), 'utf8');
+  const editor = shownSource('editor.js');
   assert.ok(!/^\s*duration: (?!null|\(\) =>)/m.test(editor),
     'ADR 0094 item 6: editor.js must not set duration: in a new item. Set duration_seconds.');
 });

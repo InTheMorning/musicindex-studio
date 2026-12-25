@@ -12,6 +12,7 @@ import {
   signInRecovery, finishNostrSignIn, REPLACED_RECOVERY_TEXT,
 } from '../ui/account.js';
 import { readFileSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
 const PUBKEY = '7e7e9c42a91bfef19fa929e5fda1b72e0ebc1a4c1141673e2794234d86addf4e';
 
@@ -375,7 +376,7 @@ test('the answer unlock_required asks for a recent unlock and the sheet says why
 });
 
 test('app.js sends a request again after an unlock that unlock_required asked for', () => {
-  const text = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const text = shownSource('app.js');
   assert.doesNotMatch(text, /serverMode && needsRecentUnlock/,
     'ADR 0106 item 7: the desktop must ask for the unlock too. Do not limit unlock_required to serverMode in withUnlock.');
   assert.match(text, /needsRecentUnlock\(error\)[^\n]*askUnlock\(UNLOCK_AGAIN_TEXT\)\) continue/,
@@ -387,7 +388,7 @@ test('app.js sends a request again after an unlock that unlock_required asked fo
 test('the desktop unlock sheet offers the passphrase', () => {
   assert.deepEqual(unlockMethods({ mode: 'local' }, false), ['passphrase'],
     'ADR 0106 item 7: the desktop asks for an unlock with its passphrase. Return the passphrase for the local session in unlockMethods.');
-  const text = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const text = shownSource('app.js');
   assert.match(text, /view === 'local'\) && html`<\$\{UnlockSheet\}/,
     'ADR 0106 item 7: App must show the unlock sheet in the desktop shell.');
 });
@@ -497,7 +498,7 @@ test('NIP-07 checks a new wrapper before it completes an incomplete sign-up', as
 });
 
 test('Continue after the recovery key starts the export once', async () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const sheet = app.slice(app.indexOf('function ExportSheet('), app.indexOf('function ScalePanel('));
   assert.match(sheet, /onClick=\$\{send\}>Continue/);
   const action = sheet.slice(sheet.indexOf('const exporting ='), sheet.indexOf('const vaultMade ='));
@@ -529,7 +530,7 @@ test('the export after a new vault keeps the asset choice and can start again', 
     const view = exportView(factsWithVault(facts, recovery), { server: false });
     assert.equal(view.screen, 'audio', 'ADR 0385 item 28: after the vault, the sheet offers the export. Fix factsWithVault in move.js.');
   }
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const sheet = app.slice(app.indexOf('function ExportSheet('), app.indexOf('function ScalePanel('));
   assert.match(sheet, /extra=\$\{assetChoice\} onWork=\$\{setMaking\} onDone=\$\{vaultMade\}/);
   // The real functions of the sheet. The user changes the check box while the

@@ -6,6 +6,7 @@ import {
   removeTrack, trackRow, tracksSummary,
   remoteFeedFromPick, pickFromCollectionFeed, hasRecommended, addRecommended, removeRecommended, recommendedRow,
 } from '../ui/playlist.js';
+import { shownSource } from './shown.mjs';
 
 const a = { _cid: 1, feed_guid: 'f1', item_guid: 'i1', feed_url: 'https://x.example/a.xml', medium: 'music', title: 'One' };
 const b = { _cid: 2, feed_guid: 'f1', item_guid: 'i2', medium: 'music' };
@@ -92,12 +93,12 @@ test('Music Index and collection results use the same recommendation mark', asyn
   assert.equal(recommendedMark(existing, { feed_guid: 'f1' }), 'Recommended');
   assert.equal(recommendedMark(existing, { feed_guid: 'f2' }), null);
   const { readFileSync } = await import('node:fs');
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const picker = editor.slice(editor.indexOf('function PlaylistPickerSheet('));
   assert.match(picker, /markOf=\$\{wholeFeeds \? markOf : undefined\}/);
   assert.match(picker, /markOf\(pick\)/);
   assert.match(picker, /feedDisabled=\$\{wholeFeeds/);
-  const results = readFileSync(new URL('../ui/pickers.js', import.meta.url), 'utf8');
+  const results = shownSource('pickers.js');
   assert.match(results, /disabled \|\| unavailable \? 'true' : undefined/);
   assert.match(results, /!unavailable .*class="go"/);
 });

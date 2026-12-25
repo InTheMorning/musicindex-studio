@@ -14,6 +14,7 @@ import { writableIds } from './recipients.js';
 import { cannotOpen, OPEN_ERRORS } from './errors.js';
 import { hasSpace } from './feedfacts.js';
 import { searchFeedTitle } from './addfeeds.js';
+import { t } from './text.js';
 
 // The nine roles of a publisher feed, in the sequence of musicindex ADR
 // 0081 R-CURATOR-1 item 1 (ADR 0083 item 1).
@@ -35,7 +36,7 @@ export function hasRole(feed) {
 export function roleHint(feed, readOnly = false) {
   const count = (feed.publisher_roles || []).length + (feed.other_roles || []).length;
   if (!feed.role_kind || count === 0) return null;
-  if (feed.roles_linked) return 'The feed and its releases give the same role.';
+  if (feed.roles_linked) return t('shell-the-feed-and-its-releases');
   if (feed.roles_confirmed) return null;
   return `Studio found ${count === 1 ? 'this role' : 'these roles'} in the feed: ${feed.role_kind.label}.${readOnly ? '' : ' Select the roles to confirm them.'}`;
 }
@@ -49,7 +50,7 @@ export function keptRoleFolds(kept) {
     const page = `${roleWord(role).toLowerCase()} page`;
     return {
       summary: releases.length === 1 ? `1 release keeps its ${page}.` : `${releases.length} releases keep their ${page}.`,
-      names: releases.map((release) => release.title || 'Untitled release'),
+      names: releases.map((release) => release.title || t('shell-untitled-release')),
     };
   });
 }
@@ -57,12 +58,12 @@ export function keptRoleFolds(kept) {
 // The label and dot of a medium without a role set.
 export function mediumKind(medium) {
   switch ((medium || '').toLowerCase()) {
-    case 'publisher': return { dot: 'feed hollow', label: 'Feed' };
+    case 'publisher': return { dot: 'feed hollow', label: t('shell-feed') };
     case 'musicl': return { dot: 'playlist', label: 'Playlist' };
     case 'music': return { dot: 'feed', label: null };
-    case 'person': return { dot: 'person', label: 'Person feed' };
-    case 'podcast': return { dot: 'feed hollow', label: 'Podcast' };
-    default: return { dot: 'feed', label: 'Feed' };
+    case 'person': return { dot: 'person', label: t('shell-person-feed') };
+    case 'podcast': return { dot: 'feed hollow', label: t('shell-podcast') };
+    default: return { dot: 'feed', label: t('shell-feed') };
   }
 }
 
@@ -158,7 +159,7 @@ export function podcastSections() {
 export function podcastEpisodes(model) {
   return (model.items || []).map((item, index) => ({
     key: item.guid || item._cid || index,
-    title: item.title || 'Untitled episode',
+    title: item.title || t('shell-untitled-episode'),
     date: item.pub_date || null,
   })).sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
 }
@@ -182,19 +183,19 @@ export const isPersonFeed = (feed) => feed?.medium?.toLowerCase() === 'person';
 export function otherFeedText(feed) {
   if (isPersonFeed(feed)) {
     return feed.person_id == null
-      ? 'This is a person feed. No person in People uses it, so Studio shows only the facts of this feed.'
-      : 'This is a person feed. Change it on the tab Credits of the page of the person.';
+      ? t('shell-this-is-a-person-feed')
+      : t('shell-this-is-a-person-feed-change');
   }
-  if (isPodcast(feed)) return 'This podcast is not on a file host that Studio can write. Move it to a file host in Studio to edit it.';
+  if (isPodcast(feed)) return t('shell-this-podcast-is-not-on');
   const medium = feed.medium ? `the type “${feed.medium}”` : 'no type';
   return `This feed has ${medium}. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed.`;
 }
 
 // The notice for a correctable medium problem (ADR 0250 items 4, 5 and 9).
 export function mediumProblemView(problem, hasHost) {
-  const title = 'Studio does not know the type of this feed';
+  const title = t('shell-studio-does-not-know-the');
   let text;
-  if (problem.kind === 'no_tag') text = 'This feed has no <podcast:medium> tag.';
+  if (problem.kind === 'no_tag') text = t('shell-this-feed-has-no-podcast');
   else text = problem.line == null
     ? `This feed has ${problem.tag}. Studio reads only <podcast:medium>.`
     : `Line ${problem.line} has ${problem.tag}. Studio reads only <podcast:medium>.`;
@@ -203,13 +204,13 @@ export function mediumProblemView(problem, hasHost) {
     text,
     menu: hasHost,
     start: problem.suggested || '',
-    hostLine: hasHost ? null : 'Connect the folder that holds this file in File hosts to correct it.',
+    hostLine: hasHost ? null : t('shell-connect-the-folder-that-holds'),
   };
 }
 
 // The cause shown after a found feed type (ADR 0250 item 10).
 export function mediumProblemCause(problem) {
-  return problem.kind === 'no_tag' ? 'no medium tag' : `misspelled tag ${problem.tag}`;
+  return problem.kind === 'no_tag' ? t('shell-no-medium-tag') : `misspelled tag ${problem.tag}`;
 }
 
 // Is this feed read-only? A feed with no connector has no host that Studio
@@ -233,7 +234,7 @@ export function pageStateView(feed, draft = {}) {
   const state = pageState(feed, draft);
   return {
     state,
-    head: state === 'deleted' ? 'deleted from its file host' : state === 'read_only' ? 'read-only' : null,
+    head: state === 'deleted' ? t('shell-deleted-from-its-file-host') : state === 'read_only' ? 'read-only' : null,
     review: state === 'deleted' ? 'restore' : 'normal',
     checklist: state === 'deleted' ? 'deleted' : 'normal',
   };
@@ -251,10 +252,10 @@ export function makeRequestOrder() {
 // The second line of the feed move row: what the address from before gets
 // (ADR 0204 items 16 to 18).
 export function moveNote(method) {
-  if (method === 'none') return 'Studio writes nothing at the address before the move.';
+  if (method === 'none') return t('shell-studio-writes-nothing-at-the');
   return method === 'redirect'
-    ? 'The address from before gets a redirect to the new address.'
-    : 'The address from before gets a pointer file with the new address.';
+    ? t('shell-the-address-from-before-gets')
+    : t('shell-the-address-from-before-gets-a');
 }
 
 // What Review shows for the host of a feed (ADR 0067 items 5 and 9). `host`:
@@ -284,7 +285,7 @@ export function isTrack(item, key) {
 
 // The title of a feed in the lists. A feed with no title shows its path.
 function displayTitle(feed) {
-  return feed.title || feed.path || 'Untitled feed';
+  return feed.title || feed.path || t('shell-untitled-feed');
 }
 
 // Is the page of an outline entry the page that the view shows now? Only a
@@ -304,7 +305,7 @@ function isCurrentPage(view, page, track) {
 // (ADR 0318 item 14).
 function outlineItems(feed, view, model, narrow) {
   const above = view.from ? openFeedView(view.from.group, narrow, fromPath(pathOfFrom(view.from).slice(0, -1))) : null;
-  const items = narrow ? [] : [{ id: 'catalog', label: 'Catalog', ...(above ? { target: above } : {}) }];
+  const items = narrow ? [] : [{ id: 'catalog', label: t('shell-catalog'), ...(above ? { target: above } : {}) }];
   // A playlist has no track pages, so its tracks are a tab (ADR 0053 item 4).
   if (!isEditable(feed) || isPlaylist(feed) || isPodcast(feed) || !model) return items;
   model.items.forEach((item, i) => {
@@ -314,11 +315,11 @@ function outlineItems(feed, view, model, narrow) {
       page: 'track',
       track: key,
       number: i + 1,
-      label: item.title || 'Untitled track',
+      label: item.title || t('shell-untitled-track'),
       current: isCurrentPage(view, 'track', key),
     });
   });
-  items.push({ id: 'add-tracks', label: 'Add tracks', action: 'add-tracks' });
+  items.push({ id: 'add-tracks', label: t('shell-add-tracks'), action: 'add-tracks' });
   return items;
 }
 
@@ -333,16 +334,16 @@ export function pageTabs(feed, view) {
   // The first tab of a release is "Release". Its first section names the
   // kind (ADR 0225 item 1).
   const release = isMusic(feed);
-  const first = { page: 'album', label: release ? 'Release' : feedKind(feed).label };
-  const routes = { page: 'recipients', label: 'Payments' };
-  const credits = { page: 'credits', label: 'Credits' };
-  const files = { page: 'files', label: 'Files' };
-  const settings = { page: 'settings', label: 'Settings' };
+  const first = { page: 'album', label: release ? t('shell-release') : feedKind(feed).label };
+  const routes = { page: 'recipients', label: t('shell-payments') };
+  const credits = { page: 'credits', label: t('shell-credits') };
+  const files = { page: 'files', label: t('shell-files') };
+  const settings = { page: 'settings', label: t('shell-settings') };
   const list = isPublisher(feed)
     ? [first, routes, credits, files, settings]
     : isPlaylist(feed)
-      ? [first, { page: 'tracks', label: 'Tracks' }, routes, files, settings]
-      : [first, { page: 'lives', label: 'Live Shows' }, routes, ...(isPodcast(feed) ? [] : [credits]), files, settings];
+      ? [first, { page: 'tracks', label: t('shell-tracks') }, routes, files, settings]
+      : [first, { page: 'lives', label: t('shell-live-shows') }, routes, ...(isPodcast(feed) ? [] : [credits]), files, settings];
   const shown = page === 'live' ? 'lives' : page;
   return list.map((tab) => ({ ...tab, current: tab.page === shown }));
 }
@@ -400,27 +401,27 @@ const inReleases = (view) => view.name === 'change-set' && view.area === 'releas
 export function leftPanel({ view, feeds, model, vaultOpen, vaultLocked = false, narrow = false, collection = null,
   serverMode = false, collectionCount = 0, open = [], inboxCount = 0 }) {
   const bottom = [
-    { id: 'inbox', label: 'Inbox', icon: 'inbox', current: view.name === 'inbox', count: inboxCount || null },
+    { id: 'inbox', label: t('shell-inbox'), icon: 'inbox', current: view.name === 'inbox', count: inboxCount || null },
     // The People destination holds the page of a person, the page of a
     // wallet and the review of a change set (ADR 0203 items 36 and 79).
     {
-      id: 'people', label: 'People', icon: 'users',
+      id: 'people', label: t('shell-people'), icon: 'users',
       current: PEOPLE_VIEWS.includes(view.name) && !inHosts(view) && !inReleases(view),
       // A click on the row opens the list from a page of the area.
       opens: view.name !== 'people',
     },
-    { id: 'hosts', label: 'File hosts', icon: 'hard-drive', current: inHosts(view), opens: view.name !== 'hosts' },
-    { id: 'settings', label: 'Settings', icon: 'settings', current: view.name === 'settings' },
+    { id: 'hosts', label: t('shell-file-hosts'), icon: 'hard-drive', current: inHosts(view), opens: view.name !== 'hosts' },
+    { id: 'settings', label: t('shell-settings'), icon: 'settings', current: view.name === 'settings' },
   ];
   // ADR 0242 items 1 and 6: one collection row on a desktop with a list of
   // collections. With two or more, the row is the accent mark of the open
   // collection. With one, the row is "Switch Collection…".
   if (!serverMode && collectionCount >= 2 && collection) bottom.push({ id: 'collection', label: collection, icon: 'folder', mark: true, current: false });
-  else if (!serverMode && collectionCount >= 1) bottom.push({ id: 'collection', label: 'Switch Collection…', icon: 'folder-open', mark: false, current: false });
-  if (vaultOpen) bottom.push({ id: 'lock', label: 'Lock Studio', icon: 'lock', current: false });
-  else if (vaultLocked) bottom.push({ id: 'unlock', label: 'Unlock Studio', icon: 'lock-open', current: false });
+  else if (!serverMode && collectionCount >= 1) bottom.push({ id: 'collection', label: t('shell-switch-collection'), icon: 'folder-open', mark: false, current: false });
+  if (vaultOpen) bottom.push({ id: 'lock', label: t('shell-lock-studio'), icon: 'lock', current: false });
+  else if (vaultLocked) bottom.push({ id: 'unlock', label: t('shell-unlock-studio'), icon: 'lock-open', current: false });
   // ADR 0241 item 1: put Sign Out after the vault row.
-  if (serverMode) bottom.push({ id: 'signout', label: 'Sign Out', icon: 'user', current: false });
+  if (serverMode) bottom.push({ id: 'signout', label: t('shell-sign-out'), icon: 'user', current: false });
   const feed = isFeedView(view) && Array.isArray(feeds)
     ? feeds.find((f) => f.id === view.id)
     : undefined;
@@ -435,7 +436,7 @@ export function leftPanel({ view, feeds, model, vaultOpen, vaultLocked = false, 
         // Overview.
         {
           id: 'overview',
-          label: 'Overview',
+          label: t('shell-overview'),
           icon: 'library',
           current: all,
           opens: !all,
@@ -565,7 +566,7 @@ export function pagePath(feeds, id, from = undefined) {
   return {
     names: up.map((upId, i) => ({
       id: upId,
-      title: byId.has(upId) ? displayTitle(byId.get(upId)) : 'Untitled feed',
+      title: byId.has(upId) ? displayTitle(byId.get(upId)) : t('shell-untitled-feed'),
       view: openFeedView(upId, false, fromPath(up.slice(0, i))),
     })),
     above: up.length > 0 ? up[up.length - 1] : null,
@@ -577,7 +578,7 @@ export function pagePath(feeds, id, from = undefined) {
 
 // The state text of the feed of a page, as a release tile gives it (ADR 0254
 // item 11a). A release with a draft does not change it.
-export const draftLabel = (feed) => DRAFT_LABELS[feed.draft_state] || 'No edits in Studio';
+export const draftLabel = (feed) => DRAFT_LABELS[feed.draft_state] || t('shell-no-edits-in-studio');
 
 // The top bar shows the open change set before the page draft (ADR 0267 item 7).
 export function toolbarStatus(draft, changeSet = null, unwrittenCount = 0) {
@@ -585,13 +586,13 @@ export function toolbarStatus(draft, changeSet = null, unwrittenCount = 0) {
   if (changes !== null) return { text: changes };
   if (unwrittenCount > 0) return { text: `${unwrittenCount} not written` };
   if (draft.stepError) return { text: draft.stepError, error: true };
-  if (draft.status === 'idle' || draft.status === 'loading') return { text: 'Loading…' };
-  if (draft.status === 'waiting' || draft.status === 'saving') return { text: 'Saving…' };
-  if (draft.status === 'load_failed' && !OPEN_ERRORS.has(draft.error?.code)) return { text: 'Not open', error: true };
+  if (draft.status === 'idle' || draft.status === 'loading') return { text: t('shell-loading') };
+  if (draft.status === 'waiting' || draft.status === 'saving') return { text: t('shell-saving') };
+  if (draft.status === 'load_failed' && !OPEN_ERRORS.has(draft.error?.code)) return { text: t('shell-not-open'), error: true };
   // A draft that cannot open did not fail a save (ADR 0287 item 5).
-  if (cannotOpen(draft)) return { text: 'No edits in Studio' };
-  if (draft.status === 'failed') return { text: 'Not saved', error: true };
-  return draft.changed ? { text: 'Saved, not written' } : { text: 'No edits in Studio' };
+  if (cannotOpen(draft)) return { text: t('shell-no-edits-in-studio') };
+  if (draft.status === 'failed') return { text: t('shell-not-saved'), error: true };
+  return draft.changed ? { text: t('shell-saved-not-written') } : { text: t('shell-no-edits-in-studio') };
 }
 
 // ADR 0317: the narrow bar can hide a status that the page head also shows.
@@ -654,7 +655,7 @@ export function placeText(feed, feeds) {
   }
   if (by) return `P${by.slice(1)}`;
   // A publisher with no publisher above it has no place line.
-  return has(feed, 'hosting') ? null : 'Self-published';
+  return has(feed, 'hosting') ? null : t('shell-self-published');
 }
 
 export function narrowHeadText(feed, feeds, from, pageStatus) {
@@ -663,7 +664,7 @@ export function narrowHeadText(feed, feeds, from, pageStatus) {
     return { small: [type, pageStatus.head].filter(Boolean).join(' · '), state: null };
   }
   const path = pagePath(feeds, feed.id, from);
-  const pathText = path.top ? 'top level' : path.names.map((page) => page.title).join(' › ');
+  const pathText = path.top ? t('shell-top-level') : path.names.map((page) => page.title).join(' › ');
   return {
     small: [type, pageStatus.head, pathText].filter(Boolean).join(' · '),
     state: [placeText(feed, feeds), draftLabel(feed)].filter(Boolean).join(' · '),
@@ -756,10 +757,10 @@ export function releaseRows(feed, feeds, { items, from = undefined, linkRoles = 
     if (!release) {
       const moves = canMove ? releaseMoves(place.position, channel.length) : [];
       const menu = [...moves];
-      menu.push({ id: 'remove', label: 'Remove from This Page', separatorBefore: moves.length > 0, destructive: true });
+      menu.push({ id: 'remove', label: t('shell-remove-from-this-page'), separatorBefore: moves.length > 0, destructive: true });
       return {
-        id: `outside-${entry._cid ?? place.index}`, title: entry.title || entry.feed_url || entry.feed_guid || 'Untitled release',
-        outside: true, addToList: false, entry, spacedAddress, roleLine, view: null, image: null, summary: 'Not in your collection',
+        id: `outside-${entry._cid ?? place.index}`, title: entry.title || entry.feed_url || entry.feed_guid || t('shell-untitled-release'),
+        outside: true, addToList: false, entry, spacedAddress, roleLine, view: null, image: null, summary: t('shell-not-in-your-collection'),
         position: place.position, slot: place.index,
         moves, draggable: moves.length > 0, menu,
       };
@@ -770,10 +771,10 @@ export function releaseRows(feed, feeds, { items, from = undefined, linkRoles = 
     const artist = release.author?.trim();
     const countText = trackCountText(release.track_count);
     const canChangeRoles = Boolean(place && !isReadOnly(feed));
-    const menu = place ? [...moves] : [{ id: 'add-to-list', label: 'Add to the List' }];
+    const menu = place ? [...moves] : [{ id: 'add-to-list', label: t('shell-add-to-the-list') }];
     if (place) {
-      if (canChangeRoles) menu.push({ id: 'roles', label: 'Change Roles…', separatorBefore: moves.length > 0 });
-      menu.push({ id: 'remove', label: 'Remove from This Page', separatorBefore: moves.length > 0 ? !canChangeRoles : menu.length > 0, destructive: true });
+      if (canChangeRoles) menu.push({ id: 'roles', label: t('shell-change-roles'), separatorBefore: moves.length > 0 });
+      menu.push({ id: 'remove', label: t('shell-remove-from-this-page'), separatorBefore: moves.length > 0 ? !canChangeRoles : menu.length > 0, destructive: true });
     }
     return {
       id: release.id,
@@ -865,14 +866,14 @@ export function publisherGroups(feed, feeds, { items = undefined, from = undefin
   for (const role of levels) {
     if (role === 'hosting') {
       groups.push({
-        id: 'pages', heading: 'Labels and artists published here', empty: 'Nothing published here yet.',
-        add: [{ id: 'publish-label', label: '+ Publish a label', ready: true }, { id: 'publish-artist', label: '+ Publish an artist', ready: true }],
+        id: 'pages', heading: t('shell-labels-and-artists-published-here'), empty: t('shell-nothing-published-here-yet'),
+        add: [{ id: 'publish-label', label: t('shell-publish-a-label'), ready: true }, { id: 'publish-artist', label: t('shell-publish-an-artist'), ready: true }],
         rows: claimedRows.hosting,
       });
     } else if (role === 'label') {
       groups.push({
-        id: 'artists', heading: 'Artists on this label', empty: 'No artists on this label yet.',
-        add: [{ id: 'sign-artist', label: '+ Sign an artist', ready: true }],
+        id: 'artists', heading: t('shell-artists-on-this-label'), empty: t('shell-no-artists-on-this-label'),
+        add: [{ id: 'sign-artist', label: t('shell-sign-an-artist'), ready: true }],
         rows: claimedRows.label,
       });
     }
@@ -882,8 +883,8 @@ export function publisherGroups(feed, feeds, { items = undefined, from = undefin
     const start = roles.includes('artist') ? releaseStart(feed, displayTitle(feed)) : null;
     const sequence = releaseRows(feed, list, { items, from: childFrom, linkRoles });
     groups.push({
-      id: 'releases', heading: 'Releases', empty: 'No releases on this page.',
-      add: roles.includes('artist') ? [{ id: 'add-release', label: '+ Add release', ready: start !== null }] : [],
+      id: 'releases', heading: t('shell-releases'), empty: t('shell-no-releases-on-this-page'),
+      add: roles.includes('artist') ? [{ id: 'add-release', label: t('shell-add-release'), ready: start !== null }] : [],
       slots: sequence.slots,
       rows: sequence.rows,
     });
@@ -1024,7 +1025,7 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
     const pageText = counted.pageCounts.join(' · ');
     const countParts = [pageText || null, releases > 0 ? counted.releaseText : null].filter(Boolean);
     const firstRole = ['hosting', 'label', 'curator', 'artist'].find((role) => (feed.publisher_roles || []).includes(role));
-    const emptyText = firstRole === 'hosting' ? 'no pages' : curatorCount ? 'no playlists' : 'no releases';
+    const emptyText = firstRole === 'hosting' ? t('shell-no-pages') : curatorCount ? t('shell-no-playlists') : t('shell-no-releases');
     const countText = countParts.length ? countParts.join(' · ') : emptyText;
     rows.push({
       id: `tree-${key}`,
@@ -1089,7 +1090,7 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
   // 0263 item 9).
   if (unlinked > 0) {
     rows.push({
-      id: 'group-none', group: 'none', label: 'No artist yet', dot: null,
+      id: 'group-none', group: 'none', label: t('shell-no-artist-yet'), dot: null,
       count: unlinked, countText: `${unlinked} ${unlinked === 1 ? 'release' : 'releases'}`, countLabel: `${unlinked} ${unlinked === 1 ? 'release' : 'releases'}`, current: shown('none'), opens: !shown('none'),
     });
   }
@@ -1097,7 +1098,7 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
   const noCurator = unlinkedPlaylists(list).length;
   if (noCurator > 0) {
     rows.push({
-      id: 'group-no-curator', group: 'no-curator', label: 'No curator yet', dot: null,
+      id: 'group-no-curator', group: 'no-curator', label: t('shell-no-curator-yet'), dot: null,
       count: noCurator, countText: `${noCurator} ${noCurator === 1 ? 'playlist' : 'playlists'}`, countLabel: `${noCurator} ${noCurator === 1 ? 'playlist' : 'playlists'}`, current: shown('no-curator'), opens: !shown('no-curator'),
     });
   }
@@ -1105,13 +1106,13 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
   const other = otherFeeds(list).length;
   if (other > 0) {
     rows.push({
-      id: 'group-other', group: 'other', label: 'Other feeds', dot: null,
+      id: 'group-other', group: 'other', label: t('shell-other-feeds'), dot: null,
       count: other, countText: `${other} ${other === 1 ? 'feed' : 'feeds'}`, countLabel: `${other} ${other === 1 ? 'feed' : 'feeds'}`, current: shown('other'), opens: !shown('other'),
     });
   }
   const podcasts = list.filter(isPodcast).length;
   if (podcasts > 0) rows.push({
-    id: 'group-podcasts', group: 'podcasts', label: 'Podcasts', dot: null,
+    id: 'group-podcasts', group: 'podcasts', label: t('shell-podcasts'), dot: null,
     count: podcasts, countText: plural(podcasts, 'podcast', 'podcasts'), countLabel: plural(podcasts, 'podcast', 'podcasts'),
     current: shown('podcasts'), opens: !shown('podcasts'),
   });
@@ -1182,7 +1183,7 @@ export function artistNameGroups(rows, feeds) {
   for (const row of byName(rows, (row) => row.title)) {
     const author = byId.get(row.id)?.author || '';
     const key = nameMatchKey(author);
-    if (!groups.has(key)) groups.set(key, { key, name: key ? author : 'No artist name', rows: [] });
+    if (!groups.has(key)) groups.set(key, { key, name: key ? author : t('shell-no-artist-name'), rows: [] });
     groups.get(key).rows.push(row);
   }
   return [...groups.values()].sort((a, b) => !a.key ? 1 : !b.key ? -1 : compareNames(a.name, b.name))
@@ -1206,14 +1207,14 @@ export function pageHasHost(feed) {
 
 // Missing parts of a page are display values (ADR 0350 items 8 and 13).
 export function pageStepState(feed) {
-  return [!hasRole(feed) && 'No role', !pageHasHost(feed) && 'No file host'].filter(Boolean).join(' · ');
+  return [!hasRole(feed) && t('shell-no-role'), !pageHasHost(feed) && t('shell-no-file-host')].filter(Boolean).join(' · ');
 }
 
 // One menu gives each artist page one time (ADR 0344 items 2 to 6).
 export function artistMenuItems(group) {
   const match = group.key ? group.match : null;
   const pages = [
-    ...(match ? [{ id: match.id, label: displayTitle(match), line: 'Same name as these releases' }] : []),
+    ...(match ? [{ id: match.id, label: displayTitle(match), line: t('shell-same-name-as-these-releases') }] : []),
     ...group.pages.filter((page) => page.id !== match?.id)
       .map((page) => ({ id: page.id, label: displayTitle(page) })),
   ];
@@ -1221,10 +1222,10 @@ export function artistMenuItems(group) {
     id: feed.id, step: true, label: displayTitle(feed), line: pageStepState(feed),
   }));
   return [...pages,
-    ...(steps.length ? [{ heading: true, label: 'Needs a step first' }, ...steps] : []),
+    ...(steps.length ? [{ heading: true, label: t('shell-needs-a-step-first') }, ...steps] : []),
     ...(pages.length || steps.length ? [{ separator: true }]
-      : [{ heading: true, label: 'No artist page that Studio can write.' }]),
-    { make: true, label: 'Make an Artist Page' }];
+      : [{ heading: true, label: t('shell-no-artist-page-that-studio') }]),
+    { make: true, label: t('shell-make-an-artist-page') }];
 }
 
 // The host name of a feed address, or null when the text is not an address.
@@ -1257,7 +1258,7 @@ export function toggleMusicIndexPick(picked, hit) {
 // (ADR 0383 item 71).
 function ownerLine(picked) {
   if (picked.length === 0) return null;
-  if (picked.length > 1) return 'The owner of each release from Music Index must confirm the link. Until then, apps show a claim.';
+  if (picked.length > 1) return t('shell-the-owner-of-each-release');
   return `The owner of ${searchFeedTitle(picked[0]).title} must confirm this link. Until then, apps show a claim.`;
 }
 
@@ -1285,10 +1286,10 @@ export function addReleasesSheet(feeds, artist, query = '', selected = null, { h
     musicIndex,
     musicIndexSelected: chosen.map((row) => row.feed_guid),
     musicIndexRequest: chosen.map((row) => ({ feed_guid: row.feed_guid, feed_url: row.feed_url })),
-    musicIndexHint: query.trim() === '' ? 'Enter a name to search Music Index.' : null,
+    musicIndexHint: query.trim() === '' ? t('shell-enter-a-name-to-search') : null,
     // The two groups of the collection do not show when it has no free release.
     groups: rows.length === 0 ? [] : [true, false].map((same) => ({
-      title: same ? 'Same artist name' : 'In your collection',
+      title: same ? t('shell-same-artist-name') : t('shell-in-your-collection'),
       rows: rows.filter((row) => row.checked === same
         && nameMatches([row.title, row.author], query))
         .map((row) => ({ ...row, checked: selectedIds.includes(row.id) })),
@@ -1306,17 +1307,17 @@ export function feedCover(feed) {
 
 // The label of each draft state of a release row (ADR 0345 items 38 and 67).
 const DRAFT_LABELS = {
-  new: 'New, not written',
-  changed: 'Saved, not written',
-  unchanged: 'No edits in Studio',
-  none: 'No edits in Studio',
+  get new() { return t('shell-new-not-written'); },
+  get changed() { return t('shell-saved-not-written'); },
+  get unchanged() { return t('shell-no-edits-in-studio'); },
+  get none() { return t('shell-no-edits-in-studio'); },
 };
 
 // The name of the host of a feed. A feed with no connector is read-only.
 function hostOf(feed, connectors) {
-  if (!feed.connector_id) return 'Read-only';
+  if (!feed.connector_id) return t('shell-read-only');
   const connector = (connectors || []).find((c) => c.id === feed.connector_id);
-  return connector ? connector.name : 'Unknown file host';
+  return connector ? connector.name : t('shell-unknown-file-host');
 }
 
 function letterOf(title) {
@@ -1353,8 +1354,8 @@ export function letterGroups(rows) {
 
 // The names of each sort (ADR 0155 item 1, ADR 0085 item 4). A reversed list
 // names its reversed order (musicindex ADR 0054 R-LIST-13 item 2).
-const SORT_LABELS = { newest: 'Newest', az: 'A to Z' };
-const REVERSED_SORT_LABELS = { newest: 'Oldest', az: 'Z to A' };
+const SORT_LABELS = { get newest() { return t('shell-newest'); }, get az() { return t('shell-a-to-z'); } };
+const REVERSED_SORT_LABELS = { get newest() { return t('shell-oldest'); }, get az() { return t('shell-z-to-a'); } };
 
 // The name of a sort, in the usual order or in the reversed order.
 export function sortLabel(sort, reversed) {
@@ -1453,9 +1454,9 @@ export function sameGuidGroups(list, connectors = []) {
     if (!groups.has(id)) groups.set(id, { id, feeds: [] });
     groups.get(id).feeds.push({
       ...feed,
-      title: feed.title || 'Untitled feed',
+      title: feed.title || t('shell-untitled-feed'),
       address: feed.public_url || feed.path || '',
-      host: connectors.find((host) => host.id === feed.connector_id)?.name || 'No file host',
+      host: connectors.find((host) => host.id === feed.connector_id)?.name || t('shell-no-file-host'),
     });
   }
   return [...groups.values()].filter((group) => group.feeds.length > 1);
@@ -1551,13 +1552,13 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
   const artistHeadings = (scope, artists) => {
     const rows = [...artists.keys()].filter((key) => key !== 'none').map((id) => byId.get(id)).sort(byTree)
       .map((page) => heading(`${scope}-artist-${page.id}`, 2, page, displayTitle(page), artists.get(page.id)));
-    if (artists.has('none')) rows.push(heading(`${scope}-no-artist`, 2, null, 'No artist yet', artists.get('none')));
+    if (artists.has('none')) rows.push(heading(`${scope}-no-artist`, 2, null, t('shell-no-artist-yet'), artists.get('none')));
     return rows;
   };
   const releaseHeadings = [...labels.keys()].map((id) => byId.get(id)).sort(byTree)
     .map((page) => heading(`label-${page.id}`, 1, page, displayTitle(page), [], artistHeadings(`label-${page.id}`, labels.get(page.id))));
-  if (independent.size > 0) releaseHeadings.push(heading('independent', 1, null, 'Independent', [], artistHeadings('independent', independent)));
-  if (noArtist.length > 0) releaseHeadings.push(heading('no-artist', 1, null, 'No artist yet', noArtist));
+  if (independent.size > 0) releaseHeadings.push(heading('independent', 1, null, t('shell-independent'), [], artistHeadings('independent', independent)));
+  if (noArtist.length > 0) releaseHeadings.push(heading('no-artist', 1, null, t('shell-no-artist-yet'), noArtist));
 
   // The playlist part (ADR 0264 item 5). A playlist below two curator pages
   // shows below each one.
@@ -1574,11 +1575,11 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
   }
   const playlistHeadings = [...curators.keys()].map((id) => byId.get(id)).sort(byTree)
     .map((page) => heading(`curator-${page.id}`, 1, page, displayTitle(page), curators.get(page.id)));
-  if (noCurator.length > 0) playlistHeadings.push(heading('no-curator', 1, null, 'No curator yet', noCurator));
+  if (noCurator.length > 0) playlistHeadings.push(heading('no-curator', 1, null, t('shell-no-curator-yet'), noCurator));
 
   const podcasts = filter === 'all' ? list.filter((feed) => isPodcast(feed) && matches(feed)) : [];
   const parts = [{ id: 'releases', headings: releaseHeadings }, { id: 'playlists', headings: playlistHeadings },
-    { id: 'podcasts', headings: podcasts.length ? [heading('podcasts', 1, null, 'Podcasts', podcasts)] : [] }]
+    { id: 'podcasts', headings: podcasts.length ? [heading('podcasts', 1, null, t('shell-podcasts'), podcasts)] : [] }]
     .filter((part) => part.headings.length > 0);
 
   // The counts line and the notice rows (ADR 0263 item 3). The counts cover
@@ -1642,7 +1643,7 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
     notices,
     parts,
     empty,
-    emptyText: search ? `Nothing has “${search}”.` : filter === 'playlists' ? 'No playlists yet.' : 'No releases yet.',
+    emptyText: search ? `Nothing has “${search}”.` : filter === 'playlists' ? t('shell-no-playlists-yet') : t('shell-no-releases-yet'),
   };
 }
 
@@ -1660,16 +1661,16 @@ export function releasesList({ feeds, connectors, marked, group, query = '' }) {
   let head = null;
   if (group === 'none') {
     chosen = unlinkedReleases(list);
-    head = { id: null, title: 'No artist yet', typeLabel: null, dot: null, note: 'These releases have no artist page.' };
+    head = { id: null, title: t('shell-no-artist-yet'), typeLabel: null, dot: null, note: t('shell-these-releases-have-no-artist') };
   } else if (group === 'no-curator') {
     chosen = unlinkedPlaylists(list);
-    head = { id: null, title: 'No curator yet', typeLabel: null, dot: null, note: 'These playlists have no curator page.' };
+    head = { id: null, title: t('shell-no-curator-yet'), typeLabel: null, dot: null, note: t('shell-these-playlists-have-no-curator') };
   } else if (group === 'podcasts') {
     chosen = list.filter(isPodcast);
-    head = { id: null, title: 'Podcasts', typeLabel: null, dot: null, note: null };
+    head = { id: null, title: t('shell-podcasts'), typeLabel: null, dot: null, note: null };
   } else if (group === 'other') {
     chosen = otherFeeds(list);
-    head = { id: null, title: 'Other feeds', typeLabel: null, dot: null, note: 'Studio edits albums, playlists, and artist and label feeds. It shows only the facts of these feeds.' };
+    head = { id: null, title: t('shell-other-feeds'), typeLabel: null, dot: null, note: t('shell-studio-edits-albums-playlists-and') };
   } else if (group === 'not-written') {
     chosen = notWrittenFeeds(list);
     head = { id: null, title: `Not written (${chosen.length})`, typeLabel: null, dot: null, note: null };
@@ -1691,7 +1692,7 @@ export function releasesList({ feeds, connectors, marked, group, query = '' }) {
     glow: kindGlow(feedKind(feed)),
     host: hostOf(feed, connectors),
     image: feedCover(feed),
-    draftLabel: DRAFT_LABELS[feed.draft_state] || 'No edits in Studio',
+    draftLabel: DRAFT_LABELS[feed.draft_state] || t('shell-no-edits-in-studio'),
     // A feed that apps do not list (ADR 0063).
     hidden: feed.hidden === true,
     marked: feed.id === marked,
@@ -1922,5 +1923,5 @@ export function readAgainClass(mediumView) {
 
 export function discoveredHostView(group) {
   if (group.service) return { text: `${group.service}: Studio can read these feeds only.`, connect: false };
-  return { text: 'You can add these feeds as read-only or connect their file host.', connect: true };
+  return { text: t('shell-you-can-add-these-feeds'), connect: true };
 }

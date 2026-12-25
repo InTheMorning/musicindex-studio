@@ -8,6 +8,7 @@ import {
   hostUsesSigner, grantBoxState,
   OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, viewAfterLiveGone, withoutLive, liveValueView, savedLiveValues,
 } from '../ui/live.js';
+import { shownSource } from './shown.mjs';
 
 const link = { href: 'https://example.com/show', label: 'Watch' };
 const live = {
@@ -51,7 +52,7 @@ test('the summary line gives the status and the start time', () => {
 });
 
 test('a live show has no recording (ADR 0308 items 1 and 3)', async () => {
-  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const start = editor.indexOf('function LivePage(');
   const page = editor.slice(start, editor.indexOf('\nfunction ', start));
   assert.ok(!page.includes('<h2>Recording</h2>') && !page.includes("'recording'"),
@@ -211,7 +212,7 @@ test('each problem shows in the group of its field (ADR 0173)', () => {
 });
 
 test('end time warnings show below the end time field (ADR 0304 item 16)', async () => {
-  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const endField = '<${DateTimeField} id=${`${id}-end`} label="End time" value=${live.end} onChange=${field(\'end\')} />';
   const fieldIndex = editor.indexOf(endField);
   assert.notEqual(fieldIndex, -1, 'ADR 0304 item 16: keep the end time field in LivePage; fix crates/api/ui/editor.js.');

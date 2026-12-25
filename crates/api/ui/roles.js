@@ -3,6 +3,8 @@
 // `[{ name, roles: [name] }]`. The UI gives only the selected display names.
 // The core writes the form of the wire (ADR 0065).
 
+import { t } from './text.js';
+
 export const ROLE_PLACEHOLDER = 'Select a role';
 export const OTHER_ROLE = 'Other role…';
 export const OTHER_HINT = 'Use a role from the menu when one fits. Apps know those roles.';
@@ -54,7 +56,7 @@ export function roleOptions(list, creditRoles = []) {
   }
   return {
     groups: [
-      ...(inFeeds.length ? [{ label: 'In your feeds', options: inFeeds }] : []),
+      ...(inFeeds.length ? [{ label: t('roles-in-your-feeds'), options: inFeeds }] : []),
       ...list.map((g) => ({ label: g.name, options: g.roles.map((r) => [`${g.name}|${r}`, r]) })),
     ],
     other: [OTHER, OTHER_ROLE],

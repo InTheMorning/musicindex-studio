@@ -2,8 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
-const source = readFileSync(new URL('../ui/values.js', import.meta.url), 'utf8');
+const source = shownSource('values.js');
 const section = (name, next) => source.slice(source.indexOf(`export function ${name}`), source.indexOf(`export function ${next}`));
 
 test('the album open paths show a temporary block and update only after a recipient save', () => {

@@ -1,5 +1,6 @@
 // The conflict notice model (ADR 0186). The core gives Unix times.
 import { displayDateTime } from './datetime.js';
+import { t } from './text.js';
 
 const localTime = (seconds) => displayDateTime(seconds * 1000);
 
@@ -13,9 +14,9 @@ export function conflictNotice(given, merging = false) {
     lines.push(`File changed ${localTime(details.file_changed)}`);
   }
   return {
-    heading: 'The hosted file changed after your draft started. Studio did not write.',
+    heading: t('conflict-the-hosted-file-changed-after'),
     times: lines,
     showAction: !merging,
-    cause: 'The change can come from a different collection, a different Studio version, a different tool or a different person.',
+    cause: t('conflict-the-change-can-come-from'),
   };
 }

@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { mediumKind, feedKind, kindGlow, roleWord, FIRST_CLASS_ROLES } from '../ui/shell.js';
 import { foundPageValues, foundReleaseStep, addPageSearchGroups } from '../ui/addfeeds.js';
+import { shownSource } from './shown.mjs';
 
 const MESSAGE = `musicindex ADR 0102 R-WORD-3 and R-WORD-7: the type label of a feed lists the screen word of each role, and the role hosting is "Publisher". Fix mediumKind or roleWord in crates/api/ui/shell.js.`;
 
@@ -59,13 +60,13 @@ function textSegments(source, isHtml) {
 }
 
 test('the medium repair menu names the value publisher', () => {
-  assert.match(readFileSync(new URL('app.js', uiDir), 'utf8'), /Artist or label page \(publisher\)/,
+  assert.match(shownSource('app.js'), /Artist or label page \(publisher\)/,
     'ADR 0250 item 5: name the value in mediumProblemView of crates/api/ui/shell.js.');
 });
 
 test('page add form text uses publisher for the role hosting (ADR 0298 item 13)', () => {
   const owner = 'ADR 0298 item 13: page form text uses publisher for the role hosting. Fix foundPageValues in crates/api/ui/addfeeds.js.';
-  const app = readFileSync(new URL('app.js', uiDir), 'utf8');
+  const app = shownSource('app.js');
   const found = foundPageValues('hosting', { title: 'Album' });
   const step = foundReleaseStep('hosting', { title: 'Album' }, [], []);
   const groups = addPageSearchGroups([{ feed_guid: 'g', title: 'Page', kind: { type: 'role', roles: ['hosting'] }, link: { role_text: 'Publisher' }, in_studio_id: null }], [], [], 'hosting');
@@ -162,7 +163,7 @@ test('no UI text names a connector with the word host alone', () => {
   const found = [];
   for (const name of sources) {
     if (!name.endsWith('.js')) continue;
-    const source = readFileSync(new URL(name, uiDir), 'utf8');
+    const source = shownSource(name);
     const lines = source.split('\n');
     for (const seg of textSegments(source, false)) {
       for (const match of seg.text.matchAll(/hosts?(?![\w$-])/gi)) {
@@ -184,7 +185,7 @@ test('no UI text names a connector with the word host alone', () => {
 test('the Payments page text does not use the old tab name', () => {
   const owner = 'ADR 0306 items 1 and 2: use Payments for the tab, the page and its heading. Fix the text in the file that the message names.';
   for (const name of readdirSync(uiDir).filter((file) => file.endsWith('.js'))) {
-    const source = readFileSync(new URL(name, uiDir), 'utf8');
+    const source = shownSource(name);
     for (const segment of textSegments(source, false)) {
       assert.doesNotMatch(segment.text, /value routes/i, `${owner} Found in ${name}.`);
     }

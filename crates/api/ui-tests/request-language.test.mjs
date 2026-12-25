@@ -4,13 +4,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
 const ui = new URL('../ui/', import.meta.url);
 const owner = 'musicindex ADR 0162 R-LANG-7 item 2';
 const fix = 'Send the request with api() of app.js, which uses exchange and sends Accept-Language.';
 const way = /\bfetch\s*\(|\bXMLHttpRequest\b|\bEventSource\b|\bWebSocket\b/g;
 
-const app = readFileSync(new URL('app.js', ui), 'utf8');
+const app = shownSource('app.js');
 const bodyOf = (name) => app.match(new RegExp(`^async function ${name}\\([\\s\\S]*?^}$`, 'm'))?.[0] ?? '';
 const exchange = bodyOf('exchange');
 // `loadTexts` reads the text files. The name of a text file has its language.
@@ -18,7 +19,7 @@ const loadTexts = bodyOf('loadTexts');
 
 test('no request of the page goes around exchange', () => {
   for (const name of readdirSync(ui).filter((file) => file.endsWith('.js'))) {
-    let text = readFileSync(new URL(name, ui), 'utf8');
+    let text = shownSource(name);
     if (name === 'app.js') text = text.replace(exchange, '').replace(loadTexts, '');
     assert.deepEqual(text.match(way) ?? [], [], `${owner}: ${name} sends a request with no page language. ${fix}`);
   }

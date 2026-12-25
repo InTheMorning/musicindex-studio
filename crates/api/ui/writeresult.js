@@ -1,12 +1,13 @@
 import { isPodcast } from './shell.js';
 import { feedWord } from './people.js';
+import { t } from './text.js';
 
 // The result of a write to one feed (ADR 0217 items 2 to 4). `writtenIds` are
 // the IDs of the pages that Review wrote after the feed (ADR 0231 item 8). A
 // page that is written has no "also changed" line.
 export function writeResult(feed, connector, changedPage = null, writtenIds = []) {
   const result = {
-    title: 'Written',
+    title: t('writeresult-written'),
     ...(connector.kind === 'local' ? { upload: true } : {}),
     line: `${feed.title} is written to ${connector.name}.`,
   };
@@ -16,10 +17,10 @@ export function writeResult(feed, connector, changedPage = null, writtenIds = []
   return {
     ...withChangedPage,
     warning: {
-      title: 'Listeners cannot get it yet.',
+      title: t('writeresult-listeners-cannot-get-it-yet'),
       text: connector.kind === 'local'
-        ? 'This folder has no public address.'
-        : 'This file host gives no public address.',
+        ? t('writeresult-this-folder-has-no-public')
+        : t('writeresult-this-file-host-gives-no'),
     },
   };
 }
@@ -62,7 +63,7 @@ export function alsoRows(also, diffs, off, reviewTitle) {
   return (also || [])
     .filter((page) => diffs && diffs[page.id])
     .map((page) => {
-      const title = page.title || 'Untitled feed';
+      const title = page.title || t('writeresult-untitled-feed');
       const viaTitle = page.via && (also || []).find((entry) => entry.id === page.via)?.title;
       return {
         id: page.id,
@@ -75,7 +76,7 @@ export function alsoRows(also, diffs, off, reviewTitle) {
         checked: true,
         locked: true,
         label: `Also write ${title}`,
-        note: linkNote(page, title, reviewed, viaTitle || 'Untitled feed'),
+        note: linkNote(page, title, reviewed, viaTitle || t('writeresult-untitled-feed')),
       };
     });
 }
@@ -102,15 +103,15 @@ export function typeWord(feed) {
 }
 
 export function removeLabel(feed) {
-  return neverWritten(feed) ? `Discard the ${typeWord(feed)}…` : 'Remove from Collection';
+  return neverWritten(feed) ? `Discard the ${typeWord(feed)}…` : t('writeresult-remove-from-collection');
 }
 
 export function reviewRemoveLabel(feed) {
-  return neverWritten(feed) ? removeLabel(feed) : 'Discard the Draft';
+  return neverWritten(feed) ? removeLabel(feed) : t('writeresult-discard-the-draft');
 }
 
 export function discardFailureTitle() {
-  return 'Studio could not discard the draft.';
+  return t('writeresult-studio-could-not-discard-the');
 }
 
 // The title of the error notice when the write of a page fails.
@@ -173,5 +174,5 @@ export function folderWriteReview(primary, linked = []) {
   const rows = ordered.filter((row) => row.diff?.folder_upload).map((row, index) => ({
     id: row.id, ...row.diff.folder_upload, label: `Upload ${index + 1}`,
   }));
-  return { rows, text: `Studio writes ${rows.length} ${rows.length === 1 ? 'feed' : 'feeds'} to a folder`, button: 'Write to the Folder' };
+  return { rows, text: `Studio writes ${rows.length} ${rows.length === 1 ? 'feed' : 'feeds'} to a folder`, button: t('writeresult-write-to-the-folder') };
 }

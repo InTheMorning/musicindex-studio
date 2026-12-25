@@ -3,6 +3,7 @@
 // and loads the image.
 
 import { coverOf } from './cover.js';
+import { t } from './text.js';
 
 // The tokens of `purpose` that the specification names.
 export const PURPOSES = ['artwork', 'social', 'canvas', 'banner', 'publisher', 'circular', 'poster'];
@@ -21,7 +22,7 @@ export function withPurpose(text, token, on) {
   const tokens = purposeTokens(text);
   let next;
   if (on) next = tokens.includes(token) ? tokens : [...tokens, token];
-  else next = tokens.filter((t) => t !== token);
+  else next = tokens.filter((other) => other !== token);
   return next.length > 0 ? next.join(' ') : null;
 }
 
@@ -79,8 +80,8 @@ export function imageFacts(width, height, mediaType) {
 // follow, as a count.
 export function artworkSummary(subject, kind) {
   let first;
-  if (kind === 'track') first = subject.image ? 'Own image' : 'Uses the release cover';
-  else first = coverOf(subject) ? 'Cover' : 'No cover';
+  if (kind === 'track') first = subject.image ? t('artwork-own-image') : t('artwork-uses-the-release-cover');
+  else first = coverOf(subject) ? t('artwork-cover') : t('artwork-no-cover');
   const count = (subject.images || []).length;
   if (count === 0) return first;
   return `${first} · ${count === 1 ? '1 more image' : `${count} more images`}`;

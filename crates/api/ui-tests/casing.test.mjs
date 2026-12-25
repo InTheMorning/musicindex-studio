@@ -10,6 +10,7 @@ import { makeFields, MAKE_TYPES } from '../ui/addfeeds.js';
 import { nextAction } from '../ui/live.js';
 import { sources } from '../ui/picker.js';
 import { signProgressLabel } from '../ui/signing.js';
+import { shownSource } from './shown.mjs';
 
 const uiDir = new URL('../ui/', import.meta.url);
 
@@ -218,7 +219,7 @@ test('each button label in the UI templates is in title case', () => {
   let count = 0;
   const problems = [];
   for (const name of names) {
-    const src = readFileSync(new URL(name, uiDir), 'utf8');
+    const src = shownSource(name);
     for (const { label, line } of buttonLabels(src)) {
       count++;
       if (NOT_LABELS.has(label)) continue;
@@ -240,7 +241,7 @@ test('each label that a model gives to a button is in title case', () => {
   }
   for (const status of ['pending', 'live']) labels.push([nextAction(status).label, `nextAction(${status})`]);
   for (const source of sources('audio', [])) labels.push([source.label, 'sources of picker.js']);
-  const shellText = readFileSync(new URL('shell.js', uiDir), 'utf8');
+  const shellText = shownSource('shell.js');
   for (const name of ['SORT_LABELS', 'REVERSED_SORT_LABELS']) {
     const sortLabels = new RegExp(`const ${name} = \\{([^}]*)\\}`).exec(shellText);
     for (const [, label] of sortLabels[1].matchAll(/'([^']*)'/g)) labels.push([label, `${name} of shell.js`]);
@@ -252,7 +253,7 @@ test('each label that a model gives to a button is in title case', () => {
 
 test('the UI has no full-width plus sign', () => {
   const root = new URL('../ui/', import.meta.url);
-  const files = readdirSync(root).filter((name) => /\.(js|css|html)$/.test(name));
+  const files = [...readdirSync(root).filter((name) => /\.(js|css|html)$/.test(name)), 'texts/en.ftl'];
   assert.ok(files.length > 0);
   for (const name of files) {
     assert.ok(!readFileSync(new URL(name, root), 'utf8').includes('\uFF0B'),

@@ -25,8 +25,8 @@ export function fileStatus(file, { holdAssets = true } = {}) {
   switch (fileState(file, { holdAssets })) {
     case 'removed': return `Removed from this server on ${displayDate(file.removed_at * 1000)}`;
     case 'pending': return `Waits for the write · Studio removes it on ${displayDate(file.expires_at * 1000)}`;
-    case 'server_only': return 'On this server only';
-    case 'on_host': return 'On its file host';
+    case 'server_only': return t('assets-on-this-server-only');
+    case 'on_host': return t('assets-on-its-file-host');
     default: return null;
   }
 }
@@ -51,14 +51,14 @@ export function missingCount(files) {
 
 export function missingNotice(count) {
   return count === 1
-    ? { strong: '1 file of this draft is missing.', text: 'Studio cannot write until you add it again.' }
-    : { strong: `${count} files of this draft are missing.`, text: 'Studio cannot write until you add them again.' };
+    ? { strong: t('assets-1-file-of-this-draft'), text: t('assets-studio-cannot-write-until-you') }
+    : { strong: `${count} files of this draft are missing.`, text: t('assets-studio-cannot-write-until-you-add') };
 }
 
 // The notice at the top of the Files page (ADR 0105 item 17).
 export const SERVER_NOTICE = {
-  strong: 'This server keeps no audio and no images.',
-  text: 'After each write, Studio removes its copies. Your file hosts and your own computer keep your files.',
+  get strong() { return t('assets-this-server-keeps-no-audio'); },
+  get text() { return t('assets-after-each-write-studio-removes'); },
 };
 
 // The notice of the sheet "Add tracks" (ADR 0105 item 9).
@@ -81,11 +81,11 @@ export const ENTRY_TEXT = {
   ],
   on_host: (host) => `This server keeps no copy. A move to a different file host reads the file from ${host}.`,
   server_only: (host) => ({
-    strong: 'No file host has this file.',
+    strong: t('assets-no-file-host-has-this'),
     text: `This server keeps it until a file host has a copy. Write the draft to send it to ${host}, or download it to your computer.`,
   }),
   removed: (days = 7) => ({
-    strong: 'Studio removed this file.',
+    strong: t('assets-studio-removed-this-file'),
     text: `The draft waited more than ${days} days. Add the file again to write the draft.`,
   }),
 };
@@ -116,10 +116,10 @@ export const megabytesText = (value) => t('size-mb', { value: decimal(value, 1) 
 // `size` formats a number of bytes.
 export function serverFilesRows(storage, size) {
   const rows = [
-    { label: 'Audio and images', summary: 'Kept until the write, for a maximum of 7 days' },
-    { label: 'Feed XML, drafts and versions', summary: 'Kept' },
+    { label: t('assets-audio-and-images'), summary: t('assets-kept-until-the-write-for') },
+    { label: t('assets-feed-xml-drafts-and-versions'), summary: t('assets-kept') },
   ];
-  if (storage) rows.push({ label: 'Space in use', summary: `${size(storage.used)} of ${size(storage.limit)}` });
+  if (storage) rows.push({ label: t('assets-space-in-use'), summary: `${size(storage.used)} of ${size(storage.limit)}` });
   return rows;
 }
 

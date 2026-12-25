@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, deletePoints, retireBlockShown, deletedNotice, manualDeleteView, retireCheckWindow, deleteFileList, DELETE_SHEET_TITLE, DELETE_CONFIRM_LABEL } from '../ui/feeddelete.js';
 import { readFileSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
 test('the choice sheet gives the goals and hides a redundant retire row (ADR 0300 items 1 to 3)', () => {
   const fix = 'ADR 0300 items 1 to 3: fix DELETE_CHOICES and deleteChoices in crates/api/ui/feeddelete.js.';
@@ -111,7 +112,7 @@ test('ADR 0300 items 18 and 19 give file rows and selection controls', () => {
 });
 
 test('editor.js has no loss list and uses DomainLine in the four places', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.ok(!editor.includes('You lose these things'),
     'ADR 0131 item 10: the list of losses is gone. Remove it from FeedDelete in crates/api/ui/editor.js.');
   const place = (from, to) => {
@@ -167,7 +168,7 @@ test('step three has no button when Music Index holds a replaced GUID', () => {
 });
 
 test('the first sheet reads retire state when it opens and maps deleteChoices', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.ok(editor.includes('api(`/feeds/${feed.id}/retire/state`, { method: \'POST\' })'),
     'ADR 0200 item 4: the sheet reads the retire state when it opens. Fix FeedDelete in crates/api/ui/editor.js.');
   assert.ok(editor.includes('${deleteChoices(deleteState).map('),
@@ -221,7 +222,7 @@ test('ADR 0036 item 13 refusedDelete gives warning rows', () => {
 });
 
 test('ADR 0198 keeps the destructive review button first and guards the write', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const deleteStart = editor.indexOf('${deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button destructive"');
   const cancel = editor.indexOf('deletion.cancel : reviewRemoveLabel(');
   const usual = editor.indexOf('${!deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button primary"');
@@ -232,7 +233,7 @@ test('ADR 0198 keeps the destructive review button first and guards the write', 
 });
 
 test('ADR 0303 item 19 puts the podping choice in the footer and refused deletes are warnings', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const body = editor.slice(editor.indexOf('<div class="body">', editor.indexOf('function ReviewSheet')), editor.indexOf('<footer>', editor.indexOf('function ReviewSheet')));
   const footer = editor.slice(editor.indexOf('<footer>', editor.indexOf('function ReviewSheet')), editor.indexOf('</footer>', editor.indexOf('function ReviewSheet')));
   assert.ok(!body.includes('<${AnnounceChoice}') && !body.includes('<${AnnounceFooterChoice}'),
@@ -249,7 +250,7 @@ test('ADR 0303 item 19 puts the podping choice in the footer and refused deletes
 });
 
 test('ADR 0285 item 2 and ADR 0299 item 95 hide Delete from File Host for a new feed and during a retire', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.ok(editor.includes('showDeleteAction = !neverWritten(feed) && feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire'),
     'ADR 0285 item 2 and ADR 0299 item 95: hide Delete from File Host for a new feed and during a retire. Fix FeedDelete in crates/api/ui/editor.js.');
   assert.ok(editor.includes('!feed.host_deleted && candidates.length > 0'),
@@ -263,7 +264,7 @@ test('ADR 0285 item 2 and ADR 0299 item 95 hide Delete from File Host for a new 
 });
 
 test('ADR 0198 reads the retire state again after a write', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.ok(editor.includes('}, [retiring, feed.id, written]);') && editor.includes('feed.last_version') && editor.includes('feed.host_deleted}`'),
     'ADR 0198 item 6: the Retire block must read its state again after a write. Add the version of the feed and host_deleted to the dependencies of the retire state effect in FeedDelete.');
   assert.ok(editor.includes('if (request === retireRequest.current) showRetire(state);'),
@@ -286,7 +287,7 @@ test('a leftover copy shows the row of the delete and the line of ADR 0228 item 
 });
 
 test('the first delete sheet does not show the error of an earlier try', () => {
-  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const source = shownSource('editor.js');
   assert.match(source, /dismissed\.current = errorNow\.current/,
     'ADR 0261 item 24: the open handler of FeedDelete must keep the error that is there when the first sheet opens. Restore it in crates/api/ui/editor.js.');
   assert.match(source, /error=\$\{action\.error === dismissed\.current \? null : action\.error\}/,
@@ -318,6 +319,6 @@ test('ADR 0299 item 124: a deleted feed notice offers only restore', () => {
   for (const feed of [{ host_deleted: false }, {}, null, undefined]) {
     assert.equal(deletedNotice(feed), null, `ADR 0231 item 1: a feed that is not deleted has no notice. ${fix}`);
   }
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.match(app, /deletedNotice\(feed\)/, `ADR 0231 item 1: the head of the page must show the notice. ${fix}`);
 });

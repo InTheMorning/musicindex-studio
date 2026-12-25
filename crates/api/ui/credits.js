@@ -2,10 +2,11 @@
 // album credits. This module has no Preact and no browser state.
 
 import { fromPeopleSummary } from './people.js';
+import { t } from './text.js';
 
 // The credit head uses the saved picture and the People proposal mark (ADR 0312 items 8 to 10).
 export function creditSummary(person, roleLine, hasProposal) {
-  return { title: person.name || 'New person', line: fromPeopleSummary(roleLine, hasProposal), img: person.img || null };
+  return { title: person.name || t('credits-new-person'), line: fromPeopleSummary(roleLine, hasProposal), img: person.img || null };
 }
 
 // Does the track use the album credits? It does when it has no persons.
@@ -44,6 +45,6 @@ export function withAlbumFundings(item) {
 // A change of the name of an open credit (ADR 0185 item 1). An empty name
 // gives the error, and the credit keeps its name from before.
 export function creditNameChange(person, name) {
-  if (name.trim() === '') return { person, error: 'A credit needs a name.' };
+  if (name.trim() === '') return { person, error: t('credits-a-credit-needs-a-name') };
   return { person: { ...person, name }, error: null };
 }

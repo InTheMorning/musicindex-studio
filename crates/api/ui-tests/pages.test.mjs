@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pageSequence, settingsTabs, personTabs, trackTabs, trackTabChangeCounts, feedTabChangeCounts, pageNames, tierError, TIERS } from '../ui/pages.js';
+import { shownSource } from './shown.mjs';
 
 const FEED_FIELDS = ['title', 'author', 'nostr', 'artwork', 'description', 'link', 'explicit'];
 test('pageSequence gives a new copy at each call', () => {
@@ -13,7 +14,7 @@ test('pageSequence gives a new copy at each call', () => {
 });
 
 test('ChannelFields in editor.js has no field Language', () => {
-  const text = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const text = shownSource('editor.js');
   const start = text.indexOf('function ChannelFields');
   const end = text.indexOf('\n}\n', start);
   assert.ok(start > 0 && end > start);
@@ -70,7 +71,7 @@ test('Settings has no release kind section', () => {
 });
 
 test('the release kind hint says that the value saves at once', () => {
-  const text = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const text = shownSource('editor.js');
   assert.ok(text.includes('Saves at once. The feed file has no tag for the kind.'),
     'ADR 0256 item 16: add the save hint to the Kind menu in crates/api/ui/editor.js.');
   assert.ok(!text.includes('Studio shows this kind. The feed file has no tag for it.'),
@@ -296,7 +297,7 @@ test('ADR 0313 item 2 keeps two release groups', () => {
 });
 
 test('ReleaseCreditFields leaves its heading to the release group', () => {
-  const text = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const text = shownSource('editor.js');
   const start = text.indexOf('function ReleaseCreditFields');
   const end = text.indexOf('\n}\n', start);
   assert.ok(start > 0 && end > start);
@@ -336,7 +337,7 @@ test('ADR 0313 item 6 groups track details before files', () => {
 });
 
 test('ADR 0314 item 1 uses one group block definition for releases and tracks', () => {
-  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const source = shownSource('editor.js');
   const fix = 'ADR 0314 item 1: define GroupBlock once with a heading, hint and group. Use it in ChannelFields and TrackPage.';
   assert.equal(source.match(/function GroupBlock\(/g)?.length, 1, fix);
   assert.equal(source.match(/<\$\{GroupBlock\}/g)?.length, 2, fix);
@@ -351,7 +352,7 @@ test('ADR 0314 item 1 uses one group block definition for releases and tracks', 
 });
 
 test('ADR 0314 item 2 removes the headings above release and track groups', () => {
-  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const source = shownSource('editor.js');
   const fix = 'ADR 0314 item 2: remove the Track heading and the release kind heading. Return group blocks without an outer block.';
   assert.ok(!source.includes('<h2>Track</h2>'), fix);
   const album = source.slice(source.indexOf('function AlbumPage('), source.indexOf('function PlaylistPage('));

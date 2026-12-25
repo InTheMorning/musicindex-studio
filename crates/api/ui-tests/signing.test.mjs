@@ -104,6 +104,7 @@ test('isNsec is true only for an nsec', () => {
 // ---- The NIP-46 signer of the workspace (task 035d) ----
 
 import { remoteSigner, signerChoice, signerView } from '../ui/signing.js';
+import { shownSource } from './shown.mjs';
 
 test('remoteSigner works with signAll and calls the API function for each event', async () => {
   const sent = [];
@@ -178,6 +179,6 @@ test('the QR wait shows the five-minute limit', async () => {
   assert.equal(nip46WaitText('waiting'), 'Waiting for the signer… The time limit is 5 minutes.');
   assert.equal(nip46WaitText('signing'), null);
   const { readFileSync } = await import('node:fs');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.match(app.slice(app.indexOf('function Nip46Page(')), /nip46WaitText\(phase\)/);
 });

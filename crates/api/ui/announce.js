@@ -3,6 +3,7 @@
 // `ui-tests/announce.test.mjs` examine it.
 
 import { localTime } from './outsidecheck.js';
+import { t } from './text.js';
 
 // The hint below the announcement choice of Review. `wait` is the answer of
 // `GET /feeds/{id}/return-wait`, or `null`. With a wait of Music Index, the
@@ -10,12 +11,12 @@ import { localTime } from './outsidecheck.js';
 // A write to a folder announces each feed only after Check the Addresses
 // finds it (ADR 0348 item 7).
 export function announceHint(enabled, wait, folder = false) {
-  if (!enabled) return 'No index learns about this write until it reads the feed by itself.';
-  if (folder) return 'Studio sends it when Check the Addresses finds the feed at its public address.';
+  if (!enabled) return t('announce-no-index-learns-about-this');
+  if (folder) return t('announce-studio-sends-it-when-check');
   if (wait && wait.state === 'waits' && Number.isFinite(wait.until) && !wait.too_far) {
     return `Studio sends it at ${localTime(wait.until + 30)}, after the wait of Music Index.`;
   }
-  return 'Studio sends it 30 seconds after the write.';
+  return t('announce-studio-sends-it-30-seconds');
 }
 
 // The label of the check box in the footer of the review sheet (ADR 0303
@@ -28,11 +29,11 @@ export const ANNOUNCE_FOOTER_LABEL = 'Send a podping';
 // person pastes (ADR 0293 item 27).
 export function announceSkipLine(diff, manual = false) {
   const skip = diff ? diff.announce_skip : null;
-  if (skip === 'no_address' && manual) return 'Studio announces the address that you paste.';
-  if (skip === 'no_address') return 'No podping: this feed has no public address.';
-  if (skip === 'feed_deleted') return 'No podping: this write deletes the feed file.';
-  if (skip === 'feed_hidden') return 'No podping: this feed is hidden.';
-  if (skip === 'feed_unchanged') return 'No podping: this write does not change the feed.';
+  if (skip === 'no_address' && manual) return t('announce-studio-announces-the-address-that');
+  if (skip === 'no_address') return t('announce-no-podping-this-feed-has');
+  if (skip === 'feed_deleted') return t('announce-no-podping-this-write-deletes');
+  if (skip === 'feed_hidden') return t('announce-no-podping-this-feed-is');
+  if (skip === 'feed_unchanged') return t('announce-no-podping-this-write-does');
   return null;
 }
 
@@ -58,7 +59,7 @@ function entryText(entry, timeText) {
 // addresses. Then the text has one line for each address of the last write,
 // the newest first, and each line starts with its address.
 export function announceStatus(entries, timeText) {
-  if (!Array.isArray(entries) || entries.length === 0) return 'No announcement yet.';
+  if (!Array.isArray(entries) || entries.length === 0) return t('announce-no-announcement-yet');
   // The entries of one write have the same creation time.
   const newest = entries[0];
   const same = entries.filter((entry) => entry.created_at === newest.created_at);

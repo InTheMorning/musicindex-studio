@@ -3,6 +3,7 @@
 // requests.
 
 import { compareNames } from './shell.js';
+import { t } from './text.js';
 
 // The kind of each file field of ADR 0062 item 1. A cover is the cover of an
 // album, of a publisher feed or of a playlist. A live show has no recording
@@ -46,9 +47,9 @@ export const TRACK_FILES_ACCEPT = ['audio/*', 'image/*', ...dotted('audio'), ...
 
 // The text that an upload of the wrong kind shows (ADR 0062 item 13).
 const WRONG_KIND_TEXT = {
-  image: 'Select an image file',
-  audio: 'Select an audio file',
-  lyrics: 'Select a lyrics file',
+  get image() { return t('picker-select-an-image-file'); },
+  get audio() { return t('picker-select-an-audio-file'); },
+  get lyrics() { return t('picker-select-a-lyrics-file'); },
 };
 
 // The text of each drop error (ADR 0062 item 20).
@@ -57,8 +58,8 @@ const TOO_MANY_TEXT = 'Drop one file only';
 // The reason that a host file cannot be selected (ADR 0062 item 9).
 export const NO_ADDRESS_TEXT = 'This file has no public address';
 
-const SOURCE_RELEASE = { id: 'release', label: 'This Release' };
-const SOURCE_COMPUTER = { id: 'computer', label: 'This Computer' };
+const SOURCE_RELEASE = { id: 'release', get label() { return t('picker-this-release'); } };
+const SOURCE_COMPUTER = { id: 'computer', get label() { return t('picker-this-computer'); } };
 
 // The three sources of the sheet, in the sequence of ADR 0062 item 2. The
 // source "Hosts" has one entry for each connector. The source "This
@@ -69,7 +70,7 @@ export function sources(field, connectors) {
     SOURCE_RELEASE,
     {
       id: 'hosts',
-      label: 'File Hosts',
+      label: t('picker-file-hosts'),
       hosts: (connectors || []).map((c) => ({ connectorId: c.id, name: c.name })),
     },
     { ...SOURCE_COMPUTER, accept: ACCEPT[kind] || '' },
@@ -165,7 +166,7 @@ export function acceptsFile(field, facts) {
 
 // The text of an upload that `acceptsFile` refused.
 export function wrongKindText(field) {
-  return WRONG_KIND_TEXT[fieldKind(field)] || 'Select a file of the right kind';
+  return WRONG_KIND_TEXT[fieldKind(field)] || t('picker-select-a-file-of-the');
 }
 
 // The result of a drop on a field (ADR 0062 item 20). One file of the kind
@@ -234,8 +235,8 @@ export function uploadOptions(field, subject) {
 
 export function pickerListNotices(files, truncated) {
   const notices = [];
-  if (files.length === 0) notices.push('No file of this kind is here.');
-  if (truncated) notices.push('The list stops at the limit of Studio. The file host has more files.');
+  if (files.length === 0) notices.push(t('picker-no-file-of-this-kind'));
+  if (truncated) notices.push(t('picker-the-list-stops-at-the'));
   return notices;
 }
 

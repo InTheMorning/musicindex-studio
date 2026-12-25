@@ -5345,7 +5345,8 @@ fn the_ui_names_no_other_server_and_sends_the_token() {
             let found: Vec<&str> = text
                 .match_indices(scheme)
                 .filter(|(i, _)| {
-                    name != "hoststeps.js"
+                    // The texts of the steps are in the text files (musicindex ADR 0162).
+                    !(name == "hoststeps.js" || name.starts_with("texts/"))
                         || !host_setup_addresses
                             .iter()
                             .any(|prefix| text[*i..].starts_with(prefix))

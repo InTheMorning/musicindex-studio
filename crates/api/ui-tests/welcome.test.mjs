@@ -8,6 +8,7 @@ import {
 } from '../ui/welcome.js';
 import { hostPickerGroups } from '../ui/hostpicker.js';
 import { isTitleCase } from '../ui/casing.js';
+import { shownSource } from './shown.mjs';
 
 const FEED_WORD = /\bfeeds?\b/i;
 
@@ -176,7 +177,7 @@ test('libraryResult lists positive counts and gives the empty folder line', () =
     rows: [{ label: 'Release folders', count: 2 }, { label: 'Files moved', count: 1 }], empty: false,
   });
   assert.deepEqual(libraryResult({ release_folders: 0, feed_files: 0, moved_files: 0 }), { rows: [], empty: true });
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.match(app, /The folder has no releases yet\./);
   assert.match(app, /libraryResult\(report\)/);
 });
@@ -239,13 +240,13 @@ test('no UI file names the practice pages or the button Publish for Real (ADR 01
   const files = readdirSync(uiDir).filter((name) => /\.(js|css|html)$/.test(name));
   assert.ok(files.length > 0);
   for (const name of files) {
-    const text = readFileSync(new URL(name, uiDir), 'utf8');
+    const text = shownSource(name);
     assert.doesNotMatch(text, /practice|publish for real/i, name);
   }
 });
 
 test('the File hosts row of a temporary area and the expired notice use the texts of ADR 0122 items 3 and 10', () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   // ADR 0339 item 28 gives the temporary area its Edit fields.
   assert.match(app, /isTemporary && html`<p class="hint">\$\{uploadIntro \|\| HOST_STEP\.temporary\}<\/p>`/);
   assert.match(app, /label=\$\{card\.addressLabel \|\|/);
@@ -255,7 +256,7 @@ test('the File hosts row of a temporary area and the expired notice use the text
 });
 
 test('the track page shows the text of ADR 0122 item 14 under a placeholder address', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.equal(HOST_STEP.placeholderAddress, 'Studio cannot make the address of this file yet. The address comes from the public address of the feed, and this file host has none. Studio sets the address when the feed gets a public address.');
   assert.match(editor, /isPlaceholderAddress\(value\.url\) \? HOST_STEP\.placeholderAddress : null/);
 });
@@ -338,7 +339,7 @@ test('a retry uses the changed child name and role with the existing parent', as
 });
 
 test('step 3 permits changes and Skip for Now after the parent exists', () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.match(app, /<fieldset disabled=\$\{busy \|\| connecting\} class="start-child-fields">/);
   assert.match(app, /disabled=\$\{busy \|\| connecting \|\| parent !== null\} onClick=\$\{\(\) => setStep\(1\)\}>Back/);
   assert.match(app, /<button[^\n]+onClick=\$\{\(\) => makePages\(hostId, true\)\}>Skip for Now<\/button>/);
@@ -346,7 +347,7 @@ test('step 3 permits changes and Skip for Now after the parent exists', () => {
 });
 
 test('the manual host form puts folder errors on the Folder field', () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.doesNotMatch(app, /LocalHostForm/);
   const form = app.slice(app.indexOf('function ManualHostForm'), app.indexOf('function S3HostForm'));
   assert.match(form, /splitError\(action.error, \['invalid_config', 'folder_not_found', 'folder_unreadable'\]\)/);
@@ -355,7 +356,7 @@ test('the manual host form puts folder errors on the Folder field', () => {
 });
 
 test('Edit permits the folder address of a manual host that keeps names', () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const card = app.slice(app.indexOf('function HostCard'), app.indexOf('function Hosts('));
   assert.match(card, /const manualNames = isManual && config.keeps_names/);
   assert.match(card, /isManual && !manualNames \? \{ name: name.trim\(\) \} : \{ name: name.trim\(\), base_url: baseUrl \}/);
@@ -366,7 +367,7 @@ test('Edit permits the folder address of a manual host that keeps names', () => 
 });
 
 test('the file picker and Review use the shared file host picker', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const picker = editor.slice(editor.indexOf('function FilePicker'), editor.indexOf('function FilePicker') + 5000);
   assert.match(picker, /HostPicker\} groups=\$\{hostPickerGroups\('hosts', connectors\)\}/);
   assert.match(picker, /value=\$\{host.connectorId\} Icon=\$\{Icon\} label="File host"/);
@@ -477,7 +478,7 @@ test('unknown discovered hosts offer a connection and keep the add action', asyn
 
 test('Find feeds uses shared result rows with check boxes', async () => {
   const { readFile } = await import('node:fs/promises');
-  const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const find = app.slice(app.indexOf('function FindFeeds'), app.indexOf('function FoundFeeds'));
   assert.match(find, /<\$\{SearchResults\}[^]*?selection=/);
 });

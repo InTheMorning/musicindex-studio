@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as cover from '../ui/cover.js';
 import * as listing from '../ui/listing.js';
+import { shownSource } from './shown.mjs';
 
 test('cover.js exports no withCover', () => {
   assert.equal('withCover' in cover, false,
@@ -20,7 +21,7 @@ test('listing.js exports no isHidden, withHidden or withPlatformBlock', () => {
 });
 
 test('editor.js defines no function alternateEnclosures', () => {
-  const text = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const text = shownSource('editor.js');
   assert.equal(/function\s+alternateEnclosures\b/.test(text), false,
     'ADR 0065 item 10: alternateEnclosures is a feed rule. The core makes the list with lossless_pair. Use facts.alternate_enclosures from the import.');
 });

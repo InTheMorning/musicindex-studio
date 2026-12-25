@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { showsRootButtons, rootNav, backNav, canBack, canForward } from '../ui/shell.js';
+import { shownSource } from './shown.mjs';
 
 const fix = 'Fix the function in crates/api/ui/shell.js.';
 const nav = (views, index) => ({ entries: views.map((v) => (typeof v === 'string' ? { name: v } : v)), index });
@@ -47,7 +48,7 @@ test('a root page at a later entry has no back control', () => {
 // comes after Back and Forward, and the title button comes after the home
 // button (R-SHELL-2 item 6).
 test('Back is the first control of the bar, and the home button follows Forward', () => {
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   const start = source.indexOf('export function Bar(');
   const body = source.slice(start, source.indexOf('\n}\n', start));
   const home = body.indexOf('class="bar-home"');
@@ -67,6 +68,6 @@ test('Read Again uses the primary role only when the type repair is unavailable'
   assert.equal(readAgainClass({ menu: true }), 'button');
   assert.equal(readAgainClass({ menu: false }), 'button primary');
   assert.equal(readAgainClass(null), 'button primary');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.match(app.slice(app.indexOf('function ReadOnlyFeed(')), /class=\$\{readAgainClass\(mediumView\)\}/);
 });

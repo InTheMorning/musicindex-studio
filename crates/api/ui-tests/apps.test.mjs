@@ -6,6 +6,7 @@ import { CONFIRMS, confirmButtons } from '../ui/confirms.js';
 import {
   appRowLines, pairingPhase, pairingNotice, doneRemovesApp, feedGrantRows, feedGrantChoices, PAIRING_NEXT, FEED_GRANT_PERMISSIONS, draftBlockedNotice,
 } from '../ui/apps.js';
+import { shownSource } from './shown.mjs';
 
 const timeText = (s) => `t${s}`;
 const clockText = (s) => `c${s}`;
@@ -75,7 +76,7 @@ test('after the pairing the notice gives the lines of screen 6c and no pairing t
 });
 
 test('the pairing text uses SecretInput and goes to no other place (ADR 0110 item 7)', () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const start = app.indexOf('function ConnectedAppsPanel');
   const panel = app.slice(start, app.indexOf('\n}\n', start));
   assert.match(panel, /<\$\{SecretInput\} id="app-pairing-text"/,
@@ -105,7 +106,7 @@ test('the feed grant menu omits waiting apps and apps with an active grant', () 
 });
 
 test('Review has no grant control and approval uses the feed grant routes', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const review = editor.slice(editor.indexOf('function DraftToolbar'), editor.indexOf('function DraftToolbar') + 40000);
   assert.doesNotMatch(editor, /GrantChecks|grantControl|diff\.grants|grant_apps/);
   assert.doesNotMatch(review, /Let an App Manage Live Shows/);
@@ -116,7 +117,7 @@ test('Review has no grant control and approval uses the feed grant routes', () =
 
 test('the pairing notice directs the user to the Live Shows tab of a feed', () => {
   assert.equal(PAIRING_NEXT, 'To allow live show changes, open the Live Shows tab of a feed.');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.match(app, /\$\{PAIRING_NEXT\}/);
   assert.match(app, /api\(`\/apps\/\$\{app.id\}\/grants`\)/);
 });

@@ -9,6 +9,7 @@ import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, r
 import { changedPlacesWithCids, proposalsWithCids } from './people.js';
 import { indexedPath } from './changemark.js';
 import { savedLiveValues } from './live.js';
+import { t } from './text.js';
 
 const histories = new Map();
 
@@ -144,11 +145,11 @@ export const SAVE_DELAY = 700;
 // The long status of the draft, for the review sheet (ADR 0029 item 2). The
 // toolbar shows a shorter status of its own.
 export const STATUS = {
-  loading: 'Loading the draft…',
-  waiting: 'Changes not saved yet…',
-  saving: 'Saving the draft…',
-  saved: 'The draft is saved. The hosted file does not change until you write it.',
-  failed: 'Studio could not save the draft.',
+  get loading() { return t('draft-loading-the-draft'); },
+  get waiting() { return t('draft-changes-not-saved-yet'); },
+  get saving() { return t('draft-saving-the-draft'); },
+  get saved() { return t('draft-the-draft-is-saved-the'); },
+  get failed() { return t('draft-studio-could-not-save-the'); },
 };
 
 // The fields that the core found not correct: the addresses and the Nostr
@@ -422,7 +423,7 @@ export function useDraft(feedId) {
   // A sheet covers the save error of the page. Its action stops with an error
   // that the sheet shows.
   const saveFirst = async () => {
-    if (!(await flush())) throw Object.assign(new Error('The save of the draft failed.'), { code: 'draft_not_saved' });
+    if (!(await flush())) throw Object.assign(new Error(t('draft-the-save-of-the-draft')), { code: 'draft_not_saved' });
     return true;
   };
 
@@ -520,7 +521,7 @@ export function useDraft(feedId) {
     try {
       return await changeSaved(() => {
         place = indexedPath(path, current.current);
-        if (!place) throw new Error('This field is not in the draft.');
+        if (!place) throw new Error(t('draft-this-field-is-not-in'));
         return api(`/feeds/${feedId}/draft/put-back`, {
           method: 'POST',
           body: { revision: revision.current, place },
@@ -531,8 +532,8 @@ export function useDraft(feedId) {
       const error = cause instanceof Error ? cause : new Error(String(cause));
       error.code = error.code || 'put_back_failed';
       error.message = place
-        ? 'Studio could not put back this field. Load the draft again, then retry Undo.'
-        : 'Studio could not find this field in the draft. Load the draft again, then retry Undo.';
+        ? t('draft-studio-could-not-put-back')
+        : t('draft-studio-could-not-find-this');
       setError(error);
       setStatus('failed');
       return false;
@@ -566,7 +567,7 @@ export function useDraft(feedId) {
     try {
       await history.perform(step, direction);
     } catch (e) {
-      if (active.current === own) setStepError((e && e.message) || 'Studio could not undo this action.');
+      if (active.current === own) setStepError((e && e.message) || t('draft-studio-could-not-undo-this'));
     }
     if (active.current !== own) return;
     setCanUndo(history.canUndo);

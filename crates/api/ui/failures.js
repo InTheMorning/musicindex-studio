@@ -3,19 +3,21 @@
 // a library (musicindex ADR 0085 R-MSG-1). It has no Preact and no browser
 // state, so that the Node tests can examine it (ADR 0042).
 
+import { t } from './text.js';
+
 // The text of each kind. It says what failed and what the user can do
 // (R-MSG-1 item 2). `site` is the host of the address.
 export const FAIL_TEXT = {
-  not_a_feed: () => 'The address gives a page that is not a feed. The site may have moved the feed. Ask the owner of the site for its new address.',
-  gone: () => 'The address gives no file. The site removed or moved the feed.',
-  server_error: () => 'The site gave an error. Try again later.',
-  unreachable: () => 'Studio could not connect to the site. Try again later.',
+  not_a_feed: () => t('failures-the-address-gives-a-page'),
+  gone: () => t('failures-the-address-gives-no-file'),
+  server_error: () => t('failures-the-site-gave-an-error'),
+  unreachable: () => t('failures-studio-could-not-connect-to'),
   not_public: (site) => `Studio on a server cannot connect to ${site || 'this address'}, because it is not a public address.`,
-  too_large: () => 'The file is too large to be a feed.',
-  invalid_address: () => 'The address is not a web address. It must start with https:// or http://.',
-  unknown_guid: () => 'Music Index does not know this feed.',
-  index_unreachable: () => 'Studio could not get the address of this feed from Music Index. Try again later.',
-  bad_backup: () => 'The file is not an MSP 2.0 backup.',
+  too_large: () => t('failures-the-file-is-too-large'),
+  invalid_address: () => t('failures-the-address-is-not-a'),
+  unknown_guid: () => t('failures-music-index-does-not-know'),
+  index_unreachable: () => t('failures-studio-could-not-get-the'),
+  bad_backup: () => t('failures-the-file-is-not-an'),
 };
 
 // The host of an address, or null.
@@ -31,6 +33,6 @@ export function hostOf(address) {
 // The name is the title, or else the address, or else the source.
 export function failedLine(failed) {
   const site = hostOf(failed.url || failed.source);
-  const text = (FAIL_TEXT[failed.kind] || (() => 'Studio could not read the feed.'))(site);
+  const text = (FAIL_TEXT[failed.kind] || (() => t('failures-studio-could-not-read-the')))(site);
   return { name: failed.title || failed.url || failed.source, site, text };
 }

@@ -1,10 +1,12 @@
 // The display of the facts of a feed (ADR 0042). This module has no Preact and
 // no browser state. The Node tests in `ui-tests/feedfacts.test.mjs` examine it.
 
+import { t } from './text.js';
+
 export function lockLine(locked) {
   return (locked.value || '').trim().toLowerCase() === 'yes'
-    ? 'This feed asks other platforms not to import it.'
-    : 'This feed has a lock tag that does not stop an import.';
+    ? t('feedfacts-this-feed-asks-other-platforms')
+    : t('feedfacts-this-feed-has-a-lock');
 }
 
 // A version marker of a file host, in a short form. An S3 or R2 ETag has
@@ -19,7 +21,7 @@ export const hasSpace = (url) => typeof url === 'string' && url.includes(' ');
 // The notice at the top of a list of releases, for `count` such addresses.
 export function spaceNotice(count) {
   return count === 1
-    ? { text: '1 address has a space. Apps can fail on it.', action: 'Correct the Address' }
+    ? { text: t('feedfacts-1-address-has-a-space'), action: t('feedfacts-correct-the-address') }
     : { text: `${count} addresses have a space. Apps can fail on them.`, action: `Correct All ${count}` };
 }
 
@@ -31,7 +33,7 @@ export function newFeedAddress(feed) {
   const elsewhere = (feed.address_differences || []).some((d) => d.source === 'new_feed_url');
   return {
     url: feed.new_feed_url,
-    note: !elsewhere && feed.public_url ? 'This is the address of this feed.' : null,
+    note: !elsewhere && feed.public_url ? t('feedfacts-this-is-the-address-of') : null,
   };
 }
 

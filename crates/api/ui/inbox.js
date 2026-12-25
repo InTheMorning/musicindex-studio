@@ -1,6 +1,7 @@
 // Display aids for the Inbox. The core supplies each link and each feed rule.
 import { displayDateTime } from './datetime.js';
 import { linkRoleChoices } from './shell.js';
+import { t } from './text.js';
 
 export const INBOX_EMPTY = 'No link waits for your side.';
 
@@ -42,19 +43,19 @@ export function releaseLinkState(data, pageGuid, releaseGuid) {
   if (confirmed) return { link: confirmed, lines: [confirmedLine(confirmed)], canAsk: false };
   const waiting = (data?.waiting_for_them || []).find(same);
   if (!waiting) return null;
-  return { link: waiting, lines: ['Waiting for the owner', askedLine(waiting)].filter(Boolean), canAsk: true };
+  return { link: waiting, lines: [t('inbox-waiting-for-the-owner'), askedLine(waiting)].filter(Boolean), canAsk: true };
 }
 
 export function inboxView(data) {
   const rows = (data?.to_confirm || []).map((link) => ({ ...link, accept: link.can_accept === true, line: claimLine(link) }));
   const groups = [
-    { relation: 'stranger', title: 'From feeds you do not know',
-      lead: 'Someone you do not know says that their feed and a feed of yours belong together.',
-      warning: 'Check each fact before you accept.' },
-    { relation: 'known', title: 'From feeds you know',
-      lead: 'These feeds share a host, a person or a payee with you.' },
-    { relation: 'own', title: 'Between your own feeds',
-      lead: 'One of your feeds lists another of your feeds, but the second feed does not link back.',
+    { relation: 'stranger', title: t('inbox-from-feeds-you-do-not'),
+      lead: t('inbox-someone-you-do-not-know'),
+      warning: t('inbox-check-each-fact-before-you') },
+    { relation: 'known', title: t('inbox-from-feeds-you-know'),
+      lead: t('inbox-these-feeds-share-a-host') },
+    { relation: 'own', title: t('inbox-between-your-own-feeds'),
+      lead: t('inbox-one-of-your-feeds-lists'),
       own: true },
   ].map((group) => {
     const entries = rows.filter((row) => row.relation === group.relation);
@@ -85,7 +86,7 @@ export function inboxView(data) {
 
 export function acceptSheet(links, all = false) {
   return {
-    title: all ? `Accept ${links.length} Links` : 'Accept the Link',
+    title: all ? `Accept ${links.length} Links` : t('inbox-accept-the-link'),
     links: links.map((link) => ({ ...link, choices: linkRoleChoices(link.roles, [], link.roles) })),
   };
 }
@@ -110,7 +111,7 @@ export function nostrSheet(way, now = Date.now() / 1000) {
   if (!data) return { button: null, sent: null };
   const waiting = data.can_send_at != null && now < data.can_send_at;
   return {
-    button: waiting ? null : data.requested_at != null ? 'Send Again' : 'Send the Request',
+    button: waiting ? null : data.requested_at != null ? t('inbox-send-again') : t('inbox-send-the-request'),
     sent: waiting ? `Sent on ${displayDateTime(data.requested_at * 1000)}. You can send again on ${displayDateTime(data.can_send_at * 1000)}.` : null,
   };
 }

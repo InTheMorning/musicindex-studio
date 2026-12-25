@@ -3,6 +3,7 @@
 // functions have no Preact and no browser state. `editor.js` maps each ID to a
 // render function.
 import { countedPlaces, changeCount } from './changemark.js';
+import { t } from './text.js';
 
 // The file name for the messages. The text has no "ui" folder with slashes on
 // both sides, because a Rust test reads such text as a served address.
@@ -18,8 +19,8 @@ const PAGES = {
   album: ({ release = false } = {}) => [
     // A release keeps two groups before its Feed section (ADR 0313 item 2).
     { id: 'album', tier: 'identity', ...(release ? { groups: [
-      { id: 'release', heading: 'This release', fields: ['title', 'kind', 'artwork', 'description', 'link', 'explicit'] },
-      { id: 'links', heading: 'Artist and label', hint: 'Links to other pages', fields: ['release-credits'] },
+      { id: 'release', heading: t('pages-this-release'), fields: ['title', 'kind', 'artwork', 'description', 'link', 'explicit'] },
+      { id: 'links', heading: t('pages-artist-and-label'), hint: t('pages-links-to-other-pages'), fields: ['release-credits'] },
     ] } : { fields: [...FEED_FIELDS] }) },
     { id: 'tracks', tier: 'content' },
     ...(release ? [] : [{ id: 'publishers', tier: 'details' }]),
@@ -61,8 +62,8 @@ const PAGES = {
   track: () => [
     // Track details come before its files (ADR 0313 items 6 to 8).
     { id: 'track', tier: 'identity', tab: 'track', groups: [
-      { id: 'track', heading: 'This track', fields: ['title', 'artwork', 'description', 'pub_date'] },
-      { id: 'files', heading: 'Files', fields: ['audio', 'alternates'] },
+      { id: 'track', heading: t('pages-this-track'), fields: ['title', 'artwork', 'description', 'pub_date'] },
+      { id: 'files', heading: t('pages-files'), fields: ['audio', 'alternates'] },
     ] },
     { id: 'credits', tier: 'details', tab: 'credits' },
     { id: 'lyrics', tier: 'details', tab: 'lyrics' },
@@ -127,13 +128,13 @@ export function pageSequence(name, options = {}) {
 // and 2. Each section of `studio-settings` names its tab.
 export function settingsTabs(options = {}) {
   const order = options.server ? ['general', 'account', 'nostr', 'apps', 'data'] : ['general', 'nostr', 'apps', 'data'];
-  return sectionTabs('studio-settings', order, { general: 'General', account: 'Account', nostr: 'Nostr', apps: 'Apps', data: 'Data' }, options);
+  return sectionTabs('studio-settings', order, { general: t('pages-general'), account: 'Account', nostr: 'Nostr', apps: t('pages-apps'), data: t('pages-data') }, options);
 }
 
 // The track tabs follow the sequence of pageSequence('track') (ADR 0281 item 1).
 export function trackTabs() {
   return sectionTabs('track', ['track', 'credits', 'lyrics', 'payments', 'more'],
-    { track: 'Track', credits: 'Credits', lyrics: 'Lyrics', payments: 'Payments', more: 'More' });
+    { track: t('pages-track'), credits: t('pages-credits'), lyrics: t('pages-lyrics'), payments: t('pages-payments'), more: t('pages-more') });
 }
 
 const TRACK_TAB_FIELDS = {
@@ -206,7 +207,7 @@ function sectionTabs(page, order, labels, options = {}) {
 // shows above the tabs (item 10).
 export function personTabs(options = {}) {
   return sectionTabs('person', ['profile', 'feeds', 'payment', 'settings'],
-    { profile: 'Profile', feeds: 'Credits', payment: 'Payment', settings: 'Settings' }, options);
+    { profile: t('pages-profile'), feeds: t('pages-credits'), payment: t('pages-payment'), settings: t('pages-settings') }, options);
 }
 
 // The names of the pages that `pageSequence` knows.

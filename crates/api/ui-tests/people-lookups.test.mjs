@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { refreshLookups } from '../ui/recipients.js';
+import { shownSource } from './shown.mjs';
 
 test('recipient lookups report whether the response checked an address', async () => {
   const calls = [];
@@ -20,7 +21,7 @@ test('recipient lookups report whether the response checked an address', async (
 });
 
 test('People loads cached recipients before it starts lookups', () => {
-  const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const source = shownSource('peoplepages.js');
   const page = source.slice(source.indexOf('export function PeoplePage'), source.indexOf('const LINKED_NONE'));
   const person = source.slice(source.indexOf('function usePerson'), source.indexOf('// The sheet "Find a page'));
   const initialPageRequests = page.slice(page.indexOf('const [people, suggestions, sets, hidden]'), page.indexOf(']);'));

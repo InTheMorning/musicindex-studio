@@ -106,8 +106,8 @@ test('recipient address menus follow ADR 0207 item 60', () => {
 
 test('the value editor and People extend the shared address row', async () => {
   const [values, peoplepages] = await Promise.all([
-    readFile(new URL('../ui/values.js', import.meta.url), 'utf8'),
-    readFile(new URL('../ui/peoplepages.js', import.meta.url), 'utf8'),
+    shownSource('values.js'),
+    shownSource('peoplepages.js'),
   ]);
   const message = 'ADR 0207 item 60: extend the component, do not copy it. Import the shared AddressRow in both files and remove any local address row from values.js.';
   const shared = values.match(/import\s*\{\s*AddressRow\s*\}\s*from\s*['"]([^'"]+)['"]/);
@@ -851,7 +851,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 test('no text of the People area shows an XML attribute or the words "change set" (ADR 0203 items 81 and 85)', () => {
   for (const name of ['people.js', 'peoplepages.js', 'recipients.js']) {
-    const source = readFileSync(new URL(`../ui/${name}`, import.meta.url), 'utf8')
+    const source = shownSource(name)
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .split('\n')
       .filter((line) => !line.trim().startsWith('//'))
@@ -901,7 +901,7 @@ test('recipientFromPerson gives the name and the values of the default address, 
 
 test('the type menu of the value editor uses the words of ADR 0203 item 82', async () => {
   const { readFileSync } = await import('node:fs');
-  const source = readFileSync(new URL('../ui/values.js', import.meta.url), 'utf8');
+  const source = shownSource('values.js');
   assert.match(source, /const TYPES = WALLET_TYPES\.map/);
   const { WALLET_TYPES } = await import('../ui/recipients.js');
   assert.deepEqual(WALLET_TYPES.map(([, label]) => label), ['LNURL Address', 'Node Address']);
@@ -1651,7 +1651,7 @@ test('ADR 0306 items 10, 11 and 13: a credit can use its Nostr picture', () => {
 });
 
 test('ADR 0306 item 10: the add-person credit field says Website', async () => {
-  const source = await readFile(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const source = shownSource('peoplepages.js');
   assert.match(source, /id="add-person-information" label="Website"/,
     'ADR 0306 item 10: label the add-person href Website. Fix the field in crates/api/ui/peoplepages.js.');
 });
@@ -1852,7 +1852,7 @@ test('ADR 0132 item 12: the view after the last sheet', () => {
 test('the UI uses "Member of" only on the person feed sheet', () => {
   const dir = new URL('../ui/', import.meta.url);
   for (const name of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
-    const source = readFileSync(new URL(name, dir), 'utf8');
+    const source = shownSource(name);
     const sheet = name === 'people.js' ? source.match(/export function personFeedSheet[\s\S]*?(?=export function personFeedBody)/)?.[0] : null;
     assert.equal((sheet ? source.replace(sheet, '') : source).includes('Member of'), false,
       `ADR 0132 item 10: use "Part of" in ${name} outside the person feed sheet.`);
@@ -1963,7 +1963,7 @@ test('the Credited as fold shows separate name and key rows', async () => {
 });
 
 test('the Credits fold removes a name, and Profile removes a key', async () => {
-  const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const source = shownSource('peoplepages.js');
   const fold = source.slice(source.indexOf('creditNameRows(person)'), source.indexOf('support: () =>'));
   assert.ok(fold.includes('credit-names/${row.creditId}'));
   assert.ok(!fold.includes('keyRows(person, profiles)'));
@@ -2212,7 +2212,7 @@ test('the hidden suggestions come at the end of the People page', () => {
 
 // ADR 0203 item 21: the button names what it does.
 test('the suggestion sheet has "Hide This Suggestion" and no "Not This Person"', () => {
-  const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const source = shownSource('peoplepages.js');
   const form = source.match(/function CheckSuggestionForm[\s\S]*?(?=\nfunction )/)?.[0];
   assert.ok(form?.includes('Hide This Suggestion'));
   assert.equal(form.includes('Not This Person'), false, 'ADR 0203 item 21: rename the button in CheckSuggestionForm.');
@@ -2416,7 +2416,7 @@ test('page suggestions give Add and a source line for a picture and website (ADR
 });
 
 test('the picture and website groups replace the scalar fields (ADR 0196 items 9 to 11)', () => {
-  const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const source = shownSource('peoplepages.js');
   assert.equal(source.includes('id="person-img"'), false, 'ADR 0196 item 9: remove the old picture field. Fix PersonFields in crates/api/ui/peoplepages.js.');
   assert.equal(source.includes('id="person-href"'), false, 'ADR 0196 item 9: remove the old website field. Fix PersonFields in crates/api/ui/peoplepages.js.');
   const remove = source.indexOf('class="button destructive" type="button" aria-label=${`Remove ${item.value}`}');
@@ -2481,6 +2481,7 @@ test('the primary button of the sheet "From Music Index" says what it does (ADR 
 });
 
 import { linkFillButton, splitFillRows } from '../ui/people.js';
+import { shownSource } from './shown.mjs';
 
 test('the wallet rows split into the rows that match and the fold (ADR 0117 item 15)', () => {
   const rows = [
@@ -2536,13 +2537,13 @@ test('the add forms use their own Music Index search sheet', async () => {
   const fix = 'Fix AddFindSheet in crates/api/ui/app.js.';
   assert.equal(feedWords('Release').group, 'Releases', `ADR 0231 item 3. ${fix}`);
   assert.equal(feedWords().group, 'Feeds', `ADR 0231 item 3. ${fix}`);
-  const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.match(app, /function AddFindSheet/, fix);
   assert.match(app, /findLabel\(type, role, isRelease\)/, fix);
   assert.match(app, /noun=\$\{type === 'album' \? 'Release' : 'Feed'\}/, `ADR 0287 item 99: the sheet of a new release has the group title "Releases". ${fix}`);
   assert.doesNotMatch(app, /Select a release\. This row is not a release\./, fix);
   for (const name of ['values.js', 'peoplepages.js', 'editor.js']) {
-    const source = await readFile(new URL(`../ui/${name}`, import.meta.url), 'utf8');
+    const source = shownSource(name);
     assert.doesNotMatch(source, /FindOneSheet[^>]*noun=/, `ADR 0231 item 3: ${name} keeps the group name Feeds. ${fix}`);
   }
 });
@@ -2613,7 +2614,7 @@ test('Link It opens Profile with the same pending link as FindForm and sends no 
   assert.deepEqual(saveBody(base, pending), { members: [2, 3] });
   assert.deepEqual(creditOffers(base.members, pending.members,
     [{ id: 3, connector_id: 1 }], new Map([['3', []]]), 7), [{ kind: 'add', feedId: '3' }]);
-  const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const source = shownSource('peoplepages.js');
   const list = source.slice(source.indexOf('export function PeoplePage'), source.indexOf('export function PeoplePage') + source.slice(source.indexOf('export function PeoplePage')).indexOf('function Add'));
   assert.doesNotMatch(list, /\/people\/(?:\$\{[^}]+\}|[0-9]+)\/save/);
   assert.match(source, /onLink\(memberLinkPatch\(values, page\)\)/);
@@ -2630,7 +2631,7 @@ test('A saved People export gives a notice and a folder action', () => {
 
 test('the pending link uses a normal Remove button', async () => {
   const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const source = shownSource('peoplepages.js');
   assert.match(source, /class="button" type="button" aria-label=\$\{`Remove the link to/);
 });
 

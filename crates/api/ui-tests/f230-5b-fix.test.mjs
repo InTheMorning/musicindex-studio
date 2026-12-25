@@ -4,9 +4,10 @@ import test from 'node:test';
 import * as add from '../ui/addfeeds.js';
 import { hostOf } from '../ui/failures.js';
 import { trackAudioNotice } from '../ui/audio.js';
+import { shownSource } from './shown.mjs';
 
 const ui = new URL('../ui/', import.meta.url);
-const source = (name) => readFileSync(new URL(name, ui), 'utf8');
+const source = (name) => shownSource(name);
 const app = source('app.js');
 const editor = source('editor.js');
 

@@ -4,10 +4,12 @@
 // of a JavaScript string. This module only puts the text of a row into the
 // range that the core gave. It holds no rule of the query text (ADR 0151).
 
+import { t } from './text.js';
+
 const NAME_FIELDS = new Map([
-  ['artist:', { route: '/musicindex/artist-names', source: 'Artist on Music Index' }],
-  ['release:', { route: '/musicindex/release-titles', source: 'Release on Music Index' }],
-  ['host:', { route: '/musicindex/hosts', source: 'Host name on Music Index' }],
+  ['artist:', { route: '/musicindex/artist-names', get source() { return t('fieldlist-artist-on-music-index'); } }],
+  ['release:', { route: '/musicindex/release-titles', get source() { return t('fieldlist-release-on-music-index'); } }],
+  ['host:', { route: '/musicindex/hosts', get source() { return t('fieldlist-host-name-on-music-index'); } }],
 ]);
 
 // The time after the last key before Studio asks for names, in milliseconds.

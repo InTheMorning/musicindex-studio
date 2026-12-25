@@ -59,6 +59,7 @@ The folder `docs/plans/` also keeps each answered research request.
 - [Studio v1 task 370: The shared texts get the language of the request](tasks/studio-v1-task-370-the-shared-texts-get-the-language-of-the-request.md)
 - [Studio v1 task 371: The page has one text module and one language for dates](tasks/studio-v1-task-371-the-page-has-one-text-module-and-one-language-for-dates.md)
 - [Studio v1 task 372: The core gives its sentences in the language of the request](tasks/studio-v1-task-372-the-core-gives-its-sentences-in-the-language-of-the-request.md)
+- [Studio v1 task 373: A script moves each complete UI text to the text file](tasks/studio-v1-task-373-a-script-moves-each-complete-ui-text-to-the-text-file.md)
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
 

@@ -5,6 +5,7 @@ import { mediumKind, isEditable, isRelease, otherFeedText, otherFeeds, podcastSe
   pageTabs, groupDestinations, releasesList, overviewModel, leftPanel } from '../ui/shell.js';
 import { panelSet, startNotice } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
+import { shownSource } from './shown.mjs';
 
 const podcast = { id: 1, medium: 'podcast', title: 'Podcast', connector_id: 1 };
 
@@ -58,7 +59,7 @@ test('ADR 0324 puts Podcasts after Other feeds and after the playlists', () => {
 });
 
 test('ADR 0324 adds the podcast option and keeps the suggested medium selection', () => {
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   assert.ok(source.includes('<option value="podcast">Podcast (podcast)</option>'));
   assert.ok(source.includes("setMedium(result.medium_problem?.suggested || '')"));
 });

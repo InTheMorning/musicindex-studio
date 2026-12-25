@@ -6,6 +6,7 @@ import {
   hasFiles, dropHandlers, watchFileDrags, accountDropResult, FILE_DRAG_ATTRIBUTE,
   ACCOUNT_DROP_ONE, ACCOUNT_DROP_KIND,
 } from '../ui/filedrop.js';
+import { shownSource } from './shown.mjs';
 
 function dragEvent(types = ['Files'], files = []) {
   return {
@@ -142,7 +143,7 @@ test('the account drop takes one .tar file', () => {
 // Finding 43 of docs/reviews/2026-11-23-ui-findings.md: task 268c gave
 // TextField its own children, and they replaced Choose… of each file field.
 test('TextField keeps the children of its caller', () => {
-  const text = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const text = shownSource('editor.js');
   const start = text.indexOf('export function TextField(');
   const end = text.indexOf('\nfunction ', start + 1);
   const body = text.slice(start, end);

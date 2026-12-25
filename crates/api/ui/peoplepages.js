@@ -58,6 +58,7 @@ import { addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView 
 import { reviewChecksCurrent, reviewChecksReady } from './review.js';
 import { eachLimited } from './outsidecheck.js';
 import { changedFieldButton, changeCountLabel, changeCountName } from './changemark.js';
+import { t } from './text.js';
 
 function PersonUndo({ label, target, onUndo }) {
   const button = changedFieldButton(label, target);
@@ -83,9 +84,9 @@ export function TypePanel({ type }) {
   const ln = type === 'lnaddress';
   return html`<aside class="type-panel">
     <${Icon} name=${ln ? 'at-sign' : 'zap'} />
-    <p>${ln ? 'Looks like an email address. Most wallet apps give you one. Some apps call it a Lightning address.' : 'A code of 66 letters and numbers. You have one when you run a Lightning node, or when a node service gives you one.'}</p>
+    <p>${ln ? t('peoplepages-looks-like-an-email-address') : t('peoplepages-a-code-of-66-letters')}</p>
     <code>${ln ? 'name@getalby.com' : '031ce2f1…1d9dc0d5'}</code>
-    <span>${ln ? 'In your wallet app, under Receive.' : 'In the settings of your node.'}</span>
+    <span>${ln ? t('peoplepages-in-your-wallet-app-under') : t('peoplepages-in-the-settings-of-your')}</span>
   </aside>`;
 }
 
@@ -142,11 +143,11 @@ function CreditRow({ row, removeLabel, removeClass = 'button', onRemove, onEdit 
         <dt><${Icon} name=${a.icon} />${a.label}</dt>
         <dd><span class=${a.mono ? 'mono key-text' : ''}>${a.value}</span>
           ${a.sub.map((line) => html`<span class=${line.startsWith('npub') ? 'attribute-sub mono key-text' : 'attribute-sub'} key=${line}>${line}</span>`)}
-          ${a.id === 'nostr' && html`<${CopyButton} text=${row.npub} label="the Nostr key" />`}</dd></div>`)}</dl>
+          ${a.id === 'nostr' && html`<${CopyButton} text=${row.npub} label=${t('peoplepages-the-nostr-key')} />`}</dd></div>`)}</dl>
       ${row.warning && html`<span class="summary field-error">${row.warning}</span>`}</div>
     <div class="actions more-actions">
       <button class=${removeClass} type="button" aria-label=${`${removeLabel}: ${row.title}`} onClick=${onRemove}>${removeLabel}</button>
-      ${onEdit && html`<button class="button action" type="button" aria-label=${`Edit ${row.title}`} onClick=${onEdit}>Edit</button>`}</div></div>`;
+      ${onEdit && html`<button class="button action" type="button" aria-label=${`Edit ${row.title}`} onClick=${onEdit}>${t('peoplepages-edit')}</button>`}</div></div>`;
 }
 
 // A Nostr key with its profile, a copy button and an optional action.
@@ -154,7 +155,7 @@ function KeyRowView({ npub, profiles, name, action, note }) {
   const row = keyRow(npub, profiles, name);
   return html`<div class="link-row static key-line"><${PersonArt} person=${{ img: row.picture, name: row.title }} />
     <${KeyText} row=${{ ...row, lines: note ? [...row.lines, note] : row.lines }} />
-    <${CopyButton} text=${npub} label="the Nostr key" />${action}</div>`;
+    <${CopyButton} text=${npub} label=${t('peoplepages-the-nostr-key')} />${action}</div>`;
 }
 
 // One row of a list: a button with the lines of its model. A line is text, or
@@ -235,31 +236,31 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
     return () => window.removeEventListener(UNDO_COMPLETE, load);
   }, []);
 
-  const titles = new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']));
+  const titles = new Map((feeds || []).map((f) => [f.id, f.title || t('peoplepages-untitled-feed')]));
   const order = peopleOrder(data ? filterPeople(data.people, query) : [], { sort, reversed });
   const people = order.people;
   const payees = data ? filterPayees(payeesWithNoPerson(data.recipients), query) : [];
   const sections = data ? peopleSections({ people, suggestions: data.suggestions, changes: data.changes, payees, hidden: data.hidden, server: assetMode().server }) : [];
   const sectionViews = {
     note: () => html`<p class="hint">${PEOPLE_SERVER_NOTE}</p>`,
-    search: () => html`<${SearchField} label="Search people, addresses and keys" value=${query} onInput=${(e) => setQuery(e.target.value)} />`,
+    search: () => html`<${SearchField} label=${t('peoplepages-search-people-addresses-and-keys')} value=${query} onInput=${(e) => setQuery(e.target.value)} />`,
     actions: () => html`<div class="actions">
-      <button class="button action" type="button" onClick=${() => setAdding(true)}>Add a Person</button>
+      <button class="button action" type="button" onClick=${() => setAdding(true)}>${t('peoplepages-add-a-person')}</button>
       ${hasLinkedPages(data.people) && html`<button class="button" type="button" disabled=${busy} onClick=${() => run(async () => {
         const result = await api('/people/linked-page-changes');
         setLinkedReview(linkedPageChanges(result.people || []));
-      })}>Update from Linked Pages</button>`}
-      <button class="button" type="button" disabled=${busy} onClick=${() => run(exportPeople)}>Export People</button>
+      })}>${t('peoplepages-update-from-linked-pages')}</button>`}
+      <button class="button" type="button" disabled=${busy} onClick=${() => run(exportPeople)}>${t('peoplepages-export-people')}</button>
       ${people.length > 0 && html`<div class="releases-tools people-order">
         <${SortMenu} sorts=${order.sorts} sort=${order.sort} reversed=${order.reversed} onSort=${(id, reversed) => onOrder({ sort: id, reversed })} />
       </div>`}</div>`,
-    changes: () => html`<section class="page-section"><h2>Changes to write</h2><${RowList}>${data.changes.map((set) => {
+    changes: () => html`<section class="page-section"><h2>${t('peoplepages-changes-to-write')}</h2><${RowList}>${data.changes.map((set) => {
       const row = changeRow(set, data.people, payeesWithNoPerson(data.recipients || []));
       return html`<${ListRow} key=${set.id} title=${row.title} lines=${[row.text]} roving=${true} onClick=${() => go(changeSetView(set))} />`;
     })}<//></section>`,
     // Each list folds (ADR 0146 item 10). A search opens the lists that it filters.
-    suggestions: () => html`<${PickFold} id="people-suggestions" title="Suggestions from your feeds"
-      note="Each name is a credit in your feeds. Add it to a person that you have. Make a new person only for a person that is not in the list."
+    suggestions: () => html`<${PickFold} id="people-suggestions" title=${t('peoplepages-suggestions-from-your-feeds')}
+      note=${t('peoplepages-each-name-is-a-credit')}
       rows=${data.suggestions.map((suggestion) => {
         const row = suggestionRow(suggestion);
         return html`<${ListRow} key=${suggestion.identity} title=${row.title} lines=${row.lines} count="Check" roving=${true}
@@ -267,7 +268,7 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
           onClick=${() => setMaking(suggestion)} />`;
       })} />`,
     people: () => (people.length > 0
-      ? html`<${PickFold} id="people-people" title="People" startOpen=${true} forceOpen=${query.trim() !== ''}
+      ? html`<${PickFold} id="people-people" title=${t('peoplepages-people')} startOpen=${true} forceOpen=${query.trim() !== ''}
         lead=${order.letters && html`<${LetterBar} letters=${order.letters} idOf=${(id) => `person-${id}`} />`} rows=${people.map((person) => {
         const row = personRow(person);
         return html`<div class="link-row static people-marker-row" key=${person.id} id=${`person-${person.id}`}>
@@ -283,12 +284,12 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
             <span class="summary">${row.lines[row.lines.length - 1]}</span>
           </div></div>`;
       })} /><p class="hint">${PEOPLE_FEED_HINT}</p>`
-      : html`<section class="page-section"><h2>People</h2>
+      : html`<section class="page-section"><h2>${t('peoplepages-people')}</h2>
         ${data.people.length === 0 && html`<p class="empty">${PEOPLE_EMPTY}</p>`}
-        ${data.people.length > 0 && html`<p class="empty">No person matches the search.</p>`}
+        ${data.people.length > 0 && html`<p class="empty">${t('peoplepages-no-person-matches-the-search')}</p>`}
         <p class="hint">${PEOPLE_FEED_HINT}</p></section>`),
     // "Show Again" removes the dismissal, and the suggestion comes back (ADR 0203 item 21).
-    hidden: () => html`<${PickFold} id="people-hidden" title="Hidden suggestions" startOpen=${false}
+    hidden: () => html`<${PickFold} id="people-hidden" title=${t('peoplepages-hidden-suggestions')} startOpen=${false}
       selector=":scope > .link-row.static > button.button" rows=${data.hidden.map((suggestion) => {
       const row = suggestionRow(suggestion);
       return html`<div class="link-row static" key=${suggestion.identity}>
@@ -296,19 +297,19 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
         <button class="button" type="button" aria-disabled=${busy ? 'true' : undefined} onClick=${busy ? undefined : () => run(async () => {
           await api('/people/suggestions/show', { method: 'POST', body: { identity: suggestion.identity } });
           await load();
-        })}>Show Again</button></div>`;
+        })}>${t('peoplepages-show-again')}</button></div>`;
     })} />`,
-    payees: () => html`<${PickFold} id="people-payees" title="Payees with no person" note="Wallets in your payments that no person in People has." forceOpen=${query.trim() !== ''} rows=${payees.map((recipient) => {
+    payees: () => html`<${PickFold} id="people-payees" title=${t('peoplepages-payees-with-no-person')} note=${t('peoplepages-wallets-in-your-payments-that')} forceOpen=${query.trim() !== ''} rows=${payees.map((recipient) => {
       const row = recipientRow(recipient);
       return html`<${ListRow} key=${JSON.stringify(recipientKey(recipient))} title=${row.title} lines=${row.lines} count=${row.count} warning=${row.warning} roving=${true}
         onClick=${() => go({ name: 'wallet', recipient })} />`;
     })} />`,
   };
-  return html`<div><${Bar}><span class="bar-title">People</span><${DeleteUndoBar} /><//><section class="section">
+  return html`<div><${Bar}><span class="bar-title">${t('peoplepages-people')}</span><${DeleteUndoBar} /><//><section class="section">
     <${DeleteUndoLine} />
     <${SaveNotice} saved=${exportNotice} />
     <${ErrorNotice} error=${error} />
-    ${data === null && !error && html`<p class="empty" role="status">Loading the people…</p>`}
+    ${data === null && !error && html`<p class="empty" role="status">${t('peoplepages-loading-the-people')}</p>`}
     ${sections.map((id) => html`<${Fragment} key=${id}>${sectionViews[id]()}<//>`)}
   </section>
   <${CheckSuggestionSheet} suggestion=${making} people=${data ? data.people : []} feeds=${feeds} titles=${titles} go=${go}
@@ -338,8 +339,8 @@ function LinkedPageReview({ people, onClose, onDone }) {
     finally { setBusy(false); }
   };
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="linked-review-title" onClose=${onClose}>
-    ${people && html`<header><h2 id="linked-review-title">Update from Linked Pages</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    ${people && html`<header><h2 id="linked-review-title">${t('peoplepages-update-from-linked-pages')}</h2>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${() => ref.current.close()}>✕</button></header>
       <div class="body">${people.length === 0 && html`<p class="note">${LINKED_NONE}</p>`}
         ${people.length > 0 && html`<div class="group rows">${people.map((row) => html`<div class="review-row" key=${row.person_id}>
         <div class="link-row static"><span class="text"><span class="label">${row.name}</span></span></div>
@@ -348,8 +349,8 @@ function LinkedPageReview({ people, onClose, onDone }) {
             ? ids.filter((id) => id !== key) : [...ids, key])} />
           ${line.kind === 'picture' && html`<${PersonArt} person=${{ img: line.value, name: row.name }} small />`}
           <span class="text"><span class="label">${line.label}</span><span class="summary mono address-text" data-fit-allow-break>${line.value}</span>${line.source && html`<span class="summary">${line.source}</span>`}</span></label>`; })}</div>`)}</div>`}
-        <${ErrorNotice} error=${error} /></div><footer><button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>Cancel</button>
-        <button class="button primary" type="button" disabled=${busy || selected.length === 0} onClick=${save}>Update</button></footer>`}
+        <${ErrorNotice} error=${error} /></div><footer><button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>${t('peoplepages-cancel')}</button>
+        <button class="button primary" type="button" disabled=${busy || selected.length === 0} onClick=${save}>${t('peoplepages-update')}</button></footer>`}
   </dialog>`;
 }
 
@@ -400,7 +401,7 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
       ${lines.map((line, i) => html`<span class=${line === row.short ? 'summary key-text' : 'summary'} key=${i}>${line}</span>`)}
       ${row.warning && html`<span class="summary field-error">${row.warning}</span>`}</span>`;
     const lead = row.group === 'keys' ? html`<${PersonArt} person=${{ img: row.picture, name: row.title }} />` : null;
-    const copy = row.group === 'keys' ? html`<${CopyButton} text=${state.keys[row.index].item} label="the Nostr key" />` : null;
+    const copy = row.group === 'keys' ? html`<${CopyButton} text=${state.keys[row.index].item} label=${t('peoplepages-the-nostr-key')} />` : null;
     const key = `${row.group}${row.index}`;
     if (row.already) return html`<div class=${copy ? 'key-row' : ''} key=${key}><div class="link-row static pick-taken">${lead}${text}</div>${copy}</div>`;
     return html`<div class=${copy ? 'key-row' : ''} key=${key}><label class="link-row use-row">
@@ -408,15 +409,15 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
   };
   return html`<header>
       <h2 id="check-suggestion-title">${checkSheetTitle(suggestion.name)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
       <div class="group rows">
-        ${state.showPerson && html`<${ChoiceSelect} id="check-person" label="Person" value=${state.personId} placeholder="Select a person" options=${checkSheetChoices(people)}
+        ${state.showPerson && html`<${ChoiceSelect} id="check-person" label=${t('peoplepages-person')} value=${state.personId} placeholder=${t('peoplepages-select-a-person')} options=${checkSheetChoices(people)}
           hint=${checkSheetHint(suggestion, state.personId)} onChange=${(personId) => updateState({ ...state, personId })} />`}
-        ${state.personId === NEW_PERSON && html`<${Field} id="check-name" label="Name" required value=${state.name}
+        ${state.personId === NEW_PERSON && html`<${Field} id="check-name" label=${t('peoplepages-name')} required value=${state.name}
           onInput=${(e) => setState({ ...state, name: e.target.value })} />
-          <${ChoiceSelect} id="check-member" label="Link to an artist or label page" value=${state.memberOf} placeholder="None"
+          <${ChoiceSelect} id="check-member" label=${t('peoplepages-link-to-an-artist-or')} value=${state.memberOf} placeholder=${t('peoplepages-none')}
             hint=${NEW_MEMBER_HINT} options=${linkChoices(feeds)} onChange=${(memberOf) => setState({ ...state, memberOf })} />`}
       </div>
       ${state.personId !== SELECT_PERSON && groups.map((g) => html`<section class="page-section" key=${g.group}><h2>${g.title}</h2>
@@ -427,8 +428,8 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" disabled=${busy} onClick=${dismiss}>Hide This Suggestion</button>
-      <button class="button primary" type="button" disabled=${busy || !checkSheetReady(state, person)} onClick=${submit}>${busy ? (person ? 'Adding the Items…' : 'Making the Person…') : checkSheetLabel(state, person)}</button>
+      <button class="button" type="button" disabled=${busy} onClick=${dismiss}>${t('peoplepages-hide-this-suggestion')}</button>
+      <button class="button primary" type="button" disabled=${busy || !checkSheetReady(state, person)} onClick=${submit}>${busy ? (person ? t('peoplepages-adding-the-items') : t('peoplepages-making-the-person')) : checkSheetLabel(state, person)}</button>
     </footer>`;
 }
 
@@ -449,11 +450,11 @@ function AddPersonSheet({ open, people, feeds, go, onClose }) {
   });
   const already = view.already.map(({ person, name }) => html`<div class="link-row static" key=${person.id}>
     <${PersonArt} person=${person} /><span class="text"><span class="label">${name}</span></span>
-    <button class="button action" type="button" aria-label=${`Open ${name}`} onClick=${() => { ref.current.close(); go({ name: 'person', id: person.id }); }}>Open</button>
+    <button class="button action" type="button" aria-label=${`Open ${name}`} onClick=${() => { ref.current.close(); go({ name: 'person', id: person.id }); }}>${t('peoplepages-open')}</button>
   </div>`);
   const findChoices = (values, release, row) => {
     const selected = addPersonSelection(values, release, row);
-    return selected ? [{ id: 'feed', title: selected.name, line: 'This artist or label feed', values: selected }] : [];
+    return selected ? [{ id: 'feed', title: selected.name, line: t('peoplepages-this-artist-or-label-feed'), values: selected }] : [];
   };
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="add-person-title" onClose=${onClose}>
     ${open && html`<${AddPersonForm} fields=${fields} setFields=${setFields} view=${view} pendingLink=${pendingLink}
@@ -476,22 +477,22 @@ function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, o
   };
   const update = (key, value) => setFields((current) => ({ ...current, [key]: value }));
   const fieldRows = html`<div class="group rows">
-    <${Field} id="add-person-name" label="Name" required value=${fields.name} onInput=${(event) => update('name', event.target.value)} />
-    <${Field} id="add-person-picture" label="Picture address" value=${fields.img} onInput=${(event) => update('img', event.target.value)} />
-    <${Field} id="add-person-information" label="Website" value=${fields.href} onInput=${(event) => update('href', event.target.value)} />
+    <${Field} id="add-person-name" label=${t('peoplepages-name')} required value=${fields.name} onInput=${(event) => update('name', event.target.value)} />
+    <${Field} id="add-person-picture" label=${t('peoplepages-picture-address')} value=${fields.img} onInput=${(event) => update('img', event.target.value)} />
+    <${Field} id="add-person-information" label=${t('peoplepages-website')} value=${fields.href} onInput=${(event) => update('href', event.target.value)} />
   </div>
   ${pendingLink && html`<div class="group rows"><div class="link-row static"><span class="text"><span class="label">${pendingLink.title}</span>
-    <span class="summary">Page to link</span></span>
-    <button class="button action" type="button" aria-label=${`Remove the link to ${pendingLink.title}`} onClick=${() => setPendingLink(null)}>Remove</button></div></div>`}`;
-  return html`<header><h2 id="add-person-title">Add a Person</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button></header>
+    <span class="summary">${t('peoplepages-page-to-link')}</span></span>
+    <button class="button action" type="button" aria-label=${`Remove the link to ${pendingLink.title}`} onClick=${() => setPendingLink(null)}>${t('peoplepages-remove')}</button></div></div>`}`;
+  return html`<header><h2 id="add-person-title">${t('peoplepages-add-a-person')}</h2>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button></header>
     <${PickerLayout} id="add-person-form" onSubmit=${add} fields=${fieldRows} notice=${html`<${ErrorNotice} error=${error} />`}
       musicindex=${{ title: 'Fill From a Feed', summary: 'Find an artist or label page', onOpen: () => setFinding(true) }}
       lists=${[{ title: 'Your artist and label pages', rows: own }, { title: 'Already in People', rows: already }]} />
-    <footer><button class="button" type="button" onClick=${onCancel}>Cancel</button>
-      <${SubmitButton} busy=${busy} off=${view.disabled} form="add-person-form">${busy ? 'Adding…' : 'Add the Person'}<//></footer>
-    <${FindOneSheet} open=${finding} title="Fill this person from a feed" start=${fields.name} choices=${findChoices}
-      empty="A release has no values for a person. Select an artist or label page." onPick=${(selection) => { setFields((current) => ({ ...current, name: selection.name, img: selection.img, href: selection.href })); setPendingLink(selection); }}
+    <footer><button class="button" type="button" onClick=${onCancel}>${t('peoplepages-cancel')}</button>
+      <${SubmitButton} busy=${busy} off=${view.disabled} form="add-person-form">${busy ? t('peoplepages-adding') : t('peoplepages-add-the-person')}<//></footer>
+    <${FindOneSheet} open=${finding} title=${t('peoplepages-fill-this-person-from-a')} start=${fields.name} choices=${findChoices}
+      empty=${t('peoplepages-a-release-has-no-values')} onPick=${(selection) => { setFields((current) => ({ ...current, name: selection.name, img: selection.img, href: selection.href })); setPendingLink(selection); }}
       onClose=${() => setFinding(false)} />`;
 }
 
@@ -523,7 +524,7 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
       ${key === 'img' && html`<${PersonArt} person=${{ img: row.value, name: '' }} />`}
       <span class="text"><span class="summary mono address-text" data-fit-allow-break>${row.value}</span><span class="summary">${row.line}</span></span>
       <button class="button action" type="button" aria-label=${`Add ${row.value}`}
-        onClick=${() => update(addPersonValue(values, valueKind, row.value, null, row.profile))}>Add</button></div>`);
+        onClick=${() => update(addPersonValue(values, valueKind, row.value, null, row.profile))}>${t('peoplepages-add')}</button></div>`);
     // A collapsed list has no heading: its summary line names the values
     // (ADR 0113 item 6).
     if (list.state === 'collapsed') {
@@ -538,7 +539,7 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
     const savedList = new Set((saved[key] || []).map((item) => item.value));
     const sorted = [...list].sort((a, b) => Number(b.value === values[field]) - Number(a.value === values[field]));
     const addId = kind === 'picture' ? 'person-add-picture' : 'person-add-website';
-    const addLabel = kind === 'picture' ? 'Picture address' : 'Website address';
+    const addLabel = kind === 'picture' ? t('peoplepages-picture-address') : t('peoplepages-website-address');
     const commit = () => {
       update(addPersonValue(values, kind, newValue));
       setNewValue('');
@@ -567,46 +568,46 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
         return html`<div class=${`link-row static address-row${pending ? ' pending' : ''}`} key=${item.value}>
           ${art && html`<${PersonArt} person=${{ img: item.value, name: '' }} />`}
           <span class="text"><span class="summary mono address-text" data-fit-allow-break>${item.value}</span><span class="summary" data-fit-allow-break=${item.source ? true : undefined}>${personValueLine(item.source, item.profile, profiles)}</span></span>
-          <button class="button destructive" type="button" aria-label=${`Remove ${item.value}`} onClick=${() => update(removePersonValue(values, kind, item.value))}>Remove</button>
-          <button class="button action" type="button" aria-label=${`Edit ${item.value}`} onClick=${() => { setNewValue(item.value); setValueEditor({ kind, address: item.value }); setValueError(null); }}>Edit</button>
+          <button class="button destructive" type="button" aria-label=${`Remove ${item.value}`} onClick=${() => update(removePersonValue(values, kind, item.value))}>${t('peoplepages-remove')}</button>
+          <button class="button action" type="button" aria-label=${`Edit ${item.value}`} onClick=${() => { setNewValue(item.value); setValueEditor({ kind, address: item.value }); setValueError(null); }}>${t('peoplepages-edit')}</button>
           ${isDefault
             // The slot has the width of Make Default, so that each Remove is in one column.
-            ? html`<span class="default-slot"><span class="default-tag"><${Icon} name="check" />Default</span><button class="button action" type="button" tabindex="-1" aria-hidden="true" disabled>Make Default</button></span>`
-            : html`<button class="button action" type="button" aria-label=${`Make Default: ${item.value}`} onClick=${() => update({ [field]: item.value })}>Make Default</button>`}
+            ? html`<span class="default-slot"><span class="default-tag"><${Icon} name="check" />${t('peoplepages-default')}</span><button class="button action" type="button" tabindex="-1" aria-hidden="true" disabled>${t('peoplepages-make-default')}</button></span>`
+            : html`<button class="button action" type="button" aria-label=${`Make Default: ${item.value}`} onClick=${() => update({ [field]: item.value })}>${t('peoplepages-make-default')}</button>`}
         </div>`;
       })}
       ${valueEditor?.kind === kind ? html`<${Field} id=${addId} label=${addLabel} type="url" value=${newValue} error=${valueError} onInput=${(event) => { setNewValue(event.target.value); setValueError(null); }}
         onBlur=${(event) => repairOnBlur(event, setNewValue)}
         onKeyDown=${(event) => { if (event.key === 'Enter') { event.preventDefault(); if (newValue.trim()) valueEditor.address ? change() : commit(); } }} />
-        <div class="actions"><button class="button" type="button" onClick=${() => { setValueEditor(null); setNewValue(''); setValueError(null); }}>Cancel</button>
-          <button class="button action" type="button" disabled=${!newValue.trim()} onClick=${valueEditor.address ? change : commit}>${valueEditor.address ? 'Change' : 'Add'}</button></div>`
-        : html`<${AddRow} title=${kind === 'picture' ? 'Add a Picture Address' : 'Add a Website'} onClick=${() => { setNewValue(''); setValueEditor({ kind, address: null }); setValueError(null); }} />`}
+        <div class="actions"><button class="button" type="button" onClick=${() => { setValueEditor(null); setNewValue(''); setValueError(null); }}>${t('peoplepages-cancel')}</button>
+          <button class="button action" type="button" disabled=${!newValue.trim()} onClick=${valueEditor.address ? change : commit}>${valueEditor.address ? t('peoplepages-change') : t('peoplepages-add')}</button></div>`
+        : html`<${AddRow} title=${kind === 'picture' ? t('peoplepages-add-a-picture-address') : t('peoplepages-add-a-website')} onClick=${() => { setNewValue(''); setValueEditor({ kind, address: null }); setValueError(null); }} />`}
     </div>
     ${refused && html`<p class="field-error" role="alert">${refused.message}</p>`}
     `;
   };
   if (area === 'credits') return html`<div class="group rows">
-    ${field('person-name', 'Name', 'name', sources.name || 'Studio puts this name in a new credit.')}
-    <${RoleMenu} id="person-role" label="Usual role" role=${values.usual_role} group=${values.usual_group} hint="The start value of a new credit."
+    ${field('person-name', t('peoplepages-name'), 'name', sources.name || t('peoplepages-studio-puts-this-name-in'))}
+    <${RoleMenu} id="person-role" label=${t('peoplepages-usual-role')} role=${values.usual_role} group=${values.usual_group} hint=${t('peoplepages-the-start-value-of-a')}
       creditRoles=${values.credit_roles}
       pending=${isPending(saved, values, 'usual_role')}
       changed=${isPending(saved, values, 'usual_role')}
-      mark=${html`<${PersonUndo} label="Usual role" target="person-role" onUndo=${() => update(restorePersonControl(saved, values, 'usual_role'))} />`}
+      mark=${html`<${PersonUndo} label=${t('peoplepages-usual-role')} target="person-role" onUndo=${() => update(restorePersonControl(saved, values, 'usual_role'))} />`}
       onChange=${(role, group) => update({ usual_role: role, usual_group: group })} />
     </div>`;
-  return html`${valueGroup('picture', 'Pictures', 'pictures', 'img', 'No picture yet.', true)}
+  return html`${valueGroup('picture', t('peoplepages-pictures'), 'pictures', 'img', t('peoplepages-no-picture-yet'), true)}
     ${pageRows.img.length > 0 && html`<div class="group rows suggest-gap">${pageRows.img}</div>`}
     ${suggestions('img')}
-    <div class="suggest-gap">${valueGroup('website', 'Websites', 'websites', 'href', 'No website yet.', false)}</div>
+    <div class="suggest-gap">${valueGroup('website', t('peoplepages-websites'), 'websites', 'href', t('peoplepages-no-website-yet'), false)}</div>
     ${pageRows.href.length > 0 && html`<div class="group rows suggest-gap">${pageRows.href}</div>`}
     ${suggestions('href')}`;
 }
 
 // The row of musicindex of each link form (ADR 0145 items 3 and 14).
 const LINK_FINDS = {
-  wallets: { choices: recipientChoices, empty: 'This feed has no payment address.', summary: 'Fill the form from a feed.', title: 'Fill this wallet from a feed' },
-  'credit-names': { choices: creditChoices, empty: 'Music Index has no values of this feed.', summary: 'Fill the form from a feed.', title: 'Fill this credit name from a feed' },
-  'support-links': { choices: fundingChoices, empty: 'This feed has no website.', summary: 'Fill the address from the website of a feed.', title: 'Fill this support link from a feed' },
+  wallets: { choices: recipientChoices, get empty() { return t('peoplepages-this-feed-has-no-payment'); }, get summary() { return t('peoplepages-fill-the-form-from-a'); }, get title() { return t('peoplepages-fill-this-wallet-from-a'); } },
+  'credit-names': { choices: creditChoices, get empty() { return t('peoplepages-music-index-has-no-values'); }, get summary() { return t('peoplepages-fill-the-form-from-a'); }, get title() { return t('peoplepages-fill-this-credit-name-from'); } },
+  'support-links': { choices: fundingChoices, get empty() { return t('peoplepages-this-feed-has-no-website'); }, get summary() { return t('peoplepages-fill-the-address-from-the'); }, get title() { return t('peoplepages-fill-this-support-link-from'); } },
 };
 
 // The sheet that adds a link to a person (ADR 0203 item 44).
@@ -655,7 +656,7 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
         error=${f.id === addressId && addressIssue ? addressIssue.reason : null}
         value=${values[f.id]} onInput=${(e) => set(f.id, e.target.value)}>${f.id === addressId && html`<${UseTypeButton} problem=${addressIssue}
         onUse=${(next) => setValues((current) => takeOtherType(current, 'recipient_type', next))} />`}</${Field}>`))}
-    ${form.nostrKey && html`<${NostrKeyRow} label="Nostr key" name=${values.name} value=${values.npub}
+    ${form.nostrKey && html`<${NostrKeyRow} label=${t('peoplepages-nostr-key')} name=${values.name} value=${values.npub}
       onOpen=${() => setKeyOpen(true)} />`}</div>
     ${editing && (edit.note || walletEditNote(edit.others)) && html`<p class="hint wallet-note" role="status">${noteWithAddresses(edit.note || walletEditNote(edit.others), edit.others || [])}</p>`}`;
   const payees = addWalletSections(recipients || []).filter((section) => section.id === 'payees')
@@ -663,7 +664,7 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
       chevron=${false} selected=${walletSelected(values, row.body)} onClick=${() => setValues((current) => ({ ...current, ...walletValues(row.body) }))} />`);
   return html`<header>
       <h2 id="link-title">${editing ? form.editTitle : form.title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
     </header>
     ${recipientsError && html`<${LoadErrorNotice} list="the wallets" onRetry=${loadRecipients} />`}
     <${PickerLayout} id="link-form" onSubmit=${add} fields=${fields} notice=${html`<${ErrorNotice} error=${error} />`}
@@ -673,7 +674,7 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
       onPick=${(found) => setValues((current) => ({ ...current, ...(kind === 'wallets' ? walletValues(found) : found) }))} onClose=${() => setFinding(false)} />
     ${form.nostrKey && html`<${NostrSheet} open=${keyOpen} value=${values.npub} offerPeople=${false} onSet=${(npub) => set('npub', npub)}
       onClose=${() => setKeyOpen(false)} />`}
-    <footer><${SubmitButton} busy=${busy} off=${!linkReady(kind, values) || !!addressIssue} form="link-form">${editing ? (busy ? 'Saving…' : form.editButton) : (busy ? 'Adding…' : form.button)}<//></footer>`;
+    <footer><${SubmitButton} busy=${busy} off=${!linkReady(kind, values) || !!addressIssue} form="link-form">${editing ? (busy ? t('peoplepages-saving') : form.editButton) : (busy ? t('peoplepages-adding') : form.button)}<//></footer>`;
 }
 
 // The sheet of one operation of a person (ADR 0203 items 74 to 79). The
@@ -684,7 +685,7 @@ function OperationSheet({ kind, person, groups, rows, feeds, go, onClose }) {
   return html`<dialog ref=${ref} class=${`sheet${kind === 'add_to_releases' ? ' small' : ''}`} aria-labelledby="operation-title" onClose=${onClose}>
     <header>
       <h2 id="operation-title">${kind ? SHEET_TITLES[kind] : ''}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${() => ref.current.close()}>✕</button>
     </header>
     ${kind && html`<${OperationForm} key=${kind} kind=${kind} person=${person} groups=${groups} rows=${rows} feeds=${feeds} go=${go} />`}
   </dialog>`;
@@ -741,28 +742,28 @@ function OperationForm({ kind, person, groups, rows: startRows, feeds, go }) {
     onChange=${() => set({ [id]: !fields[id] })} />`;
   return html`<div class="body">
       ${adding && html`<p class="hint">${addIntro(person.name)}</p>
-        <div class="group rows"><${ChoiceSelect} id="op-owner" label="Artist or label" value=${fields.owner} onChange=${chooseOwner}
-          placeholder="Select an artist or label" options=${owners} /></div>
+        <div class="group rows"><${ChoiceSelect} id="op-owner" label=${t('peoplepages-artist-or-label')} value=${fields.owner} onChange=${chooseOwner}
+          placeholder=${t('peoplepages-select-an-artist-or-label')} options=${owners} /></div>
         <div class="group rows">
-          ${check('payee', 'As a payee')}
-          ${fields.payee && html`<${Field} id="op-percent" label="Percentage" type="number" min="1" max="99" step="1"
-            hint="The share of the payee in each release, from 1 to 99." value=${fields.percent} onInput=${(e) => set({ percent: e.target.value })} />`}
-          ${check('credit', 'As a credit', person.usual_role || undefined)}
-          ${html`<${FeedCheckRow} title="Support link" checked=${fields.supportLink !== ''}
+          ${check('payee', t('peoplepages-as-a-payee'))}
+          ${fields.payee && html`<${Field} id="op-percent" label=${t('peoplepages-percentage')} type="number" min="1" max="99" step="1"
+            hint=${t('peoplepages-the-share-of-the-payee')} value=${fields.percent} onInput=${(e) => set({ percent: e.target.value })} />`}
+          ${check('credit', t('peoplepages-as-a-credit'), person.usual_role || undefined)}
+          ${html`<${FeedCheckRow} title=${t('peoplepages-support-link')} checked=${fields.supportLink !== ''}
             onChange=${() => set({ supportLink: fields.supportLink === '' ? (supportChoices(person)[0] || [''])[0] : '' })} />`}
-          ${fields.supportLink !== '' && html`<${ChoiceSelect} id="op-support" label="Link" value=${fields.supportLink}
+          ${fields.supportLink !== '' && html`<${ChoiceSelect} id="op-support" label=${t('peoplepages-link')} value=${fields.supportLink}
             options=${supportChoices(person)} onChange=${(v) => set({ supportLink: v })} />`}
         </div>
         ${line && html`<div class="group rows"><p class="hint" role="status">${line}</p></div>`}
         <${ErrorNotice} error=${previewError} />`}
-      ${kind === 'use_address' && html`<div class="group rows"><${ChoiceSelect} id="op-address" label="Address" value=${fields.key}
+      ${kind === 'use_address' && html`<div class="group rows"><${ChoiceSelect} id="op-address" label=${t('peoplepages-address')} value=${fields.key}
         options=${addressOptions(groups)} hint=${useHint(person.name)} onChange=${(key) => set({ key })} /></div>`}
-      ${kind === 'rename' && html`<div class="group rows"><${Field} id="op-name" label="Name" value=${fields.name}
+      ${kind === 'rename' && html`<div class="group rows"><${Field} id="op-name" label=${t('peoplepages-name')} value=${fields.name}
           onInput=${(e) => set({ name: e.target.value })} /></div>
-        <div class="group rows">${check('payment', 'Payment name')}${check('credit', 'Credit name')}</div>`}
+        <div class="group rows">${check('payment', t('peoplepages-payment-name'))}${check('credit', t('peoplepages-credit-name'))}</div>`}
       ${kind === 'remove' && html`<p class="hint">${removeHint(person.name)}</p>
-        <div class="group rows">${check('payee', 'Payee')}${check('credit', 'Credit')}</div>`}
-      <${FeedChecks} rows=${rows} setRows=${setRows} empty=${adding ? 'This artist or label has no release.' : 'No feed uses this person.'} />
+        <div class="group rows">${check('payee', t('peoplepages-payee'))}${check('credit', t('peoplepages-credit'))}</div>`}
+      <${FeedChecks} rows=${rows} setRows=${setRows} empty=${adding ? t('peoplepages-this-artist-or-label-has') : t('peoplepages-no-feed-uses-this-person')} />
       ${kind === 'rename' && html`<p class="hint">${renameHint}</p>`}
       <${ErrorNotice} error=${error} />
     </div>
@@ -854,8 +855,8 @@ function PersonFeedSheet({ person, connectors, feeds, go, onMade, onClose }) {
   });
   return html`<dialog ref=${ref} class="sheet" data-name="person-feed" aria-labelledby="person-feed-title" onClose=${onClose}
     onCancel=${(event) => { if (busy && values) event.preventDefault(); }}>
-    <header><h2 id="person-feed-title">Make a Person Feed</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy && values != null}
+    <header><h2 id="person-feed-title">${t('peoplepages-make-a-person-feed')}</h2>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${busy && values != null}
         onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body">
       ${values ? html`
@@ -870,12 +871,12 @@ function PersonFeedSheet({ person, connectors, feeds, go, onMade, onClose }) {
         ${warning.showForm && html`<fieldset class="person-feed-fields" ref=${form} disabled=${busy}>
         <div class="group rows"><${FeedCheckRow} title=${values.confirmation} text=${PERSON_FEED_CONFIRM_HINT}
           checked=${confirmed} onChange=${(e) => setConfirmed(e.target.checked)} /></div>
-        <section class="page-section"><h2>File host</h2>
+        <section class="page-section"><h2>${t('peoplepages-file-host')}</h2>
           ${showPicker && html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${host} Icon=${Icon}
             onChange=${(entry) => { clear(); setHost(Number(entry.id)); }} />`}
           ${host != null && !showPicker && html`<p class="hint">${connectors[0].name}</p>`}
-          ${host == null ? html`<p class="hint">You have no file host.</p>
-            <div class="actions"><button class="button" type="button" onClick=${() => go({ name: 'hosts' })}>Add a File Host</button></div>`
+          ${host == null ? html`<p class="hint">${t('peoplepages-you-have-no-file-host')}</p>
+            <div class="actions"><button class="button" type="button" onClick=${() => go({ name: 'hosts' })}>${t('peoplepages-add-a-file-host')}</button></div>`
             : html`<${FeedFileFold} path=${path} error=${formError.field} id="person-feed-path"
               onPath=${(value) => { clear(); setPath(value); }} />`}
         </section>
@@ -891,7 +892,7 @@ function PersonFeedSheet({ person, connectors, feeds, go, onMade, onClose }) {
           <ul class="group rows" aria-labelledby="person-feed-writes">${lines.map((line) => html`<li class="link-row static" key=${line}>
             <span class="text"><span class="label">${line}</span></span></li>`)}</ul></section>`}
         <${ErrorNotice} error=${preview?.key === key ? preview.error : null} />`}
-      ` : !error && html`<p class="empty" role="status">Loading the person feed values…</p>`}
+      ` : !error && html`<p class="empty" role="status">${t('peoplepages-loading-the-person-feed-values')}</p>`}
       ${formError.other && html`<div ref=${errorNotice}><${ErrorNotice} error=${formError.other} /></div>`}
     </div>
     ${warning.showForm && html`<footer><button class="button primary" type="button" disabled=${busy || review.disabled} onClick=${submit}>
@@ -979,9 +980,9 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
     onClick=${() => selectPage(page)}><span class="text"><span class="label">${page.label}</span></span>
     <span class="go" aria-hidden="true">›</span></button>`;
   return html`<header><h2 id="find-title">${mode === 'link' ? `Link ${name} to a page` : `Find a page for ${name}`}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button></header>
     <div class="body">
-      ${mode === 'search' && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-query" label="Name" type="search" value=${query}
+      ${mode === 'search' && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-query" label=${t('peoplepages-name')} type="search" value=${query}
         ...${fields.input} onInput=${(event) => { setEdited(true); fields.input.onInput(event); }}>${fields.list}<//></div><p class="hint">${FIND_HINT}</p></section>`}
       <section class="page-section"><h2>${pages.matchingTitle}</h2>
         ${pages.matching.length ? html`<div class="group rows">${pages.matching.map(pageRow)}</div>`
@@ -992,7 +993,7 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
       ${mode === 'search' && html`<${SearchResults} query=${fields.query} search=${search}
         listOpen=${fields.open} onPick=${onPick} emptyText=${FIND_EMPTY} />`}
     </div>
-    <footer><button class="button" type="button" onClick=${onCancel}>Cancel</button></footer>`;
+    <footer><button class="button" type="button" onClick=${onCancel}>${t('peoplepages-cancel')}</button></footer>`;
 }
 
 // A row of a search: the picture, the title, the type line with its dot, and
@@ -1004,7 +1005,7 @@ export function LookupRow({ row, onClick }) {
   const detail = hasLine(row);
   return html`<button class="link-row" type="button" onClick=${onClick} aria-description=${kind.help || undefined}>
     <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} />
-    <span class="text"><span class="label">${row.title || 'Untitled feed'}</span>
+    <span class="text"><span class="label">${row.title || t('peoplepages-untitled-feed')}</span>
       <span class="summary" title=${kind.help || undefined}><span class=${`dot ${kind.dot}`} aria-hidden="true"></span>${kind.text}</span>
       ${detail && html`<span class="summary">${detail}</span>`}</span>
     <span class="go">›</span></button>`;
@@ -1034,7 +1035,7 @@ function ValuesForm({ personId, row, feeds, shown, onBack, onFill }) {
     return () => { live = false; };
   }, [row.feed_guid]);
   const rows = values ? fillRows(values, shown) : [];
-  const fillRowsSplit = splitFillRows(rows, row.title || 'Untitled feed');
+  const fillRowsSplit = splitFillRows(rows, row.title || t('peoplepages-untitled-feed'));
   const count = rows.filter((r) => r.selectable && checked.includes(r.id)).length;
   // The box "Link this page" (ADR 0163 items 5 to 7).
   const linking = linkRow(row, feeds, shown);
@@ -1050,21 +1051,21 @@ function ValuesForm({ personId, row, feeds, shown, onBack, onFill }) {
   };
   const toggle = (id) => setChecked((current) => (current.includes(id) ? current.filter((c) => c !== id) : [...current, id]));
   const kind = lookupKind(row);
-  const title = row.title || 'Untitled feed';
+  const title = row.title || t('peoplepages-untitled-feed');
   return html`<header><h2 id="values-title">${`From Music Index: ${title}`}</h2></header>
     <div class="body">
       <div class="group rows"><div class="link-row static"><${PersonArt} person=${{ img: row.image_url, name: title }} />
         <span class="text"><span class="label">${title}</span>
           <span class="summary" title=${kind.help || undefined} aria-description=${kind.help || undefined}><span class=${`dot ${kind.dot}`} aria-hidden="true"></span>${kind.text}</span>
-          <a class="button link index-link" href=${musicindexFeedUrl(row.feed_guid)} target="_blank" rel="noopener">Open on musicindex.org</a></span></div></div>
+          <a class="button link index-link" href=${musicindexFeedUrl(row.feed_guid)} target="_blank" rel="noopener">${t('peoplepages-open-on-musicindex-org')}</a></span></div></div>
       <${ErrorNotice} error=${error} />
       ${loading && html`<p class="empty" role="status">${VALUES_WAIT}</p>`}
-      ${values && html`<section class="page-section"><h2>Link</h2>
+      ${values && html`<section class="page-section"><h2>${t('peoplepages-link')}</h2>
         <div class="group rows">${linking.already
-          ? html`<div class="link-row static pick-taken"><span class="text"><span class="pick-name"><span class="label">Link this page</span><${TakenTag} text=${ALREADY_LINKED} /></span></span></div>`
+          ? html`<div class="link-row static pick-taken"><span class="text"><span class="pick-name"><span class="label">${t('peoplepages-link-this-page')}</span><${TakenTag} text=${ALREADY_LINKED} /></span></span></div>`
           : html`<label class="link-row use-row"><input type="checkbox" checked=${link} onChange=${() => setLink(!link)} />
-            <span class="text"><span class="label">Link this page</span><span class="summary">${linking.line}</span></span></label>`}</div></section>
-      <section class="page-section"><h2>Fill</h2>
+            <span class="text"><span class="label">${t('peoplepages-link-this-page')}</span><span class="summary">${linking.line}</span></span></label>`}</div></section>
+      <section class="page-section"><h2>${t('peoplepages-fill')}</h2>
         <div class="group rows">${fillRowsSplit.main.map((r) => html`<${FillRow} key=${r.id} row=${r} checked=${checked.includes(r.id)}
           onToggle=${() => toggle(r.id)} />`)}</div>
         ${fillRowsSplit.other.length > 0 && html`<${PickFold} id=${`fill-other-${row.feed_guid}`} title=${fillRowsSplit.title} startOpen=${false} showCount=${false}
@@ -1073,7 +1074,7 @@ function ValuesForm({ personId, row, feeds, shown, onBack, onFill }) {
           onToggle=${() => toggle(r.id)} />`)}</div>`}
         <p class="hint">${FILL_NOTE}</p></section>`}
     </div>
-    <footer><button class="button" type="button" onClick=${onBack}>Back</button>
+    <footer><button class="button" type="button" onClick=${onBack}>${t('peoplepages-back')}</button>
       <button class="button primary" type="button" disabled=${button.disabled} onClick=${apply}>${button.label}</button></footer>`;
 }
 
@@ -1280,7 +1281,7 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
     try {
       await history.perform(found, direction);
     } catch (e) {
-      setStepError((e && e.message) || 'Studio could not undo this action.');
+      setStepError((e && e.message) || t('peoplepages-studio-could-not-undo-this'));
     }
     setStepTick((n) => n + 1);
   };
@@ -1320,7 +1321,7 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
       await reload();
     } catch (e) {
       const refused = addressErrorView(e);
-      setSaveFailure(refused ? refused.status : (e && e.message) || 'Studio could not save this person');
+      setSaveFailure(refused ? refused.status : (e && e.message) || t('peoplepages-studio-could-not-save-this'));
       setSaveError(refused);
     } finally {
       setSaving(false);
@@ -1370,11 +1371,11 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
   const missing = !data && error && error.status === 404;
   useEffect(() => { if (missing) go(afterMissing(id, merged), { replace: true }); }, [missing]);
   if (!data) {
-    return html`<div><${Bar}><span class="bar-title">Person</span><//><section class="section">
-      <${ErrorNotice} error=${error} />${!error && html`<p class="empty" role="status">Loading the person…</p>`}</section></div>`;
+    return html`<div><${Bar}><span class="bar-title">${t('peoplepages-person')}</span><//><section class="section">
+      <${ErrorNotice} error=${error} />${!error && html`<p class="empty" role="status">${t('peoplepages-loading-the-person')}</p>`}</section></div>`;
   }
   const { person, recipients } = data;
-  const titles = new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']));
+  const titles = new Map((feeds || []).map((f) => [f.id, f.title || t('peoplepages-untitled-feed')]));
   const groups = walletGroups(person, recipients);
   const profile = profileLine(person, titles, feeds);
   const findButton = findPageButton(profile, person.pages, displayName(shown || person));
@@ -1433,7 +1434,7 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
   const feedOf = (feedId) => (feeds || []).find((f) => f.id === feedId);
   const remove = (kind, linkId) => withLeave(() => act(() => api(`/people/${id}/${kind}/${linkId}`, { method: 'DELETE' })));
   const removeButton = (kind, linkId, label) => html`<button class="button destructive" type="button" aria-label=${label}
-    onClick=${() => remove(kind, linkId)}>Remove</button>`;
+    onClick=${() => remove(kind, linkId)}>${t('peoplepages-remove')}</button>`;
   const open = (kind) => withLeave(() => setSheet(kind));
   // The delete changes no feed (ADR 0203). Then the People page opens.
   const deletePerson = () => run(async () => {
@@ -1447,13 +1448,13 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
   });
   const sections = {
     head: () => html`<${Fragment}><header class="person-head"><${PersonArt} person=${person} large />
-      <div class="text"><div class="person-name-line"><h1>${displayName(shown || person)}</h1><button class="button quiet icon-button" type="button" aria-label="Change the Nickname" onClick=${() => setNicknameOpen(true)}><${Icon} name="pencil" /></button></div>
+      <div class="text"><div class="person-name-line"><h1>${displayName(shown || person)}</h1><button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-change-the-nickname')} onClick=${() => setNicknameOpen(true)}><${Icon} name="pencil" /></button></div>
         ${(profile.role || profile.members.length > 0 || findButton.inRoleLine) && html`<p class="hint">${profile.role}${profile.role && profile.members.length > 0 && ' · '}${profile.members.map((m, i) =>
           html`${i > 0 && ', '}<span class=${`dot ${m.dot || 'feed'}`} aria-hidden="true"></span><button class="button link" type="button" onClick=${() => go({ name: 'feed', id: m.id })}>${m.title}</button>${m.role && ` · ${m.role}`}`)}${findButton.inRoleLine && html`${(profile.role || profile.members.length > 0) && ' · '}<button class="button link" type="button" onClick=${openPersonSearch}>${findButton.label}</button>`}</p>`}
       </div></header>
       ${!findButton.inRoleLine && html`<div class="actions"><button class="button action" type="button" onClick=${openPersonSearch}>${findButton.label}</button></div>`}<//>`,
     // One entry for each feed, and one open at a time (ADR 0203, ADR 0028).
-    where: () => where.length > 0 && html`<section class="page-section"><h2>Where this person is</h2>
+    where: () => where.length > 0 && html`<section class="page-section"><h2>${t('peoplepages-where-this-person-is')}</h2>
       <div class="group">${where.map((entry, index) => {
         const currentIndex = Math.min(whereCurrent, Math.max(0, where.length - 1));
         const open = Boolean(whereOpen[entry.id]);
@@ -1475,36 +1476,36 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
       })}</div></section>`,
     summary: () => html`<div class="group">${profileRows(person).map((row) => html`<${ListRow} key=${row.title} title=${row.title} lines=${row.lines} count=${row.count} roving=${true}
       onClick=${() => go({ name: 'check', id: person.id })} />`)}</div>`,
-    profile: () => html`<section class="page-section"><h2>Profile</h2>
+    profile: () => html`<section class="page-section"><h2>${t('peoplepages-profile')}</h2>
       <${PersonFields} values=${shown} saved=${saved} update=${update} detail=${detail} profiles=${profiles} titles=${titles} feeds=${feeds} sources=${sources} addressError=${saveError}
         pageRows=${{ img: fromPages.img.map((row) => pageRow(row, () => update(addPersonValue(shown, 'picture', row.value, row.source)), true)), href: fromPages.href.map((row) => pageRow(row, () => update(addPersonValue(shown, 'website', row.value, row.source)))) }} />
-      <p class="hint suggest-heading suggest-gap">Nostr keys</p>
+      <p class="hint suggest-heading suggest-gap">${t('peoplepages-nostr-keys')}</p>
       ${person.keys.length > 0 && html`<div class="group">
         ${keyRows(person, profiles).map((row) => { const button = creditRemoveButton(person); return html`<${CreditRow} key=${row.key} row=${row}
           removeLabel=${button.label} removeClass=${button.className} onRemove=${() => remove('keys', row.keyId)} />`; })}</div>`}
       ${shown.keys.length > 0 && html`<div class="group">${shown.keys.map((npub) => html`<div class="link-row static" key=${`p${npub}`}>
-        <span class="text"><span class="label">Nostr key</span><span class="summary mono">${shortKey(npub)}</span><span class="summary">Not saved yet</span></span></div>`)}</div>`}
+        <span class="text"><span class="label">${t('peoplepages-nostr-key')}</span><span class="summary mono">${shortKey(npub)}</span><span class="summary">${t('peoplepages-not-saved-yet')}</span></span></div>`)}</div>`}
       ${fromPages.keys.length > 0 && html`<div class="group">${fromPages.keys.map((row) => pageRow(row, () => update({ keys: [...shown.keys, row.value] })))}</div>`}
-      <div class="group"><${AddRow} title="Add a Nostr Key" onClick=${() => withLeave(() => setLinking('keys'))} /></div></section>`,
-    more: () => (more.length > 0 || moreError) && html`<section class="page-section"><h2>More from your feeds</h2>
+      <div class="group"><${AddRow} title=${t('peoplepages-add-a-nostr-key')} onClick=${() => withLeave(() => setLinking('keys'))} /></div></section>`,
+    more: () => (more.length > 0 || moreError) && html`<section class="page-section"><h2>${t('peoplepages-more-from-your-feeds')}</h2>
       ${moreError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${loadMore} />`}
       <p class="hint">${MORE_HINT}</p>
       <div class="group">${moreRows(more, titles, profiles, person.name, feeds).map((row) => html`<div class="link-row static key-line more-row" key=${row.key}>
           ${row.npub && html`<${PersonArt} person=${{ img: row.picture, name: row.title }} />`}<${KeyText} row=${row} />
-          ${row.npub && html`<${CopyButton} text=${row.npub} label="the Nostr key" />`}
+          ${row.npub && html`<${CopyButton} text=${row.npub} label=${t('peoplepages-the-nostr-key')} />`}
           <div class="actions more-actions">
-            ${row.warning && html`<button class="button action" type="button" onClick=${() => go({ name: 'check', id: person.id })}>Correct the Feeds</button>`}
+            ${row.warning && html`<button class="button action" type="button" onClick=${() => go({ name: 'check', id: person.id })}>${t('peoplepages-correct-the-feeds')}</button>`}
             <button class="button action" type="button" aria-label=${`${moreAddLabel(row, person)}: ${row.title}`}
               onClick=${() => withLeave(() => act(async () => { await api(`/people/${id}/items`, { method: 'POST', body: row.body }); await loadMore(); }))}>${moreAddLabel(row, person)}</button>
           </div></div>`)}</div></section>`,
-    payment: () => html`<section class="page-section"><h2>Payment</h2>
+    payment: () => html`<section class="page-section"><h2>${t('peoplepages-payment')}</h2>
       ${groups.length > 0 && html`<p class="hint">${DEFAULT_HINT}</p>`}
-      ${groups.length === 0 && html`<p class="empty">No wallet yet. Add a wallet to give this person a payment address.</p>`}
+      ${groups.length === 0 && html`<p class="empty">${t('peoplepages-no-wallet-yet-add-a')}</p>`}
       ${defaultFirst(groups, shown.default_address).map((g) => html`<div class="group" key=${g.id}>${g.members.map((m) => {
         const isDefault = isDefaultAddress(m.key, shown.default_address);
         return html`<${Fragment} key=${JSON.stringify(m.key)}><${AddressRow} member=${m.member} count=${usedText(m.count)}
           pending=${isDefault && isPending(saved, shown, 'default_address')}
-          tag=${isDefault && html`<span class="default-tag"><${Icon} name="check" />Default</span>`}
+          tag=${isDefault && html`<span class="default-tag"><${Icon} name="check" />${t('peoplepages-default')}</span>`}
           menuItems=${addressMenu(isDefault, Boolean(m.member.address))} Icon=${Icon}
           CopyButtonComponent=${CopyButton} menuLabel=${`Actions for ${m.member.address}`} onSelect=${(entry) => {
             if (entry.action === 'make-default') update({ default_address: keyValue(m.key) });
@@ -1512,28 +1513,28 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
             else if (entry.action === 'copy' && navigator.clipboard) navigator.clipboard.writeText(m.member.address).catch(() => {});
           }} /><${ClosedNodeNotice} warning=${closedNodeWarning(m.member)} /><//>`;
       })}
-        <div class="actions"><button class="button destructive" type="button" onClick=${() => remove('wallets', g.id)}>Remove Wallet</button></div></div>`)}
+        <div class="actions"><button class="button destructive" type="button" onClick=${() => remove('wallets', g.id)}>${t('peoplepages-remove-wallet')}</button></div></div>`)}
       ${shown.wallets.length > 0 && html`<div class="group">${shown.wallets.map((w) => html`<div class="link-row static" key=${`p${keyValue(w.key)}`}>
-        <span class="text"><span class="label">Wallet</span><span class="summary mono address-text" data-fit-allow-break>${w.key.address}</span><span class="summary">Not saved yet</span></span></div>`)}</div>`}
+        <span class="text"><span class="label">${t('peoplepages-wallet')}</span><span class="summary mono address-text" data-fit-allow-break>${w.key.address}</span><span class="summary">${t('peoplepages-not-saved-yet')}</span></span></div>`)}</div>`}
       ${suggestionsError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${loadSuggestions} />`}
       ${suggestions.map((s) => html`<div class="group" key=${s.address}><${AddressRow} member=${{ address: s.address, recipient_type: 'lnaddress' }} CopyButtonComponent=${CopyButton}
         note=${profileAddressNote(s.npub, profiles)} />
         <div class="actions"><button class="button action" type="button" onClick=${() => act(async () => {
           await api(`/people/${id}/profile-addresses`, { method: 'POST', body: { address: s.address } });
           await loadSuggestions();
-        })}>Add to Wallet</button>
+        })}>${t('peoplepages-add-to-wallet')}</button>
         <button class="button" type="button" onClick=${() => act(async () => {
           // "Dismiss" hides the address for this person for good (ADR 0203 item 24).
           await api(`/people/${id}/profile-addresses/dismiss`, { method: 'POST', body: { address: s.address } });
           await loadSuggestions();
-        })}>Dismiss</button></div></div>`)}
+        })}>${t('peoplepages-dismiss')}</button></div></div>`)}
       ${fromPages.wallets.length > 0 && html`<div class="group">${fromPages.wallets.map((row) => pageRow(row,
         () => withLeave(() => setEditing({ add: true, start: walletValues({ ...row.key, recipient_type: row.recipient_type }), others: [] }))))}</div>`}
       ${fromPages.otherRecipients.map((fold) => html`<${PickFold} key=${fold.rows[0].guid} id=${`page-wallets-${fold.rows[0].guid}`} title=${fold.title} startOpen=${false} showCount=${false}
         rows=${fold.rows.map((row) => pageRow(row,
           () => withLeave(() => setEditing({ add: true, start: walletValues({ ...row.key, recipient_type: row.recipient_type }), others: [] }))))} />`)}
-      <div class="group"><${AddRow} title="Add a Wallet" onClick=${() => withLeave(() => setLinking('wallets'))} /></div></section>`,
-    'person-feed': () => html`<section class="page-section"><h2>Person feed</h2>
+      <div class="group"><${AddRow} title=${t('peoplepages-add-a-wallet')} onClick=${() => withLeave(() => setLinking('wallets'))} /></div></section>`,
+    'person-feed': () => html`<section class="page-section"><h2>${t('peoplepages-person-feed')}</h2>
       <div class="group rows"><div class="link-row static">
         ${feedSection.dot && html`<span class=${`dot ${feedSection.dot}`} aria-hidden="true"></span>`}
         <span class="text"><span class="label">${feedSection.title}</span><span class="summary">${feedSection.line}</span></span>
@@ -1554,15 +1555,15 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
             <div class="actions">
               <button class="button" type="button" data-decline-credit aria-disabled=${creditControlsOff}
                 aria-label=${`Not This Person · ${titles.get(row.feed_id) || 'Untitled feed'}`}
-                onClick=${(event) => { if (!creditPending.current) actOnCredit(row, index, true, event.currentTarget.closest('.link-row')); }}>Not This Person</button>
+                onClick=${(event) => { if (!creditPending.current) actOnCredit(row, index, true, event.currentTarget.closest('.link-row')); }}>${t('peoplepages-not-this-person')}</button>
               <button class="button primary" type="button" aria-disabled=${creditControlsOff}
                 aria-label=${`Add to the Person Feed · ${titles.get(row.feed_id) || 'Untitled feed'}`}
-                onClick=${() => { if (!creditPending.current) actOnCredit(row, index, false); }}>Add to the Person Feed</button>
+                onClick=${() => { if (!creditPending.current) actOnCredit(row, index, false); }}>${t('peoplepages-add-to-the-person-feed')}</button>
             </div>
           </div>`)}</div>
         </section>`}<//>`;
     },
-    credits: () => html`<section class="page-section"><h2>Credits</h2>
+    credits: () => html`<section class="page-section"><h2>${t('peoplepages-credits')}</h2>
       <${PersonFields} area="credits" values=${shown} saved=${saved} update=${update} sources=${sources} />
       ${person.credit_names.length > 0 && html`<details class="disclosure group credit-fold">
         <summary class="link-row"><span class="text"><span class="label">${creditFoldSummary(person).title}</span>
@@ -1574,35 +1575,35 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
             await api(`/people/${id}/credit-names/${row.creditId}`, { method: 'DELETE' });
           }))} />`; })}
         </details>`}
-      <div class="group"><${AddRow} title="Add a Credit Name" onClick=${() => withLeave(() => setLinking('credit-names'))} /></div></section>`,
-    support: () => html`<section class="page-section"><h2>Support links</h2>
+      <div class="group"><${AddRow} title=${t('peoplepages-add-a-credit-name')} onClick=${() => withLeave(() => setLinking('credit-names'))} /></div></section>`,
+    support: () => html`<section class="page-section"><h2>${t('peoplepages-support-links')}</h2>
       <div class="group">${person.support_links.map((l) => html`<div class="link-row static more-row" key=${l.id}><span class="text">
-          <span class="label">${l.label || 'Support link'}</span><span class="summary address-text" data-fit-allow-break>${l.url}</span></span>
+          <span class="label">${l.label || t('peoplepages-support-link')}</span><span class="summary address-text" data-fit-allow-break>${l.url}</span></span>
           <div class="actions more-actions">${removeButton('support-links', l.id, `Remove the support link ${l.label || l.url}`)}
           <button class="button action" type="button" aria-label=${`Edit the support link ${l.label || l.url}`}
-            onClick=${() => withLeave(() => setEditing(supportLinkEdit(l)))}>Edit</button></div></div>`)}
-        <${AddRow} title="Add a Support Link" onClick=${() => withLeave(() => setLinking('support-links'))} /></div></section>`,
+            onClick=${() => withLeave(() => setEditing(supportLinkEdit(l)))}>${t('peoplepages-edit')}</button></div></div>`)}
+        <${AddRow} title=${t('peoplepages-add-a-support-link')} onClick=${() => withLeave(() => setLinking('support-links'))} /></div></section>`,
     member: () => {
       const rows = linkRows(shown, saved, feeds, person.linked_credits, pageNotes);
       const parts = linkSection(rows);
-      return html`<section class="page-section">${parts.heading && html`<h2>Linked artist and label pages</h2>`}${parts.hint && html`<p class="hint">${LINK_HINT}</p>`}
+      return html`<section class="page-section">${parts.heading && html`<h2>${t('peoplepages-linked-artist-and-label-pages')}</h2>`}${parts.hint && html`<p class="hint">${LINK_HINT}</p>`}
       ${pageNotesError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${() => api(`/people/${id}/page-suggestions`).then((r) => { setPageNotes(r.pages || []); setPageNotesError(null); }, setPageNotesError)} />`}
       ${rows.length > 0 && html`<div class="group">${rows.map((row) => html`<div class="link-row static" key=${row.id}><span class=${`dot ${row.dot}`} aria-hidden="true"></span>
           <span class="text"><span class="label" data-fit-allow-break>${row.title}</span><span class="summary">${row.line}</span>${row.hostLine && html`<span class="summary">${row.hostLine}</span>`}</span>
           <button class="button" type="button" aria-label=${`Remove the link to ${row.title}`}
-            onClick=${() => update(row.page ? { pages: shown.pages.filter((p) => p.feed_guid !== row.page) } : { members: shown.members.filter((feedId) => feedId !== row.id) })}>Remove</button></div>`)}</div>`}
+            onClick=${() => update(row.page ? { pages: shown.pages.filter((p) => p.feed_guid !== row.page) } : { members: shown.members.filter((feedId) => feedId !== row.id) })}>${t('peoplepages-remove')}</button></div>`)}</div>`}
       ${hasPageSuggestions(fromPages) && html`<div class="actions">
-        <button class="button action" type="button" onClick=${() => update(addAllPageSuggestions(pageNotes, shown))}>Add All Suggestions</button>
+        <button class="button action" type="button" onClick=${() => update(addAllPageSuggestions(pageNotes, shown))}>${t('peoplepages-add-all-suggestions')}</button>
       </div>`}
-      <div class="group"><${AddRow} title="Link to Their Artist or Label Page" onClick=${() => setFinding({ mode: 'link', query: person.name })} /></div></section>`;
+      <div class="group"><${AddRow} title=${t('peoplepages-link-to-their-artist-or')} onClick=${() => setFinding({ mode: 'link', query: person.name })} /></div></section>`;
     },
-    change: () => html`<section class="page-section"><h2>Change your feeds</h2>
+    change: () => html`<section class="page-section"><h2>${t('peoplepages-change-your-feeds')}</h2>
       <p class="hint">${CHANGE_NOTE}</p>
       <div class="group">${CHANGE_ROWS.map(([kind, line]) => html`<${ListRow} key=${kind} title=${SHEET_TITLES[kind]} lines=${[line]}
         onClick=${() => open(kind)} />`)}</div></section>`,
     delete: () => html`<section class="page-section"><div class="actions">
-      <button class="button destructive" type="button" onClick=${() => withLeave(deletePerson)}>Delete Person</button>
-      <button class="button" type="button" onClick=${() => withLeave(() => setMerging(true))}>Merge with a Person</button></div></section>`,
+      <button class="button destructive" type="button" onClick=${() => withLeave(deletePerson)}>${t('peoplepages-delete-person')}</button>
+      <button class="button" type="button" onClick=${() => withLeave(() => setMerging(true))}>${t('peoplepages-merge-with-a-person')}</button></div></section>`,
   };
   const tabs = personTabs();
   const current = tabs.some((item) => item.id === requestedTab) ? requestedTab : 'profile';
@@ -1612,14 +1613,14 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
   return html`<div><${Bar}><span class="bar-title">${displayName(shown || person)}</span>
     <div class="draft-toolbar"><${UndoButtons} canUndo=${history.canUndo} canRedo=${history.canRedo} undo=${undo} redo=${redo} />
       <span class=${stepError || saveFailure ? 'draft-status field-error' : 'draft-status'} role="status">${stepError || saveFailure || pendingStatus(keys.length)}</span>
-      <button class="button discard" type="button" disabled=${!dirty || saving} onClick=${discard}>Discard</button>
-      <button class="button primary" type="button" disabled=${!dirty || saving} onClick=${save}>Save</button></div><//><section class="section person-page">
+      <button class="button discard" type="button" disabled=${!dirty || saving} onClick=${discard}>${t('peoplepages-discard')}</button>
+      <button class="button primary" type="button" disabled=${!dirty || saving} onClick=${save}>${t('peoplepages-save')}</button></div><//><section class="section person-page">
     <${ErrorNotice} error=${error} />
     ${mergeNotice && html`<div class="notice" role="status"><strong>${mergeNotice.name} is merged into ${person.name}.</strong>
-      <div class="actions"><button class="button action" type="button" onClick=${undoMerge}>Undo</button></div></div>`}
+      <div class="actions"><button class="button action" type="button" onClick=${undoMerge}>${t('peoplepages-undo')}</button></div></div>`}
     ${allSections.filter((section) => !section.tab).map(renderSection)}
     <div class="settings-tabs"><${PageTabs} tabs=${tabs.map((item) => ({ ...item, count: pendingTabCount(keys, item.id) }))}
-      current=${current} onSelect=${(tab) => go({ ...view, tab })} label="Person tabs" /></div>
+      current=${current} onSelect=${(tab) => go({ ...view, tab })} label=${t('peoplepages-person-tabs')} /></div>
     ${tabSections.map(renderSection)}
   </section>
   ${personFeedOpen && html`<${PersonFeedSheet} person=${person} connectors=${connectors} feeds=${feeds} go=${go}
@@ -1627,7 +1628,7 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
   <${OperationSheet} kind=${sheet} person=${person} groups=${groups} rows=${feedRows(person.places, feeds)} feeds=${feeds}
     go=${go} onClose=${() => setSheet(null)} />
   <${CorrectSheet} open=${keyCorrection !== null} feedIds=${keyCorrection ? keyCorrection.feedIds : null} person=${person}
-    check=${keyCorrection && keyCorrection.check} start="key" titles=${new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']))}
+    check=${keyCorrection && keyCorrection.check} start="key" titles=${new Map((feeds || []).map((f) => [f.id, f.title || t('peoplepages-untitled-feed')]))}
     go=${go}
     onClose=${() => setKeyCorrection(null)} />
   <${LinkSheet} kind=${editing ? editing.kind || 'wallets' : null} personId=${person.id} edit=${editing} onClose=${() => setEditing(null)}
@@ -1684,15 +1685,15 @@ function NicknameSheet({ open, value, onChange, onClose }) {
     finally { setBusy(false); }
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="nickname-title" onClose=${onClose}>
-    <header><h2 id="nickname-title">Change the Nickname</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <header><h2 id="nickname-title">${t('peoplepages-change-the-nickname')}</h2>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${() => ref.current.close()}>✕</button></header>
     <form class="body" onSubmit=${(event) => { event.preventDefault(); if (!busy) change(); }}>
-      <div class="group rows"><${Field} id="person-nickname" label="Nickname" value=${nickname}
-        hint="Only Studio shows the nickname. Studio does not put it in a feed. A new credit uses the field Name in Credits."
+      <div class="group rows"><${Field} id="person-nickname" label=${t('peoplepages-nickname')} value=${nickname}
+        hint=${t('peoplepages-only-studio-shows-the-nickname')}
         onInput=${(event) => setNickname(event.target.value)} /></div>
       <${ErrorNotice} error=${error} />
-      <footer><button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>Cancel</button>
-        <${SubmitButton} busy=${busy}>${busy ? 'Changing…' : 'Change'}<//></footer>
+      <footer><button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>${t('peoplepages-cancel')}</button>
+        <${SubmitButton} busy=${busy}>${busy ? t('peoplepages-changing') : t('peoplepages-change')}<//></footer>
     </form>
   </dialog>`;
 }
@@ -1704,13 +1705,13 @@ function NicknameSheet({ open, value, onChange, onClose }) {
 function CreditSheet({ offer, person, feeds, position, onMade, onNotNow }) {
   const ref = useSheet(true);
   const feed = (feeds || []).find((f) => String(f.id) === offer.feedId);
-  const title = feed ? (feed.title || 'Untitled feed') : 'this feed';
+  const title = feed ? (feed.title || t('peoplepages-untitled-feed')) : 'this feed';
   const close = () => ref.current.close();
   const adding = offer.kind === 'add';
   return html`<dialog ref=${ref} class=${adding ? 'sheet' : 'sheet small'} aria-labelledby="credit-title" onClose=${onNotNow}>
     <header>
       <h2 id="credit-title">${adding ? creditAddTitle(person.name, title) : creditRemoveTitle(person.name, title)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${close}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${close}>✕</button>
     </header>
     ${adding
       ? html`<${CreditAddForm} person=${person} feedId=${offer.feedId} title=${title} position=${position} onMade=${onMade} close=${close} />`
@@ -1733,9 +1734,9 @@ function CreditAddForm({ person, feedId, title, position, onMade, close }) {
   const roleLine = [role, group].filter((text) => text).join(' · ');
   return html`<div class="body">
       <p class="hint">${position && html`<strong>${position}</strong> `}${creditAddNote(person.name, title)}</p>
-      <div class="group rows"><${RoleMenu} id="credit-role" label="Role" role=${role} group=${group}
+      <div class="group rows"><${RoleMenu} id="credit-role" label=${t('peoplepages-role')} role=${role} group=${group}
         onChange=${(nextRole, nextGroup) => { setRole(nextRole); setGroup(nextGroup); }} /></div>
-      <section class="page-section"><h2>The credit</h2>
+      <section class="page-section"><h2>${t('peoplepages-the-credit')}</h2>
         <div class="group rows"><div class="link-row static key-line">
           <${PersonArt} person=${person} />
           <span class="text"><span class="label">${person.name}</span>
@@ -1749,8 +1750,8 @@ function CreditAddForm({ person, feedId, title, position, onMade, close }) {
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" onClick=${close}>Not Now</button>
-      <button class="button primary" type="button" disabled=${busy || role === ''} onClick=${review}>Review in 1 Feed</button>
+      <button class="button" type="button" onClick=${close}>${t('peoplepages-not-now')}</button>
+      <button class="button primary" type="button" disabled=${busy || role === ''} onClick=${review}>${t('peoplepages-review-in-1-feed')}</button>
     </footer>`;
 }
 
@@ -1767,8 +1768,8 @@ function CreditRemoveForm({ person, feedId, position, onMade, close }) {
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" onClick=${close}>Not Now</button>
-      <button class="button primary" type="button" disabled=${busy} onClick=${review}>Review in 1 Feed</button>
+      <button class="button" type="button" onClick=${close}>${t('peoplepages-not-now')}</button>
+      <button class="button primary" type="button" disabled=${busy} onClick=${review}>${t('peoplepages-review-in-1-feed')}</button>
     </footer>`;
 }
 
@@ -1805,23 +1806,23 @@ function MergeForm({ person, onCancel, onMerged }) {
   });
   return html`<header>
       <h2 id="merge-title">${mergeTitle(person.name)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
       ${people && personChoices(people, person.id).length === 0 && html`<p class="empty">${NO_OTHER_TEXT}</p>`}
-      ${people && html`<div class="group rows"><${ChoiceSelect} id="merge-person" label="Person to merge" value=${otherId}
-        placeholder="Select a person" hint=${mergeHint(person.name)} options=${personChoices(people, person.id)} onChange=${(value) => { setOtherId(value); setOtherDetails(null); if (value) run(async () => setOtherDetails(await api(`/people/${value}`))); }} /></div>`}
+      ${people && html`<div class="group rows"><${ChoiceSelect} id="merge-person" label=${t('peoplepages-person-to-merge')} value=${otherId}
+        placeholder=${t('peoplepages-select-a-person')} hint=${mergeHint(person.name)} options=${personChoices(people, person.id)} onChange=${(value) => { setOtherId(value); setOtherDetails(null); if (value) run(async () => setOtherDetails(await api(`/people/${value}`))); }} /></div>`}
       ${selected && html`<section class="page-section"><h2>${`${selected.name} has`}</h2>
-        ${links.length === 0 && html`<p class="empty">This person has no link.</p>`}
+        ${links.length === 0 && html`<p class="empty">${t('peoplepages-this-person-has-no-link')}</p>`}
         ${links.length > 0 && html`<div class="group rows">${links.map((l) => html`<div class="link-row static" key=${l.key}><span class="text">
           <span class=${l.mono ? 'label mono key-text' : 'label'}>${l.title}</span>${l.lines.map((line, i) => html`<span class="summary" key=${i}>${line}</span>`)}</span></div>`)}</div>`}</section>`}
-      ${result && html`<section class="page-section"><h2>After the merge</h2><div class="group rows"><div class="link-row static"><span class="text">
+      ${result && html`<section class="page-section"><h2>${t('peoplepages-after-the-merge')}</h2><div class="group rows"><div class="link-row static"><span class="text">
         <span class="label">${result.title}</span>${result.lines.map((line, i) => html`<span class="summary" key=${i}>${line}</span>`)}</span></div></div></section>`}
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" onClick=${onCancel}>Cancel</button>
-      <button class="button primary" type="button" disabled=${busy || !selected} onClick=${merge}>${busy ? 'Merging the People…' : 'Merge the People'}</button>
+      <button class="button" type="button" onClick=${onCancel}>${t('peoplepages-cancel')}</button>
+      <button class="button primary" type="button" disabled=${busy || !selected} onClick=${merge}>${busy ? t('peoplepages-merging-the-people') : t('peoplepages-merge-the-people')}</button>
     </footer>`;
 }
 
@@ -1874,17 +1875,17 @@ export function CheckPage({ id, feeds, go }) {
   }, [id]);
   const profiles = useProfiles([...checkKeys(check), ...((person && person.keys) || []).map((k) => k.npub)]);
   const rows = new Map((person ? feedRows(person.places, feeds) : []).map((r) => [r.id, r]));
-  const titles = new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']));
+  const titles = new Map((feeds || []).map((f) => [f.id, f.title || t('peoplepages-untitled-feed')]));
   const groups = checkGroups(check);
   const feedOf = (feedId) => (feeds || []).find((f) => f.id === feedId);
   return html`<div><${Bar}><span class="bar-title">${CHECK_TITLE}</span><//><section class="section">
     <${ErrorNotice} error=${error} />
-    ${(person === null || check === null) && !error && html`<p class="empty" role="status">Checking the feeds…</p>`}
+    ${(person === null || check === null) && !error && html`<p class="empty" role="status">${t('peoplepages-checking-the-feeds')}</p>`}
     ${person && check && html`<header class="recipient-head"><h1>${CHECK_TITLE}</h1>
         <p class="hint">${checkIntro(person.name)}</p></header>
       ${correctCount(check) > 0 && html`<div class="actions"><button class="button primary" type="button"
         onClick=${() => setCorrecting({ feedIds: null })}>${correctButtonLabel(correctCount(check))}</button></div>`}
-      ${groups.length === 0 && html`<p class="empty">No feed uses this person.</p>`}
+      ${groups.length === 0 && html`<p class="empty">${t('peoplepages-no-feed-uses-this-person')}</p>`}
       ${groups.map((g) => html`<section class="page-section" key=${g.state}><h2>${g.title}</h2>
         <div class="group">${g.feeds.map((entry) => {
           const row = rows.get(entry.feed_id);
@@ -1962,15 +1963,15 @@ function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onAp
   const choices = correctKeyChoices(person, profiles);
   return html`<header>
       <h2 id="correct-title">${correctTitle(person.name)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
-      <section class="page-section"><h2>Changes</h2><div class="group rows">
-        ${choices.length > 0 && html`<${ChoiceSelect} id="correct-key" label="Key" value=${fields.npub} options=${choices}
+      <section class="page-section"><h2>${t('peoplepages-changes')}</h2><div class="group rows">
+        ${choices.length > 0 && html`<${ChoiceSelect} id="correct-key" label=${t('peoplepages-key')} value=${fields.npub} options=${choices}
           onChange=${(npub) => set({ npub })} />`}
         ${options.map((o) => html`<${FeedCheckRow} key=${o.id} title=${o.label} text=${o.line}
           checked=${fields[o.id]} onChange=${() => set({ [o.id]: !fields[o.id] })} />`)}</div></section>
-      ${possible === null && !previewError && html`<p class="empty" role="status">Checking the feeds…</p>`}
+      ${possible === null && !previewError && html`<p class="empty" role="status">${t('peoplepages-checking-the-feeds')}</p>`}
       ${possible !== null && rows.length === 0 && !previewError && html`<p class="empty">${correctEmptyText(fields, options)}</p>`}
       ${rows.length > 0 && html`<${FeedChecks} rows=${rows} setRows=${(next) => setChoicesByFeed({ ...choicesByFeed, ...Object.fromEntries(next.map((row) => [row.id, row.checked])) })} empty="" separate />`}
       <${ErrorNotice} error=${previewError || error} />
@@ -2053,7 +2054,7 @@ export function ReviewPanels({ findings, feeds, busy, onRepair, onUse, proposals
   const fromPeople = proposalsPanelView(proposals);
   const feedOf = (feedId) => (feeds || []).find((f) => f.id === feedId);
   return html`<${Fragment}>
-    <${ErrorNotice} error=${error || actError} action="Studio could not check the addresses and the People values." onRetry=${error ? retry : null} alwaysRetry=${true} />
+    <${ErrorNotice} error=${error || actError} action=${t('peoplepages-studio-could-not-check-the')} onRetry=${error ? retry : null} alwaysRetry=${true} />
     ${address && html`<div class="notice error" role="alert"><strong>${address.title}</strong>
       <div class="actions"><button class="button action" type="button" disabled=${busy || acting || !ready} onClick=${onRepair}>${address.button}</button></div>
       ${address.feeds.map((feed) => html`<div key=${feed.feedId}><div class="notice-label" data-fit-allow-break>${feed.title}</div>
@@ -2097,7 +2098,7 @@ export function ReviewCorrectSheet({ target, feeds, onApplied, onClose }) {
       .then(([data, check]) => { if (live) setLoaded({ person: data, check }); }, (e) => { if (live) setError(e); });
     return () => { live = false; };
   }, [target && target.personId, target && target.feedIds.join(',')]);
-  const titles = new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']));
+  const titles = new Map((feeds || []).map((f) => [f.id, f.title || t('peoplepages-untitled-feed')]));
   return html`<${Fragment}><${ErrorNotice} error=${error} />
     <${CorrectSheet} open=${Boolean(target && loaded)} feedIds=${target ? target.feedIds : null} person=${loaded && loaded.person}
       check=${loaded && loaded.check} titles=${titles} go=${() => {}} onClose=${onClose} onApplied=${onApplied} /><//>`;
@@ -2116,7 +2117,7 @@ function WalletSheet({ kind, recipient, uses, feeds, go, onClose }) {
   return html`<dialog ref=${ref} class=${`sheet${kind === 'add' ? ' small' : ''}`} aria-labelledby="operation-title" onClose=${onClose}>
     <header>
       <h2 id="operation-title">${kind ? walletSheet(kind, uses).title : ''}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${() => ref.current.close()}>✕</button>
     </header>
     ${kind && html`<${WalletForm} key=${kind} kind=${kind} recipient=${recipient} uses=${uses} feeds=${feeds} go=${go} />`}
   </dialog>`;
@@ -2175,42 +2176,42 @@ function WalletForm({ kind, recipient, uses, feeds, go }) {
     const made = await api('/change-sets', { method: 'POST', body: { recipient: key, operation: walletSheetBody(kind, fields), feed_ids: ids } });
     go({ name: 'change-set', id: made.id });
   });
-  const typeMenu = html`<${ChoiceSelect} id="op-type" label="Type" value=${fields.type}
+  const typeMenu = html`<${ChoiceSelect} id="op-type" label=${t('peoplepages-type')} value=${fields.type}
     onChange=${(next) => setFields(walletTypeChange(recipient, fields, next))} options=${WALLET_TYPES} /><${TypePanel} type=${fields.type} />`;
   const addressFields = html`<${Field} id="op-address" label=${fields.type === 'lnaddress' ? 'LNURL address' : 'Node address'} required
       hint=${ADDRESS_HINTS[fields.type]}
       error=${addressIssue ? addressIssue.reason : null} value=${fields[selectedAddressField] ?? ''} onInput=${(e) => set({ [selectedAddressField]: e.target.value })}>
       <${UseTypeButton} problem=${addressIssue} onUse=${(next) => setFields((current) => takeOtherType(current, 'type', next))} /></${Field}>
-    ${fields.type !== 'lnaddress' && html`<${Field} id="op-custom-key" label="Custom key (optional)" hint=${CUSTOM_KEY_HINT}
+    ${fields.type !== 'lnaddress' && html`<${Field} id="op-custom-key" label=${t('peoplepages-custom-key-optional')} hint=${CUSTOM_KEY_HINT}
         value=${fields.custom_key} onInput=${(e) => set({ custom_key: e.target.value })} />
-      <${Field} id="op-custom-value" label="Account (optional)" value=${fields.custom_value} onInput=${(e) => set({ custom_value: e.target.value })} />`}`;
+      <${Field} id="op-custom-value" label=${t('peoplepages-account-optional')} value=${fields.custom_value} onInput=${(e) => set({ custom_value: e.target.value })} />`}`;
   return html`<div class="body">
       ${kind === 'use_lnaddress' && warning && html`<${ClosedNodeNotice} warning=${warning} />
-        <p class="hint">Use <strong>Change Address</strong> with the new address of the artist.</p>
+        <p class="hint">Use <strong>${t('peoplepages-change-address')}</strong> with the new address of the artist.</p>
         ${addressLines(recipient).map((line) => html`<p class="hint">${line.label}${line.address && html` <span class="mono" data-fit-allow-break>${line.address}</span>`}${line.account && ` · account ${line.account}`}${line.suffix || ''}</p>`)}`}
       ${kind === 'remove' && html`<p class="hint">${removeWalletHint(recipientLabel(recipient))}</p>`}
-      ${kind === 'rename' && html`<div class="group rows"><${Field} id="op-name" label="Name" value=${fields.name}
+      ${kind === 'rename' && html`<div class="group rows"><${Field} id="op-name" label=${t('peoplepages-name')} value=${fields.name}
         onInput=${(e) => set({ name: e.target.value })} /></div>`}
       ${kind === 'use_lnaddress' && html`<div class="group rows">
-        ${asks && field === null && html`<p class="hint" role="status">Studio looks for LNURL addresses of this wallet…</p>`}
-        ${field && field.menu && html`<${ChoiceSelect} id="op-suggestion" label="LNURL address" value=${choice}
+        ${asks && field === null && html`<p class="hint" role="status">${t('peoplepages-studio-looks-for-lnurl-addresses')}</p>`}
+        ${field && field.menu && html`<${ChoiceSelect} id="op-suggestion" label=${t('peoplepages-lnurl-address')} value=${choice}
           options=${field.options} hint=${field.hints[choice]} onChange=${choose} />`}
         ${!(field && field.menu && choice !== OTHER_ADDRESS) && html`<${Field} id="op-address" label=${field && field.menu ? 'Other address' : 'LNURL address'} required mark=${!!(field && field.menu)}
-          hint=${field && field.hint ? `${field.hint} The address must pay the same wallet. Studio checks it.` : 'The address must pay the same wallet. Studio checks it.'}
+          hint=${field && field.hint ? `${field.hint} The address must pay the same wallet. Studio checks it.` : t('peoplepages-the-address-must-pay-the-same')}
           value=${fields.address} onInput=${(e) => set({ address: e.target.value })} />`}
       </div>`}
       ${kind === 'change_address' && html`<div class="group rows">${typeMenu}${addressFields}</div>`}
-      ${adding && html`<div class="group rows"><${ChoiceSelect} id="op-owner" label="Artist or label" value=${fields.owner} onChange=${chooseOwner}
-          placeholder="Select an artist or label" options=${memberChoices(feeds)} />
-        <${Field} id="op-percent" label="Percentage" type="number" min="1" max="99" step="1" required
-          hint="The share of the new recipient, from 1 to 99." value=${fields.percent} onInput=${(e) => set({ percent: e.target.value })} /></div>
+      ${adding && html`<div class="group rows"><${ChoiceSelect} id="op-owner" label=${t('peoplepages-artist-or-label')} value=${fields.owner} onChange=${chooseOwner}
+          placeholder=${t('peoplepages-select-an-artist-or-label')} options=${memberChoices(feeds)} />
+        <${Field} id="op-percent" label=${t('peoplepages-percentage')} type="number" min="1" max="99" step="1" required
+          hint=${t('peoplepages-the-share-of-the-new')} value=${fields.percent} onInput=${(e) => set({ percent: e.target.value })} /></div>
         <div class="group rows"><details class="disclosure">
-          <summary class="link-row"><span class="label">Recipient</span><span class="summary">${walletDetailsLine(fields)}</span></summary>
+          <summary class="link-row"><span class="label">${t('peoplepages-recipient')}</span><span class="summary">${walletDetailsLine(fields)}</span></summary>
           <div class="form">${typeMenu}
-            <${Field} id="op-name" label="Name" value=${fields.name} onInput=${(e) => set({ name: e.target.value })} />
+            <${Field} id="op-name" label=${t('peoplepages-name')} value=${fields.name} onInput=${(e) => set({ name: e.target.value })} />
             ${addressFields}</div>
         </details></div>`}
-      <${FeedChecks} rows=${rows} setRows=${setRows} empty=${adding ? 'This artist or label has no release.' : kind === 'use_lnaddress' ? 'No feed needs this change.' : 'No feed uses this wallet.'} />
+      <${FeedChecks} rows=${rows} setRows=${setRows} empty=${adding ? t('peoplepages-this-artist-or-label-has') : kind === 'use_lnaddress' ? t('peoplepages-no-feed-needs-this-change') : t('peoplepages-no-feed-uses-this-wallet')} />
       ${sheet.note && html`<p class="hint">${sheet.note}</p>`}
       <${ErrorNotice} error=${error} />
     </div>
@@ -2240,13 +2241,13 @@ export function WalletPage({ recipient, feeds, go }) {
     <${ErrorNotice} error=${error} />
     <header class="recipient-head"><h1>${breakParts(row.title).map((part, i) => html`${i > 0 && html`<wbr />`}${part}`)}</h1>
       ${addressLines(recipient).map((line) => html`<p class="hint" key=${line.address || line.label}>${line.label}${line.address && html` <span class="mono" data-fit-allow-break>${line.address}</span>`}${line.account && ` · account ${line.account}`}${line.suffix || ''}</p>`)}</header>
-    <section class="page-section"><h2>Person</h2><div class="group"><${ListRow} title=${PERSON_SECTION_TITLE} lines=${[PERSON_SECTION_LINE]}
+    <section class="page-section"><h2>${t('peoplepages-person')}</h2><div class="group"><${ListRow} title=${PERSON_SECTION_TITLE} lines=${[PERSON_SECTION_LINE]}
       onClick=${() => setPersonSheet(true)} /></div></section>
-    <section class="page-section"><h2>Change your feeds</h2><div class="group">${walletActions(recipient).map((action) => html`<${ListRow}
+    <section class="page-section"><h2>${t('peoplepages-change-your-feeds')}</h2><div class="group">${walletActions(recipient).map((action) => html`<${ListRow}
       key=${action.kind} title=${action.label} lines=${[action.line]} disabled=${action.kind !== 'add' && !used}
       onClick=${() => setSheet(action.kind)} />`)}</div></section>
-    ${uses === null && !error && html`<p class="empty" role="status">Loading the feeds…</p>`}
-    ${uses !== null && uses.length === 0 && html`<p class="empty">No feed uses this wallet. Add to All Releases puts it in feeds.</p>`}
+    ${uses === null && !error && html`<p class="empty" role="status">${t('peoplepages-loading-the-feeds')}</p>`}
+    ${uses !== null && uses.length === 0 && html`<p class="empty">${t('peoplepages-no-feed-uses-this-wallet-add')}</p>`}
     <${WalletSheet} kind=${sheet} recipient=${recipient} uses=${uses || []} feeds=${feeds} go=${go} onClose=${() => setSheet(null)} />
     <${WalletPersonSheet} open=${personSheet} recipient=${recipient} go=${go} onClose=${() => setPersonSheet(false)} />
   </section></div>`;
@@ -2286,12 +2287,12 @@ function WalletPersonForm({ recipient, go, onCancel }) {
   const row = recipientRow(recipient);
   return html`<header>
       <h2 id="wallet-person-title">${addToTitle(title)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
-      ${state && html`<div class="group rows">${state.showPerson && html`<${ChoiceSelect} id="wallet-person" label="Person" value=${state.personId} placeholder="Select a person"
+      ${state && html`<div class="group rows">${state.showPerson && html`<${ChoiceSelect} id="wallet-person" label=${t('peoplepages-person')} value=${state.personId} placeholder=${t('peoplepages-select-a-person')}
           options=${checkSheetChoices(people || [])} onChange=${(personId) => setState({ ...state, personId })} />`}
-        ${state.personId === NEW_PERSON && html`<${Field} id="wallet-person-name" label="Name" required mark=${!!state.showPerson} value=${state.name}
+        ${state.personId === NEW_PERSON && html`<${Field} id="wallet-person-name" label=${t('peoplepages-name')} required mark=${!!state.showPerson} value=${state.name}
           onInput=${(e) => setState({ ...state, name: e.target.value })} />`}</div>
       `}
       <div class="group rows">${row.lines.map((line, i) => html`<div class="link-row static" key=${i}><span class="text">
@@ -2300,7 +2301,7 @@ function WalletPersonForm({ recipient, go, onCancel }) {
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" onClick=${onCancel}>Cancel</button>
-      <button class="button primary" type="button" disabled=${busy || !state || !walletToPersonReady(state)} onClick=${submit}>${busy ? 'Working…' : state ? walletToPersonLabel(state) : 'Loading…'}</button>
+      <button class="button" type="button" onClick=${onCancel}>${t('peoplepages-cancel')}</button>
+      <button class="button primary" type="button" disabled=${busy || !state || !walletToPersonReady(state)} onClick=${submit}>${busy ? t('peoplepages-working') : state ? walletToPersonLabel(state) : t('peoplepages-loading')}</button>
     </footer>`;
 }

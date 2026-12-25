@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
-const source = (name) => readFileSync(new URL(`../ui/${name}`, import.meta.url), 'utf8');
+const source = shownSource;
 
 test('feed terms have their task 184 hints', () => {
   const editor = source('editor.js');

@@ -2,41 +2,43 @@
 // items 1 and 2). The module has no Preact, so that the Node tests can
 // import it.
 
+import { t } from './text.js';
+
 export const ERROR_STEPS = Object.freeze({
-  keyring_not_saved: { step: 'Studio made the vault. It asks for the passphrase at each start.', needsUser: true },
-  feed_address_not_public: { step: 'Studio can read only a public address. Type the public address of the feed.', needsUser: true },
-  index_answer_too_large: { step: 'Music Index gave an answer that is too large for Studio. Try again later.', needsUser: false },
-  host_permission_denied: { step: 'The file host refused to let Studio change this folder. Give the login write permission on the folder, or select a different folder.', needsUser: true },
-  write_not_verified: { step: 'Studio wrote the files, but the file host does not show them as Studio wrote them. Try again. If this occurs again, examine the files on the file host.', needsUser: false },
-  download_no_space: { step: 'There is not enough free disk space for this download. Make space free, or change "Free space to keep, in MB" in Settings.', needsUser: true },
-  service_error: { step: 'The other server gave an error. Try again later.', needsUser: false },
-  offline: { step: 'Make sure that Studio is still running, then try again.', needsUser: false },
-  network: { step: 'Check the internet connection, then try again.', needsUser: false },
-  not_reachable: { step: 'Check the internet connection, then try again.', needsUser: false },
-  public_address_status: { step: 'Upload the file to that address, or correct the public address of the file host.', needsUser: true },
-  host_unavailable: { step: 'The file host did not answer. Check the connection, then try again.', needsUser: false },
-  host_unauthorized: { step: 'The file host refused the login. Check the login of the file host in File hosts.', needsUser: true },
-  host_key_missing: { step: 'Open File hosts, then select Enter the Key on this file host.', needsUser: true },
-  vault_locked: { step: 'Unlock the vault, then try again.', needsUser: true },
-  signature_required: { step: 'Connect your Nostr signer, then try again.', needsUser: true },
-  draft_not_saved: { step: 'Studio could not save the edits of the page. Close this sheet, save the edits, then try again.', needsUser: true },
-  stale_revision: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
-  folder_copy_not_uploaded: { step: 'Select Keep My Copy or Use the Hosted File.', needsUser: true },
-  feed_file_missing: { step: 'The file host has no file at the path of this feed. Put the file back, then select Try Again.', needsUser: true },
-  folder_not_read: { step: 'Read the feed again with Read Again on the page, then do the change again.', needsUser: true },
-  diff_not_approved: { step: 'The draft changed after Review. Review the feed again.', needsUser: true },
-  conflict: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
-  host_path_has_other_file: { step: 'In File hosts, select Show All Files… in the menu of the file host. Delete the file at the path of this feed, then try again.', needsUser: true },
-  host_path_of_feed: { step: 'Give the file a different name, then try again.', needsUser: true },
-  read_only: { step: 'Studio cannot change this feed. It is read-only.', needsUser: true },
-  in_change_set: { step: 'Write or discard the changes first.', needsUser: true },
-  no_public_address: { step: 'Give this file host a public address in File hosts.', needsUser: true },
-  address_not_public: { step: 'Give this file host a public address in File hosts.', needsUser: true },
-  too_large: { step: 'The file is too large. Use a smaller file.', needsUser: true },
-  download_limit: { step: 'The file is too large. Use a smaller file, or change "Largest download, in MB" in Settings.', needsUser: true },
-  public_read_failed: { step: 'Studio could not read the feed at its public address. Try again later.', needsUser: false },
-  move_read_failed: { step: 'Studio could not read the feed at its new address. Try again later.', needsUser: false },
-  index_unreachable: { step: 'Studio cannot read Music Index now. Try again.', needsUser: false },
+  keyring_not_saved: { get step() { return t('errors-studio-made-the-vault-it'); }, needsUser: true },
+  feed_address_not_public: { get step() { return t('errors-studio-can-read-only-a'); }, needsUser: true },
+  index_answer_too_large: { get step() { return t('errors-music-index-gave-an-answer'); }, needsUser: false },
+  host_permission_denied: { get step() { return t('errors-the-file-host-refused-to'); }, needsUser: true },
+  write_not_verified: { get step() { return t('errors-studio-wrote-the-files-but'); }, needsUser: false },
+  download_no_space: { get step() { return t('errors-there-is-not-enough-free'); }, needsUser: true },
+  service_error: { get step() { return t('errors-the-other-server-gave-an'); }, needsUser: false },
+  offline: { get step() { return t('errors-make-sure-that-studio-is'); }, needsUser: false },
+  network: { get step() { return t('errors-check-the-internet-connection-then'); }, needsUser: false },
+  not_reachable: { get step() { return t('errors-check-the-internet-connection-then'); }, needsUser: false },
+  public_address_status: { get step() { return t('errors-upload-the-file-to-that'); }, needsUser: true },
+  host_unavailable: { get step() { return t('errors-the-file-host-did-not'); }, needsUser: false },
+  host_unauthorized: { get step() { return t('errors-the-file-host-refused-the'); }, needsUser: true },
+  host_key_missing: { get step() { return t('errors-open-file-hosts-then-select'); }, needsUser: true },
+  vault_locked: { get step() { return t('errors-unlock-the-vault-then-try'); }, needsUser: true },
+  signature_required: { get step() { return t('errors-connect-your-nostr-signer-then'); }, needsUser: true },
+  draft_not_saved: { get step() { return t('errors-studio-could-not-save-the'); }, needsUser: true },
+  stale_revision: { get step() { return t('errors-the-page-changed-in-a'); }, needsUser: true },
+  folder_copy_not_uploaded: { get step() { return t('errors-select-keep-my-copy-or'); }, needsUser: true },
+  feed_file_missing: { get step() { return t('errors-the-file-host-has-no'); }, needsUser: true },
+  folder_not_read: { get step() { return t('errors-read-the-feed-again-with'); }, needsUser: true },
+  diff_not_approved: { get step() { return t('errors-the-draft-changed-after-review'); }, needsUser: true },
+  conflict: { get step() { return t('errors-the-page-changed-in-a'); }, needsUser: true },
+  host_path_has_other_file: { get step() { return t('errors-in-file-hosts-select-show'); }, needsUser: true },
+  host_path_of_feed: { get step() { return t('errors-give-the-file-a-different'); }, needsUser: true },
+  read_only: { get step() { return t('errors-studio-cannot-change-this-feed'); }, needsUser: true },
+  in_change_set: { get step() { return t('errors-write-or-discard-the-changes'); }, needsUser: true },
+  no_public_address: { get step() { return t('errors-give-this-file-host-a'); }, needsUser: true },
+  address_not_public: { get step() { return t('errors-give-this-file-host-a'); }, needsUser: true },
+  too_large: { get step() { return t('errors-the-file-is-too-large'); }, needsUser: true },
+  download_limit: { get step() { return t('errors-the-file-is-too-large-use'); }, needsUser: true },
+  public_read_failed: { get step() { return t('errors-studio-could-not-read-the'); }, needsUser: false },
+  move_read_failed: { get step() { return t('errors-studio-could-not-read-the-feed'); }, needsUser: false },
+  index_unreachable: { get step() { return t('errors-studio-cannot-read-music-index'); }, needsUser: false },
 });
 
 // A new try can fix a failure with no answer or with an error of the server.
@@ -56,7 +58,7 @@ const MESSAGE_IS_STEP = new Set(['bad_address', 'role_taken', 'no_index_match', 
 
 export function errorStep(error) {
   if (MESSAGE_IS_STEP.has(error?.code) && error.message) return error.message;
-  return ERROR_STEPS[error?.code]?.step || 'Try again. If the error stays, restart Studio.';
+  return ERROR_STEPS[error?.code]?.step || t('errors-try-again-if-the-error');
 }
 
 export function retryHelps(error) {
@@ -70,7 +72,7 @@ export const cannotOpen = (draft) => draft?.status === 'load_failed' || OPEN_ERR
 // A draft that did not load can hold edits, so no text says that it has none.
 export const draftOpenFailureTitle = (draft, music = false) => (draft?.error?.code === 'feed_file_missing'
   ? `Studio could not open the ${music ? 'release' : 'feed'} file.`
-  : 'Studio could not open the draft.');
+  : t('errors-studio-could-not-open-the'));
 
 // The codes whose step refers to the path or the address of the core message,
 // so the text shows the message before the step (ADR 0360 items 11 and 16).
@@ -86,7 +88,7 @@ export function writeFailParts(error, signText) {
   const raw = error?.details?.detail || error?.message || null;
   const namesPlace = NAMES_ITS_PLACE.has(error?.code);
   let text;
-  if (error?.code === 'conflict') text = 'The hosted file changed after the draft started. Studio did not write this feed.';
+  if (error?.code === 'conflict') text = t('errors-the-hosted-file-changed-after');
   else if (namesPlace) text = error.message ? `${error.message}. ${step}` : step;
   else if (signText) text = signText;
   // This step says that Studio wrote the files, so the first sentence is not true for it.

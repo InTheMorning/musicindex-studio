@@ -1,6 +1,8 @@
 // The collections of the desktop app (ADR 0149). This module has no Preact
 // and no browser state. The core keeps the list and applies each rule.
 
+import { t } from './text.js';
+
 // The text of the row at the bottom of the left panel, or null. The row shows
 // when the list has more than one collection (ADR 0176 item 12).
 export function collectionMark(collections) {
@@ -15,7 +17,7 @@ export function switchCollectionRows(collections) {
     folder: collection.folder,
     name: collection.name,
     open: collection.open === true,
-    status: collection.open === true ? 'Open now' : null,
+    status: collection.open === true ? t('collectionlist-open-now') : null,
     action: collection.open === true ? null : 'open',
   }));
 }
@@ -31,21 +33,21 @@ function feedsText(collection) {
 export function collectionRow(collection) {
   const actions = collection.open
     ? [
-        { label: 'Rename…', action: 'rename' },
-        { label: 'Copy…', action: 'copy' },
-        { label: 'Export…', action: 'export' },
+        { label: t('collectionlist-rename'), action: 'rename' },
+        { label: t('collectionlist-copy'), action: 'copy' },
+        { label: t('collectionlist-export'), action: 'export' },
       ]
     : [
-        { label: 'Open', action: 'open' },
-        { label: 'Rename…', action: 'rename' },
-        { label: 'Export…', action: 'export' },
-        { label: 'Replace with a File…', action: 'replace' },
-        { label: 'Delete…', action: 'delete', separatorBefore: true, destructive: true },
+        { label: t('collectionlist-open'), action: 'open' },
+        { label: t('collectionlist-rename'), action: 'rename' },
+        { label: t('collectionlist-export'), action: 'export' },
+        { label: t('collectionlist-replace-with-a-file'), action: 'replace' },
+        { label: t('collectionlist-delete'), action: 'delete', separatorBefore: true, destructive: true },
       ];
   return {
     name: collection.name,
     line: feedsText(collection),
-    badge: collection.open ? 'Current' : null,
+    badge: collection.open ? t('collectionlist-current') : null,
     actions,
   };
 }
@@ -53,8 +55,8 @@ export function collectionRow(collection) {
 // The actions below the collection list (ADR 0183 item 5).
 export function collectionSectionActions() {
   return [
-    { label: 'New Collection…', action: 'new' },
-    { label: 'Import an Account File…', action: 'import' },
+    { label: t('collectionlist-new-collection'), action: 'new' },
+    { label: t('collectionlist-import-an-account-file'), action: 'import' },
   ];
 }
 
@@ -68,11 +70,11 @@ export function collectionAction(kind, collection) {
   const count = feedsText(collection);
   switch (kind) {
     case 'rename': return {
-      title: 'Rename Collection',
+      title: t('collectionlist-rename-collection'),
       start: name,
-      lines: ['Only the name changes. The files stay where they are.'],
-      primary: 'Rename',
-      busy: 'Renaming…',
+      lines: [t('collectionlist-only-the-name-changes-the')],
+      primary: t('collectionlist-rename-2'),
+      busy: t('collectionlist-renaming'),
       destructive: false,
       exportFirst: false,
       file: false,
@@ -83,10 +85,10 @@ export function collectionAction(kind, collection) {
       lines: [
         `${count ? `${name} holds ${count} now. ` : ''}Studio reads the file first, and a file that is not good changes nothing.`,
         `After a good read, ${GOES} of the file take the place of the current ones. Nothing changes on a file host.`,
-        'The vault of the file opens with a method of the file, not with the method of the vault that goes.',
+        t('collectionlist-the-vault-of-the-file'),
       ],
-      primary: 'Replace Collection',
-      busy: 'Replacing…',
+      primary: t('collectionlist-replace-collection'),
+      busy: t('collectionlist-replacing'),
       destructive: true,
       exportFirst: true,
       file: true,
@@ -96,10 +98,10 @@ export function collectionAction(kind, collection) {
       start: null,
       lines: [
         `${count ? `${name} holds ${count}. ` : ''}Studio removes ${GOES} from this computer. You cannot get them back.`,
-        'Nothing changes on a file host.',
+        t('collectionlist-nothing-changes-on-a-file'),
       ],
-      primary: 'Delete Collection',
-      busy: 'Deleting…',
+      primary: t('collectionlist-delete-collection'),
+      busy: t('collectionlist-deleting'),
       destructive: true,
       exportFirst: true,
       file: false,
@@ -121,27 +123,27 @@ export function collectionSheet(kind, open, size) {
       start: `${open} copy`,
       lines: [`The copy needs ${size} on this computer. It holds the feeds, the drafts, the versions, the people, the library and the vault. It holds no connected app and no queued announcement.`],
       warning: {
-        strong: 'This copy can write to the same file hosts.',
+        strong: t('collectionlist-this-copy-can-write-to'),
         text: `A write from the copy changes the real feed. The passphrase of the copy is the passphrase of ${open}.`,
       },
-      primary: 'Copy and Open',
-      busy: 'Copying…',
+      primary: t('collectionlist-copy-and-open'),
+      busy: t('collectionlist-copying'),
     };
     case 'import': return {
-      title: 'Import an Account File',
+      title: t('collectionlist-import-an-account-file-2'),
       start: '',
-      lines: ['Studio makes a new collection and opens it. Then select Import an Account on its first page. No import replaces data.'],
+      lines: [t('collectionlist-studio-makes-a-new-collection')],
       warning: null,
-      primary: 'Make and Open',
-      busy: 'Making…',
+      primary: t('collectionlist-make-and-open'),
+      busy: t('collectionlist-making'),
     };
     default: return {
-      title: 'New Collection',
+      title: t('collectionlist-new-collection-2'),
       start: '',
-      lines: ['A new collection has its own feeds, its own library and its own vault, with its own passphrase.'],
+      lines: [t('collectionlist-a-new-collection-has-its')],
       warning: null,
-      primary: 'Make and Open',
-      busy: 'Making…',
+      primary: t('collectionlist-make-and-open'),
+      busy: t('collectionlist-making'),
     };
   }
 }

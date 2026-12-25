@@ -3,6 +3,7 @@
 // and no browser state. `editor.js` shows the sheets.
 import { writableIds } from './recipients.js';
 import { isEditable, isPublisher, isPlaylist, isPodcast, roleWord, headingIndex, placeText, feedKind, byName, compareNames, nameMatches, hasRole as hasAnyRole } from './shell.js';
+import { t } from './text.js';
 
 // The prefix of the value that opens the form of a new page (ADR 0240 item
 // 14). The rest of the value is the role of the new page.
@@ -19,7 +20,7 @@ function pagesOf(feeds, role) {
 }
 
 function pageTitle(feed) {
-  return feed.title || feed.path || 'Untitled page';
+  return feed.title || feed.path || t('movepages-untitled-page');
 }
 
 // The IDs of the pages above `page`, at any depth.
@@ -41,20 +42,20 @@ function ancestors(feeds, page) {
 // the hint. The `action` is the name that the route of packet 251c reads.
 const PAGE_SHEETS = {
   sign_to_label: {
-    question: (name) => `Which label releases ${name}?`, button: 'Sign', pick: 'label', search: 'Search for a label',
-    list: 'Releases on the new label', none: 'Select a label.', keeps: 'label',
+    question: (name) => `Which label releases ${name}?`, get button() { return t('movepages-sign'); }, pick: 'label', get search() { return t('movepages-search-for-a-label'); },
+    get list() { return t('movepages-releases-on-the-new-label'); }, get none() { return t('movepages-select-a-label'); }, keeps: 'label',
   },
   change_label: {
-    question: (name) => `Which label releases ${name}?`, button: 'Change Label', pick: 'label', search: 'Search for a label',
-    list: 'Releases on the new label', none: 'Select a label.', keeps: 'label',
+    question: (name) => `Which label releases ${name}?`, get button() { return t('movepages-change-label'); }, pick: 'label', get search() { return t('movepages-search-for-a-label'); },
+    get list() { return t('movepages-releases-on-the-new-label'); }, get none() { return t('movepages-select-a-label'); }, keeps: 'label',
   },
   go_independent: {
-    question: (name) => `Make ${name} independent`, button: 'Go Independent', pick: null, search: null,
-    list: 'Releases with no label after the change', none: '', keeps: 'label',
+    question: (name) => `Make ${name} independent`, get button() { return t('movepages-go-independent'); }, pick: null, search: null,
+    get list() { return t('movepages-releases-with-no-label-after'); }, none: '', keeps: 'label',
   },
   change_publisher: {
-    question: (name) => `Who publishes ${name}?`, button: 'Change Publisher', pick: 'hosting', search: 'Search for a publisher',
-    list: 'Releases that change publisher', none: 'Select a publisher.', keeps: 'publisher',
+    question: (name) => `Who publishes ${name}?`, get button() { return t('movepages-change-publisher'); }, pick: 'hosting', get search() { return t('movepages-search-for-a-publisher'); },
+    get list() { return t('movepages-releases-that-change-publisher'); }, get none() { return t('movepages-select-a-publisher'); }, keeps: 'publisher',
   },
 };
 
@@ -80,20 +81,20 @@ export function pageActions(page, feeds) {
   const above = [...ancestors(feeds, page)].map((id) => (feeds || []).find((feed) => feed.id === id)).filter(Boolean);
   const publisher = {
     id: 'change_publisher',
-    label: above.some((feed) => hasRole(feed, 'hosting')) ? 'Change publisher…' : 'Choose a publisher…',
+    label: above.some((feed) => hasRole(feed, 'hosting')) ? t('movepages-change-publisher-2') : t('movepages-choose-a-publisher'),
   };
   if (rank === LABEL_RANK) return [publisher];
   return (page.parent_ids || []).some((id) => hasRole((feeds || []).find((feed) => feed.id === id) || {}, 'label'))
-    ? [{ id: 'change_label', label: 'Change label…' }, { id: 'go_independent', label: 'Go independent…' }]
-    : [{ id: 'sign_to_label', label: 'Sign to a label…' }, publisher];
+    ? [{ id: 'change_label', label: t('movepages-change-label-2') }, { id: 'go_independent', label: t('movepages-go-independent-2') }]
+    : [{ id: 'sign_to_label', label: t('movepages-sign-to-a-label') }, publisher];
 }
 
 // The Catalog row menu follows ADR 0349 items 4 to 6.
 export function catalogRowMenu(page, feeds) {
   return [
-    { id: 'open', label: 'Open' },
+    { id: 'open', label: t('movepages-open') },
     ...pageActions(page, feeds),
-    { id: 'retire', label: 'Retire or Remove…', destructive: true, separatorBefore: true },
+    { id: 'retire', label: t('movepages-retire-or-remove'), destructive: true, separatorBefore: true },
   ];
 }
 
@@ -104,23 +105,23 @@ export function catalogRowMenu(page, feeds) {
 export function headMenuItems(actions, { canRefresh = false, busy = false, versions = false } = {}) {
   if (versions) {
     const refresh = headMenuItems([], { canRefresh, busy });
-    return [...actions, { id: 'versions', label: 'Versions', separatorBefore: actions.length > 0 }, ...refresh];
+    return [...actions, { id: 'versions', label: t('movepages-versions'), separatorBefore: actions.length > 0 }, ...refresh];
   }
   if (!canRefresh) return actions;
-  return [...actions, { id: 'refresh', label: busy ? 'Refreshing…' : 'Refresh', disabled: busy, separatorBefore: actions.length > 0 }];
+  return [...actions, { id: 'refresh', label: busy ? t('movepages-refreshing') : t('movepages-refresh'), disabled: busy, separatorBefore: actions.length > 0 }];
 }
 
 // The narrow page menu opens the outline first (ADR 0319 items 7 and 9).
 export function tabRowMenuItems(feed, headMenu) {
   if (isPublisher(feed) || !isEditable(feed)) return headMenu;
-  return [{ id: 'outline', label: isPlaylist(feed) || isPodcast(feed) ? 'Sections' : 'Tracks and Sections' },
+  return [{ id: 'outline', label: isPlaylist(feed) || isPodcast(feed) ? t('movepages-sections') : t('movepages-tracks-and-sections') },
     ...headMenu.map((entry, index) => index === 0 ? { ...entry, separatorBefore: true } : entry)];
 }
 
 export function narrowHeadMenuItems(feed, headMenu, musicIndexLink) {
   const items = tabRowMenuItems(feed, headMenu);
   const addressItems = [];
-  if (feed.public_url) addressItems.push({ id: 'copy-address', label: 'Copy the Feed Address' });
+  if (feed.public_url) addressItems.push({ id: 'copy-address', label: t('movepages-copy-the-feed-address') });
   if (musicIndexLink) addressItems.push({ id: 'music-index', label: musicIndexLink.text,
     ...(musicIndexLink.href ? { href: musicIndexLink.href } : { disabled: true }) });
   // The separator shows only between the two groups of items.
@@ -156,7 +157,7 @@ export function pageSheet(page, action) {
 // page with the role hosting and no publisher above it publishes its own
 // releases, as in the place text of the core.
 export function pageNow(page, feeds) {
-  return placeText(page, feeds) || (hasRole(page, 'hosting') ? `Published by ${pageTitle(page)}` : 'Self-published');
+  return placeText(page, feeds) || (hasRole(page, 'hosting') ? `Published by ${pageTitle(page)}` : t('movepages-self-published'));
 }
 
 const countWords = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -180,12 +181,12 @@ export function pageChoiceRows(feeds, page, action, query = '') {
   if (sheet.pick === 'hosting') {
     // A page with the role hosting publishes its own releases.
     const none = !hasRole(page, 'hosting') && !(feeds || []).some((feed) => above.has(feed.id) && hasRole(feed, 'hosting'));
-    const label = 'Self-published';
+    const label = t('movepages-self-published');
     if (nameMatches([label], query)) rows.unshift({ id: null, title: label, dot: null, sub: '', now: none });
   }
   return [
-    { title: 'New', rows: [{ id: `${NEW_PAGE_PREFIX}${sheet.pick}`, make: true, title: `+ Make a new ${sheet.pick === 'label' ? 'label' : 'publisher'} page` }] },
-    { title: sheet.pick === 'label' ? 'Labels' : 'Publishers', rows },
+    { title: t('movepages-new'), rows: [{ id: `${NEW_PAGE_PREFIX}${sheet.pick}`, make: true, title: `+ Make a new ${sheet.pick === 'label' ? 'label' : 'publisher'} page` }] },
+    { title: sheet.pick === 'label' ? t('movepages-labels') : t('movepages-publishers'), rows },
   ];
 }
 
@@ -194,7 +195,7 @@ export function pageReleaseRows(feeds, page, checked) {
   const byId = new Map((feeds || []).map((feed) => [feed.id, feed]));
   return (page.release_ids || []).map((id) => ({
     id,
-    title: byId.has(id) ? pageTitle(byId.get(id)) : 'Untitled release',
+    title: byId.has(id) ? pageTitle(byId.get(id)) : t('movepages-untitled-release'),
     checked: checked.includes(id),
   }));
 }
@@ -252,7 +253,7 @@ function andNames(names) {
 }
 
 function placePartWord(part) {
-  return part === 'artist' ? 'Artist' : part === 'label' ? 'Label' : 'Publisher';
+  return part === 'artist' ? t('movepages-artist') : part === 'label' ? t('movepages-label') : t('movepages-publisher');
 }
 
 function placeNames(names, part) {
@@ -271,7 +272,7 @@ export function pageSheetResult(page, action, selected, preview) {
   if (sheet.pick !== null && selected === undefined) return { ...none, hint: sheet.none };
   if (!preview) return none;
   const result = preview.result;
-  if (result.nothing_changes) return { ...none, hint: 'Nothing changes. Select a different one or a release.' };
+  if (result.nothing_changes) return { ...none, hint: t('movepages-nothing-changes-select-a-different') };
   const kept = result.kept_release_titles || [];
   const placeChanges = (result.place_changes || []).map((change) =>
     `${placePartWord(change.part)}: ${placeNames(change.now || [], change.part)} → ${placeNames(change.after || [], change.part)}`);
@@ -287,7 +288,7 @@ export function pageSheetResult(page, action, selected, preview) {
 // The Add sheet shows writable pages and starts with no selection (ADR 0254 items 18 to 21).
 // Each page below the sheet page has no row, because the core refuses it.
 export function gatherPagesModel(feeds, level, role, selected = [], query = '') {
-  const word = role === 'artist' ? 'Artist' : 'Label';
+  const word = role === 'artist' ? t('movepages-artist') : t('movepages-label');
   const signing = headingIndex(level) === LABEL_RANK;
   const text = query.trim();
   const rows = (feeds || []).filter((feed) => isPublisher(feed) && feed.connector_id
@@ -298,7 +299,7 @@ export function gatherPagesModel(feeds, level, role, selected = [], query = '') 
       id: feed.id,
       title: pageTitle(feed),
       releases: (feed.release_ids || []).length,
-      role: hasAnyRole(feed) ? feedKind(feed).label : 'No role',
+      role: hasAnyRole(feed) ? feedKind(feed).label : t('movepages-no-role'),
       place: pageNow(feed, feeds),
       checked: (selected || []).includes(feed.id),
       noRole: !hasAnyRole(feed),
@@ -309,7 +310,7 @@ export function gatherPagesModel(feeds, level, role, selected = [], query = '') 
     rows: rows.filter((row) => nameMatches([row.title], text)),
     selectedIds: rows.filter((row) => row.checked).map((row) => row.id),
     count,
-    button: signing ? 'Sign' : 'Publish',
+    button: signing ? t('movepages-sign') : t('movepages-publish'),
     ready: count > 0,
     note: rows.some((row) => row.checked && row.noRole) ? `A page with no role gets the role ${word}.` : null,
     result: count ? `All releases of the selected ${role === 'artist' ? 'artists' : 'labels'} ${signing ? 'then come out on' : 'are then published by'} ${pageTitle(level)}.` : null,
@@ -321,7 +322,7 @@ export function gatherPagesModel(feeds, level, role, selected = [], query = '') 
 // Map the core credits to field words (ADR 0257). No link rule runs here.
 export function releaseCreditFields(credits, feeds) {
   const followsLabel = credits.label !== null;
-  const followLabel = followsLabel ? 'Follow the Label Again' : 'Follow the Artist Page Again';
+  const followLabel = followsLabel ? t('movepages-follow-the-label-again') : t('movepages-follow-the-artist-page-again');
   // Hint texts: operator choice of 2026-12-05 (ADR 0257 items 2, 3 and 5).
   const menus = ['artist', 'label', 'hosting'].map((role) => {
     const key = role === 'hosting' ? 'publisher' : role;
@@ -332,11 +333,11 @@ export function releaseCreditFields(credits, feeds) {
     const others = credits[`other_${key}s`] || [];
     return {
       role, label: roleWord(role), value, changed: credits.changed_roles?.includes(role) === true,
-      placeholder: role === 'artist' && !selected ? 'Select an artist page' : null,
-      options: [...pages, ...(role === 'artist' ? [] : [['', role === 'label' ? 'Independent (no label)' : 'Self-published']]),
+      placeholder: role === 'artist' && !selected ? t('movepages-select-an-artist-page') : null,
+      options: [...pages, ...(role === 'artist' ? [] : [['', role === 'label' ? t('movepages-independent-no-label') : t('movepages-self-published')]]),
         [`${NEW_PAGE_PREFIX}${role}`, `New ${roleWord(role)} Page…`]],
-      hint: role === 'artist' ? 'For two artists, write both names in Release alias.'
-        : role === 'hosting' && !credits.publisher_follows ? 'You selected the publisher.' : null,
+      hint: role === 'artist' ? t('movepages-for-two-artists-write-both')
+        : role === 'hosting' && !credits.publisher_follows ? t('movepages-you-selected-the-publisher') : null,
       otherHint: others.length ? `Also linked in the file: ${others.map((page) => page.title).join(', ')}.` : null,
     };
   });
@@ -366,8 +367,8 @@ export function catalogReview(set) {
   const source = set.catalog_changes || [];
   const rows = source.map((row) => ({
     id: row.feed_id,
-    title: [row.title || 'Untitled feed', feedKind(row).label].filter(Boolean).join(' · '),
-    artistTitle: row.title || 'Untitled feed',
+    title: [row.title || t('movepages-untitled-feed'), feedKind(row).label].filter(Boolean).join(' · '),
+    artistTitle: row.title || t('movepages-untitled-feed'),
     placeChanges: (row.place_changes || []).map((change) => {
       return `${placePartWord(change.part)}: ${placeNames(change.now, change.part)} → ${placeNames(change.after, change.part)}`;
     }),
@@ -390,8 +391,8 @@ export function catalogReview(set) {
     }
   }
   return {
-    title: 'What changes',
-    feedsTitle: 'Feeds that Studio writes',
+    title: t('movepages-what-changes'),
+    feedsTitle: t('movepages-feeds-that-studio-writes'),
     rows: visible,
   };
 }

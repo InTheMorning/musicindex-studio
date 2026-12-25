@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { leftPanel } from '../ui/shell.js';
+import { shownSource } from './shown.mjs';
 
-const appText = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-const shellText = readFileSync(new URL('../ui/shell.js', import.meta.url), 'utf8');
+const appText = shownSource('app.js');
+const shellText = shownSource('shell.js');
 
 const panel = (extra) => leftPanel({
   view: { name: 'overview' }, feeds: [], model: null, vaultOpen: false, ...extra,

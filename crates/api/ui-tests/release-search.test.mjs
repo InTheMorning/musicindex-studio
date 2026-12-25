@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { releasesList, overviewModel } from '../ui/shell.js';
+import { shownSource } from './shown.mjs';
 
 const feeds = [
   { id: 1, title: 'Night Drive', medium: 'music', no_artist: true, publisher_ids: [], added_at: 2 },
@@ -41,8 +42,8 @@ test('an unmatched release search gives no rows', () => {
 });
 
 test('People and Releases use the shared SearchField', () => {
-  const people = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const people = shownSource('peoplepages.js');
+  const app = shownSource('app.js');
   const page = app.slice(app.indexOf('function OverviewPage('), app.indexOf('// The add menu of Overview'));
   assert.match(people, /<\$\{SearchField/);
   assert.doesNotMatch(people, /class="field search-field"/);

@@ -101,6 +101,7 @@ test('Use server type changes only the matching live item in the draft model', (
 import { readFileSync } from 'node:fs';
 import { fieldRows, guardRow, changeRow, KEY_WORDS, pathWord, inSentence, mergeRows, mergeReady } from '../ui/review.js';
 import { shortKey } from '../ui/nostrkey.js';
+import { shownSource } from './shown.mjs';
 
 const KEY = 'npub1' + 'q'.repeat(58);
 const credit = (role) => ({ op: 'changed', path: 'npub', entry: role, old: null, new: KEY });
@@ -392,7 +393,7 @@ test('Examine the Changes shows only with no result or with a result that is not
 });
 
 test('Review uses the shared segmented control for its view', () => {
-  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const source = shownSource('editor.js');
   const viewbar = source.match(/<div class="viewbar">([\s\S]*?)<\/div>\s*\$\{view === 'simplified'/)?.[1];
   assert.ok(viewbar, 'musicindex ADR 0051 R-SEG-1: keep the Review view bar.');
   assert.doesNotMatch(viewbar, /<select\b/, 'musicindex ADR 0051 R-SEG-1: replace the select with a segmented control.');
@@ -403,7 +404,7 @@ test('Review uses the shared segmented control for its view', () => {
 });
 
 test('ADR 0228 items 14 to 16: the Review sheet orders the diff, the file operations fold and the footer error', () => {
-  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const source = shownSource('editor.js');
   const sheet = source.slice(source.indexOf('function ReviewSheet('));
   const diffAt = sheet.indexOf('<${DiffView} diff=${diff} />');
   const opsAt = sheet.indexOf('<${HostOperations}');
@@ -502,7 +503,7 @@ test('missing file Review rows keep the core text and level (ADR 0352)', async (
 });
 
 test('Review keeps the file request in feed navigation (ADR 0352)', () => {
-  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const source = shownSource('editor.js');
   const review = source.slice(source.indexOf('function ReviewSheet('), source.indexOf('function ReviewSheet(') + 42000);
   assert.match(review, /go\(\{ name: 'feed', id: feedId, page: 'album', missingFile: row.finding \}\)/);
   assert.doesNotMatch(review, /studio-missing-file/);
@@ -519,15 +520,15 @@ test('file move Review rows keep each old address and core text', async () => {
 });
 
 test('both Review pages pass the typed title to the manual upload request', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
+  const app = shownSource('app.js');
   assert.match(editor, /<\$\{ManualUploadSheet\} feedId=\$\{feedId\}[^\n]+guidTexts=\$\{guidTexts\}/);
   assert.match(app, /<\$\{ManualUploadSheet\} feedId=\$\{manualUpload\.feedId\}[^>]+guidTexts=\$\{guidTexts\}/);
   assert.match(editor, /diff_id: approved\.id, confirm_guid_change: guidText\(guidTexts, feedId, approved\.guid_change\)/);
 });
 
 test('the manual upload sheet shows the GUID confirmation step', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const sheet = editor.slice(editor.indexOf('export function ManualUploadSheet('));
   assert.match(sheet, /guidUnconfirmed && html`<div class="notice error" role="alert">/);
   assert.match(sheet, /Type the feed title in Review\./);

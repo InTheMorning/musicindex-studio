@@ -5,61 +5,62 @@
 // (ADR 0065). This module only gives the text of what the core sends.
 
 import { localTime } from './outsidecheck.js';
+import { t } from './text.js';
 
 // The text of each condition. The keys are the variants of `Condition` in
 // `crates/core/src/move_link.rs`.
 export const CONDITION_TEXT = {
-  loop: 'The new addresses come back to an address that they visited, or go through more than 10 addresses.',
-  read_fails: 'That address does not give a correct feed, or Studio cannot read it.',
-  index_guid: 'Music Index has a different feed at that address.',
-  guid_mismatch: 'The feed at that address has a different podcast:guid, so it is a different feed.',
-  conflicting_names: 'The feed names two different new addresses.',
-  self_link_differs: 'That address is not the address of this feed.',
-  not_public: 'That address is not a public address, so apps cannot read it.',
+  get loop() { return t('movelink-the-new-addresses-come-back'); },
+  get read_fails() { return t('movelink-that-address-does-not-give'); },
+  get index_guid() { return t('movelink-music-index-has-a-different'); },
+  get guid_mismatch() { return t('movelink-the-feed-at-that-address'); },
+  get conflicting_names() { return t('movelink-the-feed-names-two-different'); },
+  get self_link_differs() { return t('movelink-that-address-is-not-the'); },
+  get not_public() { return t('movelink-that-address-is-not-a'); },
 };
 
 // Where the first address came from, and what can occur. The keys are the
 // variants of `LinkSource` (ADR 0126 item 28).
 export const SOURCE_TEXT = {
-  tag: 'This feed says that it moved to a new address, in the tag itunes:new-feed-url.',
-  self_link: 'The draft changes the address that this feed gives for itself, in its self link.',
-  move: 'You selected a move of this feed to a new address.',
+  get tag() { return t('movelink-this-feed-says-that-it'); },
+  get self_link() { return t('movelink-the-draft-changes-the-address'); },
+  get move() { return t('movelink-you-selected-a-move-of'); },
 };
 export const DANGER_TEXT = {
-  tag: 'An app or an index that follows the tag would lose your feed.',
-  self_link: 'An app or an index that follows the self link would lose your feed.',
-  move: 'After a move, apps and indexes go to that address, so they would lose your feed.',
+  get tag() { return t('movelink-an-app-or-an-index'); },
+  get self_link() { return t('movelink-an-app-or-an-index-that'); },
+  get move() { return t('movelink-after-a-move-apps-and'); },
 };
 // What the user can do. The repair buttons give the first choice.
 export const NEXT_TEXT = {
-  tag: 'To continue, remove the tag, or put a feed at that address.',
-  self_link: 'To continue, use the public address of this feed.',
-  move: 'To continue, correct the public address of the file host, or undo the move.',
+  get tag() { return t('movelink-to-continue-remove-the-tag'); },
+  get self_link() { return t('movelink-to-continue-use-the-public'); },
+  get move() { return t('movelink-to-continue-correct-the-public'); },
 };
 
 // The reason of each hop. The keys are the variants of `HopResult`.
 export const HOP_TEXT = {
-  feed: 'Gives a feed that names the next address.',
-  revisited: 'Already in this list. This is a loop.',
-  too_many_hops: 'The list has 10 addresses already. Studio did not read this address.',
-  not_a_feed: 'Does not give an RSS feed.',
-  gone: 'Gives the status 404 or 410. The file is not there.',
-  server_error: 'Gives a status that is not a success.',
-  unreachable: 'Studio could not connect.',
-  too_large: 'The file is too large.',
-  invalid_address: 'This is not an http or https address.',
-  not_public: 'This is not a public address.',
-  index_guid: 'Music Index has a different feed at this address.',
-  guid_mismatch: 'Has a different podcast:guid, or none.',
-  names_differ: 'Names other addresses than the draft.',
-  conflicting_names: 'Names two different new addresses.',
-  differs_from_draft: 'The self link differs from the address of the feed. Studio did not read it.',
+  get feed() { return t('movelink-gives-a-feed-that-names'); },
+  get revisited() { return t('movelink-already-in-this-list-this'); },
+  get too_many_hops() { return t('movelink-the-list-has-10-addresses'); },
+  get not_a_feed() { return t('movelink-does-not-give-an-rss'); },
+  get gone() { return t('movelink-gives-the-status-404-or'); },
+  get server_error() { return t('movelink-gives-a-status-that-is'); },
+  get unreachable() { return t('movelink-studio-could-not-connect'); },
+  get too_large() { return t('movelink-the-file-is-too-large'); },
+  get invalid_address() { return t('movelink-this-is-not-an-http'); },
+  get not_public() { return t('movelink-this-is-not-a-public'); },
+  get index_guid() { return t('movelink-music-index-has-a-different-feed'); },
+  get guid_mismatch() { return t('movelink-has-a-different-podcast-guid'); },
+  get names_differ() { return t('movelink-names-other-addresses-than-the'); },
+  get conflicting_names() { return t('movelink-names-two-different-new-addresses'); },
+  get differs_from_draft() { return t('movelink-the-self-link-differs-from'); },
 };
 
 // What the stage says about the state of the hosts (ADR 0126 items 17 and 18).
 export const STAGE_TEXT = {
-  1: 'Nothing changed on a file host.',
-  2: 'The feed stays at its address. The new file stays on the new file host, and the next write replaces it.',
+  get 1() { return t('movelink-nothing-changed-on-a-file'); },
+  get 2() { return t('movelink-the-feed-stays-at-its'); },
 };
 
 // The state of a feed that the user uploads by hand.
@@ -68,8 +69,8 @@ export const UPLOADED_TEXT = 'Studio did not record a write. A file that you upl
 // The label and the route of each repair (ADR 0126 item 20). The keys are
 // the variants of `Repair`.
 export const REPAIRS = {
-  use_public_address: { label: 'Use the Public Address', route: 'use-public-address' },
-  remove_tag: { label: 'Remove the Tag', route: 'remove-tag' },
+  use_public_address: { get label() { return t('movelink-use-the-public-address'); }, route: 'use-public-address' },
+  remove_tag: { get label() { return t('movelink-remove-the-tag'); }, route: 'remove-tag' },
 };
 
 export const REFUSAL_TITLE = 'Studio refuses this write.';
@@ -131,7 +132,7 @@ export function refusalView(refusal, uploaded = false) {
     text: Object.hasOwn(CONDITION_TEXT, refusal.condition) ? CONDITION_TEXT[refusal.condition] : UNKNOWN_CONDITION,
     danger: Object.hasOwn(DANGER_TEXT, refusal.source) ? DANGER_TEXT[refusal.source] : '',
     next: Object.hasOwn(NEXT_TEXT, refusal.source) ? NEXT_TEXT[refusal.source] : '',
-    indexLimit: refusal.condition === 'index_guid' ? 'If that entry is out of date, the operator of Music Index must correct it first.' : '',
+    indexLimit: refusal.condition === 'index_guid' ? t('movelink-if-that-entry-is-out') : '',
     state: uploaded ? UPLOADED_TEXT : Object.hasOwn(STAGE_TEXT, refusal.stage) ? STAGE_TEXT[refusal.stage] : '',
     hops: (refusal.hops || []).map((hop) => ({
       url: hop.url,

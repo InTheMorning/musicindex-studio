@@ -1,6 +1,8 @@
 // The sequence of the entries of a list (ADR 0081). It has no Preact and no
 // browser state, so that the Node tests can examine it (ADR 0042).
 
+import { t } from './text.js';
+
 // A new list with the entry at `from` moved to `to`. The entries between
 // the two positions move one position. A position out of the list gives the
 // list with no change.
@@ -28,15 +30,15 @@ export function moveAmong(list, slots, from, to) {
 // The available moves for a row in a track list (ADR 0296 item 29).
 export function trackMoves(index, count) {
   return [
-    ...(index > 0 ? [{ id: 'top', label: 'Move to the Top', to: 0 }, { id: 'up', label: 'Move Up', to: index - 1 }] : []),
-    ...(index < count - 1 ? [{ id: 'down', label: 'Move Down', to: index + 1 }, { id: 'bottom', label: 'Move to the Bottom', to: count - 1 }] : []),
+    ...(index > 0 ? [{ id: 'top', label: t('order-move-to-the-top'), to: 0 }, { id: 'up', label: t('order-move-up'), to: index - 1 }] : []),
+    ...(index < count - 1 ? [{ id: 'down', label: t('order-move-down'), to: index + 1 }, { id: 'bottom', label: t('order-move-to-the-bottom'), to: count - 1 }] : []),
   ];
 }
 
 // The replacement uses the file picker of the track (ADR 0351).
 export function trackMenu(index, count, live = false) {
   return [
-    ...(!live ? [{ id: 'replace-audio', label: 'Replace the Audio File…' }, { separator: true }] : []),
+    ...(!live ? [{ id: 'replace-audio', label: t('order-replace-the-audio-file') }, { separator: true }] : []),
     ...trackMoves(index, count),
   ];
 }

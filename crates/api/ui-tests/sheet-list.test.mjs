@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
 const uiDir = new URL('../ui/', import.meta.url);
 const list = JSON.parse(readFileSync(new URL('../../../tools/sheets.json', import.meta.url), 'utf8'));
@@ -14,7 +15,7 @@ const list = JSON.parse(readFileSync(new URL('../../../tools/sheets.json', impor
 function dialogComponents() {
   const out = [];
   for (const file of readdirSync(uiDir).filter((name) => name.endsWith('.js')).sort()) {
-    const text = readFileSync(new URL(file, uiDir), 'utf8');
+    const text = shownSource(file);
     const starts = [...text.matchAll(/^(?:export )?(?:async )?function ([A-Za-z0-9_]+)/gm)];
     starts.forEach((match, index) => {
       const body = text.slice(match.index, starts[index + 1]?.index ?? text.length);

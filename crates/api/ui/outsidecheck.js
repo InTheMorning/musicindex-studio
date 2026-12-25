@@ -3,6 +3,7 @@ import { unlinkedReleases, unlinkedPlaylists, otherFeeds, isPodcast, isPersonFee
 import { INDEX_READ_AGAIN_MS, INDEX_READ_AGAIN_MAX } from './releasemove.js';
 import { musicindexFeedUrl } from './people.js';
 import { neverWritten } from './writeresult.js';
+import { t } from './text.js';
 
 // The check for a change from outside Studio (ADR 0259). This module has no
 // Preact and no browser state. The core makes the comparison and gives the
@@ -14,7 +15,7 @@ export const OUTSIDE_LIMIT = 4;
 
 export const OUTSIDE_SETTING_LABEL = 'Check for outside changes';
 export const OUTSIDE_SETTING_HINT = 'When a page opens, Studio reads the public address of the feed, and a feed page also asks Music Index. The file hosts and Music Index can see these requests. Studio writes nothing because of this check.';
-export const NOT_SAVED_MARK = { icon: 'pencil', tone: 'changed', text: 'Not saved' };
+export const NOT_SAVED_MARK = { icon: 'pencil', tone: 'changed', get text() { return t('outsidecheck-not-saved'); } };
 
 // A new written version starts its own index check.
 export function reloadChecksIndex(event, feedId) {
@@ -26,14 +27,14 @@ export function reloadChecksIndex(event, feedId) {
 export function outsideMark(check) {
   if (!check || !check.state) return null;
   return check.state === 'moved'
-    ? { text: 'Moved to a new address', tone: 'warning' }
+    ? { text: t('outsidecheck-moved-to-a-new-address'), tone: 'warning' }
     : { text: directionText(check.direction), tone: 'warning' };
 }
 
 // The core gives the date direction (ADR 0343 items 3 and 14).
 function directionText(direction) {
-  return direction === 'newer' ? 'Public feed is newer'
-    : direction === 'older' ? 'Public feed is older' : 'Public feed differs';
+  return direction === 'newer' ? t('outsidecheck-public-feed-is-newer')
+    : direction === 'older' ? t('outsidecheck-public-feed-is-older') : t('outsidecheck-public-feed-differs');
 }
 
 const buildTime = (seconds) => seconds == null ? 'no date' : displayDateTime(seconds * 1000);
@@ -45,11 +46,11 @@ export function outsideNotice(check) {
   if (check.state === 'moved') {
     return {
       tone: 'warning',
-      strong: 'A different Studio moved this feed.',
-      text: 'New address',
+      strong: t('outsidecheck-a-different-studio-moved-this'),
+      text: t('outsidecheck-new-address'),
       address: check.new_url,
       host: check.new_host,
-      after: 'The old address has a pointer file.',
+      after: t('outsidecheck-the-old-address-has-a'),
       difference: check.connected === true,
       follow: true,
       // A return writes a pointer file at the new address, so it needs a
@@ -68,7 +69,7 @@ export function outsideNotice(check) {
     after: null,
     difference: false,
     buttons: check.draft_edited
-      ? ['Merge My Edits…', 'Take the New File, Discard My Edits…', 'Keep My Draft']
+      ? ['Merge My Edits…', 'Take the New File, Discard My Edits…', t('outsidecheck-keep-my-draft')]
       : ['Take the New File', 'Show What Changed'],
     keep: check.draft_edited === true,
     again: false,
@@ -78,7 +79,7 @@ export function outsideNotice(check) {
 
 // The writer line of an outside notice (ADR 0343 item 18).
 export function outsideWriterLine(writer) {
-  if (!writer || !writer.text) return 'Written by an unknown app';
+  if (!writer || !writer.text) return t('outsidecheck-written-by-an-unknown-app');
   const date = writer.written_at == null ? null : displayDateTime(writer.written_at * 1000);
   return `Written by ${writer.text}${date ? ` on ${date}` : ''}`;
 }
@@ -144,15 +145,15 @@ export function readOnlyHostNotice(feed) {
   if (!feed || feed.connector_id) return null;
   if (feed.host_for_address === true) {
     return {
-      text: 'A connected file host gives the address of this feed. Use it to edit the feed here.',
-      button: 'Use This File Host',
+      text: t('outsidecheck-a-connected-file-host-gives'),
+      button: t('outsidecheck-use-this-file-host'),
       use: true,
     };
   }
   if (feed.followed_move !== true) return null;
   return {
-    text: 'This Studio is not connected to the file host of this address. Connect it to edit the feed here.',
-    button: 'Connect a File Host…',
+    text: t('outsidecheck-this-studio-is-not-connected'),
+    button: t('outsidecheck-connect-a-file-host'),
     use: false,
   };
 }
@@ -161,10 +162,10 @@ export function readOnlyHostNotice(feed) {
 export function indexNotice(check) {
   if (!check || !check.index_url) return null;
   return {
-    strong: 'Music Index reads this feed from a different address.',
+    strong: t('outsidecheck-music-index-reads-this-feed'),
     index: check.index_url,
     own: check.own_url,
-    after: 'A different collection or a different tool can hold this feed.',
+    after: t('outsidecheck-a-different-collection-or-a'),
   };
 }
 
@@ -185,8 +186,8 @@ export function musicIndexLineEmpty(feed, link) {
 // answer exists (ADR 0220 items 1 to 3).
 export function releaseMusicIndexLink(feed, check) {
   if (!musicIndexCanHold(feed) || !check) return null;
-  if (check.held === true) return { href: musicindexFeedUrl(feed.podcast_guid), text: 'Open on musicindex.org' };
-  if (check.held === false) return { href: null, text: 'Not in the index yet' };
+  if (check.held === true) return { href: musicindexFeedUrl(feed.podcast_guid), text: t('outsidecheck-open-on-musicindex-org') };
+  if (check.held === false) return { href: null, text: t('outsidecheck-not-in-the-index-yet') };
   return null;
 }
 
@@ -214,21 +215,21 @@ function podpingLines(announcements, ownUrl, { again = false, nowSeconds = 0 } =
   return (announcements || []).map((announcement) => {
     const line = { url: announcement.url, state: announcement.state, tag: '', time: null, text: '' };
     if (announcement.state === 'waiting') {
-      line.tag = 'Waiting';
+      line.tag = t('outsidecheck-waiting');
       line.time = tagTime(announcement.send_at, nowSeconds);
     } else if (announcement.state === 'sent') {
-      line.tag = 'Sent';
+      line.tag = t('outsidecheck-sent');
       line.time = tagTime(announcement.finished_at, nowSeconds);
       const allowed = typeof again === 'function' ? again(announcement) : again;
-      if (ownUrl && allowed) line.action = 'Send the Podping Again';
+      if (ownUrl && allowed) line.action = t('outsidecheck-send-the-podping-again');
     } else if (announcement.state === 'failed') {
-      line.tag = 'Failed';
+      line.tag = t('outsidecheck-failed');
       line.time = tagTime(announcement.finished_at, nowSeconds);
       line.text = announcement.error || '';
-      if (ownUrl) line.action = 'Send the Podping Again';
+      if (ownUrl) line.action = t('outsidecheck-send-the-podping-again');
     } else if (announcement.state === 'not_sent') {
-      line.tag = 'Not sent';
-      if (ownUrl) line.action = 'Send the Podping';
+      line.tag = t('outsidecheck-not-sent');
+      if (ownUrl) line.action = t('outsidecheck-send-the-podping');
     }
     return line;
   });
@@ -285,20 +286,20 @@ export function writeNotice(check, { reads, nowSeconds, confirmedHere, since = 0
   if (write.index_read !== true && !writeNotRead(write)) return null;
   const time = localTime(write.written_at);
   if (write.index_read === true) {
-    return confirmedHere ? { kind: 'confirmed', tone: 'plain', strong: `Music Index has your write of ${time}.`, lines: [], dismiss: 'Dismiss' } : null;
+    return confirmedHere ? { kind: 'confirmed', tone: 'plain', strong: `Music Index has your write of ${time}.`, lines: [], dismiss: t('outsidecheck-dismiss') } : null;
   }
   const noReply = writeNotRead(write) && (reads >= INDEX_READ_AGAIN_MAX || writeAge(write, nowSeconds, since) > WRITE_NOTICE_AGE);
   // Only the state no_reply gives a sent line the action (ADR 0229 item 5).
   const lines = podpingLines(write.announcements, check.own_url, { again: noReply, nowSeconds });
   if (noReply) {
-    return { kind: 'no_reply', tone: 'plain', strong: `Music Index has not read your write of ${time} yet.`, lines, action: 'Check Again', dismiss: 'Dismiss' };
+    return { kind: 'no_reply', tone: 'plain', strong: `Music Index has not read your write of ${time} yet.`, lines, action: 'Check Again', dismiss: t('outsidecheck-dismiss') };
   }
   return {
     kind: 'waiting',
     tone: 'plain',
     strong: `You wrote this feed at ${time}. Music Index reads it after it gets the podping.`,
     lines,
-    dismiss: 'Dismiss',
+    dismiss: t('outsidecheck-dismiss'),
   };
 }
 
@@ -373,15 +374,15 @@ function isNotWritten(feed) {
 // mark: the id and the title of each (finding 113).
 export function notWrittenPages(feeds) {
   return (Array.isArray(feeds) ? feeds : []).filter(isNotWritten)
-    .map((feed) => ({ id: feed.id, label: feed.title || 'Untitled feed' }));
+    .map((feed) => ({ id: feed.id, label: feed.title || t('outsidecheck-untitled-feed') }));
 }
 
 // The marks of the left panel, from the most urgent (ADR 0259 item 15).
 export const STATE_MARKS = {
   outside: { icon: 'cloud-alert', tone: 'warning' },
-  pending: { icon: 'pencil', tone: 'changed', text: 'Changes not written' },
-  checking: { icon: 'spinner', tone: 'muted', text: 'Checking' },
-  unchecked: { icon: 'circle-dashed', tone: 'muted', text: 'Not checked' },
+  pending: { icon: 'pencil', tone: 'changed', get text() { return t('outsidecheck-changes-not-written'); } },
+  checking: { icon: 'spinner', tone: 'muted', get text() { return t('outsidecheck-checking'); } },
+  unchecked: { icon: 'circle-dashed', tone: 'muted', get text() { return t('outsidecheck-not-checked'); } },
 };
 
 // A feed is not checked when it has no result, or the read did not succeed
@@ -414,7 +415,7 @@ export function stateMark(feeds, results, running) {
     return {
       kind: 'outside',
       ...STATE_MARKS.outside,
-      text: moved ? 'Moved to a new address' : directionText(directions.size === 1 ? [...directions][0] : 'differs'),
+      text: moved ? t('outsidecheck-moved-to-a-new-address') : directionText(directions.size === 1 ? [...directions][0] : 'differs'),
     };
   }
   if (list.some(isNotWritten)) return { kind: 'pending', ...STATE_MARKS.pending };
@@ -433,7 +434,7 @@ export function checkingMark(feeds, running) {
 // The core gives each feed with its address, its folder address and the cause.
 // This function gives only the words.
 export function addressDifferenceRows(differences) {
-  const step = 'Open the release and examine its address.';
+  const step = t('outsidecheck-open-the-release-and-examine');
   return (differences || []).map((d) => ({
     id: d.id,
     title: d.title || d.path,

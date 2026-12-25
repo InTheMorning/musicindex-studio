@@ -3,6 +3,8 @@
 // examine it. The `signer` argument is an object with `signEvent`, such as
 // `window.nostr` of a NIP-07 signer.
 
+import { t } from './text.js';
+
 // An error of the signer step. `code` is the code that the Review sheet and
 // the tests read.
 export class SignError extends Error {
@@ -40,10 +42,10 @@ export async function signAll(events, signer, onProgress) {
     try {
       result = await signer.signEvent({ ...event });
     } catch (_) {
-      throw new SignError('signer_refused', 'The signer did not sign.');
+      throw new SignError('signer_refused', t('signing-the-signer-did-not-sign'));
     }
     if (!result || result.id !== event.id) {
-      throw new SignError('changed_event', 'The signer changed an event.');
+      throw new SignError('changed_event', t('signing-the-signer-changed-an-event'));
     }
     signed.push(result);
     if (onProgress) onProgress(signed.length, total);
@@ -82,7 +84,7 @@ export function signerNeed(options) {
   const { kind } = signerChoice(options);
   return {
     needed: ['connect', 'differs', 'loading'].includes(kind),
-    label: kind === 'differs' ? 'Connect a Different Signer' : 'Connect a Signer',
+    label: kind === 'differs' ? t('signing-connect-a-different-signer') : t('signing-connect-a-signer'),
   };
 }
 
@@ -103,16 +105,16 @@ export function signerView(answer) {
 // The text for each error code of the signer step. A code with no entry
 // shows in the general error notice.
 const SIGN_MESSAGES = {
-  no_signer: 'Studio found no signer. This write needs your signer. Connect a signer first.',
-  changed_event: 'Your signer changed an event. Studio wrote nothing.',
-  signer_refused: 'Your signer did not sign. Studio wrote nothing.',
-  plan_expired: 'The plan of this write expired. Examine the changes again, then write.',
-  signer_key_differs: 'The connected signer has a different key than this file host. Studio asked for no signature. Connect the signer of the file host.',
-  signer_not_connected: 'No signer is connected. Connect a signer, then write.',
-  signer_timeout: 'The signer gave no answer in time. Open the signer app and try again.',
-  signer_unavailable: 'Studio cannot reach the relay of the signer. Try again later.',
-  signer_rejected: 'The signer refused the request. Allow the request in the signer app and try again.',
-  signer_invalid: 'The signer gave an answer that Studio does not accept. Use a different signer.',
+  get no_signer() { return t('signing-studio-found-no-signer-this'); },
+  get changed_event() { return t('signing-your-signer-changed-an-event'); },
+  get signer_refused() { return t('signing-your-signer-did-not-sign'); },
+  get plan_expired() { return t('signing-the-plan-of-this-write'); },
+  get signer_key_differs() { return t('signing-the-connected-signer-has-a'); },
+  get signer_not_connected() { return t('signing-no-signer-is-connected-connect'); },
+  get signer_timeout() { return t('signing-the-signer-gave-no-answer'); },
+  get signer_unavailable() { return t('signing-studio-cannot-reach-the-relay'); },
+  get signer_rejected() { return t('signing-the-signer-refused-the-request'); },
+  get signer_invalid() { return t('signing-the-signer-gave-an-answer'); },
 };
 
 // `failedTitle` names the linked feed that the signer did not sign. Without

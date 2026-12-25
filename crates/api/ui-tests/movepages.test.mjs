@@ -7,6 +7,7 @@ import {
   startSelection, pageSheetResult, gatherPagesModel, catalogChangeCount, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody,
 } from '../ui/movepages.js';
+import { shownSource } from './shown.mjs';
 
 const roleKinds = {
   artist: { label: 'Artist', dot: 'artist' },
@@ -458,7 +459,7 @@ test('ADR 0349 gives a publisher only Open and retirement', () => {
 });
 
 test('ADR 0349 opens Settings and focuses each new retirement heading for two seconds', () => {
-  const text = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const text = shownSource('app.js');
   const start = text.indexOf("onSelect=${(entry) => {", text.indexOf('items=${rowMenu}'));
   const end = text.indexOf('}}', start);
   const handler = text.slice(start + 'onSelect=${'.length, end + 1);

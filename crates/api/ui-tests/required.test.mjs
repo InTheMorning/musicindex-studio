@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { missingRequired, requiredError } from '../ui/required.js';
+import { shownSource } from './shown.mjs';
 
-const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const source = (path) => (path.endsWith('.js') ? shownSource(path.replace('../ui/', '')) : readFileSync(new URL(path, import.meta.url), 'utf8'));
 
 test('required state and error text follow musicindex ADR 0111 R-REQUIRED-6', () => {
   assert.equal(missingRequired('', false), false,

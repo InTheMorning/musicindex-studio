@@ -1,23 +1,25 @@
 // Text and rows for the upload sheet (ADR 0293 items 14 to 22).
 
+import { t } from './text.js';
+
 export const MANUAL_UPLOAD_TEXT = {
   title: (host) => `Upload it yourself · ${host}`,
   progress: (done, count) => `${done} of ${count}`,
   upload: (host) => `Upload it to ${host}, then paste its address:`,
   different: (host) => `The file at this address is not the same file. ${host} can change a file.`,
   plannedAddress: (address) => `Upload the file to this planned address: ${address}`,
-  readFailed: 'Studio could not read this address.',
-  feedDifferent: 'The file at this address is not the file that Studio saved. Upload the saved file again.',
-  review: 'Review the Feed',
-  approve: 'Approve the Changes',
-  changedHint: 'The draft changed after Review. Review the feed again before the upload.',
-  reviewHint: 'Each file is on the file host. Studio put their addresses into the feed. Review the feed, then save it.',
-  filesNotChecked: 'Check each file row before you save the feed.',
+  get readFailed() { return t('manualupload-studio-could-not-read-this'); },
+  get feedDifferent() { return t('manualupload-the-file-at-this-address-is'); },
+  get review() { return t('manualupload-review-the-feed'); },
+  get approve() { return t('manualupload-approve-the-changes'); },
+  get changedHint() { return t('manualupload-the-draft-changed-after-review'); },
+  get reviewHint() { return t('manualupload-each-file-is-on-the'); },
+  get filesNotChecked() { return t('manualupload-check-each-file-row-before'); },
   addressBefore: (address) => `Before: ${address}`,
   addressNow: (address) => `Now: ${address}`,
   newAddress: (host) => `If ${host} can replace the earlier upload, do that and paste its address.`,
-  pasteAgain: 'Paste Again',
-  useNewAddress: 'Use the New Address',
+  get pasteAgain() { return t('manualupload-paste-again'); },
+  get useNewAddress() { return t('manualupload-use-the-new-address'); },
 };
 
 // Give the warning for a feed address that changed (ADR 0293 item 28).
@@ -50,9 +52,9 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
       address: row.replaces,
       text: `If ${host} can replace the file, upload the new file to that address. Paste its address.`,
     } : null,
-    text: row.kind === 'pointer_file' ? (row.matches === true ? '✓ Points to the new address' : 'Old file at this address')
-      : row.kind === 'written_file' ? (row.matches === true ? '✓ Uploaded'
-        : row.temporary ? (row.matches === false ? 'Not at its address yet' : null) : 'Old file at this address')
+    text: row.kind === 'pointer_file' ? (row.matches === true ? t('manualupload-points-to-the-new-address') : t('manualupload-old-file-at-this-address'))
+      : row.kind === 'written_file' ? (row.matches === true ? t('manualupload-uploaded')
+        : row.temporary ? (row.matches === false ? t('manualupload-not-at-its-address-yet') : null) : t('manualupload-old-file-at-this-address'))
       : row.status === 'wrong_address' ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)
       : row.status === 'open' && row.planned_address ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)
       : row.status === 'different' ? MANUAL_UPLOAD_TEXT.different(host)
@@ -71,7 +73,7 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
   return { rows: all, done, count: all.length, progress: MANUAL_UPLOAD_TEXT.progress(done, all.length) };
 }
 
-export function uploadProgress(view, progress, loading = 'Loading…') {
+export function uploadProgress(view, progress, loading = t('manualupload-loading')) {
   if (!view) return loading;
   return view.keeps_names ? null : progress;
 }
@@ -88,22 +90,22 @@ export function uploadSheetModel(view = {}, desktop = false) {
     autoCheck: localUpload,
     showCheckCount: !localUpload,
     title: localUpload ? `Upload ${(view.rows || []).length} ${(view.rows || []).length === 1 ? 'file' : 'files'} to ${view.host_name}` : null,
-    checkLabel: localUpload ? 'Check the Addresses' : 'Check',
-    folderLabel: folderUpload ? 'Show the Folder' : 'Show in Folder',
-    save: desktop ? (keepsNames && view.show_folder ? 'Show in Folder' : `Save ${count} ${count === 1 ? 'File' : 'Files'}`) : 'Download as .zip',
+    checkLabel: localUpload ? t('manualupload-check-the-addresses') : t('manualupload-check'),
+    folderLabel: folderUpload ? t('manualupload-show-the-folder') : t('manualupload-show-in-folder'),
+    save: desktop ? (keepsNames && view.show_folder ? t('manualupload-show-in-folder') : `Save ${count} ${count === 1 ? 'File' : 'Files'}`) : t('manualupload-download-as-zip'),
     saveFolder: desktop,
     download: !desktop && Boolean(view.zip_ticket),
     showFolder: desktop && Boolean(view.show_folder),
     // A folder file host already has each file in its folder, so its rows
     // need no save.
     saveFiles: desktop && count > 0 && (!keepsNames || !view.show_folder),
-    instruction: keepsNames ? (desktop ? 'Upload the folder to your site.' : 'Unzip it and upload the folder to your site.')
-      : 'Upload the files to your site, then paste their addresses.',
+    instruction: keepsNames ? (desktop ? t('manualupload-upload-the-folder-to-your') : t('manualupload-unzip-it-and-upload-the'))
+      : t('manualupload-upload-the-files-to-your'),
     check: keepsNames && Boolean(view.public_address),
     needsAddress: keepsNames && !view.public_address,
-    addressHint: 'Add the public address of the folder to check your upload.',
-    noMatch: 'This address matches no file of this release',
-    notAtAddress: 'Not at its address yet',
+    addressHint: t('manualupload-add-the-public-address-of'),
+    noMatch: t('manualupload-this-address-matches-no-file'),
+    notAtAddress: t('manualupload-not-at-its-address-yet'),
   };
 }
 

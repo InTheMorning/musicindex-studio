@@ -6,6 +6,8 @@
 // (each with `uri` and `protocol`), `content_links` (each with `href` and
 // `label`) and the entry key `_cid`.
 
+import { t } from './text.js';
+
 // The key of a live item: its GUID, or its client ID when it has no GUID.
 // The outline and the live item page use this key.
 export function liveKey(live) {
@@ -56,18 +58,18 @@ export function liveDot(status) {
 // The label of a status in the UI.
 export function statusLabel(status) {
   switch (status) {
-    case 'pending': return 'Planned';
-    case 'live': return 'Live now';
-    case 'ended': return 'Ended';
-    default: return 'No status';
+    case 'pending': return t('live-planned');
+    case 'live': return t('live-live-now');
+    case 'ended': return t('live-ended');
+    default: return t('live-no-status');
   }
 }
 
 // The next action of a status: the label of the button and the status that
 // the status route sets (ADR 0303 item 40). An ended show has no action.
 export function nextAction(status) {
-  if (status === 'pending') return { label: 'Go Live', status: 'live' };
-  if (status === 'live') return { label: 'End the Show', status: 'ended' };
+  if (status === 'pending') return { label: t('live-go-live'), status: 'live' };
+  if (status === 'live') return { label: t('live-end-the-show'), status: 'ended' };
   return null;
 }
 
@@ -85,48 +87,48 @@ export function grantActive(grant) {
 }
 
 const WRITE_TEXT = {
-  create: 'Made the show',
-  change: 'Changed the show',
-  delete: 'Deleted the show',
-  status: 'Changed the status',
-  go_live: 'Went live',
-  end: 'Ended the show',
-  set_live_value: 'Set the live value',
-  remove_live_value: 'Removed the live value',
+  get create() { return t('live-made-the-show'); },
+  get change() { return t('live-changed-the-show'); },
+  get delete() { return t('live-deleted-the-show'); },
+  get status() { return t('live-changed-the-status'); },
+  get go_live() { return t('live-went-live'); },
+  get end() { return t('live-ended-the-show'); },
+  get set_live_value() { return t('live-set-the-live-value'); },
+  get remove_live_value() { return t('live-removed-the-live-value'); },
 };
 
 // What a refused change says: the change that did not happen.
 const REFUSED_TEXT = {
-  create: 'Show not made',
-  change: 'Show not changed',
-  delete: 'Show not deleted',
-  status: 'Status not changed',
-  go_live: 'Not started',
-  end: 'Not ended',
-  set_live_value: 'Live value not set',
-  remove_live_value: 'Live value not removed',
+  get create() { return t('live-show-not-made'); },
+  get change() { return t('live-show-not-changed'); },
+  get delete() { return t('live-show-not-deleted'); },
+  get status() { return t('live-status-not-changed'); },
+  get go_live() { return t('live-not-started'); },
+  get end() { return t('live-not-ended'); },
+  get set_live_value() { return t('live-live-value-not-set'); },
+  get remove_live_value() { return t('live-live-value-not-removed'); },
 };
 
 // The cause of a refused granted write (ADR 0110 item 43). The core gives
 // the cause name.
 const CAUSE_TEXT = {
-  stream_not_live: 'the stream was not live',
-  draft_with_changes: 'the feed had a draft with changes',
-  temporary_expired: 'the temporary area expired',
-  grant_ended: 'the grant had ended',
-  live_value_invalid: 'Studio refused the live value',
-  vault_not_open: 'the grant vault did not open',
+  get stream_not_live() { return t('live-the-stream-was-not-live'); },
+  get draft_with_changes() { return t('live-the-feed-had-a-draft'); },
+  get temporary_expired() { return t('live-the-temporary-area-expired'); },
+  get grant_ended() { return t('live-the-grant-had-ended'); },
+  get live_value_invalid() { return t('live-studio-refused-the-live-value'); },
+  get vault_not_open() { return t('live-the-grant-vault-did-not'); },
 };
 
 // One granted write as a line: the app, the change and the time. A refused
 // write has a `cause`, and the line gives it (screen 11).
 export function grantWriteText(write, timeText, liveItems = []) {
   const live = liveItems.find((item) => item.item.guid === write.item_guid);
-  const title = live?.item.title || write.item_guid || 'Live show not recorded';
+  const title = live?.item.title || write.item_guid || t('live-live-show-not-recorded');
   const who = `${write.app_name} · ${title}`;
   if (write.cause) {
-    const what = REFUSED_TEXT[write.change] || 'Change not made';
-    const why = CAUSE_TEXT[write.cause] || 'Studio refused the change';
+    const what = REFUSED_TEXT[write.change] || t('live-change-not-made');
+    const why = CAUSE_TEXT[write.cause] || t('live-studio-refused-the-change');
     return `${who} · ${what}: ${why} · ${timeText(write.written_at)}`;
   }
   return `${who} · ${WRITE_TEXT[write.change] || write.change} · ${timeText(write.written_at)}`;
@@ -160,7 +162,7 @@ export function grantBoxState(feedHostSigner) {
   if (feedHostSigner) {
     return {
       disabled: true,
-      note: 'Connected apps cannot write to a file host with My signer, because no person is present to sign.',
+      note: t('live-connected-apps-cannot-write-to'),
     };
   }
   return { disabled: false, note: null };
@@ -219,10 +221,10 @@ export function filledType(current, selected, candidate) {
 export function checkLine(result, checkedAt) {
   if (!result) return null;
   if (result.live) {
-    const type = result.fill_label || result.server_type || 'type not given';
+    const type = result.fill_label || result.server_type || t('live-type-not-given');
     return { warning: false, text: `Live · ${type} · checked ${checkedAt}` };
   }
-  return { warning: true, text: result.cause || 'The stream is not live.' };
+  return { warning: true, text: result.cause || t('live-the-stream-is-not-live') };
 }
 
 // Whether the core marked an address field as invalid.
@@ -245,8 +247,8 @@ export function liveValueView(live, problems = []) {
   const values = live.live_values || [];
   return {
     fields: [
-      { protocol: 'socket.io', label: 'Socket.IO address' },
-      { protocol: 'musicindex', label: 'Music Index address' },
+      { protocol: 'socket.io', label: t('live-socket-io-address') },
+      { protocol: 'musicindex', label: t('live-music-index-address') },
     ].map((field) => ({
       ...field,
       uri: values.find((value) => value.protocol === field.protocol)?.uri || '',

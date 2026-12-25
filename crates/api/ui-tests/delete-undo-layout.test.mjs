@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { shownSource } from './shown.mjs';
 
-const source = (name) => readFile(new URL(`../ui/${name}`, import.meta.url), 'utf8');
+const source = (name) => shownSource(name);
 
 test('ADR 0320 items 2 and 5: delete controls hide unavailable Redo and stay in the top row', async () => {
   const editor = await source('editor.js');

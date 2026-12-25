@@ -8,6 +8,7 @@
 // keeps the other fields of each entry, such as `_cid`.
 
 import { mediumKind } from './shell.js';
+import { t } from './text.js';
 
 // The key of a track: the feed GUID and the item GUID. It works for a remote
 // item and for a pick.
@@ -57,7 +58,7 @@ export function removeTrack(remoteItems, index) {
 // The row of a track: its title, and the feed GUID and the item GUID.
 export function trackRow(remoteItem) {
   return {
-    title: remoteItem.title || 'Untitled track',
+    title: remoteItem.title || t('playlist-untitled-track'),
     sub: `${remoteItem.feed_guid} · ${remoteItem.item_guid}`,
   };
 }
@@ -65,7 +66,7 @@ export function trackRow(remoteItem) {
 // The summary line of the tracks.
 export function tracksSummary(remoteItems) {
   const n = remoteItems.length;
-  if (n === 0) return 'No tracks';
+  if (n === 0) return t('playlist-no-tracks');
   return n === 1 ? '1 track' : `${n} tracks`;
 }
 
@@ -111,5 +112,5 @@ export function recommendedRow(item) {
 }
 
 export function recommendedMark(items, pick) {
-  return hasRecommended(items, pick) ? 'Recommended' : null;
+  return hasRecommended(items, pick) ? t('playlist-recommended') : null;
 }

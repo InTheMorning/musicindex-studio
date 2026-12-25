@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { statusInHead } from '../ui/shell.js';
 import { headMenuItems, tabRowMenuItems, narrowHeadMenuItems } from '../ui/movepages.js';
+import { shownSource } from './shown.mjs';
 
 test('ADR 0317: only a repeated status without an error can be hidden', () => {
   assert.equal(statusInHead({ text: 'No changes' }, 'No changes'), true,
@@ -16,7 +17,7 @@ test('ADR 0317: only a repeated status without an error can be hidden', () => {
 });
 
 test('ADR 0317: Versions has an icon, an accessible name and a tooltip', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const toolbar = editor.slice(editor.indexOf('export function DraftToolbar'), editor.indexOf('// ---- The editor pages'));
   const button = toolbar.match(/<button[^>]*aria-label="Versions"[^>]*>[\s\S]*?<\/button>/)?.[0] || '';
   for (const attribute of ['aria-label="Versions"', 'title="Versions"', 'name="history"', 'icon-text-button', 'class="button-icon"', 'class="button-text"']) {
@@ -38,7 +39,7 @@ test('ADR 0317: the head menu ends with Refresh on a feed that Studio can read a
 });
 
 test('ADR 0317: the page head has no Read Again button, and its menu shows for each feed', () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const start = app.indexOf('function EditableFeed');
   const head = app.slice(start, app.indexOf('<${ErrorNotice} error=${error}', start));
   assert.ok(!head.includes('Read Again</'), 'ADR 0317 item 3: the page head has no button Read Again. Use the menu item "Refresh".');

@@ -12,6 +12,7 @@ import {
 import { stateMark } from '../ui/outsidecheck.js';
 import { makeHistory } from '../ui/undohistory.js';
 import { narrowHeadText, pageStateView, tabEdgeFades } from '../ui/shell.js';
+import { shownSource } from './shown.mjs';
 
 const album = { id: 1, title: 'Night Songs', medium: 'music', kind_shown: 'album', no_artist: true, connector_id: 'c1', path: 'night', added_at: 100, draft_state: 'none', image: null };
 const publisher = { id: 2, title: 'Label', medium: 'publisher', connector_id: 'c1', path: 'label', added_at: 200, draft_state: 'none' };
@@ -1681,7 +1682,7 @@ test('UI finding 116: the notice of a feed with no file names its kind', () => {
 
 test('UI finding 117: an image row with no loaded image shows a tile with the logo mark', () => {
   const css = readFileSync(new URL('../ui/styles.css', import.meta.url), 'utf8');
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.match(css, /span\.row-preview \{[^}]*background: var\(--level-3\);/,
     'UI finding 117: an empty row preview needs a background, or the row looks indented. Fix styles.css.');
   assert.match(css, /span\.row-preview \.mark \{/,
@@ -1725,7 +1726,7 @@ test('sameGuidGroups sorts groups and gives feed addresses and file hosts', () =
 
 test('the same GUID sheet uses the shared removal operation and reloads the collection', () => {
   const fix = 'ADR 0322 item 12: keep the confirmation and undo through removeFeedFromCollection. Fix SameGuidSheet.';
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   const sheet = source.slice(source.indexOf('function SameGuidSheet('), source.indexOf('function ChangedFeedsSheet('));
   assert.match(sheet, /removeFeedFromCollection\(feed, deleteUndo, onListChanged\)/, fix);
   assert.match(sheet, /groups.length === 0.*close\(\)/, fix);
@@ -1905,7 +1906,7 @@ test('the add releases sheet uses the match form for search and start selection'
 
 test('Add release opens the sheet on each artist page that Studio can write (ADR 0383 item 71)', () => {
   const message = 'ADR 0383 item 71: open the sheet with no condition on the free releases. Fix openAddRelease.';
-  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const source = shownSource('editor.js');
   const action = source.slice(source.indexOf('const openAddRelease ='), source.indexOf('// The groups of the page', source.indexOf('const openAddRelease =')));
   assert.match(action, /if \(!readOnly && roles.includes\('artist'\)\) \{/, message);
   assert.match(action, /else openReleaseForm\(start\)/, message);
@@ -1993,8 +1994,8 @@ test('Remove from This Page follows a divider after Change Roles (ADR 0345 item 
 
 test('both release actions record Catalog undo (ADR 0322 items 20 and 21)', () => {
   const message = 'ADR 0322 items 20 and 21: share the route and record Catalog undo. Fix both release actions.';
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
+  const editor = shownSource('editor.js');
   assert.match(app, /export function addReleasesToArtist\(artistId, releaseIds, musicIndex = \[\]\)/, message);
   assert.match(app, /await onCatalogChanged\(answer\)/, message);
   assert.match(app, /onCatalogChanged=\$\{catalogChanged\}/, message);

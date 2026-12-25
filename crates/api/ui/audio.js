@@ -38,14 +38,14 @@ export function propertiesSummary(enclosure, duration) {
 export function propertyRows(enclosure, duration) {
   const { length, media_type: mediaType } = enclosure || {};
   const bytes = bytesOf(length);
-  const size = isEmpty(length) ? 'Missing' : (isSize(bytes) ? t('size-in-bytes', { count: bytes }) : String(length));
+  const size = isEmpty(length) ? t('audio-missing') : (isSize(bytes) ? t('size-in-bytes', { count: bytes }) : String(length));
   const rows = [
-    { label: 'Size', value: size },
-    { label: 'Type', value: mediaType || 'Missing' },
+    { label: t('audio-size'), value: size },
+    { label: t('audio-type'), value: mediaType || t('audio-missing') },
   ];
   if (duration) {
-    const value = duration.seconds != null ? durationText(duration.seconds) : (duration.text || 'Missing');
-    rows.push({ label: 'Duration', value });
+    const value = duration.seconds != null ? durationText(duration.seconds) : (duration.text || t('audio-missing'));
+    rows.push({ label: t('audio-duration'), value });
   }
   return rows;
 }

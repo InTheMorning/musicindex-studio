@@ -2,8 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
-const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+const editor = shownSource('editor.js');
 const copyRow = editor.slice(editor.indexOf('function CopyRow('), editor.indexOf('function FileEntry('));
 const fileEntry = editor.slice(editor.indexOf('function FileEntry('), editor.indexOf('function AddFileAgain('));
 

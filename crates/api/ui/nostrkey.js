@@ -2,6 +2,8 @@
 // Preact and no browser state. The UI sends the key as the user selected or
 // typed it. The core gives the `npub` form (ADR 0065).
 
+import { t } from './text.js';
+
 // The short form of a node address or an `npub` (musicindex ADR 0076
 // R-ADDRESS-1): the first 10 characters, "…" and the last 8 characters. A
 // text of 20 characters or fewer, a text that starts with "lnurl" in any case
@@ -18,7 +20,7 @@ export function shortKey(npub) {
 // The summary line of a row with a Nostr key.
 export function keySummary(name, npub) {
   const short = shortKey(npub);
-  if (!short) return 'Not set';
+  if (!short) return t('nostrkey-not-set');
   const label = String(name ?? '').trim();
   return label ? `${label} · ${short}` : short;
 }
@@ -38,7 +40,7 @@ export function keyRowView(name, npub, profiles) {
 // The value of the first channel `podcast:txt` entry with the purpose `npub`,
 // or `null`.
 export function feedKey(model) {
-  const entry = (model.txts || []).find((t) => t.purpose === 'npub');
+  const entry = (model.txts || []).find((entry) => entry.purpose === 'npub');
   return entry ? entry.value : null;
 }
 
@@ -46,21 +48,21 @@ export function feedKey(model) {
 // with the purpose `npub`, or adds the entry. A `null` key removes the entry.
 export function withFeedKey(model, npub) {
   const txts = model.txts || [];
-  const index = txts.findIndex((t) => t.purpose === 'npub');
+  const index = txts.findIndex((entry) => entry.purpose === 'npub');
   if (npub === null) {
     return index < 0 ? model : { ...model, txts: txts.filter((_, i) => i !== index) };
   }
   if (index < 0) return { ...model, txts: [...txts, { purpose: 'npub', value: npub }] };
-  return { ...model, txts: txts.map((t, i) => (i === index ? { ...t, value: npub } : t)) };
+  return { ...model, txts: txts.map((entry, i) => (i === index ? { ...entry, value: npub } : entry)) };
 }
 
 // The text for one source of a result of `GET /nostr/profiles`.
 export function sourceText(source) {
-  if (source.kind === 'collection') return 'In your feeds';
+  if (source.kind === 'collection') return t('nostrkey-in-your-feeds');
   if (source.kind === 'music_index') {
     return source.feeds === 1 ? 'In 1 Music Index feed' : `In ${source.feeds} Music Index feeds`;
   }
-  return 'Nostr search';
+  return t('nostrkey-nostr-search');
 }
 
 // The person with the key `npub`. `picked` can give the profile `name` and

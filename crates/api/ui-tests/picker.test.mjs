@@ -6,6 +6,7 @@ import {
   fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText,
   replacedAddresses, selectedFacts, uploadOptions, kindOfFile, NO_ADDRESS_TEXT, TRACK_FILES_ACCEPT,
 } from '../ui/picker.js';
+import { shownSource } from './shown.mjs';
 
 const A = 'https://m.example/a.jpg';
 const B = 'https://m.example/b.jpg';
@@ -47,7 +48,7 @@ test('each accept list names each extension that kindOfFile reads', () => {
 });
 
 test('editor.js takes the Add tracks accept list from picker.js', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.match(editor, /id="import-input"[^>]*accept=\$\{TRACK_FILES_ACCEPT\}/s);
 });
 
@@ -183,7 +184,7 @@ test('selectedFacts gives the address, the size and the media type of a listed f
 });
 
 test('editor.js has no old file button', () => {
-  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const source = shownSource('editor.js');
   assert.equal(source.includes('Replace the Audio File'), false);
   assert.equal(source.includes('Import Image'), false);
 });
@@ -195,7 +196,7 @@ test('a cover upload names the replaced address without an audio replacement', (
   assert.deepEqual(uploadOptions('track-audio', { enclosure: { url: B }, alternate_enclosures: [] }),
     { replace: true, replaces: B });
   assert.deepEqual(uploadOptions('track-image', { image: null }), { replace: false, replaces: null });
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.match(editor, /sendInParts\(feedId, file, \{ \.\.\.uploadOptions\(field, subject\)/);
 });
 

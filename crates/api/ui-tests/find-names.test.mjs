@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { findLabel } from '../ui/addfeeds.js';
 import { findPageButton } from '../ui/people.js';
+import { shownSource } from './shown.mjs';
 
 const uiDir = new URL('../ui/', import.meta.url);
 
 test('the UI uses job names for its Music Index search actions', () => {
   for (const file of readdirSync(uiDir).filter((name) => name.endsWith('.js'))) {
-    const source = readFileSync(new URL(file, uiDir), 'utf8');
+    const source = shownSource(file);
     assert.doesNotMatch(source, /Find on Music Index/,
       `Finding 96, task 289: use the name of the job from the table of task 289 in ${file}.`);
   }
@@ -34,7 +35,7 @@ test('the new page button names its person and keeps the linked-page action', ()
 test('each add-form search sheet caller gives a title', () => {
   const files = ['app.js', 'editor.js', 'peoplepages.js', 'values.js'];
   for (const file of files) {
-    const source = readFileSync(new URL(file, uiDir), 'utf8');
+    const source = shownSource(file);
     for (const match of source.matchAll(/<\$\{FindOneSheet\}([^\n]*)/g)) {
       assert.match(match[1], /\btitle=/, `Finding 96, task 289: give each FindOneSheet a title in ${file}.`);
     }

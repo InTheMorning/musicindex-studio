@@ -607,7 +607,7 @@ test('UI finding 115: a release list row with no repair has no button', () => {
 // The hook with a small copy of the Preact state. `pending` holds the requests
 // that have no answer yet, and `shown` holds the drafts of the repairs.
 function hookHarness() {
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   const hook = source.slice(source.indexOf('export function useFeedCheck('), source.indexOf('// The width of the column'));
   const slots = [];
   let cursor = 0;
@@ -909,6 +909,7 @@ test('missing files show Warning and the repair from the core (ADR 0352)', () =>
 });
 
 import { requestFilePicker, subscribeFilePicker } from '../ui/feedcheck.js';
+import { shownSource } from './shown.mjs';
 
 test('a missing file request waits for its field picker (ADR 0352)', () => {
   const request = { feedId: 7, finding: { field: 'items/0/image' }, opened: false };
@@ -964,7 +965,7 @@ test('only releases and playlists have the duration group', () => {
 });
 
 test('the Feed Check sheet shows the error and starts no read when it opens', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const sheet = editor.slice(editor.indexOf('function FeedCheckSheet('), editor.indexOf('// A draft that cannot open'));
   assert.match(sheet, /error=\$\{check.error\}/);
   assert.match(sheet, /Check Again/);

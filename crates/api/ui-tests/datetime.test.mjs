@@ -3,6 +3,7 @@ process.env.TZ = 'Europe/Berlin';
 const { test } = await import('node:test');
 const assert = (await import('node:assert/strict')).default;
 const { readFileSync, readdirSync } = await import('node:fs');
+import { shownSource } from './shown.mjs';
 const { localInputToIso, isoToLocalInput, offsetText, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, clockTime, displayDateTime } =
   await import('../ui/datetime.js');
 
@@ -125,7 +126,7 @@ test('the track date field explains the publication date and the sort order', as
   const { TRACK_PUBLICATION_NOTE } = await import('../ui/datetime.js');
   assert.equal(TRACK_PUBLICATION_NOTE,
     'This is the release date of the track. Some apps sort the tracks by this date.');
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.match(editor, /note=\$\{TRACK_PUBLICATION_NOTE\}/);
 });
 

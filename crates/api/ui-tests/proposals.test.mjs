@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyProposals, changedPlacesWithCids, flatProposals, fromPeopleSummary, isChangedEntry, isChangedField, isChangedList, proposalAt, proposalUnder, proposalsWithCids } from '../ui/people.js';
 import { makeHistory } from '../ui/undohistory.js';
+import { shownSource } from './shown.mjs';
 
 let nextCid = 1;
 const addCids = (entries) => entries.map((entry) => ({ ...entry, _cid: `new-${nextCid++}` }));
@@ -114,7 +115,7 @@ test('a closed entry shows the pencil when only a list below it lost an entry', 
 test('correction check boxes use cached places and retain a cleared feed', async () => {
   const { cachedCorrectionRows } = await import('../ui/people.js');
   const { readFileSync } = await import('node:fs');
-  const people = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const people = shownSource('peoplepages.js');
   const start = people.indexOf('function CorrectForm(');
   const form = people.slice(start, people.indexOf('// ---- The panels of a review', start));
   const message = 'ADR 0375 item 32. Give the cached rows to the correction check boxes in CorrectForm.';

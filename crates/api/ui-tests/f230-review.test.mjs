@@ -8,9 +8,10 @@ import { releaseRows } from '../ui/shell.js';
 import { alsoRows } from '../ui/writeresult.js';
 import * as conflict from '../ui/conflict.js';
 import * as outside from '../ui/outsidecheck.js';
+import { shownSource } from './shown.mjs';
 
-const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
-const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+const editor = shownSource('editor.js');
+const app = shownSource('app.js');
 
 test('1. Review checks the open feed and each linked diff', () => {
   assert.deepEqual(review.reviewDiffs(1, { id: 'a' }, [{ id: 2 }], { 2: { id: 'b' } }), [

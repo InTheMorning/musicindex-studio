@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { folderUploadView, manualUploadRows, shownUploadFeed, manualNewAddressWarning, uploadSheetModel, uploadProgress, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
+import { shownSource } from './shown.mjs';
 
 test('a manual replacement names the old audio file (ADR 0351)', () => {
   const model = manualUploadRows([{ file_id: 1, path: 'New.mp3', status: 'open', replaces: 'https://example.test/Old.mp3' }], {}, 'Bandzoogle');
@@ -170,7 +171,7 @@ test('the temporary upload sheet disables the download without a ticket', () => 
 
 test('batch Review uses Upload It Yourself', async () => {
   const { readFile } = await import('node:fs/promises');
-  const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.match(app, /openManualUpload\(feed.feed_id\).*?>Upload It Yourself…<\/button>/);
 });
 

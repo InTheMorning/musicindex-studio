@@ -5,6 +5,7 @@ import { useSheet, DraftToolbar, OPEN_REVIEW } from './editor.js';
 import { useDraft } from './draft.js';
 import { PickFold, RowList } from './pickers.js';
 import { inboxView, claimLine, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet } from './inbox.js';
+import { t } from './text.js';
 
 // The type line of a row. A claim has a hollow dot and the help text of its
 // state as the tooltip (ADR 0333 items 6 and 7). A row with no link state
@@ -49,7 +50,7 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
   const outgoingRow = (link, confirmed = false) => html`<div class="link-row static inbox-row" key=${JSON.stringify(link.key)}>
     <span class="text"><span class="label">${link.sentence}</span>${typeLine(link)}
       ${(confirmed || link.asked) && html`<span class="summary">${confirmed ? link.confirmed : link.asked}</span>`}</span>
-    ${!confirmed && html`<div class="actions"><button class="button" type="button" disabled=${action.busy} onClick=${() => asker.ask(link)}>Ask to Confirm…</button></div>`}
+    ${!confirmed && html`<div class="actions"><button class="button" type="button" disabled=${action.busy} onClick=${() => asker.ask(link)}>${t('inboxpage-ask-to-confirm')}</button></div>`}
   </div>`;
   const accept = async (links) => {
     const answer = await api('/inbox/accept', { method: 'POST', body: acceptanceBody(links) });
@@ -63,9 +64,9 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
       <span class="text"><span class="label">${link.sentence}</span>${typeLine(link)}</span>
       <div class="actions">
         ${hidden
-          ? html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('show-again', link)}>Show Again</button>`
-          : html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('decline', link)}>Decline</button>
-            ${link.accept && html`<button class="button primary" type="button" disabled=${action.busy} onClick=${() => setAccepting(acceptSheet([link]))}>Accept</button>`}`}
+          ? html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('show-again', link)}>${t('inboxpage-show-again')}</button>`
+          : html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('decline', link)}>${t('inboxpage-decline')}</button>
+            ${link.accept && html`<button class="button primary" type="button" disabled=${action.busy} onClick=${() => setAccepting(acceptSheet([link]))}>${t('inboxpage-accept')}</button>`}`}
       </div>
     </div>
     ${!hidden && html`<div class=${`inbox-proof ${link.relation === 'stranger' ? 'warning' : ''}`}>
@@ -73,22 +74,22 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
       <span>${link.proof} ${view.checkedAt && `Studio read it at ${view.checkedAt}.`} ${' '}
       ${(link.key.kind === 'page_lists_release' ? link.release.url : link.page.url) && html`<a
         href=${link.key.kind === 'page_lists_release' ? link.release.url : link.page.url}
-        target="_blank" rel="noopener noreferrer">Open Their Feed</a>`}</span>
+        target="_blank" rel="noopener noreferrer">${t('inboxpage-open-their-feed')}</a>`}</span>
     </div>
     ${link.facts?.length > 0 && html`<ul class="inbox-facts">${link.facts.map((fact) => html`<li>${fact}</li>`)}</ul>`}`}
     ${link.blocked_by && html`<p class="hint">${link.blocked_by}</p>`}
     ${hidden ? html`<p class="hint">${link.cause}</p>` : html`<${PickFold}
-      id=${`inbox-effects-${JSON.stringify(link.key)}`} title="What Accept and Decline do" showCount=${false} startOpen=${foldOpen}
-      rows=${[html`<div class="inbox-effects"><div><h3>Accept</h3><p>${link.accept_text}</p></div>
-        <div><h3>Decline</h3><p>${link.decline_text}</p></div></div>`]} />`}
+      id=${`inbox-effects-${JSON.stringify(link.key)}`} title=${t('inboxpage-what-accept-and-decline-do')} showCount=${false} startOpen=${foldOpen}
+      rows=${[html`<div class="inbox-effects"><div><h3>${t('inboxpage-accept')}</h3><p>${link.accept_text}</p></div>
+        <div><h3>${t('inboxpage-decline')}</h3><p>${link.decline_text}</p></div></div>`]} />`}
   </div>`;
   return html`<div>
-    <${Bar}><span class="bar-title">Inbox</span><button class="button" type="button" disabled=${action.busy} onClick=${() => action.run(onRefresh)}>Refresh</button><//>
+    <${Bar}><span class="bar-title">${t('inboxpage-inbox')}</span><button class="button" type="button" disabled=${action.busy} onClick=${() => action.run(onRefresh)}>${t('inboxpage-refresh')}</button><//>
     <section class="section">
       <${ErrorNotice} error=${error || action.error || (data?.error ? new Error(data.error) : null)} />
       ${view.checkedAt && html`<p class="hint">Last read: ${view.checkedAt}</p>`}
-      ${data === null && !error && html`<p class="empty" role="status">Studio reads the Inbox…</p>`}
-      <section class="page-section"><h2>To confirm</h2>
+      ${data === null && !error && html`<p class="empty" role="status">${t('inboxpage-studio-reads-the-inbox')}</p>`}
+      <section class="page-section"><h2>${t('inboxpage-to-confirm')}</h2>
         ${data !== null && view.empty && html`<p class="empty">${view.empty}</p>`}
         ${view.groups.map((group) => html`<section class="page-section inbox-group" key=${group.relation}>
           <div class="inbox-group-head"><h3>${group.heading}</h3>
@@ -96,11 +97,11 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
               onClick=${() => setAccepting(acceptSheet(group.accepted, true))}>${group.acceptAll}</button>`}
           </div>
           <p class="hint">${group.lead} ${group.warning && html`<strong>${group.warning}</strong>`}
-            ${group.own && html`<span><strong>Accept</strong> writes the link back after Review. <strong>Decline</strong> writes nothing. No payment changes.</span>`}</p>
+            ${group.own && html`<span><strong>${t('inboxpage-accept')}</strong> writes the link back after Review. <strong>${t('inboxpage-decline')}</strong> writes nothing. No payment changes.</span>`}</p>
           <${RowList} selector=":scope > .inbox-row button">${group.rows.map((link) => row(link, false, group.foldOpen))}<//>
         </section>`)}
       </section>
-      ${view.showWaiting && html`<section class="page-section"><h2>Waiting for the other side</h2>
+      ${view.showWaiting && html`<section class="page-section"><h2>${t('inboxpage-waiting-for-the-other-side')}</h2>
         <${RowList} selector=":scope > .inbox-row button">${view.waiting.map((link) => outgoingRow(link))}<//>
       </section>`}
       ${view.confirmed.length > 0 && html`<${PickFold} id="inbox-confirmed" title=${view.confirmedTitle} showCount=${false} startOpen=${false}
@@ -124,12 +125,12 @@ function AcceptLinksSheet({ sheet, onAccept, onClose }) {
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="inbox-accept-title" onClose=${onClose}
     onCancel=${(event) => { if (action.busy) event.preventDefault(); }}>
     <header><h2 id="inbox-accept-title">${sheet.title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${action.busy} onClick=${close}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('inboxpage-close')} disabled=${action.busy} onClick=${close}>✕</button></header>
     <div class="body">
       ${links.map((link, index) => html`<section class="page-section" key=${JSON.stringify(link.key)}>
         <div class="inbox-sides">
-          <div class="inbox-side"><span class="eyebrow">Their feed · already written</span><span>${link.sentence}</span></div>
-          <div class="inbox-side"><span class="eyebrow">Your feed · after Accept</span><span>${link.your_side}</span></div>
+          <div class="inbox-side"><span class="eyebrow">${t('inboxpage-their-feed-already-written')}</span><span>${link.sentence}</span></div>
+          <div class="inbox-side"><span class="eyebrow">${t('inboxpage-your-feed-after-accept')}</span><span>${link.your_side}</span></div>
         </div>
         ${link.choices.length > 0 && html`<div class="role-choices" role="group" aria-label=${`Roles for ${link.release.title}`}>
           ${link.choices.map((choice) => html`<label class="check" key=${choice.role}><input type="checkbox" checked=${choice.checked} disabled=${action.busy}
@@ -140,10 +141,10 @@ function AcceptLinksSheet({ sheet, onAccept, onClose }) {
             }} /> ${choice.label}</label>`)}
         </div>`}
       </section>`)}
-      <p class="hint">Accept changes no payment and no split. Review shows each change before the write.</p>
+      <p class="hint">${t('inboxpage-accept-changes-no-payment-and')}</p>
       <${ErrorNotice} error=${action.error} />
     </div>
-    <footer><button class="button" type="button" disabled=${action.busy} onClick=${close}>Cancel</button>
+    <footer><button class="button" type="button" disabled=${action.busy} onClick=${close}>${t('inboxpage-cancel')}</button>
       <button class="button primary" type="button" disabled=${action.busy} onClick=${() => action.run(() => onAccept(links))}>${reviewLabel(count)}</button></footer>
   </dialog>`;
 }
@@ -174,11 +175,11 @@ function AskConfirmSheet({ contact, onRequested, onSend, onClose }) {
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="ask-confirm-title" onClose=${onClose}
     onCancel=${(event) => { if (action.busy) event.preventDefault(); }}>
     <header><h2 id="ask-confirm-title">Ask ${contact.title} to Confirm</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${action.busy} onClick=${close}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('inboxpage-close')} disabled=${action.busy} onClick=${close}>✕</button></header>
     <div class="body">
       <p>${contact.sentence}</p>
       <${ErrorNotice} error=${contact.error ? new Error(contact.error) : null} />
-      <label class="field"><span>Way</span><select value=${selected} disabled=${action.busy} onChange=${(event) => setSelected(event.target.value)}>
+      <label class="field"><span>${t('inboxpage-way')}</span><select value=${selected} disabled=${action.busy} onChange=${(event) => setSelected(event.target.value)}>
         ${contact.ways.map((entry) => html`<option key=${entry.way} value=${entry.way}>${entry.label}</option>`)}
       </select></label>
       ${contact.nostr_reason && html`<p class="hint">${contact.nostr_reason}</p>`}
@@ -187,15 +188,15 @@ function AskConfirmSheet({ contact, onRequested, onSend, onClose }) {
         <p>To ${way.nostr.receiver}</p>`}
       ${way.address && html`<p data-fit-allow-break>${way.address}</p>`}
       ${selected === 'music_index'
-        ? html`<p>Their Inbox shows this link through Music Index. Music Index does not name you.</p>`
+        ? html`<p>${t('inboxpage-their-inbox-shows-this-link')}</p>`
         : html`<p>${contact.text}</p>
           ${selected === 'nostr' && nostr.sent && html`<p role="status">${nostr.sent}</p>`}
-          ${selected === 'website' && html`<${CopyButton} text=${contact.text} label="the request text" onCopy=${() => onRequested(selected)} />`}`}
+          ${selected === 'website' && html`<${CopyButton} text=${contact.text} label=${t('inboxpage-the-request-text')} onCopy=${() => onRequested(selected)} />`}`}
     </div>
-    <footer><button class="button" type="button" disabled=${action.busy} onClick=${close}>Close</button>
+    <footer><button class="button" type="button" disabled=${action.busy} onClick=${close}>${t('inboxpage-close')}</button>
       ${selected === 'nostr' && nostr.button && html`<button class="button primary" type="button" disabled=${action.busy}
-        aria-busy=${action.busy ? 'true' : undefined} onClick=${() => action.run(onSend)}>${action.busy ? 'Sending…' : nostr.button}</button>`}
-      ${way.url && html`<a class="button primary" href=${way.url} target="_blank" rel="noopener noreferrer" onClick=${() => onRequested(selected)}>${selected === 'email' ? 'Open an Email' : 'Open the Website'}</a>`}
+        aria-busy=${action.busy ? 'true' : undefined} onClick=${() => action.run(onSend)}>${action.busy ? t('inboxpage-sending') : nostr.button}</button>`}
+      ${way.url && html`<a class="button primary" href=${way.url} target="_blank" rel="noopener noreferrer" onClick=${() => onRequested(selected)}>${selected === 'email' ? t('inboxpage-open-an-email') : t('inboxpage-open-the-website')}</a>`}
     </footer>
   </dialog>`;
 }

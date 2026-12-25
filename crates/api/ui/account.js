@@ -2,6 +2,7 @@
 // 0042). This module has no Preact and no browser state. The Node tests in
 // `ui-tests/account.test.mjs` examine it.
 import { npubOf } from './signing.js';
+import { t } from './text.js';
 
 export function signInRows({ signer = false, remote = false, passkey = false } = {}) {
   const methods = [signer && 'signer', remote && 'remote', passkey && 'passkey'].filter(Boolean);
@@ -10,10 +11,10 @@ export function signInRows({ signer = false, remote = false, passkey = false } =
 
 const OTHER_SIGN_IN_TEXT = 'Did you make your account in a different way?';
 const SIGN_IN_LABELS = {
-  email: 'Sign in with Email',
-  signer: 'Sign in with a Signer Extension',
-  remote: 'Sign in with Amber or a Bunker',
-  passkey: 'Sign in with a Passkey',
+  get email() { return t('account-sign-in-with-email'); },
+  get signer() { return t('account-sign-in-with-a-signer'); },
+  get remote() { return t('account-sign-in-with-amber-or'); },
+  get passkey() { return t('account-sign-in-with-a-passkey'); },
 };
 
 export function otherSignInMethods(methods = [], attempted = 'email') {
@@ -26,7 +27,7 @@ export function otherSignInMethods(methods = [], attempted = 'email') {
 
 export function accountPassphraseRow(settings) {
   return settings?.has_passphrase
-    ? { label: 'Passphrase', button: 'Change the Passphrase' } : null;
+    ? { label: t('account-passphrase'), button: t('account-change-the-passphrase') } : null;
 }
 
 // Which view does the page show at the start? `session` is the answer of
@@ -84,28 +85,28 @@ export function normalEmail(text) {
 }
 
 const AUTH_ERRORS = {
-  sign_in_vault_failed: 'The sign-in method does not open the vault. Use the Recovery Key.',
-  sign_in_vault_changed: 'The vault changed during the sign-in. Sign in again.',
-  sign_in_failed: 'The email address or the passphrase is not correct.',
-  email_in_use: 'Another account has this email address.',
-  invite_required: 'Sign-up needs an invite code that nobody used.',
-  challenge_invalid: 'The sign-in request is too old or was used already. Try again.',
-  too_many_attempts: 'Too many sign-in attempts. Try again later.',
-  busy: 'The server is busy. Try again in a short time.',
-  session_ended: 'Your session ended. Sign in again.',
-  wrong_key: 'The key does not open the vault.',
-  no_signer: 'Studio found no signer extension in this browser.',
-  method_required: 'Add a new sign-in method first.',
-  method_not_usable: 'This method cannot sign in to the account. Use a different method.',
-  passkey_no_prf: 'This passkey manager cannot open the vault. Use iCloud Keychain or Google Password Manager, or a different method.',
-  passkey_invalid: 'The passkey was not accepted. Try again or use a different method.',
-  passkey_cancelled: 'The passkey request was cancelled or timed out. Try again.',
-  passkey_unsupported: 'This browser cannot give the passkey data that Studio needs. Use a different method.',
-  passkey_exists: 'This passkey is already in use. Use a different passkey manager or device.',
-  last_method: 'This is the last way to sign in to the account. Add a different method first.',
-  invalid_name: 'Give the passkey a name of 1 to 64 characters.',
-  vault_locked: 'Unlock the vault first.',
-  unlock_required: 'This change needs a new unlock. Unlock Studio or sign in again, then try again.',
+  get sign_in_vault_failed() { return t('account-the-sign-in-method-does'); },
+  get sign_in_vault_changed() { return t('account-the-vault-changed-during-the'); },
+  get sign_in_failed() { return t('account-the-email-address-or-the'); },
+  get email_in_use() { return t('account-another-account-has-this-email'); },
+  get invite_required() { return t('account-sign-up-needs-an-invite'); },
+  get challenge_invalid() { return t('account-the-sign-in-request-is'); },
+  get too_many_attempts() { return t('account-too-many-sign-in-attempts'); },
+  get busy() { return t('account-the-server-is-busy-try'); },
+  get session_ended() { return t('account-your-session-ended-sign-in'); },
+  get wrong_key() { return t('account-the-key-does-not-open'); },
+  get no_signer() { return t('account-studio-found-no-signer-extension'); },
+  get method_required() { return t('account-add-a-new-sign-in'); },
+  get method_not_usable() { return t('account-this-method-cannot-sign-in'); },
+  get passkey_no_prf() { return t('account-this-passkey-manager-cannot-open'); },
+  get passkey_invalid() { return t('account-the-passkey-was-not-accepted'); },
+  get passkey_cancelled() { return t('account-the-passkey-request-was-cancelled'); },
+  get passkey_unsupported() { return t('account-this-browser-cannot-give-the'); },
+  get passkey_exists() { return t('account-this-passkey-is-already-in'); },
+  get last_method() { return t('account-this-is-the-last-way'); },
+  get invalid_name() { return t('account-give-the-passkey-a-name'); },
+  get vault_locked() { return t('account-unlock-the-vault-first'); },
+  get unlock_required() { return t('account-this-change-needs-a-new'); },
 };
 
 export const REPLACED_RECOVERY_TEXT = 'Your first recovery key does not open this vault.';
@@ -113,14 +114,14 @@ export const REPLACED_RECOVERY_TEXT = 'Your first recovery key does not open thi
 // The recovery sign-in uses the public identity from the sign-in.
 export function signInRecovery(error, account = '') {
   if (error?.code !== 'sign_in_vault_failed') return null;
-  return { label: 'Use the Recovery Key', account: error.recoveryAccount || error.details?.account || account };
+  return { label: t('account-use-the-recovery-key'), account: error.recoveryAccount || error.details?.account || account };
 }
 
 // Studio decrypts a new Nostr wrapper before it saves the wrapper.
 export async function checkedNostrWrapper(signer, pubkey, key) {
   const ciphertext = await signer.nip44.encrypt(pubkey, key);
   const plain = await signer.nip44.decrypt(pubkey, ciphertext);
-  if (plain !== key) throw new Error('The signer did not give the vault key.');
+  if (plain !== key) throw new Error(t('account-the-signer-did-not-give'));
   return ciphertext;
 }
 
@@ -141,17 +142,17 @@ export function needsRecentUnlock(error) {
 }
 
 const NIP46_ERRORS = {
-  address_not_public: 'The server cannot connect to this relay, because it is not a public address.',
-  signer_timeout: 'The signer gave no answer in time. Open the signer app and try again.',
-  signer_unavailable: 'Studio cannot reach the relay of the signer. Try again later.',
-  bunker_invalid: 'This is not a bunker address. It starts with bunker:// and names a relay.',
-  signer_rejected: 'The signer refused the request. Allow the request in the signer app and try again.',
-  signer_invalid: 'The signer gave an answer that Studio does not accept. Use a different signer.',
-  connection_unknown: 'The connection ended. Start a new connection.',
-  connection_not_ready: 'The signer is not connected yet.',
-  connection_busy: 'A sign-in with this signer is already in progress.',
-  signer_not_connected: 'This session has no connected signer. Sign in with the signer again.',
-  no_nostr_wrapper: 'The vault has no key for this signer.',
+  get address_not_public() { return t('account-the-server-cannot-connect-to'); },
+  get signer_timeout() { return t('account-the-signer-gave-no-answer'); },
+  get signer_unavailable() { return t('account-studio-cannot-reach-the-relay'); },
+  get bunker_invalid() { return t('account-this-is-not-a-bunker'); },
+  get signer_rejected() { return t('account-the-signer-refused-the-request'); },
+  get signer_invalid() { return t('account-the-signer-gave-an-answer'); },
+  get connection_unknown() { return t('account-the-connection-ended-start-a'); },
+  get connection_not_ready() { return t('account-the-signer-is-not-connected'); },
+  get connection_busy() { return t('account-a-sign-in-with-this'); },
+  get signer_not_connected() { return t('account-this-session-has-no-connected'); },
+  get no_nostr_wrapper() { return t('account-the-vault-has-no-key'); },
 };
 
 // The text for an error code of the NIP-46 routes. A code of the other auth
@@ -190,7 +191,7 @@ export function qrSource(svg) {
 // The text for an error code of the auth routes. An unknown code gives a
 // general text.
 export function authErrorText(code) {
-  return Object.hasOwn(AUTH_ERRORS, code) ? AUTH_ERRORS[code] : 'Something went wrong. Try again.';
+  return Object.hasOwn(AUTH_ERRORS, code) ? AUTH_ERRORS[code] : t('account-something-went-wrong-try-again');
 }
 
 // The methods of the unlock sheet, in order (ADR 0056 items 7, 10, 15 and
@@ -230,7 +231,7 @@ export function deleteConfirmation(session, typed) {
 // The text for a failed recovery sign-in. The server gives `sign_in_failed`
 // for an unknown account and for a key that is not correct.
 export function recoveryErrorText(code) {
-  if (code === 'sign_in_failed') return 'The account or the recovery key is not correct.';
+  if (code === 'sign_in_failed') return t('account-the-account-or-the-recovery');
   return authErrorText(code);
 }
 
@@ -385,5 +386,5 @@ export function strengthAdvice(strength) {
 }
 
 export function nip46WaitText(phase) {
-  return phase === 'waiting' ? 'Waiting for the signer… The time limit is 5 minutes.' : null;
+  return phase === 'waiting' ? t('account-waiting-for-the-signer-the') : null;
 }

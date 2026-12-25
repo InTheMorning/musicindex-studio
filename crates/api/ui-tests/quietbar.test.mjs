@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { editorBarParts, quietBarOn, storeQuietBar } from '../ui/quietbar.js';
 import { toolbarStatus } from '../ui/shell.js';
 import { headMenuItems, narrowHeadMenuItems } from '../ui/movepages.js';
+import { shownSource } from './shown.mjs';
 
 const parts = (quiet, draft, open = false) => editorBarParts(quiet, draft, toolbarStatus(draft), open);
 const ALL = { undo: true, status: true, versions: true };
@@ -57,8 +58,8 @@ test('ADR 0305 item 37: with the switch on, the page menu has "Versions" before 
 });
 
 test('ADR 0305 item 37: the switch reaches the bar and the page menu', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
+  const app = shownSource('app.js');
   const fix = 'ADR 0305 item 37: with no button "Versions" in the bar, the page menu must open its sheet.';
   assert.match(editor, /editorBarParts\(quietBarOn\(\), draft, status, showSet\)/, `${fix} DraftToolbar reads the switch.`);
   assert.match(editor, /addEventListener\(OPEN_VERSIONS, open\)/, `${fix} useOpenVersions listens to OPEN_VERSIONS.`);
@@ -69,7 +70,7 @@ test('ADR 0305 item 37: the switch reaches the bar and the page menu', () => {
 });
 
 test('ADR 0305 item 37: the undo keys do not depend on the buttons', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const toolbar = editor.slice(editor.indexOf('export function DraftToolbar'), editor.indexOf('// The undo and redo controls shared'));
   assert.match(toolbar, /\n {2}useUndoKeys\(draft\.undo, draft\.redo\);/,
     'ADR 0305 item 37: DraftToolbar calls useUndoKeys with no condition, also when the bar hides Undo and Redo.');

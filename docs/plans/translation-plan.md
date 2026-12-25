@@ -33,6 +33,7 @@ Choices of this plan:
 10. The tray and the window of the desktop app use the language of the system.
 11. Packet 5 moves the simple texts of all pages in one step. The packets by page group then have only the
     texts that need an edit by hand.
+12. Packet 5 goes before packet 4, because its script uses the text positions of the present source.
 
 ## Packets
 

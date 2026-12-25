@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PURPOSES, purposeTokens, withPurpose, nearRatio, imageFacts, artworkSummary, artworkPreview } from '../ui/artwork.js';
+import { shownSource } from './shown.mjs';
 
 test('nearRatio gives the near ratio of the list', () => {
   assert.equal(nearRatio(1376, 768), '16/9');
@@ -74,7 +75,7 @@ test('artworkSummary of a track', () => {
 });
 
 test('editor.js has no imagesSummary and CreditsPage has no More artwork', () => {
-  const text = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const text = shownSource('editor.js');
   assert.ok(!text.includes('imagesSummary'));
   const start = text.indexOf('function CreditsPage');
   const end = text.indexOf('\nfunction ', start + 1);

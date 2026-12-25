@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isExplicit } from '../ui/explicit.js';
+import { shownSource } from './shown.mjs';
 
 test('isExplicit gives true for true and yes in any letter case, with or without space', () => {
   assert.equal(isExplicit('true'), true);
@@ -19,7 +20,7 @@ test('isExplicit gives false for each other text and for null', () => {
 test('a save adopts explicit values unless the user edited them during the save', async () => {
   const { readFileSync } = await import('node:fs');
   const { savedExplicit } = await import('../ui/explicit.js');
-  const draft = readFileSync(new URL('../ui/draft.js', import.meta.url), 'utf8');
+  const draft = shownSource('draft.js');
   const useDraft = draft.slice(draft.indexOf('export function useDraft('));
   assert.match(useDraft, /copyServerFields\(rekey\(current.current, found\), saved.model, found, sent\)/,
     'ADR 0318 item 19. Use copyServerFields on the current model after a save.');

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { playerMark, playerProgress, HTTP_NOTICE, PLAYER_ERROR, DIRECT_PLAYER_ERROR, canPlay, heldMap, imageSource, isPlaceholderAddress, mediaSource, playerError, playerNotice, plainAddress, playWasReplaced } from '../ui/media.js';
+import { shownSource } from './shown.mjs';
 
 // ADR 0109 item 5 and the acceptance criteria: the source of an image and of
 // the player. Fix a failure in crates/api/ui/media.js, not in the test.
@@ -20,8 +21,8 @@ test('ADR 0202: an http image uses its https address, including a held file', ()
 });
 
 test('ADR 0202: useImage uses imageSource and the audio player does not', async () => {
-  const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
-  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
+  const editor = shownSource('editor.js');
   const hook = app.match(/export function useImage\(url\) \{[\s\S]*?\n\}/)?.[0] || '';
   const player = editor.match(/function AudioPlayer\([\s\S]*?\n\}/)?.[0] || '';
   assert.match(hook, /imageSource\(url, held\)/, 'ADR 0202: call imageSource from useImage.');

@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pageTabs } from '../ui/shell.js';
 import { settingsTabs, personTabs, trackTabs } from '../ui/pages.js';
+import { shownSource } from './shown.mjs';
 
-const appText = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+const appText = shownSource('app.js');
 const list = JSON.parse(readFileSync(new URL('../../../tools/pages.json', import.meta.url), 'utf8'));
 
 // The views with tabs get one destination for each tab. A feed gets one

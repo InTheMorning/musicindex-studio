@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
+import { shownSource } from './shown.mjs';
 
 // UI finding 89: each module that sends a Music Index search shows its hits
 // with SearchResults, so that each result row has its cover and its artist.
@@ -11,7 +12,7 @@ test('each module that sends a Music Index search renders the hits with SearchRe
   const names = (await readdir(folder)).filter((name) => name.endsWith('.js'));
   const searching = [];
   for (const name of names) {
-    const source = await readFile(new URL(name, folder), 'utf8');
+    const source = shownSource(name);
     if (!SEARCH.test(source)) continue;
     searching.push(name);
     assert.match(source, /<\$\{SearchResults\}/,
@@ -21,7 +22,7 @@ test('each module that sends a Music Index search renders the hits with SearchRe
 });
 
 test('FindForm uses the shared search results and its own empty text', async () => {
-  const source = await readFile(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const source = shownSource('peoplepages.js');
   const form = source.slice(source.indexOf('function FindForm(')).split('\n}\n')[0];
   assert.match(form, /<\$\{SearchResults\}[^>]*emptyText=\$\{FIND_EMPTY\}/);
   assert.doesNotMatch(form, /lookupGroups\(|<\$\{LookupRow\}/);
@@ -29,7 +30,7 @@ test('FindForm uses the shared search results and its own empty text', async () 
 
 test('each search input has the button "Clear" of musicindex ADR 0026 R-SEARCH-1 item 1', async () => {
   const folder = new URL('../ui/', import.meta.url);
-  const app = await readFile(new URL('app.js', folder), 'utf8');
+  const app = shownSource('app.js');
   const start = app.indexOf('export function SearchInput(');
   const body = app.slice(start, app.indexOf('\n}\n', start));
   assert.match(body, /<button type="button" class="search-clear" aria-label="Clear" title="Clear"/,
@@ -40,7 +41,7 @@ test('each search input has the button "Clear" of musicindex ADR 0026 R-SEARCH-1
     'musicindex ADR 0022: the icon `x` of ICONS in app.js is icons/lucide/x.svg of musicindex-assets.');
   // No module makes a search input of its own, so each one has the button.
   for (const name of (await readdir(folder)).filter((file) => file.endsWith('.js'))) {
-    const source = name === 'app.js' ? app.replace(body, '') : await readFile(new URL(name, folder), 'utf8');
+    const source = name === 'app.js' ? app.replace(body, '') : shownSource(name);
     assert.doesNotMatch(source, /<input[^>]*type="search"/,
       `musicindex ADR 0026 R-SEARCH-1 item 1: ${name} has a search input of its own. Use SearchInput or a Field with type="search".`);
   }
@@ -51,7 +52,7 @@ test('each search input has the button "Clear" of musicindex ADR 0026 R-SEARCH-1
 
 test('feed searches use the completed query and field list for empty results', async () => {
   for (const [file, name] of [['app.js', 'FindFeeds'], ['editor.js', 'PlaylistPickerSheet']]) {
-    const source = await readFile(new URL(`../ui/${file}`, import.meta.url), 'utf8');
+    const source = shownSource(file);
     const form = source.slice(source.indexOf(`function ${name}(`)).split('\n}\n')[0];
     assert.match(form, /searchedFor/);
     assert.match(form, /listOpen=\$\{fields.open\}/);

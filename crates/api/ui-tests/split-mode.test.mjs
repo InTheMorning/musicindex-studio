@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { percentages, scaleSplits, setPercent } from '../ui/recipients.js';
 import { readFileSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
 test('scaleSplits uses integer division and gives the remainder to the first biggest split', () => {
   assert.deepEqual(scaleSplits([50, 50], 75), [38, 37]);
@@ -30,6 +31,6 @@ test('setPercent refuses a split that is not numeric', () => {
 });
 
 test('the recipient form names both split modes and their states', () => {
-  const source = readFileSync(new URL('../ui/values.js', import.meta.url), 'utf8');
+  const source = shownSource('values.js');
   for (const text of ['Split as', 'of this block', 'Give a split.', 'One recipient gets each payment.']) assert.ok(source.includes(text), text);
 });

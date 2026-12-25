@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { usesAlbumCredits, withTrackCredits, withAlbumCredits, usesAlbumFundings, withTrackFundings, withAlbumFundings, creditNameChange, creditSummary } from '../ui/credits.js';
+import { shownSource } from './shown.mjs';
 
 const album = [
   { _cid: 'a', key: 0, name: 'Ann', role: 'vocalist', group: 'music', img: null, href: 'https://example.com/ann' },
@@ -79,7 +80,7 @@ test('creditSummary shows the credit picture and marks only a People proposal', 
 
 test('the first empty track support link opens when track support links are selected', async () => {
   const { readFileSync } = await import('node:fs');
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const action = editor.slice(editor.indexOf('const useTrackFundings'), editor.indexOf('const changeFundings'));
   const run = (fundings) => {
     const useTrackFundings = new Function('editItem', 'withTrackFundings', 'model', 'set', 'withCids', 'addOpen',
@@ -95,7 +96,7 @@ test('the first empty track support link opens when track support links are sele
 
 test('Music Index replacements are below the fields that they change', async () => {
   const { readFile } = await import('node:fs/promises');
-  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const fields = editor.slice(editor.indexOf('${(renderReplacement) => html'), editor.indexOf('${npubProposal &&'));
   const order = Array.from(fields.matchAll(/<\$\{(?:TextField|RoleMenu|NostrRow)\} id=\$\{`\$\{id\}-(\w+)`\}|renderReplacement\('(\w+)'\)/g),
     ([, field, replacement]) => field || `replace:${replacement}`);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { makeHistory, catalogUndoButtons, undoKey, focusedField, keysOf, restoreKeys, restoreGuids, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
+import { shownSource } from './shown.mjs';
 
 test('ADR 0290 items 8 and 9: Catalog undo buttons appear only on Catalog pages', () => {
   assert.deepEqual(catalogUndoButtons(false, 'overview'), { canUndo: false, canRedo: false },
@@ -63,16 +64,16 @@ test('ADR 0227 item 3: undo keys reject Alt and recognize Ctrl and Cmd forms', (
 });
 
 test('ADR 0227 item 2: the toolbar puts undo and redo before draft status', async () => {
-  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const toolbar = editor.slice(editor.indexOf('export function DraftToolbar'), editor.indexOf('// ---- The editor pages'));
   assert.ok(toolbar.indexOf('<${UndoButtons}') < toolbar.indexOf('draft-status'));
   const buttons = editor.slice(editor.indexOf('export function UndoButtons'), editor.indexOf('// The page takes undo keys'));
   assert.ok(buttons.includes('aria-label="Undo"'));
   assert.ok(buttons.includes('aria-label="Redo"'));
-  const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const settings = app.slice(app.indexOf('function SettingsPage'), app.indexOf('// The mark of a setting'));
   assert.ok(settings.indexOf('<${UndoButtons}') < settings.indexOf('draft-status'));
-  const people = await readFile(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const people = shownSource('peoplepages.js');
   const person = people.slice(people.indexOf('export function PersonPage'), people.indexOf('function NicknameSheet'));
   assert.ok(person.indexOf('<${UndoButtons}') < person.indexOf('draft-status'));
 });
@@ -281,7 +282,7 @@ test('ADR 0227 item 10: clearHistories clears named feeds only', () => {
 });
 
 test('UI finding 106: a Catalog change of a release keeps the earlier steps of the page', async () => {
-  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const start = editor.indexOf('function ReleaseCreditFields');
   const page = editor.slice(start, editor.indexOf('\nfunction ', start + 1));
   const reload = page.slice(page.indexOf('const reload'), page.indexOf('const change'));

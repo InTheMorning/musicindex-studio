@@ -1,4 +1,6 @@
 // The core supplies the file facts (ADR 0352 and ADR 0065).
+import { t } from './text.js';
+
 export function missingFileFinding(findings = [], field, entry, url) {
   return findings.find((finding) => finding.kind === 'missing_file'
     && finding.field === field && (finding.entry ?? null) === (entry ?? null)
@@ -8,12 +10,12 @@ export function missingFileFinding(findings = [], field, entry, url) {
 export function addressLine({ old, new: next, facts, moved = false }) {
   if (old === next || !facts) return null;
   const was = `Was: ${old}`;
-  if (moved) return { was, level: 'notice', text: 'Studio moves the file to this address with the next write.', buttons: ['Keep It There'] };
+  if (moved) return { was, level: 'notice', text: t('fileaddress-studio-moves-the-file-to'), buttons: [t('fileaddress-keep-it-there')] };
   if (facts.status.kind === 'missing') return {
-    was, level: 'warning', text: 'No file at this address. Apps get an error.',
+    was, level: 'warning', text: t('fileaddress-no-file-at-this-address'),
     buttons: [...(facts.movable ? ['Move the File'] : []), 'Undo'],
   };
-  if (facts.movable) return { was, level: 'question', text: 'Move the file to the new address?', buttons: ['Keep It There', 'Move the File'] };
+  if (facts.movable) return { was, level: 'question', text: t('fileaddress-move-the-file-to-the'), buttons: [t('fileaddress-keep-it-there'), 'Move the File'] };
   return null;
 }
 

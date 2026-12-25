@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { changeCountLabel, changeCountName } from '../ui/changemark.js';
+import { shownSource } from './shown.mjs';
 
 test('a Settings tab shows its changed count and accessible name (ADR 0301 items 7 and 10)', () => {
   assert.equal(changeCountLabel('General', 2), 'General (2)',
@@ -11,7 +12,7 @@ test('a Settings tab shows its changed count and accessible name (ADR 0301 items
 });
 
 test('a Settings Undo restores the saved value in the page without an API call (ADR 0301 item 10)', async () => {
-  const source = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   assert.match(source, /function SettingsUndo\([\s\S]*?onUndo\(\);[\s\S]*?document\.getElementById\(button\.target\)\?\.focus\(\);/,
     'ADR 0301 item 10: Settings Undo runs a local restore and returns focus to its field. Fix SettingsUndo in crates/api/ui/app.js.');
   assert.match(source, /onUndo=\$\{\(\) => \{ setRelay\(saved\); draft\('nostr', saved, saved\); \}\}/,

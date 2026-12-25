@@ -1,8 +1,9 @@
 import { roleWord, HEADINGS, headingOf } from './shell.js';
+import { t } from './text.js';
 
 const HEADING_OF = Object.fromEntries(HEADINGS);
 
-const titleOf = (feed) => feed?.title || feed?.path || 'Untitled feed';
+const titleOf = (feed) => feed?.title || feed?.path || t('rolemoves-untitled-feed');
 const article = (word) => /^[aeiou]/i.test(word) ? 'an' : 'a';
 
 // The sheet text joins the route result with feed names. It does not compare feeds (ADR 0345 item 128).
@@ -30,6 +31,6 @@ export function roleMovesModel(result, feeds, page, roles, custom = false) {
   return {
     title: menuRole ? `Make ${name} ${article(word)} ${word}?` : `Change the roles of ${name}?`,
     lines,
-    action: menuRole ? `Make ${roleWord(selected[0])}` : 'Change Roles',
+    action: menuRole ? `Make ${roleWord(selected[0])}` : t('rolemoves-change-roles'),
   };
 }

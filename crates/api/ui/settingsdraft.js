@@ -1,5 +1,6 @@
 // The Settings draft shared by its tabs (ADR 0166 items 7 to 11).
 import { pendingStatus } from './people.js';
+import { t } from './text.js';
 
 // The tab of each setting of the draft (ADR 0166 items 1 and 7), for the
 // pencil on the tab of a pending change (item 9).
@@ -15,7 +16,7 @@ export function makeSettingsDraft(saved = {}) {
 }
 
 export function lockStartMenu(startChoices) {
-  return startChoices.length ? [{ value: 'ask', label: 'Ask for the passphrase' }, { value: 'device', label: 'Unlock on this computer' }] : null;
+  return startChoices.length ? [{ value: 'ask', label: t('settingsdraft-ask-for-the-passphrase') }, { value: 'device', label: t('settingsdraft-unlock-on-this-computer') }] : null;
 }
 
 export function changeSetting(draft, key, value) {
@@ -34,7 +35,7 @@ export function settingsDraftView(draft) {
   const pending = pendingSettings(draft);
   const causes = settingCauses(draft);
   const invalid = pending.filter((key) => causes[key]);
-  return { pending, count: pending.length, status: pending.length ? pendingStatus(pending.length) : (draft.didSave ? 'Saved' : pendingStatus(0)),
+  return { pending, count: pending.length, status: pending.length ? pendingStatus(pending.length) : (draft.didSave ? t('settingsdraft-saved') : pendingStatus(0)),
     causes, discardDisabled: pending.length === 0, saveDisabled: pending.length === 0 || invalid.length > 0,
     tabs: [...new Set(pending.map((key) => SETTING_TABS[key]))], rows: pending };
 }
@@ -43,10 +44,10 @@ export function settingsDraftView(draft) {
 export function settingCauses(draft) {
   const causes = {};
   for (const key of ['libraryMax', 'libraryMin']) {
-    if (draft.values[key] !== draft.saved[key] && !(Number(draft.values[key]) > 0)) causes[key] = 'Enter a number greater than 0.';
+    if (draft.values[key] !== draft.saved[key] && !(Number(draft.values[key]) > 0)) causes[key] = t('settingsdraft-enter-a-number-greater-than');
   }
   const relay = draft.values.nostr;
-  if (relay !== draft.saved.nostr && relay !== '' && !/^wss?:\/\//i.test(relay.trim())) causes.nostr = 'A relay address starts with wss:// or ws://.';
+  if (relay !== draft.saved.nostr && relay !== '' && !/^wss?:\/\//i.test(relay.trim())) causes.nostr = t('settingsdraft-a-relay-address-starts-with');
   return causes;
 }
 
@@ -68,7 +69,7 @@ export async function saveSettings(draft, routes) {
     } catch (error) {
       const message = error?.details?.detail
         ? `${error.message} ${error.details.detail}`
-        : error?.message || 'Could not save this setting.';
+        : error?.message || t('settingsdraft-could-not-save-this-setting');
       for (const key of keys) errors[key] = message;
     }
   }

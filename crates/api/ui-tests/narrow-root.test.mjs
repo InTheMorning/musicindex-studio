@@ -4,8 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { openFeedView, widthNav } from '../ui/shell.js';
+import { shownSource } from './shown.mjs';
 
-const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+const app = shownSource('app.js');
 const root = { name: 'root' };
 const releases = { name: 'overview' };
 

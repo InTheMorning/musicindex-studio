@@ -108,3 +108,9 @@ test('the UI code uses each English key, and each key of the code has an English
   assert.deepEqual([...used].filter((key) => !keys.includes(key)), [], 'ADR 0162 R-LANG-8: `en` has no text for these keys. Add them to texts/en.ftl.');
   assert.deepEqual(keys.filter((key) => !used.has(key)), [], 'ADR 0162 R-LANG-8: no UI file uses these keys. Remove them from texts/en.ftl.');
 });
+
+test('the message of a failed text load is not a text of the file', () => {
+  const caught = read('app.js').match(/\nasync function start\(\) \{[\s\S]*?catch \(error\) \{([\s\S]*?)\n {4}return;\n/)?.[1];
+  assert.ok(caught?.includes('Studio could not load its texts.') && !/\bt\('/.test(caught),
+    'ADR 0162 R-LANG-8: the page has no texts after a failed load. Keep the English message in `start` of app.js.');
+});

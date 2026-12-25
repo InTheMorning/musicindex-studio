@@ -2,6 +2,7 @@ import { displayDate } from './datetime.js';
 import { hostTree } from './picker.js';
 import { hostPickerGroups, isKeptTemporary } from './hostpicker.js';
 import { kindsText } from './outsidecheck.js';
+import { t } from './text.js';
 
 export function hostLinkNotice(name, feeds) {
   if (!feeds?.length) return null;
@@ -19,18 +20,18 @@ export function layoutOptions(connector) {
   const found = connector.folder_layout?.kind === 'found' ? connector.folder_layout : connector.found_layout;
   return [
     ...(found?.kind === 'found' ? [['found', `Found on this host · ${found.media}/ · feed file ${found.feed_inside ? 'inside the release folder' : 'next to the release folder'}`]] : []),
-    ...(connector.folder_layout?.kind === 'mixed' ? [['mixed', 'Mixed: each release stays where it is']] : []),
+    ...(connector.folder_layout?.kind === 'mixed' ? [['mixed', t('hostcard-mixed-each-release-stays-where')]] : []),
     ...LAYOUT_OPTIONS,
   ];
 }
 
-const testLevels = { pass: 'Pass', warning: 'Warning', fail: 'Fail' };
-const testControls = { edit: 'Edit', enter_key: 'Enter the Key', accept_host_key: 'Accept the New Key' };
+const testLevels = { get pass() { return t('hostcard-pass'); }, get warning() { return t('hostcard-warning'); }, get fail() { return t('hostcard-fail'); } };
+const testControls = { get edit() { return t('hostcard-edit'); }, get enter_key() { return t('hostcard-enter-the-key'); }, get accept_host_key() { return t('hostcard-accept-the-new-key'); } };
 
 export function hostTestModel(test, formatDate = (date) => displayDate(date)) {
   if (!test?.rows?.length) return null;
   const date = formatDate(new Date(test.tested_at * 1000));
-  const summary = test.fixes === 0 ? 'each check passed'
+  const summary = test.fixes === 0 ? t('hostcard-each-check-passed')
     : test.fixes === 1 ? '1 check needs a fix' : `${test.fixes} checks need a fix`;
   return {
     line: `Tested ${date}: ${summary}`,
@@ -47,36 +48,36 @@ export function hostCardModel(connector, { desktop = false, canMove = false } = 
   const renames = manual && !config.keeps_names;
   const upload = connector.kind === 'local' || manual;
   const session = connector.upload_feed_id;
-  const primary = connector.key_missing ? ['enter-key', 'Enter the Key']
-    : temporary ? (finalAddress ? ['check-upload', 'Check the Upload'] : ['move', 'Move All Releases…'])
-    : session ? ['upload', 'Upload It Yourself…']
-      : upload && !renames ? ['check-upload', 'Check the Upload']
-        : !upload ? ['connection', 'Check the Connection'] : null;
+  const primary = connector.key_missing ? ['enter-key', t('hostcard-enter-the-key')]
+    : temporary ? (finalAddress ? ['check-upload', t('hostcard-check-the-upload')] : ['move', t('hostcard-move-all-releases')])
+    : session ? ['upload', t('hostcard-upload-it-yourself')]
+      : upload && !renames ? ['check-upload', t('hostcard-check-the-upload')]
+        : !upload ? ['connection', t('hostcard-check-the-connection')] : null;
   const items = [
-    { id: 'edit', label: 'Edit' },
-    ...(finalAddress && !kept && config.expired_at == null ? [{ id: 'keep', label: 'Keep This File Host' }] : []),
-    { id: 'files', label: 'Show All Files…' },
-    ...(!manual || session ? [{ id: 'backup', label: 'Back Up All Files…' }] : []),
+    { id: 'edit', label: t('hostcard-edit') },
+    ...(finalAddress && !kept && config.expired_at == null ? [{ id: 'keep', label: t('hostcard-keep-this-file-host') }] : []),
+    { id: 'files', label: t('hostcard-show-all-files') },
+    ...(!manual || session ? [{ id: 'backup', label: t('hostcard-back-up-all-files') }] : []),
     // Technical choice: Keep the manifest check of ADR 0044 in the nsite menu.
-    ...(connector.kind === 'nsite' ? [{ id: 'relays', label: 'Check the Relays' }] : []),
+    ...(connector.kind === 'nsite' ? [{ id: 'relays', label: t('hostcard-check-the-relays') }] : []),
     // Technical choice: Keep the upload button on the card. Put the connection test in the menu.
     ...((upload && (!manual || config.root) || connector.key_missing && !upload && !temporary)
-      ? [{ id: 'connection', label: 'Check the Connection' }] : []),
-    ...(desktop && config.root ? [{ id: 'folder', label: 'Show in Folder' }] : []),
-    ...(!renames && !temporary ? [{ id: 'find', label: 'Find Other Feeds' }] : []),
-    ...(canMove ? [{ id: 'move', label: 'Move All Releases…' }] : []),
+      ? [{ id: 'connection', label: t('hostcard-check-the-connection') }] : []),
+    ...(desktop && config.root ? [{ id: 'folder', label: t('hostcard-show-in-folder') }] : []),
+    ...(!renames && !temporary ? [{ id: 'find', label: t('hostcard-find-other-feeds') }] : []),
+    ...(canMove ? [{ id: 'move', label: t('hostcard-move-all-releases') }] : []),
     { separator: true },
-    { id: 'remove', label: 'Remove', destructive: true },
+    { id: 'remove', label: t('hostcard-remove'), destructive: true },
   ];
   return { primary, items, kept, test: hostTestModel(connector.last_test),
     typeName: hostPickerGroups('hosts', [connector])[0].rows[0].typeName,
-    addressLabel: kept ? 'Public address of the folder' : temporary ? 'Final public address' : null,
+    addressLabel: kept ? t('hostcard-public-address-of-the-folder') : temporary ? t('hostcard-final-public-address') : null,
     // The card uses the short words of the other cards, because the long
     // label leaves no room for the address at a narrow width.
-    addressFact: kept ? 'Public address' : temporary ? 'Final public address' : null,
-    finalAddressHint: temporary && !kept ? 'A feed works only at the address in it. Give the address where your files will be at the end. Studio writes no file to that address. You upload the files.' : null,
-    uploadAddressHint: temporary && !kept && !finalAddress ? 'Add the final public address to get your files for an upload.' : null,
-    warning: connector.key_missing ? 'Studio does not have the key of this host.' : null };
+    addressFact: kept ? t('hostcard-public-address') : temporary ? t('hostcard-final-public-address') : null,
+    finalAddressHint: temporary && !kept ? t('hostcard-a-feed-works-only-at') : null,
+    uploadAddressHint: temporary && !kept && !finalAddress ? t('hostcard-add-the-final-public-address') : null,
+    warning: connector.key_missing ? t('hostcard-studio-does-not-have-the') : null };
 }
 
 export function hostFileGroups(groups, filter) {
@@ -106,10 +107,10 @@ export function hostFolderFiles(groups, folder, filter = 'all', folders = true) 
 export function hostFileMenu(actions = {}, folder = false) {
   if (folder && !actions.folders || !actions.add && !actions.delete && !actions.rename_and_move) return [];
   return [
-    ...(actions.rename_and_move ? [{ id: 'rename', label: 'Rename…' },
-      ...(!folder ? [{ id: 'move', label: 'Move to Folder…' }] : [])] : []),
-    ...(!folder ? [{ id: 'download', label: 'Download' }] : []),
-    ...(actions.delete ? [{ separator: true }, { id: 'delete', label: 'Delete…', destructive: true }] : []),
+    ...(actions.rename_and_move ? [{ id: 'rename', label: t('hostcard-rename') },
+      ...(!folder ? [{ id: 'move', label: t('hostcard-move-to-folder') }] : [])] : []),
+    ...(!folder ? [{ id: 'download', label: t('hostcard-download') }] : []),
+    ...(actions.delete ? [{ separator: true }, { id: 'delete', label: t('hostcard-delete'), destructive: true }] : []),
   ].filter((item, index) => index > 0 || !item.separator);
 }
 

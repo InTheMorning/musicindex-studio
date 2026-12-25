@@ -3,11 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
 const uiDir = new URL('../ui/', import.meta.url);
 const sources = readdirSync(uiDir)
   .filter((name) => name.endsWith('.js'))
-  .map((name) => ({ name, text: readFileSync(new URL(name, uiDir), 'utf8') }));
+  .map((name) => ({ name, text: shownSource(name) }));
 
 const FIX = 'Make the field with SecretField, SecretInput or SecretText of app.js.';
 

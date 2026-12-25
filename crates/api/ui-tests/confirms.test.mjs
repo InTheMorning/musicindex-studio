@@ -5,13 +5,14 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { CONFIRMS, confirmButtons, fileHasSource } from '../ui/confirms.js';
 import { isTitleCase } from '../ui/casing.js';
+import { shownSource } from './shown.mjs';
 
 const uiDir = new URL('../ui/', import.meta.url);
 
 test('no UI module uses the browser box confirm()', () => {
   const names = readdirSync(uiDir).filter((name) => name.endsWith('.js'));
   for (const name of names) {
-    const text = readFileSync(new URL(name, uiDir), 'utf8');
+    const text = shownSource(name);
     assert.ok(!/(?<![A-Za-z0-9_$.])confirm\(/.test(text),
       `musicindex ADR 0085 R-CONFIRM-1: ${name} uses the browser box confirm(). Use askConfirm of app.js with an entry of confirms.js.`);
   }
@@ -52,7 +53,7 @@ test('the live show removal confirm follows ADR 0303 item 38', () => {
 });
 
 test('LivePage confirms and removes a show under ADR 0303 item 38', () => {
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   const start = editor.indexOf('function LivePage');
   const end = editor.indexOf('// ---- The publisher feed page', start);
   const page = editor.slice(start, end);
@@ -69,7 +70,7 @@ test('restore the hosted copy is destructive and asks first (ADR 0195)', () => {
   assert.equal(entry.action, 'Restore the Hosted Copy',
     'ADR 0195: name the confirmation action Restore the Hosted Copy.');
 
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.ok(editor.includes('Restore the Hosted Copy…'),
     'ADR 0195: label the changed file button Restore the Hosted Copy….');
   assert.ok(!editor.includes('Restore</button>'),
@@ -91,7 +92,7 @@ test('forget the file asks first only when Studio knows no copy and no address (
   assert.equal(entry.role, 'destructive', `${owner}: mark Forget the File as destructive in confirms.js.`);
   assert.match(entry.text, /cannot put it back/, `${owner}: say that Studio cannot put the entry back.`);
 
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const editor = shownSource('editor.js');
   assert.match(editor, /if \(hasSource \|\| await askConfirm\(CONFIRMS\.forgetFile\([^)]*\)\)\) \{\s*await act\(\{ action: 'forget'/,
     `${owner}: call askConfirm before the forget action of a file with no source, in ChangeRow of editor.js.`);
   assert.equal(editor.split("action: 'forget'").length, 2, `${owner}: keep one forget action, behind the confirmation.`);
@@ -142,7 +143,7 @@ test('ADR 0285 item 5 confirms the discard of a release that was never written',
 
 test('no destructive button is a submit button', () => {
   for (const name of readdirSync(uiDir).filter((file) => file.endsWith('.js'))) {
-    const text = readFileSync(new URL(name, uiDir), 'utf8');
+    const text = shownSource(name);
     assert.ok(!/<button(?=[^>]*class=["'][^"']*destructive)(?=[^>]*type=["']submit)[^>]*>/s.test(text),
       `musicindex ADR 0064 R-ACT-9: ${name} has a destructive submit button. Use type="button" and an onClick handler.`);
   }
@@ -152,7 +153,7 @@ test('no button comes before a destructive button in its row', () => {
   const names = readdirSync(uiDir).filter((file) => file.endsWith('.js'));
   const startPattern = /buttons = html`|=> html`|<footer\b|class=["'](?:actions|draft-toolbar|app-buttons|alt-enclosure|change-row|link-row)["']|<li\b|<\$Bar\b/g;
   for (const name of names) {
-    const text = readFileSync(new URL(name, uiDir), 'utf8');
+    const text = shownSource(name);
     const buttonPattern = /<button\b[^>]*>/gs;
     let match;
     while ((match = buttonPattern.exec(text))) {
@@ -172,7 +173,7 @@ test('no row has only destructive buttons', () => {
   const names = readdirSync(uiDir).filter((file) => file.endsWith('.js'));
   const rowEnd = /<\/footer>|<\/div>|<\/li>|<\/\$\{Bar\}>|<\/\/>/;
   for (const name of names) {
-    const text = readFileSync(new URL(name, uiDir), 'utf8');
+    const text = shownSource(name);
     const buttonPattern = /<button\b[^>]*>/gs;
     let match;
     while ((match = buttonPattern.exec(text))) {
@@ -218,7 +219,7 @@ test('Escape does not close a sheet that refuses it', async () => {
   assert.deepEqual(press(true), [1, 0], fix);
   assert.deepEqual(press(false, { defaultPrevented: true }), [0, 0], 'A menu in the sheet took the key.');
   assert.deepEqual(press(false, { key: 'Enter' }), [0, 0], fix);
-  assert.match(readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8'), /addEventListener\('keydown', askSheetOnEscape\)/, fix);
+  assert.match(shownSource('app.js'), /addEventListener\('keydown', askSheetOnEscape\)/, fix);
 });
 
 test('vault replacement warns when a connected app has a grant', () => {

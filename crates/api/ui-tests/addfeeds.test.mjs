@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { addMenuEntries, addSearchRows, addPageSearchGroups, searchFeedWords, searchFeedTitle, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
+import { shownSource } from './shown.mjs';
 
 test('feedFileStart gives the file name from the title', () => {
   assert.equal(feedFileStart('Pixel Palace'), 'pixel-palace.xml');
@@ -75,7 +76,7 @@ test('no label of an add control has the word "feed" except "feed file"', () => 
     makeTitle('show'), makeTitle('playlist'), makeTitle('album'), makeTitle('album', null, 'Pixel Palace'),
   ];
   for (const label of labels) assert.doesNotMatch(label.replace(/feed file/gi, ''), /feed/i, `${owner} Label: ${label}`);
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   assert.doesNotMatch(source, /\+ Add a Feed|>Add a Feed<|Open the Feed/, owner);
 });
 
@@ -112,7 +113,7 @@ test('MAKE_TYPES leaves out album, and release fields have a kind menu', () => {
   for (const [id] of MAKE_TYPES) assert.ok(makeFields(id).button, owner);
   assert.deepEqual(RELEASE_KINDS, [['', 'From the tracks'], ['album', 'Album'], ['ep', 'EP'], ['single', 'Single']], owner);
   assert.deepEqual(makeFields('album'), { medium: 'music', titleLabel: 'Title', authorLabel: 'Artist name', role: false, button: 'Make the Release', busyLabel: 'Making the Release…' }, owner);
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   assert.match(source, /body\.kind = releaseKind \|\| null/, owner);
   assert.match(source, /body\.publisher_id = parentId/, owner);
   assert.match(source, /label="Kind" value=\$\{releaseKind\}/, owner);
@@ -147,7 +148,7 @@ test('the parent card shows the page, and no card when there is no parent (ADR 0
 
 test('the release form cannot make a release with no parent (ADR 0261 item 10)', () => {
   const owner = 'ADR 0261 item 10: with no parent the card says "No artist page", has Select…, and Make the Release stays off. Fix MakeFeedForm in crates/api/ui/app.js.';
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   const form = source.slice(source.indexOf('function ParentCard'), source.indexOf('// Choose a feed file'));
   assert.match(form, /'No artist page'/, owner);
   assert.match(form, /'Change…' : 'Select…'/, owner);
@@ -157,8 +158,8 @@ test('the release form cannot make a release with no parent (ADR 0261 item 10)',
 
 test('the release form has no "Start from" and no route field from (ADR 0261 item 13)', () => {
   const owner = 'ADR 0261 item 13: the copy of a release is gone. Remove "Start from", startChoices and the field from. Do not bring them back.';
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-  const addfeeds = readFileSync(new URL('../ui/addfeeds.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
+  const addfeeds = shownSource('addfeeds.js');
   assert.doesNotMatch(source, /Start from|startChoices|body\.from(?!_found)\b/, owner);
   assert.doesNotMatch(addfeeds, /Start from|startChoices/, owner);
 });
@@ -283,7 +284,7 @@ test('found-feed marks and copy values use the route fields', () => {
 });
 
 test('the add sheet uses the Music Index routes and removes the old row message', () => {
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   assert.match(source, /\/musicindex\/releases\//);
   assert.match(source, /\/feeds\/copy-preview\?url=/);
   assert.match(source, /body\.copy_from = copyFrom/);

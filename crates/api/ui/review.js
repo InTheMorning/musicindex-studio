@@ -12,23 +12,24 @@ import { liveKey } from './live.js';
 import { displayDateTime } from './datetime.js';
 import { profileName, keyWarning, openLabel } from './people.js';
 import { percentages, percentText, isFee, recipientLabel, WALLET_TYPES, NODE_ADDRESS } from './recipients.js';
+import { t } from './text.js';
 
 const rowText = (row) => row.parts.map((part) => part.text).join('');
 
 // The core gives each path that keeps its address (ADR 0351 item 13).
 export function audioReplacementRows(paths = []) {
   return paths.map((path) => ({
-    level: 'Warning',
+    level: t('review-warning'),
     title: `Replaces the audio file at the same address: ${path}`,
-    text: 'Apps and caches can play the old audio for some time. A write to a file host has no undo.',
+    text: t('review-apps-and-caches-can-play'),
   }));
 }
 
 export const VIEWS = ['simplified', 'detailed'];
-export const VIEW_LABELS = { simplified: 'Simplified', detailed: 'Detailed' };
+export const VIEW_LABELS = { get simplified() { return t('review-simplified'); }, get detailed() { return t('review-detailed'); } };
 export const VIEW_HINTS = {
-  simplified: 'What changes in words, with each time in your local time.',
-  detailed: 'The changed lines of the XML, as the file host gets them.',
+  get simplified() { return t('review-what-changes-in-words-with'); },
+  get detailed() { return t('review-the-changed-lines-of-the'); },
 };
 export const FULL_FILE_HINT = 'The full XML of the new feed, as the file host gets it.';
 export const CONTEXT_LINES = 3;
@@ -47,7 +48,7 @@ export function streamProblemRows(problems, liveItems = []) {
     const refusal = problem.level === 'refusal';
     return {
       ...problem,
-      title: live && live.item.title || 'Untitled show',
+      title: live && live.item.title || t('review-untitled-show'),
       button: refusal && problem.server_type_label && problem.server_type ? `Use ${problem.server_type_label}` : null,
       blocksWrite: refusal,
     };
@@ -285,7 +286,7 @@ const typeWord = (type) => (WALLET_TYPES.find(([key]) => key === type) || [null,
 // The address, the type and the amount of a recipient, as on the Value
 // Routes page: a node address shows as a short key.
 function recipientText(recipient, amount) {
-  const address = !recipient.address ? 'No address'
+  const address = !recipient.address ? t('review-no-address')
     : recipient.recipient_type === 'node' ? shortKey(recipient.address) : recipient.address;
   return `${address} · ${typeWord(recipient.recipient_type)} · ${amount}${isFee(recipient) ? ' fee' : ''}`;
 }
@@ -296,7 +297,7 @@ function recipientText(recipient, amount) {
 function rowsOf(group, change, profiles) {
   const value = change.op === 'added' ? change.new : change.op === 'removed' ? change.old : null;
   if (!isBlock(value) || value.recipients.length === 0) return [changeRow(group, change, profiles)];
-  const verb = change.op === 'added' ? 'Added' : 'Removed';
+  const verb = change.op === 'added' ? t('review-added') : t('review-removed');
   const percent = percentages(value.recipients);
   return value.recipients.map((recipient, i) => ({
     label: `${verb}: ${recipientLabel(recipient) || 'No name'}`,
@@ -317,7 +318,7 @@ function entryWord(group, change) {
 export function changeRow(group, change, profiles, zone) {
   const field = group.kind === 'field';
   const word = pathWord(change.path);
-  const label = field ? keyWord(group.name) : (entryWord(group, change) || word || keyWord(group.name) || 'Entry');
+  const label = field ? keyWord(group.name) : (entryWord(group, change) || word || keyWord(group.name) || t('review-entry'));
   const lead = field ? word : (change.entry ? word : '');
   // A scalar field of the channel has an empty path, and the group names it.
   const valuePath = field && !change.path ? group.name : change.path;
@@ -325,10 +326,10 @@ export function changeRow(group, change, profiles, zone) {
   if (change.op === 'changed') {
     const oldText = isPlaceholder(valuePath, change.old) ? 'none' : valueText(change.old, valuePath, profiles);
     text = isPlaceholder(valuePath, change.new)
-      ? 'Set when the feed has a public address'
+      ? t('review-set-when-the-feed-has')
       : `${oldText} → ${valueText(change.new, valuePath, profiles)}`;
   } else {
-    const verb = change.op === 'added' ? 'Added' : 'Removed';
+    const verb = change.op === 'added' ? t('review-added') : t('review-removed');
     const value = change.op === 'added' ? change.new : change.old;
     const isWholeLiveItem = group.kind === 'live' && !change.entry && !change.path;
     const parts = isWholeLiveItem ? liveParts(value, zone) : [];
@@ -352,7 +353,7 @@ export function groupLabel(group) {
     case 'field': return null;
     case 'credits': return `Credits · ${group.name}`;
     case 'track': return `Track ${group.position}`;
-    case 'live': return 'Live item';
+    case 'live': return t('review-live-item');
     default: return keyWord(group.name);
   }
 }
@@ -445,8 +446,8 @@ export function fieldRows(groups, profiles) {
 export function guardRow(uncovered) {
   if (!uncovered || uncovered < 1) return null;
   return uncovered === 1
-    ? { title: '1 more change in the XML', text: 'This list does not show it. Select the detailed view to see each changed line.' }
-    : { title: `${uncovered} more changes in the XML`, text: 'This list does not show them. Select the detailed view to see each changed line.' };
+    ? { title: t('review-1-more-change-in-the'), text: t('review-this-list-does-not-show') }
+    : { title: `${uncovered} more changes in the XML`, text: t('review-this-list-does-not-show-them') };
 }
 
 export const SAME_DRAFT = 'The draft is the same as the hosted file.';
@@ -463,18 +464,18 @@ export function diffHasWork(diff) {
 export const MERGE_TITLE = 'The hosted file changed outside Studio.';
 export const MERGE_INTRO = 'Studio can apply your edits to the new file. Nothing changes on a file host until you write.';
 export const MERGE_HEADINGS = {
-  kept: 'Your edits stay',
-  incoming: 'New from the hosted file',
-  conflicts: 'Both changed. Select one',
+  get kept() { return t('review-your-edits-stay'); },
+  get incoming() { return t('review-new-from-the-hosted-file'); },
+  get conflicts() { return t('review-both-changed-select-one'); },
 };
 
 const mergeLabel = (field) => {
-  const word = field.key ? keyWord(field.key) : 'Whole track';
+  const word = field.key ? keyWord(field.key) : t('review-whole-track');
   return field.track ? `${field.track} · ${word}` : word;
 };
 
 // `href` is the website of a credit, and the address of each other entry.
-const mergeWord = (key, name) => (name === 'href' && key !== 'persons' ? 'Address' : keyWord(name));
+const mergeWord = (key, name) => (name === 'href' && key !== 'persons' ? t('review-address') : keyWord(name));
 
 // The fields of an entry that `used` does not name, each with its label.
 function mergeFieldTexts(entry, key, context, used = []) {
@@ -499,17 +500,17 @@ function mergeEntryParts(entry, key, context) {
     const text = [name, track].filter(Boolean).join(' · ');
     const role = entry.rel && relWords(entry.rel, context);
     const shown = entry.title ? ['title'] : feed ? [] : entry.feed_url ? ['feed_url'] : ['feed_guid'];
-    return { text: [text, role && (text ? `(${role})` : role)].filter(Boolean).join(' ') || 'No name',
+    return { text: [text, role && (text ? `(${role})` : role)].filter(Boolean).join(' ') || t('review-no-name'),
       used: [...shown, 'rel', ...(track ? ['item_guid'] : [])] };
   }
-  if (key === 'atom_links') return { text: pendingText(entry.href) || 'No address', used: ['href'] };
+  if (key === 'atom_links') return { text: pendingText(entry.href) || t('review-no-address'), used: ['href'] };
   if (isRecipient(entry)) {
     const used = ['name', 'address', 'recipient_type', 'split', 'fee'];
     return { text: [`${recipientLabel(entry) || 'No name'}: ${recipientText(entry, `share ${entry.split ?? '—'}`)}`,
       ...mergeFieldTexts(entry, key, context, used)].join(' · '), used: Object.keys(entry) };
   }
   const field = ['name', 'title', 'url', 'address', 'role', 'guid'].find((name) => typeof entry[name] === 'string' && entry[name]);
-  if (!field) return { text: mergeFieldTexts(entry, key, context).join(', ') || 'No name', used: Object.keys(entry) };
+  if (!field) return { text: mergeFieldTexts(entry, key, context).join(', ') || t('review-no-name'), used: Object.keys(entry) };
   const name = pendingText(entry[field]);
   return entry.role && field !== 'role' ? { text: `${name} (${entry.role})`, used: [field, 'role'] } : { text: name, used: [field] };
 }
@@ -522,7 +523,7 @@ const ENTRY_TEXTS = [
     const { text, used } = mergeEntryParts(entry, key, context);
     return [text, ...mergeFieldTexts(entry, key, context, used)].join(' · ');
   },
-  (entry, key, context) => mergeFieldTexts(entry, key, { ...context, full: true }).join(' · ') || 'No name',
+  (entry, key, context) => mergeFieldTexts(entry, key, { ...context, full: true }).join(' · ') || t('review-no-name'),
 ];
 
 // `other` is the list of the other side. An entry gets the shortest text that
@@ -555,8 +556,8 @@ function mergeDataText(key, value, context, other = null) {
 
 // A whole track shows its title, or that it is gone.
 const mergeValue = (field, value, other, context) => {
-  if (!field.key) return value ? `${context.full ? 'Title: ' : ''}${value.title || 'Track'}` : 'No track';
-  return mergeDataText(field.key, value, context, other) ?? (context.full ? 'Not set' : 'none');
+  if (!field.key) return value ? `${context.full ? 'Title: ' : ''}${value.title || 'Track'}` : t('review-no-track');
+  return mergeDataText(field.key, value, context, other) ?? (context.full ? t('review-not-set') : 'none');
 };
 
 // The rows of a plan of the core, with the words of each value. `roles` gives
@@ -690,9 +691,9 @@ export function codeRuns(pieces) {
 export function missingFileRows(rows = []) {
   return rows.map((row) => ({
     ...row,
-    level: row.level === 'notice' ? 'Notice' : 'Warning',
+    level: row.level === 'notice' ? t('review-notice') : t('review-warning'),
     warning: row.level === 'warning',
-    button: row.level === 'warning' && row.finding.repair === 'choose_a_file' ? 'Choose a File…' : null,
+    button: row.level === 'warning' && row.finding.repair === 'choose_a_file' ? t('review-choose-a-file') : null,
   }));
 }
 
@@ -763,8 +764,8 @@ export function badFieldNotice(bad = [], shown = new Set()) {
   return {
     rows,
     title: `Studio cannot write while ${what} is not correct.`,
-    text: ['Correct the fields with red text.', keys < rows.length && 'Each address starts with https:// or http://.',
-      keys > 0 && 'Each Nostr key starts with npub1.'].filter(Boolean).join(' '),
+    text: [t('review-correct-the-fields-with-red'), keys < rows.length && t('review-each-address-starts-with-https'),
+      keys > 0 && t('review-each-nostr-key-starts-with')].filter(Boolean).join(' '),
   };
 }
 
@@ -779,5 +780,5 @@ export function badValuesView(feed, diff, panel = null) {
 
 // The core gives the old address and the Warning text (ADR 0352 item 29).
 export function fileMoveRows(rows = []) {
-  return rows.map((row) => ({ ...row, level: 'Warning', warning: true }));
+  return rows.map((row) => ({ ...row, level: t('review-warning'), warning: true }));
 }

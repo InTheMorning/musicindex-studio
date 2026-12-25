@@ -1,5 +1,7 @@
 // The text and counts of changed places (ADR 0301 items 6 to 8).
 
+import { t } from './text.js';
+
 // The places of the core that count as fields. A count counts the fields
 // that show a mark and an Undo button (musicindex ADR 0113 R-UNDO-2 item 1).
 // The role menu of a credit edits the role and the group, and it has one
@@ -43,7 +45,7 @@ export function changeCountLabel(label, count) {
 }
 
 export function changedFieldButton(label, target) {
-  return { name: 'Not saved. Undo', description: label, tooltip: 'Not saved. Undo', target };
+  return { name: t('changemark-not-saved-undo'), description: label, tooltip: t('changemark-not-saved-undo'), target };
 }
 
 // Change a client-ID path into the indexed path that the API accepts.

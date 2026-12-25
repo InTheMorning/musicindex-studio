@@ -5,6 +5,7 @@
 // `movable`, and the UI only shows them (ADR 0065).
 import { sizeText } from './assets.js';
 import { npubOf } from './signing.js';
+import { t } from './text.js';
 
 // The count with its noun, such as "1 draft" or "3 drafts".
 function counted(count, one, many) {
@@ -23,8 +24,8 @@ export function fullDay(seconds) {
 
 // The sheet title: the Account panel of a server, or Settings of the desktop.
 export function exportTitle(server, collection = false) {
-  if (server) return 'Export Account';
-  return collection ? 'Export Collection' : 'Export Studio';
+  if (server) return t('move-export-account');
+  return collection ? t('move-export-collection') : t('move-export-studio');
 }
 
 // The size of an archive, such as "about 3.4 MB". The numbers are estimates.
@@ -42,24 +43,24 @@ const VAULT_WAYS = {
 // The text of the row "Vault". `methods` is the list of `export-facts`.
 function vaultText(methods) {
   const ways = methods.filter((m) => Object.hasOwn(VAULT_WAYS, m)).map((m) => VAULT_WAYS[m]);
-  if (ways.length === 0) return 'Does not open on a different server';
+  if (ways.length === 0) return t('move-does-not-open-on-a');
   const last = ways.pop();
   return `Opens with ${ways.length ? `${ways.join(', ')} and ` : ''}${last}`;
 }
 
 export const EXPORT_NOTICE = {
-  strong: 'A person who has this file can read your feeds, drafts, versions and People list.',
-  text: 'Your passwords and keys stay locked in your vault. Keep this file private.',
+  get strong() { return t('move-a-person-who-has-this'); },
+  get text() { return t('move-your-passwords-and-keys-stay'); },
 };
 
 export const EXPORT_WARNING = {
-  strong: 'Your vault cannot open on a different server.',
-  text: 'Only your passkeys open it, and a passkey works only on this server. Make a recovery key first. Keep it in a safe place.',
+  get strong() { return t('move-your-vault-cannot-open-on'); },
+  get text() { return t('move-only-your-passkeys-open-it'); },
 };
 
 export const EXPORT_WARNING_DESKTOP = {
-  strong: 'Your vault cannot open in a different Studio.',
-  text: 'Make a recovery key first. Keep it in a safe place.',
+  get strong() { return t('move-your-vault-cannot-open-in'); },
+  get text() { return t('move-make-a-recovery-key-first'); },
 };
 
 export const ASSET_CHOICE = 'Include the audio and images';
@@ -77,8 +78,8 @@ export function exportView(facts, { server, includeAssets = true, collection = f
   const title = exportTitle(server, collection);
   if (facts.vault_state === 'none') {
     return { screen: closed ? 'closed-no-vault' : 'no-vault', title,
-      intro: closed ? 'Open this collection to make its vault, then export it.' : 'This collection has no vault yet. An archive needs a vault, so that the import can open it.',
-      primary: closed ? 'Close' : 'Make the Vault and Export' };
+      intro: closed ? t('move-open-this-collection-to-make') : t('move-this-collection-has-no-vault'),
+      primary: closed ? t('move-close') : t('move-make-the-vault-and-export') };
   }
   if (!facts.movable) {
     return {
@@ -89,9 +90,9 @@ export function exportView(facts, { server, includeAssets = true, collection = f
       error: true,
       rows: [],
       checkbox: null,
-      hint: 'Studio shows the recovery key one time, then makes the file.',
+      hint: t('move-studio-shows-the-recovery-key'),
       size: null,
-      primary: 'Make a Recovery Key',
+      primary: t('move-make-a-recovery-key'),
     };
   }
   const choice = facts.holds_assets;
@@ -99,27 +100,27 @@ export function exportView(facts, { server, includeAssets = true, collection = f
   const bytes = withAssets ? facts.archive_bytes : facts.archive_bytes_without_assets;
   const rows = [
     {
-      label: 'Feeds and drafts',
+      label: t('move-feeds-and-drafts'),
       summary: [counted(facts.feeds, 'feed', 'feeds'), counted(facts.drafts, 'draft', 'drafts'),
         counted(facts.versions, 'version', 'versions')].join(' · '),
     },
-    { label: 'People', summary: counted(facts.people, 'person', 'people') },
-    { label: 'Vault', summary: vaultText(facts.methods || []) },
+    { label: t('move-people'), summary: counted(facts.people, 'person', 'people') },
+    { label: t('move-vault'), summary: vaultText(facts.methods || []) },
     choice
-      ? { label: 'Audio and images', summary: facts.asset_bytes > 0 ? aboutSize(facts.asset_bytes) : 'No audio and no images in the library' }
-      : { label: 'Audio and images', summary: 'This server keeps no audio and no images. Your file hosts keep them.' },
+      ? { label: t('move-audio-and-images'), summary: facts.asset_bytes > 0 ? aboutSize(facts.asset_bytes) : t('move-no-audio-and-no-images') }
+      : { label: t('move-audio-and-images'), summary: t('move-this-server-keeps-no-audio') },
   ];
   return {
     screen: choice ? 'audio' : 'plain',
     title,
-    intro: 'Studio makes one file with your feeds, drafts, versions, people, vault and connected apps.',
+    intro: t('move-studio-makes-one-file-with'),
     notice: EXPORT_NOTICE,
     error: false,
     rows,
     checkbox: choice ? ASSET_CHOICE : null,
     hint: server
-      ? 'The export changes nothing. This account stays on this server until you delete it.'
-      : 'The export changes nothing. Your data stays in this Studio.',
+      ? t('move-the-export-changes-nothing-this')
+      : t('move-the-export-changes-nothing-your'),
     size: `The file is ${aboutSize(bytes)}.`,
     primary: title,
   };
@@ -127,8 +128,8 @@ export function exportView(facts, { server, includeAssets = true, collection = f
 
 // The text of the sheet after the download starts.
 export const EXPORT_DONE = {
-  strong: 'The download started.',
-  text: 'A person who has this file can read your feeds, drafts, versions and People list. Keep this file private.',
+  get strong() { return t('move-the-download-started'); },
+  get text() { return t('move-a-person-who-has-this-file'); },
 };
 
 // The text above the recovery key in the export sheet.
@@ -140,7 +141,7 @@ export const RECOVERY_KEY_TEXT = 'Studio shows this key one time only. With it, 
 export function importedNotice({ origin, passkeys }) {
   const address = `Each connected app must use the address of this server: ${origin}.`;
   return {
-    strong: 'This account came from a file.',
+    strong: t('move-this-account-came-from-a'),
     text: passkeys ? `Add a passkey for this server. ${address}` : address,
   };
 }
@@ -167,9 +168,9 @@ export function importFacts(check) {
   const day = fullDay(check.exported_at);
   return [
     { label: 'Account', summary: name },
-    { label: 'Exported', summary: `${day} from Studio ${check.studio_version}` },
+    { label: t('move-exported'), summary: `${day} from Studio ${check.studio_version}` },
     {
-      label: 'Content',
+      label: t('move-content'),
       summary: [counted(counts.feeds, 'feed', 'feeds'), counted(counts.drafts, 'draft', 'drafts'),
         counted(counts.people, 'person', 'people')].join(' · '),
     },
@@ -200,10 +201,10 @@ export function importOpenView(check, { server, hasNip07, mode = null }) {
   const current = secrets.includes(mode) ? mode : secrets[0] || null;
   const others = methods.filter((m) => m !== current);
   const labels = {
-    passphrase: 'Use the Passphrase',
-    recovery: 'Use the Recovery Key',
-    nip07: 'Use a Signer Extension',
-    nip46: 'Use Amber or a Bunker',
+    passphrase: t('move-use-the-passphrase'),
+    recovery: t('move-use-the-recovery-key'),
+    nip07: t('move-use-a-signer-extension'),
+    nip46: t('move-use-amber-or-a-bunker'),
   };
   // Only a server needs the email address, and only when the manifest has
   // none and the user opens the vault with a secret.
@@ -212,29 +213,29 @@ export function importOpenView(check, { server, hasNip07, mode = null }) {
     secret: current,
     needsEmail,
     // The desktop has no account to make. It imports the file.
-    intro: server ? 'Studio makes the account when the vault opens.' : 'Studio imports the file when the vault opens.',
-    primary: current ? (server ? 'Open and Make the Account' : 'Open and Import') : null,
+    intro: server ? t('move-studio-makes-the-account-when') : t('move-studio-imports-the-file-when'),
+    primary: current ? (server ? t('move-open-and-make-the-account') : t('move-open-and-import')) : null,
     others: others.map((id) => ({ id, label: labels[id] })),
     noMethod: methods.length === 0,
   };
 }
 
 const IMPORT_CAUSES = {
-  unknown_format: 'The file is not an account file of Studio, or it has a format that this Studio does not know.',
-  newer_schema: 'The file comes from a newer Studio. Update this Studio, then try again.',
-  unsafe_path: 'The file has an entry with an unsafe path. Studio refuses it.',
-  link_entry: 'The file has a link. An account file has none.',
-  special_entry: 'The file has an entry that is not a file or a folder.',
-  unexpected_entry: 'The file has an entry that an account file does not have.',
-  duplicate_entry: 'The file has the same entry two times.',
-  missing_manifest: 'The file has no manifest. It is not an account file of Studio.',
-  invalid_manifest: 'The manifest of the file cannot be read.',
-  missing_file: 'The file is not complete. Export the account again.',
-  invalid_collection: 'The collection in the file cannot be read.',
-  too_many_entries: 'The file has too many entries.',
-  too_large: 'The file is larger than this Studio accepts.',
-  unreadable: 'Studio cannot read the file. It is damaged or it is not a tar file.',
-  no_portable_method: 'The vault in the file has only passkeys. Make a recovery key on the old server, and export again.',
+  get unknown_format() { return t('move-the-file-is-not-an'); },
+  get newer_schema() { return t('move-the-file-comes-from-a'); },
+  get unsafe_path() { return t('move-the-file-has-an-entry'); },
+  get link_entry() { return t('move-the-file-has-a-link'); },
+  get special_entry() { return t('move-the-file-has-an-entry-that'); },
+  get unexpected_entry() { return t('move-the-file-has-an-entry-that-an'); },
+  get duplicate_entry() { return t('move-the-file-has-the-same'); },
+  get missing_manifest() { return t('move-the-file-has-no-manifest'); },
+  get invalid_manifest() { return t('move-the-manifest-of-the-file'); },
+  get missing_file() { return t('move-the-file-is-not-complete'); },
+  get invalid_collection() { return t('move-the-collection-in-the-file'); },
+  get too_many_entries() { return t('move-the-file-has-too-many'); },
+  get too_large() { return t('move-the-file-is-larger-than'); },
+  get unreadable() { return t('move-studio-cannot-read-the-file'); },
+  get no_portable_method() { return t('move-the-vault-in-the-file'); },
 };
 
 // The text of a failed import step. `message` is the message of the API. For
@@ -244,25 +245,25 @@ export function importErrorText(code, message = '') {
     const cause = String(message).split(/[\s:]/)[0];
     return Object.hasOwn(IMPORT_CAUSES, cause)
       ? IMPORT_CAUSES[cause]
-      : 'Studio cannot use this file. Select a file that "Export Account" made.';
+      : t('move-studio-cannot-use-this-file');
   }
   return IMPORT_ERRORS[code] || null;
 }
 
 const IMPORT_ERRORS = {
-  account_exists: 'This server has an account with this email address or this key. Sign in, or use a different server.',
-  storage_full: 'The file is larger than the space of a new account on this server.',
-  bad_size: 'The file is empty. Select the file that "Export Account" made.',
-  too_many_imports: 'Too many imports. Try again later.',
-  upload_incomplete: 'The server did not get the whole file. Select the file again.',
-  email_required: 'Give an email address for the new account.',
-  invalid_email: 'Give an email address.',
-  pubkey_not_in_archive: 'This signer has another key than the file.',
-  no_nostr_wrapper: 'The vault in the file has no key for this signer.',
-  collection_not_empty: 'This collection has feeds. Import into a new collection or a new data folder.',
-  library_not_empty: 'The library folder of this collection has files. Import into a new collection or a new data folder.',
-  wrong_key: 'The passphrase or the key does not open the vault of the file.',
-  invite_required: 'Sign-up needs an invite code that nobody used.',
+  get account_exists() { return t('move-this-server-has-an-account'); },
+  get storage_full() { return t('move-the-file-is-larger-than-the'); },
+  get bad_size() { return t('move-the-file-is-empty-select'); },
+  get too_many_imports() { return t('move-too-many-imports-try-again'); },
+  get upload_incomplete() { return t('move-the-server-did-not-get'); },
+  get email_required() { return t('move-give-an-email-address-for'); },
+  get invalid_email() { return t('move-give-an-email-address'); },
+  get pubkey_not_in_archive() { return t('move-this-signer-has-another-key'); },
+  get no_nostr_wrapper() { return t('move-the-vault-in-the-file-has'); },
+  get collection_not_empty() { return t('move-this-collection-has-feeds-import'); },
+  get library_not_empty() { return t('move-the-library-folder-of-this'); },
+  get wrong_key() { return t('move-the-passphrase-or-the-key'); },
+  get invite_required() { return t('move-sign-up-needs-an-invite'); },
 };
 
 // True when the user can try the open step again with other input.
@@ -273,8 +274,8 @@ export function canRetryOpen(code) {
 // The text above the file button of the import page, by mode.
 export function importSelectText(server) {
   return server
-    ? 'Select the file that "Export Account" made on a different server, or that Studio desktop made.'
-    : 'Select the file that "Export Account" made on a server, or that "Export Studio" made on a different computer.';
+    ? t('move-select-the-file-that-export')
+    : t('move-select-the-file-that-export-account');
 }
 
 export const IMPORT_HINT = 'The import changes no feed and writes nothing to your file hosts.';

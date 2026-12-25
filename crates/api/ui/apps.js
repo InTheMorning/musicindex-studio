@@ -2,6 +2,8 @@
 // feed grant views (ADR 0328). The core gives each state and each value. This module only chooses the text
 // (ADR 0065). It has no Preact and no browser state (ADR 0042).
 
+import { t } from './text.js';
+
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 // The lines of one app row (screens 7 and 8). `app` is an object of
@@ -10,29 +12,29 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 export function appRowLines(app, timeText, clockText) {
   if (app.state === 'token') {
     return {
-      key: 'Token from before key pairs',
-      status: 'Studio no longer accepts tokens.',
+      key: t('apps-token-from-before-key-pairs'),
+      status: t('apps-studio-no-longer-accepts-tokens'),
       address: null,
       connectAgain: true,
     };
   }
   if (app.state === 'waiting') {
     return {
-      key: 'No key yet',
+      key: t('apps-no-key-yet'),
       status: `Waiting for the app. The pairing text works until ${clockText(app.code_expires_at)}.`,
       address: null,
       connectAgain: false,
     };
   }
   const shows = app.shows || [];
-  const parts = [shows.length === 0 ? 'No feed grant yet' : plural(shows.length, 'feed grant', 'feed grants')];
+  const parts = [shows.length === 0 ? t('apps-no-feed-grant-yet') : plural(shows.length, 'feed grant', 'feed grants')];
   if (app.last_used_at) {
     parts.push(`Last used ${timeText(app.last_used_at)}${app.last_address ? ` from ${app.last_address}` : ''}`);
   } else if (shows.length > 0) {
-    parts.push('Not used yet');
+    parts.push(t('apps-not-used-yet'));
   }
   return {
-    key: app.short_key || 'No key yet',
+    key: app.short_key || t('apps-no-key-yet'),
     status: parts.join(' · '),
     address: app.live_value_origin || null,
     connectAgain: false,
@@ -54,7 +56,7 @@ export function pairingNotice(made, phase) {
   if (phase === 'connected') {
     return {
       title: `${made.name} is connected`,
-      hint: 'Compare the key with the key that the app shows. If the app did not connect, select Remove.',
+      hint: t('apps-compare-the-key-with-the'),
       text: null,
       copy: false,
     };
@@ -62,14 +64,14 @@ export function pairingNotice(made, phase) {
   if (phase === 'ended') {
     return {
       title: `The pairing text of “${made.name}” ended`,
-      hint: 'The 15 minutes ended, or the pairing text was removed. Select Connect an App to make a new pairing text.',
+      hint: t('apps-the-15-minutes-ended-or'),
       text: null,
       copy: false,
     };
   }
   return {
     title: `The pairing text of “${made.name}”`,
-    hint: 'Select Copy, then give the text to the app in the next 15 minutes, for example with musicindex-live-publisher studio connect. Select Done after the app says that it is connected. Done before that ends the pairing text.',
+    hint: t('apps-select-copy-then-give-the'),
     text: made.pairingText,
     copy: true,
   };
@@ -84,7 +86,7 @@ export function doneRemovesApp(phase) {
 // The section uses the active grants that the API gives (ADR 0328).
 export function feedGrantRows(grants = []) {
   return grants.filter((grant) => !grant.legacy && grant.ended_at == null).map((grant) => ({
-    ...grant, name: grant.app_name || 'Removed app', removeLabel: 'Remove',
+    ...grant, name: grant.app_name || t('apps-removed-app'), removeLabel: t('apps-remove'),
   }));
 }
 
@@ -115,9 +117,9 @@ export const PAIRING_NEXT = 'To allow live show changes, open the Live Shows tab
 // draft with changes blocks (screens 9 and 10, ADR 0110 item 42).
 // `blocked` is `grant_blocked_by_draft` of the feed state.
 export function draftBlockedNotice(blocked) {
-  const app = blocked.app_name || 'The app';
+  const app = blocked.app_name || t('apps-the-app');
   return {
     title: `The feed grant of ${app} cannot be used while this draft has changes`,
-    text: 'Write or discard the draft to allow live show changes. Select Review to write it.',
+    text: t('apps-write-or-discard-the-draft'),
   };
 }

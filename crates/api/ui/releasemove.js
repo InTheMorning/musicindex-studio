@@ -2,6 +2,7 @@
 // Preact and no browser state. The core gives the plan and the state of a
 // move, and these functions give only their text (ADR 0065).
 import { sizeText } from './assets.js';
+import { t } from './text.js';
 
 const counted = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
@@ -14,9 +15,9 @@ function hostName(connectors, id) {
 // item 2). `value` is the word that the move routes take. The first value is
 // the start value.
 export const MOVE_SCOPES = [
-  { value: 'both', label: 'Feed and media files' },
-  { value: 'feed', label: 'Feed file only' },
-  { value: 'files', label: 'Media files only' },
+  { value: 'both', get label() { return t('releasemove-feed-and-media-files'); } },
+  { value: 'feed', get label() { return t('releasemove-feed-file-only'); } },
+  { value: 'files', get label() { return t('releasemove-media-files-only'); } },
 ];
 
 // The two text rows of the section "File hosts" (ADR 0180 item 1). `feed`
@@ -27,13 +28,13 @@ export function fileHostRows(feed, files, connectors) {
   const releaseId = files.files_connector_id ?? feed.connector_id;
   return [
     {
-      label: 'Feed file',
-      host: feedId ? hostName(connectors, feedId) : 'Not on a file host',
+      label: t('releasemove-feed-file'),
+      host: feedId ? hostName(connectors, feedId) : t('releasemove-not-on-a-file-host'),
       address: feed.public_url || null,
     },
     {
-      label: 'Media files',
-      host: releaseId ? hostName(connectors, releaseId) : 'Not on a file host',
+      label: t('releasemove-media-files'),
+      host: releaseId ? hostName(connectors, releaseId) : t('releasemove-not-on-a-file-host'),
       address: null,
     },
   ];
@@ -44,7 +45,7 @@ export function fileHostRows(feed, files, connectors) {
 // Studio can know only the addresses of a file that is on no known file host.
 function fromText(plan, connectors) {
   const ids = plan.from_connector_ids;
-  if (ids.length === 0) return plan.from_library > 0 ? 'The library' : 'Their addresses';
+  if (ids.length === 0) return plan.from_library > 0 ? t('releasemove-the-library') : t('releasemove-their-addresses');
   return ids.length === 1 ? hostName(connectors, ids[0]) : counted(ids.length, 'file host', 'file hosts');
 }
 
@@ -55,9 +56,9 @@ export function planRows(plan, connectors) {
   const rows = [];
   if (plan.feed.moves) {
     const from = plan.feed.from_connector_id ? hostName(connectors, plan.feed.from_connector_id) : 'its address';
-    rows.push({ label: 'Feed file', value: `${from} → ${to}` });
+    rows.push({ label: t('releasemove-feed-file'), value: `${from} → ${to}` });
   } else if (plan.feed.stays) {
-    rows.push({ label: 'Feed file', value: `Stays. ${to} cannot keep a feed file.` });
+    rows.push({ label: t('releasemove-feed-file'), value: `Stays. ${to} cannot keep a feed file.` });
   }
   const part = (entry, one, many) => {
     if (entry.count > 0) {
@@ -68,10 +69,10 @@ export function planRows(plan, connectors) {
   part(plan.images, 'image', 'images');
   part(plan.other, 'other file', 'other files');
   if (plan.download.count > 0) {
-    rows.push({ label: `${counted(plan.download.count, 'file', 'files')} not in the library`, value: 'Studio downloads them first' });
+    rows.push({ label: `${counted(plan.download.count, 'file', 'files')} not in the library`, value: t('releasemove-studio-downloads-them-first') });
   }
   if (plan.from_library > 0) {
-    rows.push({ label: counted(plan.from_library, 'file', 'files'), value: 'Not on a file host. Studio sends it from the library.' });
+    rows.push({ label: counted(plan.from_library, 'file', 'files'), value: t('releasemove-not-on-a-file-host-studio') });
   }
   if (plan.on_target > 0) {
     rows.push({ label: counted(plan.on_target, 'file', 'files'), value: `Already on ${to}` });
@@ -83,7 +84,7 @@ export function planRows(plan, connectors) {
   // menu "Keep the old files for". This row gives the reason.
   const copies = plan.audio.count + plan.images.count + plan.other.count;
   if (!plan.nothing_to_move && plan.from_connector_ids.length === 0 && copies === 0) {
-    rows.push({ label: 'Old files', value: 'None. No waiting time.' });
+    rows.push({ label: t('releasemove-old-files'), value: t('releasemove-none-no-waiting-time') });
   }
   return rows;
 }
@@ -91,8 +92,8 @@ export function planRows(plan, connectors) {
 // The text of each cause. The core gives the name of the file host as `host`
 // for a file that is gone from its file host (ADR 0231 item 15).
 const STAY_TEXT = {
-  not_in_library: () => 'Not in the library, so it does not move.',
-  not_written: () => 'Not on a file host yet. Write the draft first.',
+  not_in_library: () => t('releasemove-not-in-the-library-so'),
+  not_written: () => t('releasemove-not-on-a-file-host-yet'),
   gone_from_host: (stay) => `Not on ${stay.host || 'its file host'}. Studio cannot download it.`,
 };
 
@@ -114,9 +115,9 @@ export const DELETE_NOTE_OFF = 'The old files stay, and Studio does not ask agai
 export const waitLabel = (days) => `${days} days`;
 
 const INDEX_TEXT = {
-  follows: '✓ Follows the new feed address',
-  different: 'Gives a different feed address',
-  unknown: 'No answer. The days decide.',
+  get follows() { return t('releasemove-follows-the-new-feed-address'); },
+  get different() { return t('releasemove-gives-a-different-feed-address'); },
+  get unknown() { return t('releasemove-no-answer-the-days-decide'); },
 };
 
 // Music Index reads a moved feed some time after the write, so the first
@@ -139,9 +140,9 @@ export function waitingView(move, connectors) {
     title: `Move to ${to}`,
     summary: `Waiting. ${files} ${move.records.length === 1 ? 'stays' : 'stay'} on ${from} until the checks pass.`,
     rows: [
-      { label: 'New files', value: `✓ ${allFiles} on ${to}` },
+      { label: t('releasemove-new-files-2'), value: `✓ ${allFiles} on ${to}` },
       { label: 'Music Index', value: INDEX_TEXT[move.index] },
-      { label: 'Waiting time', value: `${move.days_passed} of ${move.wait_days} days` },
+      { label: t('releasemove-waiting-time'), value: `${move.days_passed} of ${move.wait_days} days` },
     ],
   };
 }
@@ -176,13 +177,13 @@ export function existsRefusalView(error) {
   if (!file || !file.path) return null;
   // A path and a GUID are addresses, so only they use the code font.
   const facts = [
-    { label: 'File', value: file.path, mono: true },
-    { label: 'Title', value: file.title || 'Not a feed that Studio can read' },
+    { label: t('releasemove-file'), value: file.path, mono: true },
+    { label: t('releasemove-title'), value: file.title || t('releasemove-not-a-feed-that-studio') },
   ];
   if (file.guid) facts.push({ label: 'GUID', value: file.guid, mono: true });
-  facts.push({ label: 'Size', value: sizeText(file.size) });
+  facts.push({ label: t('releasemove-size'), value: sizeText(file.size) });
   return {
-    title: 'A different file is at the feed path.',
+    title: t('releasemove-a-different-file-is-at'),
     text: `${file.host} has a file at ${file.path}. It is not a copy of this feed.`,
     facts,
     note: REPLACE_NOTE,
@@ -207,7 +208,7 @@ export function replaceWarning(move) {
   const mark = move && move.replaces_file;
   if (!mark) return null;
   return {
-    title: 'This move replaces a different file.',
+    title: t('releasemove-this-move-replaces-a-different'),
     text: mark.title
       ? `The write replaces the feed "${mark.title}" at ${move.path}.`
       : `The write replaces the file ${move.path}. It is not a feed that Studio can read.`,

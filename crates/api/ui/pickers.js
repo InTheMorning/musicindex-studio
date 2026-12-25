@@ -9,6 +9,7 @@ import { foldStartsOpen, lookupGroups, feedWords, FIND_ONE_EMPTY, FIND_WAIT, FIN
 import { listRows, markedRow, nameRequest, applyRow, searchQuery, submittedSearch, listKey, NAME_PAUSE } from './fieldlist.js';
 import { onPageListKey } from './listkeys.js';
 import { searchFeedTitle, searchFeedWords } from './addfeeds.js';
+import { t } from './text.js';
 
 // A list of rows that open a page or select a value, with one Tab stop
 // (ADR 0172 item 2). A row is a `button.link-row`, or the button of a
@@ -179,7 +180,7 @@ export function useFieldList({ id, value, setValue, scope = null }) {
   };
   // A row takes no focus, so the field keeps the focus and the cursor.
   const list = shows && html`<div class="field-list" style=${place} onMouseDown=${(e) => e.preventDefault()}>
-    <ul id=${listId} role="listbox" aria-label="Search fields">
+    <ul id=${listId} role="listbox" aria-label=${t('pickers-search-fields')}>
       ${error && html`<li class="field-list-note" role="option" aria-disabled="true" aria-selected="false">${error}</li>`}
       ${rows.map((row, i) => html`<li id=${`${listId}-${i}`} key=${`${row.label}-${i}`} role="option"
         aria-selected=${i === selected ? 'true' : 'false'} aria-disabled=${current ? undefined : 'true'} onClick=${() => put(row)}>
@@ -268,7 +269,7 @@ export function PickerLayout({ id, onSubmit, fields, notice, musicindex, lists, 
   const showForm = (e) => {
     if (form.current && e.target.closest('button.link-row:not(:disabled)')) form.current.scrollIntoView({ block: 'nearest' });
   };
-  const indexSection = html`<section class="page-section"><h2>From Music Index</h2>
+  const indexSection = html`<section class="page-section"><h2>${t('pickers-from-music-index')}</h2>
       <div class="group rows"><button class="link-row" type="button" onClick=${musicindex.onOpen}>
         <${Icon} name="search" />
         <span class="text"><span class="label">${musicindex.title}</span>
@@ -286,7 +287,7 @@ export function PickerLayout({ id, onSubmit, fields, notice, musicindex, lists, 
 }
 
 // The tag of a value that is already there (ADR 0146 item 3).
-export function TakenTag({ text = 'Already in this list' }) {
+export function TakenTag({ text = t('pickers-already-in-this-list') }) {
   return html`<span class="taken-tag"><${Icon} name="check" />${text}</span>`;
 }
 
@@ -388,7 +389,7 @@ function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }
   };
   return html`<header><h2 id="find-one-title">${title}</h2></header>
     <div class="body">
-      ${options === null && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-one-query" label="Name" type="search" value=${query}
+      ${options === null && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-one-query" label=${t('pickers-name')} type="search" value=${query}
         ...${fields.input}>${fields.list}<//></div>
       <p class="hint">${FIND_ONE_HINT}</p></section>`}
       <${ErrorNotice} error=${problem} />
@@ -397,6 +398,6 @@ function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }
       ${options !== null && html`<div class="group rows">${options.map((option) => html`<button class="link-row" type="button" key=${option.id} onClick=${() => onPick(option.values)}>
         <span class="text"><span class="label">${option.title}</span><span class="summary">${option.line}</span></span></button>`)}</div>`}
     </div>
-    <footer>${options !== null && html`<button class="button" type="button" onClick=${() => setOptions(null)}>Back</button>`}
-      <button class="button" type="button" onClick=${onCancel}>Cancel</button></footer>`;
+    <footer>${options !== null && html`<button class="button" type="button" onClick=${() => setOptions(null)}>${t('pickers-back')}</button>`}
+      <button class="button" type="button" onClick=${onCancel}>${t('pickers-cancel')}</button></footer>`;
 }

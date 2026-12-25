@@ -8,6 +8,7 @@ import {
   walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, CUSTOM_KEY_HINT, shareParts, percentages, feeLine, percentText, startSplits,
 } from '../ui/recipients.js';
 import { memberLine } from '../ui/people.js';
+import { shownSource } from './shown.mjs';
 
 test('wallet operations show the feed type before its uses', () => {
   const uses = [
@@ -51,8 +52,8 @@ test('payment address types follow ADR 0217 and reject values with the wrong for
 
 test('the payment type panel gives the texts and examples of ADR 0217 item 8', async () => {
   const { readFileSync } = await import('node:fs');
-  const panel = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
-  const values = readFileSync(new URL('../ui/values.js', import.meta.url), 'utf8');
+  const panel = shownSource('peoplepages.js');
+  const values = shownSource('values.js');
   for (const text of ['Looks like an email address. Most wallet apps give you one. Some apps call it a Lightning address.',
     'name@getalby.com', 'In your wallet app, under Receive.',
     'A code of 66 letters and numbers. You have one when you run a Lightning node, or when a node service gives you one.',

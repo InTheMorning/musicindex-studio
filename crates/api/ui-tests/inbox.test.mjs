@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { inboxView, claimLine, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet, releaseLinkState } from '../ui/inbox.js';
 import { readFileSync } from 'node:fs';
 import { leftPanel } from '../ui/shell.js';
+import { shownSource } from './shown.mjs';
 
 const link = (id, can_accept = true) => ({
   key: { kind: 'page_lists_release', page_guid: `page-${id}`, release_guid: `release-${id}` },
@@ -196,8 +197,8 @@ test('an outside release row has three states (ADR 0383 item 73)', () => {
 
 test('the Inbox and the artist page use one Ask to Confirm sheet (ADR 0383 item 73)', () => {
   const message = 'ADR 0383 item 73: open the sheet of the Inbox through useAskConfirm. Fix InboxPage and PublisherPage.';
-  const inbox = readFileSync(new URL('../ui/inboxpage.js', import.meta.url), 'utf8');
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const inbox = shownSource('inboxpage.js');
+  const editor = shownSource('editor.js');
   assert.match(inbox, /const asker = useAskConfirm\(action, onData\)/, message);
   assert.match(editor, /const asker = useAskConfirm\(askAction, nav.setInbox\)/, message);
   assert.equal(inbox.match(/<\$\{AskConfirmSheet\}/g).length, 1, message);

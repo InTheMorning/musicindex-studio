@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { addressDifferenceRows, checkingMark, reloadChecksIndex, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, tagTime, writeNotice, writeNoticeMenu, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
+import { shownSource } from './shown.mjs';
 
 test('The write space waits only for an unconfirmed write with a podping', () => {
   const write = { written_at: 100, index_known_read: false, announcements: [{ state: 'sent' }] };
@@ -76,7 +77,7 @@ test('Start notices show only conflicts (ADR 0315 items 1 and 2)', () => {
 test('UI modules have no completed-change notice or route (ADR 0315)', () => {
   const root = new URL('../ui/', import.meta.url);
   for (const path of readdirSync(root, { recursive: true }).filter((path) => /\.m?js$/.test(path))) {
-    const source = readFileSync(new URL(path, root), 'utf8');
+    const source = shownSource(path);
     assert.doesNotMatch(source, /\b(?<!Show )What Changed\b/, `ADR 0315 item 4: remove the completed-change button from ${path}.`);
     assert.doesNotMatch(source, /\/outside\/changes/, `ADR 0315 item 6: remove the completed-change route from ${path}.`);
   }
@@ -93,8 +94,8 @@ test('The start step runs once for each changed feed, and again after an unlock 
 });
 
 test('Review and each change-set write use the newer-writer confirm and outside recheck', () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
+  const editor = shownSource('editor.js');
   assert.match(app, /CONFIRMS\.olderStudioChangeSet\(older\.map\(titleOfFeed\)\)/, 'ADR 0269 item 10: confirm once and name each older-writer feed.');
   assert.match(app, /new CustomEvent\(OUTSIDE_RECHECK, \{ detail: \{ id: feedId \} \}\)/, 'ADR 0269 item 18: check each feed after the change-set write.');
   assert.match(editor, /diff\?\.newer_writer === true[\s\S]*CONFIRMS\.olderStudioWrite\(\)/, 'ADR 0269 item 10: Review confirms a write from an older Studio.');
@@ -281,10 +282,10 @@ test('ADR 0175 item 1: a write check uses the move read limit and delay', () => 
   assert.equal(writeNotice(old, { reads: 1, nowSeconds: 401, confirmedHere: false, since: 400 }).kind, 'waiting', 'ADR 0175 item 1: after Check Again an old write waits again. Fix: count the age from the later of written_at and since.');
   const writeWaits = { last_write: { index_read: false, written_at: 100, announcements: [{ state: 'waiting', send_at: 110 }] } };
   assert.equal(nextNoticeLoad(writeWaits, 100, 15), 15000, 'ADR 0175 item 1: a waiting podping loads again after the read limit. Fix: apply the read limit only to the 20-second reads.');
-  const source = readFileSync(new URL('../ui/releasemove.js', import.meta.url), 'utf8');
+  const source = shownSource('releasemove.js');
   const both = { last_move: { announcements: [{ state: 'not_sent' }] }, last_write: { index_read: null, written_at: 100, announcements: [{ state: 'waiting', send_at: 110 }] } };
   assert.equal(nextNoticeLoad(both, 100, 1), 15000, 'ADR 0175 item 1: a waiting podping of a write loads again when the feed has an older move. Fix: read the announcements of last_move and of last_write.');
-  const own = readFileSync(new URL('../ui/outsidecheck.js', import.meta.url), 'utf8');
+  const own = shownSource('outsidecheck.js');
   assert.doesNotMatch(own, /reads >= \d/, 'ADR 0175 item 1: one read-limit definition. Fix: use INDEX_READ_AGAIN_MAX from releasemove.js.');
   assert.equal((source.match(/export const INDEX_READ_AGAIN_MS\s*=/g) || []).length, 1, 'ADR 0175 item 1: one delay definition. Fix: keep the shared constant in releasemove.js.');
   assert.equal((source.match(/export const INDEX_READ_AGAIN_MAX\s*=/g) || []).length, 1, 'ADR 0175 item 1: one read-limit definition. Fix: keep the shared constant in releasemove.js.');
@@ -308,7 +309,7 @@ test('eachLimited runs at most the limit and continues after a failure (ADR 0259
 });
 
 test('The setting is a check box, and the section has a tier (ADR 0259 item 10, ADR 0376 item 61)', () => {
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   const start = source.indexOf('function OutsidePanel');
   assert.ok(start > 0);
   assert.match(source.slice(start, start + 900), /type="checkbox"/);
@@ -368,7 +369,7 @@ test('A single-feed mark shows outside changes and hides an up-to-date feed (ADR
 });
 
 test('The open feed outline uses its single-feed state mark (ADR 0259 items 15 and 19)', () => {
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   const start = source.indexOf('function Outline');
   const end = source.indexOf('function LeftPanelFooter', start);
   const outline = source.slice(start, end);
@@ -432,7 +433,7 @@ test('ADR 0211: read-only host notice gives its text and action', () => {
 });
 
 test('ADR 0211: the feed notice follows a move and removes retired wording', () => {
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   assert.match(source, /outside\/follow/);
   assert.doesNotMatch(source, /moved outside Studio/i);
 });
@@ -453,8 +454,8 @@ test('A feed with a done delete is not "not checked" (task 210 item 1)', () => {
 });
 
 test('The outline head checks a feed, and a write checks the written feed (task 210 items 2 and 3)', () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
+  const editor = shownSource('editor.js');
   const start = app.indexOf('function Outline');
   const outline = app.slice(start, app.indexOf('function LeftPanelFooter', start));
   assert.match(outline, /useOpenAndCheck\(/, 'Task 210 item 2: the head box of Outline checks a feed that is not checked. Use useOpenAndCheck in Outline in crates/api/ui/app.js.');
@@ -477,7 +478,7 @@ test('the notice of the hosted file uses the known panel result until the page r
 test('a moved feed keeps its notice buttons', () => {
   const notice = outsideNotice({ state: 'moved', new_url: 'https://x/a.xml', connected: true });
   assert.equal(notice.buttons, undefined, 'ADR 0269 item 7: the moved notice keeps the buttons of ADR 0259 item 4. Give a moved notice no buttons list.');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   assert.ok(app.includes('Show the Difference') && app.includes("'Keep This File Host'"), 'ADR 0269 item 7: the moved notice keeps Show the Difference and Keep This File Host. Restore them in OutsideNotices.');
 });
 
@@ -511,14 +512,14 @@ test('the pencil mark names each page with changes not written (finding 113)', (
 
 test('the pencil mark of a Catalog row is a menu that opens each page (finding 113)', async () => {
   const { readFileSync } = await import('node:fs');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const message = 'Finding 113: the pencil mark of a Catalog row names the pages with changes not written. Keep the MenuControl with notWrittenPages in DestinationRow.';
   assert.ok(app.includes('pendingMenu && html`<${MenuControl}'), message);
   assert.ok(app.includes('items=${notWrittenPages(set)}'), message);
 });
 
 test('A taken or merged feed loads the list again (ADR 0315 item 1)', () => {
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   const hook = source.slice(source.indexOf('function useOutsideChecks('), source.indexOf('return { results, takes, running, check, remember };'));
   assert.match(hook, /answer\.result === 'taken' \|\| answer\.result === 'merged'\) \{(?:(?!\n {8}\})[\s\S])*await onListChanged\?\.\(\);\n {8}\}/,
     'ADR 0315 item 1: Overview gives no notice for a take, so the tile must show the new title. Call onListChanged after a taken or a merged result in useOutsideChecks (app.js).');
@@ -565,11 +566,11 @@ test('Public feed dates control the marks and notice words (ADR 0343)', () => {
 });
 
 test('UI files have no former outside state labels', async () => {
-  const { readdir, readFile } = await import('node:fs/promises');
+  const { readdir } = await import('node:fs/promises');
   const root = new URL('../ui/', import.meta.url);
   for (const name of await readdir(root)) {
     if (!name.endsWith('.js')) continue;
-    assert.doesNotMatch(await readFile(new URL(name, root), 'utf8'), /Changed outside Studio|Moved outside Studio/, name);
+    assert.doesNotMatch(shownSource(name), /Changed outside Studio|Moved outside Studio/, name);
   }
 });
 
@@ -610,7 +611,7 @@ test('one limiter shares four slots, continues after a failure and takes a first
 });
 
 test('each read of the outside check goes through the limiter', () => {
-  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   const reads = source.match(/api\(`\/feeds\/\$\{id\}\/outside(?:\?index=true)?`\)/g) || [];
   assert.equal(reads.length, 3, 'This test knows three reads of the outside check in app.js. Correct the test when a read is added or removed.');
   assert.match(source, /limited\(\(\) => api\(`\/feeds\/\$\{id\}\/outside\?index=true`\)\)/,
@@ -635,7 +636,7 @@ test('following a move with edits requests Review for that feed', async () => {
   assert.equal(followMoveReview(7, { draft_edited: false }), null);
 
   const { mergeFeedView } = await import('../ui/outsidecheck.js');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const start = app.indexOf('  const follow =', app.indexOf('function OutsideNotices('));
   const handler = app.slice(start, app.indexOf('  // "Move It Back', start));
   for (const draft_edited of [false, true]) {
@@ -653,7 +654,7 @@ test('following a move with edits requests Review for that feed', async () => {
 test('Show What Changed requests only public changes on each feed page', async () => {
   const { outsideReviewPath } = await import('../ui/outsidecheck.js');
   assert.equal(outsideReviewPath(7), '/feeds/7/outside/comparison');
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const app = shownSource('app.js');
   const notices = app.slice(app.indexOf('function OutsideNotices'));
   const fix = 'ADR 0370 item 22: Show What Changed opens the comparison, not the merge of the draft. Fix OutsideNotices in app.js.';
   assert.match(notices, /onClick=\$\{\(\) => setComparing\(feed\.id\)\}>Show What Changed</, fix);

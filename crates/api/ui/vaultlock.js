@@ -1,13 +1,15 @@
 // The words of the time before the vault locks (ADR 0142). The core gives the
 // times, so this module has no rule of its own.
 
+import { t } from './text.js';
+
 export const LOCK_HINT = 'Studio closes the vault after this time with no use of a file host key. A longer time keeps the key in memory for longer.';
 // The hint of "At start" (ADR 0235 item 1).
 export const START_HINT = 'With "Unlock on this computer", the keyring of this computer keeps a key that opens the vault. The passphrase still opens it on each computer.';
 
 export function lockChoiceText(minutes) {
-  if (minutes === 0) return 'Never';
-  if (minutes === 60) return '1 hour';
+  if (minutes === 0) return t('vaultlock-never');
+  if (minutes === 60) return t('vaultlock-1-hour');
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
 
@@ -15,13 +17,13 @@ export function unlockView(mode = 'passphrase', desktop = true) {
   const recovery = mode === 'recovery';
   return {
     label: recovery ? 'Recovery key' : 'Passphrase',
-    button: recovery ? 'Unlock with the Recovery Key' : 'Unlock',
+    button: recovery ? t('vaultlock-unlock-with-the-recovery-key') : t('vaultlock-unlock'),
     path: recovery ? '/vault/unlock-recovery' : '/vault/unlock',
     field: recovery ? 'recovery_key' : 'passphrase',
     links: desktop ? [
-      { mode: recovery ? 'passphrase' : 'recovery', label: recovery ? 'Use the Passphrase' : 'Lost the passphrase? Use the Recovery Key' },
-      { mode: 'replace', label: 'Lost both? Make a New Vault' },
-      { mode: 'collections', label: 'Open a Different Collection' },
+      { mode: recovery ? 'passphrase' : 'recovery', label: recovery ? t('vaultlock-use-the-passphrase') : t('vaultlock-lost-the-passphrase-use-the') },
+      { mode: 'replace', label: t('vaultlock-lost-both-make-a-new') },
+      { mode: 'collections', label: t('vaultlock-open-a-different-collection') },
     ] : [],
   };
 }
@@ -32,11 +34,11 @@ export function vaultStepFor(error) {
 
 export function lockCredentialRows(hasRecoveryKey, desktop = true) {
   return [
-    ...(desktop ? [{ id: 'passphrase', label: 'Passphrase', button: 'Change the Passphrase' }] : []),
-    { id: 'recovery', label: 'Recovery key',
-      text: hasRecoveryKey ? 'The vault has a recovery key.' : 'The vault has no recovery key.',
-      button: hasRecoveryKey ? 'Make a New Recovery Key' : 'Make a Recovery Key',
-      hint: hasRecoveryKey ? 'The old key stops working.' : '' },
+    ...(desktop ? [{ id: 'passphrase', label: t('vaultlock-passphrase'), button: t('vaultlock-change-the-passphrase') }] : []),
+    { id: 'recovery', label: t('vaultlock-recovery-key'),
+      text: hasRecoveryKey ? t('vaultlock-the-vault-has-a-recovery') : t('vaultlock-the-vault-has-no-recovery'),
+      button: hasRecoveryKey ? t('vaultlock-make-a-new-recovery-key') : t('vaultlock-make-a-recovery-key'),
+      hint: hasRecoveryKey ? t('vaultlock-the-old-key-stops-working') : '' },
   ];
 }
 

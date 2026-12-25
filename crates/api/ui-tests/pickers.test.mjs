@@ -2,18 +2,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { shownSource } from './shown.mjs';
 
 const folder = new URL('../ui/', import.meta.url);
 
 test('a PickFillRow with no selection is not a button, and no caller gives it an empty handler', () => {
   const fix = 'A row with no action must not be a button: a button that does nothing misleads a screen reader. Leave out `onSelect`, and PickFillRow gives a `div`.';
-  const pickers = readFileSync(new URL('pickers.js', folder), 'utf8');
+  const pickers = shownSource('pickers.js');
   const start = pickers.indexOf('export function PickFillRow(');
   const body = pickers.slice(start, pickers.indexOf('\n}\n', start));
   assert.match(body, /\$\{onSelect\s*\?\s*html`<button class="link-row" type="button"[^`]*`\s*:\s*html`<div class="link-row static">\$\{body\}<\/div>`\}/, fix);
   let rows = 0;
   for (const name of readdirSync(folder).filter((file) => file.endsWith('.js'))) {
-    const source = readFileSync(new URL(name, folder), 'utf8');
+    const source = shownSource(name);
     for (const row of source.matchAll(/<\$\{PickFillRow\}[\s\S]*?\/>/g)) {
       rows += 1;
       // An arrow function with an empty body, or a value that is no function.

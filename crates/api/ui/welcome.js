@@ -6,47 +6,48 @@ import { feedFileStart, freeFeedFile } from './addfeeds.js';
 import { writablePages } from './movepages.js';
 import { hostPickerGroups } from './hostpicker.js';
 import { acceptsFile, wrongKindText, uploadOptions } from './picker.js';
+import { t } from './text.js';
 
 // The texts of the Welcome page (ADR 0260 items 2 and 3).
 export const WELCOME = {
-  title: 'Welcome to Studio',
-  intro: 'Studio publishes your music so that every music app can play it. What do you want to start with?',
+  get title() { return t('welcome-welcome-to-studio'); },
+  get intro() { return t('welcome-studio-publishes-your-music-so'); },
   rows: {
-    music: { icon: 'music', title: 'I make music', line: 'Start with your artist page. Your releases go on it.' },
-    label: { icon: 'tag', title: 'I run a label', line: 'Start with your label page. Your artists and releases go on it.' },
-    hosting: { icon: 'users', title: 'I publish music for other artists', line: 'Start with your publisher page. The artists and labels that you publish go on it.' },
-    online: { icon: 'search', title: 'My music is online already', line: 'Find your artist or releases, and bring them into Studio.' },
+    music: { icon: 'music', get title() { return t('welcome-i-make-music'); }, get line() { return t('welcome-start-with-your-artist-page'); } },
+    label: { icon: 'tag', get title() { return t('welcome-i-run-a-label'); }, get line() { return t('welcome-start-with-your-label-page'); } },
+    hosting: { icon: 'users', get title() { return t('welcome-i-publish-music-for-other'); }, get line() { return t('welcome-start-with-your-publisher-page'); } },
+    online: { icon: 'search', get title() { return t('welcome-my-music-is-online-already'); }, get line() { return t('welcome-find-your-artist-or-releases'); } },
   },
-  mspBefore: 'Moving from MSP 2.0?',
-  mspButton: 'Import the Backups',
-  importBefore: 'Moving from a different computer or server?',
-  importButton: 'Import an Account',
+  get mspBefore() { return t('welcome-moving-from-msp-2-0'); },
+  get mspButton() { return t('welcome-import-the-backups'); },
+  get importBefore() { return t('welcome-moving-from-a-different-computer'); },
+  get importButton() { return t('welcome-import-an-account'); },
 };
 
 // The texts of the file host step (ADR 0122 items 3, 6 and 10). The text of
 // item 10 has no caller yet. Task 086c shows it on an expired feed.
 export const HOST_STEP = {
-  manual: 'For a site with no API, such as Bandzoogle. You upload each file, and Studio tells you which.',
-  temporary: 'Kept for 7 days. Pick a real file host to keep your pages.',
-  placeholderGuid: 'Studio cannot make the GUID yet. A GUID comes from the public address of the feed, and this file host has none. Studio sets the GUID when the feed gets a public address.',
-  expired: 'The temporary area has expired. Move this feed to a real file host.',
-  placeholderAddress: 'Studio cannot make the address of this file yet. The address comes from the public address of the feed, and this file host has none. Studio sets the address when the feed gets a public address.',
+  get manual() { return t('welcome-for-a-site-with-no'); },
+  get temporary() { return t('welcome-kept-for-7-days-pick'); },
+  get placeholderGuid() { return t('welcome-studio-cannot-make-the-guid'); },
+  get expired() { return t('welcome-the-temporary-area-has-expired'); },
+  get placeholderAddress() { return t('welcome-studio-cannot-make-the-address'); },
 };
 
 // The texts and the step names of each path (ADR 0260 items 4 to 6).
 const PATHS = {
   music: {
     role: 'artist',
-    steps: ['Your name', 'Where it lives'],
-    sheet: 'Your artist page',
+    get steps() { return [t('welcome-your-name'), t('welcome-where-it-lives')]; },
+    get sheet() { return t('welcome-your-artist-page'); },
     nameLabel: 'Artist name',
-    hint: 'A band is one artist. Add the members later, in People.',
+    get hint() { return t('welcome-a-band-is-one-artist'); },
     page: 'artist page',
   },
   label: {
     role: 'label',
-    steps: ['Label name', 'Where it lives', 'Your first artist'],
-    sheet: 'Your label page',
+    get steps() { return [t('welcome-label-name'), t('welcome-where-it-lives'), t('welcome-your-first-artist')]; },
+    get sheet() { return t('welcome-your-label-page'); },
     nameLabel: 'Label name',
     hint: null,
     page: 'label page',
@@ -54,8 +55,8 @@ const PATHS = {
   // ADR 0240 item 3: the third path makes a hosting page.
   hosting: {
     role: 'hosting',
-    steps: ['Your name', 'Where it lives', 'Your first artist or label'],
-    sheet: 'Your publisher page',
+    get steps() { return [t('welcome-your-name'), t('welcome-where-it-lives'), t('welcome-your-first-artist-or-label')]; },
+    get sheet() { return t('welcome-your-publisher-page'); },
     nameLabel: 'Your name',
     hint: null,
     page: 'publisher page',
@@ -87,16 +88,16 @@ export function showWelcome(feeds) {
 // The file host choices of step 2 (ADR 0338 items 7 to 10).
 export function hostStepModel(connectors, serverMode, path = 'music') {
   const groups = hostPickerGroups('start', connectors || [], HOST_ROWS(serverMode));
-  return { groups, value: groups[0].rows[0].id, primary: path === 'music' ? 'Make the Page' : 'Next' };
+  return { groups, value: groups[0].rows[0].id, primary: path === 'music' ? t('welcome-make-the-page') : t('welcome-next') };
 }
 
 export function HOST_ROWS(serverMode) {
   return [
-    ...(serverMode ? [{ type: 'temporary', icon: 'circle-dashed', title: 'Try it here (temporary)', line: HOST_STEP.temporary }] : []),
-    { type: 'upload', icon: 'upload', title: 'Upload it yourself', line: `${serverMode ? '' : 'A local folder on this computer. '}For Bandzoogle, Squarespace, a hosting file manager or any site with no API` },
-    { type: 'nsite', icon: 'nostr', title: 'Nostr site (nsite)', line: 'A site on Nostr. Its pages and songs go to Blossom servers, signed with your Nostr key.' },
-    { type: 's3', icon: 'cloud', title: 'S3 or Cloudflare R2', line: 'A storage bucket at Amazon S3, Cloudflare R2 or a similar provider.' },
-    { type: 'sftp', icon: 'hard-drive', title: 'SFTP server', line: 'Your own server or web hosting account, which you reach with SFTP.' },
+    ...(serverMode ? [{ type: 'temporary', icon: 'circle-dashed', title: t('welcome-try-it-here-temporary'), line: HOST_STEP.temporary }] : []),
+    { type: 'upload', icon: 'upload', title: t('welcome-upload-it-yourself'), line: `${serverMode ? '' : 'A local folder on this computer. '}For Bandzoogle, Squarespace, a hosting file manager or any site with no API` },
+    { type: 'nsite', icon: 'nostr', title: t('welcome-nostr-site-nsite'), line: t('welcome-a-site-on-nostr-its') },
+    { type: 's3', icon: 'cloud', title: t('welcome-s3-or-cloudflare-r2'), line: t('welcome-a-storage-bucket-at-amazon') },
+    { type: 'sftp', icon: 'hard-drive', title: t('welcome-sftp-server'), line: t('welcome-your-own-server-or-web') },
   ];
 }
 
@@ -109,7 +110,7 @@ export function suggestedHostAddress(answer, fieldValue) {
   const startValue = answer?.base_url ?? '';
   const value = fieldValue ?? startValue;
   return { startValue, value,
-    line: startValue && value === startValue ? 'Studio found this address from your releases.' : null };
+    line: startValue && value === startValue ? t('welcome-studio-found-this-address-from') : null };
 }
 
 // The form fields are display aids. The core sets the GUID and each address.
@@ -119,18 +120,18 @@ export function uploadHostModel(serverMode, keepsNames) {
     folder: !serverMode,
     publicAddress: keepsNames,
     keepsAddress: !keepsNames,
-    intro: 'Studio writes your pages. You upload them to your site.',
-    hint: keepsNames ? 'Without it, music apps cannot find your songs, and Studio cannot check your upload.' : null,
+    intro: t('welcome-studio-writes-your-pages-you'),
+    hint: keepsNames ? t('welcome-without-it-music-apps-cannot') : null,
   };
 }
 
 export function firstPageModel(path, name, role = 'artist', childName = '') {
   return {
-    question: path === 'label' ? `Which artist releases music on ${name}?` : 'Who do you publish first?',
+    question: path === 'label' ? `Which artist releases music on ${name}?` : t('welcome-who-do-you-publish-first'),
     role: path === 'label' ? 'artist' : role,
     chooseRole: path === 'hosting',
     nameLabel: path === 'label' || role === 'artist' ? 'Artist name' : 'Label name',
-    hint: path === 'label' ? 'Their page goes on the same file host. Add more artists later.' : 'Their page goes on the same file host. Add more later.',
+    hint: path === 'label' ? t('welcome-their-page-goes-on-the') : t('welcome-their-page-goes-on-the-same'),
     disabled: !childName.trim(),
   };
 }
@@ -166,9 +167,9 @@ export async function makeWelcomePages({ request, path, name, connectorId, child
 // The rows of a library setup result. An empty library has one explanatory line.
 export function libraryResult(report) {
   const rows = [
-    ['Release folders', report.release_folders],
-    ['Feed files', report.feed_files],
-    ['Files moved', report.moved_files],
+    [t('welcome-release-folders'), report.release_folders],
+    [t('welcome-feed-files'), report.feed_files],
+    [t('welcome-files-moved'), report.moved_files],
   ].filter(([, count]) => count > 0).map(([label, count]) => ({ label, count }));
   return { rows, empty: rows.length === 0 };
 }
@@ -207,14 +208,14 @@ export function nextStep(feed) {
 // of the feed shows it only with no first-step row.
 export function releaseAdd(feed, name) {
   const start = releaseStart(feed, name);
-  return start && { label: 'Add a Release', start };
+  return start && { label: t('welcome-add-a-release'), start };
 }
 
 // The artist pages that can receive a new release. A read-only page cannot
 // receive the link of the new release.
 export function releaseArtistChoices(feeds) {
   return writablePages(feeds, 'artist')
-    .map((feed) => [String(feed.id), feed.title || feed.path || 'Untitled feed']);
+    .map((feed) => [String(feed.id), feed.title || feed.path || t('welcome-untitled-feed')]);
 }
 
 // The rows of the page of a new publisher feed (ADR 0260 item 8). `open` is
@@ -222,20 +223,20 @@ export function releaseArtistChoices(feeds) {
 export const FIRST_STEPS = {
   album: {
     icon: 'disc',
-    title: 'Add your first release',
-    line: 'Drop the songs in. Studio reads their names and order, and makes the release page.',
-    action: 'Add a Release',
+    get title() { return t('welcome-add-your-first-release'); },
+    get line() { return t('welcome-drop-the-songs-in-studio'); },
+    get action() { return t('welcome-add-a-release'); },
     open: 'album',
   },
   label: [
-    { icon: 'music', title: 'Add an artist', line: 'Make a page for an artist on your label. Their releases go on it.', open: 'publisher' },
-    { icon: 'disc', title: 'Add a release', line: 'Make a release on your label. Drop the songs in.', open: 'album' },
+    { icon: 'music', get title() { return t('welcome-add-an-artist'); }, get line() { return t('welcome-make-a-page-for-an'); }, open: 'publisher' },
+    { icon: 'disc', get title() { return t('welcome-add-a-release-2'); }, get line() { return t('welcome-make-a-release-on-your'); }, open: 'album' },
   ],
   // ADR 0240 item 3: the rows of the page of a new hosting page. `role` is the
   // start role of the form that the row opens.
   hosting: [
-    { icon: 'music', title: 'Add an artist', line: 'Make a page for an artist on your publisher page. Their releases go on it.', open: 'publisher', role: 'artist' },
-    { icon: 'tag', title: 'Add a label', line: 'Make a page for a label on your publisher page. Its artists go on it.', open: 'publisher', role: 'label' },
+    { icon: 'music', get title() { return t('welcome-add-an-artist'); }, get line() { return t('welcome-make-a-page-for-an-artist'); }, open: 'publisher', role: 'artist' },
+    { icon: 'tag', get title() { return t('welcome-add-a-label'); }, get line() { return t('welcome-make-a-page-for-a'); }, open: 'publisher', role: 'label' },
   ],
 };
 

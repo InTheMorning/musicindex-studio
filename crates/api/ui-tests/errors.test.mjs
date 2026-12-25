@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { ERROR_STEPS, errorStep, retryHelps, cannotOpen } from '../ui/errors.js';
+import { shownSource } from './shown.mjs';
 
 test('each known code has its task step', () => {
   assert.equal(Object.keys(ERROR_STEPS).length, 34);
@@ -27,7 +28,7 @@ test('retry appears only when a new attempt can help without user action', () =>
 });
 
 test('ErrorNotice puts raw text in a closed Details fold', async () => {
-  const source = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   const notice = source.slice(source.indexOf('export function ErrorNotice'), source.indexOf('// The message of an API error'));
   assert.match(notice, /<details class="disclosure">/);
   assert.match(notice, /<span class="summary">Details<\/span>/);
@@ -36,9 +37,9 @@ test('ErrorNotice puts raw text in a closed Details fold', async () => {
 
 test('the failed import row and each named list load have a retry state', async () => {
   const [editor, people, app] = await Promise.all([
-    readFile(new URL('../ui/editor.js', import.meta.url), 'utf8'),
-    readFile(new URL('../ui/peoplepages.js', import.meta.url), 'utf8'),
-    readFile(new URL('../ui/app.js', import.meta.url), 'utf8'),
+    shownSource('editor.js'),
+    shownSource('peoplepages.js'),
+    shownSource('app.js'),
   ]);
   const importRow = editor.slice(editor.indexOf('function ImportRow'), editor.indexOf('// The next client-only ID'));
   assert.match(importRow, /Try Again/);
@@ -112,7 +113,7 @@ test('each separated error gives its cause and its next step', () => {
 });
 
 test('the SFTP add form uses the permission step', async () => {
-  const source = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const source = shownSource('app.js');
   assert.match(source, /case 'host_permission_denied':[\s\S]*?errorStep\(error\)/);
 });
 

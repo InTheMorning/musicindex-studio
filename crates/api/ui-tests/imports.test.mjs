@@ -8,7 +8,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 const folder = new URL('../ui/', import.meta.url);
 // The source of a module with no comments. A comment can name a function.
-const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
+  // A getter names a property and calls no function.
+  .replace(/\bget [\w$]+\(\) \{/g, '{');
 const modules = readdirSync(folder).filter((name) => /\.m?js$/.test(name))
   .map((name) => ({ name, source: code(readFileSync(new URL(name, folder), 'utf8')) }));
 
@@ -51,7 +53,8 @@ function known(source) {
 test('each UI module imports the names of other modules that it calls', () => {
   const missing = [];
   for (const { name, source } of modules) {
-    const names = known(source);
+    // A text call can be the default value of a parameter.
+    const names = known(source.replace(/\bt\('[\w-]+'\)/g, "''"));
     for (const [symbol, owners] of exported) {
       if (owners.includes(name) || names.has(symbol)) continue;
       const used = new RegExp(`(?<![\\w$.'"\`])${symbol.replace(/\$/g, '\\$')}\\s*\\(|<\\$\\{${symbol}\\}`).test(source);

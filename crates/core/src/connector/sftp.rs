@@ -457,6 +457,14 @@ impl SftpHost {
             SftpCredentials::Password(password) => session
                 .userauth_password(user, password.as_str())
                 .map_err(|_| refused())?,
+            // The network policy `Public` means a server. Its ssh-agent is of
+            // the host operator, not of the user (ADR 0365 item 32).
+            SftpCredentials::Agent if matches!(self.policy, NetPolicy::Public(_)) => {
+                return Err(ConnectorError::new(
+                    ConnectorErrorKind::InvalidConfig,
+                    "ssh-agent login is available only in the desktop shell",
+                ));
+            }
             SftpCredentials::Agent => {
                 let no_agent = |_| {
                     ConnectorError::new(
@@ -1394,6 +1402,23 @@ mod tests {
             .expect("JSON");
         assert!(
             super::super::from_row(&row(config, None), None, &crate::net::NetPolicy::Open).is_ok()
+        );
+    }
+
+    #[test]
+    fn a_server_does_not_use_its_ssh_agent() {
+        let server = TestSshd::start();
+        let local = std::net::SocketAddr::from(([127, 0, 0, 1], server.port()));
+        let policy = NetPolicy::Public(crate::net::PublicRules::with_test_exceptions(vec![local]));
+        let config = config(&server, Path::new("/srv"), SftpLogin::Agent);
+        let host = SftpHost::new(config, SftpCredentials::Agent)
+            .expect("a host")
+            .with_policy(&policy);
+        let error = host.read("a.txt").expect_err("a refusal");
+        assert_eq!(error.kind(), ConnectorErrorKind::InvalidConfig);
+        assert!(
+            error.to_string().contains("only in the desktop shell"),
+            "{error}"
         );
     }
 

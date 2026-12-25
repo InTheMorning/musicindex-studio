@@ -97,8 +97,8 @@ fn tag_value<'a>(event: &'a Event, name: &str) -> Option<&'a str> {
 /// - The `created_at` differs from `expected.now` by more than 60 seconds.
 /// - The `u` or `method` tag is not the same as `expected`, character for
 ///   character.
-/// - The request has a body, and the event has no `payload` tag or one that
-///   is not the SHA-256 of the body.
+/// - The request has a body, and the event has no `payload` tag.
+/// - The `payload` tag is not the SHA-256 of the body.
 ///
 /// The check does not know the replay store or the app list. The caller
 /// examines them.
@@ -125,15 +125,24 @@ pub fn check(
     if tag_value(event, "method") != Some(expected.method) {
         return Err(SignedRequestError::Method);
     }
-    if let Some(body) = expected.body
-        && !body.is_empty()
-    {
-        let hash = hex_sha256(body);
-        if tag_value(event, "payload") != Some(hash.as_str()) {
-            return Err(SignedRequestError::Payload);
-        }
+    if let Some(body) = expected.body {
+        check_payload(event, body)?;
     }
     Ok(event.pubkey)
+}
+
+/// Compare the payload tag with the hash of the body. An empty body needs no
+/// tag, but a tag that exists must be correct.
+///
+/// # Errors
+///
+/// Gives [`SignedRequestError::Payload`] if the hash is missing or incorrect.
+pub fn check_payload(event: &Event, body: &[u8]) -> Result<(), SignedRequestError> {
+    match tag_value(event, "payload") {
+        Some(tag) if tag == hex_sha256(body) => Ok(()),
+        None if body.is_empty() => Ok(()),
+        _ => Err(SignedRequestError::Payload),
+    }
 }
 
 /// Read the event of an `Authorization: Nostr <base64 event>` header value.
@@ -308,6 +317,22 @@ mod tests {
             check(&no_url, &get(NOW)),
             Err(SignedRequestError::Url),
             "{hint}"
+        );
+    }
+
+    #[test]
+    fn an_empty_body_needs_no_payload_tag_but_refuses_an_incorrect_one() {
+        let keys = keys_generate();
+        let post = |tags: &[[&str; 2]]| build(KIND_HTTP_AUTH, tags, NOW, &keys);
+        let none = post(&[["u", URL], ["method", "POST"]]);
+        assert_eq!(check_payload(&none, b""), Ok(()));
+        let correct = post(&[["payload", &hex_sha256(b"")]]);
+        assert_eq!(check_payload(&correct, b""), Ok(()));
+        let other = post(&[["payload", &hex_sha256(b"x")]]);
+        assert_eq!(
+            check_payload(&other, b""),
+            Err(SignedRequestError::Payload),
+            "ADR 0364 item 14: a payload tag must be the SHA-256 of the body, also of an empty body."
         );
     }
 

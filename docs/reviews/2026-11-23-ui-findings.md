@@ -2990,7 +2990,7 @@ Examine these entries first:
 
 1. ADR 0367 item 25: a changed text field loses the comments and the extension elements in it. `set_model_text` in `crates/core/src/feed/sync.rs` calls `set_text`, and `set_text` replaces all children. Corrected on 2026-12-24.
 2. ADR 0380 items 12 and 13: the draft route accepts a removed episode. The UI does not offer this change, so a different client is necessary for the defect. Corrected on 2026-12-24.
-3. ADR 0377 item 46: a payment change can use an old answer of the LNURL lookup.
+3. ADR 0377 item 46: a payment change can use an old answer of the LNURL lookup. Corrected on 2026-12-24.
 4. ADR 0382 items 36, 38 and 39: the move check does not ask Music Index who has the address.
 5. ADR 0377 item 10: a split change can leave a total below 100 when each other split is zero.
 6. ADR 0368 items 11 and 12: Studio can refuse to record an upload by hand with a changed GUID, after the file is public.
@@ -3003,20 +3003,20 @@ The code does not follow the rule:
 
 - ADR 0362 item 18, `crates/api/ui/app.js:908,917`: The meter shows a score and a warning, so the user misses the suggestions from zxcvbn.
 - ADR 0362 item 24, `crates/api/ui/app.js:970`: The one-time display has no copy button, so the user must reveal the recovery key to copy it.
-- ADR 0362 item 27, `crates/server/src/config.rs:253`: A higher initial timeout raises the maximum, so an idle vault can stay open beyond the specified limit. (in the code)
-- ADR 0362 item 42, `crates/api/src/workspace.rs:1226`: After a timed lock, device unlock leaves the unlock time unset, so Studio can refuse a passphrase change. (in the code)
+- ADR 0362 item 27, `crates/server/src/config.rs:253`: A higher initial timeout raises the maximum, so an idle vault can stay open beyond the specified limit. (in the code) Corrected on 2026-12-24. The server refuses these arguments at its start.
+- ADR 0362 item 42, `crates/api/src/workspace.rs:1226`: After a timed lock, device unlock leaves the unlock time unset, so Studio can refuse a passphrase change. (in the code) Closed on 2026-12-24 with no code change. The archived ADR 0235 item 11 and the user guide say that the keyring unlock is not a recent unlock. The text of item 42 was incorrect, and it now agrees with them.
 - ADR 0362 item 50, `crates/api/ui/confirms.js:9`: The vault replacement warning covers host keys but omits the need to reconnect apps with grants.
 - ADR 0363 item 25, `crates/api/ui/app.js:6624`: The signer page omits the five-minute limit, so the user cannot tell when the wait ends.
 - ADR 0363 item 50, `crates/server/src/auth.rs:519`, `crates/server/src/session.rs:396`: Sign-out leaves the vault open for a different active session of the same account. Closed on 2026-12-24 with no code change. Operator choice (made by the main session, open for a reversal): the vault locks at the sign-out of the last session, as the user guide and a test give. The text of item 50 now says so.
-- ADR 0363 item 57, `crates/server/src/auth.rs:2379`: Passkey failures use a separate account counter, so the combined sign-in limit can exceed the stated maximum.
+- ADR 0363 item 57, `crates/server/src/auth.rs:2379`: Passkey failures use a separate account counter, so the combined sign-in limit can exceed the stated maximum. Corrected on 2026-12-24.
 - ADR 0363 item 76, `crates/api/src/workspace.rs:2685`: Startup resumes only queued downloads, so the user must restart failed downloads.
-- ADR 0364 item 14, `crates/server/src/apps.rs:136`: The server reads the pairing code before the body hash check, so a malformed request can give a code error.
+- ADR 0364 item 14, `crates/server/src/apps.rs:136`: The server reads the pairing code before the body hash check, so a malformed request can give a code error. Corrected on 2026-12-24.
 - ADR 0364 item 29, `crates/api/src/routes.rs:13042,13135`: Some invalid requests fail before Studio records the refusal, so the grant history can omit failed changes.
 - ADR 0364 item 39, `crates/core/src/pipeline.rs:7377`: Studio counts pending shows that the user created, so an app can reach its limit before it creates 20 shows.
 - ADR 0364 item 41, `crates/api/src/routes.rs:13029`, `crates/api/src/workspace.rs:2315`: A host without secrets accepts a signed write without a grant key, while a host with secrets refuses it.
 - ADR 0364 item 55, `crates/app-client/src/client.rs:442`: The client reports a clock correction only through an optional callback, so the app can miss the warning.
 - ADR 0365 item 19, `crates/core/src/pipeline.rs:7678`: Studio saves each host record immediately, so a later failure can leave changed blob records with an unwritten draft.
-- ADR 0365 item 32, `crates/api/ui/app.js:1364`: The server form offers `ssh-agent` and tells the user that Studio can use keys on this computer.
+- ADR 0365 item 32, `crates/api/ui/app.js:1364`: The server form offers `ssh-agent` and tells the user that Studio can use keys on this computer. Corrected on 2026-12-24. The server also does not use its own ssh-agent for a stored host.
 - ADR 0365 item 55, `crates/core/src/connector/nsite.rs:781`: For deletions alone, nsite publishes only the final manifest, so no publication occurs before confirmation.
 - ADR 0366 item 44, `crates/api/src/routes.rs:2379,2496`: Clearing the public address skips Review, so the user can save the change without seeing its effect on written feeds.
 - ADR 0366 items 13 and 28, `crates/api/ui/app.js:5007`: The manual feed button says "Upload by Hand…" and gives the same action a different name.
@@ -3069,7 +3069,7 @@ The code does not follow the rule:
 - ADR 0377 item 10, `crates/api/ui/recipients.js:86,112`: When the other shares total zero, Studio leaves them at zero, so the new total can be below 100. (in the code)
 - ADR 0377 item 24, `crates/core/src/feed_check.rs:832`: Identical names, addresses and fee values produce one warning, so the user can miss other affected recipients.
 - ADR 0377 item 34, `crates/core/src/keysend.rs:496`: Different custom keys with the same value can identify a provider, so Studio can display an incorrect domain.
-- ADR 0377 item 46, `crates/api/src/routes.rs:12148`: Studio can reuse a cached match, so a payment change can use an address that now identifies a different wallet. (in the code)
+- ADR 0377 item 46, `crates/api/src/routes.rs:12148`: Studio can reuse a cached match, so a payment change can use an address that now identifies a different wallet. (in the code) Corrected on 2026-12-24.
 - ADR 0377 item 5, `crates/api/ui/values.js:425`, `crates/api/ui/recipients.js:68`: The sheet says a copy has no split, but the first recipient in an empty block gets 100.
 - ADR 0378 item 22, `crates/api/ui/editor.js:291`: The credit editor groups replacements below the search control, so the user must compare values across separate rows.
 - ADR 0378 item 27, `crates/api/src/routes.rs:4645`: Studio reads the collection first without a time limit, so a slow or failed read can delay or stop the search.

@@ -325,6 +325,21 @@ async fn computer_key_allows_sensitive_steps_but_keeps_the_two_exceptions() {
     assert_eq!(status, StatusCode::OK);
     let (status, answer) = call(&app, "POST", "/api/v1/vault/unlock-device", None).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
+    for (method, route, body) in [
+        (
+            "POST",
+            "/api/v1/vault/passphrase",
+            json!({"passphrase": "another correct horse battery"}),
+        ),
+        ("PUT", DEVICE_ON, json!({"minutes": 0, "start": "ask"})),
+    ] {
+        let (status, answer) = call(&app, method, route, Some(body)).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{answer}");
+        assert_eq!(
+            answer["error"]["code"], "unlock_required",
+            "ADR 0362 item 42: the keyring unlock is not a recent unlock"
+        );
+    }
     call(&app, "POST", "/api/v1/vault/lock", None).await;
     store.0.lock().unwrap().clear();
     let (status, answer) = call(&app, "POST", "/api/v1/vault/unlock-device", None).await;

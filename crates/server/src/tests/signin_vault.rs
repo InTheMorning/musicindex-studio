@@ -623,7 +623,7 @@ async fn a_workspace_error_or_cancelled_sign_in_releases_its_guard() {
     assert!(
         app.state
             .users
-            .get_for_sign_in(99, "blocked")
+            .get_for_sign_in(99, "blocked", || Ok(true))
             .await
             .is_err()
     );
@@ -634,7 +634,7 @@ async fn a_workspace_error_or_cancelled_sign_in_releases_its_guard() {
     let (id, folder) = app.state.accounts.folders().unwrap().remove(0);
     let pause = std::sync::Arc::new(tokio::sync::Barrier::new(2));
     *app.state.users.sign_in_pause.lock().unwrap() = Some(std::sync::Arc::clone(&pause));
-    let mut attempt = Box::pin(app.state.users.get_for_sign_in(id, &folder));
+    let mut attempt = Box::pin(app.state.users.get_for_sign_in(id, &folder, || Ok(true)));
     tokio::select! {
         _ = pause.wait() => {}
         _ = &mut attempt => panic!("the sign-in did not stop at the workspace"),
@@ -645,4 +645,154 @@ async fn a_workspace_error_or_cancelled_sign_in_releases_its_guard() {
     assert!(app.state.users.try_idle(id).await.is_some());
     crate::idle::sweep(&app.state).await;
     assert!(app.state.users.peek(id).await.is_none());
+}
+
+#[tokio::test]
+async fn finding_230_a_waiting_sign_in_does_not_open_a_new_account_with_the_same_id() {
+    let app = app(Signup::Open);
+    let who = new_user(&app, "a@example.org", PASS_ONE).await;
+    send(&app, sign_out_call(&who)).await;
+    crate::idle::sweep(&app.state).await;
+    let (id, _) = app.state.accounts.folders().unwrap().remove(0);
+    let permits = app.state.argon2.available_permits();
+    let held = std::sync::Arc::clone(&app.state.argon2)
+        .acquire_many_owned(u32::try_from(permits).unwrap())
+        .await
+        .unwrap();
+    let change = async {
+        for _ in 0..50 {
+            tokio::task::yield_now().await;
+        }
+        // The new account has the ID of the deleted account and its own folder.
+        let db = rusqlite::Connection::open(app.data.path().join("server.sqlite")).unwrap();
+        let changed = db
+            .execute("UPDATE accounts SET folder = 'reused' WHERE id = ?1", [id])
+            .unwrap();
+        assert_eq!(changed, 1);
+        drop(held);
+    };
+    let (reply, ()) = tokio::join!(send(&app, sign_in_call("a@example.org", PASS_ONE)), change);
+    assert_eq!(reply.status, StatusCode::UNAUTHORIZED, "{:?}", reply.json);
+    assert_eq!(reply.code(), "sign_in_failed");
+    no_session(&reply);
+    assert!(app.state.users.peek(id).await.is_none());
+    assert!(!app.state.users.folder_path("reused").exists());
+}
+
+#[tokio::test]
+async fn finding_230_a_sign_in_that_waits_examines_the_limit_again() {
+    let app = app(Signup::Open);
+    let who = new_user(&app, "a@example.org", PASS_ONE).await;
+    send(&app, sign_out_call(&who)).await;
+    let folder = app.state.accounts.folders().unwrap().remove(0).1;
+    let permits = app.state.argon2.available_permits();
+    let held = std::sync::Arc::clone(&app.state.argon2)
+        .acquire_many_owned(u32::try_from(permits).unwrap())
+        .await
+        .unwrap();
+    let reach_limit = async {
+        for _ in 0..50 {
+            tokio::task::yield_now().await;
+        }
+        for i in 0..crate::limits::ACCOUNT_LIMIT {
+            app.state
+                .attempts
+                .record_failure(&format!("folder:{folder}"), &format!("192.0.2.{i}"));
+        }
+        drop(held);
+    };
+    let (reply, ()) = tokio::join!(
+        send(&app, sign_in_call("a@example.org", PASS_ONE)),
+        reach_limit
+    );
+    assert_eq!(reply.code(), "too_many_attempts");
+}
+
+#[tokio::test]
+async fn finding_230_an_unproved_failure_counts_for_the_address_only() {
+    let app = app(Signup::Open);
+    let who = new_user(&app, "a@example.org", PASS_ONE).await;
+    let device = Device::new(1);
+    add_passkey(&app, &who, &device, "Phone").await;
+    let keys = new_keys();
+    let first = nostr_sign_in(&app, &keys).await;
+    assert_eq!(first.status, StatusCode::CREATED, "{:?}", first.json);
+    let wrong_address = signed_event(
+        &keys,
+        &[
+            ["u", "https://example.org/other"],
+            ["method", "POST"],
+            ["challenge", "00"],
+        ],
+        now_secs(),
+    );
+    // Each part is below the limit of 30 for the address, and the first one
+    // is above the limit of 10 for one account.
+    for _ in 0..12 {
+        let reply = nostr_call(&app, wrong_address.clone(), None).await;
+        assert_eq!(reply.code(), "event_invalid", "{:?}", reply.json);
+    }
+    let forger = Device::new(4);
+    for _ in 0..12 {
+        assert_eq!(
+            passkey_sign_in(&app, &forger, 0).await.code(),
+            "passkey_invalid"
+        );
+    }
+    let again = nostr_sign_in(&app, &keys).await;
+    assert_eq!(again.status, StatusCode::OK, "{:?}", again.json);
+    let passkey = passkey_sign_in(&app, &device, 5).await;
+    assert_eq!(passkey.status, StatusCode::OK, "{:?}", passkey.json);
+}
+
+#[tokio::test]
+async fn finding_230_a_text_that_is_no_email_address_blocks_no_other_text() {
+    let app = app(Signup::Open);
+    let common = "x".repeat(300);
+    for i in 0..12 {
+        let reply = send(&app, sign_in_call(&format!("{common}{i}"), PASS_ONE)).await;
+        assert_eq!(reply.code(), "sign_in_failed");
+    }
+    let reply = send(&app, sign_in_call(&format!("{common}-other"), PASS_ONE)).await;
+    assert_eq!(reply.code(), "sign_in_failed");
+    let reply = send(&app, recovery_call(&common, "not a key")).await;
+    assert_eq!(reply.code(), "sign_in_failed");
+}
+
+#[tokio::test]
+async fn finding_230_a_disconnected_sign_in_keeps_its_count() {
+    let app = app(Signup::Open);
+    let who = new_user(&app, "a@example.org", PASS_ONE).await;
+    send(&app, sign_out_call(&who)).await;
+    let folder = app.state.accounts.folders().unwrap().remove(0).1;
+    let account = format!("folder:{folder}");
+    let call = sign_in_call("a@example.org", PASS_TWO);
+    let address = call.addr.split(':').next().unwrap().to_owned();
+    for _ in 1..crate::limits::PAIR_LIMIT {
+        app.state.attempts.record_failure(&account, &address);
+    }
+    assert!(!app.state.attempts.blocked(&account, &address));
+    let permits = app.state.argon2.available_permits();
+    let held = std::sync::Arc::clone(&app.state.argon2)
+        .acquire_many_owned(u32::try_from(permits).unwrap())
+        .await
+        .unwrap();
+    let disconnect = async {
+        for _ in 0..50 {
+            tokio::task::yield_now().await;
+        }
+    };
+    tokio::select! {
+        biased;
+        _ = send(&app, call) => panic!("the sign-in did not wait for a permit"),
+        () = disconnect => {}
+    }
+    drop(held);
+    for _ in 0..200 {
+        if app.state.attempts.blocked(&account, &address) {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    panic!("ADR 0363 items 56 and 57: a disconnect must not stop the sign-in or its count");
 }

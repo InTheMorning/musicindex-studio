@@ -239,6 +239,11 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, String> 
         }
     }
     let data_dir = data_dir.ok_or("--data-dir is required")?;
+    if vault_idle_minutes > vault_idle_max_minutes {
+        return Err(format!(
+            "--vault-idle-minutes ({vault_idle_minutes}) must be at most --vault-idle-max-minutes ({vault_idle_max_minutes})."
+        ));
+    }
     match command.as_str() {
         "serve" => Ok(Command::Serve(Box::new(ServeOptions {
             data_dir,
@@ -249,9 +254,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, String> 
             session_idle: i64::try_from(session_idle_days).unwrap_or(i64::MAX) * DAY,
             session_max: i64::try_from(session_max_days).unwrap_or(i64::MAX) * DAY,
             vault_idle: Duration::from_secs(vault_idle_minutes * 60),
-            vault_idle_max: Duration::from_secs(
-                vault_idle_max_minutes.max(vault_idle_minutes) * 60,
-            ),
+            vault_idle_max: Duration::from_secs(vault_idle_max_minutes * 60),
             storage_limit: storage_limit_gib.saturating_mul(GIB),
             hold_assets,
             argon2_concurrency: usize::try_from(argon2_concurrency).unwrap_or(usize::MAX),
@@ -314,6 +317,18 @@ mod tests {
             options.nip46_relays,
             ["wss://nos.lol", "wss://relay.primal.net"]
         );
+    }
+
+    #[test]
+    fn finding_230_rejects_a_vault_idle_time_above_the_maximum() {
+        let line = "serve --data-dir d --public-origin https://a.example --vault-idle-minutes 90";
+        for suffix in ["", " --vault-idle-max-minutes 60"] {
+            let Err(error) = parse(args(&format!("{line}{suffix}"))) else {
+                panic!("Studio accepted a vault idle time above the maximum.");
+            };
+            assert!(error.contains("--vault-idle-minutes (90)"), "{error}");
+            assert!(error.contains("--vault-idle-max-minutes (60)"), "{error}");
+        }
     }
 
     #[test]

@@ -19,6 +19,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use studio_core::nip46::{Nip46Error, RemoteSigner};
+use tokio::sync::OwnedRwLockReadGuard;
 use zeroize::Zeroizing;
 
 use crate::accounts::{self, PasskeyRow, SignUpError};
@@ -27,6 +28,7 @@ use crate::session::{
     self, Resolved, Session, Shared, cleared_cookie, csrf_of, failure, internal, read_json,
     session_cookie,
 };
+use crate::users::OpenUser;
 use crate::webauthn::{self, Expected, WebAuthnError};
 
 /// The router of the server: the UI, the auth routes and the `/api/`
@@ -81,7 +83,8 @@ pub fn server_router(state: &Shared) -> Router {
         // A wildcard route would add a path parameter to the request, and the
         // routes of the user would then read two parameters. A fallback adds none.
         .fallback(session::dispatch)
-        .with_state(state.clone());
+        .with_state(state.clone())
+        .layer(middleware::from_fn(session::finish_derivation));
     ui_router()
         .merge(routes)
         .layer(middleware::from_fn_with_state(
@@ -439,6 +442,36 @@ async fn sign_in(State(state): State<Shared>, request: Request) -> Response {
     log_sign_in_failure("email", log_account, response).await
 }
 
+fn sign_in_account_key(folder: &str) -> String {
+    // SQLite can give the ID of a deleted account to a new account.
+    format!("folder:{folder}")
+}
+
+/// True when the account still has the folder. SQLite can give the ID of a
+/// deleted account to a new account, so the ID alone is not sufficient.
+fn account_has_folder(state: &Shared, account_id: i64, folder: &str) -> Result<bool, Response> {
+    state
+        .accounts
+        .folder_of(account_id)
+        .map(|current| current.as_deref() == Some(folder))
+        .map_err(|_| internal("the account database failed"))
+}
+
+/// Open the workspace for a sign-in. Gives `None` when the account was
+/// deleted after the caller read its folder.
+async fn open_for_sign_in(
+    state: &Shared,
+    account_id: i64,
+    folder: &str,
+) -> Result<Option<(OpenUser, OwnedRwLockReadGuard<()>)>, Response> {
+    state
+        .users
+        .get_for_sign_in(account_id, folder, || {
+            account_has_folder(state, account_id, folder)
+        })
+        .await
+}
+
 async fn sign_in_with_log(
     State(state): State<Shared>,
     request: Request,
@@ -450,33 +483,29 @@ async fn sign_in_with_log(
         Err(response) => return response,
     };
     let email = normalize_email(&body.email);
-    // The counter uses the email text, also for an unknown address, so that
-    // the answer does not show which addresses have an account.
-    let account_key: String = email
-        .clone()
-        .unwrap_or_else(|| body.email.trim().to_lowercase())
-        .chars()
-        .take(254)
-        .collect();
-    if state.attempts.blocked(&account_key, &address) {
-        return limits::too_many_attempts();
-    }
-    let _permit = match limits::derivation_permit(&state).await {
-        Ok(permit) => permit,
-        Err(response) => return response,
-    };
-    let failed = || {
-        state.attempts.record_failure(&account_key, &address);
-        sign_in_failed()
-    };
-    let found = match email {
-        Some(email) => match state.accounts.account_by_email(&email) {
-            Ok(found) => found.map(|(id, folder)| (id, folder, email)),
+    let found = match &email {
+        Some(email) => match state.accounts.account_by_email(email) {
+            Ok(found) => found,
             Err(_) => return internal("the account database failed"),
         },
         None => None,
     };
-    let Some((account_id, folder, email)) = found else {
+    // The same limit applies to an unknown email address. A text that is not
+    // an email address names no account.
+    let account_key = match (&found, &email) {
+        (Some((_, folder)), _) => Some(sign_in_account_key(folder)),
+        (None, Some(email)) => Some(format!("email:{email}")),
+        (None, None) => None,
+    };
+    let _permit = match limits::sign_in_permit(&state, account_key.as_deref(), &address).await {
+        Ok(permit) => permit,
+        Err(response) => return response,
+    };
+    let failed = || {
+        state.attempts.record(account_key.as_deref(), &address);
+        sign_in_failed()
+    };
+    let Some((account_id, folder)) = found else {
         // Do the same work as for a known address (ADR 0056 item 8).
         let dummy = state.dummy_wrapper.clone();
         let passphrase = body.passphrase;
@@ -484,9 +513,10 @@ async fn sign_in_with_log(
         return failed();
     };
     *log_account = Some(account_id);
-    let (user, _sign_in) = match state.users.get_for_sign_in(account_id, &folder).await {
-        Ok(user) => user,
-        Err(error) => return error.into_response(),
+    let (user, _sign_in) = match open_for_sign_in(&state, account_id, &folder).await {
+        Ok(Some(user)) => user,
+        Ok(None) => return failed(),
+        Err(response) => return response,
     };
     if let Err(error) = user.handle.unlock_with_passphrase(&body.passphrase).await {
         let response = error.into_response();
@@ -544,6 +574,7 @@ async fn delete_account(State(state): State<Shared>, request: Request) -> Respon
     {
         return response;
     }
+    let headers = request.headers().clone();
     let body: DeleteAccount = match read_json(request).await {
         Ok(body) => body,
         Err(response) => return response,
@@ -578,6 +609,11 @@ async fn delete_account(State(state): State<Shared>, request: Request) -> Respon
     }
     // No sign-in can give a session for this account ID during the deletion.
     let _removal = state.users.begin_removal(session.account_id).await;
+    // A different request can delete the account before this guard starts. The
+    // session ends with its account, and a new account cannot get it.
+    if let Err(response) = session::active_session(&state, &headers).await {
+        return response;
+    }
     let user = match state.users.get(session.account_id, &folder).await {
         Ok(user) => user,
         Err(error) => return error.into_response(),
@@ -615,7 +651,7 @@ struct Strength {
 /// client address that has too many failed sign-ins, and it counts no failure.
 async fn strength(State(state): State<Shared>, request: Request) -> Response {
     let address = limits::client_address(state.client_header.as_deref(), &request);
-    if state.attempts.blocked("", &address) {
+    if state.attempts.address_blocked(&address) {
         return limits::too_many_attempts();
     }
     let body: Strength = match read_json(request).await {
@@ -736,16 +772,27 @@ async fn complete_nostr(
     link: Option<SignerLink>,
     log_account: &mut Option<i64>,
 ) -> Response {
-    // The counter uses the public key only when the signature is correct.
-    // Thus a person cannot block the account of a different key. An event
-    // with no correct signature counts for the address only.
-    let account_key = event
+    // Count a failure for the account only if the event is a correct sign-in
+    // event of this server. A third party can send a different public event
+    // of the same key.
+    let checked = event
         .as_ref()
-        .filter(|event| event.verify().is_ok())
-        .map_or_else(
-            || format!("nostr-unverified:{address}"),
-            |event| event.pubkey.to_hex(),
-        );
+        .and_then(|event| check_event(state, event).map(|challenge| (event, challenge)));
+    let Some((event, challenge)) = checked else {
+        if state.attempts.address_blocked(address) {
+            return limits::too_many_attempts();
+        }
+        state.attempts.record_address_failure(address);
+        return event_invalid();
+    };
+    let pubkey = event.pubkey.to_hex();
+    let Ok(known) = state.accounts.account_by_pubkey(&pubkey) else {
+        return internal("the account database failed");
+    };
+    *log_account = known.as_ref().map(|(account_id, _)| *account_id);
+    let account_key = known
+        .as_ref()
+        .map_or_else(|| pubkey.clone(), |(_, folder)| sign_in_account_key(folder));
     if state.attempts.blocked(&account_key, address) {
         return limits::too_many_attempts();
     }
@@ -753,25 +800,14 @@ async fn complete_nostr(
         state.attempts.record_failure(&account_key, address);
         response
     };
-    let Some(event) = event else {
-        return failed(event_invalid());
-    };
     // The server removes the challenge after the checks, so that a wrong
     // event does not use a challenge.
-    let Some(challenge) = check_event(state, &event) else {
-        return failed(event_invalid());
-    };
     match state.accounts.take_challenge(challenge) {
         Ok(true) => {}
         Ok(false) => return failed(challenge_invalid()),
         Err(_) => return internal("the account database failed"),
     }
-    let pubkey = event.pubkey.to_hex();
-    let Ok(known) = state.accounts.account_by_pubkey(&pubkey) else {
-        return internal("the account database failed");
-    };
     if let Some((account_id, folder)) = known {
-        *log_account = Some(account_id);
         let response = nostr_known(state, account_id, &folder, &pubkey, link).await;
         if response.status() == StatusCode::UNAUTHORIZED {
             return failed(response);
@@ -797,9 +833,10 @@ async fn nostr_known(
     pubkey: &str,
     link: Option<SignerLink>,
 ) -> Response {
-    let (user, _sign_in) = match state.users.get_for_sign_in(account_id, folder).await {
-        Ok(user) => user,
-        Err(error) => return error.into_response(),
+    let (user, _sign_in) = match open_for_sign_in(state, account_id, folder).await {
+        Ok(Some(user)) => user,
+        Ok(None) => return challenge_invalid(),
+        Err(response) => return response,
     };
     let expected = match user.handle.sign_in_vault_file().await {
         Ok(file) => file,
@@ -926,23 +963,14 @@ async fn nostr_open_with_log(
         Ok(body) => body,
         Err(response) => return response,
     };
-    let unverified = format!("nostr-unverified:{address}");
-    if state.attempts.blocked(&unverified, &address) {
+    if state.attempts.address_blocked(&address) {
         return limits::too_many_attempts();
     }
     let Some(mut pending) = state.nostr_signins.take(&body.sign_in_token) else {
-        state.attempts.record_failure(&unverified, &address);
+        state.attempts.record_address_failure(&address);
         return challenge_invalid();
     };
     *log_account = Some(pending.account_id);
-    let account_key = pending.pubkey.clone();
-    if state.attempts.blocked(&account_key, &address) {
-        return limits::too_many_attempts();
-    }
-    let failed = || {
-        state.attempts.record_failure(&account_key, &address);
-        vault_sign_in_failed()
-    };
     // SQLite can use a deleted account ID again, so the server checks the proved identity
     // before it opens the folder.
     match state.accounts.account_by_pubkey(&pending.pubkey) {
@@ -950,13 +978,19 @@ async fn nostr_open_with_log(
         Ok(_) => return challenge_invalid(),
         Err(_) => return internal("the account database failed"),
     }
-    let (user, _sign_in) = match state
-        .users
-        .get_for_sign_in(pending.account_id, &pending.folder)
-        .await
-    {
-        Ok(user) => user,
-        Err(error) => return error.into_response(),
+    let account_key = sign_in_account_key(&pending.folder);
+    if state.attempts.blocked(&account_key, &address) {
+        return limits::too_many_attempts();
+    }
+    let failed = || {
+        state.attempts.record_failure(&account_key, &address);
+        vault_sign_in_failed()
+    };
+    let opened = open_for_sign_in(state, pending.account_id, &pending.folder).await;
+    let (user, _sign_in) = match opened {
+        Ok(Some(user)) => user,
+        Ok(None) => return challenge_invalid(),
+        Err(response) => return response,
     };
     if let Some(mut vault) = pending.replacement.take() {
         if vault.file().clone().open_with_key(&body.key).is_err() {
@@ -1387,10 +1421,7 @@ async fn nip46_sign_in_with_log(
         Err(response) => return response,
     };
     // The key of the signer is not checked yet, so only the address counts.
-    if state
-        .attempts
-        .blocked(&format!("nostr-unverified:{address}"), &address)
-    {
+    if state.attempts.address_blocked(&address) {
         return limits::too_many_attempts();
     }
     let (signer, pubkey) = match state.nip46.checkout(&connection) {
@@ -1652,9 +1683,10 @@ impl RecoveryAccount {
     }
 
     /// The key of the failure counter.
-    fn counter_key(&self) -> &str {
+    fn counter_key(&self) -> String {
         match self {
-            Self::Email(value) | Self::Pubkey(value) => value,
+            Self::Email(email) => format!("email:{email}"),
+            Self::Pubkey(pubkey) => pubkey.clone(),
         }
     }
 }
@@ -1678,23 +1710,6 @@ async fn recovery_sign_in_with_log(
         Err(response) => return response,
     };
     let account = RecoveryAccount::parse(&body.account);
-    // Other text counts for the client address only.
-    let account_key = account.as_ref().map_or_else(
-        || format!("recovery-unknown:{address}"),
-        |account| account.counter_key().to_owned(),
-    );
-    if state.attempts.blocked(&account_key, &address) {
-        return limits::too_many_attempts();
-    }
-    // A recovery wrapper of the earlier type uses Argon2id.
-    let _permit = match limits::derivation_permit(&state).await {
-        Ok(permit) => permit,
-        Err(response) => return response,
-    };
-    let failed = || {
-        state.attempts.record_failure(&account_key, &address);
-        sign_in_failed()
-    };
     let found = match &account {
         Some(RecoveryAccount::Email(email)) => state.accounts.account_by_email(email),
         Some(RecoveryAccount::Pubkey(pubkey)) => state.accounts.account_by_pubkey(pubkey),
@@ -1702,6 +1717,19 @@ async fn recovery_sign_in_with_log(
     };
     let Ok(found) = found else {
         return internal("the account database failed");
+    };
+    let account_key = found.as_ref().map_or_else(
+        || account.as_ref().map(RecoveryAccount::counter_key),
+        |(_, folder)| Some(sign_in_account_key(folder)),
+    );
+    // A recovery wrapper of the earlier type uses Argon2id.
+    let _permit = match limits::sign_in_permit(&state, account_key.as_deref(), &address).await {
+        Ok(permit) => permit,
+        Err(response) => return response,
+    };
+    let failed = || {
+        state.attempts.record(account_key.as_deref(), &address);
+        sign_in_failed()
     };
     // Do the same work for an unknown account and for an account with no
     // vault file (ADR 0056 item 8).
@@ -1715,9 +1743,10 @@ async fn recovery_sign_in_with_log(
         return failed();
     };
     *log_account = Some(account_id);
-    let (user, _sign_in) = match state.users.get_for_sign_in(account_id, &folder).await {
-        Ok(user) => user,
-        Err(error) => return error.into_response(),
+    let (user, _sign_in) = match open_for_sign_in(&state, account_id, &folder).await {
+        Ok(Some(user)) => user,
+        Ok(None) => return failed(),
+        Err(response) => return response,
     };
     match user.handle.vault_state().await {
         Ok(studio_api::VaultState::Absent) => {
@@ -2277,12 +2306,11 @@ struct PasskeySignIn {
 fn check_assertion(
     state: &Shared,
     address: &str,
-    unverified: &str,
     body: &PasskeySignIn,
     log_account: &mut Option<i64>,
 ) -> Result<(PasskeyRow, u32, String), Response> {
     let failed_unverified = || {
-        state.attempts.record_failure(unverified, address);
+        state.attempts.record_address_failure(address);
         passkey_invalid(StatusCode::UNAUTHORIZED)
     };
     let (Some(client), Some(auth), Some(sig), Some(id)) = (
@@ -2301,7 +2329,7 @@ fn check_assertion(
     let stored = match state.accounts.take_challenge(&accounts::hex(&lookup)) {
         Ok(true) => lookup,
         Ok(false) => {
-            state.attempts.record_failure(unverified, address);
+            state.attempts.record_address_failure(address);
             return Err(challenge_invalid());
         }
         Err(_) => return Err(internal("the account database failed")),
@@ -2330,9 +2358,16 @@ fn check_assertion(
         Ok(counter) => Ok((row, counter, credential_id)),
         // The signature was correct, so the credential is the holder.
         Err(WebAuthnError::Counter) => {
-            state
-                .attempts
-                .record_failure(&format!("passkey:{}", row.account_id), address);
+            let folder = match state.accounts.folder_of(row.account_id) {
+                Ok(Some(folder)) => folder,
+                Ok(None) => return Err(failed_unverified()),
+                Err(_) => return Err(internal("the account database failed")),
+            };
+            let account_key = sign_in_account_key(&folder);
+            if state.attempts.blocked(&account_key, address) {
+                return Err(limits::too_many_attempts());
+            }
+            state.attempts.record_failure(&account_key, address);
             Err(passkey_invalid(StatusCode::UNAUTHORIZED))
         }
         Err(_) => Err(failed_unverified()),
@@ -2365,18 +2400,24 @@ async fn passkey_sign_in_with_log(
     // A person can fail before the server knows the account. These failures
     // count for the client address only, so that a false assertion cannot
     // block a different account.
-    let unverified = format!("passkey-unverified:{address}");
-    if state.attempts.blocked(&unverified, &address) {
+    if state.attempts.address_blocked(&address) {
         return limits::too_many_attempts();
     }
-    let (row, counter, credential_id) =
-        match check_assertion(&state, &address, &unverified, &body, log_account) {
-            Ok(checked) => checked,
-            Err(response) => return response,
-        };
-    *log_account = Some(row.account_id);
+    let (row, counter, credential_id) = match check_assertion(&state, &address, &body, log_account)
+    {
+        Ok(checked) => checked,
+        Err(response) => return response,
+    };
     // From here the signature is correct, so the failures count for the account.
-    let account_key = format!("passkey:{}", row.account_id);
+    let folder = match state.accounts.folder_of(row.account_id) {
+        Ok(Some(folder)) => folder,
+        Ok(None) => {
+            state.attempts.record_address_failure(&address);
+            return passkey_invalid(StatusCode::UNAUTHORIZED);
+        }
+        Err(_) => return internal("the account database failed"),
+    };
+    let account_key = sign_in_account_key(&folder);
     if state.attempts.blocked(&account_key, &address) {
         return limits::too_many_attempts();
     }
@@ -2395,14 +2436,10 @@ async fn passkey_sign_in_with_log(
         Ok(false) => return failed(),
         Err(_) => return internal("the account database failed"),
     }
-    let folder = match state.accounts.folder_of(row.account_id) {
-        Ok(Some(folder)) => folder,
+    let (user, _sign_in) = match open_for_sign_in(&state, row.account_id, &folder).await {
+        Ok(Some(user)) => user,
         Ok(None) => return failed(),
-        Err(_) => return internal("the account database failed"),
-    };
-    let (user, _sign_in) = match state.users.get_for_sign_in(row.account_id, &folder).await {
-        Ok(user) => user,
-        Err(error) => return error.into_response(),
+        Err(response) => return response,
     };
     if user
         .handle
@@ -2423,7 +2460,7 @@ async fn passkey_sign_in_with_log(
                 };
                 account
             }
-            Ok(_) => return failed(),
+            Ok(_) => return passkey_invalid(StatusCode::UNAUTHORIZED),
             Err(_) => return internal("the account database failed"),
         };
         return (

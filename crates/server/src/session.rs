@@ -597,6 +597,21 @@ fn needs_derivation(request: &Request) -> bool {
         )
 }
 
+/// Finish a request that can derive a key, also when the client disconnects.
+/// The derivation runs on a blocking thread that a disconnect cannot stop.
+/// Without this step the disconnect releases the permit too early, and it
+/// drops the count of the failed sign-in.
+pub async fn finish_derivation(request: Request, next: Next) -> Response {
+    let can_derive = needs_derivation(&request)
+        || (request.method() == Method::POST && request.uri().path().starts_with("/auth/v1/"));
+    if !can_derive {
+        return next.run(request).await;
+    }
+    tokio::spawn(next.run(request))
+        .await
+        .unwrap_or_else(|_| internal("the request failed"))
+}
+
 /// The fallback of the router: `/api/` goes to the `/api/` layer, `/app/v1/`
 /// goes to the layer of the apps, `/media/audio` and `/media/download` go to
 /// the media route,

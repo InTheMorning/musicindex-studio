@@ -1100,6 +1100,50 @@ async fn account_deletion_removes_the_folder_the_rows_and_the_session() {
 }
 
 #[tokio::test]
+async fn finding_230_the_server_refuses_a_new_ssh_agent_host_and_keeps_a_stored_host() {
+    let app = app(Signup::Invite);
+    let email = "a@example.org";
+    let who = new_user(&app, email, PASS_ONE).await;
+    let config = json!({
+        "host": "127.0.0.1",
+        "port": 22,
+        "user": "artist",
+        "root": "/feeds",
+        "login": "agent",
+        "host_key": ""
+    });
+    let mut body = config.clone();
+    body["kind"] = json!("sftp");
+    body["name"] = json!("SFTP");
+    let created = api(&app, &who, "POST", "/api/v1/connectors", Some(body)).await;
+
+    let collection = user_collection(&app, email);
+    let id = collection
+        .add_connector("sftp", "Stored host", &config.to_string(), None)
+        .unwrap();
+    let path = format!("/api/v1/connectors/{}", id.0);
+    let updated = api(
+        &app,
+        &who,
+        "PUT",
+        &path,
+        Some(json!({ "name": "New name" })),
+    )
+    .await;
+    assert_eq!(updated.status, StatusCode::OK, "{:?}", updated.json);
+    let list = api(&app, &who, "GET", "/api/v1/connectors", None).await;
+    assert_eq!(list.status, StatusCode::OK);
+    assert_eq!(list.json[0]["id"], id.0);
+    assert_eq!(collection.connector(id).unwrap().name, "New name");
+
+    assert_eq!(created.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        created.message(),
+        "ssh-agent login is available only in the desktop shell."
+    );
+}
+
+#[tokio::test]
 async fn a_user_folder_refuses_a_local_host_on_the_server() {
     let app = app(Signup::Invite);
     let who = new_user(&app, "a@example.org", PASS_ONE).await;
@@ -1890,6 +1934,43 @@ async fn passkey_sign_in(app: &App, device: &Device, counter: u32) -> Reply {
         "prf_output": device.prf(options.json["prf_salt"].as_str().unwrap()),
     });
     send(app, call("POST", "/auth/v1/passkey", Some(body))).await
+}
+
+#[tokio::test]
+async fn finding_230_password_and_passkey_failures_share_the_account_limit() {
+    let app = app(Signup::Invite);
+    let email = "a@example.org";
+    let who = new_user(&app, email, PASS_ONE).await;
+    let device = Device::new(1);
+    assert_eq!(
+        add_passkey(&app, &who, &device, "Phone").await.status,
+        StatusCode::CREATED
+    );
+    assert_eq!(
+        passkey_sign_in(&app, &device, 5).await.status,
+        StatusCode::OK
+    );
+    for _ in 0..5 {
+        assert_eq!(
+            send(&app, sign_in_call(email, PASS_TWO)).await.code(),
+            "sign_in_failed"
+        );
+        assert_eq!(
+            passkey_sign_in(&app, &device, 5).await.code(),
+            "passkey_invalid"
+        );
+    }
+    assert_eq!(
+        passkey_sign_in(&app, &device, 6).await.code(),
+        "too_many_attempts"
+    );
+    assert_eq!(
+        send(&app, sign_in_call(email, PASS_ONE)).await.code(),
+        "too_many_attempts"
+    );
+    let mut other = sign_in_call(email, PASS_ONE);
+    other.addr = "10.0.0.99:4000";
+    assert_eq!(send(&app, other).await.status, StatusCode::OK);
 }
 
 #[tokio::test]

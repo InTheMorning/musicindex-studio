@@ -1,3 +1,9 @@
+export function sftpLoginOptions(serverMode) {
+  const options = [['key', 'Private key'], ['password', 'Password']];
+  if (!serverMode) options.push(['agent', 'ssh-agent']);
+  return options;
+}
+
 export const S3_PROVIDERS = {
   r2: {
     name: 'Cloudflare R2',

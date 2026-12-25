@@ -9,6 +9,7 @@ use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use studio_api::ClientAddress;
+use studio_core::signed_request;
 use tower::ServiceExt;
 
 use crate::accounts;
@@ -79,18 +80,17 @@ pub async fn app(State(state): State<Shared>, request: Request) -> Response {
     // account and holds no claim. The workspace examines the rest.
     let event = text
         .as_deref()
-        .and_then(studio_core::signed_request::parse_header)
+        .and_then(signed_request::parse_header)
         .filter(|event| event.verify().is_ok());
     let Some(event) = event else {
         state.app_limits.record_unknown(&address);
         return signature_invalid();
     };
-    let pubkey = event.pubkey.to_hex();
     let is_pair = request.method() == Method::POST && request.uri().path() == "/app/v1/pair";
     let response = if is_pair {
-        pair(&state, request, &pubkey, &address).await
+        pair(&state, request, &event, &address).await
     } else {
-        known_app(&state, request, &pubkey, &address).await
+        known_app(&state, request, &event.pubkey.to_hex(), &address).await
     };
     if response.status() == StatusCode::UNAUTHORIZED {
         // An unknown key, a signature that is not correct or a wrong code
@@ -124,7 +124,12 @@ fn too_many_requests() -> Response {
 
 /// The pairing request: the code finds the account. The key is a claim
 /// until the workspace answers (ADR 0110 items 4 and 11).
-async fn pair(state: &Shared, request: Request, pubkey: &str, address: &str) -> Response {
+async fn pair(
+    state: &Shared,
+    request: Request,
+    event: &nostr::prelude::Event,
+    address: &str,
+) -> Response {
     let (parts, body) = request.into_parts();
     let Ok(bytes) = axum::body::to_bytes(body, MAX_PAIR_BODY).await else {
         return failure(
@@ -133,6 +138,9 @@ async fn pair(state: &Shared, request: Request, pubkey: &str, address: &str) -> 
             "ADR 0110 item 14: the body of an app request has 64 KiB at most",
         );
     };
+    if signed_request::check_payload(event, &bytes).is_err() {
+        return signature_invalid();
+    }
     let hash = serde_json::from_slice::<PairBody>(&bytes)
         .ok()
         .and_then(|body| studio_core::apps::hash_of_code(&body.code));
@@ -145,11 +153,12 @@ async fn pair(state: &Shared, request: Request, pubkey: &str, address: &str) -> 
     let Some((account_id, _app_id)) = found else {
         return code_invalid();
     };
-    if !state.app_limits.allow_app(pubkey) {
+    let pubkey = event.pubkey.to_hex();
+    if !state.app_limits.allow_app(&pubkey) {
         return too_many_requests();
     }
     // ADR 0110 item 4: the sign-in key of an account cannot be an app key.
-    match state.accounts.account_by_pubkey(pubkey) {
+    match state.accounts.account_by_pubkey(&pubkey) {
         Ok(None) => {}
         Ok(Some(_)) => {
             return failure(
@@ -160,7 +169,7 @@ async fn pair(state: &Shared, request: Request, pubkey: &str, address: &str) -> 
         }
         Err(_) => return session::internal("the account database failed"),
     }
-    match state.accounts.claim_app_key(pubkey, account_id) {
+    match state.accounts.claim_app_key(&pubkey, account_id) {
         Ok(true) => {}
         Ok(false) => {
             return failure(
@@ -175,7 +184,7 @@ async fn pair(state: &Shared, request: Request, pubkey: &str, address: &str) -> 
     let response = forward(state, account_id, request, address).await;
     if !response.status().is_success() {
         // A failed pairing keeps no claim.
-        let _ = state.accounts.release_app_key_claim(pubkey, account_id);
+        let _ = state.accounts.release_app_key_claim(&pubkey, account_id);
     }
     response
 }

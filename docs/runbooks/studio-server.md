@@ -133,7 +133,7 @@ Add these lines to the server block of `studio.musicindex.org`. A player plays a
 | `--client-address-header NAME` | none | The header that gives the client address. |
 | `--session-idle-days N` | `7` | A session ends after this time with no request. |
 | `--session-max-days N` | `30` | A session ends after this time in total. |
-| `--vault-idle-minutes N` | `10` | The start value of the time before a vault locks with no use of a secret. |
+| `--vault-idle-minutes N` | `10` | The start value of the time before a vault locks with no use of a secret. The server does not start when this value is above `--vault-idle-max-minutes`. |
 | `--vault-idle-max-minutes N` | `60` | The longest time that a user can select. A longer time keeps a vault key in the memory of the server for longer. |
 | `--storage-limit-gib N` | `10` | The largest size of one user folder. |
 | `--hold-assets off\|on` | `off` | With `off`, the server keeps an audio file or an image only until the write that sends it, for a maximum of 7 days. With `on`, the server keeps the files in the library of the user. |

@@ -31,7 +31,7 @@ import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep,
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
 import { hostCardModel, hostLinkNotice, hostTestModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
-import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields } from './hoststeps.js';
+import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields, sftpLoginOptions } from './hoststeps.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, suggestedHostAddress, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
@@ -1361,7 +1361,7 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
       hint="The web address that publishes this folder."
       error=${addressError} value=${values.base_url} onInput=${set('base_url')} />
     <${ChoiceSelect} id="sftp-login" label="Login" value=${values.login}
-      options=${[['key', 'Private key'], ['password', 'Password'], ['agent', 'ssh-agent']]}
+      options=${sftpLoginOptions(serverMode)}
       onChange=${(login) => setValues((current) => ({ ...current, login }))} />
     <${HostSecretFields} kind="sftp" values=${values} set=${set} />
     ${values.login === 'agent' && html`<p class="hint">Studio uses the keys of the ssh-agent on this computer, and keeps no secret.</p>`}

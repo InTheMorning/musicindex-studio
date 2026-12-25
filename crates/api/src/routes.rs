@@ -30,7 +30,7 @@ use studio_core::folder_scan;
 use studio_core::grant;
 use studio_core::host_backup;
 use studio_core::inventory::{self, Hosts, planned_path_on};
-use studio_core::keysend::{self, GuessSource, Lookup, LookupStatus};
+use studio_core::keysend::{self, GuessSource, Lookup, LookupResult};
 use studio_core::library::{self, Library};
 use studio_core::live::{self, LiveStatus};
 use studio_core::manual_upload;
@@ -728,6 +728,11 @@ fn add_sftp_connector(
     w: &mut Workspace,
     body: &NewSftp,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
+    if w.rules.is_some() && body.login == SftpLogin::Agent {
+        return Err(invalid_config(
+            "ssh-agent login is available only in the desktop shell.",
+        ));
+    }
     let needs_secret = body.login != SftpLogin::Agent;
     if needs_secret && w.vault.is_none() {
         return Err(match w.vault_state() {
@@ -12028,8 +12033,9 @@ pub(crate) async fn make_change_set(
             w.collection.feed(id)?;
         }
         let mut lookups = keysend_map(w)?;
-        if let RecipientOperation::UseLnaddress { address } = &body.operation {
-            check_lnaddress(w, &body.recipient, address, &mut lookups)?;
+        let mut operation = body.operation;
+        if let RecipientOperation::UseLnaddress { address } = &mut operation {
+            *address = check_lnaddress(w, &body.recipient, address, &mut lookups)?;
         }
         let (key, members) = keysend::wallet_of(&body.recipient, &lookups);
         let wallet = Wallet { key, members };
@@ -12039,7 +12045,7 @@ pub(crate) async fn make_change_set(
                 &workspace.collection,
                 &mut |id| ensure_draft(workspace, id).map_err(|e| e.coded()),
                 &wallet,
-                &body.operation,
+                &operation,
                 &feed_ids,
             )?
         };
@@ -12121,12 +12127,13 @@ pub(crate) async fn lnaddress_suggestions(
 
 /// Check the Lightning address of a Use Lightning address operation before
 /// the core runs (ADR 0207 items 44 to 46). `lookups` gets the new lookup.
+/// Gives the checked address, which is the address that the core writes.
 fn check_lnaddress(
     w: &Workspace,
     recipient: &RecipientKey,
     address: &str,
     lookups: &mut HashMap<String, Lookup>,
-) -> Result<(), ApiError> {
+) -> Result<String, ApiError> {
     let refused = |code: &'static str, message: String| {
         ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code, message)
     };
@@ -12144,22 +12151,27 @@ fn check_lnaddress(
             "the recipient has no node key".to_owned(),
         ));
     }
-    if let Some(scheme) = w.keysend_scheme
-        && keysend::is_due(lookups.get(&address), now_seconds())
-    {
-        let fresh = keysend::refresh(
-            &w.collection,
-            &w.web,
-            scheme,
-            std::slice::from_ref(&address),
-            now_seconds(),
-        )?;
-        lookups.extend(fresh);
-    }
-    let found = lookups
-        .get(&address)
-        .filter(|lookup| lookup.status == LookupStatus::Found)
-        .and_then(Lookup::key);
+    let fresh = w.keysend_scheme.map_or_else(Vec::new, |scheme| {
+        keysend::request_lookups(&w.web, scheme, std::slice::from_ref(&address))
+    });
+    let found = match fresh.first() {
+        Some((
+            _,
+            LookupResult::Found {
+                pubkey,
+                custom_key,
+                custom_value,
+            },
+        )) => Some(RecipientKey {
+            address: pubkey.clone(),
+            custom_key: custom_key.clone(),
+            custom_value: custom_value.clone(),
+        }),
+        _ => None,
+    };
+    // Keep each fresh answer, also a refused one. The other pages must not
+    // show an old wallet of the address.
+    lookups.extend(keysend::store_lookups(&w.collection, fresh, now_seconds())?);
     let Some(found) = found else {
         let domain = address.split_once('@').map_or("", |(_, d)| d);
         return Err(refused(
@@ -12173,7 +12185,7 @@ fn check_lnaddress(
             format!("the LNURL address {address} pays a different wallet"),
         ));
     }
-    Ok(())
+    Ok(address)
 }
 
 /// The open change sets, the oldest first.

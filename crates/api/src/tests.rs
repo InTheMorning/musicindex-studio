@@ -17803,6 +17803,49 @@ async fn lnaddress_suggestions_give_a_checked_address_of_the_wallet() {
 }
 
 #[tokio::test]
+async fn finding_230_use_lnaddress_requires_a_current_wallet_match() {
+    let (app, connector, server) = wallet_app(Some("http")).await;
+    let (node, _, address) = wallet_feeds(&app, connector, &server).await;
+    let (status, _) = call(&app, "POST", "/api/v1/recipients/lookups", None).await;
+    assert_eq!(status, StatusCode::OK);
+    let collection = collection_of(&app);
+    let stored = collection.keysend_lookups().unwrap();
+    let stored = stored
+        .iter()
+        .find(|lookup| lookup.address == address)
+        .unwrap();
+    assert_eq!(stored.pubkey.as_deref(), Some("02abc"));
+    assert_eq!(stored.custom_value.as_deref(), Some("x1"));
+
+    for (status, bytes, error) in [
+        (500, Vec::new(), "lnaddress_no_keysend"),
+        (200, OTHER_KEYSEND.as_bytes().to_vec(), "lnaddress_mismatch"),
+    ] {
+        server.set("/.well-known/keysend/ann", status, bytes);
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/api/v1/change-sets",
+            Some(json!({
+                "recipient": wallet_key_json(),
+                "operation": { "kind": "use_lnaddress", "address": address },
+                "feed_ids": [node],
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+        assert_eq!(body["error"]["code"], error);
+    }
+    // The refused answer replaces the old wallet of the address.
+    let stored = collection.keysend_lookups().unwrap();
+    let stored = stored
+        .iter()
+        .find(|lookup| lookup.address == address)
+        .unwrap();
+    assert_ne!(stored.pubkey.as_deref(), Some("02abc"));
+}
+
+#[tokio::test]
 async fn use_lnaddress_checks_the_lookup_of_the_address() {
     let (app, connector, server) = wallet_app(Some("http")).await;
     let (node, _, _) = wallet_feeds(&app, connector, &server).await;
@@ -17832,10 +17875,11 @@ async fn use_lnaddress_checks_the_lookup_of_the_address() {
     let (status, body) = try_address("no-at-sign".to_owned()).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(body["error"]["code"], "invalid_recipient");
-    let (status, set) = try_address(format!("ann@127.0.0.1:{port}")).await;
+    let (status, set) = try_address(format!(" Ann@127.0.0.1:{port} ")).await;
     assert_eq!(status, StatusCode::CREATED, "{set}");
     let draft = draft_model(&app, node).await;
     let recipient = &draft["values"][0]["recipients"][0];
+    assert_eq!(recipient["address"], format!("ann@127.0.0.1:{port}"));
     assert_eq!(recipient["recipient_type"], "lnaddress");
     assert_eq!(draft["values"][0]["method"], "lnaddress");
 }

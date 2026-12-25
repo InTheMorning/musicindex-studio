@@ -367,7 +367,7 @@ async fn verify(
     let _permit = if matches!(credential, Credential::Key(_)) {
         None
     } else {
-        Some(limits::derivation_permit(state).await?)
+        Some(limits::sign_in_permit(state, Some(counter), address).await?)
     };
     let folder = staged.folder.clone();
     let verified =

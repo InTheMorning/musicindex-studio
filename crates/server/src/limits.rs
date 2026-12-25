@@ -63,6 +63,29 @@ impl Attempts {
             || Self::count(&mut map, &address_key(address)) >= ADDRESS_LIMIT
     }
 
+    /// True when the address has too many failures in the window. Use it for
+    /// a request that names no account or does not prove its account.
+    pub fn address_blocked(&self, address: &str) -> bool {
+        Self::count(&mut self.lock(), &address_key(address)) >= ADDRESS_LIMIT
+    }
+
+    /// Count one failed sign-in for the address, and for the account when the
+    /// request names one.
+    pub fn record(&self, account: Option<&str>, address: &str) {
+        match account {
+            Some(account) => self.record_failure(account, address),
+            None => self.record_address_failure(address),
+        }
+    }
+
+    /// Count one failed sign-in for the address only.
+    pub fn record_address_failure(&self, address: &str) {
+        self.lock()
+            .entry(address_key(address))
+            .or_default()
+            .push(Instant::now());
+    }
+
     /// Count one failed sign-in for the pair, for the account and for the
     /// address.
     pub fn record_failure(&self, account: &str, address: &str) {
@@ -282,6 +305,37 @@ pub async fn derivation_permit(state: &ServerState) -> Result<OwnedSemaphorePerm
         Ok(Ok(permit)) => Ok(permit),
         _ => Err(busy()),
     }
+}
+
+/// Examine the limits of a sign-in, and wait for a permit. The function
+/// examines the limits again after the wait, because concurrent requests can
+/// reach a limit in that time. `account` is `None` when the request names no
+/// account.
+///
+/// # Errors
+///
+/// Gives the 429 response when a limit applies, and the 503 response when no
+/// permit comes in time.
+pub async fn sign_in_permit(
+    state: &ServerState,
+    account: Option<&str>,
+    address: &str,
+) -> Result<OwnedSemaphorePermit, Response> {
+    let check = || {
+        let blocked = match account {
+            Some(account) => state.attempts.blocked(account, address),
+            None => state.attempts.address_blocked(address),
+        };
+        if blocked {
+            Err(too_many_attempts())
+        } else {
+            Ok(())
+        }
+    };
+    check()?;
+    let permit = derivation_permit(state).await?;
+    check()?;
+    Ok(permit)
 }
 
 /// The response for too many failed sign-ins.

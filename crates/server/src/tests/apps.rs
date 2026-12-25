@@ -177,6 +177,27 @@ async fn app_request(
     send(&live.app, c).await
 }
 
+#[tokio::test]
+async fn finding_230_pairing_checks_the_body_hash_before_json() {
+    let live = live_server(Signup::Open, PublicRules::with_test_exceptions(Vec::new())).await;
+    let signer = MemorySigner::generate().unwrap();
+    let path = "/app/v1/pair";
+    let authorization = header_of(&live, &signer, "POST", path, b"{}");
+    let request = Request::builder()
+        .method("POST")
+        .uri(path)
+        .header(header::HOST, &live.host)
+        .header(header::AUTHORIZATION, authorization)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from("{"))
+        .unwrap();
+    let response = live.app.router.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["error"]["code"], "app_signature_invalid");
+}
+
 fn sftp_body(server: &mut studio_core::testing::sshd::TestSshd) -> Value {
     json!({
         "kind": "sftp",

@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields } from '../ui/hoststeps.js';
+import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields, sftpLoginOptions } from '../ui/hoststeps.js';
+
+test('only the desktop offers ssh-agent login', () => {
+  assert.deepEqual(sftpLoginOptions(true), [['key', 'Private key'], ['password', 'Password']]);
+  assert.deepEqual(sftpLoginOptions(false), [
+    ['key', 'Private key'], ['password', 'Password'], ['agent', 'ssh-agent'],
+  ]);
+});
 
 test('each setup has steps, source pages and a check date', () => {
   assert.deepEqual(Object.keys(HOST_STEPS), ['sftp', 'nsite', 'manual']);

@@ -154,17 +154,24 @@ impl Users {
         lock
     }
 
-    /// Keep the workspace in the cache until sign-in returns.
+    /// Keep the workspace in the cache until sign-in returns. `is_current`
+    /// runs after the guard starts. When it gives false, the account is gone
+    /// or a new account has its ID, and the function gives `None`.
     ///
     /// # Errors
     ///
-    /// Gives the response when the workspace cannot open.
+    /// Gives the response of `is_current`, or the response when the workspace
+    /// cannot open.
     pub async fn get_for_sign_in(
         &self,
         account_id: i64,
         folder: &str,
-    ) -> Result<(OpenUser, OwnedRwLockReadGuard<()>), Response> {
+        is_current: impl FnOnce() -> Result<bool, Response>,
+    ) -> Result<Option<(OpenUser, OwnedRwLockReadGuard<()>)>, Response> {
         let guard = self.begin_sign_in(account_id).await;
+        if !is_current()? {
+            return Ok(None);
+        }
         let user = self.get(account_id, folder).await?;
         #[cfg(test)]
         {
@@ -174,7 +181,7 @@ impl Users {
                 pause.wait().await;
             }
         }
-        Ok((user, guard))
+        Ok(Some((user, guard)))
     }
 
     /// Keep idle cleanup out until the sign-in guard leaves its scope.

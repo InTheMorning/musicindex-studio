@@ -216,11 +216,23 @@ export function sourceHostTitle(count, host) {
   return count === 1 ? `1 value points to ${host}` : `${count} values point to ${host}`;
 }
 
-// The line of a copy (ADR 0297 item 8).
-export function copyLine(preview) {
-  const tracks = preview.tracks === 1 ? '1 track' : `${preview.tracks} tracks`;
-  const recipients = preview.recipients === 1 ? '1 payment recipient' : `${preview.recipients} payment recipients`;
-  return `Copies ${tracks} and ${recipients} from ${preview.title || ''}.`;
+// The line of a copy (ADR 0381 item 59). Only a page takes the links of a page.
+export function copyLine(preview, isPage = false) {
+  const parts = [
+    [preview.tracks, 'track', 'tracks'],
+    [preview.recipients, 'payment recipient', 'payment recipients'],
+    [isPage ? preview.linked_feeds : 0, 'linked feed', 'linked feeds'],
+  ].filter(([count]) => count > 0)
+    .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
+  const contents = parts.length ? new Intl.ListFormat('en').format(parts) : 'the description and the artwork';
+  return `Copies ${contents} from ${preview.title || ''}.`;
+}
+
+export function hiddenFeedSelection(selected, rows) {
+  const visible = new Set(rows.map((row) => row.feed_guid));
+  const count = selected.filter((guid) => !visible.has(guid)).length;
+  if (!count) return null;
+  return count === 1 ? '1 selected feed is not in this list' : `${count} selected feeds are not in this list`;
 }
 
 // The link error of a new release, or null when the artist page has the

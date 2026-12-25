@@ -912,7 +912,7 @@ function ValuesForm({ personId, row, feeds, shown, onBack, onFill }) {
   const apply = () => {
     if (button.disabled) return;
     const source = { feed_guid: row.feed_guid, title: values.title || row.title || '', host: values.host || row.host || '' };
-    onFill({ ...fillPatch(rows, checked, shown, source), ...(linkOn ? pickLink(row, feeds, shown) : {}) }, fillSource(row));
+    onFill({ ...fillPatch(rows, checked, shown, source), ...(linkOn ? pickLink({ ...row, host: source.host }, feeds, shown) : {}) }, fillSource(row));
   };
   const toggle = (id) => setChecked((current) => (current.includes(id) ? current.filter((c) => c !== id) : [...current, id]));
   const kind = lookupKind(row);

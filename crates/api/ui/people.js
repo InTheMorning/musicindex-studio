@@ -286,6 +286,8 @@ export function addPersonSelection(values, release, row) {
   };
 }
 
+const pagesForSave = (pages) => pages.map(({ feed_guid, title }) => ({ feed_guid, title }));
+
 // The API calls that add a person and then add the selected page link.
 export function addPersonPlan(fields, link = null, feeds = []) {
   // Only a selected Music Index page supplies a source (ADR 0199 item 5).
@@ -299,7 +301,7 @@ export function addPersonPlan(fields, link = null, feeds = []) {
   const change = link.feed_id !== undefined
     ? { members: [link.feed_id] }
     : pickLink(link, feeds, { members: [], pages: [] });
-  const body = change.members ? { members: change.members.map(Number) } : { pages: change.pages };
+  const body = change.members ? { members: change.members.map(Number) } : { pages: pagesForSave(change.pages) };
   return { create, link: { method: 'POST', path: '/people/{id}/save', body } };
 }
 
@@ -1320,7 +1322,7 @@ export function saveBody(saved, values) {
   if (keys.includes('website')) body.websites = values.websites.map((item) => ({ value: item.value, source: item.source, profile: item.profile }));
   if (keys.includes('default_address')) body.default_address = values.default_address === '' ? null : keyFromValue(values.default_address);
   if (keys.includes('member')) body.members = values.members.map(Number);
-  if (keys.includes('page')) body.pages = values.pages;
+  if (keys.includes('page')) body.pages = pagesForSave(values.pages);
   if (keys.includes('wallet')) {
     body.wallets = values.wallets.slice(listLength(saved.wallets)).map((w) => ({ key: w.key, recipient_type: w.recipient_type }));
   }
@@ -1489,9 +1491,10 @@ export function linkRows(values, saved, feeds, linkedCredits = [], suggestions =
   // A read-only link shows "Read only" (ADR 0159 item 5), and a page that
   // Music Index does not know now has the note of item 10.
   const missing = new Set((suggestions || []).filter((s) => s.missing).map((s) => s.feed_guid));
-  // The host of a page comes from its suggestion (ADR 0199 items 2 and 3).
-  const hosts = new Map((suggestions || []).filter((s) => s.host).map((s) => [s.feed_guid, s.host]));
-  const pages = (values.pages || []).map((p) => ({
+  // A saved suggestion takes precedence over the host of a pending link.
+  const links = values.pages || [];
+  const hosts = new Map([...links, ...(suggestions || [])].filter((s) => s.host).map((s) => [s.feed_guid, s.host]));
+  const pages = links.map((p) => ({
     id: `page:${p.feed_guid}`,
     page: p.feed_guid,
     title: p.title || 'Untitled feed',
@@ -1520,7 +1523,9 @@ export function pickLink(row, feeds, values) {
     return values.members.includes(id) ? null : { members: [...values.members, id] };
   }
   if (guidsOf(values.pages).some((g) => g.toLowerCase() === guid)) return null;
-  return { pages: [...(values.pages || []), { feed_guid: row.feed_guid, title: row.title || '' }] };
+  const page = { feed_guid: row.feed_guid, title: row.title || '' };
+  if (row.host) page.host = row.host;
+  return { pages: [...(values.pages || []), page] };
 }
 
 // The suggestions of the read-only pages on the page of a person (ADR 0159

@@ -57,16 +57,15 @@ export function useFieldList({ id, value, setValue, scope = null }) {
   const scopePart = scope ? `&scope=${scope}` : '';
   const fieldPath = open && text ? `/musicindex/fields?q=${encodeURIComponent(text)}&cursor=${at}${scopePart}` : null;
   // The list keeps the last rows until the next answer, so it does not flicker.
-  // Their range is for the previous text, so `put` waits for the next answer.
+  // A person can select only a row for the current text and cursor position.
   const answer = fieldPath && fields ? fields.result : null;
   const current = Boolean(answer) && fields.path === fieldPath;
-  const waiting = useRef(null);
   const query = searchQuery(text, placeholder);
   // An Escape with no list lets a search field clear its text. That clear is
   // not a typed key, so it does not open the list.
   const escaped = useRef(false);
   useEffect(() => {
-    if (!fieldPath) { waiting.current = null; setFields(null); return undefined; }
+    if (!fieldPath) { setFields(null); return undefined; }
     let live = true;
     api(fieldPath).then(
       (result) => { if (live) setFields({ path: fieldPath, result }); },
@@ -92,12 +91,12 @@ export function useFieldList({ id, value, setValue, scope = null }) {
   }, [namePath, current]);
   const rows = listRows(answer, names && names.path === namePath ? names.rows : []);
   // The selection stays on its row. It ends when a different row takes that place.
-  const selected = markedRow(rows, mark);
+  const selected = markedRow(rows, mark, current);
   const setSelected = (index) => setMark(index === null ? null : { index, insert: rows[index].insert });
   const error = open && answer ? answer.error : null;
   const shows = rows.length > 0 || Boolean(error);
   const place = useListPlace(id, shows);
-  const readCursor = (e) => { waiting.current = null; setCursor(e.target.selectionStart); };
+  const readCursor = (e) => setCursor(e.target.selectionStart);
   // A move of the cursor clears the selection and reads the rows again (ADR 0154
   // items 6 and 8). With no list to see, rows that come later do not open one.
   // A key that comes up after a typed letter moved nothing since that letter.
@@ -108,8 +107,8 @@ export function useFieldList({ id, value, setValue, scope = null }) {
     readCursor(e);
   };
   const put = (row) => {
-    waiting.current = current ? null : { path: fieldPath, insert: row.insert };
-    const next = current ? applyRow(text, answer.edit, row) : null;
+    if (!current) return;
+    const next = applyRow(text, answer.edit, row);
     if (!next) return;
     const { start, end } = next.selection;
     setPlaceholder(row.select ? { text: next.text, query } : null);
@@ -121,16 +120,6 @@ export function useFieldList({ id, value, setValue, scope = null }) {
       if (field?.value === next.text) { field.focus(); field.setSelectionRange(start, end); }
     });
   };
-  // A row that the person selected before the answer goes in with the answer.
-  useEffect(() => {
-    if (!current || !waiting.current) return;
-    const { path, insert } = waiting.current;
-    const row = path === fieldPath && rows.find((one) => one.insert === insert);
-    // A name row can still come with the names of the current text.
-    if (!row && namePath && names?.path !== namePath) return;
-    waiting.current = null;
-    if (row) put(row);
-  }, [current, fieldPath, names]);
   const listId = `${id}-list`;
   // The list scrolls to the selected row, because a list with rows of 44 px can
   // have rows out of view.
@@ -169,7 +158,7 @@ export function useFieldList({ id, value, setValue, scope = null }) {
         setSelected(null);
         return;
       }
-      const next = listKey({ open: shows && rows.length > 0, selected }, e.key, rows.length);
+      const next = listKey({ open: current && shows && rows.length > 0, selected }, e.key, rows.length);
       if (next.act === 'search') {
         setOpen(false);
         setSelected(null);
@@ -192,7 +181,7 @@ export function useFieldList({ id, value, setValue, scope = null }) {
     <ul id=${listId} role="listbox" aria-label="Search fields">
       ${error && html`<li class="field-list-note" role="option" aria-disabled="true" aria-selected="false">${error}</li>`}
       ${rows.map((row, i) => html`<li id=${`${listId}-${i}`} key=${`${row.label}-${i}`} role="option"
-        aria-selected=${i === selected ? 'true' : 'false'} onClick=${() => put(row)}>
+        aria-selected=${i === selected ? 'true' : 'false'} aria-disabled=${current ? undefined : 'true'} onClick=${() => put(row)}>
         <span class="label">${row.label}</span>${(row.line || row.placeholder) && html`<span class="summary">${row.line}${row.line && row.placeholder && ' · '}${row.placeholder && html`<span class="field-placeholder">${row.placeholder}</span>`}</span>`}</li>`)}
     </ul>
   </div>`;
@@ -271,7 +260,7 @@ export function PickFold({ id, title, note, lead, rows, startOpen = foldStartsOp
 // title and rows. `lead` is a section before the form, as the parent card of a
 // new release (ADR 0261 item 9). With `musicindexFirst`, the row of Music Index
 // comes before the form (ADR 0261 item 11).
-export function PickerLayout({ id, onSubmit, fields, notice, musicindex, lists, lead, musicindexFirst = false }) {
+export function PickerLayout({ id, onSubmit, fields, notice, musicindex, lists, lead, musicindexFirst = false, formClass = 'body' }) {
   const form = useRef(null);
   // A selection fills the form, so the form must be in view. At narrow width it
   // scrolls with the list.
@@ -285,7 +274,7 @@ export function PickerLayout({ id, onSubmit, fields, notice, musicindex, lists, 
           <span class="summary">${musicindex.summary}</span></span>
         <span class="go" aria-hidden="true">›</span></button></div>
       ${musicindex.note && html`<p class="hint" role="status">${musicindex.note}</p>`}</section>`;
-  return html`<form class="body" id=${id} onSubmit=${onSubmit}>
+  return html`<form class=${formClass} id=${id} onSubmit=${onSubmit}>
     ${lead}
     ${musicindexFirst && indexSection}
     ${fields && html`<section class="page-section pinned-form" ref=${form}>${fields}</section>`}

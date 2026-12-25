@@ -76,8 +76,18 @@ export const breakableText = (text, atSeparators = false) => addressParts(text).
   const content = atSeparators
     ? addressBreaks(part.text).map((word, index) => html`${index > 0 && html`<wbr />`}${word}`)
     : part.text;
-  return html`<span data-fit-allow-break>${content}</span>`;
+  return html`<span class="breakable-value" data-fit-allow-break>${content}</span>`;
 });
+
+function breakableValues(text, ...values) {
+  let parts = [text];
+  for (const value of new Set(values.filter(Boolean))) {
+    parts = parts.flatMap((part) => typeof part === 'string'
+      ? part.split(value).flatMap((word, index) => index ? [html`<span class="breakable-value" data-fit-allow-break>${value}</span>`, word] : [word])
+      : [part]);
+  }
+  return parts;
+}
 
 // `values.js` imports `withCids` from this file, so that it does not need
 // to know that the draft moved to `draft.js`.
@@ -223,7 +233,7 @@ const BLANK_PERSON = { name: '', role: null, group: null, img: null, href: null,
 
 function NostrPictureProposal({ proposal, onUse }) {
   return html`<div class="link-row static"><${PersonArt} person=${{ img: proposal.picture }} small />
-    <span class="text"><span class="label">${proposal.line}</span><span class="summary">${proposal.address}</span></span>
+    <span class="text"><span class="label">${proposal.line}</span><span class="summary" data-fit-allow-break>${proposal.address}</span></span>
     <button class="button action" type="button" onClick=${onUse}>Use</button></div>`;
 }
 
@@ -387,7 +397,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
         <${TextField} id=${`${id}-href`} label="Website" type="url" address=${`${path}/${i}/href`} path=${`${proposalPath}/${p._cid}/href`} bad=${bad} value=${p.href} onChange=${change('href')}
           proposal=${hrefProposal} onUseProposal=${() => onUseProposal(hrefProposal)} />
         ${renderReplacement('href')}
-        <div class=${isChangedField(`${proposalPath}/${p._cid}/npub`, changeState.changedPlaces) ? 'changed-field' : undefined}>
+        <div class=${isChangedField(`${proposalPath}/${p._cid}/npub`, changeState.changedPlaces) ? 'credit-nostr changed-field' : 'credit-nostr'}>
         <${NostrRow} id=${`${id}-npub`} label="Nostr" name=${p.name} value=${p.npub} feedId=${feedId}
           onProfile=${(profile) => setNostrProfiles((currentProfiles) => ({ ...currentProfiles, [p._cid]: profile }))}
           bad=${(bad || []).some((b) => b.field === `${path}/${i}/npub`)}
@@ -800,10 +810,10 @@ function ProfileBody({ profile }) {
       ${src && html`<img src=${src} alt="" width="40" height="40" />`}</span>
     <span class="text">
       <span class="pick-name"><span class="title">${profile.name || shortKey(profile.npub)}</span>${inFeeds && html`<${TakenTag} text="In your feeds" />`}</span>
-      ${profile.nip05 && html`<span class="summary">${profile.nip05}${profile.nip05_ok ? ' ✓' : ''}</span>`}
+      ${profile.nip05 && html`<span class="summary"><span data-fit-allow-break>${profile.nip05}</span>${profile.nip05_ok ? ' ✓' : ''}</span>`}
       <span class="summary mono">${shortKey(profile.npub)}</span>
       ${sources.length > 0 && html`<span class="summary">${sources.map(sourceText).join(' · ')}</span>`}
-      ${profile.domain_match && html`<span class="summary">Confirmed at ${domain}</span>`}
+      ${profile.domain_match && html`<span class="summary">Confirmed at <span data-fit-allow-break>${domain}</span></span>`}
     </span>`;
 }
 
@@ -2165,14 +2175,14 @@ function ReturnWarning({ move, wait }) {
 // (ADR 0191 item 1). With no host, it shows nothing.
 function DomainLine({ domain, deleted = false }) {
   const line = domainLine(domain, deleted);
-  return line && html`<div class="notice warning" role="status"><strong><${Icon} name="alert" />${line.title}</strong>${line.text}</div>`;
+  return line && html`<div class="notice warning" role="status"><strong><${Icon} name="alert" /><span>${breakableValues(line.title, domain)}</span></strong>${line.text}</div>`;
 }
 
 // The warning of a move that replaces a different file (ADR 0178 item 6). It
 // does not stop the write.
 function ReplaceWarning({ move }) {
   const view = replaceWarning(move);
-  return view && html`<div class="notice" role="status"><strong>${view.title}</strong>${view.text}</div>`;
+  return view && html`<div class="notice" role="status"><strong>${view.title}</strong>${breakableValues(view.text, move.path)}</div>`;
 }
 
 // The notices of the build date (ADR 0127 items 8, 11 and 12). The core gives
@@ -2394,8 +2404,8 @@ export function GuidChangePanel({ change, id, text, onText, onKeep, busy }) {
   const guid = guidChangeView(change, text);
   if (!guid) return null;
   return html`<div class="notice error" role="alert"><strong>${guid.title}</strong>
-    ${guid.guids && html`<p class="mono" data-fit-allow-break>${guid.guids}</p>`}
-    ${guid.lines.map((line) => html`<p data-fit-allow-break>${line}</p>`)}
+    ${guid.guids && html`<p class="mono">${breakableValues(guid.guids, change.known, change.new)}</p>`}
+    ${guid.lines.map((line) => html`<p>${breakableValues(line, change.known, change.new)}</p>`)}
     ${guid.keep && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${onKeep}>${guid.keep}</button></div>`}
     <div class="field"><label for=${id} data-fit-allow-break>${guid.prompt}</label>
       <input id=${id} value=${text} onInput=${(event) => onText(event.target.value)} /></div>
@@ -3380,7 +3390,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
   const model = manualUploadRows(view?.folder_upload ? view.rows.map((row) => ({ ...row, temporary: view.temporary,
     matches: checked?.rows.find((check) => check.feed_id === row.feed_id && check.path === row.path && check.address === row.address)?.matches,
   })) : view?.rows, shownUploadFeed(view?.feed, approvedDiff.current, sheet.keepsNames), hostName);
-  const progressText = uploadProgress(view, model.progress);
+  const progressText = uploadProgress(view, model.progress, 'Reading the files…');
   // A draft with the bytes of the hosted feed has no upload (ADR 0366 item 25).
   const sameDraft = Boolean(newDiff) && !diffHasWork(newDiff);
   const pastedGuidChange = error?.code === 'guid_change_unconfirmed' ? error.details?.guid_change : null;
@@ -3415,7 +3425,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
           ${sheet.check && html`<button class="button primary" type="button" disabled=${busy || sameDraft || checked?.written} onClick=${() => checkUpload()}>${sheet.checkLabel}</button>`}
         </div>
         ${checked && sheet.showCheckCount && html`<p role="status">${checked.matched} of ${checked.count} match</p>
-          ${!sheet.folderUpload && checked.rows.filter((row) => !row.matches).map((row) => html`<p key=${row.path}>${breakableText(row.path)} · ${sheet.notAtAddress}</p>`)}`}
+          ${!sheet.folderUpload && checked.rows.filter((row) => !row.matches).map((row) => html`<p key=${row.path}><span class="breakable-value" data-fit-allow-break>${row.path}</span> · ${sheet.notAtAddress}</p>`)}`}
         </div>
         ${sheet.needsAddress && html`<p class="hint">${sheet.addressHint}</p><div class="actions"><button class="button" type="button" onClick=${() => { ref.current.close(); nav?.go({ name: 'hosts', edit: view.connector_id }); }}>Edit</button></div>`}
         ${!sheet.keepsNames && html`<${AreaField} id="manual-addresses" label="Addresses" value=${addressText} onInput=${(event) => setAddressText(event.target.value)} />
@@ -3430,20 +3440,20 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
                 <div class="actions"><button class="button" type="button" disabled=${busy || !available.some((row) => String(row.file_id) === selectedFiles[entry.address])} onClick=${() => useAddress(entry)}>Use It Anyway</button></div>`}</div>`)}`}
       </section>`}
       ${sheet.folderUpload && model.rows.map((row) => html`<section class="group upload-row" key=${`${row.feed_id}:${row.kind}:${row.path}`}>
-        <strong>${breakableText(row.label)}</strong><p class="upload-address" data-fit-allow-break>${breakableText(row.address)}</p>
+        <strong class="breakable-value" data-fit-allow-break>${row.label}</strong><p class="upload-address" data-fit-allow-break>${breakableText(row.address)}</p>
         ${row.text && html`<p role="status">${row.text}</p>`}
         ${row.kind === 'pointer_file' && html`<button class="button action" type="button" disabled=${busy} onClick=${() => runUpload(async () => {
           const answer = await api(`/feeds/${row.feed_id || feedId}/pointer-file-ticket`, { method: 'POST' });
           saveTicket(answer.ticket);
         })}>Save the Pointer File</button>`}
       </section>`)}
-      ${!sheet.keepsNames && (view?.rows || []).map((row) => html`<p key=${row.file_id}>${breakableText(row.path)}${row.size != null ? ` · ${fileSize(row.size)}` : ''} · ${['checked', 'accepted'].includes(row.status) ? row.status : 'No address yet'}</p>`)}
+      ${!sheet.keepsNames && (view?.rows || []).map((row) => html`<p key=${row.file_id}><span class="breakable-value" data-fit-allow-break>${row.path}</span>${row.size != null ? ` · ${fileSize(row.size)}` : ''} · ${['checked', 'accepted'].includes(row.status) ? row.status : 'No address yet'}</p>`)}
       ${model.rows.filter((row) => row.replacement).map((row) => html`<div class="notice" role="status">
-        <strong>${breakableText(row.label)}</strong><p>Old audio file: ${breakableText(row.replacement.address)}</p>
+        <strong class="breakable-value" data-fit-allow-break>${row.label}</strong><p>Old audio file: <span class="breakable-value" data-fit-allow-break>${row.replacement.address}</span></p>
         <p>${row.replacement.text}</p>
       </div>`)}
       ${model.rows.filter((row) => row.kind === 'feed').map((row) => html`<section class="group upload-row" key=${row.kind === 'feed' ? 'feed' : row.file_id}>
-        <div class="upload-row-head"><strong>${breakableText(row.label)}</strong>
+        <div class="upload-row-head"><strong class="breakable-value" data-fit-allow-break>${row.label}</strong>
           ${row.kind === 'file' && html`<span class="hint">${fileSize(row.size)}</span>`}
           ${['checked', 'accepted'].includes(row.status) && html`<span class="upload-row-done" role="status">✓ ${row.status}</span>`}</div>
         ${!sheet.keepsNames && addressNotice}
@@ -3502,7 +3512,7 @@ function VersionsSheet({ feedId, draft, open, onClose }) {
       ${list && list.length === 0 && !loadError && html`<p class="hint">No earlier versions yet.</p>`}
       ${list && list.length > 0 && html`<div class="group"><ul class="snapshots">${list.map((s) => html`<li key=${s.id}>
         <span><span class="when">${displayDateTime(s.taken_at * 1000)}</span>
-          <span class="mono sub">${versionLabel(s.version)}</span></span>
+          <span class="mono sub" data-fit-allow-break>${versionLabel(s.version)}</span></span>
         <button class="button" type="button" disabled=${busy} onClick=${() => restore(s)}>Put in the Draft</button>
       </li>`)}</ul></div>`}
     </div>
@@ -3885,7 +3895,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
       onClick=${() => window.dispatchEvent(new CustomEvent('studio-open-feed-delete', { detail: feed.id }))}>Delete from File Host…</button></div>`}
     <dialog ref=${firstRef} class="sheet small" aria-labelledby="delete-host-title" onClose=${() => setFirstOpen(false)}>
       <header><h2 id="delete-host-title">What do you want to do?</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => firstRef.current.close()}>✕</button></header>
-      <div class="body">${leftoverLine(deleteState) && html`<p class="hint">${leftoverLine(deleteState)}</p>`}<div class="group rows">
+      <div class="body">${leftoverLine(deleteState) && html`<p class="hint">${breakableText(leftoverLine(deleteState))}</p>`}<div class="group rows">
           ${deleteChoices(deleteState).map((choice) => html`<button class=${`delete-choice link-row${choice.destructive ? ' destructive' : ''}`} type="button" key=${choice.action}
             onClick=${choice.action === 'retire' ? startRetire : choice.action === 'move' ? () => {
               setFirstOpen(false); window.dispatchEvent(new CustomEvent(OPEN_FEED_MOVE, { detail: feed.id }));
@@ -3914,8 +3924,8 @@ function FeedDelete({ feed, draft, onListChanged }) {
             <button class="button" type="button" disabled=${action.busy} onClick=${() => { setSelectedFiles([]); loadPreview(true, []); }}>Deselect All</button></div>
             ${fileList.rows.map((file) => html`<label class="check delete-file-row" key=${file.id}><input type="checkbox" checked=${file.check === 'on'} disabled=${action.busy}
               onChange=${(event) => { const next = event.target.checked ? [...selectedFiles, file.id] : selectedFiles.filter((id) => id !== file.id); setSelectedFiles(next); loadPreview(true, next); }} />
-              <span><span class="label">${file.path}</span><span class="summary">${({ audio: 'Audio', image: 'Image' })[file.file_type] || 'File'} · ${sizeText(file.size)}</span></span></label>`)}
-            ${rows?.stays?.map((file) => html`<div class="delete-file-row" key=${file.path}><span class="label">${file.path}</span><span class="summary">${file.reason === 'pointer_file' ? 'Pointer file' : 'A different feed uses this file'}</span></div>`)}</div>
+              <span><span class="label breakable-value" data-fit-allow-break>${file.path}</span><span class="summary">${({ audio: 'Audio', image: 'Image' })[file.file_type] || 'File'} · ${sizeText(file.size)}</span></span></label>`)}
+            ${rows?.stays?.map((file) => html`<div class="delete-file-row" key=${file.path}><span class="label breakable-value" data-fit-allow-break>${file.path}</span><span class="summary">${file.reason === 'pointer_file' ? 'Pointer file' : 'A different feed uses this file'}</span></div>`)}</div>
         </details>`}
         ${preview && preview.names.publishers.map((publisher) => html`<p class="hint" key=${publisher.id}>“${publisher.title || 'Untitled feed'}” links to this feed.</p>`)}
         <div class="field"><label for=${`delete-title-${feed.id}`}>Type the title of the feed: ${preview ? preview.names.confirm_text : ''}</label>
@@ -4564,7 +4574,7 @@ function PodcastPage({ feed, model, update, bad, draft, onArtwork, onRemoved, on
           <span class="sub">${episode.date ? timeText(episode.date) : 'No date'}</span></span>
       </div>`)}
     </div></section>`,
-    feed: (section) => html`<section class="page-section"><h2>Feed</h2><div class="group">
+    feed: (section) => html`<section class="page-section"><h2>Feed</h2><div class="group feed-group">
       <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} fields=${section.fields} />
       <${FeedFacts} feed=${feed} />
     </div></section>`,
@@ -4589,7 +4599,7 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
     },
     publishers: () => html`<${ArtistsAndLabels} feed=${feed} feeds=${feeds} model=${model} update=${update} draft=${draft} go=${go} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
-      <div class="group">
+      <div class="group feed-group">
         <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Artist" onArtwork=${onArtwork} fields=${s.fields} />
         ${showEach(s.rows, {
           facts: () => html`<${FeedFacts} feed=${feed} />`,
@@ -4717,7 +4727,7 @@ function PlaylistPage({ feed, feeds, draft, model, update, bad, go, onRemoved, o
       </div>
     </section>`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
-      <div class="group">
+      <div class="group feed-group">
         <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Author" onArtwork=${onArtwork} fields=${s.fields} />
         ${showEach(s.rows, {
           facts: () => html`<${FeedFacts} feed=${feed} />`,
@@ -4764,7 +4774,7 @@ function PlaylistTracksPage({ feed, model, update }) {
 function PickerTrack({ pick, remoteItems, onAdd }) {
   const taken = hasTrack(remoteItems, pick);
   return html`<div class="link-row playlist-pick">
-    <span class="text"><span class="title">${pick.title || 'Untitled track'}</span></span>
+    <span class="text"><span class="label">${pick.title || 'Untitled track'}</span></span>
     ${taken
       ? html`<span class="summary">In the playlist</span>`
       : html`<button class="button action" type="button" aria-label=${`Add ${pick.title || 'this track'}`}
@@ -4832,7 +4842,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
   const feedRow = (pick) => {
     const mark = markOf(pick);
     return html`<div class="link-row playlist-pick" key=${pick.feed_guid}>
-      <span class="text"><span class="title" data-fit-allow-break>${pick.title || pick.feed_url || pick.feed_guid}</span></span>
+      <span class="text"><span class="label" data-fit-allow-break=${!pick.title || undefined}>${pick.title || pick.feed_url || pick.feed_guid}</span></span>
       ${mark ? html`<span class="summary">${mark}</span>` : html`<button class="button action" type="button" aria-label=${`Add ${pick.title || 'this feed'}`} onClick=${() => onAdd(pick)}>Add</button>`}
     </div>`;
   };
@@ -4873,7 +4883,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
             <button class="link-row playlist-feed" type="button" disabled=${load.busy} aria-expanded=${opened && opened.guid === h.feed_guid ? 'true' : 'false'}
               onClick=${() => openFeed(h.feed_guid)}>
               <${PersonArt} person=${{ img: h.image_url, name: h.title || '' }} />
-              <span class="text"><span class="title" data-fit-allow-break>${h.title || h.feed_guid}</span><span class="summary" data-fit-allow-break>${h.artist || ''}</span></span>
+              <span class="text"><span class="label" data-fit-allow-break=${!h.title || undefined}>${h.title || h.feed_guid}</span><span class="summary">${h.artist || ''}</span></span>
               <span class=${opened && opened.guid === h.feed_guid ? 'go open' : 'go'} aria-hidden="true">›</span>
             </button>
             ${!wholeFeeds && opened && opened.guid === h.feed_guid && html`<div>
@@ -6132,7 +6142,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       </div>
     </section>`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
-      <div class="group">
+      <div class="group feed-group">
         <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Name" onArtwork=${onArtwork} fields=${s.fields} />
         ${showEach(s.rows, {
           facts: () => html`<${FeedFacts} feed=${feed} />`,
@@ -6520,8 +6530,8 @@ function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
       </div>
       ${refusal
         ? html`<div class="notice error" role="alert"><strong>${refusal.title}</strong>
-          <p>${refusal.text}</p>
-          ${refusal.facts.map((row) => html`<p key=${row.label}>${row.label}: <span class=${row.mono ? 'mono' : ''}>${row.value}</span></p>`)}
+          <p>${breakableValues(refusal.text, error.details.path)}</p>
+          ${refusal.facts.map((row) => html`<p key=${row.label}>${row.label}: <span class=${row.mono ? 'mono breakable-value' : ''} data-fit-allow-break=${row.mono || undefined}>${row.value}</span></p>`)}
           <p>${refusal.note}</p>
           <div class="actions"><button class="button" type="button" disabled=${busy}
             onClick=${() => add(true)}>${refusal.replace}</button></div></div>`
@@ -7116,13 +7126,16 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
   if (!open) return null;
   if (nested && nested.action === 'show-copy') return html`<dialog ref=${sheetRef} key=${nested.key} class="sheet small index-sheet" aria-labelledby="copy-other-title" onClose=${closeSheet}>
     <header><h2 id="copy-other-title">${COPY_SHEET_TEXT.title}</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${closeSheet}>✕</button></header>
-    <div class="body"><p>${COPY_SHEET_TEXT.paragraphs[0]}</p><p>${COPY_SHEET_TEXT.paragraphs[1]}</p><pre class="report mono">${nested.report}</pre></div>
+    <div class="body"><p>${COPY_SHEET_TEXT.paragraphs[0]}</p><p>${COPY_SHEET_TEXT.paragraphs[1]}</p><pre class="report mono">${nested.report.split('\n').map((line, index) => {
+      const guid = /^Feed GUID: (\S+)$/.exec(line);
+      return html`${index > 0 ? '\n' : ''}${guid ? breakableValues(line, guid[1]) : breakableText(line)}`;
+    })}</pre></div>
     <footer><button class="button" type="button" onClick=${() => setNested(null)}>‹ Feed Check</button><button class="button" type="button" onClick=${closeSheet}>Close</button><button class="button primary" type="button" onClick=${() => copyReport(nested.report)}>${copied ? 'Copied' : 'Copy the Report'}</button></footer>
   </dialog>`;
   if (nested && nested.action === 'show-ways') return html`<dialog ref=${sheetRef} key=${nested.key} class="sheet small index-sheet" aria-labelledby="index-ways-title" onClose=${closeSheet}>
     <header><h2 id="index-ways-title">${WAYS_SHEET_TEXT.title}</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${closeSheet}>✕</button></header>
     <div class="body"><p>${WAYS_SHEET_TEXT.lead} <code class="mono" data-fit-allow-break>${nested.indexAddress}</code>. ${WAYS_SHEET_TEXT.noPointer}</p>
-      <div class="group rows"><div class="way"><span class="way-title">${WAYS_SHEET_TEXT.ways[0].title}</span><span class="way-text">${WAYS_SHEET_TEXT.ways[0].text} ${feed.public_url}.</span></div>
+      <div class="group rows"><div class="way"><span class="way-title">${WAYS_SHEET_TEXT.ways[0].title}</span><span class="way-text">${WAYS_SHEET_TEXT.ways[0].text} <span data-fit-allow-break>${feed.public_url}</span>.</span></div>
         <div class="way"><span class="way-title">${WAYS_SHEET_TEXT.ways[1].title}</span><span class="way-text">${WAYS_SHEET_TEXT.ways[1].text}</span></div></div></div>
     <footer><button class="button" type="button" onClick=${() => setNested(null)}>‹ Feed Check</button><button class="button" type="button" onClick=${closeSheet}>Close</button></footer>
   </dialog>`;

@@ -71,8 +71,8 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
   return { rows: all, done, count: all.length, progress: MANUAL_UPLOAD_TEXT.progress(done, all.length) };
 }
 
-export function uploadProgress(view, progress) {
-  if (!view) return 'Loading…';
+export function uploadProgress(view, progress, loading = 'Loading…') {
+  if (!view) return loading;
   return view.keeps_names ? null : progress;
 }
 

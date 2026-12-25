@@ -197,7 +197,9 @@ Studio helps an artist, a label or a publisher start a collection, add published
 
 ### Copy A Different Feed
 
-59. Studio reads a different feed before it fills the form. It requests the preview with `GET /api/v1/feeds/copy-preview?url=…`. The preview says "Copies {n} tracks and {m} payment recipients from {title}." It uses the singular for one. The source title and author fill the form. The draft keeps the title and author that the user submits. It gets the source description, artwork, website and channel recipients.
+59. Studio reads a different feed before it fills the form. It requests the preview with `GET /api/v1/feeds/copy-preview?url=…`. The preview says "Copies {n} tracks and {m} payment recipients from {title}." It uses the singular for one, and it omits a part with the count zero. For a publisher feed, it says "Copies {n} linked feeds from {title}." With no part, it says "Copies the description and the artwork from {title}."
+
+    The source title and author fill the form. The draft keeps the title and author that the user submits. It gets the source description, artwork, website and channel recipients.
 
     It also gets each item's title, enclosure, duration, artwork, description and recipients. A copy of a publisher feed also gets its remote items.
 

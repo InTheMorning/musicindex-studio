@@ -720,20 +720,6 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 }
 .card p { color: var(--muted); }
 .add-find-group > .page-section > h2, .add-find-group > .page-section > .hint { display: none; }
-.found-release-step > .hint { margin: 12px 0; }
-.found-release-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 0;
-  padding: 12px;
-  border: 1px solid var(--sep);
-  border-radius: 12px;
-  background: var(--level-2);
-}
-.found-release-card .person-art { flex: none; }
-.found-release-card .text { display: grid; gap: 4px; min-width: 0; }
-.found-release-card .summary { color: var(--muted); }
 /* The QR code of a signer link. The SVG has its own white ground also in the
    dark theme, because a scanner needs the contrast. */
 .qr { justify-self: center; width: min(240px, 100%); height: auto; border-radius: 12px; }
@@ -1176,7 +1162,7 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
 /* A row of the upload sheet of ADR 0293 items 14 to 22. */
 .sheet .group.upload-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 16px; margin-bottom: 12px; }
 .sheet .group.upload-row > * { min-width: 0; }
-.upload-address { overflow-wrap: anywhere; }
+.upload-address, .breakable-value { overflow-wrap: anywhere; }
 .sheet .group.upload-row > *::before { display: none; }
 .sheet .group.upload-row p { margin: 0; }
 .upload-row-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
@@ -1707,7 +1693,9 @@ select option { background: var(--level-3); color: var(--text); }
 }
 /* A link row in an open entry, such as "Nostr" (ADR 0074), starts at the
    inner space of the entry, as each field of the entry does. */
-.entry-row > .form > .link-row { padding-inline: 0; }
+.entry-row > .form > .link-row,
+.entry-row > .form > .credit-nostr > .link-row,
+.entry-row > .form > .credit-nostr > .key-row > .link-row { padding-inline: 0; }
 /* A disclosure in the form of a disclosure has the padding of its parent, so
    its summary lines up with its content (ADR 0080). */
 .disclosure .form > .disclosure > summary.link-row { padding-inline: 0; }
@@ -1716,7 +1704,8 @@ select option { background: var(--level-3); color: var(--text); }
 
 /* The page of one tree item: a sequence of sections. */
 .page { padding: 8px 32px 32px; max-width: 880px; display: grid; gap: 28px; }
-.page-section { display: grid; gap: 8px; }
+.page-section { --section-gap: 8px; display: grid; gap: var(--section-gap); }
+.feed-group > .disclosure[open] + .disclosure { margin-block-start: var(--section-gap); }
 .page-section > h2, .page-group-heading > h2 { font-size: var(--text-footnote); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 4px; }
 .notice.error > p { margin: 8px 0 0; }
 .move-refusal > p:first-child { margin-top: 0; }
@@ -1865,9 +1854,9 @@ select.position:focus { background: var(--fill); }
    width, and the button or the status keeps its own width. */
 .playlist-pick { cursor: default; }
 .playlist-pick .text { flex: 1; min-width: 0; }
-.playlist-pick .text .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .playlist-pick > .button, .playlist-pick > .summary { flex: none; }
-.playlist-feed .go.open { display: inline-block; transform: rotate(90deg); }
+.playlist-feed .go { display: grid; place-items: center; flex: none; inline-size: 1lh; }
+.playlist-feed .go.open { transform: rotate(90deg); }
 /* At a narrow width, the status goes below the name. */
 @media (max-width: 760px) {
   .pick-row { grid-template-columns: var(--target) minmax(0, 1fr) auto; }
@@ -1919,6 +1908,9 @@ select.position:focus { background: var(--fill); }
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .picker-tabs > .segment { padding-inline: 0; }
 }
 .segment:hover { color: var(--text); }
 /* The pencil of a tab with a pending change (ADR 0166 item 9) keeps the label
@@ -2526,6 +2518,12 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .releases-tile .releases-cover { width: 100%; height: auto; aspect-ratio: 1; }
 .releases-tile .releases-cover .mark { width: 40%; height: auto; aspect-ratio: 132 / 117; }
 .releases-tile .releases-text { width: 100%; }
+.releases-tile .releases-text .outside-mark {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
 .releases-tile .art-dot { width: 100%; }
 .empty-releases { display: grid; gap: 12px; justify-items: start; }
 /* The add button of an empty list is at the left edge of the content, so

@@ -2674,3 +2674,12 @@ test('discard of an old page move opens its page, or the Overview when two pages
   const pageAndRelease = [{ ...feeds[0], medium: 'publisher' }, { ...feeds[1], medium: 'music' }];
   assert.deepEqual(afterDiscard({ operation }, pageAndRelease), { name: 'feed', id: 40 });
 });
+
+test('a pending read-only link shows its host and saves the page link', () => {
+  const saved = savedValues({ ...MK, members: [], pages: [] });
+  const page = { feed_guid: 'outside', title: 'Outside' };
+  const change = pickLink({ ...page, host: 'music.example' }, PAGE_FEEDS, saved);
+  const values = { ...saved, ...change };
+  assert.equal(linkRows(values, saved, PAGE_FEEDS, [], [])[0].hostLine, 'On music.example');
+  assert.deepEqual(saveBody(saved, values).pages, [page]);
+});

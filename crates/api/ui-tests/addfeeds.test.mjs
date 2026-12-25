@@ -497,3 +497,11 @@ test('the title of the add sheet follows its import form', () => {
   assert.equal(makeTitle('album', null, 'Ann', 'msp'), 'Add from MSP 2.0 Backups', fix);
   assert.equal(makeTitle('album', null, 'Ann', null), 'New release for Ann', fix);
 });
+
+test('the search hint counts selected feeds outside the current list', async () => {
+  const { hiddenFeedSelection } = await import('../ui/addfeeds.js');
+  const rows = [{ feed_guid: 'one' }];
+  assert.equal(hiddenFeedSelection(['one'], rows), null);
+  assert.equal(hiddenFeedSelection(['one', 'two'], rows), '1 selected feed is not in this list');
+  assert.equal(hiddenFeedSelection(['two', 'three'], rows), '2 selected feeds are not in this list');
+});

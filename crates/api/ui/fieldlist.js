@@ -36,8 +36,8 @@ export function listRows(answer, names = []) {
 }
 
 // The index of the marked row, or null when its place now has a different row.
-export function markedRow(rows, mark) {
-  return mark && rows[mark.index]?.insert === mark.insert ? mark.index : null;
+export function markedRow(rows, mark, current = true) {
+  return current && mark && rows[mark.index]?.insert === mark.insert ? mark.index : null;
 }
 
 // A row replaces the edit range. Its selection starts at an offset in the insert.

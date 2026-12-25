@@ -116,3 +116,12 @@ test('an inserted example blocks submission until an input edit', async () => {
   assert.equal(submittedSearch(text, { text, query: 'rel' }), '');
   assert.equal(submittedSearch(text, null), text);
 });
+
+test('Enter searches when the visible rows are for an earlier request', () => {
+  const rows = [{ insert: 'release:' }];
+  const mark = { index: 0, insert: 'release:' };
+  const selected = markedRow(rows, mark, false);
+  assert.equal(selected, null);
+  assert.equal(listKey({ open: true, selected }, 'Enter', rows.length).act, 'search');
+  assert.equal(markedRow(rows, mark, true), 0);
+});

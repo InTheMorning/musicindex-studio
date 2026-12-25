@@ -87,3 +87,12 @@ test('ADR 0381 item 35: the link error ends when its artist page has the release
   assert.equal(openReleaseLinkError(shown, both(['artist'])), null, text);
   assert.equal(openReleaseLinkError(null, list([])), null);
 });
+
+test('copy text omits zero counts and includes linked feeds', () => {
+  const preview = { title: 'Source', tracks: 0, recipients: 0, linked_feeds: 0 };
+  assert.equal(copyLine(preview), 'Copies the description and the artwork from Source.');
+  assert.equal(copyLine({ ...preview, linked_feeds: 12 }), 'Copies the description and the artwork from Source.');
+  assert.equal(copyLine({ ...preview, linked_feeds: 12 }, true), 'Copies 12 linked feeds from Source.');
+  assert.equal(copyLine({ ...preview, tracks: 1, linked_feeds: 1 }, true), 'Copies 1 track and 1 linked feed from Source.');
+  assert.equal(copyLine({ ...preview, recipients: 2 }), 'Copies 2 payment recipients from Source.');
+});

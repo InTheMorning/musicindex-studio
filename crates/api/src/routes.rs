@@ -3122,6 +3122,11 @@ pub(crate) async fn feed_copy_preview(
             "author": feed.feed.author,
             "tracks": tracks,
             "recipients": recipients,
+            "linked_feeds": if feed.feed.medium.as_deref() == Some("publisher") {
+                feed.feed.remote_items.len()
+            } else {
+                0
+            },
             "yours": yours,
             "audio_files": audio_files,
             "images": images,

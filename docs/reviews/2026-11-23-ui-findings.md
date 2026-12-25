@@ -2892,7 +2892,9 @@ Found on 2026-12-23 by an independent review of finding 204, and examined in the
 
 Opinion of the main session: correct items 1 and 3 together, because each is a small change in `useFieldList`. Item 2 is a new function and needs a task. Item 4 needs keys within a fraction of a second, so it has the lowest priority. No code is built.
 
-Items 1 and 3 are corrected on 2026-12-23. The error message is now an option of the one list box, which a person cannot select. The field names the list box only while the list shows. The list scrolls to the selected row. Items 2 and 4 stay open.
+Items 1 and 3 are corrected on 2026-12-23. The error message is now an option of the one list box, which a person cannot select. The field names the list box only while the list shows. The list scrolls to the selected row.
+
+Item 4 is corrected on 2026-12-25. A selection is only valid for the text that made its rows. After the text changes, no row is selected, and Enter runs the search. Item 2 stays open.
 
 ### Finding 226: a tinted button has a low contrast in a notice, on a changed row and during a press
 
@@ -2925,7 +2927,9 @@ Found on 2026-12-23 during the walk and the review of finding 224. The defects e
 1. In a window of 390 px, the label "This Computer" in the sheet "Choose an image" goes past the right edge of its segment.
 2. A changed field gives its teal tint to each link row inside it. When the picker of the field opens, its sheet is inside the field, so each row of the picker has the tint. An example is the Nostr key of a feed. The review found this in the code.
 
-Item 2 is corrected on 2026-12-23, together with finding 226. The teal tint does not go into a sheet that is inside a changed field. The main session examined the Nostr key of a feed in the two themes. A Node test examines each selector of the tint. Item 1 stays open.
+Item 2 is corrected on 2026-12-23, together with finding 226. The teal tint does not go into a sheet that is inside a changed field. The main session examined the Nostr key of a feed in the two themes. A Node test examines each selector of the tint.
+
+Item 1 is corrected on 2026-12-25. The segments of the file pickers have no side padding below 760 px, so each label shows in full.
 
 ### Finding 228: a changed value loses its teal tint below the pointer and with the focus
 
@@ -3212,3 +3216,21 @@ Steps: remove a release of an artist, change a field of the artist page or add a
 Status: corrected on 2026-12-25 ([ADR 0375](../adr/0375-undo-and-changed-fields.md) item 13). The undo puts back the full draft only when the page did not change after the removal. After a later change, write or discard, the undo adds only the link. The removal of the release and of its link is now one transaction. Tests examine a later link, a later field change, a later write and a later discard.
 
 Two limits stay. A link that the undo adds after a later change does not have the XML attributes that Studio does not know. A written page with only a track link of the release keeps the release link in its draft at the removal.
+
+### Finding 236: small layout and text defects at phone width
+
+Found on 2026-12-25 during the walks of findings 229 and 230. The defects existed before that work.
+
+1. The sheet "New release" had a double inner edge.
+2. In the step after a found release, the row "‹ Results" and the card of the named page had no group background.
+3. The preview of a copied publisher feed said "Copies 0 tracks and 0 payment recipients".
+4. A page link that was not saved said "Host not known" after the user selected a value that names the host.
+5. On Overview, "Moved to a new address" did not show in full.
+6. In an open credit, the row "Nostr" had a larger left edge than the fields.
+7. In the sheet "Find tracks to add", a long title and a GUID did not show in full.
+8. In the sheet "Add from Music Index", the button counted a selected feed that the list did not show.
+9. The sheet "Upload it yourself" showed "0 of 0" while it read the files.
+10. The row "Hide from spotify" was too near "Feed facts".
+11. Some addresses, keys, GUIDs, file names and versions had no `data-fit-allow-break`. Some marks included plain words.
+
+Status: corrected on 2026-12-25. [ADR 0381](../adr/0381-the-start-and-the-add-pages.md) item 59 gives the new preview text.

@@ -5819,6 +5819,33 @@ async fn search_gives_feed_hits_from_musicindex() {
 }
 
 #[tokio::test]
+async fn copy_preview_counts_links_on_a_publisher_page() {
+    let source = web_feeds();
+    source.set(
+        "/page.xml",
+        200,
+        br#"<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+        <channel><title>Artist</title><podcast:medium>publisher</podcast:medium>
+        <podcast:remoteItem feedGuid="release-one"/>
+        <podcast:remoteItem feedGuid="release-two"/>
+        </channel></rss>"#
+            .to_vec(),
+    );
+    let app = app_with_index(&source.url(""));
+    let (status, preview) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/copy-preview?url={}", source.url("/page.xml")),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{preview}");
+    assert_eq!(preview["tracks"], 0);
+    assert_eq!(preview["recipients"], 0);
+    assert_eq!(preview["linked_feeds"], 2);
+}
+
+#[tokio::test]
 async fn a_new_feed_copies_items_and_reports_a_failed_copy_without_refusing_the_make() {
     let source = web_feeds();
     source.set("/copy.xml", 200, br#"<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Source</title><itunes:author>Source Artist</itunes:author><description>Source notes</description><link>https://artist.example</link><itunes:image href="https://img.example/cover.png"/><podcast:guid>source-feed-guid</podcast:guid><podcast:remoteItem feedGuid="linked-release" feedUrl="https://feed.example/release.xml" medium="music" title="Linked release"/><item><guid>source-item-guid</guid><title>Track A</title><description>Notes A</description><itunes:duration>12</itunes:duration><itunes:image href="https://img.example/track.png"/><enclosure url="https://audio.example/a.mp3" type="audio/mpeg"/><podcast:value type="lightning" method="keysend"><podcast:valueRecipient name="A" type="node" address="02aa" split="100"/></podcast:value></item><item><title>Track B</title><enclosure url="https://audio.example/b.mp3" type="audio/mpeg"/></item></channel></rss>"#.to_vec());

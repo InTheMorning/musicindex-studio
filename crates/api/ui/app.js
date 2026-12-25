@@ -28,7 +28,7 @@ import {
   checkedNostrWrapper, finishNostrSignIn, signInRecovery, REPLACED_RECOVERY_TEXT,
   strengthAdvice, nip46WaitText,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, makeHostSelection, releaseFindSummary, foundPageAction, foundPageInCollection, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, IMPORT_TITLES, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine, copyNoticeText, openReleaseLinkError } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, makeHostSelection, releaseFindSummary, foundPageAction, foundPageInCollection, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, IMPORT_TITLES, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, hiddenFeedSelection, bringFilesLabel, missingRecipientLine, copyNoticeText, openReleaseLinkError } from './addfeeds.js';
 import { conflictNotice } from './conflict.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
@@ -821,7 +821,7 @@ export function SecretText({ id, name, value, className, label }) {
 // (musicindex ADR 0085 R-MSG-1).
 function FailedLine({ failed }) {
   const line = failedLine(failed);
-  return html`<li><strong>${line.name}</strong>${line.site && html` · <span class="mono" data-fit-allow-break>${line.site}</span>`}
+  return html`<li><strong>${line.name === failed.url ? breakableText(line.name) : line.name}</strong>${line.site && html` · <span class="mono" data-fit-allow-break>${line.site}</span>`}
     <br />${line.text}</li>`;
 }
 
@@ -2026,13 +2026,13 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
     setBusy(false);
   };
   const content = html`
-      ${step && html`<section class="page-section found-release-step"><button class="link-row" type="button" onClick=${() => backToResults(setPages)}>
-        <span class="text"><span class="label">${step.back.label}</span><span class="summary">${step.back.summary}</span></span></button>
+      ${step && html`<section class="page-section"><div class="group rows"><button class="link-row" type="button" onClick=${() => backToResults(setPages)}>
+        <span class="text"><span class="label">${step.back.label}</span><span class="summary">${step.back.summary}</span></span></button></div>
         ${step.line && html`<p class="hint">${step.line}</p>`}
-        ${step.card && html`<button class="link-row found-release-card" type="button" disabled=${busy}
+        ${step.card && html`<div class="group rows"><button class="link-row" type="button" disabled=${busy}
           onClick=${() => useNamedPage(step.card)}>
           <${PersonArt} person=${{ img: step.card.image_url, name: step.card.title || '' }} />
-          <span class="text"><span class="label" data-fit-allow-break>${step.card.title}</span><span class="summary" data-fit-allow-break>${[step.card.roleLabel, step.card.host, step.card.stateLine].filter(Boolean).join(' · ')}</span></span><span class="go" aria-hidden="true">›</span></button>`}
+          <span class="text"><span class="label" data-fit-allow-break>${step.card.title}</span><span class="summary" data-fit-allow-break>${[step.card.roleLabel, step.card.host, step.card.stateLine].filter(Boolean).join(' · ')}</span></span><span class="go" aria-hidden="true">›</span></button></div>`}
         ${step.button && html`<div class="group rows"><button class="link-row" type="button" disabled=${busy} onClick=${() => {
           if (step.typeName) onPick({ ...pages.picked, typeName: true });
           else onPick({ ...pages.picked, startTitle: step.startTitle });
@@ -2222,7 +2222,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     ${foundPage && html`<p class="hint">${foundPage.page.line}</p>`}
     ${foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${`The payments go to the recipients of ${foundPage.found.title}. Examine them on the tab Payments before the write.`}</p>`}
     ${foundPage && foundPage.page.emptyLine && !typeNameLine && html`<p class="hint">${foundPage.page.emptyLine}</p>`}
-    ${copyPreview && !copyPreview.failed && html`<p class="hint">${copyLine(copyPreview)}</p>`}
+    ${copyPreview && !copyPreview.failed && html`<p class="hint">${copyLine(copyPreview, type === 'publisher')}</p>`}
     ${copyPreview && !copyPreview.failed && copyPreview.op3 && html`<p class="hint">${sourceHostLine()}</p>`}
     ${copyPreview && !copyPreview.failed && bringFilesText && html`<label class="link-row">
       <span class="text"><span class="label">${bringFilesText.label}</span><span class="summary">${bringFilesText.line}</span></span>
@@ -2256,7 +2256,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     onPick=${pick} onAdded=${onAdded} onImported=${reloadCollection} onConnect=${onConnect} onOpen=${(id) => onAdded({ id }, { openId: id })}
     onImport=${onImport} onClose=${() => setFinding(false)} />`;
   if (isRelease) {
-    return html`<${PickerLayout} id="make-release-form" onSubmit=${submit}
+    return html`<${PickerLayout} id="make-release-form" formClass="form" onSubmit=${submit}
         lead=${html`<${ParentCard} card=${card} onChange=${() => setChoosing(true)} />`}
         musicindexFirst=${true}
         musicindex=${{ title: find.button, summary: releaseFindSummary, onOpen: () => setFinding(true) }}
@@ -2371,6 +2371,7 @@ function FindFeeds({ onFound }) {
   const find = useAction();
   const lines = addresses.split('\n').map((l) => l.trim()).filter(Boolean);
   const count = lines.length + guids.length;
+  const hiddenSelection = hiddenFeedSelection(guids, hits || []);
 
   const runSearch = (event) => {
     event.preventDefault();
@@ -2405,6 +2406,7 @@ function FindFeeds({ onFound }) {
       <${SearchResults} query=${query} listOpen=${fields.open}
         search=${{ rows: [], feeds: hits || [], note, error: search.error, searched: hits !== null, searchedFor }}
         selection=${{ legend: 'Select the ones to add', selected: guids, toggle }} />
+      ${hiddenSelection && html`<p class="hint" role="status">${hiddenSelection}</p>`}
     </form>
     <${ErrorNotice} error=${find.error} />
     <div class="actions"><button class="button primary" type="button" disabled=${find.busy || count === 0} onClick=${runFind}>
@@ -2441,9 +2443,9 @@ function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd }) {
           <input type="checkbox" disabled=${f.in_collection} checked=${f.in_collection || chosen.includes(f.url)}
             onChange=${() => toggle(f.url)} />
           <span class=${`dot ${kind.dot}`}></span>
-          <span class="text"><span class="title" data-fit-allow-break>${f.title || f.url}</span>
+          <span class="text"><span class=${f.title ? 'title' : 'title breakable-value'} data-fit-allow-break>${f.title || f.url}</span>
             ${summary && html`<span class="sub">${summary}</span>`}
-            ${f.guid_notice && html`<span class="sub" role="status">${f.guid_notice}</span>`}</span></label>`;
+            ${f.guid_notice && html`<span class="sub" role="status">${breakableText(f.guid_notice)}</span>`}</span></label>`;
       })}
     </fieldset>`; })}
     ${found.truncated && html`<p class="hint">Studio stopped at 100 feeds. Add the others in a second search.</p>`}
@@ -2477,7 +2479,7 @@ function MspImport({ onAdded }) {
       try {
         parsed.push(JSON.parse(await file.text()));
       } catch (_) {
-        setFileError(`${file.name} is not a JSON backup file.`);
+        setFileError(file.name);
       }
     }
     setBackups(parsed);
@@ -2515,7 +2517,7 @@ function MspImport({ onAdded }) {
         aria-invalid=${fileError ? 'true' : undefined} onChange=${(e) => read(Array.from(e.target.files))} />
       <label for="msp-files" class="button action">Choose Backup Files</label>
       ${names.length > 0 && html`<p class="hint mono" data-fit-allow-break>${names.join(', ')}</p>`}
-      ${fileError && html`<span class="field-error">${fileError}</span>`}
+      ${fileError && html`<span class="field-error"><span class="breakable-value" data-fit-allow-break>${fileError}</span> is not a JSON backup file.</span>`}
     </div>
     <${ErrorNotice} error=${error} />
     <div class="actions"><button class="button primary" type="button" disabled=${busy || backups.length === 0} onClick=${send}>
@@ -3919,7 +3921,7 @@ function ConnectedAppsPanel() {
         const appGrants = (grants[a.id] || []).filter((grant) => grant.ended_at == null);
         return html`<li key=${a.id}>
           <span class="app-name">${a.name}
-            <span class="hint">Key <span class="mono">${lines.key}</span></span>
+            <span class="hint">Key <span class="mono" data-fit-allow-break=${a.short_key === lines.key || undefined}>${lines.key}</span></span>
             <span class="hint">${lines.status}</span>
             ${lines.address && html`<span class="hint">Live value address <span class="mono" data-fit-allow-break>${lines.address}</span></span>`}</span>
           <span class="app-buttons">
@@ -7966,9 +7968,10 @@ function OutsidePanel({ draft, draftState, changed, causes }) {
 // the button copies the line for a bug report. It has no draft value.
 function VersionPanel({ version }) {
   if (version == null) return null;
+  const parts = /^(Music Index Studio(?: server)? )([^ ]+)(.*)$/.exec(version);
   return html`<section class="page-section settings-section">
     <h2>Version</h2><div class="group settings-group">
-      <p class="version-line"><span class="mono">${version}</span><${CopyButton} text=${version} label="version" /></p>
+      <p class="version-line"><span class="mono">${parts ? html`${parts[1]}<span data-fit-allow-break>${parts[2]}</span>${parts[3]}` : version}</span><${CopyButton} text=${version} label="version" /></p>
     </div>
   </section>`;
 }
@@ -8365,7 +8368,7 @@ function ImportFlow({ signup, onDone, onBack }) {
   return html`<${ImportShell} title="Open the vault of the file" intro=${view.intro} onClose=${leave}>
     <form class="form" onSubmit=${submit}>
       <div class="group rows">${importFacts(check).map((fact) => html`<div key=${fact.label} class="link-row static">
-        <span class="text"><span class="label">${fact.label}</span><span class="summary">${fact.summary}</span></span></div>`)}</div>
+        <span class="text"><span class="label">${fact.label}</span><span class="summary" data-fit-allow-break=${fact.label === 'Account' && fact.summary !== 'No email address' || undefined}>${fact.summary}</span></span></div>`)}</div>
       ${view.needsEmail && html`<${Field} id="import-email" label="Email address" type="email" autocomplete="username" required mark=${requiredFieldCount > 1}
         value=${email} onInput=${(e) => setEmail(e.target.value)} />`}
       ${view.secret === 'passphrase' && html`<${SecretField} id="import-passphrase" label="Passphrase" autocomplete="current-password" required mark=${requiredFieldCount > 1} autofocus

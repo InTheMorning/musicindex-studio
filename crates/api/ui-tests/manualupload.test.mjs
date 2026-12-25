@@ -196,3 +196,7 @@ test('upload progress waits for the session', () => {
   assert.equal(uploadProgress({ rows: [] }, progress), '0 of 0');
   assert.equal(uploadProgress({ keeps_names: true }, progress), null);
 });
+
+test('the upload sheet can name the work while its view loads', () => {
+  assert.equal(uploadProgress(null, '0 of 0', 'Reading the files…'), 'Reading the files…');
+});

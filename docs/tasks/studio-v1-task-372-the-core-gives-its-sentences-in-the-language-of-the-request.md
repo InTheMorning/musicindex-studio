@@ -51,3 +51,12 @@ Mechanical:
 Visual:
 
 - None. The walk of packet 8 compares the pages that show these texts.
+
+## Choices, Open For The Operator
+
+Operator choice, 2026-12-25, main session. Each line is open for a reversal:
+
+- The Inbox shows "Untitled feed" for a feed with an empty title. Before, the title was missing in the sentence.
+- **Accept** writes a link with no title when the other feed has no title. Before, Studio wrote "Untitled feed" into the feed of the user.
+- The request to a different person stays in English, because Studio does not know the language of that person.
+- An old row of a person feed has no name of the credit. Its sentence shows the title of the person feed.

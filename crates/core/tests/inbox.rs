@@ -279,7 +279,10 @@ fn inbox_keeps_and_shows_a_held_guid() {
     let reopened = Collection::open(&s.dir.path().join("collection.sqlite")).unwrap();
     let kept = inbox::view(&reopened, None, &s.snapshot(), Language::En).unwrap();
     assert!(kept.to_repair.is_empty());
-    assert_eq!(kept.not_shown_guids[0].cause, Some("You keep the GUID"));
+    assert_eq!(
+        kept.not_shown_guids[0].cause.as_deref(),
+        Some("You keep the GUID")
+    );
     assert_eq!(kept.count, 0);
     set_kept(false);
     let shown = inbox::view(&reopened, None, &s.snapshot(), Language::En).unwrap();
@@ -338,7 +341,7 @@ fn inbox_finds_both_kinds_from_outside() {
     );
     assert_eq!(
         result.to_confirm[0].summary, "Album",
-        "musicindex ADR 0080 R-WORD-1. Use the zero track count in verify_candidate."
+        "musicindex ADR 0080 R-WORD-1. Use the zero track count in inbox::view."
     );
     assert_eq!(result.to_confirm[0].link.row_text, "Artist · Label · claim");
     assert_eq!(result.to_confirm[1].summary, "Page");
@@ -376,14 +379,30 @@ fn inbox_candidate_uses_public_tracks_and_kept_kind() {
     let mut s = Setup::new();
     let page = s.feed("page.xml", "publisher");
     let release = s.feed("release.xml", "music");
-    let guid = s.guid(release);
-    s.candidate(page, &guid, "/other", "artist");
     for (count, kept, expected) in [
         (1, None, "Single"),
         (3, None, "Album"),
         (1, Some("ep"), "EP"),
     ] {
         s.collection.set_release_kind(release, kept).unwrap();
+        // The view shows a release of the collection only when the release
+        // names the page. A release outside has only its public track count.
+        let guid = if kept.is_some() {
+            let page_guid = s.guid(page);
+            pipeline::edit_draft(&s.collection, release, |feed| {
+                feed.publisher = Some(Publisher {
+                    remote_items: vec![Entry::new(RemoteItem {
+                        feed_guid: Some(page_guid),
+                        ..RemoteItem::default()
+                    })],
+                });
+            })
+            .unwrap();
+            s.guid(release)
+        } else {
+            "outside".to_owned()
+        };
+        s.candidate(page, &guid, "/other", "artist");
         let page_guid = s.guid(page);
         let items = "<item><title>Track</title></item>".repeat(count);
         let xml = format!(
@@ -392,9 +411,13 @@ fn inbox_candidate_uses_public_tracks_and_kept_kind() {
         s.server.set("/other", 200, xml.into_bytes());
         let snapshot = s.snapshot();
         assert_eq!(
-            snapshot.links.first().map(|link| link.summary.as_str()),
+            inbox::view(&s.collection, None, &snapshot, Language::En)
+                .unwrap()
+                .to_confirm
+                .first()
+                .map(|link| link.summary.as_str()),
             Some(expected),
-            "musicindex ADR 0080 R-WORD-1. Use the public count and the kept kind in verify_candidate."
+            "musicindex ADR 0080 R-WORD-1. Use the public count and the kept kind in inbox::view."
         );
     }
 }
@@ -527,6 +550,61 @@ fn inbox_accepts_an_inside_half_link_into_the_own_draft() {
             .to_confirm
             .is_empty()
     );
+}
+
+#[test]
+fn accept_writes_no_title_for_a_feed_with_no_title() {
+    for (medium, title) in [("music", "<title></title>"), ("publisher", "")] {
+        let mut s = Setup::new();
+        let id = s.feed("own.xml", medium);
+        s.candidate(id, "outside", "/outside", "artist");
+        let mut row = s.problem(
+            id,
+            "outside",
+            "/outside",
+            if medium == "publisher" {
+                "music_to_publisher"
+            } else {
+                "publisher_to_music"
+            },
+        );
+        row["waiting_link"]["feed_title"] = serde_json::Value::Null;
+        let guid = s.guid(id);
+        s.problem_page(&format!("/v1/feed-problems?guid={guid}"), &[row], None);
+        let link = format!("<podcast:remoteItem feedGuid=\"{guid}\" rel=\"artist\"/>");
+        let (other_medium, side) = if medium == "publisher" {
+            (
+                "music",
+                format!("<podcast:publisher>{link}</podcast:publisher>"),
+            )
+        } else {
+            ("publisher", link)
+        };
+        s.server.set("/outside", 200, format!("<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel>{title}<podcast:guid>outside</podcast:guid><podcast:medium>{other_medium}</podcast:medium>{side}</channel></rss>").into_bytes());
+        let snapshot = s.snapshot();
+        let shown = view(&s).to_confirm.remove(0);
+        assert!(
+            shown.sentence.contains("Untitled feed"),
+            "{}",
+            shown.sentence
+        );
+        let choice = Acceptance {
+            key: shown.key,
+            roles: vec![PublisherRole::Artist],
+        };
+        inbox::accept(&s.collection, None, &snapshot, &s.web, &[choice]).unwrap();
+        let model = s.model(id);
+        let written = if medium == "publisher" {
+            &model.remote_items
+        } else {
+            &model.publisher.as_ref().unwrap().remote_items
+        };
+        assert_eq!(written[0].feed_guid.as_deref(), Some("outside"));
+        assert_eq!(
+            written[0].title, None,
+            "The word for a feed with no title must not go into a feed."
+        );
+    }
 }
 
 #[test]
@@ -1273,6 +1351,95 @@ fn inbox_outgoing_link_with_no_medium_has_no_type() {
 }
 
 #[test]
+fn a_french_view_has_the_shared_words_in_english_sentences() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    claim_with_facts(&s, release, "");
+    let snapshot = s.snapshot();
+    let view = inbox::view(&s.collection, None, &snapshot, Language::Fr).unwrap();
+    let link = &view.to_confirm[0];
+    assert_eq!(link.link.label, "Revendication");
+    assert!(
+        link.accept_text.starts_with(
+            "Middle Season lists this release, and apps show Middle Season as its artiste."
+        ),
+        "musicindex ADR 0162 R-LANG-4: the role word comes from the shared crate, and a message \
+         with no French text stays English. Got: {}",
+        link.accept_text
+    );
+    assert_eq!(link.proof, "Its hosted file lists your release.");
+
+    let mut s = Setup::new();
+    s.outgoing("music");
+    let snapshot = s.snapshot();
+    let view = inbox::view(&s.collection, None, &snapshot, Language::Fr).unwrap();
+    let sentence = &view.waiting_for_them[0].sentence;
+    assert!(
+        sentence.contains(" names ") && sentence.ends_with(" as artiste."),
+        "musicindex ADR 0162: inbox::view makes the sentence of a stored row again. Got: {sentence}"
+    );
+}
+
+#[test]
+fn a_stored_row_with_no_credit_name_uses_the_title_of_the_page() {
+    let mut s = Setup::new();
+    linked_release(&mut s, true, false, "");
+    let record = format!("/v1/feeds/{PERSON_GUID}");
+    let body = json!({ "data": { "feed_url": s.server.url("/ann"), "title": "Ann Lee Music" } });
+    s.server
+        .set(&record, 200, serde_json::to_vec(&body).unwrap());
+    let snapshot = s.snapshot();
+    let sentence = || {
+        let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
+        view.waiting_for_them[0].sentence.clone()
+    };
+    assert!(
+        sentence().ends_with(" credits Ann Lee with a link to this person feed."),
+        "{}",
+        sentence()
+    );
+    // A row of an older version has no `credit` field.
+    let database = rusqlite::Connection::open(s.dir.path().join("collection.sqlite")).unwrap();
+    let changed = database
+        .execute(
+            "UPDATE outgoing_links SET payload = json_remove(payload, '$.credit')",
+            [],
+        )
+        .unwrap();
+    assert_eq!(changed, 1);
+    assert!(
+        sentence().ends_with(" credits Ann Lee Music with a link to this person feed."),
+        "{}",
+        sentence()
+    );
+}
+
+#[test]
+fn inbox_facts_have_the_plural_forms_of_their_counts() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    let other = s.feed("other.xml", "music");
+    for (id, path) in [(release, "/own"), (other, "/other-own")] {
+        s.collection
+            .set_address(id, AddressSource::Read, Some(&s.server.url(path)))
+            .unwrap();
+    }
+    claim_with_facts(
+        &s,
+        release,
+        "<podcast:value type=\"lightning\" method=\"keysend\"><podcast:valueRecipient address=\"outside-a\" split=\"50\"/><podcast:valueRecipient address=\"outside-b\" split=\"50\"/></podcast:value>",
+    );
+    let view = view(&s);
+    let facts = &view.to_confirm[0].facts;
+    for expected in [
+        "Feed on 127.0.0.1, the host of 2 of your feeds",
+        "Its value block pays 2 addresses that are not yours",
+    ] {
+        assert!(facts.iter().any(|fact| fact == expected), "{facts:?}");
+    }
+}
+
+#[test]
 fn outgoing_confirmation_retention_and_failed_reads() {
     for medium in ["publisher", "music"] {
         let mut s = Setup::new();
@@ -1332,11 +1499,16 @@ fn outgoing_contacts_and_address_only_request() {
         let contact = inbox::contact(
             &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
             &key,
+            Language::En,
         )
         .unwrap();
         if let Some(email) = expected {
             assert_eq!(
-                contact.ways.iter().map(|way| way.label).collect::<Vec<_>>(),
+                contact
+                    .ways
+                    .iter()
+                    .map(|way| way.label.as_str())
+                    .collect::<Vec<_>>(),
                 ["Email", "Website", "Music Index"]
             );
             assert_eq!(contact.ways[0].address.as_deref(), Some(email));
@@ -1359,6 +1531,7 @@ fn outgoing_contacts_and_address_only_request() {
     let contact = inbox::contact(
         &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
         &key,
+        Language::En,
     )
     .unwrap();
     assert_eq!(contact.ways[0].label, "Music Index");
@@ -1410,7 +1583,8 @@ fn outgoing_guid_only_resolves_contact_address() {
     assert_eq!(
         inbox::contact(
             &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
-            &view.waiting_for_them[0].key
+            &view.waiting_for_them[0].key,
+            Language::En
         )
         .unwrap()
         .ways[0]
@@ -1461,6 +1635,7 @@ fn outgoing_email_encodes_address_and_body_line_breaks() {
     let contact = inbox::contact(
         &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
         key,
+        Language::En,
     )
     .unwrap();
     let url = contact.ways[0].url.as_deref().unwrap();
@@ -1542,6 +1717,7 @@ fn outgoing_drafts_do_not_create_rows_and_contact_text_omits_empty_roles() {
     let contact = inbox::contact(
         &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
         &view.waiting_for_them[0].key,
+        Language::En,
     )
     .unwrap();
     assert_eq!(
@@ -1703,7 +1879,7 @@ fn nostr_vault_request_has_the_three_events_and_records_only_an_accepted_send() 
     let cx = inbox::ContactContext::new(&s.collection, &s.web, &s.index)
         .vault(Some(&vault))
         .lookup_relays(&[relay.url()]);
-    let contact = inbox::contact(&cx, &key).unwrap();
+    let contact = inbox::contact(&cx, &key, Language::En).unwrap();
     assert_eq!(
         contact.ways.iter().map(|way| way.way).collect::<Vec<_>>(),
         ["email", "website", "nostr", "music_index"]
@@ -1736,7 +1912,7 @@ fn nostr_vault_request_has_the_three_events_and_records_only_an_accepted_send() 
         .collect::<Vec<_>>();
     assert_eq!(wraps.len(), 1);
     open_request(&wraps[0], &receiver, sender.public_key(), &contact);
-    let contact = inbox::contact(&cx, &key).unwrap();
+    let contact = inbox::contact(&cx, &key, Language::En).unwrap();
     let way = contact
         .ways
         .iter()
@@ -1774,14 +1950,14 @@ fn nostr_receiver_uses_the_index_key_when_the_file_has_no_channel_key() {
         .vault(Some(&vault))
         .lookup_relays(&[relay.url()]);
     assert!(
-        inbox::contact(&cx, &key)
+        inbox::contact(&cx, &key, Language::En)
             .unwrap()
             .ways
             .iter()
             .any(|way| way.way == "nostr")
     );
     s.server.set("/v1/feeds/de", 500, vec![]);
-    let contact = inbox::contact(&cx, &key).unwrap();
+    let contact = inbox::contact(&cx, &key, Language::En).unwrap();
     assert!(contact.error.is_none());
     assert!(contact.nostr_reason.is_none());
     assert!(!contact.ways.iter().any(|way| way.way == "nostr"));
@@ -1802,6 +1978,7 @@ fn nostr_gives_each_unavailable_cause() {
                 .vault(vault)
                 .lookup_relays(&[relay.url()]),
             &key,
+            Language::En,
         )
         .unwrap()
     };
@@ -1835,6 +2012,7 @@ fn nostr_names_a_release_with_no_publisher_page_in_studio() {
             &inbox::ContactContext::new(&s.collection, &s.web, &s.index)
                 .lookup_relays(&[relay.url()]),
             &outgoing_key(s),
+            Language::En,
         )
         .unwrap()
     };
@@ -1895,7 +2073,7 @@ fn nostr_remote_signer_makes_the_same_request_and_vault_keys_take_priority() {
     let cx = inbox::ContactContext::new(&s.collection, &s.web, &s.index)
         .signer(Some(&remote))
         .lookup_relays(&[relay.url()]);
-    let contact = inbox::contact(&cx, &key).unwrap();
+    let contact = inbox::contact(&cx, &key, Language::En).unwrap();
     inbox::send(&cx, &key).unwrap();
     let wrap = relay
         .events()
@@ -1908,7 +2086,7 @@ fn nostr_remote_signer_makes_the_same_request_and_vault_keys_take_priority() {
     assert!(methods.contains(&"sign_event".to_string()));
     let vault = sender_vault(&s, &sender);
     let cx = cx.vault(Some(&vault));
-    inbox::contact(&cx, &key).unwrap();
+    inbox::contact(&cx, &key, Language::En).unwrap();
     assert_eq!(signer.methods(), methods);
 }
 
@@ -1981,7 +2159,7 @@ fn nostr_uses_the_written_publisher_field_for_each_release() {
             .iter()
             .find(|link| link.release.id == Some(release.0))
             .unwrap();
-        let contact = inbox::contact(&cx, &link.key).unwrap();
+        let contact = inbox::contact(&cx, &link.key, Language::En).unwrap();
         let way = contact
             .ways
             .iter()
@@ -2127,7 +2305,8 @@ fn inbox_known_by_host_has_host_facts_and_no_payee_line_without_a_block() {
         .unwrap();
     claim_with_facts(&s, release, "");
     let snapshot = s.snapshot();
-    let link = &snapshot.links[0];
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
+    let link = &view.to_confirm[0];
     assert_eq!(link.relation, Relation::Known);
     assert_eq!(
         link.facts,
@@ -2160,9 +2339,10 @@ fn inbox_known_by_channel_or_item_credit_name_or_nostr_key() {
             };
             claim_with_facts(&s, release, &extra);
             let snapshot = s.snapshot();
-            assert_eq!(snapshot.links[0].relation, Relation::Known);
+            let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
+            assert_eq!(view.to_confirm[0].relation, Relation::Known);
             assert_eq!(
-                snapshot.links[0].facts,
+                view.to_confirm[0].facts,
                 [
                     "Feed on 127.0.0.1. You have no feed on that host.",
                     "Credits Alice from your People list",
@@ -2195,9 +2375,10 @@ fn inbox_known_by_wallet_has_payee_facts() {
         "<podcast:value type=\"lightning\" method=\"lnaddress\"><podcast:valueRecipient address=\"alice@example.com\" split=\"100\"/></podcast:value>",
     );
     let snapshot = s.snapshot();
-    assert_eq!(snapshot.links[0].relation, Relation::Known);
+    let view = inbox::view(&s.collection, None, &snapshot, Language::En).unwrap();
+    assert_eq!(view.to_confirm[0].relation, Relation::Known);
     assert_eq!(
-        snapshot.links[0].facts,
+        view.to_confirm[0].facts,
         [
             "Feed on 127.0.0.1. You have no feed on that host.",
             "No website, no Nostr key, no person in common with you",
@@ -2240,8 +2421,8 @@ fn inbox_fold_texts_cover_both_kinds_and_the_four_catalog_roles() {
             let mut s = Setup::new();
             let id = s.feed("own.xml", medium);
             s.candidate(id, "outside", "/fold", role);
-            let snapshot = s.snapshot();
-            let link = &snapshot.links[0];
+            let view = view(&s);
+            let link = &view.to_confirm[0];
             assert!(link.accept_text.contains(condition));
             assert!(link.accept_text.ends_with("No payment changes."));
             assert!(link.decline_text.starts_with("Studio writes nothing."));
@@ -2322,6 +2503,7 @@ fn nostr_explains_an_unreadable_sender_when_the_receiver_has_a_key() {
     let contact = inbox::contact(
         &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
         &key,
+        Language::En,
     )
     .unwrap();
     assert!(
@@ -2988,7 +3170,7 @@ fn outgoing_waits_for_a_person_feed_until_it_lists_the_release() {
     );
     s.person_file(PERSON_GUID, "person", "Ann Lee", &txt);
     let context = inbox::ContactContext::new(&s.collection, &s.web, &s.index);
-    let contact = inbox::contact(&context, &link.key).unwrap();
+    let contact = inbox::contact(&context, &link.key, Language::En).unwrap();
     assert_eq!(
         contact.nostr_reason.as_deref(),
         Some("Add a publisher page to release.xml to send by Nostr."),

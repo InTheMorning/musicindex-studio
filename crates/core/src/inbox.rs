@@ -29,6 +29,7 @@ use crate::musicindex::{self, CreditLink, IndexFeed, LinkDirection, MusicIndex};
 use crate::person_feed::{self, FeedLink};
 use crate::pipeline::PipelineError;
 use crate::publisher::{self, PublisherError};
+use crate::text::{self, Value};
 use crate::web::{Web, WebError};
 use crate::xml::Document;
 
@@ -79,18 +80,20 @@ pub struct LinkFeed {
     pub guid: String,
     /// The public feed address.
     pub url: Option<String>,
-    /// The feed title.
+    /// The feed title. It is empty when the feed has no title, and [`view`]
+    /// then gives a word in the language of the request.
     pub title: String,
     /// The feed medium.
     pub medium: Option<String>,
 }
 
 impl LinkFeed {
+    /// The link to this feed. A feed with no title gives a link with no title.
     fn remote_item(&self) -> RemoteItem {
         RemoteItem {
             feed_guid: Some(self.guid.clone()),
             feed_url: self.url.clone(),
-            title: Some(self.title.clone()),
+            title: Some(self.title.clone()).filter(|title| !title.is_empty()),
             medium: self.medium.clone(),
             ..RemoteItem::default()
         }
@@ -122,15 +125,134 @@ struct Claim {
 /// name of the credit.
 type ClaimedCredit = (Option<String>, String);
 
-/// A verified candidate and its sentence parts.
+/// A verified candidate. It holds facts with no language, and [`view`] makes
+/// its words (musicindex ADR 0162 R-LANG-3).
+#[derive(Debug, Clone)]
+pub struct Candidate {
+    own_id: FeedId,
+    /// The track count of the hosted file of the other feed. [`view`] uses it
+    /// for the kind word.
+    track_count: Option<usize>,
+    /// The hosted person feed and the credits of a claim of a person feed.
+    claim: Option<Box<Claim>>,
+    /// The durable link identity.
+    pub key: LinkKey,
+    /// The page of the link.
+    pub page: LinkFeed,
+    /// The release of the link.
+    pub release: LinkFeed,
+    /// The roles from the verified side.
+    pub roles: Vec<PublisherRole>,
+    /// The relation of the other feed to the collection.
+    pub relation: Relation,
+    /// The host, credit and payee facts in display sequence.
+    facts: Vec<Fact>,
+}
+
+impl Candidate {
+    fn new(own_id: FeedId, kind: LinkKind, page: LinkFeed, release: LinkFeed) -> Self {
+        Self {
+            own_id,
+            track_count: None,
+            claim: None,
+            key: LinkKey {
+                page_guid: page.guid.clone(),
+                release_guid: release.guid.clone(),
+                kind,
+            },
+            page,
+            release,
+            roles: Vec::new(),
+            relation: Relation::Stranger,
+            facts: Vec::new(),
+        }
+    }
+
+    fn other(&self) -> &LinkFeed {
+        match self.key.kind {
+            LinkKind::PageListsRelease => &self.release,
+            LinkKind::ReleaseNamesPage
+            | LinkKind::CreditNamesPerson
+            | LinkKind::PersonListsRelease => &self.page,
+        }
+    }
+
+    fn other_mut(&mut self) -> &mut LinkFeed {
+        match self.key.kind {
+            LinkKind::PageListsRelease => &mut self.release,
+            LinkKind::ReleaseNamesPage
+            | LinkKind::CreditNamesPerson
+            | LinkKind::PersonListsRelease => &mut self.page,
+        }
+    }
+}
+
+/// One host, credit or payee fact of a candidate.
+#[derive(Debug, Clone)]
+enum Fact {
+    /// The host of the other feed, and the number of feeds of the collection
+    /// on that host.
+    Host { host: String, feeds: usize },
+    /// No website, Nostr key or person is in common.
+    NothingInCommon,
+    /// The person feed has a Nostr key of this person of the People list.
+    NostrKey(String),
+    /// The other feed credits this person of the People list.
+    Credit(String),
+    /// The value block pays this number of addresses, and no person of the
+    /// People list has one of them.
+    PaysOthers(usize),
+    /// The value block pays these persons of the People list.
+    Pays(Vec<String>),
+}
+
+impl Fact {
+    fn words(&self, language: Language) -> String {
+        match self {
+            Self::Host { host, feeds: 0 } => format!(
+                "{} {}",
+                text::text(
+                    language,
+                    "inbox-fact-feed-on-host",
+                    &[("host", Value::Text(host))]
+                ),
+                text::text(language, "inbox-fact-no-feed-on-that-host", &[])
+            ),
+            Self::Host { host, feeds } => text::text(
+                language,
+                "inbox-fact-host-of-your-feeds",
+                &[("host", Value::Text(host)), ("count", Value::count(*feeds))],
+            ),
+            Self::NothingInCommon => text::text(language, "inbox-fact-nothing-in-common", &[]),
+            Self::NostrKey(name) => text::text(
+                language,
+                "inbox-fact-nostr-key",
+                &[("name", Value::Text(name))],
+            ),
+            Self::Credit(name) => text::text(
+                language,
+                "inbox-fact-credit",
+                &[("name", Value::Text(name))],
+            ),
+            Self::PaysOthers(count) => text::text(
+                language,
+                "inbox-fact-pays-others",
+                &[("count", Value::count(*count))],
+            ),
+            Self::Pays(names) => text::text(
+                language,
+                "inbox-fact-pays",
+                &[("names", Value::Text(&names.join(", ")))],
+            ),
+        }
+    }
+}
+
+/// A link of the Inbox with its words in the language of the request.
 #[derive(Debug, Clone, Serialize)]
 pub struct WaitingLink {
     #[serde(skip)]
     own_id: FeedId,
-    /// The track count of the hosted file of the other feed. [`view`] uses it
-    /// for the kind word.
-    #[serde(skip)]
-    track_count: Option<usize>,
     /// The hosted person feed and the credits of a claim of a person feed.
     #[serde(skip)]
     claim: Option<Box<Claim>>,
@@ -170,39 +292,70 @@ pub struct WaitingLink {
 }
 
 impl WaitingLink {
-    fn candidate(own_id: FeedId, kind: LinkKind, page: LinkFeed, release: LinkFeed) -> Self {
+    /// The row of a candidate with its words in `language`.
+    fn shown(candidate: Candidate, summary: String, language: Language) -> Self {
+        let Candidate {
+            own_id,
+            track_count: _,
+            claim,
+            key,
+            mut page,
+            mut release,
+            roles,
+            relation,
+            facts,
+        } = candidate;
+        name_untitled(&mut page, language);
+        name_untitled(&mut release, language);
+        let feeds = [
+            ("page", Value::Text(&page.title)),
+            ("release", Value::Text(&release.title)),
+        ];
+        // The kind is the missing side. The sentence and the proof give the
+        // other side.
+        let (sentence, your_side) = match key.kind {
+            LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => (
+                text::text(language, "inbox-person-feed-lists", &feeds),
+                text::text(language, "inbox-person-credit-links", &feeds),
+            ),
+            LinkKind::PageListsRelease => (
+                names_sentence(&release.title, &page.title, &roles, language),
+                lists_sentence(&page.title, &release.title, &roles, language),
+            ),
+            LinkKind::ReleaseNamesPage => (
+                lists_sentence(&page.title, &release.title, &roles, language),
+                names_sentence(&release.title, &page.title, &roles, language),
+            ),
+        };
+        let proof = match key.kind {
+            LinkKind::PageListsRelease => text::text(language, "inbox-proof-names-page", &[]),
+            LinkKind::ReleaseNamesPage
+            | LinkKind::CreditNamesPerson
+            | LinkKind::PersonListsRelease => {
+                text::text(language, "inbox-proof-lists-release", &[])
+            }
+        };
+        let accept_text = accept_text(key.kind, &page.title, &roles, language);
+        let decline_text = decline_text(key.kind, &page.title, language);
         Self {
             own_id,
-            track_count: None,
-            claim: None,
-            key: LinkKey {
-                page_guid: page.guid.clone(),
-                release_guid: release.guid.clone(),
-                kind,
-            },
-            page,
-            release,
-            // [`view`] gives the words in the language of the request.
-            link: claim_words(&[], Language::En),
-            roles: Vec::new(),
-            sentence: String::new(),
-            summary: String::new(),
-            relation: Relation::Stranger,
-            facts: Vec::new(),
-            proof: match kind {
-                // The kind is the missing side. The proof is the other side.
-                LinkKind::PageListsRelease => "Its hosted file names your page.",
-                LinkKind::ReleaseNamesPage
-                | LinkKind::CreditNamesPerson
-                | LinkKind::PersonListsRelease => "Its hosted file lists your release.",
-            }
-            .into(),
-            accept_text: String::new(),
-            decline_text: String::new(),
-            your_side: String::new(),
+            claim,
+            link: claim_words(&roles, language),
+            sentence,
+            summary,
+            relation,
+            facts: facts.iter().map(|fact| fact.words(language)).collect(),
+            proof,
+            accept_text,
+            decline_text,
+            your_side,
             can_accept: false,
             blocked_by: None,
             cause: None,
+            key,
+            page,
+            release,
+            roles,
         }
     }
 
@@ -211,31 +364,26 @@ impl WaitingLink {
     pub fn feed_id(&self) -> FeedId {
         self.own_id
     }
+}
 
-    fn other(&self) -> &LinkFeed {
-        match self.key.kind {
-            LinkKind::PageListsRelease => &self.release,
-            LinkKind::ReleaseNamesPage
-            | LinkKind::CreditNamesPerson
-            | LinkKind::PersonListsRelease => &self.page,
-        }
+/// The title of a feed as a text shows it. A feed with no title gets a word.
+fn shown_title(title: &str, language: Language) -> String {
+    if title.is_empty() {
+        text::text(language, "untitled-feed", &[])
+    } else {
+        title.to_owned()
     }
+}
 
-    fn other_mut(&mut self) -> &mut LinkFeed {
-        match self.key.kind {
-            LinkKind::PageListsRelease => &mut self.release,
-            LinkKind::ReleaseNamesPage
-            | LinkKind::CreditNamesPerson
-            | LinkKind::PersonListsRelease => &mut self.page,
-        }
-    }
+fn name_untitled(feed: &mut LinkFeed, language: Language) {
+    feed.title = shown_title(&feed.title, language);
 }
 
 /// The last complete read. An index error does not replace it.
 #[derive(Debug, Clone, Default)]
 pub struct Snapshot {
     /// The verified links from the last complete read.
-    pub links: Vec<WaitingLink>,
+    pub links: Vec<Candidate>,
     /// The index records that the public feeds could not confirm.
     pub unconfirmed: Vec<UnconfirmedLink>,
     /// The held GUIDs that the hosted feeds confirmed.
@@ -290,7 +438,7 @@ pub struct HeldGuid {
     /// The time of the proof in Unix seconds.
     pub checked_at: i64,
     /// The cause when the row is in "Declined".
-    pub cause: Option<&'static str>,
+    pub cause: Option<String>,
 }
 
 /// An error from an Inbox operation.
@@ -413,9 +561,7 @@ pub fn refresh(
                 id: inside.and_then(|feed| feed.id),
                 guid: candidate.feed_guid,
                 url: candidate.feed_url,
-                title: candidate
-                    .feed_title
-                    .unwrap_or_else(|| "Untitled feed".into()),
+                title: candidate.feed_title.unwrap_or_default(),
                 medium: candidate.feed_medium,
             };
             let own = own.clone();
@@ -425,7 +571,7 @@ pub fn refresh(
                 LinkKind::ReleaseNamesPage
             };
             let (page, release) = if page { (own, other) } else { (other, own) };
-            let mut link = WaitingLink::candidate(row.id, kind, page, release);
+            let mut link = Candidate::new(row.id, kind, page, release);
             if !seen.insert(link.key.clone()) {
                 continue;
             }
@@ -673,7 +819,7 @@ fn refresh_claims(
     feeds: &[(FeedRow, Option<Feed>)],
     people: &[crate::people::Person],
     credit_links: &HashMap<String, Vec<CreditLink>>,
-    links: &mut Vec<WaitingLink>,
+    links: &mut Vec<Candidate>,
     unconfirmed: &mut Vec<UnconfirmedLink>,
 ) {
     let owned = collection_guids(feeds);
@@ -760,7 +906,7 @@ fn refresh_claims(
     }
 }
 
-/// The row of one claim of a person feed (ADR 0335 items 13 and 14).
+/// The candidate of one claim of a person feed (ADR 0335 items 13 and 14).
 fn claim_row(
     (row, model): (&FeedRow, Option<&Feed>),
     page: LinkFeed,
@@ -769,19 +915,9 @@ fn claim_row(
     feeds: &[(FeedRow, Option<Feed>)],
     people: &[crate::people::Person],
     owned: &HashSet<String>,
-) -> WaitingLink {
-    let mut link = WaitingLink::candidate(row.id, LinkKind::CreditNamesPerson, page, release);
+) -> Candidate {
+    let mut link = Candidate::new(row.id, LinkKind::CreditNamesPerson, page, release);
     relation_facts(&mut link, person, feeds, people);
-    "Person feed → your release · credit".clone_into(&mut link.summary);
-    link.sentence = format!(
-        "The person feed of {} lists {}.",
-        link.page.title, link.release.title
-    );
-    link.your_side = format!(
-        "The credit of {} on {} links to this person feed.",
-        link.page.title, link.release.title
-    );
-    (link.accept_text, link.decline_text) = fold_texts(&link);
     let credits = model.map_or_else(Vec::new, |model| {
         claimed_credits(model, row, person, link.page.url.as_deref(), owned)
     });
@@ -918,7 +1054,7 @@ fn link_feed(row: &FeedRow, model: Option<&Feed>) -> Option<LinkFeed> {
         title: model
             .and_then(|feed| feed.title.clone())
             .or_else(|| row.title.clone())
-            .unwrap_or_else(|| "Untitled feed".into()),
+            .unwrap_or_default(),
         medium: model.map_or_else(|| row.medium.clone(), |feed| feed.medium.clone()),
     })
 }
@@ -1013,11 +1149,11 @@ fn collection_has_address(addresses: &[&str], address: &str) -> bool {
 
 fn verify_candidate(
     web: &Web,
-    link: &mut WaitingLink,
+    link: &mut Candidate,
     feeds: &[(FeedRow, Option<Feed>)],
     people: &[crate::people::Person],
 ) -> Result<(), &'static str> {
-    let (feed, roles) = match verify(web, link) {
+    let (feed, roles) = match verify(web, &link.key, &link.page, &link.release) {
         Ok(Some(verified)) => verified,
         Ok(None) => return Err("The public feed does not have this link."),
         Err(_) if link.other().url.is_none() => return Err("The index gives no feed address."),
@@ -1025,45 +1161,10 @@ fn verify_candidate(
     };
     relation_facts(link, &feed, feeds, people);
     link.roles = roles;
-    let track_count = feed.items.len();
+    link.track_count = Some(feed.items.len());
     let other = link.other_mut();
     other.title = feed.title.unwrap_or_else(|| other.title.clone());
     other.medium = feed.medium;
-    let roles = role_words(&link.roles);
-    let role_phrase = if roles.is_empty() {
-        String::new()
-    } else {
-        format!(" as {roles}")
-    };
-    link.track_count = Some(track_count);
-    // The snapshot gets English words. `view` makes each shown word again in
-    // the language of its request.
-    link.summary = kind_word(link.other(), feeds, Some(track_count), Language::En);
-    link.link = claim_words(&link.roles, Language::En);
-    // The claims of person feeds get their sides in `claim_row`.
-    link.your_side = match link.key.kind {
-        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => String::new(),
-        LinkKind::PageListsRelease => format!(
-            "{} lists {}{role_phrase}.",
-            link.page.title, link.release.title
-        ),
-        LinkKind::ReleaseNamesPage => format!(
-            "{} names {}{role_phrase}.",
-            link.release.title, link.page.title
-        ),
-    };
-    (link.accept_text, link.decline_text) = fold_texts(link);
-    link.sentence = match link.key.kind {
-        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => String::new(),
-        LinkKind::PageListsRelease => format!(
-            "{} names {}{role_phrase}.",
-            link.release.title, link.page.title
-        ),
-        LinkKind::ReleaseNamesPage => format!(
-            "{} lists {}{role_phrase}.",
-            link.page.title, link.release.title
-        ),
-    };
     Ok(())
 }
 
@@ -1075,7 +1176,7 @@ fn feed_host(address: Option<&str>) -> Option<String> {
 }
 
 fn relation_facts(
-    link: &mut WaitingLink,
+    link: &mut Candidate,
     feed: &Feed,
     feeds: &[(FeedRow, Option<Feed>)],
     people: &[crate::people::Person],
@@ -1090,11 +1191,7 @@ fn relation_facts(
         .filter(|(row, _)| host.is_some() && feed_host(row.public_url.as_deref()) == host)
         .count();
     if let Some(host) = host {
-        link.facts.push(if count == 0 {
-            format!("Feed on {host}. You have no feed on that host.")
-        } else {
-            format!("Feed on {host}, the host of {count} of your feeds")
-        });
+        link.facts.push(Fact::Host { host, feeds: count });
     }
     let credits = feed.credit_places();
     // ADR 0335 item 18: a name is no proof of a relation to a person feed.
@@ -1128,14 +1225,13 @@ fn relation_facts(
         })
         .collect::<Vec<_>>();
     if credited.is_empty() {
-        link.facts
-            .push("No website, no Nostr key, no person in common with you".into());
+        link.facts.push(Fact::NothingInCommon);
     } else {
         link.facts.extend(credited.iter().map(|person| {
             if claim {
-                format!("Has a Nostr key of {} from your People list", person.name)
+                Fact::NostrKey(person.name.clone())
             } else {
-                format!("Credits {} from your People list", person.name)
+                Fact::Credit(person.name.clone())
             }
         }));
     }
@@ -1152,8 +1248,9 @@ fn relation_facts(
                 })
             })
         })
-        .map(|person| person.name.as_str())
+        .map(|person| person.name.clone())
         .collect::<Vec<_>>();
+    let pays_a_person = !paid.is_empty();
     let has_values = !feed.values.is_empty()
         || feed.items.iter().any(|item| !item.values.is_empty())
         || feed
@@ -1167,84 +1264,115 @@ fn relation_facts(
                 .filter_map(|recipient| recipient.address.as_deref())
                 .filter(|address| !address.is_empty())
                 .collect::<std::collections::HashSet<_>>();
-            format!(
-                "Its value block pays {} addresses that are not yours",
-                addresses.len()
-            )
+            Fact::PaysOthers(addresses.len())
         } else {
-            format!("Its value block pays {}", paid.join(", "))
+            Fact::Pays(paid)
         });
     }
-    link.relation = if count > 0 || !credited.is_empty() || !paid.is_empty() {
+    link.relation = if count > 0 || !credited.is_empty() || pays_a_person {
         Relation::Known
     } else {
         Relation::Stranger
     };
 }
 
-fn fold_texts(link: &WaitingLink) -> (String, String) {
-    let page = &link.page.title;
-    if matches!(
-        link.key.kind,
-        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease
-    ) {
-        return (
-            format!(
-                "{page} lists this release, and apps show the credit of {page} as confirmed. Accept only if this feed is the feed of the person that you credit. No payment changes."
-            ),
-            "Studio writes nothing. The person feed still lists the release, but apps show it only as a claim."
-                .into(),
-        );
+/// The sentence that says that the release names the page.
+fn names_sentence(
+    release: &str,
+    page: &str,
+    roles: &[PublisherRole],
+    language: Language,
+) -> String {
+    let words = role_words(roles, language);
+    let values = [
+        ("release", Value::Text(release)),
+        ("page", Value::Text(page)),
+        ("roles", Value::Text(&words)),
+    ];
+    if words.is_empty() {
+        text::text(language, "inbox-release-names", &values)
+    } else {
+        text::text(language, "inbox-release-names-as", &values)
     }
-    let mut accept = Vec::new();
-    for role in &link.roles {
-        let (word, condition) = match role {
-            PublisherRole::Artist => ("artist", format!("{page} made it")),
-            PublisherRole::Label => ("label", format!("{page} released it")),
-            PublisherRole::Hosting => ("publisher", format!("{page} publishes it")),
-            PublisherRole::Curator => ("curator", format!("{page} selected it")),
-            PublisherRole::Producer => ("producer", format!("{page} produced it")),
-            PublisherRole::Host => ("host", format!("{page} hosts it")),
-            PublisherRole::Author => ("author", format!("{page} wrote it")),
-            PublisherRole::Network => ("network", format!("it belongs to {page}")),
-            PublisherRole::Sponsor => ("sponsor", format!("{page} sponsors it")),
-        };
-        accept.push(match link.key.kind {
-            LinkKind::ReleaseNamesPage => format!(
-                "{page} lists this release, and apps show {page} as its {word}. Accept only if {condition}."
-            ),
-            LinkKind::PageListsRelease => format!(
-                "This release names {page}, and apps show {page} as its {word}. Accept only if {condition}."
-            ),
-            // The claim of a person feed has no role.
-            LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => continue,
-        });
-    }
-    accept.push("No payment changes.".into());
-    // Decline leaves the side that exists, not the missing side of the kind.
-    let decline = match link.key.kind {
-        LinkKind::PageListsRelease => format!(
-            "Studio writes nothing. The release still names {page}, but apps show it only as a claim."
-        ),
-        LinkKind::ReleaseNamesPage | LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => {
-            format!(
-                "Studio writes nothing. {page} still lists the release, but apps show it only as a claim."
-            )
-        }
-    };
-    (accept.join(" "), decline)
 }
 
-fn role_words(roles: &[PublisherRole]) -> String {
+/// The sentence that says that the page lists the release.
+fn lists_sentence(
+    page: &str,
+    release: &str,
+    roles: &[PublisherRole],
+    language: Language,
+) -> String {
+    let words = role_words(roles, language);
+    let values = [
+        ("page", Value::Text(page)),
+        ("release", Value::Text(release)),
+        ("roles", Value::Text(&words)),
+    ];
+    if words.is_empty() {
+        text::text(language, "inbox-page-lists", &values)
+    } else {
+        text::text(language, "inbox-page-lists-as", &values)
+    }
+}
+
+/// The effect of Accept, as one sentence or more.
+fn accept_text(kind: LinkKind, page: &str, roles: &[PublisherRole], language: Language) -> String {
+    let mut sentences = Vec::new();
+    match kind {
+        // The claim of a person feed has no role.
+        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => {
+            let values = [("page", Value::Text(page))];
+            sentences.push(text::text(language, "inbox-accept-person", &values));
+            sentences.push(text::text(
+                language,
+                "inbox-accept-person-condition",
+                &values,
+            ));
+        }
+        LinkKind::PageListsRelease | LinkKind::ReleaseNamesPage => {
+            for role in roles {
+                let word = publisher::role_word(*role, language);
+                // `role` is not shown. A translation selects a form with it.
+                let values = [
+                    ("page", Value::Text(page)),
+                    ("word", Value::Text(&word)),
+                    ("role", Value::Text(role.as_str())),
+                ];
+                sentences.push(if kind == LinkKind::ReleaseNamesPage {
+                    text::text(language, "inbox-accept-page-lists", &values)
+                } else {
+                    text::text(language, "inbox-accept-release-names", &values)
+                });
+                sentences.push(text::text(language, "inbox-accept-condition", &values));
+            }
+        }
+    }
+    sentences.push(text::text(language, "inbox-no-payment-changes", &[]));
+    sentences.join(" ")
+}
+
+/// The effect of Decline. Decline leaves the side that exists, not the missing
+/// side of the kind.
+fn decline_text(kind: LinkKind, page: &str, language: Language) -> String {
+    let values = [("page", Value::Text(page))];
+    let left = match kind {
+        LinkKind::PageListsRelease => text::text(language, "inbox-decline-release-names", &values),
+        LinkKind::ReleaseNamesPage => text::text(language, "inbox-decline-page-lists", &values),
+        LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => {
+            text::text(language, "inbox-decline-person-lists", &values)
+        }
+    };
+    format!(
+        "{} {left}",
+        text::text(language, "inbox-decline-nothing", &[])
+    )
+}
+
+fn role_words(roles: &[PublisherRole], language: Language) -> String {
     roles
         .iter()
-        .map(|role| {
-            if *role == PublisherRole::Hosting {
-                "publisher"
-            } else {
-                role.as_str()
-            }
-        })
+        .map(|role| publisher::role_word(*role, language))
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -1286,19 +1414,19 @@ fn read_hosted(web: &Web, url: &str) -> Result<Feed, String> {
         .map_err(|error| error.message)
 }
 
-fn verify(web: &Web, link: &WaitingLink) -> Result<Option<(Feed, Vec<PublisherRole>)>, String> {
-    verify_side(
-        |url| read_hosted(web, url),
-        &link.key,
-        link.other(),
-        match link.key.kind {
-            LinkKind::PageListsRelease => &link.page,
-            LinkKind::ReleaseNamesPage
-            | LinkKind::CreditNamesPerson
-            | LinkKind::PersonListsRelease => &link.release,
-        },
-        false,
-    )
+fn verify(
+    web: &Web,
+    key: &LinkKey,
+    page: &LinkFeed,
+    release: &LinkFeed,
+) -> Result<Option<(Feed, Vec<PublisherRole>)>, String> {
+    let (other, own) = match key.kind {
+        LinkKind::PageListsRelease => (release, page),
+        LinkKind::ReleaseNamesPage | LinkKind::CreditNamesPerson | LinkKind::PersonListsRelease => {
+            (page, release)
+        }
+    };
+    verify_side(|url| read_hosted(web, url), key, other, own, false)
 }
 
 fn verify_side(
@@ -1313,10 +1441,12 @@ fn verify_side(
     } else {
         key.kind
     };
-    let url = other
-        .url
-        .as_deref()
-        .ok_or_else(|| format!("The feed of {} has no address.", other.title))?;
+    let url = other.url.as_deref().ok_or_else(|| {
+        format!(
+            "The feed of {} has no address.",
+            shown_title(&other.title, Language::En)
+        )
+    })?;
     let feed = read(url)?;
     if matches!(
         kind,
@@ -1362,9 +1492,10 @@ fn verify_side(
 }
 
 /// Whether the missing side of a link is still missing. An inside link gets
-/// the ID and the kind of the other feed.
+/// the ID of the other feed, and `summary` gets its kind.
 fn still_waits(
-    link: &mut WaitingLink,
+    link: &mut Candidate,
+    summary: &mut String,
     (row, model): (&FeedRow, Option<&Feed>),
     own: &LinkFeed,
     feeds: &[(FeedRow, Option<Feed>)],
@@ -1393,9 +1524,8 @@ fn still_waits(
         }
         link.other_mut().id = Some(other_row.id.0);
         // The user can change the kind after the last read.
-        let word = kind_word(link.other(), feeds, None, language);
-        if !word.is_empty() {
-            link.summary = word;
+        if let Some(word) = kind_word(link.other(), feeds, None, language) {
+            *summary = word;
         }
     }
     !model.is_some_and(|feed| {
@@ -1444,40 +1574,49 @@ pub fn view(
     let feeds = collection_feeds(collection, library)?;
     let owned = collection_guids(&feeds);
     for original in &snapshot.links {
-        let mut link = original.clone();
-        let Some((row, model)) = feeds.iter().find(|(row, _)| row.id == link.feed_id()) else {
+        let mut found = original.clone();
+        let Some((row, model)) = feeds.iter().find(|(row, _)| row.id == found.own_id) else {
             continue;
         };
         // A claim also reads a release that Studio read and never wrote.
         let recorded = match model {
-            None if link.claim.is_some() => recorded_model(collection, row)?,
+            None if found.claim.is_some() => recorded_model(collection, row)?,
             _ => None,
         };
         let model = recorded.as_ref().or(model.as_ref());
-        let own_guid = match link.key.kind {
-            LinkKind::PageListsRelease => &link.page.guid,
+        let own_guid = match found.key.kind {
+            LinkKind::PageListsRelease => &found.page.guid,
             LinkKind::ReleaseNamesPage
             | LinkKind::CreditNamesPerson
-            | LinkKind::PersonListsRelease => &link.release.guid,
+            | LinkKind::PersonListsRelease => &found.release.guid,
         };
         let Some(own) = link_feed(row, model).filter(|feed| &feed.guid == own_guid) else {
             continue;
         };
-        // The snapshot has English words. A claim of a person feed has its
-        // own summary.
-        link.link = claim_words(&link.roles, language);
-        if link.claim.is_none() {
-            link.summary = kind_word(link.other(), &feeds, link.track_count, language);
-        }
-        if !still_waits(&mut link, (row, model), &own, &feeds, &owned, language) {
+        // A claim of a person feed has its own summary.
+        let mut summary = if found.claim.is_some() {
+            text::text(language, "inbox-summary-person-claim", &[])
+        } else {
+            kind_word(found.other(), &feeds, found.track_count, language).unwrap_or_default()
+        };
+        if !still_waits(
+            &mut found,
+            &mut summary,
+            (row, model),
+            &own,
+            &feeds,
+            &owned,
+            language,
+        ) {
             continue;
         }
+        let mut link = WaitingLink::shown(found, summary, language);
         if collection.link_declined(
             &link.key.page_guid,
             &link.key.release_guid,
             link.key.kind.as_str(),
         )? {
-            link.cause = Some("Declined".into());
+            link.cause = Some(text::text(language, "inbox-cause-declined", &[]));
         }
         link.blocked_by = match (link.key.kind, model) {
             (LinkKind::ReleaseNamesPage, Some(feed)) => publisher::remote_role_conflict(
@@ -1485,13 +1624,15 @@ pub fn view(
                 feed,
                 &link.page.remote_item(),
                 &link.roles,
+                language,
             )?,
             _ => None,
         };
         if publisher::check_connector(row).is_err() {
-            link.blocked_by = Some(format!(
-                "{} is not on a connected file host, so Studio cannot add the link.",
-                own.title
+            link.blocked_by = Some(text::text(
+                language,
+                "inbox-blocked-not-on-host",
+                &[("title", Value::Text(&shown_title(&own.title, language)))],
             ));
         }
         link.can_accept = link.cause.is_none() && link.blocked_by.is_none();
@@ -1502,15 +1643,46 @@ pub fn view(
         }
     }
     for mut link in collection.outgoing_links()? {
-        link.summary = kind_word(link.sides().1, &feeds, None, language);
+        show_outgoing(&mut link, &feeds, language);
         if link.confirmed_at.is_some() {
             result.confirmed.push(link);
         } else {
-            link.link = Some(claim_words(&link.roles, language));
             result.waiting_for_them.push(link);
         }
     }
+    show_held_guids(collection, snapshot, &feeds, language, &mut result)?;
+    result.count = result.to_confirm.len() + result.to_repair.len();
+    Ok(result)
+}
+
+/// Give a stored outgoing link its words in `language`. The database keeps its
+/// English words, so this changes the row of one answer only.
+fn show_outgoing(link: &mut OutgoingLink, feeds: &[(FeedRow, Option<Feed>)], language: Language) {
+    link.summary = kind_word(link.sides().1, feeds, None, language).unwrap_or_default();
+    link.sentence = written_sentence(link, language);
+    name_untitled(&mut link.page, language);
+    name_untitled(&mut link.release, language);
+    link.requested_way = link
+        .requested_way
+        .take()
+        .map(|way| shown_way(way, language));
+    if link.confirmed_at.is_none() {
+        link.link = Some(claim_words(&link.roles, language));
+    }
+}
+
+/// Put each held GUID that still counts in its section, with its words in
+/// `language`.
+fn show_held_guids(
+    collection: &Collection,
+    snapshot: &Snapshot,
+    feeds: &[(FeedRow, Option<Feed>)],
+    language: Language,
+    result: &mut Inbox,
+) -> Result<(), InboxError> {
     for proof in &snapshot.held_guids {
+        let mut shown = proof.clone();
+        name_untitled(&mut shown.feed, language);
         let Some(id) = proof.feed.id.map(FeedId) else {
             continue;
         };
@@ -1526,15 +1698,13 @@ pub fn view(
             continue;
         }
         if collection.keeps_guid(id, &proof.feed.guid, &proof.held_address)? {
-            let mut proof = proof.clone();
-            proof.cause = Some("You keep the GUID");
-            result.not_shown_guids.push(proof);
+            shown.cause = Some(text::text(language, "inbox-cause-kept-guid", &[]));
+            result.not_shown_guids.push(shown);
         } else {
-            result.to_repair.push(proof.clone());
+            result.to_repair.push(shown);
         }
     }
-    result.count = result.to_confirm.len() + result.to_repair.len();
-    Ok(result)
+    Ok(())
 }
 
 /// Keep or show a held GUID without changing a feed
@@ -1608,7 +1778,7 @@ pub fn accept(
         else {
             return Err(refused(collection, snapshot, &choice.key, &feeds, &owned)?);
         };
-        let (hosted, roles) = verify(web, link)
+        let (hosted, roles) = verify(web, &link.key, &link.page, &link.release)
             .map_err(InboxError::Invalid)?
             .ok_or_else(gone)?;
         if choice
@@ -1622,7 +1792,10 @@ pub fn accept(
         }
         if let Some(claim) = &link.claim {
             // Accept links only what the last read showed.
-            let credits = |person| release_credits(collection, link, person, &feeds, &owned);
+            let credits = |person| {
+                let url = link.page.url.as_deref();
+                release_credits(collection, link.feed_id(), url, person, &feeds, &owned)
+            };
             let shown = credits(&claim.person)?;
             if hosted.title != claim.person.title || credits(&hosted)? != shown {
                 return Err(InboxError::Invalid(
@@ -1630,25 +1803,30 @@ pub fn accept(
                 ));
             }
             if shown.as_ref() != Some(&claim.credits) {
-                return Err(draft_changed(link));
+                return Err(draft_changed(&link.release));
             }
         }
-        selected.push((link, &choice.roles, hosted));
+        // The view has a word for a feed with no title. The feed must not get it.
+        let other = snapshot
+            .links
+            .iter()
+            .find(|found| found.key == choice.key)
+            .ok_or_else(gone)?
+            .other()
+            .remote_item();
+        selected.push((link, other, &choice.roles, hosted));
     }
     collection.catalog_transaction(|| {
         let mut changed = Vec::new();
-        for (link, roles, hosted) in selected {
+        for (link, other, roles, hosted) in selected {
             let id = link.feed_id();
             let before = collection.draft(id)?;
             match link.key.kind {
-                LinkKind::PageListsRelease => publisher::list_on_page(
-                    collection,
-                    id,
-                    link.release.remote_item(),
-                    Some(roles),
-                )?,
+                LinkKind::PageListsRelease => {
+                    publisher::list_on_page(collection, id, other, Some(roles))?;
+                }
                 LinkKind::ReleaseNamesPage => {
-                    publisher::name_on_release(collection, id, &link.page.remote_item(), roles)?;
+                    publisher::name_on_release(collection, id, &other, roles)?;
                 }
                 LinkKind::CreditNamesPerson => {
                     let row = collection.feed(id)?;
@@ -1658,7 +1836,7 @@ pub fn accept(
                         linked = apply_claim(feed, &row, &hosted, link.page.url.as_deref(), &owned);
                     })?;
                     if !linked {
-                        return Err(draft_changed(link));
+                        return Err(draft_changed(&link.release));
                     }
                 }
                 // The missing side is in a feed outside the collection.
@@ -1679,23 +1857,24 @@ fn gone() -> InboxError {
 
 /// The error of an accept when the draft of the release changed after the last
 /// read.
-fn draft_changed(link: &WaitingLink) -> InboxError {
+fn draft_changed(release: &LinkFeed) -> InboxError {
     InboxError::Invalid(format!(
         "The draft of {} changed after the last read. Refresh the Inbox.",
-        link.release.title
+        shown_title(&release.title, Language::En)
     ))
 }
 
-/// The credits that a claim of `person` links in the release of `link` now.
+/// The credits that a claim of `person` links in the release `id` now.
 /// Gives `None` when the collection does not have the release.
 fn release_credits(
     collection: &Collection,
-    link: &WaitingLink,
+    id: FeedId,
+    page_url: Option<&str>,
     person: &Feed,
     feeds: &[(FeedRow, Option<Feed>)],
     owned: &HashSet<String>,
 ) -> Result<Option<Vec<ClaimedCredit>>, InboxError> {
-    let Some((row, model)) = feeds.iter().find(|(row, _)| row.id == link.feed_id()) else {
+    let Some((row, model)) = feeds.iter().find(|(row, _)| row.id == id) else {
         return Ok(None);
     };
     let recorded = match model {
@@ -1707,7 +1886,7 @@ fn release_credits(
             .as_ref()
             .or(recorded.as_ref())
             .map_or_else(Vec::new, |model| {
-                claimed_credits(model, row, person, link.page.url.as_deref(), owned)
+                claimed_credits(model, row, person, page_url, owned)
             }),
     ))
 }
@@ -1722,10 +1901,17 @@ fn refused(
 ) -> Result<InboxError, InboxError> {
     if let Some(link) = snapshot.links.iter().find(|link| link.key == *key)
         && let Some(claim) = &link.claim
-        && release_credits(collection, link, &claim.person, feeds, owned)?
-            .is_some_and(|credits| credits != claim.credits)
+        && release_credits(
+            collection,
+            link.own_id,
+            link.page.url.as_deref(),
+            &claim.person,
+            feeds,
+            owned,
+        )?
+        .is_some_and(|credits| credits != claim.credits)
     {
-        return Ok(draft_changed(link));
+        return Ok(draft_changed(&link.release));
     }
     Ok(InboxError::Invalid(
         "This link cannot be accepted. Refresh the Inbox.".into(),
@@ -1744,10 +1930,16 @@ pub struct OutgoingLink {
     #[serde(deserialize_with = "read_roles")]
     /// The roles of the written side.
     pub roles: Vec<PublisherRole>,
-    /// The sentence of the written side.
+    /// The sentence of the written side. The database stores it in English,
+    /// and [`view`] makes it again in the language of the request.
     pub sentence: String,
-    /// The kind of the other feed, for example "Release".
+    /// The kind of the other feed, for example "Release". It is stored and
+    /// shown as `sentence` is.
     pub summary: String,
+    /// The name of the credit that links to a person feed. A row from an older
+    /// version has no name.
+    #[serde(default)]
+    pub credit: Option<String>,
     /// The request time in Unix seconds.
     pub requested_at: Option<i64>,
     /// The label of the request way.
@@ -2073,7 +2265,7 @@ fn feed_candidates(
             id: None,
             guid: guid.clone(),
             url: item.feed_url.clone(),
-            title: item.title.clone().unwrap_or_else(|| "Untitled feed".into()),
+            title: item.title.clone().unwrap_or_default(),
             medium: item.medium.clone(),
         };
         let (page_feed, release) = if page {
@@ -2090,33 +2282,46 @@ fn feed_candidates(
             continue;
         }
         let roles = roles_from_rel(item.rel.as_deref().unwrap_or_default());
-        let words = role_words(&roles);
-        let phrase = if words.is_empty() {
-            String::new()
-        } else {
-            format!(" as {words}")
-        };
-        let sentence = if page {
-            format!("{} lists {}{phrase}.", own.title, release.title)
-        } else {
-            format!("{} names {}{phrase}.", own.title, page_feed.title)
-        };
-        // The collection database stores the summary.
+        // The collection database stores the sentence and the summary in
+        // English.
         let other_side = if page { &release } else { &page_feed };
-        let summary = kind_word(other_side, feeds, None, Language::En);
-        candidates.push(OutgoingLink {
+        let summary = kind_word(other_side, feeds, None, Language::En).unwrap_or_default();
+        let mut link = OutgoingLink {
             key,
             page: page_feed,
             release,
             roles,
-            sentence,
+            sentence: String::new(),
             summary,
+            credit: None,
             requested_at: None,
             requested_way: None,
             confirmed_at: None,
             nostr_sent_at: None,
             link: None,
-        });
+        };
+        link.sentence = written_sentence(&link, Language::En);
+        candidates.push(link);
+    }
+}
+
+/// The sentence of the written side of an outgoing link in `language`.
+fn written_sentence(link: &OutgoingLink, language: Language) -> String {
+    let page = shown_title(&link.page.title, language);
+    let release = shown_title(&link.release.title, language);
+    match link.key.kind {
+        LinkKind::PageListsRelease => names_sentence(&release, &page, &link.roles, language),
+        LinkKind::ReleaseNamesPage | LinkKind::CreditNamesPerson => {
+            lists_sentence(&page, &release, &link.roles, language)
+        }
+        LinkKind::PersonListsRelease => text::text(
+            language,
+            "inbox-release-credits",
+            &[
+                ("release", Value::Text(&release)),
+                ("name", Value::Text(link.credit.as_deref().unwrap_or(&page))),
+            ],
+        ),
     }
 }
 
@@ -2235,14 +2440,14 @@ fn person_candidates(
                     .unwrap_or_else(|| credit.name.clone()),
                 medium: Some("person".into()),
             };
-            candidates.push(OutgoingLink {
+            // The collection database stores the sentence and the summary in
+            // English.
+            let summary = kind_word(&page, feeds, None, Language::En).unwrap_or_default();
+            let mut link = OutgoingLink {
                 key,
-                sentence: format!(
-                    "{} credits {} with a link to this person feed.",
-                    own.title, credit.name
-                ),
-                // The collection database stores the summary.
-                summary: kind_word(&page, feeds, None, Language::En),
+                sentence: String::new(),
+                summary,
+                credit: Some(credit.name.clone()),
                 page,
                 release: own.clone(),
                 roles: Vec::new(),
@@ -2251,7 +2456,9 @@ fn person_candidates(
                 confirmed_at: None,
                 nostr_sent_at: None,
                 link: None,
-            });
+            };
+            link.sentence = written_sentence(&link, Language::En);
+            candidates.push(link);
         }
     }
 }
@@ -2327,14 +2534,14 @@ pub(crate) fn record_written_links(
     })
 }
 
-/// The kind word of the other feed of a link (ADR 0356 item 8). An empty text
-/// says that Studio does not know the kind.
+/// The kind word of the other feed of a link (ADR 0356 item 8). `None` says
+/// that Studio does not know the kind.
 fn kind_word(
     other: &LinkFeed,
     feeds: &[(FeedRow, Option<Feed>)],
     track_count: Option<usize>,
     language: Language,
-) -> String {
+) -> Option<String> {
     let guid = Some(other.guid.as_str());
     let matching: Vec<_> = feeds
         .iter()
@@ -2365,24 +2572,23 @@ fn kind_word(
         .as_deref()
         .or_else(|| model.and_then(|feed| feed.medium.as_deref()))
         .or_else(|| found.and_then(|(row, _)| row.medium.as_deref()));
-    let word = match medium {
-        None => "",
-        Some(medium) if person_feed::is_person_medium(Some(medium)) => "Person feed",
-        Some(medium) => match crate::medium_problem::edited_medium(medium) {
-            Some("music") => {
-                return resolve_known_release_kind(
-                    found.and_then(|(row, _)| row.release_kind.as_deref()),
-                    track_count.or_else(|| model.map(|feed| feed.items.len())),
-                )
-                .map_or_else(String::new, |kind| kind.label(language));
-            }
-            Some("musicL") => "Playlist",
-            Some("publisher") => "Page",
-            Some("podcast") => "Podcast",
-            _ => "Feed",
-        },
-    };
-    word.to_owned()
+    let medium = medium?;
+    if person_feed::is_person_medium(Some(medium)) {
+        return Some(text::text(language, "inbox-kind-person-feed", &[]));
+    }
+    Some(match crate::medium_problem::edited_medium(medium) {
+        Some("music") => {
+            return resolve_known_release_kind(
+                found.and_then(|(row, _)| row.release_kind.as_deref()),
+                track_count.or_else(|| model.map(|feed| feed.items.len())),
+            )
+            .map(|kind| kind.label(language));
+        }
+        Some("musicL") => text::text(language, "inbox-kind-playlist", &[]),
+        Some("publisher") => text::text(language, "inbox-kind-page", &[]),
+        Some("podcast") => text::text(language, "inbox-kind-podcast", &[]),
+        _ => text::text(language, "inbox-kind-feed", &[]),
+    })
 }
 
 /// The words of a claim with the roles of the link (ADR 0333 item 7).
@@ -2418,7 +2624,7 @@ pub struct ContactWay {
     /// The contact way identifier.
     pub way: &'static str,
     /// The contact way label.
-    pub label: &'static str,
+    pub label: String,
     /// The contact address, when one exists.
     pub address: Option<String>,
     /// The address that opens the contact app.
@@ -2459,25 +2665,34 @@ fn outgoing_link(collection: &Collection, key: &LinkKey) -> Result<OutgoingLink,
 
 /// Read the contact ways of the other feed
 ///
+/// The request goes to a different person, so its text, subject and body stay
+/// English. The other words are in `language`.
+///
 /// # Errors
 /// Gives an error when the collection or the link cannot be read.
-fn contact_read(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Contact, InboxError> {
+fn contact_read(
+    collection: &Collection,
+    web: &Web,
+    key: &LinkKey,
+    language: Language,
+) -> Result<Contact, InboxError> {
     let link = outgoing_link(collection, key)?;
     let (own, other) = link.sides();
-    let words = role_words(&link.roles);
+    let words = role_words(&link.roles, Language::En);
     let phrase = if words.is_empty() {
         String::new()
     } else {
         format!(" as {words}")
     };
-    let text = format!(
-        "{} links to {}{phrase}. Studio, or each tool with an Inbox, can confirm it.",
-        own.title, other.title
+    let other_title = shown_title(&other.title, Language::En);
+    let request_text = format!(
+        "{} links to {other_title}{phrase}. Studio, or each tool with an Inbox, can confirm it.",
+        shown_title(&own.title, Language::En)
     );
     let mut result = Contact {
-        title: other.title.clone(),
-        sentence: link.sentence.clone(),
-        text,
+        title: shown_title(&other.title, language),
+        sentence: written_sentence(&link, language),
+        text: request_text,
         ways: Vec::new(),
         request: LinkRequest {
             version: 1,
@@ -2493,7 +2708,7 @@ fn contact_read(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Con
     let read = other
         .url
         .as_deref()
-        .ok_or_else(|| "The other feed has no address.".to_owned())
+        .ok_or_else(|| text::text(language, "inbox-contact-no-address", &[]))
         .and_then(|url| discover::read_feed(web, url).map_err(|error| error.message));
     match read {
         Ok(read) if publisher::has_podcast_guid(&read.feed, &other.guid) => {
@@ -2519,7 +2734,7 @@ fn contact_read(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Con
                 let url = format!(
                     "mailto:{}?subject={}&body={}",
                     encode(&address).replace("%40", "@"),
-                    encode(&format!("Confirm a link to {}", other.title)),
+                    encode(&format!("Confirm a link to {other_title}")),
                     encode(
                         &result
                             .text
@@ -2531,7 +2746,7 @@ fn contact_read(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Con
                 result.ways.push(ContactWay {
                     nostr: None,
                     way: "email",
-                    label: "Email",
+                    label: text::text(language, "inbox-way-email", &[]),
                     address: Some(address),
                     url: Some(url),
                 });
@@ -2542,19 +2757,22 @@ fn contact_read(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Con
                 result.ways.push(ContactWay {
                     nostr: None,
                     way: "website",
-                    label: "Website",
+                    label: text::text(language, "inbox-way-website", &[]),
                     url: Some(address.clone()),
                     address: Some(address),
                 });
             }
         }
-        Ok(_) => result.error = Some("The other feed has a different GUID.".into()),
+        Ok(_) => {
+            result.error = Some(text::text(language, "inbox-contact-different-guid", &[]));
+        }
         Err(error) => result.error = Some(error),
     }
     result.ways.push(ContactWay {
         nostr: None,
         way: "music_index",
-        label: "Music Index",
+        // A product name.
+        label: "Music Index".to_owned(),
         address: None,
         url: None,
     });
@@ -2583,6 +2801,16 @@ fn encode(value: &str) -> String {
         }
     }
     encoded
+}
+
+/// The label of a stored request way in `language`. The database stores the
+/// English label, and "Nostr" is a name.
+fn shown_way(way: String, language: Language) -> String {
+    match way.as_str() {
+        "Email" => text::text(language, "inbox-way-email", &[]),
+        "Website" => text::text(language, "inbox-way-website", &[]),
+        _ => way,
+    }
 }
 
 /// Record the time and way of a request

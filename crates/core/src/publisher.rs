@@ -8,7 +8,7 @@
 //! caller starts each draft before the call.
 
 use musicindex_language::Language;
-use musicindex_publisher::roles::{agreed_values_label, rel_set};
+use musicindex_publisher::roles::{KnownRole, agreed_values_label, rel_set};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::fmt;
@@ -20,6 +20,7 @@ use crate::collection::{
 use crate::feed::{Entry, Feed, Publisher, RemoteItem};
 use crate::library::Library;
 use crate::pipeline::{self, PipelineError};
+use crate::text::{self, Value};
 
 mod credits;
 pub use credits::{
@@ -626,7 +627,8 @@ pub fn name_on_release(
     };
     check_named(&target, "page")?;
     let (feed, _) = pipeline::draft_model(collection, release)?;
-    if let Some(message) = remote_role_conflict(collection, &feed, page, requested)? {
+    // An error stays English.
+    if let Some(message) = remote_role_conflict(collection, &feed, page, requested, Language::En)? {
         return Err(PublisherError::new(PublisherErrorKind::RoleTaken, message));
     }
     let base = pipeline::draft_base_model(collection, release)?;
@@ -649,7 +651,16 @@ pub fn name_on_release(
     Ok(())
 }
 
-/// Name an existing page that prevents a remote link.
+/// The word of a role inside a sentence: the screen word of the shared crate
+/// in lower case.
+pub(crate) fn role_word(role: PublisherRole, language: Language) -> String {
+    KnownRole::from_word(role.as_str()).map_or_else(
+        || role.as_str().to_owned(),
+        |known| known.screen_word(language).to_lowercase(),
+    )
+}
+
+/// Name an existing page that prevents a remote link, in `language`.
 ///
 /// # Errors
 ///
@@ -659,13 +670,14 @@ pub fn remote_role_conflict(
     feed: &Feed,
     page: &RemoteItem,
     requested: &[PublisherRole],
+    language: Language,
 ) -> Result<Option<String>, PublisherError> {
     let target = Party {
         guid: page.feed_guid.clone(),
         url: page.feed_url.clone(),
         title: page.title.clone(),
     };
-    role_conflict(collection, feed, Some(&target), requested)
+    role_conflict(collection, feed, Some(&target), requested, language)
 }
 
 fn selected_link_roles(
@@ -867,7 +879,14 @@ pub fn check_role_available(
         None => None,
     };
     let (feed, _) = pipeline::draft_model(collection, release)?;
-    if let Some(message) = role_conflict(collection, &feed, publisher_party.as_ref(), requested)? {
+    // An error stays English.
+    if let Some(message) = role_conflict(
+        collection,
+        &feed,
+        publisher_party.as_ref(),
+        requested,
+        Language::En,
+    )? {
         return Err(PublisherError::new(PublisherErrorKind::RoleTaken, message));
     }
     Ok(())
@@ -878,14 +897,15 @@ fn role_conflict(
     release_feed: &Feed,
     publisher_party: Option<&Party>,
     requested: &[PublisherRole],
+    language: Language,
 ) -> Result<Option<String>, PublisherError> {
     let Some(links) = &release_feed.publisher else {
         return Ok(None);
     };
-    for (role, role_name) in [
-        (PublisherRole::Artist, "artist"),
-        (PublisherRole::Label, "label"),
-        (PublisherRole::Hosting, "publisher"),
+    for role in [
+        PublisherRole::Artist,
+        PublisherRole::Label,
+        PublisherRole::Hosting,
     ] {
         if !requested.contains(&role) {
             continue;
@@ -895,10 +915,26 @@ fn role_conflict(
                 && publisher_party.is_none_or(|own| !names(&item.value, own))
         });
         if let Some(item) = taken {
-            let page = page_title(collection, &item.value)?;
-            let release_title = release_feed.title.as_deref().unwrap_or("This release");
+            let page = page_title(collection, &item.value, language)?;
+            let release_title = release_feed
+                .title
+                .clone()
+                .unwrap_or_else(|| text::text(language, "name-this-release", &[]));
+            let word = role_word(role, language);
             return Ok(Some(format!(
-                "{release_title} already has the {role_name} page {page}. Change it in the fields of the release."
+                "{} {}",
+                text::text(
+                    language,
+                    "publisher-role-taken",
+                    &[
+                        ("release", Value::Text(&release_title)),
+                        ("page", Value::Text(&page)),
+                        ("word", Value::Text(&word)),
+                        // Not shown. A translation selects a form with it.
+                        ("role", Value::Text(role.as_str())),
+                    ]
+                ),
+                text::text(language, "publisher-role-change-in-release", &[])
             )));
         }
     }
@@ -908,7 +944,11 @@ fn role_conflict(
 /// The name of the page that a link item names: the title of the item, or
 /// the title of the page in the collection. A page outside Studio with no
 /// title gives its address.
-fn page_title(collection: &Collection, item: &RemoteItem) -> Result<String, PublisherError> {
+fn page_title(
+    collection: &Collection,
+    item: &RemoteItem,
+    language: Language,
+) -> Result<String, PublisherError> {
     if let Some(title) = item.title.as_deref().filter(|title| !title.is_empty()) {
         return Ok(title.to_owned());
     }
@@ -927,7 +967,7 @@ fn page_title(collection: &Collection, item: &RemoteItem) -> Result<String, Publ
         .feed_url
         .clone()
         .or_else(|| item.feed_guid.clone())
-        .unwrap_or_else(|| "outside Studio".to_owned()))
+        .unwrap_or_else(|| text::text(language, "name-outside-studio", &[])))
 }
 
 fn sort_publisher_links(publisher: &mut Publisher) {

@@ -9,6 +9,9 @@ untitled-track = Untitled track
 untitled-episode = Untitled episode
 value-guid-not-known = not known
 value-address-not-known = not known
+untitled-feed = Untitled feed
+name-this-release = This release
+name-outside-studio = outside Studio
 
 # Places of an address field or a Nostr key field (ADR 0245 item 3).
 place-join = { $first } · { $second }
@@ -145,3 +148,88 @@ value-no = No
 review-file-uploads = Studio uploads { $url } with this write.
 review-file-missing = { $url } is not on the file host.
 review-file-at-old-address = Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed.
+
+# The Inbox: the sentence of one link. { $roles } is a list of role words.
+inbox-release-names = { $release } names { $page }.
+inbox-release-names-as = { $release } names { $page } as { $roles }.
+inbox-page-lists = { $page } lists { $release }.
+inbox-page-lists-as = { $page } lists { $release } as { $roles }.
+inbox-person-feed-lists = The person feed of { $page } lists { $release }.
+inbox-person-credit-links = The credit of { $page } on { $release } links to this person feed.
+inbox-release-credits = { $release } credits { $name } with a link to this person feed.
+
+# The Inbox: the kind of the other feed.
+inbox-kind-person-feed = Person feed
+inbox-kind-playlist = Playlist
+inbox-kind-page = Page
+inbox-kind-podcast = Podcast
+inbox-kind-feed = Feed
+inbox-summary-person-claim = Person feed → your release · credit
+
+# The Inbox: the facts about the other feed.
+inbox-fact-feed-on-host = Feed on { $host }.
+inbox-fact-no-feed-on-that-host = You have no feed on that host.
+inbox-fact-host-of-your-feeds = Feed on { $host }, the host of { $count } of your feeds
+inbox-fact-nothing-in-common = No website, no Nostr key, no person in common with you
+inbox-fact-nostr-key = Has a Nostr key of { $name } from your People list
+inbox-fact-credit = Credits { $name } from your People list
+inbox-fact-pays-others = { $count ->
+    [one] Its value block pays { $count } addresses that are not yours
+   *[other] Its value block pays { $count } addresses that are not yours
+ }
+inbox-fact-pays = Its value block pays { $names }
+
+# The Inbox: the proof of a link.
+inbox-proof-names-page = Its hosted file names your page.
+inbox-proof-lists-release = Its hosted file lists your release.
+
+# The Inbox: the effect of Accept. { $word } is the word of the role. { $role }
+# is not shown, and it selects a form.
+inbox-accept-page-lists = { $page } lists this release, and apps show { $page } as its { $word }.
+inbox-accept-release-names = This release names { $page }, and apps show { $page } as its { $word }.
+inbox-accept-condition = { $role ->
+    [label] Accept only if { $page } released it.
+    [hosting] Accept only if { $page } publishes it.
+    [curator] Accept only if { $page } selected it.
+    [producer] Accept only if { $page } produced it.
+    [host] Accept only if { $page } hosts it.
+    [author] Accept only if { $page } wrote it.
+    [network] Accept only if it belongs to { $page }.
+    [sponsor] Accept only if { $page } sponsors it.
+   *[artist] Accept only if { $page } made it.
+ }
+inbox-accept-person = { $page } lists this release, and apps show the credit of { $page } as confirmed.
+inbox-accept-person-condition = Accept only if this feed is the feed of the person that you credit.
+inbox-no-payment-changes = No payment changes.
+
+# The Inbox: the effect of Decline.
+inbox-decline-nothing = Studio writes nothing.
+inbox-decline-release-names = The release still names { $page }, but apps show it only as a claim.
+inbox-decline-page-lists = { $page } still lists the release, but apps show it only as a claim.
+inbox-decline-person-lists = The person feed still lists the release, but apps show it only as a claim.
+
+# The Inbox: the cause of a row that Studio cannot accept or does not show.
+inbox-cause-declined = Declined
+inbox-cause-kept-guid = You keep the GUID
+inbox-blocked-not-on-host = { $title } is not on a connected file host, so Studio cannot add the link.
+
+# A role that a different page has. { $word } is the word of the role. { $role }
+# is not shown, and it selects a form.
+publisher-role-taken = { $release } already has the { $word } page { $page }.
+publisher-role-change-in-release = Change it in the fields of the release.
+
+# The Inbox: the ways to ask the other feed.
+inbox-way-email = Email
+inbox-way-website = Website
+inbox-contact-no-address = The other feed has no address.
+inbox-contact-different-guid = The other feed has a different GUID.
+
+# The Inbox: the cause when Studio cannot send by Nostr.
+inbox-nostr-add-page = Add a publisher page to { $title } to send by Nostr.
+inbox-nostr-page-outside = { $page } is not in Studio.
+inbox-nostr-page-only = Studio sends by Nostr only from a publisher page in Studio.
+inbox-nostr-unreadable = Studio cannot read the written copy of { $title }.
+inbox-nostr-add-key = Add a Nostr key to { $title } to send by Nostr.
+inbox-nostr-needs-secret = To send by Nostr, Studio needs the secret of { $key }.
+inbox-nostr-add-secret = Add it to a file host, or connect a signer with that key.
+inbox-nostr-no-relays = { $title } has no list of relays for messages, so Studio cannot send by Nostr.

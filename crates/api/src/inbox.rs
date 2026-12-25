@@ -194,10 +194,15 @@ pub(crate) async fn accept(
     .await
 }
 
-pub(crate) async fn contact(State(shared): State<Shared>, Json(key): Json<LinkKey>) -> ApiResult {
+pub(crate) async fn contact(
+    State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
+    Json(key): Json<LinkKey>,
+) -> ApiResult {
     blocking(shared, move |w| {
         let library = w.library().ok();
-        to_json(inbox::contact(&contact_context(w, library.as_ref()), &key)?)
+        let context = contact_context(w, library.as_ref());
+        to_json(inbox::contact(&context, &key, language)?)
     })
     .await
 }

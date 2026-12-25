@@ -1,10 +1,12 @@
 //! The Nostr contact way and its NIP-17 request.
 
 use ::nostr::prelude::{Event, Keys, Kind, PublicKey, Tag, Timestamp, UnsignedEvent};
+use musicindex_language::Language;
 use serde::Serialize;
 
 use super::{
     Contact, ContactWay, InboxError, LinkKey, contact_read, now, outgoing_link, requested,
+    shown_title,
 };
 use crate::collection::{Collection, FeedId};
 use crate::connector::{self, relay};
@@ -14,6 +16,7 @@ use crate::net::NetPolicy;
 use crate::nip46::{self, RemoteSigner};
 use crate::nostr_events::{LOOKUP_RELAYS, npub_text, parse_public_key, sign_with_keys};
 use crate::pipeline;
+use crate::text::{self, Value};
 use crate::vault::OpenVault;
 use crate::web::Web;
 
@@ -177,11 +180,43 @@ fn master_publisher(cx: &ContactContext<'_>, own: &super::LinkFeed) -> Result<Ma
     )
 }
 
+/// The title and the written copy of the page that sends the request, or the
+/// cause, in `language`, why there is none.
+fn sending_page(
+    master: Master,
+    own_title: &str,
+    language: Language,
+) -> Result<(String, Box<crate::feed::Feed>), String> {
+    match master {
+        Master::Page(title, model) => Ok((shown_title(&title, language), model)),
+        Master::NoPublisher => Err(text::text(
+            language,
+            "inbox-nostr-add-page",
+            &[("title", Value::Text(&shown_title(own_title, language)))],
+        )),
+        Master::Outside(page) => Err(format!(
+            "{} {}",
+            text::text(
+                language,
+                "inbox-nostr-page-outside",
+                &[("page", Value::Text(&shown_title(&page, language)))]
+            ),
+            text::text(language, "inbox-nostr-page-only", &[])
+        )),
+        Master::Unreadable(title) => Err(text::text(
+            language,
+            "inbox-nostr-unreadable",
+            &[("title", Value::Text(&shown_title(&title, language)))],
+        )),
+    }
+}
+
 fn prepare<'a>(
     cx: &ContactContext<'a>,
     key: &LinkKey,
+    language: Language,
 ) -> Result<(Contact, Option<Prepared<'a>>), InboxError> {
-    let mut contact = contact_read(cx.collection, cx.web, key)?;
+    let mut contact = contact_read(cx.collection, cx.web, key, language)?;
     let link = outgoing_link(cx.collection, key)?;
     let (own, other) = link.sides();
     let receiver = contact.receiver_key.clone().or_else(|| {
@@ -197,23 +232,10 @@ fn prepare<'a>(
         return Ok((contact, None));
     };
     let receiver = parse_public_key(&receiver_text).map_err(invalid)?;
-    let (title, model) = match master_publisher(cx, own)? {
-        Master::Page(title, model) => (title, model),
-        Master::NoPublisher => {
-            contact.nostr_reason = Some(format!(
-                "Add a publisher page to {} to send by Nostr.",
-                own.title
-            ));
-            return Ok((contact, None));
-        }
-        Master::Outside(page) => {
-            contact.nostr_reason = Some(format!(
-                "{page} is not in Studio. Studio sends by Nostr only from a publisher page in Studio."
-            ));
-            return Ok((contact, None));
-        }
-        Master::Unreadable(title) => {
-            contact.nostr_reason = Some(format!("Studio cannot read the written copy of {title}."));
+    let (title, model) = match sending_page(master_publisher(cx, own)?, &own.title, language) {
+        Ok(page) => page,
+        Err(reason) => {
+            contact.nostr_reason = Some(reason);
             return Ok((contact, None));
         }
     };
@@ -222,7 +244,11 @@ fn prepare<'a>(
         .next()
         .map(|(_, key)| key);
     let Some(sender_text) = sender_text else {
-        contact.nostr_reason = Some(format!("Add a Nostr key to {title} to send by Nostr."));
+        contact.nostr_reason = Some(text::text(
+            language,
+            "inbox-nostr-add-key",
+            &[("title", Value::Text(&title))],
+        ));
         return Ok((contact, None));
     };
     let sender_key = parse_public_key(&sender_text).map_err(invalid)?;
@@ -239,7 +265,13 @@ fn prepare<'a>(
     } else {
         let short = musicindex_value::short_address(&sender_text);
         contact.nostr_reason = Some(format!(
-            "To send by Nostr, Studio needs the secret of {short}. Add it to a file host, or connect a signer with that key."
+            "{} {}",
+            text::text(
+                language,
+                "inbox-nostr-needs-secret",
+                &[("key", Value::Text(&short))]
+            ),
+            text::text(language, "inbox-nostr-add-secret", &[])
         ));
         return Ok((contact, None));
     };
@@ -247,16 +279,18 @@ fn prepare<'a>(
         .map(|lists| lists.message_relays.into_iter().take(3).collect::<Vec<_>>())
         .unwrap_or_default();
     if relays.is_empty() {
-        contact.nostr_reason = Some(format!(
-            "{} has no list of relays for messages, so Studio cannot send by Nostr.",
-            other.title
+        contact.nostr_reason = Some(text::text(
+            language,
+            "inbox-nostr-no-relays",
+            &[("title", Value::Text(&shown_title(&other.title, language)))],
         ));
         return Ok((contact, None));
     }
     let requested_at = link.nostr_sent_at;
     let way = ContactWay {
         way: "nostr",
-        label: "Nostr",
+        // The name of a protocol.
+        label: "Nostr".to_owned(),
         address: None,
         url: None,
         nostr: Some(NostrWay {
@@ -282,8 +316,12 @@ fn prepare<'a>(
 ///
 /// # Errors
 /// Gives an Inbox error when the collection or written link cannot be read.
-pub fn contact(cx: &ContactContext<'_>, key: &LinkKey) -> Result<Contact, InboxError> {
-    prepare(cx, key).map(|(contact, _)| contact)
+pub fn contact(
+    cx: &ContactContext<'_>,
+    key: &LinkKey,
+    language: Language,
+) -> Result<Contact, InboxError> {
+    prepare(cx, key, language).map(|(contact, _)| contact)
 }
 
 fn random_time() -> Result<Timestamp, InboxError> {
@@ -347,7 +385,8 @@ fn gift_wrap(contact: &Contact, prepared: &Prepared<'_>) -> Result<Event, InboxE
 /// Gives an Inbox error when the way is not available or Studio cannot send.
 /// A send before the permitted time also gives an error.
 pub fn send(cx: &ContactContext<'_>, key: &LinkKey) -> Result<(), InboxError> {
-    let (contact, prepared) = prepare(cx, key)?;
+    // The user does not see these words.
+    let (contact, prepared) = prepare(cx, key, Language::En)?;
     let prepared = prepared.ok_or_else(|| invalid("The Nostr way is not available."))?;
     if contact
         .ways

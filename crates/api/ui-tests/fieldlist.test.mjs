@@ -18,7 +18,7 @@ test('the rows of the core give a label, a line and the text to put in', () => {
   assert.deepEqual(listRows(null), []);
 });
 
-test('artist and release names use their own routes and sources', () => {
+test('artist, release and host names use their own routes and sources', () => {
   const artist = { ...fieldAnswer, names: { field: 'artist:', prefix: 'th' } };
   assert.deepEqual(nameRequest(artist), { path: '/musicindex/artist-names?from=th', source: 'Artist on Music Index' });
   const names = [{ name: 'The Ben', insert: '"The Ben"' }];
@@ -29,14 +29,17 @@ test('artist and release names use their own routes and sources', () => {
   const release = { ...artist, rows: [], names: { field: 'release:', prefix: 'a &' } };
   assert.deepEqual(nameRequest(release), { path: '/musicindex/release-titles?from=a%20%26', source: 'Release on Music Index' });
   assert.deepEqual(listRows(release, names), [{ label: 'The Ben', line: 'Release on Music Index', insert: '"The Ben"' }]);
-  for (const field of ['artist:', 'release:']) {
+  const host = { ...artist, rows: [], names: { field: 'host:', prefix: 'wav' } };
+  assert.deepEqual(nameRequest(host), { path: '/musicindex/hosts?from=wav', source: 'Host name on Music Index' });
+  for (const field of ['artist:', 'release:', 'host:']) {
     assert.equal(nameRequest({ names: { field, prefix: '' } }), null);
   }
-  for (const field of ['playlist:', 'host:']) {
-    const answer = { ...release, names: { field, prefix: 'ab' } };
-    assert.equal(nameRequest(answer), null);
-    assert.deepEqual(listRows(answer, names), []);
-  }
+  const wrong = { ...host, error: 'Use host: one time.' };
+  assert.equal(nameRequest(wrong), null);
+  assert.deepEqual(listRows(wrong, names), []);
+  const playlist = { ...release, names: { field: 'playlist:', prefix: 'ab' } };
+  assert.equal(nameRequest(playlist), null);
+  assert.deepEqual(listRows(playlist, names), []);
 });
 
 test('a row replaces the range that the core gave, and the cursor follows it', () => {

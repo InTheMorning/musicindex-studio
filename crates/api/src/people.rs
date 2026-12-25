@@ -1117,7 +1117,7 @@ pub(crate) async fn field_rows(Query(query): Query<FieldsQuery>) -> ApiResult {
     Ok(Json(json!(field_list(&query.q, cursor, scope))))
 }
 
-/// The prefix for artist names or release titles.
+/// The prefix for artist names, release titles or hosts.
 #[derive(Deserialize)]
 pub(crate) struct NamePrefixQuery {
     #[serde(default)]
@@ -1140,6 +1140,14 @@ pub(crate) async fn release_titles(
     Query(query): Query<NamePrefixQuery>,
 ) -> ApiResult {
     index_names(shared, query, MusicIndex::release_titles).await
+}
+
+/// The feed hosts that start with the typed prefix.
+pub(crate) async fn hosts(
+    State(shared): State<Shared>,
+    Query(query): Query<NamePrefixQuery>,
+) -> ApiResult {
+    index_names(shared, query, MusicIndex::hosts).await
 }
 
 async fn index_names(

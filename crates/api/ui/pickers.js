@@ -93,7 +93,8 @@ export function useFieldList({ id, value, setValue, scope = null }) {
   // The selection stays on its row. It ends when a different row takes that place.
   const selected = markedRow(rows, mark, current);
   const setSelected = (index) => setMark(index === null ? null : { index, insert: rows[index].insert });
-  const error = open && answer ? answer.error : null;
+  // A placeholder is not a text of the person, so it shows no error.
+  const error = open && answer && query === text ? answer.error : null;
   const shows = rows.length > 0 || Boolean(error);
   const place = useListPlace(id, shows);
   const readCursor = (e) => setCursor(e.target.selectionStart);

@@ -59,7 +59,7 @@ function findSheet({ request, type = 'publisher', feeds = [], embedded = false, 
   const added = [];
   const reloaded = [];
   const sheet = render({
-    open: true, type, role: 'artist', feeds, embedded, parentOpen, query: '', onOpen: (id) => opened.push(id),
+    open: true, type, role: 'artist', feeds, embedded, parentOpen, fields: { query: '', open: false }, onOpen: (id) => opened.push(id),
     onPick: (value) => picked.push(value), onAdded: (value) => added.push(value),
     onImported: () => reloaded.push(true),
   });

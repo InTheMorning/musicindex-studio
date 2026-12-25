@@ -2894,7 +2894,13 @@ Opinion of the main session: correct items 1 and 3 together, because each is a s
 
 Items 1 and 3 are corrected on 2026-12-23. The error message is now an option of the one list box, which a person cannot select. The field names the list box only while the list shows. The list scrolls to the selected row.
 
-Item 4 is corrected on 2026-12-25. A selection is only valid for the text that made its rows. After the text changes, no row is selected, and Enter runs the search. Item 2 stays open.
+Item 4 is corrected on 2026-12-25. A selection is only valid for the text that made its rows. After the text changes, no row is selected, and Enter runs the search.
+
+Item 2 is corrected on 2026-12-25. After `host:`, the list shows the hosts of Music Index that start with the typed text ([ADR 0374](../adr/0374-interface-components.md) item 44). An error in the field at the cursor now stops the request for names. The Add sheets with a search of Music Index in an artist, label or publisher page now have the field list too. The sheet **Add release** of an artist page searches only the collection, so it has no field list. The changed sheets open at full height, and their search field stays at the top (ADR 0374 item 49).
+
+Four older defects are corrected in the same change. The search for a page now shows its error or its note when the field list is closed. It also shows the empty message of ADR 0374 item 50. The notice of a field error now gives the cause, and it no longer says to restart Studio. The selected example of a new field, such as "host name", no longer gives an error.
+
+Operator choice (made by the main session, open for a reversal): an error in a different field does not stop the request for names. If a request for names fails, the list shows no names and no error.
 
 ### Finding 226: a tinted button has a low contrast in a notice, on a changed row and during a press
 

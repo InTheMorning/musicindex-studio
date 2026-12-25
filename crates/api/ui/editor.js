@@ -4066,7 +4066,10 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
   const ref = useSheet(true);
   const { busy, error, run } = useAction();
   const [selected, setSelected] = useState(() => releases ? addReleasesSheet(feeds, page).selectedIds : []);
-  const [query, setQuery] = useState('');
+  const [text, setQuery] = useState('');
+  // The releases come only from the collection, so their field has no field list.
+  const fields = useFieldList({ id: 'catalog-add-search', value: text, setValue: setQuery });
+  const query = releases ? text : fields.query;
   const releaseView = releases ? addReleasesSheet(feeds, page, query, selected) : null;
   const view = releases ? {
     ...releaseView,
@@ -4088,12 +4091,12 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
     await onMoved(answer, selectedIds);
     if (ref.current) ref.current.close();
   });
-  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="gather-pages-title" onClose=${onClose}>
+  return html`<dialog ref=${ref} class=${releases ? 'sheet small' : 'sheet small search-sheet'} aria-labelledby="gather-pages-title" onClose=${onClose}>
     <header><h2 id="gather-pages-title">${view.title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body"><div class="form">
-      <${Field} id="catalog-add-search" label=${releases ? 'Name' : 'Search'} type="search" placeholder="Name" autofocus
-        value=${query} onInput=${(event) => setQuery(event.target.value)} />
+      <div class=${releases ? undefined : 'pinned-form'}><${Field} id="catalog-add-search" label=${releases ? 'Name' : 'Search'} type="search" placeholder="Name" autofocus
+        value=${text} ...${releases ? { onInput: (event) => setQuery(event.target.value) } : fields.input}>${!releases && fields.list}<//></div>
       ${groups.map((group, index) => html`<section class="page-section" aria-labelledby=${`catalog-add-collection-${index}`}>
         <h3 id=${`catalog-add-collection-${index}`} class="page-change-heading">${group.title}</h3>
         <div class="group rows">${group.rows.map((row) => html`<${FeedCheckRow} key=${row.id} title=${row.title}
@@ -4102,7 +4105,7 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
       </section>`)}
       ${!releases && html`<section class="page-section" aria-labelledby="catalog-add-index">
         <h3 id="catalog-add-index" class="page-change-heading">On Music Index</h3>
-        ${renderSearch(query, () => ref.current?.open === true)}
+        ${renderSearch(fields, () => ref.current?.open === true)}
       </section>`}
       <section class="page-section" aria-labelledby=${releases ? undefined : 'catalog-add-new'} aria-label=${releases ? 'New' : undefined}>
         ${!releases && html`<h3 id="catalog-add-new" class="page-change-heading">New</h3>`}

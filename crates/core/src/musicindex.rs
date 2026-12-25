@@ -227,6 +227,12 @@ struct ReleaseTitleRow {
     title: Option<String>,
 }
 
+/// One row of `GET /v1/hosts`.
+#[derive(Deserialize)]
+struct HostRow {
+    host: String,
+}
+
 /// The most pages of copies that one read follows.
 pub const COPIES_PAGE_CAP: usize = 20;
 
@@ -404,7 +410,7 @@ pub struct Utf16Range {
 /// The field and the typed prefix of the names that the UI can ask for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NameQuery {
-    /// The token of the field: `artist:`, `release:` or `playlist:`.
+    /// The token of the field: `artist:`, `release:` or `host:`.
     pub field: &'static str,
     /// The typed text of the value. The crate has read its quotes.
     pub prefix: String,
@@ -1510,6 +1516,22 @@ impl MusicIndex {
         })
     }
 
+    /// Gives up to 8 feed hosts that start with the prefix, for the rows after
+    /// `host:` (musicindex ADR 0118 R-QUERY-7 item 2). The filter and order
+    /// follow `artist_names`. A node without the capability `host_list` answers
+    /// 404, and then there are no rows. The rows do not give `feed_count`,
+    /// because it counts no subdomain and a `host:` search does.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`WebError`] when the request fails or its answer cannot decode.
+    pub fn hosts(&self, prefix: &str) -> Result<Vec<String>, WebError> {
+        match self.names_by_prefix("/v1/hosts", prefix, |row: HostRow| Some(row.host)) {
+            Err(error) if error.status() == Some(404) => Ok(Vec::new()),
+            answer => answer,
+        }
+    }
+
     fn names_by_prefix<Row: serde::de::DeserializeOwned>(
         &self,
         path: &str,
@@ -1517,7 +1539,8 @@ impl MusicIndex {
         name_of: impl FnMut(Row) -> Option<String>,
     ) -> Result<Vec<String>, WebError> {
         const MOST: usize = 8;
-        if prefix.is_empty() {
+        let wanted = musicindex_search::name_order::fold_marks(prefix);
+        if wanted.is_empty() {
             return Ok(Vec::new());
         }
         let url = format!("{}{path}", self.base);
@@ -1531,7 +1554,6 @@ impl MusicIndex {
             .map_err(WebError::for_index)?
             .bytes;
         let rows: Vec<Row> = decode_data(&bytes)?;
-        let wanted = musicindex_search::name_order::fold_marks(prefix);
         let mut names: Vec<String> = Vec::new();
         for name in rows.into_iter().filter_map(name_of) {
             if musicindex_search::name_order::fold_marks(&name).starts_with(&wanted)
@@ -2562,8 +2584,26 @@ mod tests {
     }
 
     #[test]
+    fn hosts_keep_the_prefix_matches_and_a_node_without_the_list_gives_no_rows() {
+        let names = field_list("host:Wav", 8, None).names.unwrap();
+        assert_eq!((names.field, names.prefix.as_str()), ("host:", "Wav"));
+        let body = br#"{"data":[{"host":"wavlake.com","feed_count":3},{"host":"www.example.com","feed_count":1}]}"#;
+        let server = TestServer::start(vec![("/v1/hosts", 200, body.to_vec())]);
+        let index = MusicIndex::new(Web::new(), &server.url(""));
+        assert_eq!(index.hosts("Wav").unwrap(), vec!["wavlake.com"]);
+        assert_eq!(index.hosts("wavlake.org").unwrap(), Vec::<String>::new());
+        server.set("/v1/hosts", 404, br#"{"error":"not found"}"#.to_vec());
+        assert_eq!(index.hosts("wav").unwrap(), Vec::<String>::new());
+        server.set("/v1/hosts", 500, Vec::new());
+        assert!(index.hosts("wav").is_err());
+    }
+
+    #[test]
     fn an_empty_prefix_sends_no_name_request() {
         let index = MusicIndex::new(Web::new(), "http://127.0.0.1:9");
+        for prefix in ["", " "] {
+            assert_eq!(index.hosts(prefix).unwrap(), Vec::<String>::new());
+        }
         assert_eq!(index.artist_names("").unwrap(), Vec::<String>::new());
     }
 }

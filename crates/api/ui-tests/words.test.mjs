@@ -154,6 +154,8 @@ const HOST_ALLOWED = [
   'as Host.',
   // The host of a linked page (ADR 0199 item 1).
   'On ${hosts.get(p.feed_guid)}',
+  // The network name of a feed address, for the field `host:` (ADR 0374 item 44).
+  'Host name on Music Index',
 ];
 
 test('no UI text names a connector with the word host alone', () => {

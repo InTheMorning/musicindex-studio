@@ -1849,17 +1849,19 @@ function MakePageStepSheet({ feed, role, connectors, onDone, onConnect, onClose 
   </dialog>`;
 }
 
-function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors, connectorId, onPick, onAdded, onImported, onOpen, onImport, onConnect, onClose, embedded = false, parentOpen, query: sharedQuery }) {
+function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors, connectorId, onPick, onAdded, onImported, onOpen, onImport, onConnect, onClose, embedded = false, parentOpen, fields: sharedFields }) {
   const ref = useSheet(open && !embedded);
   const [stepFeed, setStepFeed] = useState(null);
   const [localQuery, setQuery] = useState('');
-  const query = embedded ? sharedQuery : localQuery;
+  const ownFields = useFieldList({ id: 'add-find-query', value: localQuery, setValue: setQuery });
+  // The Add sheet of a page has the search field and its field list.
+  const fields = embedded ? sharedFields : ownFields;
+  const query = embedded ? fields.query : localQuery;
   const [artist, setArtist] = useState(null);
   // ADR 0297 item 17: the pages that a found feed names.
   const [pages, setPages] = useState(null);
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
-  const fields = useFieldList({ id: 'add-find-query', value: query, setValue: setQuery });
   const search = useLookup(fields.query, '/musicindex/search');
   const address = /^https?:\/\//i.test(query.trim());
   const selection = useRef(0);
@@ -2046,7 +2048,7 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
           ${address && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => addAddress(query.trim())}>Add This Address</button></div>`}</section>`}
       <${ErrorNotice} error=${problem} />
       ${busy && html`<p class="empty" role="status">Reading the feed…</p>`}
-      ${!pages && pageSearch && search.rows === null && html`<${SearchResults} query=${fields.query} search=${shown} listOpen=${fields.open} disabled=${busy} markOf=${addResultMark} onPick=${pick} />`}
+      ${!pages && pageSearch && (search.rows === null || search.error || search.note || (search.rows.length === 0 && search.feeds.length === 0)) && html`<${SearchResults} query=${fields.query} search=${{ ...search, rows: search.rows && [], feeds: [] }} listOpen=${fields.open} disabled=${busy} markOf=${addResultMark} onPick=${pick} />`}
       ${!pages && pageSearch && searchGroups.map((group) => html`<section class="page-section add-find-group" key=${group.id}><h2>${group.title}</h2>
         <${SearchResults} query=${fields.query} search=${{ rows: [], feeds: group.rows, note: null, error: null, searched: true, searchedFor: fields.query }}
           listOpen=${fields.open} disabled=${busy} markOf=${addResultMark}
@@ -6664,7 +6666,7 @@ function Shell({ vault, onLock, version }) {
     ${gather && feeds.find((feed) => feed.id === gather.id) && html`<${GatherPagesSheet} page=${feeds.find((feed) => feed.id === gather.id)} role=${gather.role}
       feeds=${feeds} prepare=${draftFeedId !== null ? draft.saveFirst : undefined} onMoved=${gathered}
       onMake=${(title) => makeCatalogPage(title)}
-      renderSearch=${(query, parentOpen) => html`<${AddFindSheet} open=${true} embedded=${true} parentOpen=${parentOpen} query=${query}
+      renderSearch=${(fields, parentOpen) => html`<${AddFindSheet} open=${true} embedded=${true} parentOpen=${parentOpen} fields=${fields}
         type=${'publisher'} role=${gather.role} feeds=${feeds} connectors=${connectors}
         onConnect=${() => { setGather(null); go({ name: 'hosts' }); }}
         onPick=${(pick) => makeCatalogPage('', pick)}

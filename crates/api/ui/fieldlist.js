@@ -7,16 +7,18 @@
 const NAME_FIELDS = new Map([
   ['artist:', { route: '/musicindex/artist-names', source: 'Artist on Music Index' }],
   ['release:', { route: '/musicindex/release-titles', source: 'Release on Music Index' }],
+  ['host:', { route: '/musicindex/hosts', source: 'Host name on Music Index' }],
 ]);
 
 // The time after the last key before Studio asks for names, in milliseconds.
 export const NAME_PAUSE = 300;
 
-// The request and source for a name field with a typed prefix.
+// The request and source for a name field with a typed prefix. A field error
+// sends no request (ADR 0374 item 41).
 export function nameRequest(answer) {
   const names = answer?.names;
   const field = NAME_FIELDS.get(names?.field);
-  if (!field || !names.prefix) return null;
+  if (!field || !names.prefix || answer.error) return null;
   return { path: `${field.route}?from=${encodeURIComponent(names.prefix)}`, source: field.source };
 }
 

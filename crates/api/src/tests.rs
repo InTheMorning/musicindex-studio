@@ -25528,6 +25528,7 @@ async fn the_field_and_name_routes_need_the_access_token() {
         "/api/v1/musicindex/fields?q=ki",
         "/api/v1/musicindex/artist-names?from=bj",
         "/api/v1/musicindex/release-titles?from=ab",
+        "/api/v1/musicindex/hosts?from=wa",
     ] {
         let request = Request::builder()
             .uri(uri)
@@ -25560,6 +25561,21 @@ async fn the_artist_names_route_gives_the_names_that_start_with_the_text() {
     let (_, body) = call(&app, "GET", "/api/v1/musicindex/artist-names?from=", None).await;
     assert_eq!(body, json!({ "names": [] }));
     assert_eq!(seen.lock().unwrap().len(), before);
+}
+
+#[tokio::test]
+async fn the_hosts_route_gives_the_hosts_that_start_with_the_text() {
+    let (url, seen) = recording_index(
+        br#"{"data":[{"host":"wavlake.com","feed_count":3},{"host":"www.example.com","feed_count":1}]}"#,
+    );
+    let app = app_with_index(&url);
+    let (status, body) = call(&app, "GET", "/api/v1/musicindex/hosts?from=wav", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body,
+        json!({ "names": [{ "name": "wavlake.com", "insert": "wavlake.com" }] })
+    );
+    assert!(seen.lock().unwrap()[0].contains("/v1/hosts?from=wav&limit=20"));
 }
 
 #[tokio::test]

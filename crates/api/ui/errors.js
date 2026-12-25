@@ -48,8 +48,9 @@ export function canTryAgain(error) {
 // so it is the step of the user. The message of `role_taken` names the page
 // that has the role and the place to change it (ADR 0257 item 10). The
 // message of `no_index_match` names the address that Music Index does not
-// have (ADR 0268 item 16).
-const MESSAGE_IS_STEP = new Set(['bad_address', 'role_taken', 'no_index_match', 'not_in_index', 'folder_move_failed']);
+// have (ADR 0268 item 16). The message of `query_field` tells what is
+// incorrect in the search text (ADR 0374 item 41).
+const MESSAGE_IS_STEP = new Set(['bad_address', 'role_taken', 'no_index_match', 'not_in_index', 'folder_move_failed', 'query_field']);
 
 export function errorStep(error) {
   if (MESSAGE_IS_STEP.has(error?.code) && error.message) return error.message;

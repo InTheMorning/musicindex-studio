@@ -13,6 +13,10 @@ test('each known code has its task step', () => {
     'ADR 0243 item 5: fix ERROR_STEPS in crates/api/ui/errors.js.');
 });
 
+test('the step of a field error is its message (ADR 0374 item 41)', () => {
+  assert.equal(errorStep({ code: 'query_field', message: 'kind: does not have this value.' }), 'kind: does not have this value.');
+});
+
 test('retry appears only when a new attempt can help without user action', () => {
   assert.equal(retryHelps({ status: 0, code: 'network' }), true);
   assert.equal(retryHelps({ status: 503, code: 'host_unavailable' }), true);

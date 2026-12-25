@@ -28,7 +28,7 @@ The work is in Phase 12 of the [phase plan](docs/plans/studio-v1-phase-plan.md),
 These parts have an accepted decision and are not built:
 
 - The new GUID for a feed whose GUID a different address holds ([ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md), tasks 360 and 361). It also needs a Stophammer route.
-- The person feed ([ADR 0335](docs/adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), task 319). Its code starts after Stophammer indexes person feeds. The orchestrator session gives that signal.
+- The person feed ([ADR 0335](docs/adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), task 319). It is in work.
 
 [ADR 0336](docs/adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) is a proposal. Its items 15 and 19 to 21 are accepted.
 

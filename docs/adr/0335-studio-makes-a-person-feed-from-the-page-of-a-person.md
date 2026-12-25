@@ -12,6 +12,7 @@
 - Operator choice: 2026-12-12, through the orchestrator session, for open question 1 of the draft. The index can know a person feed with the same Nostr key or website. Then the sheet warns and offers to link that feed in place of a new one (item 20).
 - Orchestrator choice: 2026-12-12. The person feed writes each Nostr key as `<podcast:txt purpose="npub">` with the npub form, and the default website as the channel `<link>` (item 5). Musicindex ADR 0144 R-PEOPLE-9 gets the same rule.
 - Main agent choice: 2026-12-12. Each other website of the person is an `atom:link rel="alternate"`, as [ADR 0378](0378-credits-and-nostr-keys.md) items 50 and 51 writes the websites of a publisher feed (item 5). The orchestrator can change this choice.
+- Main agent choices: 2026-12-25, open for the operator. They are the exception of item 1, the text "not written yet" of item 3 and two rules of item 6: the track with no GUID, and the credit that points to a different feed. They are also the sequence of item 8 and items 21 to 24.
 - Changes: [ADR 0330](../archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 16 (a link to a person no longer waits for #800). [ADR 0331](../archive/adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) item 6 (the key of a person feed is a contact item). [ADR 0334](../archive/adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) items 11, 13 and 14 (the person feed markers and the hint). [ADR 0305](../archive/adr/0305-shell-and-navigation.md) item 93 (the tab **Credits** starts with the section "Person feed").
 - Uses: musicindex ADR 0144 (`../musicindex/docs/adr/0144-person-feeds-and-the-link-grammar-of-people-in-rss.md`) R-PEOPLE-1 to R-PEOPLE-12 for the format, the scope, the roles, the money and the sequence of the work. Musicindex ADR 0143 and [ADR 0386](0386-the-inbox-and-link-requests.md) item 36 for the state words.
 - Uses: [ADR 0381](0381-the-start-and-the-add-pages.md) items 18, 20, 30 and 32 and [ADR 0369](0369-review-and-write.md) for a new feed file. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6, 7 and 55 for the two sides of a link with the same `rel`. [ADR 0332](0332-people.md) items 6, 19, 70 and 93 for the credit index, no link without the user, no calculation in the UI, and the official name. [ADR 0386](0386-the-inbox-and-link-requests.md) items 10, 19, 20 for **Decline**, **Accept** and Review.
@@ -36,11 +37,11 @@ Terms:
 
 ### The Place Of The Person Feed
 
-1. The tab **Credits** of the person page starts with the section "Person feed", above "Credits" ([ADR 0376](0376-shell-navigation-and-page-fit.md) item 93). The Catalog does not show a person feed, because a person feed has no release to edit.
+1. The tab **Credits** of the person page starts with the section "Person feed", above "Credits" ([ADR 0376](0376-shell-navigation-and-page-fit.md) item 93). The Catalog does not show a person feed, because a person feed has no release to edit. The one exception is a person feed that no person of People has. The Catalog shows it, because no other page does. A linked feed that gets a different medium from outside is no person feed, and the Catalog shows it.
 2. The collection keeps at most one person feed for each person: its GUID, its feed URL and its file host. The core gives the section its state. The UI calculates no state (ADR 0332 item 70).
 3. The section has two states:
     - No person feed: the label "No person feed", the text "Your releases credit {name} by name only. A person feed lists each release that credits this person, so apps can show these credits as confirmed and open one page for the person.", and **Make a Person Feed…**.
-    - A person feed: the label "{name} · person feed", the line "On {host} · written {time} · lists N releases and {pages}", **Open the Feed** and **Versions**.
+    - A person feed: the label "{name} · person feed", the line "On {host} · written {time} · lists N releases and {pages}", **Open the Feed** and **Versions**. Before the first write, the line has "not written yet" in place of "written {time}".
 
 ### The Sheet "Make A Person Feed"
 
@@ -52,11 +53,11 @@ Terms:
     - "Credits it lists · N": each release of the collection with a credit of the person, from the credit index (ADR 0332 item 6).
     - "Payment": "Tips go to {address}", the default payment address of the person at 100 %. The person feed gets its own `podcast:value` block for a direct payment only (R-PEOPLE-8 item 3).
 6. For each selected release, the core writes the two halves of the credit link:
-    - Half A: each credit of the person in the release gets the `feedGuid` and the `feedUrl` of the person feed.
-    - Half B: the person feed gets one `podcast:remoteItem` for the release. When the person has a credit on the channel, the item has no `itemGuid` (R-PEOPLE-4 item 1). When the person has credits only on tracks, the person feed gets one `podcast:remoteItem` with `itemGuid` for each track.
+    - Half A: each credit of the person in the release gets the `feedGuid` and the `feedUrl` of the person feed. A credit that already has the `feedGuid` of a different feed stays unchanged, because a credit can point to a publisher feed (R-PEOPLE-3 item 2).
+    - Half B: the person feed gets one `podcast:remoteItem` for the release. When the person has a credit on the channel, the item has no `itemGuid` (R-PEOPLE-4 item 1). When the person has credits only on tracks, the person feed gets one `podcast:remoteItem` with `itemGuid` for each track. If one of these tracks has no GUID, the item has no `itemGuid` and lists the full release.
     - Half B has the `role` and the `group` of the credit when each credit of the person in that scope has the same role. Otherwise half B has no role (R-PEOPLE-5).
 7. A link changes no split and no value block of a release (R-PEOPLE-8). The core reads no wallet from a person feed when it writes a split.
-8. The primary button is **Review in N Feeds**, where N counts the new person feed and each feed that changes. Review shows the full file of the new feed and the diff of each changed feed ([ADR 0369](0369-review-and-write.md)). A list in the sheet names the writes before Review, for example "A new feed: {name} (person)", "9 releases: the credit of {name} gets the address of the person feed. No split changes." and "{page}: {name} as a band member".
+8. The primary button is **Review in N Feeds**, where N counts the new person feed and each feed that changes. Review shows the full file of the new feed and the diff of each changed feed ([ADR 0369](0369-review-and-write.md)). A list in the sheet names the writes before Review, for example "A new feed: {name} (person)", "9 releases: the credit of {name} gets the address of the person feed. No split changes." and "{page}: {name} as a band member". The new person feed is the first write. A release then never points to a file that does not exist.
 9. The new feed is a draft with no hosted file until the write. The write puts the file only when no file exists at the path ([ADR 0381](0381-the-start-and-the-add-pages.md) item 32).
 
 ### After The Write
@@ -91,6 +92,13 @@ Terms:
 
 20. When the sheet opens, the core asks the index for a person feed with a Nostr key or a website of the person. When the index has one, the sheet starts with the warning "Music Index already has a person feed for this key or website: {title} on {host}." and **Link This Feed** (primary). **Link This Feed** writes half A of item 6 with the GUID and the URL of that feed, through Review. It makes no new feed. **Make a New Feed Anyway** keeps the sheet of items 4 to 9. Until the index read exists, the sheet has no warning.
 
+### Discard, Merge, Removal And A Changed Address
+
+21. **Discard** of the change set puts back the draft of each feed that was not written. It removes a new person feed from the collection, with its confirmation, only when no feed of the change set was written. Otherwise the person feed keeps its draft.
+22. A merge of two people gives the person feed of the removed person to the person that stays. When the two people have a person feed, the person that stays keeps its own. The other person feed then has no person, and item 1 applies. The undo of the merge puts back the two links. When an undo and a different link name the same feed or the same person, the link with the newest confirmation stays. Item 23 has the same rule.
+23. The removal of a person removes no person feed from the collection. The feed then has no person, and item 1 applies. The undo of the removal puts back the link and the confirmation.
+24. Each function that corrects the `feedGuid` or the `feedUrl` of a link after a change of GUID or address also corrects the credits with that link.
+
 ## Acceptance Criteria
 
 Mechanical:
@@ -104,6 +112,10 @@ Mechanical:
 - A core test gives the People marker "No person feed" for a person with no page and no person feed (item 15). It gives no such marker for a person with a linked artist page.
 - A core test gives the warning of item 20 when the index knows a person feed with a key of the person, and **Link This Feed** writes half A with no new feed.
 - A Node test of the sheet view model keeps the primary button off until the confirmation is set (item 4).
+- A core test keeps the `feedGuid` of a credit that points to a different feed (item 6).
+- A core test discards a change set with a new person feed, before and after the write of one feed (item 21).
+- A core test merges two people, and removes a person with a person feed. It finds the feed and its link after each undo (items 22 and 23).
+- A core test changes a placeholder GUID to the real GUID. Each credit that names the person feed gets the new GUID and the new address (item 24).
 - A core test of the Inbox gives a claim row for a person feed that lists a release (item 13). The release has a credit with that name and no `feedGuid`.
 
 Visual:

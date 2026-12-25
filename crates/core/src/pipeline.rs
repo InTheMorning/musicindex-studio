@@ -2356,8 +2356,8 @@ pub fn assign_real_guids(
 
 /// The drafts that [`assign_real_guids`] can change: each draft of the
 /// collection, and a draft from the live file of each written feed with no
-/// draft that has a placeholder GUID or whose hosted copy names a placeholder
-/// GUID in a `remoteItem` (ADR 0122 item 8). The collection keeps the GUID of
+/// draft that has a placeholder GUID or whose written copy names a placeholder
+/// GUID in a link to a different feed (ADR 0122 item 8). The collection keeps the GUID of
 /// the last write, so the function reads only the files of such feeds.
 ///
 /// # Errors
@@ -2378,8 +2378,7 @@ fn placeholder_candidates(
             .podcast_guid
             .as_deref()
             .is_some_and(has_placeholder_guid);
-        let links_placeholder =
-            library.is_some_and(|library| hosted_copy_names_placeholder(library, &row));
+        let links_placeholder = written_copy_names_placeholder(collection, library, &row);
         if !placeholder_guid && !links_placeholder {
             continue;
         }
@@ -2643,21 +2642,15 @@ fn public_of(url: &str, changes: &[(String, String)]) -> Option<String> {
     })
 }
 
-/// Change each remote item that names the placeholder GUID of `change`.
-/// The item gets the new GUID and the public address, when the host has one.
+/// Change each link that names the placeholder GUID of `change`.
 fn relink(feed: &mut Feed, change: &FeedChange) {
     let Some((old, new)) = &change.guid else {
         return;
     };
-    let items = feed.remote_items.iter_mut().chain(
-        feed.publisher
-            .iter_mut()
-            .flat_map(|links| links.remote_items.iter_mut()),
-    );
-    for entry in items {
-        if entry.value.feed_guid.as_deref() == Some(old.as_str()) {
-            entry.value.feed_guid = Some(new.clone());
-            entry.value.feed_url.clone_from(&change.address);
+    for (guid, url) in feed.feed_links_mut(true) {
+        if guid.as_deref() == Some(old.as_str()) {
+            *guid = Some(new.clone());
+            url.clone_from(&change.address);
         }
     }
 }
@@ -2681,16 +2674,9 @@ pub fn fill_feed_url(
             continue;
         };
         let changed = changed_draft(draft.clone(), |feed| {
-            let items = feed.remote_items.iter_mut().chain(
-                feed.publisher
-                    .iter_mut()
-                    .flat_map(|links| links.remote_items.iter_mut()),
-            );
-            for entry in items {
-                if entry.value.feed_guid.as_deref() == Some(guid)
-                    && entry.value.feed_url.as_deref() != Some(address)
-                {
-                    entry.value.feed_url = Some(address.to_owned());
+            for (link_guid, url) in feed.feed_links_mut(true) {
+                if link_guid.as_deref() == Some(guid) && url.as_deref() != Some(address) {
+                    *url = Some(address.to_owned());
                 }
             }
         })?;
@@ -5272,27 +5258,19 @@ pub fn written_copy(
         })
 }
 
-/// True when the hosted copy of `row` names a placeholder GUID in a
-/// `remoteItem` of the feed or of its publisher (ADR 0122 item 8). A feed
-/// with no hosted copy gives `false`.
-fn hosted_copy_names_placeholder(library: &Library, row: &FeedRow) -> bool {
-    let Some(feed) = hosted_copy(library, row) else {
+/// True when the written copy of `row` names a placeholder GUID in a link
+/// to a different feed (ADR 0122 item 8, ADR 0335 item 24). A feed with no
+/// written copy gives `false`.
+fn written_copy_names_placeholder(
+    collection: &Collection,
+    library: Option<&Library>,
+    row: &FeedRow,
+) -> bool {
+    let Some(feed) = written_copy(collection, library, row) else {
         return false;
     };
-    let publisher_items = feed
-        .publisher
-        .iter()
-        .flat_map(|links| links.remote_items.iter());
-    feed.remote_items
-        .iter()
-        .chain(publisher_items)
-        .any(|entry| {
-            entry
-                .value
-                .feed_guid
-                .as_deref()
-                .is_some_and(has_placeholder_guid)
-        })
+    feed.feed_links(true)
+        .any(|(guid, _)| guid.is_some_and(has_placeholder_guid))
 }
 
 /// True when the draft of `row` gives `url` as an address. A new feed has a

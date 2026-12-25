@@ -941,6 +941,40 @@ CREATE TABLE outgoing_links (
      );",
     // ADR 0375 item 13: `migrate_undo_ids` changes the undo tables.
     "",
+    r"
+ALTER TABLE feed_credits RENAME TO feed_credits_before_person_links;
+CREATE TABLE feed_credits (
+    feed_id INTEGER NOT NULL REFERENCES feeds(id) ON DELETE CASCADE,
+    name TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL DEFAULT '',
+    grp TEXT NOT NULL DEFAULT '',
+    img TEXT NOT NULL DEFAULT '',
+    href TEXT NOT NULL DEFAULT '',
+    npub TEXT NOT NULL DEFAULT '',
+    seen_at INTEGER NOT NULL,
+    places TEXT NOT NULL DEFAULT '[]',
+    feed_guid TEXT NOT NULL DEFAULT '',
+    feed_url TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (feed_id, name, role, grp, href, npub, feed_guid, feed_url)
+);
+INSERT INTO feed_credits (feed_id, name, role, grp, img, href, npub, seen_at, places)
+    SELECT feed_id, name, role, grp, img, href, npub, seen_at, places
+    FROM feed_credits_before_person_links;
+DROP TABLE feed_credits_before_person_links;
+
+CREATE TABLE person_feeds (
+    person_id INTEGER PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,
+    feed_id INTEGER NOT NULL UNIQUE REFERENCES feeds(id) ON DELETE CASCADE,
+    confirmation TEXT NOT NULL,
+    confirmed_at INTEGER NOT NULL
+);
+CREATE TABLE declined_person_credits (
+    person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    feed_id INTEGER NOT NULL REFERENCES feeds(id) ON DELETE CASCADE,
+    declined_at INTEGER NOT NULL,
+    PRIMARY KEY (person_id, feed_id)
+);
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1007,6 +1041,14 @@ const RECIPIENT_PLACES_MIGRATION: usize = 29;
 /// split to each place (ADR 0203 item 6). A run that applies it refills the
 /// credit index and the payment index from the library copies.
 const PLACE_NUMBERS_MIGRATION: usize = 32;
+
+/// The index in `MIGRATIONS` of the migration that adds the feed link of each
+/// credit. A run that applies it refills the credit index.
+const CREDIT_LINKS_MIGRATION: usize = 77;
+
+/// The setting that tells that the refill of the credit index is open. Its
+/// value tells if the refill also replaces the recipients.
+const CREDIT_REFILL: &str = "credit_refill";
 
 /// The index in `MIGRATIONS` of the migration that clears the host of each
 /// library file (ADR 0180 item 17).
@@ -2006,6 +2048,14 @@ impl Collection {
             }
             let version = i64::try_from(index + 1)
                 .map_err(|_| CollectionError::new("too many migrations"))?;
+            // The first of the two migrations keeps its value, because its refill does more.
+            if matches!(index, PLACE_NUMBERS_MIGRATION | CREDIT_LINKS_MIGRATION) {
+                let recipients = Value::Bool(index == PLACE_NUMBERS_MIGRATION);
+                tx.execute(
+                    "INSERT OR IGNORE INTO settings (key, value) VALUES (?1, ?2)",
+                    params![CREDIT_REFILL, recipients.to_string()],
+                )?;
+            }
             tx.pragma_update(None, "user_version", version)?;
             tx.commit()?;
             if index == RELATIVE_LIBRARY_MIGRATION {
@@ -2016,12 +2066,14 @@ impl Collection {
             }
         }
         // The refill writes the places of each credit and of each recipient.
-        // It runs after the last migration of this run, and only when this
-        // run applied PLACE_NUMBERS_MIGRATION. That migration is after the
-        // two migrations that add the places (ADR 0203 item 6, ADR 0143
-        // item 4).
-        if current <= PLACE_NUMBERS_MIGRATION {
-            self.refill_credits()?;
+        // It runs after the last migration of this run. PLACE_NUMBERS_MIGRATION
+        // is after the two migrations that add the places (ADR 0203 item 6,
+        // ADR 0143 item 4). CREDIT_LINKS_MIGRATION adds the link of each credit,
+        // and it leaves the recipients as they are (ADR 0335 item 2).
+        // A setting keeps the open refill until the refill is complete, so that
+        // a stopped start does not lose it.
+        if let Some(recipients) = self.setting(CREDIT_REFILL)? {
+            self.refill_credits(recipients == Value::Bool(true))?;
         }
         if current < 70 {
             for host in self.connectors()? {
@@ -2124,28 +2176,34 @@ impl Collection {
         Ok(())
     }
 
-    /// Replace the `feed_credits` rows of each feed that has a library copy
-    /// (ADR 0203 item 6). A feed with no library copy, or
-    /// with a copy that does not parse, keeps its rows as they are.
-    fn refill_credits(&mut self) -> Result<(), CollectionError> {
-        let Some(root) = self.library_root()?.filter(|root| root.is_dir()) else {
-            return Ok(());
-        };
-        let Ok(library) = Library::open(root) else {
-            return Ok(());
-        };
-        let rows: Vec<FeedRow> = self
-            .feeds()?
-            .into_iter()
-            .filter(|row| row.folder.is_some())
-            .collect();
-        let tx = self.db.transaction()?;
+    /// Replace the `feed_credits` rows of each feed that has a copy of its last
+    /// recorded version (ADR 0203 item 6). Other feeds keep their rows, because
+    /// an older copy can have credits that the feed does not have now. With
+    /// `recipients`, the function also replaces the `feed_recipients` rows, and
+    /// it uses a library copy when no copy has the recorded version.
+    fn refill_credits(&mut self, recipients: bool) -> Result<(), CollectionError> {
+        let library = self
+            .library_root()?
+            .filter(|root| root.is_dir())
+            .and_then(|root| Library::open(root).ok());
+        let rows = self.feeds()?;
+        let tx = self.db.unchecked_transaction()?;
         for row in rows {
-            if let Some(feed) = library_copy(&library, &row) {
+            let feed = crate::pipeline::public_comparison_base(self, library.as_ref(), &row)?
+                .or_else(|| {
+                    library
+                        .as_ref()
+                        .filter(|_| recipients)
+                        .and_then(|library| library_copy(library, &row))
+                });
+            if let Some(feed) = feed {
                 put_credits(&tx, row.id, feed.credit_places())?;
-                put_recipients(&tx, row.id, feed.recipient_places())?;
+                if recipients {
+                    put_recipients(&tx, row.id, feed.recipient_places())?;
+                }
             }
         }
+        tx.execute("DELETE FROM settings WHERE key = ?1", [CREDIT_REFILL])?;
         tx.commit()?;
         Ok(())
     }
@@ -6004,8 +6062,8 @@ impl Collection {
     /// of places is not valid.
     pub fn feed_credits(&self) -> Result<Vec<CreditRow>, CollectionError> {
         let mut statement = self.db.prepare(
-            "SELECT feed_id, name, role, grp, img, href, npub, places
-             FROM feed_credits ORDER BY feed_id, name, role, grp, href, npub",
+            "SELECT feed_id, name, role, grp, img, href, npub, feed_guid, feed_url, places
+             FROM feed_credits ORDER BY feed_id, name, role, grp, href, npub, rowid",
         )?;
         let rows = statement.query_map([], |r| {
             let row = CreditRow {
@@ -6016,9 +6074,11 @@ impl Collection {
                 img: r.get(4)?,
                 href: r.get(5)?,
                 npub: r.get(6)?,
+                feed_guid: r.get(7)?,
+                feed_url: r.get(8)?,
                 places: Vec::new(),
             };
-            Ok((row, r.get::<_, String>(7)?))
+            Ok((row, r.get::<_, String>(9)?))
         })?;
         let mut found = Vec::new();
         for row in rows {
@@ -6029,6 +6089,44 @@ impl Collection {
             found.push(credit);
         }
         Ok(found)
+    }
+
+    /// Give each credit and its places one time for the `People` lists.
+    ///
+    /// Credits that differ only in the feed that they name give one row. Its
+    /// places are in the sequence of the feed. The last credit gives `img`,
+    /// as [`put_credits`] does for one row.
+    pub(crate) fn people_credits(&self) -> Result<Vec<CreditRow>, CollectionError> {
+        let order = |place: &CreditPlace| match place {
+            CreditPlace::Channel => 0,
+            CreditPlace::Item { number, .. } => number.unwrap_or(u32::MAX),
+        };
+        let last = |row: &CreditRow| row.places.iter().map(order).max();
+        let mut rows: Vec<CreditRow> = Vec::new();
+        for row in self.feed_credits()? {
+            if let Some(previous) = rows.last_mut().filter(|previous| {
+                previous.feed_id == row.feed_id
+                    && previous.name == row.name
+                    && previous.role == row.role
+                    && previous.group == row.group
+                    && previous.href == row.href
+                    && previous.npub == row.npub
+            }) {
+                // Equal places keep the sequence of the feed, which `feed_credits` gives.
+                if last(&row) >= last(previous) {
+                    previous.img.clone_from(&row.img);
+                }
+                for place in row.places {
+                    if !previous.places.contains(&place) {
+                        previous.places.push(place);
+                    }
+                }
+                previous.places.sort_by_key(order);
+            } else {
+                rows.push(row);
+            }
+        }
+        Ok(rows)
     }
 
     /// Each recipient that the collection knows: from a feed that Studio
@@ -6671,7 +6769,7 @@ fn library_copy(library: &Library, row: &FeedRow) -> Option<Feed> {
         .into_iter()
         .flatten()
         .map(|name| name.rsplit_once('/').map_or(name, |(_, last)| last))
-        .find_map(|name| std::fs::read(library.path(folder, name)).ok())?;
+        .find_map(|name| library.read_feed_xml(folder, name).ok())?;
     let doc = Document::parse_bytes(&bytes).ok()?;
     Feed::read(&doc).ok()
 }
@@ -6696,6 +6794,10 @@ pub struct CreditRow {
     pub href: String,
     /// `npub`, or empty text.
     pub npub: String,
+    /// The GUID of the linked feed, or empty text.
+    pub feed_guid: String,
+    /// The address of the linked feed, or empty text.
+    pub feed_url: String,
     /// The places of the credit, in the sequence of the feed, each one time
     /// (ADR 0203 item 68).
     pub places: Vec<CreditPlace>,
@@ -6710,6 +6812,8 @@ struct CreditCell {
     img: String,
     href: String,
     npub: String,
+    feed_guid: String,
+    feed_url: String,
     places: Vec<CreditPlace>,
 }
 
@@ -6722,6 +6826,8 @@ impl CreditCell {
             && self.group == other.group
             && self.href == other.href
             && self.npub == other.npub
+            && self.feed_guid == other.feed_guid
+            && self.feed_url == other.feed_url
     }
 }
 
@@ -6748,14 +6854,18 @@ fn put_credits(
             img: text(person.img.as_ref()),
             href: text(person.href.as_ref()),
             npub: text(person.npub.as_ref()),
+            feed_guid: text(person.feed_guid.as_ref()),
+            feed_url: text(person.feed_url.as_ref()),
             places: Vec::new(),
         };
         if let Some(index) = cells.iter().position(|c| c.same_key(&cell)) {
-            let existing = &mut cells[index];
+            // The row goes to the position of its last credit, as its picture does.
+            let mut existing = cells.remove(index);
             existing.img = cell.img;
             if !existing.places.contains(&place) {
                 existing.places.push(place);
             }
+            cells.push(existing);
         } else {
             cells.push(CreditCell {
                 places: vec![place],
@@ -6769,11 +6879,20 @@ fn put_credits(
         })?;
         db.execute(
             "INSERT INTO feed_credits
-                 (feed_id, name, role, grp, img, href, npub, seen_at, places)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                 (feed_id, name, role, grp, img, href, npub, seen_at, places, feed_guid, feed_url)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
-                id.0, cell.name, cell.role, cell.group, cell.img, cell.href, cell.npub, seen_at,
-                places
+                id.0,
+                cell.name,
+                cell.role,
+                cell.group,
+                cell.img,
+                cell.href,
+                cell.npub,
+                seen_at,
+                places,
+                cell.feed_guid,
+                cell.feed_url
             ],
         )?;
     }
@@ -6960,6 +7079,24 @@ fn draft_operation_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<DraftOperation
 }
 
 #[cfg(test)]
+fn remove_person_feed_schema_for_migration_test(collection: &Collection) {
+    let db = collection.db();
+    db.execute_batch(
+        "DROP TABLE person_feeds;
+         DROP TABLE declined_person_credits;
+         DROP TABLE feed_credits;",
+    )
+    .unwrap();
+    let credits = MIGRATIONS
+        .iter()
+        .find(|sql| sql.contains("CREATE TABLE feed_credits ("))
+        .unwrap();
+    db.execute_batch(credits).unwrap();
+    db.execute_batch(MIGRATIONS[CREDIT_PLACES_MIGRATION])
+        .unwrap();
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::vault::OpenVault;
@@ -7046,6 +7183,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let mut collection = Collection::open(&path).unwrap();
+        remove_person_feed_schema_for_migration_test(&collection);
         remove_feed_grant_schema_for_migration_test(&collection);
         let feed = collection.add_feed(None, None).unwrap();
         collection.record_feed_write(feed, 100, Some(90)).unwrap();
@@ -7129,7 +7267,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 77);
+        assert_eq!(SCHEMA_VERSION, 78);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -7166,6 +7304,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let mut collection = Collection::open(&path).unwrap();
+        remove_person_feed_schema_for_migration_test(&collection);
         remove_feed_grant_schema_for_migration_test(&collection);
         let upper = collection.add_feed(None, None).unwrap();
         let lower = collection.add_feed(None, None).unwrap();
@@ -8123,6 +8262,183 @@ mod tests {
             .record_state(feed, &Feed::read(&one).unwrap(), &Version::new("v2"))
             .unwrap();
         assert_eq!(collection.feed_credits().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn credit_index_keeps_each_link_and_people_counts_one_credit_per_place() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let id = collection.add_feed(None, None).unwrap();
+        let doc = credit_doc(
+            r#"<podcast:person>Ann</podcast:person>
+               <podcast:person feedGuid="ann" feedUrl="https://one.example/feed.xml">Ann</podcast:person>
+               <podcast:person feedGuid="ann" feedUrl="https://two.example/feed.xml">Ann</podcast:person>
+               <podcast:person feedGuid="other" feedUrl="https://two.example/feed.xml">Ann</podcast:person>"#,
+        );
+        collection
+            .record_state(id, &Feed::read(&doc).unwrap(), &Version::new("v1"))
+            .unwrap();
+        let rows = collection.feed_credits().unwrap();
+        let links: Vec<_> = rows
+            .iter()
+            .map(|row| (row.feed_guid.as_str(), row.feed_url.as_str()))
+            .collect();
+        assert_eq!(
+            links,
+            [
+                ("", ""),
+                ("ann", "https://one.example/feed.xml"),
+                ("ann", "https://two.example/feed.xml"),
+                ("other", "https://two.example/feed.xml"),
+            ]
+        );
+        let credits = collection.people_credits().unwrap();
+        assert_eq!(credits.len(), 1);
+        assert_eq!(credits[0].places, [CreditPlace::Channel]);
+    }
+
+    #[test]
+    fn people_credits_keep_the_sequence_of_the_feed_when_the_links_differ() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let id = collection.add_feed(None, None).unwrap();
+        let doc = credit_doc(
+            r#"<podcast:person feedGuid="z" img="channel.png">Ann</podcast:person>
+               <item><guid>t1</guid><title>Track 1</title>
+               <podcast:person feedGuid="a" img="track.png">Ann</podcast:person></item>"#,
+        );
+        collection
+            .record_state(id, &Feed::read(&doc).unwrap(), &Version::new("v1"))
+            .unwrap();
+        let credits = collection.people_credits().unwrap();
+        assert_eq!(credits.len(), 1);
+        assert_eq!(credits[0].places[0], CreditPlace::Channel);
+        assert_eq!(credits[0].places.len(), 2);
+        assert_eq!(credits[0].img, "track.png");
+    }
+
+    #[test]
+    fn people_credits_take_the_picture_of_the_last_credit_of_one_place() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        for (first, middle, last) in [("a", "b", "z"), ("z", "b", "a"), ("a", "z", "a")] {
+            let id = collection.add_feed(None, None).unwrap();
+            let doc = credit_doc(&format!(
+                r#"<podcast:person feedGuid="{first}" img="first.png">Ann</podcast:person>
+                   <podcast:person feedGuid="{middle}" img="middle.png">Ann</podcast:person>
+                   <podcast:person feedGuid="{last}" img="last.png">Ann</podcast:person>"#
+            ));
+            collection
+                .record_state(id, &Feed::read(&doc).unwrap(), &Version::new("v1"))
+                .unwrap();
+            let credits = collection.people_credits().unwrap();
+            let row = credits.iter().find(|row| row.feed_id == id).unwrap();
+            assert_eq!(row.img, "last.png");
+        }
+    }
+
+    /// A collection of schema 77 with one feed. The written copy has a credit
+    /// with a link, and the recorded version is `version` or that of the copy.
+    fn credit_link_collection(version: Option<&str>) -> Collection {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let id = collection.add_feed(None, None).unwrap();
+        let xml = credit_doc(
+            r#"<podcast:person feedGuid="ann" feedUrl="https://ann.example/feed.xml">Ann</podcast:person>"#,
+        )
+        .write()
+        .into_bytes();
+        let version = version.map_or_else(|| crate::digest::content_version(&xml), Version::new);
+        let feed = Feed::read(&credit_doc("<podcast:person>Ben</podcast:person>")).unwrap();
+        collection.record_state(id, &feed, &version).unwrap();
+        collection
+            .db
+            .execute(
+                "INSERT INTO feed_writes (feed_id, written_at, written_xml) VALUES (?1, 1, ?2)",
+                params![id.0, xml],
+            )
+            .unwrap();
+        remove_person_feed_schema_for_migration_test(&collection);
+        collection
+            .db
+            .execute(
+                "INSERT INTO feed_credits (feed_id, name, seen_at) VALUES (?1, 'Ben', 12)",
+                [id.0],
+            )
+            .unwrap();
+        collection
+            .db
+            .pragma_update(None, "user_version", 77)
+            .unwrap();
+        collection
+    }
+
+    #[test]
+    fn credit_link_migration_reads_the_links_of_the_recorded_version() {
+        let mut collection = credit_link_collection(None);
+        collection.migrate().unwrap();
+        let rows = collection.feed_credits().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].feed_guid, "ann");
+        assert_eq!(rows[0].feed_url, "https://ann.example/feed.xml");
+        assert_eq!(collection.setting(CREDIT_REFILL).unwrap(), None);
+    }
+
+    #[test]
+    fn credit_link_migration_keeps_the_rows_when_the_copy_is_older() {
+        let mut collection = credit_link_collection(Some("outside"));
+        collection.migrate().unwrap();
+        let rows = collection.feed_credits().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].name, "Ben");
+    }
+
+    #[test]
+    fn a_stopped_credit_refill_runs_at_the_next_start() {
+        let mut collection = credit_link_collection(None);
+        collection.migrate().unwrap();
+        // The state after a stop between the migration and the refill.
+        collection
+            .db
+            .execute("DELETE FROM feed_credits", [])
+            .unwrap();
+        collection
+            .set_setting(CREDIT_REFILL, &Value::Bool(false))
+            .unwrap();
+        collection.migrate().unwrap();
+        assert_eq!(collection.feed_credits().unwrap()[0].feed_guid, "ann");
+        assert_eq!(collection.setting(CREDIT_REFILL).unwrap(), None);
+    }
+
+    #[test]
+    fn credit_link_migration_keeps_old_rows_with_empty_link_fields() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let id = collection.add_feed(None, None).unwrap();
+        remove_person_feed_schema_for_migration_test(&collection);
+        collection
+            .db
+            .pragma_update(None, "user_version", 77)
+            .unwrap();
+        let places = serde_json::to_string(&vec![CreditPlace::Channel]).unwrap();
+        collection
+            .db
+            .execute(
+                "INSERT INTO feed_credits (feed_id, name, role, img, seen_at, places)
+             VALUES (?1, 'Ann', 'Mixer', 'ann.png', 12, ?2)",
+                params![id.0, places],
+            )
+            .unwrap();
+        collection.migrate().unwrap();
+        assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
+        let rows = collection.feed_credits().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].name, "Ann");
+        assert_eq!(rows[0].role, "Mixer");
+        assert_eq!(rows[0].img, "ann.png");
+        assert_eq!(rows[0].places, [CreditPlace::Channel]);
+        assert_eq!(rows[0].feed_guid, "");
+        assert_eq!(rows[0].feed_url, "");
+        let seen_at: i64 = collection
+            .db
+            .query_row("SELECT seen_at FROM feed_credits", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(seen_at, 12);
     }
 
     #[test]
@@ -9887,6 +10203,7 @@ mod host_layout_migration_tests {
         let data = tempfile::tempdir().unwrap();
         let path = data.path().join("collection.sqlite");
         let mut collection = Collection::open(&path).unwrap();
+        remove_person_feed_schema_for_migration_test(&collection);
         let host = collection
             .add_connector(
                 "local",
@@ -10096,7 +10413,7 @@ pub(crate) mod undo_id_tests {
     fn undo_ids_migration_keeps_rows_indexes_triggers_and_foreign_keys() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
-        let previous = previous_collection_with_rows(&path);
+        let mut previous = previous_collection_with_rows(&path);
         let table_rows = |db: &Connection| {
             rows(
                 db,
@@ -10127,9 +10444,18 @@ pub(crate) mod undo_id_tests {
             rows(previous.db(), "PRAGMA foreign_key_check"),
             Vec::<Vec<SqlValue>>::new()
         );
-        drop(previous);
-
-        let migrated = Collection::open(&path).unwrap();
+        previous
+            .db
+            .pragma_update(None, "foreign_keys", false)
+            .unwrap();
+        let tx = previous.db.transaction().unwrap();
+        migrate_undo_ids(&tx).unwrap();
+        tx.commit().unwrap();
+        previous
+            .db
+            .pragma_update(None, "foreign_keys", true)
+            .unwrap();
+        let migrated = previous;
         assert_eq!(table_rows(migrated.db()), before);
         assert_eq!(rows(migrated.db(), schema_objects), objects);
         assert_eq!(rows(migrated.db(), foreign_keys), references);

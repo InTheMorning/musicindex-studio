@@ -69,6 +69,10 @@ element_type! {
         title => "title",
         /// `rel`: a set of role words (Podcast Namespace PR #793).
         rel => "rel",
+        /// `role`.
+        role => "role",
+        /// `group`.
+        group => "group",
     }
 }
 
@@ -144,6 +148,10 @@ element_type! {
         href => "href",
         /// `npub`: the Nostr key of the person (ADR 0074 item 1).
         npub => "npub",
+        /// `feedGuid`.
+        feed_guid => "feedGuid",
+        /// `feedUrl`.
+        feed_url => "feedUrl",
     }
 }
 

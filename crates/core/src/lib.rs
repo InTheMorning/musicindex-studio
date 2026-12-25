@@ -57,6 +57,7 @@ pub mod nip46;
 pub mod nostr_events;
 pub mod outside;
 pub mod people;
+pub mod person_feed;
 pub mod pipeline;
 pub mod playlist;
 pub mod profiles;

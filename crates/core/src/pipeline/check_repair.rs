@@ -500,7 +500,10 @@ impl Plan {
                 }
             }
             Self::LinkGuid { url, targets } => {
-                if let Some(target) = targets.iter().find(|target| target.url == *url) {
+                if let Some(target) = targets
+                    .iter()
+                    .find(|target| target.url.as_ref() == Some(url))
+                {
                     let _ = feed_check::correct_old_links(feed, targets, Some(&target.guid));
                 }
             }
@@ -570,7 +573,7 @@ fn plan_of(
                 .or_else(|| {
                     targets
                         .iter()
-                        .find(|target| target.url == address)
+                        .find(|target| target.url.as_deref() == Some(address))
                         .map(|target| target.guid.as_str())
                 })
                 .ok_or_else(|| invalid("no_index_match"))?;
@@ -687,7 +690,7 @@ fn plan_of(
                 .ok_or_else(|| invalid("the finding names no feed address"))?;
             let target = targets
                 .iter()
-                .find(|target| target.url == url)
+                .find(|target| target.url.as_deref() == Some(url.as_str()))
                 .ok_or_else(|| invalid("this repair does not apply to the draft"))?;
             if feed_check::old_links(feed, targets)
                 .iter()

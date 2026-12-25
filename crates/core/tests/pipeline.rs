@@ -417,12 +417,13 @@ fn a_link_without_a_title_uses_the_title_of_its_collection_feed() {
 }
 
 #[test]
-fn a_link_to_an_addressless_feed_gets_its_address_after_the_verified_upload() {
+fn a_link_and_credit_get_the_feed_address_after_the_verified_upload() {
     let s = setup();
     let mut draft = pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
     let xml = String::from_utf8(draft.draft_xml).unwrap().replace(
         "  </channel>",
-        "    <podcast:remoteItem feedGuid=\"manual-feed-guid\" medium=\"music\" />\n  </channel>",
+        "    <podcast:remoteItem feedGuid=\"manual-feed-guid\" medium=\"music\" />\n\
+         <podcast:person feedGuid=\"manual-feed-guid\">Ann</podcast:person>\n  </channel>",
     );
     draft.draft_xml = xml.into_bytes();
     let before =
@@ -451,6 +452,10 @@ fn a_link_to_an_addressless_feed_gets_its_address_after_the_verified_upload() {
         after.remote_items[0].value.feed_url.as_deref(),
         Some("https://site.example/new.xml"),
         "ADR 0293 item 32: fill each matching draft link when the address is verified. Fix pipeline::fill_feed_url."
+    );
+    assert_eq!(
+        after.persons[0].value.feed_url.as_deref(),
+        Some("https://site.example/new.xml"),
     );
     assert!(
         s.collection.draft(s.feed).unwrap().is_some(),
@@ -496,6 +501,45 @@ fn a_link_that_loses_its_title_uses_the_named_collection_feed_title() {
         Some("Release Album"),
         "ADR 0246 item 5: fix name_review_links in crates/core/src/pipeline.rs"
     );
+}
+
+#[test]
+fn review_names_a_linked_credit_by_its_role_and_not_by_the_feed_title() {
+    let mut s = setup_with(&FEED.replace(
+        "  </channel>",
+        "    <podcast:person role=\"vocalist\" feedGuid=\"person-guid\">Ann</podcast:person>\n  </channel>",
+    ));
+    let person = "<?xml version=\"1.0\"?><rss version=\"2.0\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Ann Smith</title><podcast:guid>person-guid</podcast:guid><podcast:medium>person</podcast:medium></channel></rss>";
+    s.connector
+        .write("ann.xml", person.as_bytes(), &Expected::Absent)
+        .unwrap();
+    let person_feed = s
+        .collection
+        .add_feed(
+            Some("https://music.example/ann.xml"),
+            Some((ConnectorId(1), "ann.xml")),
+        )
+        .unwrap();
+    pipeline::refresh(&mut s.collection, s.connector.as_ref(), person_feed).unwrap();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        let ann = feed
+            .persons
+            .iter_mut()
+            .find(|entry| entry.value.name == "Ann")
+            .unwrap();
+        ann.value.img = Some("https://music.example/ann.jpg".into());
+    })
+    .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let change = diff
+        .fields
+        .iter()
+        .flat_map(|group| &group.changes)
+        .find(|change| change.path.ends_with("img"))
+        .expect("the credit has a changed picture");
+    assert_eq!(change.name.as_deref(), Some("Ann"));
+    assert_eq!(change.entry.as_deref(), Some("vocalist"));
 }
 
 fn change_live_item(s: &Setup) {

@@ -2,15 +2,27 @@
 
 Decision: [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md). Read it first. It owns each rule of this task. Also read musicindex ADR 0144 (`../musicindex/docs/adr/0144-person-feeds-and-the-link-grammar-of-people-in-rss.md`) R-PEOPLE-1 to R-PEOPLE-10. Then read [ADR 0386](../adr/0386-the-inbox-and-link-requests.md) items 9, 11 to 19, 21 and 42 to 44 and [ADR 0332](../adr/0332-people.md) items 6, 19, 44, 70 and 93. Then read [ADR 0386](../adr/0386-the-inbox-and-link-requests.md) item 36, [ADR 0381](../adr/0381-the-start-and-the-add-pages.md) items 18, 20, 30 and 32, and [ADR 0369](../adr/0369-review-and-write.md).
 
-Status: not built. No code starts before the orchestrator session gives the signal of ADR 0335 item 19: Stophammer indexes person feeds, and that index step is deployed.
+Status: in work. The orchestrator session gave the signal of ADR 0335 item 19 on 2026-12-25. Its condition was a real answer of the public node for an indexed person feed. The section "Evidence Of The Index" has that answer.
 
-The task has three parts. Each part is one commit that passes `tools/gate.sh`. Part b starts after part a. Part c starts after part a, and only when the Stophammer routes of item 1 of part c are deployed. No part starts before the signal of ADR 0335 item 19.
+The task has three parts. Part a has two commits, a1 and a2. Each other part is one commit. Each commit passes `tools/gate.sh`. Part b starts after part a. Part c starts after part a, and only when the Stophammer routes of item 1 of part c are deployed.
 
 - Part a: the core makes a person feed. It writes the two halves of each credit link and the member links. It gives the rows of "New credits to add", the People markers and the link state of each credit row (ADR 0335 items 1 to 12 and 15).
 - Part b: the API and the UI give the section "Person feed", the sheet, the section "New credits to add", the People markers, the hint and the person color (ADR 0335 items 1, 3 to 5, 8, 10 to 12 and 15 to 17).
 - Part c: the index reads give the Inbox row of a person feed of another person and the key of a person feed as a contact item. They also give the warning of a person feed that Music Index already has (ADR 0335 items 13, 14, 18 and 20).
 
-The mockups are in `.studio-dev/mockup-inbox-claims/site/index.html` (views `p`, `q`, `s`, `r` and `t`) and its shots in `.studio-dev/mockup-inbox-claims/shots/`. They show the layout. The ADR text wins where they differ.
+The mockups are in the private artifact "Inbox claim mockups", version 3 (views `p`, `q`, `s`, `r` and `t`). They show the layout. The ADR text wins where they differ.
+
+## Evidence Of The Index
+
+Read from the public node `https://api.musicindex.org/v1` on 2026-12-25 at 09:29 UTC:
+
+- `GET /node/capabilities` lists `person_feeds`, the entity type `person`, the search filters `npub` and `website`, and `credit_links` for a feed read.
+- `GET /search?type=person` with a query gives two person feeds: "Betty Jones" (`1e88908f-74c3-5150-ad24-5b4b737b3ec1`) and "test" (`c64c2846-cbe5-5ed0-b25a-bb0001a507a9`).
+- `GET /search?type=person&website=http://phafe.com/` with no query gives "Betty Jones". Its feed has the website `https://phafe.com`. The filter thus ignores the scheme and the last "/".
+- `GET /feeds/1e88908f-74c3-5150-ad24-5b4b737b3ec1?include=credit_links,remote_items,payment_routes` gives `raw_medium` "person". Each row of `credit_links` has the two halves, `link_state` "role_from_release", `half_b_scope` "feed" and `role_agreement` "no_role".
+- `GET /feeds/e88a4a67-877c-5e03-b8fd-a70cebc821af?include=credit_links` gives the rows of the two person feeds for the release "Kulture Collection".
+
+The data does not prove two cases. No indexed person feed has an npub. No indexed person feed has a listing with only half B. Part c proves these two cases with the documentation of the routes (`../stophammer/docs/API.md`) and with local test answers.
 
 ## Base components
 
@@ -34,11 +46,18 @@ The mockups are in `.studio-dev/mockup-inbox-claims/site/index.html` (views `p`,
 | Review | reuse | crates/api/ui/editor.js | `ReviewSheet` shows the diff of each changed feed and of the linked pages. |
 | File host select | extend | crates/api/ui/app.js | `MakeFeedForm` has the select menu of the file hosts (line 1917). `AddFeedForm` has a second one (line 2038). Move the select menu to one shared component and use it in the sheet. Do not copy it. |
 | People list | extend | crates/api/ui/people.js | `personRow` shows the markers of task 317 part c. Add the person feed markers of item 15. |
-| Tokens | extend | crates/api/ui/assets/tokens.json | Copy `tokens/tokens.json` from `../musicindex-assets` at `429f7b2` or later. It has `entity.dark.person` and `entity.light.person`. |
-| Type dot | extend | crates/api/ui/styles.css | The dot classes (near line 584) and the `--c-*` variables (lines 104 and 175). Add `--c-person` and the class `person`. |
+| Tokens | reuse | crates/api/ui/assets/tokens.json | It has `entity.dark.person` and `entity.light.person`, and it is the same as `../musicindex-assets`. |
+| Type dot | reuse | crates/api/ui/styles.css | It has `--c-person` in the two themes and the dot class `person`. |
 | Type dot test | reuse | crates/api/ui-tests/type-dot.test.mjs | It checks each token color and each dot class. |
 | Core tests | extend | crates/core/tests/pipeline.rs | New feed tests near line 1187. Also `crates/core/tests/edits.rs` (credit writes) and `crates/core/tests/inbox.rs` (part c). |
 | People tests | extend | crates/api/ui-tests/people.test.mjs | The view model tests of People and the person page. |
+
+## Choices Of The Main Agent
+
+Each line is open for the operator.
+
+- The time of a confirmation has seconds. Two confirmations of the same second have no order after an undo (ADR 0335 item 22). A person cannot make two confirmations in one second.
+- The credit index gets the link fields at the update only from a copy of the recorded version. A feed with no such copy gets them at its next read or write.
 
 ## Rules For Each Part
 
@@ -50,6 +69,8 @@ The mockups are in `.studio-dev/mockup-inbox-claims/site/index.html` (views `p`,
 6. The core does not make a person feed when the confirmation of item 4 is not set.
 
 ## Part a: Core
+
+Commit a1 has items 1 and 2, the credit index, the undo data and the changed addresses (ADR 0335 items 1, 2 and 22 to 24). Commit a2 has items 3 to 11 and Discard (ADR 0335 items 3 to 12, 15 and 21).
 
 1. The element `podcast:person` gets `feedGuid` and `feedUrl`. The parser keeps them, and the writer writes them. A feed with no such attribute stays byte-identical after a read and a write.
 2. The collection keeps at most one person feed for each person (item 2): the feed ID of the person feed in the table `feeds`, the confirmation text and its time. The person feed is a feed with medium `person`. The Catalog lists no feed with medium `person` (item 1).
@@ -71,7 +92,7 @@ The mockups are in `.studio-dev/mockup-inbox-claims/site/index.html` (views `p`,
 4. The section "New credits to add · N" follows "Person feed" when the core gives rows (item 10). It has the hint of item 10, **Not This Person** and **Add to the Person Feed** (primary).
 5. Each credit row in the section "Credits" shows the label and the source of rule 9 of part a.
 6. The People list shows the markers of item 15, with the person dot. The hint below the People list is the text of item 16.
-7. Copy `tokens.json` (item 17). Add `--c-person` for the two themes and the dot class `person`. `type-dot.test.mjs` must pass with no change to the test.
+7. The person feed uses the dot class `person` (item 17). The token and the class are in the code.
 
 ## Part c: Index Reads
 

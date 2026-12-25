@@ -1131,6 +1131,48 @@ mod tests {
         assert_eq!(addresses, ["channel", "item", "live"]);
     }
 
+    const PERSON_LINK_XML: &str = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+  <podcast:person feedGuid='ann-guid' feedUrl="https://example.org/me?a=1&amp;b=2">Ann</podcast:person>
+  <podcast:remoteItem feedGuid="release-guid" role="singer" group="music"/>
+</channel></rss>"#;
+
+    #[test]
+    fn person_and_remote_item_attributes_survive_a_byte_identical_round_trip() {
+        let mut doc = Document::parse(PERSON_LINK_XML).unwrap();
+        let feed = Feed::read(&doc).unwrap();
+        let person = &feed.persons[0].value;
+        assert_eq!(person.feed_guid.as_deref(), Some("ann-guid"));
+        assert_eq!(
+            person.feed_url.as_deref(),
+            Some("https://example.org/me?a=1&b=2")
+        );
+        let link = &feed.remote_items[0].value;
+        assert_eq!(link.role.as_deref(), Some("singer"));
+        assert_eq!(link.group.as_deref(), Some("music"));
+        feed.write(&mut doc).unwrap();
+        assert_eq!(doc.write(), PERSON_LINK_XML);
+    }
+
+    #[test]
+    fn a_feed_without_person_link_attributes_has_a_byte_identical_round_trip() {
+        let xml = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+  <podcast:person>Ann</podcast:person>
+  <podcast:remoteItem feedGuid="release-guid"/>
+</channel></rss>"#;
+        let mut doc = Document::parse(xml).unwrap();
+        Feed::read(&doc).unwrap().write(&mut doc).unwrap();
+        assert_eq!(doc.write(), xml);
+    }
+
+    #[test]
+    fn renaming_a_credit_keeps_its_feed_guid_and_address_bytes() {
+        let mut doc = Document::parse(PERSON_LINK_XML).unwrap();
+        let mut feed = Feed::read(&doc).unwrap();
+        feed.persons[0].value.name = "Anne".into();
+        feed.write(&mut doc).unwrap();
+        assert_eq!(doc.write(), PERSON_LINK_XML.replace(">Ann<", ">Anne<"));
+    }
+
     #[test]
     fn credits_come_from_the_channel_items_and_live_items_but_not_an_empty_person() {
         let person = |name: &str, npub: Option<&str>| {

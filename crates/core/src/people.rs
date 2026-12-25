@@ -317,7 +317,7 @@ pub(crate) fn lookup_map(
         .collect())
 }
 
-fn check_person(db: &Connection, id: PersonId) -> Result<(), CollectionError> {
+pub(crate) fn check_person(db: &Connection, id: PersonId) -> Result<(), CollectionError> {
     let found: bool = db.query_row(
         "SELECT EXISTS (SELECT 1 FROM people WHERE id = ?1)",
         [id.0],
@@ -2234,7 +2234,7 @@ fn credit_groups(
 ) -> Result<Vec<Group>, CollectionError> {
     let mut by_name: BTreeMap<String, Vec<CreditRow>> = BTreeMap::new();
     let mut unnamed: Vec<CreditRow> = Vec::new();
-    for row in collection.feed_credits()? {
+    for row in collection.people_credits()? {
         let Some(identity) = Identity::of(&row.name, &row.npub) else {
             continue;
         };
@@ -2535,7 +2535,7 @@ pub fn uses<S: BuildHasher>(
     let person_names = person_normal_names(person);
     let mut credited = BTreeSet::new();
     let mut credit_places: BTreeMap<i64, Vec<(CreditPlace, String, bool)>> = BTreeMap::new();
-    for row in collection.feed_credits()? {
+    for row in collection.people_credits()? {
         let named = person_names.contains(&normal_name(&row.name));
         let keyed = !row.npub.is_empty() && npubs.contains(row.npub.to_lowercase().as_str());
         if named || keyed {
@@ -2702,7 +2702,7 @@ fn person_credits(
         .collect();
     let npubs: HashSet<&str> = person.keys.iter().map(|k| k.npub.as_str()).collect();
     Ok(collection
-        .feed_credits()?
+        .people_credits()?
         .into_iter()
         .filter(|row| {
             let npub = row.npub.to_lowercase();
@@ -2856,7 +2856,7 @@ pub fn credit_name_uses(
     collection: &Collection,
     person: &Person,
 ) -> Result<Vec<CreditNameUse>, CollectionError> {
-    let rows = collection.feed_credits()?;
+    let rows = collection.people_credits()?;
     Ok(person
         .credit_names
         .iter()
@@ -2907,7 +2907,7 @@ pub struct KeyUse {
 /// Gives a [`CollectionError`] when the collection cannot be read.
 pub fn key_uses(collection: &Collection, person: &Person) -> Result<Vec<KeyUse>, CollectionError> {
     let mut counts: HashMap<String, usize> = HashMap::new();
-    for row in collection.feed_credits()? {
+    for row in collection.people_credits()? {
         if !row.npub.is_empty() {
             *counts.entry(row.npub.to_lowercase()).or_default() += row.places.len().max(1);
         }
@@ -3542,7 +3542,7 @@ pub fn make_person<S: BuildHasher>(
     // The most frequent role of the selected credits. With a tie, the first
     // role A to Z. The picture comes from the first selected credit that has
     // a correct web address (ADR 0245 items 9 and 14).
-    let rows = collection.feed_credits()?;
+    let rows = collection.people_credits()?;
     let websites = selected_websites(&request.websites);
     let mut roles: BTreeMap<&str, usize> = BTreeMap::new();
     let mut img = String::new();
@@ -3662,7 +3662,7 @@ pub fn add_to_person<S: BuildHasher>(
     }
 
     let websites = selected_websites(&items.websites);
-    let rows = collection.feed_credits()?;
+    let rows = collection.people_credits()?;
     for website in &websites {
         let source = website_source(collection, &rows, &items.credits, website)?;
         add_person_value(&tx, id, "website", website, source.as_ref(), None)?;
@@ -3861,7 +3861,7 @@ pub fn more_items<S: BuildHasher>(
     };
 
     let mut found: BTreeMap<(String, String, String), CreditAgg> = BTreeMap::new();
-    for row in collection.feed_credits()? {
+    for row in collection.people_credits()? {
         let Some(identity) = Identity::of(&row.name, &row.npub) else {
             continue;
         };
@@ -3944,7 +3944,7 @@ pub fn merge_people(
     check_person(&tx, other)?;
     tx.execute("DELETE FROM person_merge_undo", [])?;
     let mut snapshot = merge_snapshot(&tx, keep, other)?;
-    move_removed_members(&tx, keep, other, &mut snapshot)?;
+    move_removed_feed_links(&tx, keep, other, &mut snapshot)?;
     let keep_nickname: String = tx.query_row(
         "SELECT nickname FROM people WHERE id = ?1",
         [keep.0],
@@ -4005,6 +4005,12 @@ pub fn merge_people(
         "UPDATE OR IGNORE person_address_dismissals SET person_id = ?1 WHERE person_id = ?2",
         params![keep.0, other.0],
     )?;
+    for table in ["person_feeds", "declined_person_credits"] {
+        tx.execute(
+            &format!("UPDATE OR IGNORE {table} SET person_id = ?1 WHERE person_id = ?2"),
+            params![keep.0, other.0],
+        )?;
+    }
     tx.execute("DELETE FROM people WHERE id = ?1", [other.0])?;
     tx.execute(
         "INSERT INTO person_merge_undo (kept_id, other_id, snapshot) VALUES (?1, ?2, ?3)",
@@ -4029,6 +4035,8 @@ const MERGE_TABLES: &[(&str, &str)] = &[
     ("person_address_dismissals", "person_id"),
     ("person_pages", "person_id"),
     ("person_values", "person_id"),
+    ("person_feeds", "person_id"),
+    ("declined_person_credits", "person_id"),
     ("change_sets", "person_id"),
 ];
 
@@ -4070,14 +4078,10 @@ fn merge_snapshot(
     Ok(serde_json::Value::Object(tables))
 }
 
-/// Change the memberships in the undo record of a removed feed.
-///
-/// `change` gets the ID of the removed feed and its rows of `person_members`. Without the change,
-/// the undo of the removal gives the feed to a person that a merge or its undo removed.
-/// The function ignores a record that Studio cannot read, because Studio cannot restore it.
-fn change_removed_members(
+/// Change the person links in the undo record of a removed feed.
+fn change_removed_feed_links(
     db: &Connection,
-    change: impl FnOnce(i64, &mut Vec<[i64; 2]>),
+    mut change: impl FnMut(&str, i64, &mut Vec<serde_json::Value>),
 ) -> Result<(), CollectionError> {
     let text: Option<String> = db
         .query_row(
@@ -4091,16 +4095,22 @@ fn change_removed_members(
     else {
         return Ok(());
     };
-    let feed = record["feeds"]["columns"]
+    let Some(feed) = record["feeds"]["columns"]
         .as_array()
         .and_then(|columns| columns.iter().position(|name| name == "id"))
-        .and_then(|column| record["feeds"]["rows"][0][column].as_i64());
-    let members = serde_json::from_value(record["person_members"]["rows"].clone());
-    let (Some(feed), Ok(mut members)) = (feed, members) else {
+        .and_then(|column| record["feeds"]["rows"][0][column].as_i64())
+    else {
         return Ok(());
     };
-    change(feed, &mut members);
-    record["person_members"]["rows"] = serde_json::json!(members);
+    for table in ["person_members", "person_feeds", "declined_person_credits"] {
+        if let Some(rows) = record
+            .get_mut(table)
+            .and_then(|entry| entry.get_mut("rows"))
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            change(table, feed, rows);
+        }
+    }
     db.execute(
         "UPDATE delete_undo SET snapshot = ?1 WHERE id = 1",
         [record.to_string()],
@@ -4108,41 +4118,60 @@ fn change_removed_members(
     Ok(())
 }
 
-/// Give each membership of `other` in a removed feed to `keep`. The merge snapshot gets the
-/// memberships from before the merge.
-fn move_removed_members(
+/// Move the person links of a removed feed into the merge.
+fn move_removed_feed_links(
     db: &Connection,
     keep: PersonId,
     other: PersonId,
     snapshot: &mut serde_json::Value,
 ) -> Result<(), CollectionError> {
-    change_removed_members(db, |feed, members| {
-        let count = members.len();
-        let before = members
-            .extract_if(.., |[person, _]| [keep.0, other.0].contains(person))
+    change_removed_feed_links(db, |table, _, rows| {
+        // Each of these tables has the person ID first and the feed ID second.
+        let before = rows
+            .extract_if(
+                ..,
+                |row| matches!(row[0].as_i64(), Some(id) if id == keep.0 || id == other.0),
+            )
             .collect::<Vec<_>>();
-        if members.len() < count {
-            members.push([keep.0, feed]);
+        let saved = snapshot[table]["rows"]
+            .as_array_mut()
+            .expect("The merge snapshot has a row list for each table.");
+        // The person that stays keeps its own person feed (ADR 0335 item 22). Its removed link
+        // stays in the record, and the restore compares the two confirmations.
+        let takes_link = table != "person_feeds"
+            || before.iter().any(|row| row[0].as_i64() == Some(keep.0))
+            || !saved.iter().any(|row| row[0].as_i64() == Some(keep.0));
+        if takes_link
+            && let Some(mut row) = before
+                .iter()
+                .find(|row| row[0].as_i64() == Some(keep.0))
+                .or_else(|| before.first())
+                .cloned()
+        {
+            row[0] = serde_json::json!(keep.0);
+            rows.push(row);
         }
-        if let Some(rows) = snapshot["person_members"]["rows"].as_array_mut() {
-            rows.extend(before.iter().map(|row| serde_json::json!(row)));
-        }
+        saved.extend(before);
     })
 }
 
-/// Put back the memberships of the two persons in a removed feed, from the merge snapshot.
-fn restore_removed_members(
+/// Put back the person links of a removed feed from the merge snapshot.
+fn restore_removed_feed_links(
     db: &Connection,
     kept: PersonId,
     other: i64,
     snapshot: &serde_json::Value,
 ) -> Result<(), CollectionError> {
-    let before =
-        serde_json::from_value::<Vec<[i64; 2]>>(snapshot["person_members"]["rows"].clone())
-            .map_err(|error| CollectionError::invalid(error.to_string()))?;
-    change_removed_members(db, |feed, members| {
-        members.retain(|[person, _]| ![kept.0, other].contains(person));
-        members.extend(before.into_iter().filter(|[_, member]| *member == feed));
+    change_removed_feed_links(db, |table, feed, rows| {
+        if let Some(before) = snapshot[table]["rows"].as_array() {
+            rows.retain(|row| !matches!(row[0].as_i64(), Some(id) if id == kept.0 || id == other));
+            rows.extend(
+                before
+                    .iter()
+                    .filter(|row| row[1].as_i64() == Some(feed))
+                    .cloned(),
+            );
+        }
     })
 }
 
@@ -4175,7 +4204,7 @@ pub fn undo_merge(collection: &Collection, kept: PersonId) -> Result<(), Collect
         })?;
     let snapshot: serde_json::Value =
         serde_json::from_str(&snapshot).map_err(|e| CollectionError::invalid(e.to_string()))?;
-    restore_removed_members(&tx, kept, other, &snapshot)?;
+    restore_removed_feed_links(&tx, kept, other, &snapshot)?;
     for (table, key) in MERGE_TABLES.iter().rev() {
         if *table == "change_sets" {
             continue;
@@ -4186,6 +4215,11 @@ pub fn undo_merge(collection: &Collection, kept: PersonId) -> Result<(), Collect
         )?;
     }
     for (table, _) in MERGE_TABLES {
+        if matches!(*table, "person_feeds" | "declined_person_credits")
+            && snapshot.get(*table).is_none()
+        {
+            continue;
+        }
         let entry = &snapshot[*table];
         let columns = entry["columns"]
             .as_array()
@@ -4198,42 +4232,25 @@ pub fn undo_merge(collection: &Collection, kept: PersonId) -> Result<(), Collect
             .map(|v| v.as_str().unwrap_or(""))
             .collect::<Vec<_>>();
         if *table == "change_sets" {
-            let id_column = names.iter().position(|name| *name == "id").unwrap_or(0);
-            let person_column = names
-                .iter()
-                .position(|name| *name == "person_id")
-                .unwrap_or(usize::MAX);
-            for values in rows {
-                let values = values
-                    .as_array()
-                    .ok_or_else(|| CollectionError::invalid("invalid merge snapshot"))?;
-                if person_column != usize::MAX && !values[person_column].is_null() {
-                    let person_id = values[person_column]
-                        .as_i64()
-                        .ok_or_else(|| CollectionError::invalid("invalid merge snapshot"))?;
-                    let change_set_id = values[id_column]
-                        .as_i64()
-                        .ok_or_else(|| CollectionError::invalid("invalid merge snapshot"))?;
-                    tx.execute(
-                        "UPDATE change_sets SET person_id = ?1 WHERE id = ?2",
-                        params![person_id, change_set_id],
-                    )?;
-                }
-            }
+            restore_merge_change_sets(&tx, &names, rows)?;
             continue;
         }
         let sql = format!(
-            "INSERT INTO {table} ({}) VALUES ({})",
+            "{} INTO {table} ({}) VALUES ({})",
+            restore_verb(table),
             names.join(","),
             (1..=names.len())
                 .map(|i| format!("?{i}"))
                 .collect::<Vec<_>>()
                 .join(",")
         );
-        // A feed that left the collection after the merge has no membership.
-        let feed_column = names
-            .iter()
-            .position(|name| *table == "person_members" && *name == "feed_id");
+        // Skip the links of a removed feed.
+        let feed_column = names.iter().position(|name| {
+            matches!(
+                *table,
+                "person_members" | "person_feeds" | "declined_person_credits"
+            ) && *name == "feed_id"
+        });
         for values in rows {
             if let Some(feed) = feed_column.and_then(|column| values[column].as_i64())
                 && !has_feed(&tx, feed)?
@@ -4255,11 +4272,88 @@ pub fn undo_merge(collection: &Collection, kept: PersonId) -> Result<(), Collect
                     _ => rusqlite::types::Value::Null,
                 })
                 .collect::<Vec<_>>();
+            remove_older_person_feeds(&tx, table, &names, &params)?;
             tx.execute(&sql, rusqlite::params_from_iter(params))?;
         }
     }
     tx.execute("DELETE FROM person_merge_undo", [])?;
     tx.commit()?;
+    Ok(())
+}
+
+/// The SQL verb that puts back a row of `table`.
+///
+/// The user can give a person or a feed a new person feed link before the undo. The link with
+/// the newest confirmation stays (ADR 0335 item 2). [`remove_older_person_feeds`] removes the
+/// older links first.
+fn restore_verb(table: &str) -> &'static str {
+    if table == "person_feeds" {
+        "INSERT OR IGNORE"
+    } else {
+        "INSERT"
+    }
+}
+
+/// Remove each person feed link that the row to put back replaces.
+///
+/// Two undo records can have a link of the same feed. The newest confirmation wins, so that the
+/// sequence of the two undo steps does not change the result (ADR 0335 items 22 and 23).
+fn remove_older_person_feeds(
+    tx: &Connection,
+    table: &str,
+    names: &[&str],
+    values: &[rusqlite::types::Value],
+) -> Result<(), CollectionError> {
+    if table != "person_feeds" {
+        return Ok(());
+    }
+    let value = |name: &str| {
+        names
+            .iter()
+            .position(|column| *column == name)
+            .and_then(|index| values.get(index))
+            .ok_or_else(|| CollectionError::invalid("invalid undo snapshot"))
+    };
+    tx.execute(
+        "DELETE FROM person_feeds WHERE (person_id = ?1 OR feed_id = ?2) AND NOT EXISTS (
+             SELECT 1 FROM person_feeds
+             WHERE (person_id = ?1 OR feed_id = ?2) AND confirmed_at >= ?3)",
+        params![
+            value("person_id")?,
+            value("feed_id")?,
+            value("confirmed_at")?
+        ],
+    )?;
+    Ok(())
+}
+
+fn restore_merge_change_sets(
+    tx: &Connection,
+    names: &[&str],
+    rows: &[serde_json::Value],
+) -> Result<(), CollectionError> {
+    let id_column = names.iter().position(|name| *name == "id").unwrap_or(0);
+    let person_column = names
+        .iter()
+        .position(|name| *name == "person_id")
+        .unwrap_or(usize::MAX);
+    for values in rows {
+        let values = values
+            .as_array()
+            .ok_or_else(|| CollectionError::invalid("invalid merge snapshot"))?;
+        if person_column != usize::MAX && !values[person_column].is_null() {
+            let person_id = values[person_column]
+                .as_i64()
+                .ok_or_else(|| CollectionError::invalid("invalid merge snapshot"))?;
+            let change_set_id = values[id_column]
+                .as_i64()
+                .ok_or_else(|| CollectionError::invalid("invalid merge snapshot"))?;
+            tx.execute(
+                "UPDATE change_sets SET person_id = ?1 WHERE id = ?2",
+                params![person_id, change_set_id],
+            )?;
+        }
+    }
     Ok(())
 }
 
@@ -4276,6 +4370,8 @@ const PERSON_DELETE_TABLES: &[(&str, &str)] = &[
     ("person_address_dismissals", "person_id"),
     ("person_pages", "person_id"),
     ("person_values", "person_id"),
+    ("person_feeds", "person_id"),
+    ("declined_person_credits", "person_id"),
     ("change_sets", "person_id"),
 ];
 
@@ -4316,6 +4412,8 @@ const FEED_DELETE_TABLES: &[(&str, &str)] = &[
     ("feed_host_deletes", "feed_id"),
     ("feed_writes", "feed_id"),
     ("person_members", "feed_id"),
+    ("person_feeds", "feed_id"),
+    ("declined_person_credits", "feed_id"),
     ("kept_levels", "upper_id"),
 ];
 
@@ -4465,7 +4563,8 @@ fn restore_delete_snapshot(
             return Err(CollectionError::invalid("invalid delete undo snapshot"));
         }
         let sql = format!(
-            "INSERT INTO {table} ({}) VALUES ({})",
+            "{} INTO {table} ({}) VALUES ({})",
+            restore_verb(table),
             names.join(","),
             (1..=names.len())
                 .map(|index| format!("?{index}"))
@@ -4524,6 +4623,7 @@ fn restore_delete_snapshot(
             if values.len() != names.len() {
                 return Err(CollectionError::invalid("invalid delete undo snapshot"));
             }
+            remove_older_person_feeds(tx, table, &names, &values)?;
             tx.execute(&sql, rusqlite::params_from_iter(values))?;
         }
     }

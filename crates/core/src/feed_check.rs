@@ -264,7 +264,7 @@ pub fn no_role_link_title(link: &RemoteItem, targets: &[LinkTarget]) -> Option<S
         .iter()
         .find(|target| {
             link.feed_guid.as_deref() == Some(target.guid.as_str())
-                || link.feed_url.as_deref() == Some(target.url.as_str())
+                || (target.url.is_some() && link.feed_url == target.url)
         })
         .and_then(|target| target.title.clone())
         .or_else(|| link.title.clone())
@@ -310,18 +310,19 @@ pub struct Finding {
 pub struct LinkTarget {
     /// The current GUID of the target feed (ADR 0247 item 7).
     pub guid: String,
-    /// The public address of the target feed (ADR 0247 item 7).
-    pub url: String,
+    /// The public address of the target feed (ADR 0247 item 7). A feed with
+    /// no address stays a target, because a link can name its GUID.
+    pub url: Option<String>,
     /// The current title of the target feed (ADR 0247 item 8).
     pub title: Option<String>,
 }
 
-/// A remote item with an old GUID and its current target (ADR 0247 item 7).
+/// A link with a changed GUID and its current target (ADR 0247 item 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OldLink {
-    /// The GUID that the remote item currently names (ADR 0247 item 7).
+    /// The GUID in the link (ADR 0247 item 7).
     pub old_guid: String,
-    /// The collection feed that the remote item names by address (ADR 0247 item 7).
+    /// The collection feed that the link names by address (ADR 0247 item 7).
     pub target: LinkTarget,
 }
 
@@ -338,56 +339,45 @@ pub fn link_targets(
         .into_iter()
         .try_fold(Vec::new(), |mut targets, row| {
             let (guid, title) = crate::pipeline::feed_identity(collection, &row)?;
-            if let (Some(guid), Some(url)) = (guid, row.public_url) {
+            if let Some(guid) = guid {
+                let url = row.public_url;
                 targets.push(LinkTarget { guid, url, title });
             }
             Ok(targets)
         })
 }
 
-/// Give each old link in channel, podroll, and publisher order (ADR 0247 item 7).
+/// Give links that need a new GUID in channel, podroll, publisher, and credit sequence.
 #[must_use]
 pub fn old_links(feed: &Feed, targets: &[LinkTarget]) -> Vec<OldLink> {
     let mut found = Vec::new();
-    let links = feed
-        .remote_items
-        .iter()
-        .chain(
-            feed.podroll
-                .iter()
-                .flat_map(|podroll| &podroll.remote_items),
-        )
-        .chain(
-            feed.publisher
-                .iter()
-                .filter(|_| !crate::medium_problem::is_podcast(feed.medium.as_deref()))
-                .flat_map(|publisher| &publisher.remote_items),
-        );
-    for entry in links {
-        let item = &entry.value;
-        let Some(old_guid) = item.feed_guid.as_deref() else {
-            continue;
-        };
-        if targets.iter().any(|target| target.guid == old_guid) {
-            continue;
-        }
-        for target in targets {
-            let Some(url) = item.feed_url.as_deref() else {
-                continue;
-            };
-            if (url == target.url || same_but_spelling(url, &target.url))
-                && target.guid != old_guid
-                && !found.iter().any(|old: &OldLink| old.target == *target)
-            {
-                found.push(OldLink {
-                    old_guid: old_guid.to_owned(),
-                    target: target.clone(),
-                });
-                break;
-            }
+    let publisher = !crate::medium_problem::is_podcast(feed.medium.as_deref());
+    for (guid, url) in feed.feed_links(publisher) {
+        if let Some(guid) = guid
+            && let Some(target) = old_link_targets(guid, url, targets)
+                .find(|target| !found.iter().any(|old: &OldLink| old.target == **target))
+        {
+            found.push(OldLink {
+                old_guid: guid.to_owned(),
+                target: target.clone(),
+            });
         }
     }
     found
+}
+
+fn old_link_targets<'a>(
+    guid: &str,
+    url: Option<&'a str>,
+    targets: &'a [LinkTarget],
+) -> impl Iterator<Item = &'a LinkTarget> + use<'a> {
+    let current = targets.iter().any(|target| target.guid == guid);
+    targets.iter().filter(move |target| {
+        !current
+            && url
+                .zip(target.url.as_deref())
+                .is_some_and(|(url, target)| url == target || same_but_spelling(url, target))
+    })
 }
 
 /// Correct old links in the selected target set (ADR 0247 item 7).
@@ -398,38 +388,14 @@ pub fn correct_old_links(
     target_guid: Option<&str>,
 ) -> usize {
     let mut changed = 0;
-    let fix = |item: &mut RemoteItem, changed: &mut usize| {
-        let Some(guid) = item.feed_guid.as_deref() else {
-            return;
-        };
-        if targets.iter().any(|target| target.guid == guid) {
-            return;
-        }
-        let Some(url) = item.feed_url.as_deref() else {
-            return;
-        };
-        if let Some(target) = targets.iter().find(|target| {
-            target_guid.is_none_or(|guid| guid == target.guid)
-                && target.guid != guid
-                && (url == target.url || same_but_spelling(url, &target.url))
-        }) {
-            item.feed_guid = Some(target.guid.clone());
-            *changed += 1;
-        }
-    };
-    for entry in &mut feed.remote_items {
-        fix(&mut entry.value, &mut changed);
-    }
-    if let Some(podroll) = &mut feed.podroll {
-        for entry in &mut podroll.remote_items {
-            fix(&mut entry.value, &mut changed);
-        }
-    }
-    if !crate::medium_problem::is_podcast(feed.medium.as_deref())
-        && let Some(publisher) = &mut feed.publisher
-    {
-        for entry in &mut publisher.remote_items {
-            fix(&mut entry.value, &mut changed);
+    let publisher = !crate::medium_problem::is_podcast(feed.medium.as_deref());
+    for (guid, url) in feed.feed_links_mut(publisher) {
+        if let Some(old) = guid.as_deref()
+            && let Some(target) = old_link_targets(old, url.as_deref(), targets)
+                .find(|target| target_guid.is_none_or(|guid| guid == target.guid))
+        {
+            *guid = Some(target.guid.clone());
+            changed += 1;
         }
     }
     changed
@@ -740,7 +706,8 @@ fn check_old_links(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
             .target
             .title
             .clone()
-            .unwrap_or_else(|| link.target.url.clone());
+            .or_else(|| link.target.url.clone())
+            .unwrap_or_else(|| link.target.guid.clone());
         let finding = Finding {
             kind: FindingKind::LinkGuidOld,
             level: FindingLevel::Warning,
@@ -753,7 +720,7 @@ fn check_old_links(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
             repair: Some(RepairKind::UseTheGuidOf),
             second_repair: None,
             known_short: None,
-            url: Some(link.target.url),
+            url: link.target.url,
             field: None,
             place: None,
             target_title: Some(name),
@@ -1432,7 +1399,7 @@ mod tests {
         Facts {
             link_targets: vec![LinkTarget {
                 guid: "new-guid".to_owned(),
-                url: "https://host/a.xml".to_owned(),
+                url: Some("https://host/a.xml".to_owned()),
                 title: Some("This Is It".to_owned()),
             }],
             ..Facts::default()
@@ -1522,6 +1489,62 @@ mod tests {
                 "ADR 0247 item 7: fix old_links traversal"
             );
         }
+    }
+
+    #[test]
+    fn old_credit_links_give_one_finding_and_each_credit_gets_the_current_guid() {
+        let facts = old_link_facts();
+        let credit = || {
+            Entry::new(crate::feed::Person {
+                name: "Ann".into(),
+                feed_guid: Some("old-guid".into()),
+                feed_url: Some("https://host/a.xml".into()),
+                ..Default::default()
+            })
+        };
+        let mut feed = clean();
+        feed.persons.push(credit());
+        feed.items.push(Entry::new(Item {
+            persons: vec![credit()],
+            ..Item::default()
+        }));
+        feed.live_items.push(Entry::new(LiveItem {
+            item: Item {
+                persons: vec![credit()],
+                ..Item::default()
+            },
+            ..LiveItem::default()
+        }));
+        assert_eq!(old_links(&feed, &facts.link_targets).len(), 1);
+        assert_eq!(
+            correct_old_links(&mut feed, &facts.link_targets, Some("new-guid")),
+            3
+        );
+        assert_eq!(old_links(&feed, &facts.link_targets), [] as [OldLink; 0]);
+        for (_, credit) in feed.credit_places() {
+            assert_eq!(credit.feed_guid.as_deref(), Some("new-guid"));
+            assert_eq!(credit.feed_url.as_deref(), Some("https://host/a.xml"));
+        }
+    }
+
+    #[test]
+    fn a_link_with_the_guid_of_a_feed_with_no_address_is_not_old() {
+        let mut feed = clean();
+        feed.persons.push(Entry::new(crate::feed::Person {
+            name: "Ann".into(),
+            feed_guid: Some("new-feed".into()),
+            feed_url: Some("https://host/a.xml".into()),
+            ..crate::feed::Person::default()
+        }));
+        let mut targets = old_link_facts().link_targets;
+        assert_eq!(old_links(&feed, &targets).len(), 1);
+        targets.push(LinkTarget {
+            guid: "new-feed".into(),
+            url: None,
+            title: None,
+        });
+        assert_eq!(old_links(&feed, &targets), Vec::new());
+        assert_eq!(correct_old_links(&mut feed, &targets, None), 0);
     }
 
     #[test]
@@ -1733,7 +1756,7 @@ mod tests {
         let facts = Facts {
             link_targets: vec![LinkTarget {
                 guid: "target-guid".to_owned(),
-                url: "https://artist.example/feed.xml".to_owned(),
+                url: Some("https://artist.example/feed.xml".to_owned()),
                 title: Some("Collection title".to_owned()),
             }],
             ..Facts::default()

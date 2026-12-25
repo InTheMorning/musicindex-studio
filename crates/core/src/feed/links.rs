@@ -4,6 +4,41 @@ use serde::Serialize;
 
 use super::Feed;
 
+// Use the same link sequence for a search and a correction.
+macro_rules! feed_links {
+    ($feed:ident, $publisher:ident, $iter:ident, [$($m:tt)*]) => {{
+        let links = $feed.remote_items.$iter()
+            .chain($feed.podroll.$iter().flat_map(|links| links.remote_items.$iter()))
+            .chain($feed.publisher.$iter()
+                .filter(move |_| $publisher)
+                .flat_map(|links| links.remote_items.$iter()))
+            .map(|entry| (&$($m)* entry.value.feed_guid, &$($m)* entry.value.feed_url));
+        let credits = $feed.persons.$iter()
+            .chain($feed.items.$iter().flat_map(|entry| entry.value.persons.$iter()))
+            .chain($feed.live_items.$iter().flat_map(|entry| entry.value.item.persons.$iter()))
+            .map(|entry| (&$($m)* entry.value.feed_guid, &$($m)* entry.value.feed_url));
+        links.chain(credits)
+    }};
+}
+
+impl Feed {
+    /// Give the GUID and address of each link to a different feed.
+    pub(crate) fn feed_links(
+        &self,
+        publisher: bool,
+    ) -> impl Iterator<Item = (Option<&str>, Option<&str>)> {
+        feed_links!(self, publisher, iter, []).map(|(guid, url)| (guid.as_deref(), url.as_deref()))
+    }
+
+    /// Give the GUID and address fields of each link to a different feed.
+    pub(crate) fn feed_links_mut(
+        &mut self,
+        publisher: bool,
+    ) -> impl Iterator<Item = (&mut Option<String>, &mut Option<String>)> {
+        feed_links!(self, publisher, iter_mut, [mut])
+    }
+}
+
 /// An address field that is not a correct web address.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BadAddress {

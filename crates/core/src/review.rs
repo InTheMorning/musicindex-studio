@@ -302,6 +302,8 @@ const REMOTE_ITEM: Table = &[
     attr("medium"),
     attr("title"),
     attr("rel"),
+    attr("role"),
+    attr("group"),
 ];
 
 const RECIPIENT: Table = &[
@@ -327,6 +329,8 @@ const PERSON: Table = &[
     attr("img"),
     attr("href"),
     attr("npub"),
+    attr("feed_guid"),
+    attr("feed_url"),
 ];
 
 const FUNDING: Table = &[text("label"), attr("url")];
@@ -1222,14 +1226,21 @@ fn match_changes(
 ) {
     let label_of = |obj: &Obj| entry_label(list_key, obj.map);
     let name_of = |obj: &Obj| credit_name(list_key, obj.map);
+    // A credit also has these attributes (ADR 0335 item 6). Its entry name
+    // stays its role.
+    let link_of = |obj: &Obj, key: &str| {
+        (list_key == "remote_items")
+            .then(|| string_at(obj.map, key))
+            .flatten()
+    };
     match *matched {
         Match::Pair(i, j) => {
             let label = label_of(&news[j]).or_else(|| label_of(&olds[i]));
             let name = name_of(&news[j]).or_else(|| name_of(&olds[i]));
             let remote_item_guid =
-                string_at(news[j].map, "feed_guid").or_else(|| string_at(olds[i].map, "feed_guid"));
+                link_of(&news[j], "feed_guid").or_else(|| link_of(&olds[i], "feed_guid"));
             let remote_item_url =
-                string_at(news[j].map, "feed_url").or_else(|| string_at(olds[i].map, "feed_url"));
+                link_of(&news[j], "feed_url").or_else(|| link_of(&olds[i], "feed_url"));
             let remote_item_has_title = string_at(news[j].map, "title").is_some()
                 || (label_of(&news[j]).is_none() && string_at(olds[i].map, "title").is_some());
             let who = Who {
@@ -1260,8 +1271,8 @@ fn match_changes(
             new: Some(news[j].whole()),
             old_at: None,
             new_at: news[j].cur.as_ref().map(|cur| cur.place(true)),
-            remote_item_guid: string_at(news[j].map, "feed_guid"),
-            remote_item_url: string_at(news[j].map, "feed_url"),
+            remote_item_guid: link_of(&news[j], "feed_guid"),
+            remote_item_url: link_of(&news[j], "feed_url"),
             remote_item_has_title: string_at(news[j].map, "title").is_some(),
             draft_at: format!("{draft_at}/{j}"),
             list_entry: true,
@@ -1276,8 +1287,8 @@ fn match_changes(
             new: None,
             old_at: olds[i].cur.as_ref().map(|cur| cur.place(true)),
             new_at: None,
-            remote_item_guid: string_at(olds[i].map, "feed_guid"),
-            remote_item_url: string_at(olds[i].map, "feed_url"),
+            remote_item_guid: link_of(&olds[i], "feed_guid"),
+            remote_item_url: link_of(&olds[i], "feed_url"),
             remote_item_has_title: string_at(olds[i].map, "title").is_some(),
             draft_at: draft_at.to_owned(),
             list_entry: true,
@@ -2545,11 +2556,11 @@ mod tests {
 <podcast:block id="i">no</podcast:block>
 <atom:link href="h" rel="self" type="application/rss+xml"/>
 <podcast:image href="h" alt="a" aspect-ratio="1/1" width="1" height="1" type="image/png" purpose="artwork"/>
-<podcast:person role="r" group="g" img="i" href="h" npub="n">N</podcast:person>
+<podcast:person role="r" group="g" img="i" href="h" npub="n" feedGuid="p" feedUrl="https://example.org/person.xml">N</podcast:person>
 <podcast:funding url="u">F</podcast:funding>
 <podcast:txt purpose="p">T</podcast:txt>
 <podcast:license url="u">MIT</podcast:license>
-<podcast:publisher><podcast:remoteItem feedGuid="g" feedUrl="u" itemGuid="i" medium="m" title="t" rel="r"/></podcast:publisher>
+<podcast:publisher><podcast:remoteItem feedGuid="g" feedUrl="u" itemGuid="i" medium="m" title="t" rel="r" role="singer" group="music"/></podcast:publisher>
 <podcast:podroll><podcast:remoteItem feedGuid="g"/></podcast:podroll>
 <podcast:remoteItem feedGuid="g"/>
 <podcast:value type="lightning" method="keysend" suggested="0.1">

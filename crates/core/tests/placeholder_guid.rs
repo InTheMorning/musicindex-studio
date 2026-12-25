@@ -11,7 +11,7 @@ use studio_core::connector::{
     Connector, ConnectorError, Expected, FileList, FileRead, ListedFile, LocalFolder, ManualHost,
     ManualHostConfig, Stamp, Version,
 };
-use studio_core::feed::{Enclosure, Entry, Feed, Item};
+use studio_core::feed::{Enclosure, Entry, Feed, Item, LiveItem, Person, Podroll, RemoteItem};
 use studio_core::guid::podcast_guid_for_url;
 use studio_core::inventory::Hosts;
 use studio_core::library::Library;
@@ -618,6 +618,82 @@ fn a_new_public_address_gives_the_real_guid_to_each_feed_with_a_placeholder() {
     assert_eq!(draft_guid(&s, album).as_deref(), Some(expected.as_str()));
 }
 
+#[test]
+fn a_real_guid_replaces_the_placeholder_in_draft_credits_and_podroll() {
+    let mut s = setup();
+    let target = new_album(&mut s, "target.xml");
+    let draft = new_album(&mut s, "draft.xml");
+    let placeholder = draft_guid(&s, target).unwrap();
+    pipeline::edit_draft(&s.collection, draft, |model| {
+        let credit = || {
+            Entry::new(Person {
+                name: "Ann".into(),
+                feed_guid: Some(placeholder.clone()),
+                ..Person::default()
+            })
+        };
+        model.persons = vec![
+            credit(),
+            Entry::new(Person {
+                name: "Ben".into(),
+                feed_guid: Some("another-feed".into()),
+                ..Person::default()
+            }),
+        ];
+        model.items.push(Entry::new(Item {
+            guid: Some("track".into()),
+            persons: vec![credit()],
+            ..Item::default()
+        }));
+        model.live_items.push(Entry::new(LiveItem {
+            item: Item {
+                guid: Some("live".into()),
+                persons: vec![credit()],
+                ..Item::default()
+            },
+            ..LiveItem::default()
+        }));
+        model.podroll = Some(Podroll {
+            remote_items: vec![Entry::new(RemoteItem {
+                feed_guid: Some(placeholder.clone()),
+                ..RemoteItem::default()
+            })],
+        });
+    })
+    .unwrap();
+
+    let mut hosts = Hosts::new();
+    hosts.insert(
+        s.private,
+        Box::new(LocalFolder::new(
+            s.dir.path().join("private"),
+            Some("https://private.example".into()),
+        )),
+    );
+    let changed =
+        pipeline::assign_real_guids(&s.collection, &hosts, Some(&s.library), &[target]).unwrap();
+    assert!(changed.contains(&draft));
+    let url = "https://private.example/target.xml";
+    let guid = podcast_guid_for_url(url);
+    let (model, _) = pipeline::draft_model(&s.collection, draft).unwrap();
+    let credits = model.credit_places();
+    assert_eq!(credits.len(), 4);
+    for (_, credit) in credits
+        .into_iter()
+        .filter(|(_, credit)| credit.name == "Ann")
+    {
+        assert_eq!(credit.feed_guid.as_deref(), Some(guid.as_str()));
+        assert_eq!(credit.feed_url.as_deref(), Some(url));
+    }
+    assert_eq!(
+        model.persons[1].value.feed_guid.as_deref(),
+        Some("another-feed")
+    );
+    let podroll = &model.podroll.unwrap().remote_items[0].value;
+    assert_eq!(podroll.feed_guid.as_deref(), Some(guid.as_str()));
+    assert_eq!(podroll.feed_url.as_deref(), Some(url));
+}
+
 /// A written feed has no draft. The real GUID still comes to it, and the
 /// links in other written feeds change.
 #[test]
@@ -642,6 +718,51 @@ fn a_written_feed_with_no_draft_gets_its_real_guid_and_its_links() {
     let channel_link = &artist_model.remote_items[0].value;
     assert_eq!(channel_link.feed_guid.as_deref(), Some(album_guid.as_str()));
     assert_eq!(channel_link.feed_url.as_deref(), Some(album_url));
+}
+
+/// A written release has a credit that names a person feed with a placeholder
+/// GUID. The release has no draft, and the caller gives no library.
+#[test]
+fn a_real_guid_comes_to_a_written_credit_without_a_library_copy() {
+    let mut s = setup();
+    let target = new_album(&mut s, "ann.xml");
+    let release = new_album(&mut s, "release.xml");
+    let placeholder = draft_guid(&s, target).unwrap();
+    pipeline::edit_draft(&s.collection, release, |model| {
+        // Only the credit has a placeholder GUID.
+        model.podcast_guid = Some("0b2a2ad9-6a48-5e0c-9d6b-0a3c1f3f6d11".into());
+        model.persons.push(Entry::new(Person {
+            name: "Ann".into(),
+            feed_guid: Some(placeholder.clone()),
+            ..Person::default()
+        }));
+    })
+    .unwrap();
+    write_new(&mut s, release);
+    assert!(s.collection.draft(release).unwrap().is_none());
+
+    let mut hosts = Hosts::new();
+    hosts.insert(
+        s.private,
+        Box::new(LocalFolder::new(
+            s.dir.path().join("private"),
+            Some("https://private.example".into()),
+        )),
+    );
+    let changed = pipeline::assign_real_guids(&s.collection, &hosts, None, &[target]).unwrap();
+    assert!(changed.contains(&release));
+    let (model, _) = pipeline::draft_model(&s.collection, release).unwrap();
+    let credit = model
+        .persons
+        .iter()
+        .find(|entry| entry.value.name == "Ann")
+        .unwrap();
+    let url = "https://private.example/ann.xml";
+    assert_eq!(credit.value.feed_url.as_deref(), Some(url));
+    assert_eq!(
+        credit.value.feed_guid.as_deref(),
+        Some(podcast_guid_for_url(url).as_str())
+    );
 }
 
 /// A new public address gives the real GUID to a written feed with no draft.

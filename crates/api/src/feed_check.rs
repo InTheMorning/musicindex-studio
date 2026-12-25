@@ -344,7 +344,7 @@ pub(crate) async fn repair(
             if let Some(target) = inputs
                 .link_targets
                 .iter()
-                .find(|target| target.url == *address)
+                .find(|target| target.url.as_ref() == Some(address))
             {
                 Some(Ok(target.guid.clone()))
             } else {

@@ -406,10 +406,10 @@ fn add_the_link_with_the_right_body_adds_the_link_with_the_exact_address() {
     clippy::too_many_lines,
     reason = "ADR 0247 item 8: the repair test checks both link locations and discard behavior"
 )]
-fn use_the_guid_of_repairs_channel_and_podroll_links_only() {
+fn use_the_guid_of_repairs_links_and_credits_and_keeps_the_other_attributes() {
     let main = feed_xml(Some(URL), None).replace(
         "</channel>",
-        "<podcast:remoteItem feedGuid=\"old-guid\" feedUrl=\"https://a.example/release.xml\" title=\"This Is It\" medium=\"music\" rel=\"artist\"/><podcast:podroll><podcast:remoteItem feedGuid=\"old-guid\" feedUrl=\"https://a.example/release.xml\" title=\"This Is It\" medium=\"music\" rel=\"artist\"/></podcast:podroll></channel>",
+        "<podcast:remoteItem feedGuid=\"old-guid\" feedUrl=\"https://a.example/release.xml\" title=\"This Is It\" medium=\"music\" rel=\"artist\"/><podcast:podroll><podcast:remoteItem feedGuid=\"old-guid\" feedUrl=\"https://a.example/release.xml\" title=\"This Is It\" medium=\"music\" rel=\"artist\"/></podcast:podroll><podcast:person feedGuid=\"old-guid\" feedUrl=\"https://a.example/release.xml\">Ann</podcast:person></channel>",
     );
     let mut e = env(&main);
     let folder = LocalFolder::new(e.dir.path(), Some("https://a.example".into()));
@@ -497,6 +497,9 @@ fn use_the_guid_of_repairs_channel_and_podroll_links_only() {
         ),
         "ADR 0247 item 8: fix correct_old_links attribute scope"
     );
+    let mut expected_credit = before.persons[0].value.clone();
+    expected_credit.feed_guid = Some(TARGET_GUID.into());
+    assert_eq!(after.persons[0].value, expected_credit);
     let error = e
         .repair(
             &none(),

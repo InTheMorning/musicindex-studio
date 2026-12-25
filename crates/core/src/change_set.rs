@@ -1574,6 +1574,7 @@ fn add_to_releases(feed: &mut Feed, wallet: &Wallet, operation: &RecipientOperat
                 img: text(&credit.img),
                 href: text(&credit.href),
                 npub: text(&credit.npub),
+                ..Person::default()
             }));
             Ok(())
         };

@@ -1930,10 +1930,11 @@ pub fn apply(feed: &mut Feed, wallet: &Wallet, operation: &RecipientOperation) -
         member,
     } = operation
     {
-        match feed.medium.as_deref() {
-            Some("person") => return Outcome::not_changed(Cause::NoCredit),
-            Some("publisher") => return apply_member_link(feed, target, credits, member),
-            _ => {}
+        if crate::person_feed::is_person_medium(feed.medium.as_deref()) {
+            return Outcome::not_changed(Cause::NoCredit);
+        }
+        if feed.medium.as_deref() == Some("publisher") {
+            return apply_member_link(feed, target, credits, member);
         }
     }
     let mut causes = Vec::new();
@@ -2030,15 +2031,86 @@ pub struct ChangeSet {
 }
 
 impl ChangeSet {
+    /// The number of feeds that the operation changed.
+    #[must_use]
+    pub fn changed_feed_count(&self) -> usize {
+        self.feeds
+            .iter()
+            .filter(|feed| feed.outcome.is_changed())
+            .count()
+    }
+
+    /// The number of changed feeds without a write.
+    #[must_use]
+    pub fn remaining_write_count(&self) -> usize {
+        self.feeds
+            .iter()
+            .filter(|feed| feed.outcome.is_changed() && feed.written_at.is_none())
+            .count()
+    }
+
+    /// Give the write sequence and the dependencies of the changed feeds.
+    #[must_use]
+    pub fn write_plan<'a>(&self, medium: impl Fn(FeedId) -> Option<&'a str>) -> ChangeSetWritePlan {
+        let new_person = match &self.operation {
+            RecipientOperation::LinkPersonFeed { target, .. } if target.new => Some(target.feed_id),
+            _ => None,
+        };
+        let mut order: Vec<_> = self
+            .feeds
+            .iter()
+            .filter(|feed| feed.outcome.is_changed())
+            .map(|feed| feed.feed_id)
+            .collect();
+        let is_release = |id| crate::publisher::is_release(medium(id));
+        order.sort_by_key(|&id| {
+            if new_person == Some(id) {
+                0
+            } else if is_release(id) {
+                1
+            } else {
+                2
+            }
+        });
+        let releases: Vec<_> = order.iter().copied().filter(|&id| is_release(id)).collect();
+        let requires = order
+            .iter()
+            .copied()
+            .filter_map(|id| {
+                new_person
+                    .filter(|target| *target != id)
+                    .map(|target| (id, vec![target]))
+            })
+            .collect();
+        let follows = order
+            .iter()
+            .copied()
+            .filter(|&id| !is_release(id) && new_person != Some(id))
+            .map(|id| (id, releases.clone()))
+            .collect();
+        ChangeSetWritePlan {
+            order,
+            requires,
+            follows,
+        }
+    }
+
     /// True while a changed feed has no write (ADR 0207 item 26).
     #[must_use]
     pub fn is_open(&self) -> bool {
-        (self.catalog_steps > 0 && self.feeds.is_empty())
-            || self
-                .feeds
-                .iter()
-                .any(|f| f.outcome.is_changed() && f.written_at.is_none())
+        (self.catalog_steps > 0 && self.feeds.is_empty()) || self.remaining_write_count() > 0
     }
+}
+
+/// The write sequence and dependencies of the changed feeds.
+pub struct ChangeSetWritePlan {
+    /// The changed feed IDs in the write sequence.
+    pub order: Vec<FeedId>,
+    /// The feeds that Studio must write before each write.
+    pub requires: HashMap<FeedId, Vec<FeedId>>,
+    /// The release writes that precede each manual upload of a different feed. The new person
+    /// feed is not in this map.
+    pub follows: HashMap<FeedId, Vec<FeedId>>,
 }
 
 fn invalid(message: impl Into<String>) -> PipelineError {
@@ -2900,7 +2972,7 @@ fn build_change_set(
             }
             change_feed(collection, start, feed_id, had_draft, |model| {
                 if feed_id == target.feed_id {
-                    if model.medium.as_deref() != Some("person") || !target.link.names(model) {
+                    if !target.link.names(model) {
                         return Err(invalid("The identity of the person feed changed."));
                     }
                     return Ok(

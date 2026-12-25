@@ -448,12 +448,13 @@ export function writableIds(changeSet) {
   return (changeSet.feeds || []).filter(isWritable).map((feed) => feed.feed_id);
 }
 
-// A release writes before its pages, including a manual-host release.
-export function changeSetWriteOrder(changeSet) {
-  return writableIds(changeSet).sort((a, b) => {
-    const medium = (id) => changeSet.feeds.find((feed) => feed.feed_id === id)?.medium;
-    return Number(medium(b) === 'music') - Number(medium(a) === 'music');
-  });
+export function pendingWriteDependencies(ids, statuses) {
+  return ids.some((id) => statuses[id]?.state !== 'written');
+}
+
+export function requiredWritePending(set, statuses, feedId) {
+  const row = set.feeds.find((feed) => feed.feed_id === feedId);
+  return pendingWriteDependencies(row.requires, statuses);
 }
 
 // The status of each feed at the start. A feed that is written is

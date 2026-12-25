@@ -61,7 +61,8 @@ test('ADR 0305 item 37: the switch reaches the bar and the page menu', () => {
   const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   const fix = 'ADR 0305 item 37: with no button "Versions" in the bar, the page menu must open its sheet.';
   assert.match(editor, /editorBarParts\(quietBarOn\(\), draft, status, showSet\)/, `${fix} DraftToolbar reads the switch.`);
-  assert.match(editor, /addEventListener\(OPEN_VERSIONS, openVersions\)/, `${fix} DraftToolbar listens to OPEN_VERSIONS.`);
+  assert.match(editor, /addEventListener\(OPEN_VERSIONS, open\)/, `${fix} useOpenVersions listens to OPEN_VERSIONS.`);
+  assert.match(editor, /useOpenVersions\(feedId, \(\) => setOpen\('versions'\)\)/, `${fix} DraftToolbar uses the listener.`);
   assert.match(app, /versions: quietBarOn\(\)/, `${fix} EditableFeed gives the switch to headMenuItems.`);
   assert.match(app, /entry\.id === 'versions' \? window\.dispatchEvent\(new CustomEvent\(OPEN_VERSIONS, \{ detail: \{ feedId: feed\.id \} \}\)\)/,
     `${fix} onHeadMenuSelect sends OPEN_VERSIONS.`);

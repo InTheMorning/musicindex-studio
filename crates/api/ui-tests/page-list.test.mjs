@@ -33,7 +33,7 @@ function destinations() {
     assert.ok(tabs.length > 0, `pageTabs gives no tab for a ${kind}`);
     out.push(...tabs.map((tab) => `feed ${kind}:${tab.page}`));
   }
-  out.push(...trackTabs().map((tab) => `feed track:${tab.id}`), 'feed live', 'feed followed');
+  out.push(...trackTabs().map((tab) => `feed track:${tab.id}`), 'feed live', 'feed followed', 'feed person');
   return out;
 }
 

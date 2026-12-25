@@ -10,7 +10,7 @@ import { uploadSheetModel, folderUploadView, uploadProgress } from './manualuplo
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, cancelOnEnter, fileHasSource } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice, diffHasWork, SAME_DRAFT } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, FULL_FILE_HINT, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice, diffHasWork, SAME_DRAFT } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
 import { cannotOpen, draftOpenFailureTitle } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
@@ -20,7 +20,7 @@ import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isMusic, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
+import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isMusic, isRelease, isPublisher, isPlaylist, isPodcast, isPersonFeed, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
 import { editorBarParts, quietBarOn } from './quietbar.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
@@ -1934,8 +1934,11 @@ function FieldView({ diff }) {
 // The lines of a review: the view menu, the lines with the changed parts
 // marked, and the links that open the hidden lines (ADR 0114 items 8 to 13).
 // `diff` is the answer of the diff route.
-export function DiffView({ diff }) {
-  const [view, chooseView] = useReviewView();
+export function DiffView({ diff, fullFile = false }) {
+  const [preferredView, choosePreferredView] = useReviewView();
+  const [fileView, chooseFileView] = useState('detailed');
+  const view = fullFile ? fileView : preferredView;
+  const chooseView = fullFile ? chooseFileView : choosePreferredView;
   const [whole, setWhole] = useState(false);
   const [opened, setOpened] = useState(() => new Set());
   const narrow = useMedia('(max-width: 760px)');
@@ -1945,7 +1948,7 @@ export function DiffView({ diff }) {
     idRef.current = `review-view-${viewCounter}`;
   }
   const rows = shownLines(diff.lines || []);
-  const segments = runs(rows, whole);
+  const segments = runs(rows, fullFile || whole);
   const open = (id) => setOpened((prev) => new Set(prev).add(id));
   const shown = segments.flatMap((s) => (s.hidden ? (opened.has(s.id) ? s.rows : []) : [s.row]));
   const indent = narrow ? commonIndent(shown) : 0;
@@ -1965,9 +1968,9 @@ export function DiffView({ diff }) {
           ${VIEWS.map((v) => html`<button class="segment" type="button" aria-pressed=${view === v} tabIndex=${view === v ? 0 : -1}
             onClick=${() => chooseView(v)}>${VIEW_LABELS[v]}</button>`)}
         </div>
-        <span class="hint" id=${`${idRef.current}-hint`}>${VIEW_HINTS[view]}</span>
+        <span class="hint" id=${`${idRef.current}-hint`}>${fullFile && view === 'detailed' ? FULL_FILE_HINT : VIEW_HINTS[view]}</span>
       </div>
-      ${view === 'detailed' && html`<button class="button" type="button" onClick=${() => setWhole(!whole)}>${whole ? 'Show Only the Changes' : 'Show the Whole File'}</button>`}
+      ${view === 'detailed' && !fullFile && html`<button class="button" type="button" onClick=${() => setWhole(!whole)}>${whole ? 'Show Only the Changes' : 'Show the Whole File'}</button>`}
     </div>
     ${view === 'simplified' && html`<${FieldView} diff=${diff} />`}
     ${view === 'detailed' && html`<section class="page-section">
@@ -2500,7 +2503,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
   }, [open]);
   const removeOperation = (operationId) => run(async () => {
     await api(`/feeds/${feedId}/operations/${operationId}`, { method: 'DELETE' });
-    onOpsChanged();
+    onOpsChanged?.();
     await refreshReviewDiff();
   });
   // "Undo" of a feed move sets the host of the feed again. The route
@@ -2514,7 +2517,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
   const setHost = (connectorId) => run(async () => {
     const updatedDiff = await api(`/feeds/${feedId}/feed-host`, { method: 'PUT', body: { connector_id: connectorId } });
     await refreshReviewDiff(updatedDiff);
-    onOpsChanged();
+    onOpsChanged?.();
   });
   // A repair of ADR 0126 item 20 changes the draft in the core. The sheet
   // loads the draft again and examines the diff again.
@@ -2734,7 +2737,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
         onReleaseWritten: async (written) => {
           setDiff(null);
           await draft.load();
-          onOpsCleared();
+          onOpsCleared?.();
           onWritten(written);
           // The feed page loads the new announcements. A new version of the
           // feed starts its own check. A new audio file at the same address
@@ -2792,7 +2795,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
       // With no draft, no merge is necessary.
       noMergeWaits(feedId);
       setDiff(null);
-      onOpsCleared();
+      onOpsCleared?.();
       await draft.load();
       // The list gives the medium of the draft (ADR 0250 item 8), so it
       // loads again after a discard.
@@ -3480,7 +3483,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
 // The versions sheet: the snapshots that each write kept (ADR 0029 item 3).
 // It is the same content as the former Snapshots panel, with no details
 // element: the sheet itself is the one open view.
-function VersionsSheet({ feedId, draft, open, onClose }) {
+export function VersionsSheet({ feedId, draft, open, onClose }) {
   const ref = useSheet(open);
   const [list, setList] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -3506,22 +3509,34 @@ function VersionsSheet({ feedId, draft, open, onClose }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
-      <p class="hint">Before each write, Studio keeps the file that the write replaces. To go back, put an earlier version in the draft, examine the changes and write them.</p>
+      <p class="hint">Before each write, Studio keeps the file that the write replaces.${draft && ' To go back, put an earlier version in the draft, examine the changes and write them.'}</p>
       <${ErrorNotice} error=${error} />
       ${loadError && html`<${LoadErrorNotice} list="the snapshots" onRetry=${load} />`}
       ${list && list.length === 0 && !loadError && html`<p class="hint">No earlier versions yet.</p>`}
       ${list && list.length > 0 && html`<div class="group"><ul class="snapshots">${list.map((s) => html`<li key=${s.id}>
         <span><span class="when">${displayDateTime(s.taken_at * 1000)}</span>
           <span class="mono sub" data-fit-allow-break>${versionLabel(s.version)}</span></span>
-        <button class="button" type="button" disabled=${busy} onClick=${() => restore(s)}>Put in the Draft</button>
+        ${draft && html`<button class="button" type="button" disabled=${busy} onClick=${() => restore(s)}>Put in the Draft</button>`}
       </li>`)}</ul></div>`}
     </div>
   </dialog>`;
 }
 
-// The open Catalog change set for the top bar of a page (ADR 0267 item 7).
-// The shell gives the value. It is null when no change set is open.
+// The shell gives the toolbar the open change set.
 export const OpenChangeSetContext = createContext(null);
+
+export function useOpenVersions(feedId, onOpen) {
+  useEffect(() => {
+    if (feedId == null) return undefined;
+    const open = (event) => {
+      if (event.detail?.feedId !== feedId) return;
+      onOpen();
+      event.detail?.opened?.();
+    };
+    window.addEventListener(OPEN_VERSIONS, open);
+    return () => window.removeEventListener(OPEN_VERSIONS, open);
+  }, [feedId, onOpen]);
+}
 
 // The warning does not prevent a write (ADR 0267 item 9).
 export function IndexWarning({ reason, title }) {
@@ -3571,6 +3586,7 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
   const showReview = () => { setOpen('review'); if (needsMerge) setMergeRequest({}); };
   const showReviewRef = useRef(null);
   showReviewRef.current = showReview;
+  useOpenVersions(feedId, () => setOpen('versions'));
   useEffect(() => {
     const openReview = (event) => {
       const wanted = event.detail?.feedId;
@@ -3585,12 +3601,9 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
       setMergeRequest({});
     };
     window.addEventListener(OPEN_MERGE, openMerge);
-    const openVersions = (event) => { if (event.detail?.feedId === feedIdRef.current) setOpen('versions'); };
-    window.addEventListener(OPEN_VERSIONS, openVersions);
     return () => {
       window.removeEventListener(OPEN_REVIEW, openReview);
       window.removeEventListener(OPEN_MERGE, openMerge);
-      window.removeEventListener(OPEN_VERSIONS, openVersions);
     };
   }, []);
   const changeSet = useContext(OpenChangeSetContext);
@@ -3602,7 +3615,7 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
   return html`<div class="draft-toolbar">
     ${parts.undo && html`<${UndoButtons} canUndo=${draft.canUndo} canRedo=${draft.canRedo} undo=${draft.undo} redo=${draft.redo} />`}
     <span class=${`draft-status${status.error ? ' error' : ''}${statusInHead(status, headStatus) ? ' in-head' : ''}${parts.status ? '' : ' visually-hidden'}`} role="status">${status.text}</span>
-    ${parts.versions && html`<button class="button icon-text-button draft-versions" type="button" aria-label="Versions" title="Versions" onClick=${() => setOpen('versions')}>
+    ${(parts.versions || isPersonFeed(feed)) && html`<button class="button icon-text-button draft-versions" type="button" aria-label="Versions" title="Versions" onClick=${() => setOpen('versions')}>
       <span class="button-icon"><${Icon} name="history" /></span>
       <span class="button-text">Versions</span></button>`}
     <button class="button primary draft-review" type="button" onClick=${() => { if (showSet && !needsMerge) go(changeSetView(changeSet)); else showReview(); }}>Review</button>
@@ -5962,7 +5975,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     draft.show(await api(`/feeds/${feed.id}/draft/encode-link-spaces`, { method: 'POST', body: { revision: current.revision } }));
   });
   // A release is an album or a playlist (ADR 0086 item 1).
-  const candidates = feeds.filter((f) => f.connector_id && ['music', 'musicL'].includes(mediumOf(f)) && !linkedIds.has(f.id));
+  const candidates = feeds.filter((f) => f.connector_id && isRelease(f) && !linkedIds.has(f.id));
   const roles = feed.publisher_roles || [];
   const otherRoles = (feed.other_roles || []).map(({ role }) => role);
   const savedOtherText = otherRoles.join(', ');

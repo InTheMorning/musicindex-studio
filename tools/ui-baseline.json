@@ -2,12 +2,6 @@
   "findings": [
     {
       "check": "axe",
-      "rule": "aria-prohibited-attr",
-      "element": "div.group > div.track-row > span.drag-handle",
-      "cause": "The drag handle of a track row (editor.js) is a span with aria-label and no role. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "axe",
       "rule": "aria-required-children",
       "element": "nav.sidebar > div.sidebar-scroll > div",
       "cause": "The outline tree of the sidebar (app.js) has treeitem rows inside elements with no role. Found by the first walk of 2026-12-18."

@@ -11,12 +11,12 @@ import { QUIET_BAR_LABEL, QUIET_BAR_HINT, quietBarOn, storeQuietBar } from './qu
 import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine, hostOf } from './failures.js';
-import { mergeIsNecessary, OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, OutsideReview, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, useAnnounceChoice, InvalidValues, GuidChangePanel, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, HostOperations, breakableText } from './editor.js';
+import { mergeIsNecessary, OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, VersionsSheet, useOpenVersions, OpenChangeSetContext, useSheet, DiffView, OutsideReview, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, useAnnounceChoice, InvalidValues, GuidChangePanel, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, HostOperations, breakableText } from './editor.js';
 import { removeLabel, folderWriteReview } from './writeresult.js';
 import {
   recipientKey,
   outcomeText, blockedText, operationLine, nameOf, writableIds, firstOpenId, initialStatuses, refreshedStatuses, startWrite,
-  finishWrite, nextToWrite, retryStatuses, statusText, statusError, writeLabel, hasWrittenFeed, setAfterWrite, changeSetWriteOrder,
+  finishWrite, nextToWrite, retryStatuses, statusText, statusError, writeLabel, hasWrittenFeed, setAfterWrite, requiredWritePending, pendingWriteDependencies,
 } from './recipients.js';
 import {
   bootView, sameAccount, signInEvent, normalEmail, authErrorText, unlockMethods, accountName, deleteConfirmation,
@@ -68,7 +68,7 @@ import {
   importFacts, importOpenView, importErrorText, importSelectText, IMPORT_HINT, DESKTOP_IMPORT_HINT,
 } from './move.js';
 import {
-  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, noFileNotice, trackKey, isTrack,
+  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, isPersonFeed, noFileNotice, trackKey, isTrack,
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, artistMenuItems, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushView, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, tabEdgeFades, narrowHeadText, hasRole, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder, readAgainClass, discoveredHostView } from './shell.js';
@@ -526,13 +526,14 @@ export function addReleasesToArtist(artistId, releaseIds) {
   return api(`/feeds/${artistId}/releases`, { method: 'POST', body: { releases: releaseIds } });
 }
 
-export function ErrorNotice({ error, action, onRetry, alwaysRetry = false }) {
+export function ErrorNotice({ error, action, onRetry, alwaysRetry = false, children }) {
   if (!error) return null;
   const step = errorStep(error);
   const detailText = error.details?.detail || error.message;
   const details = detailText && detailText !== step;
   return html`<div class="notice error" role="alert"><strong>${action || title(error)}</strong><p>${step}</p>
     ${details && html`<details class="disclosure"><summary class="link-row"><span class="summary">Details</span></summary><p>${detailText}</p></details>`}
+    ${children}
     ${onRetry && (alwaysRetry || retryHelps(error)) && html`<div class="actions"><button class="button action" type="button" onClick=${onRetry}>Try Again</button></div>`}</div>`;
 }
 
@@ -560,7 +561,7 @@ const FIELD_MESSAGES = {
 };
 
 // Split an API error into a field message and an error for a notice.
-function splitError(error, codes) {
+export function splitError(error, codes) {
   if (error && codes.includes(error.code)) return { field: FIELD_MESSAGES[error.code] ?? error.message, other: null };
   return { field: null, other: error };
 }
@@ -2087,6 +2088,19 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
   </dialog>`;
 }
 
+export function FeedFileFold({ path, error, onPath, id = 'make-path' }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (error) setOpen(true); }, [error]);
+  return html`<div class="group rows"><details class="disclosure" open=${open} onToggle=${(e) => setOpen(e.currentTarget.open)}>
+    <summary class="link-row"><span class="label">Feed file</span>
+      <span class="summary">${path || 'From the title'}</span></summary>
+    <div class="form">
+      <${Field} id=${id} label="Path" required hint="The path of the new feed file in the folder of the file host."
+        error=${error} value=${path} onInput=${(e) => onPath(e.target.value)} />
+    </div>
+  </details></div>`;
+}
+
 // One form makes each new page or release, as a draft with no file on the host
 // yet (ADR 0212 items 6, 7, 9, 10 and 12, ADR 0032 items 6 to 9, ADR 0303 item 2, ADR 0053
 // item 2). "Feed file" starts from the title until the user types in it.
@@ -2106,7 +2120,6 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const [role, setRole] = useState(start.role || null);
   const [typedPath, setTypedPath] = useState(null);
   const [authorTyped, setAuthorTyped] = useState(false);
-  const [pathOpen, setPathOpen] = useState(false);
   const [parentId, setParentId] = useState(start.publisher_id ?? null);
   const [choosing, setChoosing] = useState(false);
   const [finding, setFinding] = useState(false);
@@ -2170,8 +2183,6 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   };
   // The Add sheet can supply the same result as the search of this form.
   useEffect(() => { if (start.pick) pick(start.pick); }, []);
-  // Open "Feed file" when the API gives an error for it.
-  useEffect(() => { if (formError.field) setPathOpen(true); }, [formError.field]);
   const submit = (event) => {
     event.preventDefault();
     if (isRelease && parentId === null) return;
@@ -2211,15 +2222,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     && (!isRelease || parentId !== null);
   const hostField = showPicker && html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${connectorId} Icon=${Icon}
     onChange=${(entry) => setConnectorId(Number(entry.id))} />`;
-  const feedFile = html`<div class="group rows"><details class="disclosure" open=${pathOpen} onToggle=${(e) => setPathOpen(e.currentTarget.open)}>
-      <summary class="link-row"><span class="label">Feed file</span>
-        <span class="summary">${path || 'From the title'}</span></summary>
-      <div class="form">
-        <${Field} id="make-path" label="Path" required
-          hint="The path of the new feed file in the folder of the file host."
-          error=${formError.field} value=${path} onInput=${(e) => setTypedPath(e.target.value)} />
-      </div>
-    </details></div>`;
+  const feedFile = html`<${FeedFileFold} path=${path} error=${formError.field} onPath=${setTypedPath} />`;
   const submitRow = html`<${ErrorNotice} error=${formError.other} action="Studio could not make it." onRetry=${retry} />
     ${foundPage && html`<p class="hint">${foundPage.page.line}</p>`}
     ${foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${`The payments go to the recipients of ${foundPage.found.title}. Examine them on the tab Payments before the write.`}</p>`}
@@ -2913,7 +2916,7 @@ function dropMergeRequest(view, go) {
 
 // A feed that the editor cannot open yet: the full hero and the facts, as
 // before ADR 0029.
-function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged, mergeRequest, onMergeOpened }) {
+function ReadOnlyFeed({ feed, draft, go, connectors, onChanged, onRemoved, onListChanged, mergeRequest, onMergeOpened }) {
   const { feeds } = useContext(OutsideContext);
   const narrow = useNarrow();
   const { busy, error, run } = useAction();
@@ -2925,6 +2928,10 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged, mergeRequest,
   const [mediumProblem, setMediumProblem] = useState(null);
   const deleteUndo = useDeleteUndo();
   const kind = feedKind(feed);
+  const personFeed = isPersonFeed(feed);
+  const versionsOnly = personFeed && feed.connector_id == null;
+  const [versions, setVersions] = useState(false);
+  useOpenVersions(versionsOnly ? feed.id : null, () => setVersions(true));
   const refresh = () => run(async () => onChanged(await api(`/feeds/${feed.id}/refresh`, { method: 'POST' })));
   const remove = async () => {
     run(() => removeFeedFromCollection(feed, deleteUndo, onRemoved));
@@ -2940,7 +2947,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged, mergeRequest,
     }, () => { if (active) setMediumProblem(null); });
     return () => { active = false; };
   }, [feed.id]);
-  const mediumView = mediumProblem ? mediumProblemView(mediumProblem, Boolean(feed.connector_id)) : null;
+  const mediumView = !personFeed && mediumProblem ? mediumProblemView(mediumProblem, Boolean(feed.connector_id)) : null;
   useEffect(() => {
     if (mediumView?.menu && !revision) api(`/feeds/${feed.id}/draft`).then((draft) => setRevision(draft.revision), () => {});
   }, [feed.id, mediumView?.menu, revision]);
@@ -2959,7 +2966,10 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged, mergeRequest,
   const headStatus = readOnlyStatus.head || (feed.connector_id ? null : 'read-only');
   const eyebrow = [kind.label, !feed.connector_id && 'read-only'].filter(Boolean).join(' · ');
   return html`<div>
-    <${Bar}><span class="bar-title">${feed.title || 'Untitled feed'}</span><//>
+    <${Bar}><span class="bar-title">${feed.title || 'Untitled feed'}</span>
+      ${personFeed && feed.connector_id != null && html`<${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id}
+        feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds}
+        onListChanged=${onListChanged} onOpenHosts=${() => go({ name: 'hosts' })} go=${go} />`}<//>
     ${narrow && html`<div class="feed-head"><${NarrowFeedHead} feed=${feed} kind=${kind}
       text=${narrowHeadText(feed, [], undefined, { head: headStatus })} menu=${narrowHeadMenuItems(feed, [], null)}
       art=${html`<${ImageThumb} url=${feedCover(feed)} glow=${glow} className="cover" always />`} /></div>`}
@@ -2985,11 +2995,16 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged, mergeRequest,
           <button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${removeLabel(feed)}</button>
           <button class=${readAgainClass(mediumView)} type="button" disabled=${busy || !(feed.connector_id || feed.public_url)} onClick=${refresh}>
             ${busy ? 'Reading…' : 'Read Again'}</button>
+          ${personFeed && feed.person_id != null && html`<button class="button" type="button"
+            onClick=${() => go({ name: 'person', id: feed.person_id, tab: 'feeds' })}>Open the Person</button>`}
         </div>
       </div>
     </section>
     <section class="section">
-      <${ErrorNotice} error=${error} />
+      <${ErrorNotice} error=${error}>
+        ${error?.code === 'person_feed_in_changes' && html`<div class="actions"><button class="button action" type="button"
+          onClick=${() => go(changeSetView({ id: error.details.change_set_id }))}>Open the Changes</button></div>`}
+      <//>
       <${AddressDifferences} feed=${feed} />
       <h2>Facts</h2>
       <dl class="facts">
@@ -2998,8 +3013,9 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged, mergeRequest,
         <dt>File</dt><dd class="mono" data-fit-allow-break=${feed.path ? true : undefined}>${feed.path || 'Read-only. Connect the folder that holds this file in File hosts.'}</dd>
         <dt>Version</dt><dd class="mono" data-fit-allow-break>${feed.last_version || 'Not read yet'}</dd>
       </dl>
-      ${feed.connector_id && html`<p class="hint">The editor for this feed type comes in a later phase.</p>`}
+      ${!personFeed && feed.connector_id && html`<p class="hint">The editor for this feed type comes in a later phase.</p>`}
     </section>
+    ${versionsOnly && html`<${VersionsSheet} feedId=${feed.id} open=${versions} onClose=${() => setVersions(false)} />`}
     ${merging && html`<${OutsideReview} key=${feed.id} feedId=${feed.id} feeds=${feeds} merge
       onClose=${() => setMerging(false)} onChanged=${onChanged} />`}
   </div>`;
@@ -3610,7 +3626,7 @@ function FeedDetail({ feed, feeds, draft, view, go, adding, onAdding, importing,
       onChanged=${onChanged} onListChanged=${onListChanged} onRemoved=${onRemoved} connectors=${connectors}
       differences=${differences} onRescan=${onRescan} />`;
   }
-  return html`<${ReadOnlyFeed} feed=${feed} mergeRequest=${view.mergeRequest} onMergeOpened=${() => dropMergeRequest(view, go)} onChanged=${onChanged} onRemoved=${onRemoved} onListChanged=${onListChanged} />`;
+  return html`<${ReadOnlyFeed} feed=${feed} draft=${draft} go=${go} connectors=${connectors} mergeRequest=${view.mergeRequest} onMergeOpened=${() => dropMergeRequest(view, go)} onChanged=${onChanged} onRemoved=${onRemoved} onListChanged=${onListChanged} />`;
 }
 
 // The report of the folders that Studio could not read (task 327).
@@ -5077,9 +5093,9 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     }
     let current = retryStatuses(statuses);
     setStatuses(current);
-    const writeOrder = changeSetWriteOrder(set);
+    const next = () => nextToWrite(current, set.write_order.filter((id) => !requiredWritePending(set, current, id)));
     const writtenFolders = [];
-    for (let feedId = nextToWrite(current, writeOrder); feedId !== null; feedId = nextToWrite(current, writeOrder)) {
+    for (let feedId = next(); feedId !== null; feedId = next()) {
       current = startWrite(current, feedId);
       setStatuses(current);
       let failure = null;
@@ -5123,7 +5139,8 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     });
   };
   const notFound = error && error.status === 404;
-  const pendingWrite = set !== null && pending > 0;
+  const pendingWrite = set !== null && Object.entries(statuses).some(([feedId, status]) =>
+    ['waiting', 'failed'].includes(status.state) && !requiredWritePending(set, statuses, Number(feedId)));
   const addressBlocked = Boolean(findings.address);
   // The incorrect values of each feed that waits for its write (ADR 0369
   // item 41).
@@ -5134,9 +5151,9 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   const writeBlocked = checksBlocked || reviewGuidBlocked(reviewRows, guidTexts) || needsSigner || !pendingWrite;
   // An upload by hand of one feed needs no signer and no confirmation of a
   // different feed.
-  const uploadBlocked = (feedId) => checksBlocked || !diffs[feedId]?.diff
+  const uploadBlocked = (feedId) => checksBlocked || requiredWritePending(set, statuses, feedId) || !diffs[feedId]?.diff
     || reviewGuidBlocked(reviewRows.filter((row) => row.id === feedId), guidTexts);
-  const folderReview = folderWriteReview((set ? changeSetWriteOrder(set) : []).map((feedId) => ({ id: feedId, diff: diffs[feedId]?.diff })));
+  const folderReview = folderWriteReview((set?.write_order || []).filter((id) => ['waiting', 'failed', 'writing'].includes(statuses[id]?.state)).map((feedId) => ({ id: feedId, diff: diffs[feedId]?.diff })));
   const controls = set && set.open !== false && html`<div class="draft-toolbar"><button class="button destructive" type="button" disabled=${writing || busy} onClick=${discard}>Discard</button>
       ${(pendingWrite || catalog) && html`<button class="button primary" type="button" disabled=${writeBlocked} onClick=${writeAll}>
         ${writing ? 'Writing…' : catalog ? 'Write' : folderReview.rows.length ? folderReview.button : writeLabel(pending)}</button>`}</div>`;
@@ -5195,7 +5212,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
               })} />
             <${HostAddressReview} movement=${addressMoves[feed.feed_id] ? null : shown?.diff?.host_address_move} feedId=${feed.feed_id} busy=${writing || busy} />
             ${shown && shown.diff && (shown.diff.changed
-              ? html`<${DiffView} diff=${shown.diff} />`
+              ? html`<${DiffView} diff=${shown.diff} fullFile=${feed.new_person_feed} />`
               : html`<p class="hint">The draft is the same as the hosted file.</p>`)}
             ${shown?.diff && html`<${HostOperations} diff=${shown.diff} connectors=${connectors || []}
               fromConnectorId=${(feeds || []).find((item) => item.id === feed.feed_id)?.connector_id} />`}
@@ -5206,7 +5223,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
           <button class="button" type="button" data-fit-allow-break disabled=${writing}
             onClick=${() => go(conflictFeedView((feeds || []).find((item) => item.id === feed.feed_id), { pageId: feed.feed_id, details: status.conflict }))}>Open ${feed.title || 'Untitled feed'}</button></div>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
           <button class="button primary" type="button" disabled=${uploadBlocked(feed.feed_id) || status?.state === 'written'
-            || (feed.medium !== 'music' && set.feeds.some((item) => item.medium === 'music' && item.outcome?.outcome === 'changed' && statuses[item.feed_id]?.state !== 'written'))}
+            || pendingWriteDependencies(feed.follows, statuses)}
             onClick=${() => run(async () => openManualUpload(feed.feed_id))}>Upload It Yourself…</button></div>`,
         html`<${IndexWarning} key=${`warning-${feed.feed_id}`} reason=${shown?.diff ? shown.diff.index_warning : feed.index_warning} title=${feed.title} />`,
         html`<${InvalidValues} key=${`invalid-${feed.feed_id}`} view=${badValues.get(feed.feed_id)} busy=${writing || busy} onOpen=${go} />`];
@@ -5658,7 +5675,7 @@ export function LetterBar({ letters, idOf }) {
 // 0263 item 9a, musicindex ADR 0080 R-LIST-1). `marked` is the feed that the
 // last Back selection left marked. The page has the sequence of Overview, the
 // search and no sort.
-function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, catalogUndo, onCatalogChanged, onConnect, onListChanged }) {
+function GroupPage({ feeds, allFeeds, connectors, marked, group, changedFeeds, onOpen, catalogUndo, onCatalogChanged, onConnect, onListChanged }) {
   // The search text stays in the page and not in the address (ADR 0223
   // item 6). A different feed group starts with no text.
   const [query, setQuery] = useState('');
@@ -5680,6 +5697,8 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
   const head = releases.head;
   const title = head ? head.title : 'Releases';
   const notWritten = group === 'not-written';
+  const searchKind = group === 'other' || notWritten ? 'feed' : 'release';
+  const searchLabel = searchKind === 'feed' ? 'Search feeds' : 'Search releases';
   const pageRows = new Set(notWritten ? feeds.filter(isPublisher).map((feed) => feed.id) : []);
   const hasRows = releases.rows.length > 0;
   const groups = group === 'none' ? artistNameGroups(releases.rows, feeds) : [{ key: 'all', rows: releases.rows }];
@@ -5690,7 +5709,7 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
       <div class="releases-head">
         <h1>${title}</h1>
       </div>
-      ${all.rows.length > 0 && html`<${SearchField} label="Search releases" value=${query} onInput=${(e) => setQuery(e.target.value)} />`}
+      ${all.rows.length > 0 && html`<${SearchField} label=${searchLabel} value=${query} onInput=${(e) => setQuery(e.target.value)} />`}
       ${head && html`<p class="hint releases-roles">${head.note}</p>`}
       ${hasRows
         ? groups.map((artistGroup) => html`<section class="overview-group" key=${artistGroup.key}>
@@ -5725,7 +5744,7 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
             })}
           <//></section>`)
         : query.trim()
-        ? html`<p class="hint">No release has “${query.trim()}”.</p>`
+        ? html`<p class="hint">No ${searchKind} has “${query.trim()}”.</p>`
         : html`<div class="empty-releases"><p class="empty">No releases are linked yet.</p></div>`}
     </section>
     ${pageStep && html`<${MakePageStepSheet} feed=${pageStep.feed} role="artist" connectors=${connectors}
@@ -5735,7 +5754,7 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
         await assign(id, pageStep.group.rows, pageStep.group.key);
         setPageStep(null);
       }} />`}
-    ${making && html`<${AddFeedRowSheet} open="publisher" connectors=${connectors} feeds=${feeds}
+    ${making && html`<${AddFeedRowSheet} open="publisher" connectors=${connectors} feeds=${allFeeds}
       start=${{ title: making.key ? making.name : '', role: 'artist' }} onConnect=${onConnect} onClose=${() => setMaking(null)}
       onAdded=${async (page) => { const { rows, key } = making; setMaking(null); await onListChanged?.(); await assign(page.id, rows, key); }} />`}
   </div>`;
@@ -5746,13 +5765,13 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
 // tiles (`overviewModel`). The filter and the search are part of the view, and
 // `onChange` replaces them. A collection with no feed starts at the Welcome
 // page (ADR 0260 item 1, ADR 0263 item 1).
-function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onEditHost, onConnect, catalogSet, catalogUndo, onListChanged }) {
+function OverviewPage({ feeds, allFeeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onEditHost, onConnect, catalogSet, catalogUndo, onListChanged }) {
   const { results: outside, takes = {} } = useContext(OutsideContext);
   const [outsideList, setOutsideList] = useState(false);
   const [sameGuidList, setSameGuidList] = useState(false);
-  const notice = startNotice(feeds, takes);
+  const notice = startNotice(allFeeds, takes);
   const [adding, setAdding] = useState(null);
-  if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} onEditHost=${onEditHost} onConnect=${onConnect} />`;
+  if (showWelcome(allFeeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${allFeeds} onAdded=${onAddedFeed} onEditHost=${onEditHost} onConnect=${onConnect} />`;
   const model = overviewModel({ feeds, filter, query, marked });
   const unwrittenCount = notWrittenFeeds(feeds).length;
   const more = releaseAdd(null, null);
@@ -5825,9 +5844,9 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
         ? html`<p class="hint">${model.emptyText}</p>`
         : html`<div class="empty-releases"><p class="empty">${model.emptyText}</p></div>`)}
     </section>
-    ${adding && html`<${AddFeedRowSheet} open=${adding.open} connectors=${connectors} feeds=${feeds}
+    ${adding && html`<${AddFeedRowSheet} open=${adding.open} connectors=${connectors} feeds=${allFeeds}
       start=${adding.start} onAdded=${addedRelease} onConnect=${onConnect} onClose=${() => setAdding(null)} />`}
-    ${sameGuidList && html`<${SameGuidSheet} feeds=${feeds} connectors=${connectors} onListChanged=${onListChanged} onClose=${() => setSameGuidList(false)} />`}
+    ${sameGuidList && html`<${SameGuidSheet} feeds=${allFeeds} connectors=${connectors} onListChanged=${onListChanged} onClose=${() => setSameGuidList(false)} />`}
     ${outsideList && html`<${ChangedFeedsSheet} feeds=${notice?.choose || []} onOpen=${(feed) => { setOutsideList(false); onOpen(mergeFeedView(feed.id)); }} onClose=${() => setOutsideList(false)} />`}
   </div>`;
 }
@@ -6102,6 +6121,7 @@ function Shell({ vault, onLock, version }) {
   const [openRows, setOpenRows] = useState(() => new Set());
   const toggleOpenRow = (key) => setOpenRows((open) => toggleRow(open, key));
   const [catalogSet, setCatalogSet] = useState(null);
+  const [personFeedSets, setPersonFeedSets] = useState([]);
   const [, setCatalogRevision] = useState(0);
   const catalogHistory = useRef(makeHistory());
   const catalogRecords = useRef(new Set());
@@ -6329,6 +6349,7 @@ function Shell({ vault, onLock, version }) {
       if (!loadOrder.current.isCurrent(request)) return;
       const catalog = sets.find((set) => set.operation.kind === 'catalog') || null;
       setCatalogSet(catalog);
+      setPersonFeedSets(sets.filter((set) => set.open && set.operation.kind === 'link_person_feed'));
       if (!catalog || catalog.feeds.some((feed) => feed.written_at != null)) {
         for (const forget of catalogRecords.current) forget();
         catalogHistory.current.clear();
@@ -6393,8 +6414,12 @@ function Shell({ vault, onLock, version }) {
   const selected = isFeedView(view) && feeds ? feeds.find((f) => f.id === view.id) : null;
   const sheetFeed = pageSheet === null || !feeds ? null : feeds.find((feed) => feed.id === pageSheet.id);
   // The shell holds the one draft of the selected feed (ADR 0029 item 4).
-  // A feed with no connector, or a feed that is not an album, needs no draft.
-  const draftFeedId = selected && isEditable(selected) ? selected.id : null;
+  const draftFeedId = selected && (isEditable(selected) || (isPersonFeed(selected) && selected.connector_id != null))
+    ? selected.id : null;
+  const catalogFeeds = (feeds || []).filter((feed) => feed.in_catalog !== false);
+  const personFeedSet = personFeedSets.find((set) => set.feeds.some((feed) =>
+    feed.feed_id === selected?.id && feed.outcome?.outcome === 'changed' && feed.written_at == null));
+  const toolbarSet = personFeedSet || (!isPersonFeed(selected) && catalogSet?.open ? catalogSet : null);
   const draft = useDraft(draftFeedId);
   catalogDraft.current = { id: draftFeedId, draft };
   const undoCatalog = async () => {
@@ -6586,7 +6611,7 @@ function Shell({ vault, onLock, version }) {
     main = html`<${PeoplePage} feeds=${feeds} go=${go} sort=${view.sort} reversed=${view.reversed === true}
       onOrder=${(order) => go({ ...view, ...order }, { replace: true })} />`;
   } else if (view.name === 'person') {
-    main = html`<${PersonPage} key=${view.id} id=${view.id} feeds=${feeds} go=${go} view=${view} pick=${view.pick} tab=${view.tab} />`;
+    main = html`<${PersonPage} key=${view.id} id=${view.id} feeds=${feeds} connectors=${connectors} onListChanged=${load} go=${go} view=${view} pick=${view.pick} tab=${view.tab} />`;
   } else if (view.name === 'check') {
     main = html`<${CheckPage} key=${view.id} id=${view.id} feeds=${feeds} go=${go} />`;
   } else if (view.name === 'wallet') {
@@ -6604,11 +6629,11 @@ function Shell({ vault, onLock, version }) {
       onRemoved=${async () => { await load(); go({ name: 'overview' }, { replace: true }); }} connectors=${connectors}
       differences=${differences.filter((d) => d.feed_id === selected.id)} onRescan=${rescan} />`;
   } else if (view.name === 'releases' && view.group !== undefined) {
-    main = html`<${GroupPage} feeds=${feeds} connectors=${connectors} marked=${view.marked}
+    main = html`<${GroupPage} feeds=${catalogFeeds} allFeeds=${feeds} connectors=${connectors} marked=${view.marked}
       group=${view.group} changedFeeds=${changedFeeds} onCatalogChanged=${catalogChanged} onListChanged=${() => load()} onConnect=${() => go({ name: 'hosts' })}
       onOpen=${(id) => go(openFeedView(id, narrow, undefined))} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }} />`;
   } else {
-    main = html`<${OverviewPage} feeds=${feeds} connectors=${connectors} marked=${view.marked} catalogSet=${catalogSet} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }}
+    main = html`<${OverviewPage} feeds=${catalogFeeds} allFeeds=${feeds} connectors=${connectors} marked=${view.marked} catalogSet=${catalogSet} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }}
       filter=${overviewFilter(view)} query=${typeof view.query === 'string' ? view.query : ''}
       changedFeeds=${changedFeeds} onChange=${changeOverview}
       onOpen=${(target) => go(target)}
@@ -6631,7 +6656,7 @@ function Shell({ vault, onLock, version }) {
     onLock: lock };
   const dragValue = { narrow, busy: catalogBusy, page: narrow ? null : catalogDrag?.page, key: catalogDrag?.key,
     over: catalogOver, targets: dropTargets, start: setCatalogDrag, end: endCatalogDrag, setOver: setCatalogOver, drop: dropCatalogPage };
-  return html`<${NavContext.Provider} value=${navValue}><${OutsideContext.Provider} value=${outsideValue}><${CatalogContext.Provider} value=${toggleOpenRow}><${PageActionContext.Provider} value=${setPageSheet}><${CatalogDragContext.Provider} value=${dragValue}><${OpenChangeSetContext.Provider} value=${catalogSet?.open ? catalogSet : null}><div class="shell">
+  return html`<${NavContext.Provider} value=${navValue}><${OutsideContext.Provider} value=${outsideValue}><${CatalogContext.Provider} value=${toggleOpenRow}><${PageActionContext.Provider} value=${setPageSheet}><${CatalogDragContext.Provider} value=${dragValue}><${OpenChangeSetContext.Provider} value=${toolbarSet}><div class="shell">
     ${!narrow && html`<nav class="sidebar" aria-label="Collection">
       <${LeftPanel} ...${panelProps} />
     </nav>`}

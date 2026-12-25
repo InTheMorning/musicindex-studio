@@ -55,14 +55,17 @@ export function makeDeleteUndo(api, { changed = () => {}, done = () => {} } = {}
   return {
     model,
     // `redo` sends the same delete again. It asks for no confirmation.
-    record(statusText, redo, page = null) {
+    record(statusText, redo, page = null, reload) {
       destination = page;
       history.clear();
       failure = null;
       text = statusText;
       lineSeen = false;
       history.recordOperation({
-        undo: () => api('/undo', { method: 'POST' }),
+        undo: async () => {
+          await api('/undo', { method: 'POST' });
+          await reload?.();
+        },
         redo,
       });
       changed();

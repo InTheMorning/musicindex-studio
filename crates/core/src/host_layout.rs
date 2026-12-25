@@ -567,18 +567,34 @@ fn paths_on_host(
         .transpose()?
         .unwrap_or_default();
     let is_release = model.as_ref().is_none_or(|feed| {
-        !matches!(
-            feed.medium.as_deref(),
-            Some("publisher" | "person" | "podcast")
-        )
+        !matches!(feed.medium.as_deref(), Some("publisher" | "podcast"))
+            && !crate::person_feed::is_person_medium(feed.medium.as_deref())
     });
-    let style = match (host, layout) {
-        (Some(host), Layout::Found(pattern)) => name_style(collection, host, pattern)?,
-        _ => PathStyle::default(),
-    };
+    let style = path_style(collection, host, layout)?;
     Ok(format_paths(
         path, &artist, &label, layout, file, is_release, &style,
     ))
+}
+
+pub(crate) fn person_feed_path(
+    collection: &Collection,
+    host: ConnectorId,
+    path: &str,
+) -> Result<String, CollectionError> {
+    let layout = current(collection, host)?;
+    let style = path_style(collection, Some(host), &layout)?;
+    Ok(format_paths(path, "", "", &layout, "", false, &style).0)
+}
+
+fn path_style(
+    collection: &Collection,
+    host: Option<ConnectorId>,
+    layout: &Layout,
+) -> Result<PathStyle, CollectionError> {
+    match (host, layout) {
+        (Some(host), Layout::Found(pattern)) => name_style(collection, host, pattern),
+        _ => Ok(PathStyle::default()),
+    }
 }
 
 #[derive(Clone, Copy)]

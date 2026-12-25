@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   isFee,
   recipientRow, rowLines, placesText, useRow, outcomeText, causeText, blockedText,
-  initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, setAfterWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError, changeSetWriteOrder,
+  initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, setAfterWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError, requiredWritePending, pendingWriteDependencies,
   walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, CUSTOM_KEY_HINT, shareParts, percentages, feeLine, percentText, startSplits,
 } from '../ui/recipients.js';
 import { memberLine } from '../ui/people.js';
@@ -177,12 +177,12 @@ test('only a changed feed that is not blocked needs a write', () => {
 });
 
 test('ADR 0293 item 30 writes a release before its linked pages', () => {
-  const changeSet = { feeds: [
+  const changeSet = { write_order: [2, 1, 3], feeds: [
     { feed_id: 1, medium: 'publisher', outcome: { outcome: 'changed' }, blocked: null, written_at: null },
     { feed_id: 2, medium: 'music', outcome: { outcome: 'changed' }, blocked: null, written_at: null },
     { feed_id: 3, medium: 'publisher', outcome: { outcome: 'changed' }, blocked: null, written_at: null },
   ] };
-  assert.deepEqual(changeSetWriteOrder(changeSet), [2, 1, 3], 'ADR 0293 item 30: write the release first. Fix changeSetWriteOrder in recipients.js.');
+  assert.equal(nextToWrite(initialStatuses(changeSet), changeSet.write_order), 2);
 });
 
 test('the write status after one failure keeps the next feed Waiting', () => {
@@ -533,4 +533,25 @@ test('the copy sheet explains the first recipient split', async () => {
   const { copyRecipientNote, startSplits } = await import('../ui/recipients.js');
   assert.equal(startSplits([], [{ split: '' }])[0].split, '100');
   assert.match(copyRecipientNote, /empty block.*100/);
+});
+
+test('a new person feed writes first and a failure holds the other writes', () => {
+  const outcome = { outcome: 'changed' };
+  const set = { write_order: [2, 1, 3], feeds: [
+    { feed_id: 1, requires: [2], follows: [], outcome },
+    { feed_id: 2, requires: [], follows: [], outcome },
+    { feed_id: 3, requires: [2], follows: [1], outcome },
+  ] };
+  const ready = (statuses) => set.write_order.filter((id) => !requiredWritePending(set, statuses, id));
+  const start = initialStatuses(set);
+  assert.deepEqual(ready(start), [2]);
+  const failed = finishWrite(start, 2, 'The file host refused the write.');
+  assert.equal(nextToWrite(failed, ready(failed)), null);
+  const written = finishWrite(start, 2, null);
+  assert.equal(nextToWrite(written, ready(written)), 1);
+  const releaseFailed = finishWrite(written, 1, 'The file host refused the write.');
+  assert.equal(nextToWrite(releaseFailed, ready(releaseFailed)), 3);
+  assert.equal(pendingWriteDependencies(set.feeds[2].follows, releaseFailed), true);
+  const releaseWritten = finishWrite(written, 1, null);
+  assert.equal(pendingWriteDependencies(set.feeds[2].follows, releaseWritten), false);
 });

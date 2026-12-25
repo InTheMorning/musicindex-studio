@@ -515,7 +515,9 @@ pub fn releases_without_artist(
     feeds
         .iter()
         .filter(|(row, _)| {
-            super::is_release(row.medium.as_deref()) && row.medium.as_deref() != Some("musicL")
+            row.medium
+                .as_deref()
+                .is_some_and(|medium| medium.eq_ignore_ascii_case("music"))
         })
         .filter_map(|(row, model)| model.as_ref().map(|_| row.id))
         .map(|id| Ok((id, credits(collection, &feeds, id)?.artist.is_none())))

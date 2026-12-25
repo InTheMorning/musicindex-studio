@@ -387,7 +387,12 @@ test('A row covers the feed and each release, and a group covers its feeds (ADR 
   assert.deepEqual(panelSet(feeds, 1).map((f) => f.id), [1, 2, 3]);
   assert.deepEqual(panelSet(feeds, 99), []);
   assert.ok(Array.isArray(panelSet(feeds, 'none')));
-  assert.ok(Array.isArray(panelSet(feeds, 'other')));
+  const person = { id: 5, medium: 'Person' };
+  const catalog = [{ ...person, in_catalog: false }, { ...person, id: 6 }];
+  assert.deepEqual(panelSet(catalog, 'other').map(({ id }) => id), [6],
+    'ADR 0335 item 1. Keep linked person feeds out of the Catalog group menu.');
+  assert.match(startNotice([person], { 5: 'choose' }).chooseText, /^1 person feed changed/,
+    'ADR 0335 item 1. Give the name of a person feed in the outside-change notice.');
 });
 
 test('The style of a mark sets the color of the icon, not only of the row (ADR 0259 item 15)', () => {

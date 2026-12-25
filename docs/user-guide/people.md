@@ -64,6 +64,12 @@ A control with a change has a mark at its start edge.
 
 ### Credits
 
+- **Person feed** is the first section. A person feed is a feed for one person. It lists the releases that credit the person, so that apps can show these credits as confirmed.
+  - Select **Make a Person Feed…**. Read the first line, and set its check box only if it is true. Each person keeps one person feed.
+  - Examine the file host, the profile, the member pages, the credits and the payment address. Then select **Review in N Feeds**. Studio writes the person feed first, then each release.
+  - The splits of your releases do not change.
+  - A person with an artist page needs no person feed. A credit can point to the artist page.
+- **New credits to add** shows a release that credits the person and that the person feed does not list. Select **Add to the Person Feed**, or **Not This Person** to remove the row.
 - **Credits** has the field **Name**, the usual role and the fold **Credited as**. Open the fold to see each credit name, its feeds and its roles. A credit with one of these names, or with a Nostr key of the tab **Profile**, counts as this person.
 - In **Credited as**, brackets mark the usual role. **Remove** on a row removes only that name from the person. It changes no feed. The website of a person is in **Websites**, not on a credit name.
 - **More from your feeds** lists items that can belong to this person. Select **Add to {name}** for an item. A row can tell you that the name of a Nostr profile is not the name of this person. Select **Correct the Feeds** to open **Check your feeds**. Examine the proposed corrections there. Select **Add Anyway** when the key is correct, for example for a band or a label.

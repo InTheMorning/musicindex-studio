@@ -525,6 +525,26 @@ fn workspace_router_with_shared(
             "/people/{id}/changes/preview",
             post(people::preview_changes),
         )
+        .route(
+            "/people/{id}/person-feed",
+            get(people::person_feed_credits).post(people::make_person_feed),
+        )
+        .route(
+            "/people/{id}/person-feed/sheet",
+            get(people::person_feed_sheet),
+        )
+        .route(
+            "/people/{id}/person-feed/write-list",
+            post(people::person_feed_write_list),
+        )
+        .route(
+            "/people/{id}/person-feed/credits/{feed_id}",
+            post(people::add_person_feed_credit),
+        )
+        .route(
+            "/people/{id}/person-feed/credits/{feed_id}/decline",
+            post(people::decline_person_feed_credit),
+        )
         .route("/people/{id}/{kind}", post(people::add_link))
         .route(
             "/people/{id}/{kind}/{link_id}",

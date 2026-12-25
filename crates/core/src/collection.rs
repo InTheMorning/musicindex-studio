@@ -1128,6 +1128,7 @@ pub struct CollectionError {
     kind: CollectionErrorKind,
     message: String,
     address: Option<AddressRefusal>,
+    change_set_id: Option<i64>,
 }
 
 /// The field of a person that has an address that is not correct, and the
@@ -1150,7 +1151,23 @@ impl CollectionError {
             kind,
             message: message.into(),
             address: None,
+            change_set_id: None,
         }
+    }
+
+    pub(crate) fn person_feed_in_changes(id: i64) -> Self {
+        let mut error = Self::with_kind(
+            CollectionErrorKind::Conflict,
+            "This person feed is part of open changes. Discard those changes first.",
+        );
+        error.change_set_id = Some(id);
+        error
+    }
+
+    /// The change set that stops the removal of a person feed.
+    #[must_use]
+    pub fn change_set_id(&self) -> Option<i64> {
+        self.change_set_id
     }
 
     /// An error for an address of a person that is not correct (ADR 0245
@@ -1163,6 +1180,7 @@ impl CollectionError {
         Self {
             kind: CollectionErrorKind::Invalid,
             message: message.into(),
+            change_set_id: None,
             address: Some(AddressRefusal {
                 field: field.to_owned(),
                 repair,
@@ -4368,9 +4386,10 @@ impl Collection {
     ///
     /// # Errors
     ///
-    /// Gives [`CollectionErrorKind::NotFound`] when the feed does not exist.
+    /// Gives an error when the feed is missing or open changes require it.
     pub fn delete_feed(&mut self, id: FeedId) -> Result<(), CollectionError> {
         let tx = self.db.unchecked_transaction()?;
+        crate::person_feed::check_removal(self, id)?;
         self.delete_feed_rows(id)?;
         tx.commit()?;
         Ok(())

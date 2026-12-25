@@ -1027,6 +1027,8 @@ pub fn feed_download(
 ) -> Result<(Vec<u8>, String), UploadError> {
     manual_host(collection, feed)?;
     let (session, _) = approved_session(collection, hosts, library, feed, diff_id)?;
+    let (model, _) = pipeline::draft_model(collection, feed)?;
+    crate::person_feed::check_write_dependencies(collection, feed, &model)?;
     // Item 19: before Save File, the core repeats the live check of item 13.
     let row = collection.feed(feed)?;
     let address = row
@@ -1769,6 +1771,8 @@ pub fn package(
     let mut files = planned_files(collection, hosts, library, &row, &view.rows)?;
     if config.keeps_names || view.feed_ready {
         let bytes = if config.keeps_names {
+            let (model, _) = pipeline::draft_model(collection, feed)?;
+            crate::person_feed::check_write_dependencies(collection, feed, &model)?;
             let (session, _) = load_session(collection, feed)?;
             if current_diff_id(collection, hosts, library, feed)? != session.approved_diff_id {
                 return Err(UploadError::DiffNotApproved);

@@ -1138,6 +1138,7 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
   gap: 14px;
   align-content: start;
 }
+.person-feed-fields { display: contents; }
 .sheet footer {
   display: flex;
   flex-wrap: wrap;
@@ -1800,6 +1801,11 @@ select option { background: var(--level-3); color: var(--text); }
    button does not cover text (ADR 0177 item 9). */
 @media (max-width: 760px) {
   .link-row:has(> .actions) { flex-direction: column; align-items: stretch; }
+}
+/* In a wider window with little space for the text, the buttons also go below it. */
+@media (min-width: 761px) {
+  .link-row:has(> .actions) { flex-wrap: wrap; }
+  .link-row:has(> .actions) > .text { flex-basis: 14em; }
 }
 /* The check boxes of the custom roles of a publisher feed (ADR 0082 item 7),
    in the field body below the Role menu. */

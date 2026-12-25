@@ -15,13 +15,14 @@ use studio_core::change_set::{
     self, Cause, Outcome, PersonOperation, RecipientKey, RecipientOperation, Wallet,
 };
 use studio_core::collection::{Collection, CollectionError, CollectionErrorKind, FeedId};
-use studio_core::feed::Feed;
+use studio_core::feed::{CreditPlace, Feed};
 use studio_core::keysend::{self, Lookup};
 use studio_core::lookup;
 use studio_core::people::{
     self, LinkEvidence, MakePerson, MemberFeed, Person, PersonFields, PersonId, PersonItems,
     PersonSave,
 };
+use studio_core::person_feed::{self, MakePersonFeed};
 use studio_core::pipeline::{PipelineError, PipelineErrorKind};
 use studio_core::profiles;
 use studio_core::xml::Document;
@@ -30,7 +31,7 @@ use crate::error::ApiError;
 use crate::routes::search_request;
 use crate::routes::{
     ApiResult, Shared, blocking, blocking_unlocked, change_set_json, ensure_draft, files_feed,
-    now_seconds,
+    new_feed_connector, now_seconds,
 };
 use crate::workspace::Workspace;
 use studio_core::musicindex::{
@@ -74,11 +75,12 @@ pub(crate) fn lookups(collection: &Collection) -> Result<HashMap<String, Lookup>
 /// A person as JSON, with the default address that applies now and the
 /// feeds that use the person. The list gives only the counts.
 fn person_json(
-    collection: &Collection,
+    w: &Workspace,
     person: &Person,
     lookups: &HashMap<String, Lookup>,
     counts_only: bool,
 ) -> Result<Value, ApiError> {
+    let collection = &w.collection;
     let uses = people::uses(collection, person, lookups)?;
     let mut value = serde_json::to_value(person).map_err(|e| ApiError::internal(e.to_string()))?;
     value["default_address"] = json!(people::default_address(person, lookups));
@@ -107,6 +109,7 @@ fn person_json(
         value["pays"] = json!(uses.pays);
         value["credited"] = json!(uses.credited);
         value["places"] = json!(uses.places);
+        value["person_feed"] = json!(person_feed::section(collection, person.id)?);
         // ADR 0294 items 10 to 12: give the role-list pairs of the person's credits.
         value["credit_roles"] = json!(people::credit_roles(collection, person)?);
         // ADR 0140 item 3: where each credit name is in the feeds.
@@ -138,7 +141,7 @@ pub(crate) async fn list_people(State(shared): State<Shared>) -> ApiResult {
         let lookups = lookups(&w.collection)?;
         let mut list = Vec::new();
         for person in people::people(&w.collection)? {
-            list.push(person_json(&w.collection, &person, &lookups, true)?);
+            list.push(person_json(w, &person, &lookups, true)?);
         }
         Ok(Json(Value::Array(list)))
     })
@@ -161,7 +164,150 @@ pub(crate) async fn get_person(State(shared): State<Shared>, Path(id): Path<i64>
     blocking(shared, move |w| {
         let person = people::person(&w.collection, PersonId(id))?;
         let lookups = lookups(&w.collection)?;
-        Ok(Json(person_json(&w.collection, &person, &lookups, false)?))
+        Ok(Json(person_json(w, &person, &lookups, false)?))
+    })
+    .await
+}
+
+pub(crate) async fn person_feed_credits(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let collection = &w.collection;
+        let person = people::person(collection, PersonId(id))?;
+        let (offers, states) = person_feed::credits(collection, &person)?;
+        let uses = people::uses(collection, &person, &lookups(collection)?)?;
+        let mut credit_links = json!(uses.places);
+        let mut by_feed = HashMap::<_, Vec<_>>::new();
+        for state in states {
+            by_feed.entry(state.feed_id).or_default().push(state);
+        }
+        for (index, feed) in uses.places.iter().enumerate() {
+            let Some(states) = by_feed.get(&feed.feed_id) else {
+                continue;
+            };
+            for (place_index, place) in feed.places.iter().enumerate() {
+                let mut seen = HashSet::new();
+                let links: Vec<_> = states
+                    .iter()
+                    .filter(|link| same_credit_place(&link.place, &place.place))
+                    .filter(|link| seen.insert((link.state.label, link.source)))
+                    .map(|link| json!({ "state": link.state, "source": link.source }))
+                    .collect();
+                credit_links[index]["places"][place_index]["credit_links"] = json!(links);
+            }
+        }
+        Ok(Json(
+            json!({ "new_credits": offers.rows, "new_credit_count": offers.count, "credit_links": credit_links }),
+        ))
+    })
+    .await
+}
+
+fn same_credit_place(a: &CreditPlace, b: &CreditPlace) -> bool {
+    match (a, b) {
+        (
+            CreditPlace::Item {
+                guid: first,
+                title: first_title,
+                number: first_number,
+            },
+            CreditPlace::Item {
+                guid: second,
+                title: second_title,
+                number: second_number,
+            },
+        ) => {
+            if first.trim().is_empty() && second.trim().is_empty() {
+                first_title == second_title && first_number == second_number
+            } else {
+                first == second
+            }
+        }
+        _ => a == b,
+    }
+}
+
+pub(crate) async fn person_feed_sheet(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let person = people::person(&w.collection, PersonId(id))?;
+        let sheet = person_feed::sheet_values(&w.collection, &person)?;
+        let mut value = json!(sheet);
+        value["confirmation"] = json!(person_feed::confirmation_text(&person.name));
+        Ok(Json(value))
+    })
+    .await
+}
+
+pub(crate) async fn person_feed_write_list(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<MakePersonFeed>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let person = people::person(&w.collection, PersonId(id))?;
+        let row = w.collection.connector(body.host)?;
+        let connector = new_feed_connector(w, &row)?;
+        let list = person_feed::write_list(&w.collection, &person, &body, connector.as_ref())
+            .map_err(person_operation_error)?;
+        Ok(Json(json!(list)))
+    })
+    .await
+}
+
+pub(crate) async fn make_person_feed(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<MakePersonFeed>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    blocking(shared, move |w| {
+        people::person(&w.collection, PersonId(id))?;
+        let row = w.collection.connector(body.host)?;
+        let connector = new_feed_connector(w, &row)?;
+        let set = person_feed::make_person_feed(
+            &w.collection,
+            &mut |id| ensure_draft(w, id).map_err(|error| error.coded()),
+            PersonId(id),
+            &body,
+            connector.as_ref(),
+        )
+        .map_err(person_operation_error)?;
+        Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))
+    })
+    .await
+}
+
+pub(crate) async fn add_person_feed_credit(
+    State(shared): State<Shared>,
+    Path((id, release)): Path<(i64, i64)>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    blocking(shared, move |w| {
+        people::person(&w.collection, PersonId(id))?;
+        let set = person_feed::add_to_person_feed(
+            &w.collection,
+            &mut |id| ensure_draft(w, id).map_err(|error| error.coded()),
+            PersonId(id),
+            FeedId(release),
+        )
+        .map_err(person_operation_error)?;
+        Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))
+    })
+    .await
+}
+
+pub(crate) async fn decline_person_feed_credit(
+    State(shared): State<Shared>,
+    Path((id, release)): Path<(i64, i64)>,
+) -> Result<StatusCode, ApiError> {
+    blocking(shared, move |w| {
+        people::person(&w.collection, PersonId(id))?;
+        person_feed::decline_credit(&w.collection, PersonId(id), FeedId(release))
+            .map_err(person_operation_error)?;
+        Ok(StatusCode::NO_CONTENT)
     })
     .await
 }
@@ -1434,6 +1580,18 @@ pub(crate) async fn possible_corrections(
     .await
 }
 
+fn person_operation_error(error: PipelineError) -> ApiError {
+    if error.kind() == PipelineErrorKind::InvalidOperation {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_person_operation",
+            error.to_string(),
+        )
+    } else {
+        error.into()
+    }
+}
+
 /// Check the body of a person change set, and make the snapshot of the
 /// operation. An operation that is not valid gives 422
 /// `invalid_person_operation` (ADR 0203 item 26).
@@ -1451,27 +1609,14 @@ fn person_snapshot(
     }
     // A person that does not exist gives 404, not a refusal of the operation.
     people::person(&w.collection, PersonId(id))?;
-    // Only a refused operation is 422. A failure of the collection keeps
-    // its own status.
-    let invalid = |error: PipelineError| {
-        if error.kind() == PipelineErrorKind::InvalidOperation {
-            ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "invalid_person_operation",
-                error.to_string(),
-            )
-        } else {
-            error.into()
-        }
-    };
     let (wallet, snapshot) = change_set::person_operation(
         &w.collection,
         PersonId(id),
         &body.operation,
         &lookups(&w.collection)?,
     )
-    .map_err(invalid)?;
-    change_set::check_operation(&snapshot).map_err(invalid)?;
+    .map_err(person_operation_error)?;
+    change_set::check_operation(&snapshot).map_err(person_operation_error)?;
     let feeds: Vec<FeedId> = body.feed_ids.iter().map(|&id| FeedId(id)).collect();
     for &feed in &feeds {
         w.collection.feed(feed)?;

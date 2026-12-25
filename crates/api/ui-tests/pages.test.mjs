@@ -197,9 +197,9 @@ test('the person page has more with the tier content before payment (ADR 0182 it
 
 test('the person page follows ADR 0272 item 11', () => {
   const seq = pageSequence('person');
-  assert.deepEqual(seq.map((s) => s.id), ['head', 'profile', 'summary', 'member', 'credits', 'where', 'more', 'payment', 'support', 'change', 'delete'],
+  assert.deepEqual(seq.map((s) => s.id), ['head', 'profile', 'summary', 'member', 'person-feed', 'new-credits', 'credits', 'where', 'more', 'payment', 'support', 'change', 'delete'],
     'ADR 0272 item 11: keep summary before member and the remaining sections in sequence. Fix the person page in crates/api/ui/pages.js.');
-  assert.deepEqual(seq.map((s) => s.tier), ['identity', 'identity', 'identity', 'identity', 'identity', 'identity', 'content', 'content', 'details', 'setup', 'limits'],
+  assert.deepEqual(seq.map((s) => s.tier), ['identity', 'identity', 'identity', 'identity', 'identity', 'identity', 'identity', 'identity', 'content', 'content', 'details', 'setup', 'limits'],
     'ADR 0272 item 11: keep the Profile sections in their required sequence. Fix the person page in crates/api/ui/pages.js.');
   assert.equal(tierError('person', seq), null);
 });
@@ -216,7 +216,7 @@ test('Person tabs group the sections by ADR 0305 items 93 to 96', () => {
     ['profile', 'Profile'], ['feeds', 'Credits'], ['payment', 'Payment'], ['settings', 'Settings'],
   ]);
   assert.deepEqual(tabs.map(({ sections }) => sections.map(({ id }) => id)), [
-    ['profile', 'summary', 'member'], ['credits', 'where', 'more'], ['payment', 'support'], ['change', 'delete'],
+    ['profile', 'summary', 'member'], ['person-feed', 'new-credits', 'credits', 'where', 'more'], ['payment', 'support'], ['change', 'delete'],
   ]);
   assert.equal(pageSequence('person')[0].tab, undefined);
   for (const tab of tabs) assert.equal(tierError(`person ${tab.label}`, tab.sections), null);

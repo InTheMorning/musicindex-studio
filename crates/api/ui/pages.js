@@ -79,6 +79,8 @@ const PAGES = {
     { id: 'summary', tier: 'identity', tab: 'profile' },
     // Linked pages give the suggestions below (ADR 0182 item 10).
     { id: 'member', tier: 'identity', tab: 'profile' },
+    { id: 'person-feed', tier: 'identity', tab: 'feeds' },
+    { id: 'new-credits', tier: 'identity', tab: 'feeds' },
     { id: 'credits', tier: 'identity', tab: 'feeds' },
     // Where the feeds pay and credit the person (ADR 0203 item 59).
     { id: 'where', tier: 'identity', tab: 'feeds' },

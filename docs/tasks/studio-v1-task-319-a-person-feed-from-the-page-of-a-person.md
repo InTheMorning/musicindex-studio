@@ -61,9 +61,20 @@ Each line is open for the operator.
 - The sheet and "New credits to add" show only a release that Studio can write and that has a GUID or an address (ADR 0335 items 6 and 11).
 - A credit with no `feedGuid` and with a `feedUrl` of a different feed stays unchanged, as a credit with a different `feedGuid` (ADR 0335 item 6).
 - A linked feed with a different medium from outside is no person feed (ADR 0335 item 1). The person then can make a new person feed, and the old link goes.
-- The number in **Review in N Feeds** can be too low in one case. A credit has the GUID of the new address already, and it has no `feedUrl`. Review shows each changed feed.
 - **Discard** does not see a written release that the user then removed from the collection (ADR 0335 item 21). Its hosted credit then names a person feed that was never written.
 - The sheet shows no member page without a GUID, because the listing of a page needs the GUID (ADR 0335 item 5).
+- The feed list of the API keeps each person feed, and gives `in_catalog` and `person_id`. Only the lists of the Catalog leave out a linked person feed (ADR 0335 item 1).
+- A feed with the medium `person` shows the type "Person feed" (ADR 0335 item 17).
+- The page of a person feed shows no edit fields. It has the toolbar of its draft and **Open the Person**.
+- **Versions** opens the page of the person feed with the sheet "Earlier versions" (ADR 0335 item 3).
+- The link state of ADR 0335 item 12 shows in each opened entry of "Where this person is".
+- **Make a Person Feed…** first asks what to do with changes that the user did not save.
+- The sheet names each release that credits the person and of which Studio has no copy (ADR 0335 item 5).
+- The official name has no check box (ADR 0335 item 5).
+- The People export does not have the person feed or its confirmation (ADR 0332 item 34). An addition changes the format of the export file.
+- A feed whose draft has bad XML shows "Not read" on the page of a person (ADR 0335 item 12). The page still opens.
+- A track with no GUID shows no link state after a change of its title or position in the draft, until the write (ADR 0335 item 12). A match on the number alone can give the state of a different track.
+- The page of a person feed that no person has shows only its facts (ADR 0335 item 1). Studio has no control yet that links it to a person.
 
 ## Rules For Each Part
 

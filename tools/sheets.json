@@ -808,6 +808,19 @@
       ]
     },
     {
+      "name": "Make a Person Feed",
+      "source": "peoplepages.js PersonFeedSheet",
+      "title": "Make a Person Feed",
+      "data": "person-feed",
+      "open": [
+        { "js": "$go('People')" },
+        { "js": "$go('Ines Varga', 'main')" },
+        { "js": "$tab('Credits')" },
+        { "js": "$go('Make a Person Feed…', 'main')" },
+        { "wait": 800 }
+      ]
+    },
+    {
       "name": "Add to All Releases",
       "source": "peoplepages.js OperationSheet",
       "title": "Add to All Releases",

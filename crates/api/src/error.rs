@@ -144,6 +144,14 @@ impl IntoResponse for ApiError {
 
 impl From<CollectionError> for ApiError {
     fn from(error: CollectionError) -> Self {
+        if let Some(id) = error.change_set_id() {
+            return Self::new(
+                StatusCode::CONFLICT,
+                "person_feed_in_changes",
+                error.to_string(),
+            )
+            .with_details(json!({ "change_set_id": id }));
+        }
         let (status, code) = match error.kind() {
             CollectionErrorKind::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             CollectionErrorKind::InUse => (StatusCode::CONFLICT, "in_use"),
@@ -307,6 +315,12 @@ fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
         PipelineErrorKind::GuidChangeRefused => (StatusCode::CONFLICT, "guid_change_refused"),
         PipelineErrorKind::DiffNotApproved => (StatusCode::CONFLICT, "diff_not_approved"),
         PipelineErrorKind::StaleRevision => (StatusCode::CONFLICT, "stale_revision"),
+        PipelineErrorKind::PersonFeedSheetChanged => {
+            (StatusCode::CONFLICT, "person_feed_sheet_changed")
+        }
+        PipelineErrorKind::PersonFeedNotWritten => {
+            (StatusCode::CONFLICT, "person_feed_not_written")
+        }
         PipelineErrorKind::BadAddress => (StatusCode::UNPROCESSABLE_ENTITY, "bad_address"),
         PipelineErrorKind::BadKey => (StatusCode::UNPROCESSABLE_ENTITY, "bad_key"),
         PipelineErrorKind::BadLiveItem => (StatusCode::UNPROCESSABLE_ENTITY, "bad_live_item"),
@@ -325,6 +339,7 @@ fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
         PipelineErrorKind::HostPathOfFeed => (StatusCode::CONFLICT, "host_path_of_feed"),
         PipelineErrorKind::IndexHoldsFeed => (StatusCode::CONFLICT, "index_holds_feed"),
         PipelineErrorKind::InvalidFeed => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_feed"),
+        PipelineErrorKind::InvalidPath => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_path"),
         PipelineErrorKind::NoPublicAddress => {
             (StatusCode::UNPROCESSABLE_ENTITY, "no_public_address")
         }

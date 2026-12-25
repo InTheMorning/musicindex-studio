@@ -3,9 +3,10 @@
 // functions give texts and states only. The core applies each feed rule and
 // gives each outcome (ADR 0065).
 
+import { displayDateTime } from './datetime.js';
 import { shortKey } from './nostrkey.js';
 import { titleCase } from './casing.js';
-import { feedKind, isPublisher, isPodcast, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches } from './shell.js';
+import { feedKind, isPublisher, isPodcast, isPersonFeed, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches } from './shell.js';
 import { sortKey } from './name-keys.mjs';
 import { placesText, recipientLabel, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
 
@@ -228,6 +229,107 @@ function feedsOf(person) {
   if (typeof person.feeds === 'number') return person.feeds;
   const ids = new Set([...(person.pays || []), ...(person.credited || [])]);
   return ids.size;
+}
+
+export const PEOPLE_FEED_HINT = 'An artist or label page is a feed of releases. A person feed is the feed of one person, with links to each feed that credits that person. A person with an artist page needs no person feed: credits can point to the page.';
+
+export function personMarker(marker) {
+  return {
+    dot: marker.kind === 'person_feed' ? 'person' : marker.kind === 'page' ? (marker.role || 'feed') : null,
+    className: `people-page-marker${marker.kind === 'no_person_feed' ? ' outline' : ''}`,
+  };
+}
+
+export function personFeedSection(name, section) {
+  if (section?.kind !== 'person_feed') {
+    return {
+      title: 'No person feed',
+      line: `Your releases credit ${name} by name only. A person feed lists each release that credits this person, so apps can show these credits as confirmed and open one page for the person.`,
+      buttons: [{ action: 'make', label: 'Make a Person Feed…', className: 'button primary' }],
+    };
+  }
+  const pages = section.pages.map((page) => page.title || page.url || page.guid || 'Untitled page');
+  const written = section.written_at == null ? 'not written yet' : `written ${displayDateTime(section.written_at * 1000)}`;
+  const releases = `lists ${section.release_count} ${section.release_count === 1 ? 'release' : 'releases'}`;
+  return {
+    title: `${name} · person feed`,
+    dot: 'person',
+    line: [section.host_name && `On ${section.host_name}`, written,
+      pages.length ? `${releases} and ${joinList(pages)}` : releases].filter(Boolean).join(' · '),
+    buttons: [
+      { action: 'open', label: 'Open the Feed', className: 'button' },
+      { action: 'versions', label: 'Versions', className: 'button' },
+    ],
+  };
+}
+
+export const PERSON_FEED_CONFIRM_HINT = 'Each person keeps one person feed. Do not make a second feed for a person who has one.';
+
+export function personFeedSheet(values) {
+  const row = (field, title, value = true, text = null, checked = true) =>
+    ({ field, value, title, text, checked });
+  return [
+    { title: 'Profile from People', rows: [
+      row(null, values.name, null, 'The name of the feed'),
+      ...(values.picture ? [row('picture', 'Default picture', true, values.picture)] : []),
+      ...values.websites.map((site) => row('websites', site, site, site === values.website ? 'Default website' : 'Website')),
+      ...values.npubs.map((key) => row('npubs', shortKey(key), key, 'Nostr key')),
+    ] },
+    { title: 'Member of', rows: values.member_pages.map((page) =>
+      row('member_pages', page.title, page.feed_id, [page.role, page.group_hint].filter(Boolean).join(' · ') || null)) },
+    { title: `Credits it lists · ${values.release_count}`, rows: values.releases.map((release) =>
+      row('releases', release.title, release.feed_id, releaseCreditHint(release.points_elsewhere), !release.points_elsewhere)) },
+    { title: 'Payment', rows: values.payment ? [row('payment', `Tips go to ${values.payment.address}`, true, personFeedPayment(values))] : [] },
+  ].filter((group) => group.rows.length);
+}
+
+function personFeedPayment({ payment, payment_type }) {
+  if (!payment_type || payment_type === 'lnaddress') return null;
+  const type = payment_type === 'node' ? 'Node address' : payment_type;
+  return payment.custom_value ? `${type} · account ${payment.custom_value}` : type;
+}
+
+function releaseCreditHint(pointsElsewhere) {
+  return pointsElsewhere ? 'Its credit points to a different feed' : null;
+}
+
+export function previewPersonFeedReleases(groups, releases) {
+  const byId = new Map(releases.map((release) => [release.feed_id, release]));
+  return groups.map((group) => ({
+    ...group,
+    rows: group.rows.map((row) => {
+      const release = row.field === 'releases' && byId.get(row.value);
+      if (!release) return row;
+      return {
+        ...row,
+        text: releaseCreditHint(release.points_elsewhere),
+        checked: row.touched ? row.checked : !release.points_elsewhere,
+      };
+    }),
+  }));
+}
+
+// The hint for the releases that credit the person, and of which Studio has
+// no copy. The person feed cannot list them until Studio reads their files.
+export function unreadReleasesHint(titles = []) {
+  if (!titles.length) return null;
+  const [these, them] = titles.length === 1 ? ['this release', 'it'] : ['these releases', 'each one'];
+  return `Studio cannot read a copy of ${these}: ${titles.join(', ')}. To list ${titles.length === 1 ? 'it' : 'them'}, open ${them} and then make the person feed.`;
+}
+
+export function personFeedBody(groups, { confirmed, host, path, revision }) {
+  const selected = (field) => groups.flatMap((group) => group.rows)
+    .filter((row) => row.field === field && row.checked).map((row) => row.value);
+  return { confirmed, host, path, revision,
+    picture: selected('picture').length > 0, websites: selected('websites'), npubs: selected('npubs'),
+    member_pages: selected('member_pages'), releases: selected('releases'), payment: selected('payment').length > 0 };
+}
+
+export function personFeedReview(body, preview) {
+  return {
+    disabled: !body.confirmed || body.host == null || !body.path.trim() || !preview?.count,
+    label: preview?.count ? reviewLabel(preview.count) : 'Review',
+  };
 }
 
 // The row of a person: the title, the lines and the count (ADR 0203 item 37).
@@ -553,15 +655,11 @@ export function changeTitle(operation) {
     case 'add_to_releases': return 'Add to All Releases';
     // The credit of a member on its artist or label feed (ADR 0118 item 12).
     case 'credit_feed': return 'Add to the Credits';
+    case 'link_person_feed': return operation.target.new ? 'Make a Person Feed' : 'Add to the Person Feed';
     case 'remove_person': return 'Remove';
     case 'correct': return 'Correct the Feeds';
     default: return 'Change';
   }
-}
-
-// The number of feeds of a change set that Studio has still to write.
-export function feedsToWrite(set) {
-  return (set.feeds || []).filter((f) => f.outcome && f.outcome.outcome === 'changed' && f.written_at == null).length;
 }
 
 // The row of a change set in "Changes to write". `people` is the list of
@@ -569,7 +667,7 @@ export function feedsToWrite(set) {
 export function changeRow(set, people = [], payees = []) {
   let who = '';
   if (set.operation && set.operation.kind === 'move_pages') {
-    return { title: changeTitle(set.operation), text: `${feedCount(feedsToWrite(set))} to write` };
+    return { title: changeTitle(set.operation), text: `${feedCount(set.remaining_write_count)} to write` };
   } else if (set.operation && set.operation.kind === 'move_releases') {
     who = `${set.operation.from_name} to ${set.operation.to_name}`;
   } else if (set.person_id != null) {
@@ -581,7 +679,7 @@ export function changeRow(set, people = [], payees = []) {
     const found = payees.find((r) => r.address === key.address && same(r.custom_key, key.custom_key) && same(r.custom_value, key.custom_value));
     who = found && found.name && found.name.trim() !== '' ? found.name : key.address || 'A wallet';
   }
-  return { title: `${changeTitle(set.operation)} · ${who}`, text: `${feedCount(feedsToWrite(set))} to write` };
+  return { title: `${changeTitle(set.operation)} · ${who}`, text: `${feedCount(set.remaining_write_count)} to write` };
 }
 
 // The view of a change set. A move belongs to File hosts (ADR 0148 item 17).
@@ -609,6 +707,9 @@ export function afterDiscard(set, feeds = [], returnView = null) {
     return returnView?.name === 'feed' && feeds.some((feed) => feed.id === returnView.id)
       ? { name: 'feed', id: returnView.id }
       : { name: 'overview' };
+  }
+  if (set?.operation?.kind === 'link_person_feed' && set.person_id != null) {
+    return { name: 'person', id: set.person_id, tab: 'feeds' };
   }
   return set && set.person_id != null ? { name: 'person', id: set.person_id } : { name: 'people' };
 }
@@ -968,7 +1069,12 @@ function placeName(place, word) {
 // the person there (ADR 0203 item 61).
 export function whereLine(place, word) {
   const split = place.pays ? (place.percent === null || place.percent === undefined ? 'Paid' : `${percentText(place.percent)} split`) : null;
-  return { label: placeName(place, word), detail: [split, ...(place.roles || []).map(capital), place.no_key > 0 && 'no Nostr key'].filter(Boolean).join(' · ') };
+  const detail = [split, ...(place.roles || []).map(capital), place.no_key > 0 && 'no Nostr key'].filter(Boolean).join(' · ');
+  const links = (place.credit_links || []).map(({ state, source }) => ({
+    text: [state.label, source].filter(Boolean).join(' · '),
+    help: state.help_text,
+  }));
+  return { label: placeName(place, word), detail, ...(links.length ? { links } : {}) };
 }
 
 // The label of the button that writes the key of the person in the credits
@@ -1811,6 +1917,7 @@ const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 export function releaseWord(feed) {
   if (feedKind(feed || {}).label === 'Playlist') return 'playlist';
   if (isPodcast(feed || {})) return 'podcast';
+  if (isPersonFeed(feed)) return 'person feed';
   if (!isPublisher(feed || {})) return 'release';
   return (feed.publisher_roles || []).includes('label') ? 'label page' : 'artist page';
 }
@@ -1948,6 +2055,9 @@ export function changeLine(set, name) {
       return `Add ${who} as ${joinList(parts)} in ${feedCount(n)}`;
     }
     case 'credit_feed': return `Add ${who} as a credit in ${feedCount(n)}`;
+    case 'link_person_feed': return op.target.new
+      ? `Make the person feed of ${who} and review ${feedCount(set.changed_feed_count)}.`
+      : `Add the release to the person feed of ${who} and review ${feedCount(set.changed_feed_count)}.`;
     case 'remove_person': {
       const parts = [op.payee && 'a payee', op.credit && 'a credit'].filter(Boolean);
       return `Remove ${who} as ${joinList(parts)} from ${feedCount(n)}`;

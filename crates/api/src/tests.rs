@@ -3045,6 +3045,42 @@ async fn a_link_changes_both_drafts_and_a_role_change_and_a_removal_follow_it() 
     .await;
     let label_id = label["id"].as_i64().unwrap();
     let release_id = release["id"].as_i64().unwrap();
+    let mixed = add_paid_feed(
+        &app,
+        connector,
+        "mixed.xml",
+        &paid_feed("Mixed", "mixed", &[BOB], &[], "").replace(">music<", ">MuSiC<"),
+    )
+    .await;
+    assert_eq!(
+        call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{label_id}/links"),
+            Some(json!({ "release": mixed }))
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    let label_feed = studio_core::collection::FeedId(label_id);
+    studio_core::pipeline::edit_draft(&collection_of(&app), label_feed, |model| {
+        model.remote_items[0].value.medium = Some("MUSICL".into());
+    })
+    .unwrap();
+    let model = draft_model(&app, label_id).await;
+    assert_eq!(
+        model["remote_items"][0]["is_release"], true,
+        "Use the core classifier for mixed-case remote items."
+    );
+    call(
+        &app,
+        "DELETE",
+        &format!("/api/v1/feeds/{label_id}/links/{mixed}"),
+        None,
+    )
+    .await;
+    assert_eq!(draft_model(&app, label_id).await["remote_items"], json!([]));
     let label_guid = draft_model(&app, label_id).await["podcast_guid"].clone();
     let release_guid = draft_model(&app, release_id).await["podcast_guid"].clone();
 
@@ -18056,6 +18092,7 @@ async fn a_person_is_added_read_changed_and_removed() {
     let (status, body) = call(&app, "GET", &format!("/api/v1/people/{id}"), None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["name"], "Ann");
+    assert_eq!(body["person_feed"]["kind"], "no_person_feed");
     assert_eq!(body["default_address"], Value::Null);
     assert_eq!(body["wallets"], json!([]));
     assert_eq!(body["pays"], json!([]));
@@ -19282,6 +19319,349 @@ async fn the_export_gives_each_link_with_its_evidence_and_the_keysend_addresses_
     assert!(wallet["addresses"][0]["checked_at"].as_i64().unwrap() > 0);
     assert_eq!(person["memberships"], json!([]));
     assert_eq!(person["default_address"]["address"], "02abc");
+}
+
+async fn person_feed_fixture() -> (App, i64, i64, Vec<i64>) {
+    let (app, host) = publisher_app().await;
+    let id = new_person(&app, "Ann").await;
+    let credit = r#"<podcast:person role="vocalist">Ann</podcast:person>"#;
+    let mut releases = Vec::new();
+    for (guid, title) in [("a", "First"), ("b", "Second"), ("c", "Third")] {
+        releases.push(
+            add_paid_feed(
+                &app,
+                host,
+                &format!("{guid}.xml"),
+                &paid_feed(title, guid, &[BOB], &[], credit),
+            )
+            .await,
+        );
+    }
+    (app, host, id, releases)
+}
+
+fn person_feed_body(host: i64, release: i64, sheet: &Value) -> Value {
+    json!({
+        "confirmed": false, "host": host, "path": "ann.xml", "revision": sheet["revision"],
+        "picture": false, "websites": [], "npubs": [], "member_pages": [],
+        "releases": [release], "payment": false
+    })
+}
+
+#[tokio::test]
+async fn person_feed_preview_and_refusal_leave_the_collection_unchanged() {
+    let (app, host, id, releases) = person_feed_fixture().await;
+    let person_path = format!("/api/v1/people/{id}");
+    let route = format!("{person_path}/person-feed");
+    let (status, sheet) = call(&app, "GET", &format!("{route}/sheet"), None).await;
+    assert_eq!(status, StatusCode::OK, "{sheet}");
+    assert_eq!(sheet["name"], "Ann");
+    assert_eq!(
+        sheet["confirmation"],
+        "I am Ann, or Ann asked me to keep their feed."
+    );
+    assert_eq!(
+        sheet["release_count"], 3,
+        "ADR 0335 item 5. Count the selectable releases in the core."
+    );
+    let mut body = person_feed_body(host, releases[0], &sheet);
+
+    let (_, before) = call(&app, "GET", "/api/v1/feeds", None).await;
+    let (status, list) = call(
+        &app,
+        "POST",
+        &format!("{route}/write-list"),
+        Some(body.clone()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    assert_eq!(list["releases"].as_array().unwrap().len(), 3);
+    assert_eq!(list["releases"][0]["points_elsewhere"], false);
+    assert_eq!(list["count"], 2);
+    assert_eq!(list["lines"][0], "A new feed: Ann (person)");
+    assert!(list["lines"][1].as_str().unwrap().starts_with("1 release:"));
+    let (status, refused) = call(&app, "POST", &route, Some(body.clone())).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert_eq!(refused["error"]["code"], "invalid_person_operation");
+    let (_, after) = call(&app, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(before, after);
+    let sets = collection_of(&app).change_set_rows().unwrap();
+    assert_eq!(sets.len(), 0, "{sets:?}");
+    assert!(!app.feeds.path().join("ann.xml").exists());
+
+    body["confirmed"] = json!(true);
+    studio_core::people::change_person(
+        &collection_of(&app),
+        studio_core::people::PersonId(id),
+        &studio_core::people::PersonFields {
+            name: "Bea".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let (status, refused) = call(&app, "POST", &route, Some(body.clone())).await;
+    let message = "ADR 0335 item 9. Refuse a stale sheet before making drafts or a confirmation.";
+    assert_eq!(status, StatusCode::CONFLICT, "{message} {refused}");
+    assert_eq!(
+        refused["error"]["message"],
+        "The values of this person changed. Close this sheet and open it again.",
+        "{message}"
+    );
+    assert!(
+        collection_of(&app).change_set_rows().unwrap().is_empty(),
+        "{message}"
+    );
+    assert!(
+        studio_core::person_feed::person_feed(
+            &collection_of(&app),
+            studio_core::people::PersonId(id)
+        )
+        .unwrap()
+        .is_none(),
+        "{message}"
+    );
+    studio_core::people::change_person(
+        &collection_of(&app),
+        studio_core::people::PersonId(id),
+        &studio_core::people::PersonFields {
+            name: "Ann".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let (_, sheet) = call(&app, "GET", &format!("{route}/sheet"), None).await;
+    body["revision"] = sheet["revision"].clone();
+    body["path"] = json!("../ann.xml");
+    let (status, refused) = call(&app, "POST", &route, Some(body.clone())).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert_eq!(refused["error"]["code"], "invalid_path");
+    let (status, _) = call(&app, "GET", "/api/v1/people/99999/person-feed", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, refused) = call(
+        &app,
+        "POST",
+        &format!("{route}/credits/99999/decline"),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "ADR 0335 item 11. Refuse a decline for a feed that Studio does not offer. {refused}"
+    );
+}
+
+#[tokio::test]
+async fn person_feed_routes_refuse_writing_a_release_first_and_removing_the_person_feed() {
+    let (app, host, id, releases) = person_feed_fixture().await;
+    let route = format!("/api/v1/people/{id}/person-feed");
+    let (_, sheet) = call(&app, "GET", &format!("{route}/sheet"), None).await;
+    let mut body = person_feed_body(host, releases[0], &sheet);
+    body["confirmed"] = json!(true);
+    let (status, set) = call(&app, "POST", &route, Some(body)).await;
+    assert_eq!(status, StatusCode::CREATED, "{set}");
+    let feed = set["feeds"][0]["feed_id"].as_i64().unwrap();
+    assert_eq!(set["remaining_write_count"], 2);
+    assert_eq!(set["write_order"], json!([feed, releases[0]]));
+    assert_eq!(set["feeds"][1]["requires"], json!([feed]));
+    assert_eq!(set["feeds"][1]["follows"], json!([]));
+
+    let (status, refused) = call(&app, "DELETE", &format!("/api/v1/feeds/{feed}"), None).await;
+    let message = "ADR 0335 item 8. Refuse separate removal and identify the open changes.";
+    assert_eq!(status, StatusCode::CONFLICT, "{message} {refused}");
+    assert_eq!(
+        refused["error"]["details"]["change_set_id"], set["id"],
+        "{message}"
+    );
+    assert_eq!(
+        set["changed_feed_count"], 2,
+        "ADR 0335 item 8. Count the changed feeds in the core."
+    );
+
+    let release_path = format!("/api/v1/feeds/{}", releases[0]);
+    let (_, diff) = call(&app, "GET", &format!("{release_path}/diff"), None).await;
+    let (status, refused) = call(
+        &app,
+        "POST",
+        &format!("{release_path}/write"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    let message = "ADR 0335 item 8. Refuse the release write before the person feed write.";
+    assert_eq!(status, StatusCode::CONFLICT, "{message} {refused}");
+    assert_eq!(
+        refused["error"]["message"], "Write the person feed of Ann first.",
+        "{message}"
+    );
+
+    let message =
+        "ADR 0335 items 10 and 11. Refuse actions for a release that Studio does not offer.";
+    for suffix in ["", "/decline"] {
+        let (status, refused) = call(
+            &app,
+            "POST",
+            &format!("{route}/credits/{}{suffix}", releases[0]),
+            None,
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{message} {refused}"
+        );
+        assert_eq!(
+            refused["error"]["code"], "invalid_person_operation",
+            "{message}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn person_feed_routes_make_add_and_decline_credits() {
+    let (app, host, id, releases) = person_feed_fixture().await;
+    let person_path = format!("/api/v1/people/{id}");
+    let route = format!("{person_path}/person-feed");
+    let (_, sheet) = call(&app, "GET", &format!("{route}/sheet"), None).await;
+    let mut body = person_feed_body(host, releases[0], &sheet);
+    body["confirmed"] = json!(true);
+    let (status, set) = call(&app, "POST", &route, Some(body.clone())).await;
+    assert_eq!(status, StatusCode::CREATED, "{set}");
+    assert_eq!(set["operation"]["kind"], "link_person_feed");
+    assert_eq!(set["feeds"][0]["new_person_feed"], true);
+    assert_eq!(set["feeds"][1]["feed_id"], releases[0]);
+    let feed = set["feeds"][0]["feed_id"].as_i64().unwrap();
+    assert!(!app.feeds.path().join("ann.xml").exists());
+
+    let (_, person) = call(&app, "GET", &person_path, None).await;
+    assert_eq!(person["person_feed"]["kind"], "person_feed");
+    assert_eq!(person["person_feed"]["feed_id"], feed);
+    assert_eq!(person["person_feed"]["host_name"], "Home");
+    assert_eq!(person["person_feed"]["release_count"], 1);
+    assert_eq!(person["person_feed"]["written_at"], Value::Null);
+    let (_, listed) = call(&app, "GET", "/api/v1/feeds", None).await;
+    let listed = listed.as_array().unwrap();
+    let person_feed = listed.iter().find(|row| row["id"] == feed).unwrap();
+    assert_eq!(person_feed["in_catalog"], false);
+    assert_eq!(person_feed["person_id"], id);
+    assert!(
+        listed
+            .iter()
+            .filter(|row| row["id"] != feed)
+            .all(|row| row["in_catalog"] == true)
+    );
+    let (status, refused) =
+        call(&app, "DELETE", &format!("/api/v1/feeds/{feed}/draft"), None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert_eq!(refused["error"]["code"], "no_hosted_file");
+
+    for id in [feed, releases[0]] {
+        let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+        assert_eq!(status, StatusCode::OK, "{diff}");
+        if id == feed {
+            let lines = diff["lines"].as_array().unwrap();
+            assert!(
+                !lines.is_empty() && lines.iter().all(|line| line["kind"] == "added"),
+                "{lines:?}"
+            );
+        }
+        let (status, written) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{id}/write"),
+            Some(json!({ "diff_id": diff["id"] })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{written}");
+        if id == feed {
+            let (_, partial) = call(
+                &app,
+                "GET",
+                &format!("/api/v1/change-sets/{}", set["id"]),
+                None,
+            )
+            .await;
+            assert_eq!(partial["remaining_write_count"], 1);
+            assert_eq!(partial["changed_feed_count"], 2);
+        }
+    }
+
+    let (_, credits) = call(&app, "GET", &route, None).await;
+    assert_eq!(
+        credits["new_credit_count"], 2,
+        "ADR 0335 item 10. Count the offers in the core."
+    );
+    let first = credits["credit_links"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["feed_id"] == releases[0])
+        .unwrap();
+    assert_eq!(
+        first["places"][0]["credit_links"][0]["state"]["label"],
+        "Confirmed"
+    );
+    assert_eq!(
+        first["places"][0]["credit_links"][0]["source"],
+        "person feed"
+    );
+
+    let decline = format!("{route}/credits/{}/decline", releases[2]);
+    let (status, _) = call(&app, "POST", &decline, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, credits) = call(&app, "GET", &route, None).await;
+    assert_eq!(credits["new_credits"].as_array().unwrap().len(), 1);
+    assert_eq!(credits["new_credits"][0]["feed_id"], releases[1]);
+    let (status, set) = call(
+        &app,
+        "POST",
+        &format!("{route}/credits/{}", releases[1]),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{set}");
+    assert_eq!(set["operation"]["target"]["new"], false);
+    assert_eq!(set["feeds"].as_array().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn person_feed_credit_states_follow_the_item_guid_after_a_title_change() {
+    let (app, host, person, _) = person_feed_fixture().await;
+    let xml = paid_feed(
+        "With tracks",
+        "with-tracks",
+        &[BOB],
+        &[],
+        "<item><title>Old title</title><guid>track-1</guid><podcast:person>Ann</podcast:person></item>",
+    );
+    let feed = add_paid_feed(&app, host, "tracks.xml", &xml).await;
+    let path = format!("/api/v1/feeds/{feed}/draft");
+    assert_eq!(call(&app, "GET", &path, None).await.0, StatusCode::OK);
+    studio_core::pipeline::edit_draft(
+        &collection_of(&app),
+        studio_core::collection::FeedId(feed),
+        |model| {
+            model.items[0].value.title = Some("New title".into());
+        },
+    )
+    .unwrap();
+    let (_, response) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/people/{person}/person-feed"),
+        None,
+    )
+    .await;
+    let row = response["credit_links"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["feed_id"] == feed)
+        .unwrap();
+    assert_eq!(row["places"][0]["title"], "Old title");
+    assert_eq!(
+        row["places"][0]["credit_links"][0]["state"]["label"], "Name",
+        "ADR 0335 item 12. Use the stable item GUID to match the credit state."
+    );
 }
 
 // ---- The change sets of a person (ADR 0203 item 26, task 064b) ----

@@ -29,6 +29,7 @@ export const VIEW_HINTS = {
   simplified: 'What changes in words, with each time in your local time.',
   detailed: 'The changed lines of the XML, as the file host gets them.',
 };
+export const FULL_FILE_HINT = 'The full XML of the new feed, as the file host gets it.';
 export const CONTEXT_LINES = 3;
 
 // The notice for a generator from another tool (ADR 0291 item 16).

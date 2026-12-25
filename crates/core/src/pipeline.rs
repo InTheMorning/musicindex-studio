@@ -76,6 +76,10 @@ pub enum PipelineErrorKind {
     /// The sent model is from a revision of the draft that is not current
     /// (ADR 0022).
     StaleRevision,
+    /// The profile or member pages changed after the person feed sheet opened.
+    PersonFeedSheetChanged,
+    /// A credit names a person feed with no written file.
+    PersonFeedNotWritten,
     /// The sent model does not agree with the draft: a key that is not in
     /// the draft, or a changed GUID (ADR 0022).
     InvalidModel,
@@ -114,6 +118,8 @@ pub enum PipelineErrorKind {
     IndexHoldsFeed,
     /// The feed file is not a feed that Studio can read.
     InvalidFeed,
+    /// The file host refuses the path.
+    InvalidPath,
     /// The connector failed.
     Connector,
     /// The collection database failed.
@@ -416,6 +422,7 @@ impl From<CollectionError> for PipelineError {
 impl From<ConnectorError> for PipelineError {
     fn from(error: ConnectorError) -> Self {
         let kind = match error.kind() {
+            ConnectorErrorKind::InvalidPath => PipelineErrorKind::InvalidPath,
             ConnectorErrorKind::Conflict => PipelineErrorKind::Conflict,
             ConnectorErrorKind::HostPathHasOtherFile => PipelineErrorKind::HostPathHasOtherFile,
             ConnectorErrorKind::HostPathOfFeed => PipelineErrorKind::HostPathOfFeed,
@@ -976,7 +983,17 @@ fn content_copy(
     row: &FeedRow,
     version: &crate::connector::Version,
 ) -> Result<Option<Vec<u8>>, CollectionError> {
-    let matches = |bytes: &Vec<u8>| crate::digest::content_version(bytes) == *version;
+    local_feed_copy(collection, library, row, |bytes| {
+        (crate::digest::content_version(&bytes) == *version).then_some(bytes)
+    })
+}
+
+pub(crate) fn local_feed_copy<T>(
+    collection: &Collection,
+    library: Option<&Library>,
+    row: &FeedRow,
+    read: impl Fn(Vec<u8>) -> Option<T>,
+) -> Result<Option<T>, CollectionError> {
     let library_copy = library
         .zip(row.folder.as_deref())
         .and_then(|(library, folder)| {
@@ -988,11 +1005,11 @@ fn content_copy(
                 .into_iter()
                 .flatten()
                 .filter_map(|name| library.read_feed_xml(folder, name).ok())
-                .find(matches)
+                .find_map(&read)
         });
     match library_copy {
         Some(bytes) => Ok(Some(bytes)),
-        None => Ok(collection.written_xml(row.id)?.filter(matches)),
+        None => Ok(collection.written_xml(row.id)?.and_then(read)),
     }
 }
 
@@ -1005,16 +1022,36 @@ pub(crate) fn recorded_copy(
     collection: &Collection,
     row: &FeedRow,
 ) -> Result<Option<Vec<u8>>, CollectionError> {
-    let Some(version) = row.last_version.as_ref() else {
-        return Ok(None);
-    };
+    recorded_copy_in(collection, row, || {
+        Ok(collection
+            .library_root()?
+            .and_then(|root| Library::open(root).ok()))
+    })
+}
+
+pub(crate) fn recorded_copy_in(
+    collection: &Collection,
+    row: &FeedRow,
+    library: impl FnOnce() -> Result<Option<Library>, CollectionError>,
+) -> Result<Option<Vec<u8>>, CollectionError> {
     if let Some(bytes) = collection.recorded_snapshot_xml(row)? {
         return Ok(Some(bytes));
     }
-    let library = collection
-        .library_root()?
-        .and_then(|root| Library::open(root).ok());
-    content_copy(collection, library.as_ref(), row, version)
+    let Some(version) = content_version_of(row) else {
+        return Ok(None);
+    };
+    content_copy(collection, library()?.as_ref(), row, version)
+}
+
+pub(crate) fn content_version_of(row: &FeedRow) -> Option<&crate::connector::Version> {
+    row.last_version.as_ref().filter(|version| {
+        version
+            .as_str()
+            .strip_prefix("sha256:")
+            .is_some_and(|hash| {
+                hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+            })
+    })
 }
 
 /// Read the saved model of the last recorded version (ADR 0370 item 22).
@@ -1729,6 +1766,14 @@ fn placeholder_guid() -> String {
     format!("pending-{}", uuid::Uuid::new_v4())
 }
 
+pub(crate) fn new_feed_guid(connector: &dyn Connector, address: Option<&str>) -> String {
+    if connector.is_manual() && !connector.keeps_file_names() {
+        uuid::Uuid::new_v4().to_string()
+    } else {
+        address.map_or_else(placeholder_guid, podcast_guid_for_url)
+    }
+}
+
 /// True when a GUID is a placeholder. A placeholder starts with `pending-`
 /// (ADR 0122 item 5). The core replaces it when the feed gets a public
 /// address (ADR 0122 item 8).
@@ -2112,37 +2157,29 @@ pub fn new_feed_with(
     medium: &str,
     values: &FirstValues,
 ) -> Result<FeedId, PipelineError> {
-    let address = connector.public_url(path);
-    if !connector.is_manual() && connector.read(path)?.is_some() {
-        return Err(PipelineError::new(
-            PipelineErrorKind::FileExists,
-            format!("a file exists at {path} already"),
-        ));
+    let is_person = crate::person_feed::is_person_medium(Some(medium));
+    let person_path = is_person
+        .then(|| person_feed_path(collection, connector_id, path))
+        .transpose()?;
+    let path = person_path.as_deref().unwrap_or(path);
+    if !is_person {
+        crate::connector::relative_path(path)?;
     }
-    // A feed that was never written has no file on the host yet. Its path is
-    // taken all the same, because its first write puts its file there
-    // (finding 62 of docs/reviews/2026-11-23-ui-findings.md).
-    if collection
-        .feeds()?
-        .iter()
-        .any(|row| row.connector_id == Some(connector_id) && row.path.as_deref() == Some(path))
+    if person_path.is_some()
+        && collection.host_path_reserved(connector_id, path, LibraryFileId(-1), "")?
     {
         return Err(PipelineError::new(
             PipelineErrorKind::FileExists,
-            format!("a feed of this file host has the path {path} already"),
+            "A file is at the new feed path.",
         ));
     }
+    check_new_feed_file(collection, connector, connector_id, path)?;
+    let address = connector.public_url(path);
     let mut doc = Document::parse(NEW_FEED_TEMPLATE)?;
-    let guid = if connector.is_manual() && !connector.keeps_file_names() {
-        uuid::Uuid::new_v4().to_string()
-    } else {
-        address
-            .as_deref()
-            .map_or_else(placeholder_guid, podcast_guid_for_url)
-    };
+    let guid = new_feed_guid(connector, address.as_deref());
     let mut feed = Feed {
         title: Some(title.to_owned()),
-        author: (medium != "person").then(|| author.to_owned()),
+        author: (!is_person).then(|| author.to_owned()),
         podcast_guid: Some(guid.clone()),
         medium: Some(medium.to_owned()),
         language: Some("en".to_owned()),
@@ -2207,9 +2244,50 @@ pub fn new_feed_with(
                 draft_xml: doc.write().into_bytes(),
             },
         )?;
-        place_new_feed(collection, connector, id)?;
+        if person_path.is_none() {
+            place_new_feed(collection, connector, id)?;
+        }
         Ok(id)
     })
+}
+
+fn check_new_feed_file(
+    collection: &Collection,
+    connector: &dyn Connector,
+    connector_id: ConnectorId,
+    path: &str,
+) -> Result<(), PipelineError> {
+    if !connector.is_manual() && connector.read(path)?.is_some() {
+        return Err(PipelineError::new(
+            PipelineErrorKind::FileExists,
+            format!("a file exists at {path} already"),
+        ));
+    }
+    // A feed that was never written has no file on the host yet. Its path is
+    // taken all the same, because its first write puts its file there
+    // (finding 62 of docs/reviews/2026-11-23-ui-findings.md).
+    if collection
+        .feeds()?
+        .iter()
+        .any(|row| row.connector_id == Some(connector_id) && row.path.as_deref() == Some(path))
+    {
+        return Err(PipelineError::new(
+            PipelineErrorKind::FileExists,
+            format!("a feed of this file host has the path {path} already"),
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn person_feed_path(
+    collection: &Collection,
+    host: ConnectorId,
+    path: &str,
+) -> Result<String, PipelineError> {
+    crate::connector::relative_path(path)?;
+    let path = crate::host_layout::person_feed_path(collection, host, path)?;
+    crate::connector::relative_path(&path)?;
+    Ok(path)
 }
 
 /// Set the layout path before the first feed write
@@ -7096,6 +7174,9 @@ fn write_draft_signed_inner(
                 "ADR 0131 item 12: a delete of the feed file has no edit and no feed move",
             ));
         }
+    }
+    if !deleting_feed {
+        crate::person_feed::check_write_dependencies(collection, id, &feed)?;
     }
     let mut extra = operation_bytes(collection, hosts, &operations)?;
     extra.extend(feed_move_bytes(feed_move.as_ref()));

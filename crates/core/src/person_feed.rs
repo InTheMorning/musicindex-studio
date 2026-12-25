@@ -1,6 +1,6 @@
 //! Person feed drafts, credit links, confirmations, and declined credits.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use musicindex_publisher::link_state::LinkState;
 use rusqlite::{OptionalExtension, params};
@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::change_set::{
     self, Cause, ChangeSet, CorrectMatch, Outcome, PersonOperation, RecipientKey,
+    RecipientOperation,
 };
 use crate::collection::{
     Collection, CollectionError, CollectionErrorKind, ConnectorId, FeedId, FeedRow, PublisherRole,
@@ -17,6 +18,7 @@ use crate::connector::Connector;
 use crate::feed::{
     CreditPlace, Entry, Feed, Person as Credit, Recipient, RemoteItem, Txt, ValueBlock,
 };
+use crate::library::Library;
 use crate::link_state::LinkStateWords;
 use crate::manual_upload::link_url;
 use crate::people::{self, Person, PersonId, check_person, clear_merge_undo};
@@ -65,7 +67,7 @@ pub(crate) fn current_person_feed(
     person: PersonId,
 ) -> Result<Option<PersonFeedRecord>, CollectionError> {
     if let Some(record) = person_feed(collection, person)?
-        && collection.feed(record.feed_id)?.medium.as_deref() == Some("person")
+        && is_person_medium(collection.feed(record.feed_id)?.medium.as_deref())
     {
         return Ok(Some(record));
     }
@@ -112,13 +114,13 @@ pub fn set_person_feed(
         let db = collection.db();
         db.execute(
             "DELETE FROM person_feeds WHERE person_id = ?1 AND feed_id IN
-             (SELECT id FROM feeds WHERE medium IS NOT 'person')",
+             (SELECT id FROM feeds WHERE medium COLLATE NOCASE IS NOT 'person')",
             [person.0],
         )?;
         let inserted = db.execute(
             "INSERT INTO person_feeds (person_id, feed_id, confirmation, confirmed_at)
              SELECT ?1, id, ?3, ?4 FROM feeds
-             WHERE id = ?2 AND medium = 'person'
+             WHERE id = ?2 AND medium COLLATE NOCASE = 'person'
                  AND EXISTS (SELECT 1 FROM people WHERE id = ?1)
              ON CONFLICT DO NOTHING",
             params![person.0, feed.0, confirmation, now()],
@@ -160,32 +162,218 @@ pub fn catalog_feeds(collection: &Collection) -> Result<Vec<FeedRow>, Collection
     Ok(collection
         .feeds()?
         .into_iter()
-        .filter(|feed| !(linked.contains(&feed.id) && feed.medium.as_deref() == Some("person")))
+        .filter(|feed| !(linked.contains(&feed.id) && is_person_medium(feed.medium.as_deref())))
         .collect())
 }
 
-/// Record the first decline of a credit for this person and release.
+pub(crate) fn check_write_dependencies(
+    collection: &Collection,
+    id: FeedId,
+    feed: &Feed,
+) -> Result<(), PipelineError> {
+    let credits = feed.credit_places();
+    if !credits
+        .iter()
+        .any(|(_, credit)| credit.feed_guid.is_some() || credit.feed_url.is_some())
+    {
+        return Ok(());
+    }
+    for (target, link) in unwritten_targets(collection)? {
+        if target != id.0 && credits.iter().any(|(_, credit)| link.matches(credit)) {
+            return Err(PipelineError::new(
+                PipelineErrorKind::PersonFeedNotWritten,
+                format!("Write the person feed of {} first.", link.name),
+            ));
+        }
+    }
+    Ok(())
+}
+
+struct UnwrittenTarget {
+    name: String,
+    guids: Vec<String>,
+    addresses: Vec<String>,
+    removal_checks: Vec<(i64, Vec<FeedId>)>,
+}
+
+impl UnwrittenTarget {
+    fn matches(&self, credit: &Credit) -> bool {
+        if let Some(guid) = credit.feed_guid.as_deref().and_then(optional_text) {
+            return self.guids.iter().any(|target| same_guid(guid, target));
+        }
+        credit
+            .feed_url
+            .as_deref()
+            .and_then(optional_text)
+            .is_some_and(|url| self.addresses.iter().any(|target| target == url))
+    }
+}
+
+fn unwritten_targets(
+    collection: &Collection,
+) -> Result<BTreeMap<i64, UnwrittenTarget>, PipelineError> {
+    let names = (|| -> Result<BTreeMap<i64, String>, rusqlite::Error> {
+        let mut statement = collection.db().prepare(
+            "SELECT person_feeds.feed_id, people.name FROM person_feeds
+             JOIN people ON people.id = person_feeds.person_id",
+        )?;
+        statement
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect()
+    })()
+    .map_err(CollectionError::from)?;
+    let mut changes = BTreeMap::<_, Vec<_>>::new();
+    for saved in collection.change_set_rows()? {
+        let Ok(RecipientOperation::LinkPersonFeed { target, .. }) =
+            serde_json::from_str(&saved.operation)
+        else {
+            continue;
+        };
+        let set = change_set::find_change_set(collection, saved.id)?;
+        if set.is_open() {
+            changes
+                .entry(target.feed_id.0)
+                .or_default()
+                .push((target, set));
+        }
+    }
+    let ids: std::collections::BTreeSet<_> = names.keys().chain(changes.keys()).copied().collect();
+    let mut targets = BTreeMap::new();
+    for key in ids {
+        let id = FeedId(key);
+        let row = match collection.feed(id) {
+            Ok(row) => row,
+            Err(error) if error.kind() == CollectionErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+        };
+        if row.last_version.is_some() || collection.feed_write(id)?.is_some() {
+            continue;
+        }
+        let draft = collection
+            .draft(id)?
+            .map(|draft| parse_model(&draft.draft_xml))
+            .transpose()?;
+        let mut target = UnwrittenTarget {
+            name: names
+                .get(&key)
+                .cloned()
+                .unwrap_or_else(|| title(&row, draft.as_ref())),
+            guids: row.podcast_guid.into_iter().collect(),
+            addresses: row
+                .public_url
+                .into_iter()
+                .chain(
+                    row.address_differences
+                        .into_iter()
+                        .map(|address| address.url),
+                )
+                .collect(),
+            removal_checks: Vec::new(),
+        };
+        if let Some(draft) = draft {
+            target.guids.extend(draft.podcast_guid);
+            target.addresses.extend(
+                draft
+                    .atom_links
+                    .into_iter()
+                    .filter(|link| link.rel.as_deref() == Some("self"))
+                    .filter_map(|link| link.value.href),
+            );
+        }
+        for (saved, set) in changes.remove(&key).into_iter().flatten() {
+            target.guids.push(saved.link.guid);
+            target.addresses.extend(saved.link.url);
+            target.addresses.extend(saved.link.unstable_url);
+            if saved.new {
+                let feeds = set
+                    .feeds
+                    .iter()
+                    .filter(|feed| feed.feed_id != id && feed.outcome.is_changed())
+                    .map(|feed| feed.feed_id)
+                    .collect();
+                target.removal_checks.push((set.id, feeds));
+            }
+        }
+        targets.insert(key, target);
+    }
+    Ok(targets)
+}
+
+fn parse_model(bytes: &[u8]) -> Result<Feed, PipelineError> {
+    Ok(Feed::read(&Document::parse_bytes(bytes)?)?)
+}
+
+pub(crate) fn check_removal(collection: &Collection, id: FeedId) -> Result<(), CollectionError> {
+    let row = collection.feed(id)?;
+    if !is_person_medium(row.medium.as_deref())
+        || row.last_version.is_some()
+        || collection.feed_write(id)?.is_some()
+    {
+        return Ok(());
+    }
+    let read_error = |error: PipelineError| {
+        CollectionError::with_kind(CollectionErrorKind::Database, error.to_string())
+    };
+    let targets = unwritten_targets(collection).map_err(read_error)?;
+    let Some(target) = targets.get(&id.0) else {
+        return Ok(());
+    };
+    for (set_id, feeds) in &target.removal_checks {
+        for feed_id in feeds {
+            let Some(draft) = collection.draft(*feed_id)? else {
+                continue;
+            };
+            let model = parse_model(&draft.draft_xml).map_err(read_error)?;
+            if model
+                .credit_places()
+                .iter()
+                .any(|(_, credit)| target.matches(credit))
+            {
+                return Err(CollectionError::person_feed_in_changes(*set_id));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Record the decline of a credit that Studio offers to this person.
 ///
 /// # Errors
 ///
-/// Gives a [`CollectionError`] when the person or release is missing, or SQLite fails.
+/// Gives an error when Studio does not offer the credit, or a read fails.
 pub fn decline_credit(
     collection: &Collection,
     person: PersonId,
     release: FeedId,
-) -> Result<(), CollectionError> {
+) -> Result<(), PipelineError> {
     collection.feed_creation_transaction(|| {
-        let db = collection.db();
-        let inserted = db.execute(
-            "INSERT INTO declined_person_credits (person_id, feed_id, declined_at)
-             VALUES (?1, ?2, ?3) ON CONFLICT (person_id, feed_id) DO NOTHING",
-            params![person.0, release.0, now()],
-        )?;
-        if inserted != 0 {
-            clear_merge_undo(db, person)?;
+        if is_declined(collection, person, release)? {
+            return Ok(());
         }
+        let profile = people::person(collection, person)?;
+        check_credit_offer(
+            collection,
+            &profile,
+            release,
+            &mut cached_models(collection),
+        )?;
+        record_decline(collection, person, release)?;
         Ok(())
     })
+}
+
+fn record_decline(
+    collection: &Collection,
+    person: PersonId,
+    release: FeedId,
+) -> Result<(), CollectionError> {
+    let db = collection.db();
+    db.execute(
+        "INSERT INTO declined_person_credits (person_id, feed_id, declined_at)
+         VALUES (?1, ?2, ?3)",
+        params![person.0, release.0, now()],
+    )?;
+    clear_merge_undo(db, person)
 }
 
 /// Tell if the user declined this credit.
@@ -205,12 +393,14 @@ pub fn is_declined(
     )?)
 }
 
+/// Give the confirmation that the sheet shows and the collection keeps.
+#[must_use]
+pub fn confirmation_text(name: &str) -> String {
+    format!("I am {name}, or {name} asked me to keep their feed.")
+}
+
 /// The values selected in the person feed sheet.
 #[derive(Debug, Clone, Deserialize)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "The sheet has four check boxes."
-)]
 pub struct MakePersonFeed {
     /// The permission check box.
     pub confirmed: bool,
@@ -218,8 +408,8 @@ pub struct MakePersonFeed {
     pub host: ConnectorId,
     /// The path of the new feed on the file host.
     pub path: String,
-    /// The check box for the official name.
-    pub official_name: bool,
+    /// The revision of the values shown in the sheet.
+    pub revision: String,
     /// The check box for the default picture.
     pub picture: bool,
     /// The selected website addresses.
@@ -278,9 +468,11 @@ impl FeedLink {
     }
 
     pub(crate) fn names(&self, feed: &Feed) -> bool {
-        feed.podcast_guid
-            .as_deref()
-            .is_some_and(|guid| same_guid(guid, &self.guid))
+        is_person_medium(feed.medium.as_deref())
+            && feed
+                .podcast_guid
+                .as_deref()
+                .is_some_and(|guid| same_guid(guid, &self.guid))
     }
 
     pub(crate) fn points_here(&self, credit: &Credit) -> bool {
@@ -299,18 +491,21 @@ impl FeedLink {
     }
 
     pub(crate) fn set(&self, credit: &mut Credit) -> bool {
-        if !self.accepts(credit) {
+        if !self.changes(credit) {
             return false;
         }
-        let guid_changes = !self.points_here(credit);
-        if guid_changes {
+        if !self.points_here(credit) {
             credit.feed_guid = Some(self.guid.clone());
         }
-        let url_changes = self.url.is_some() && credit.feed_url != self.url;
-        if url_changes {
+        if self.url.is_some() {
             credit.feed_url.clone_from(&self.url);
         }
-        guid_changes || url_changes
+        true
+    }
+
+    fn changes(&self, credit: &Credit) -> bool {
+        self.accepts(credit)
+            && (!self.points_here(credit) || self.url.is_some() && credit.feed_url != self.url)
     }
 
     pub(crate) fn set_credits(
@@ -356,16 +551,22 @@ pub(crate) fn writable(row: &FeedRow) -> bool {
     row.connector_id.is_some() && row.path.is_some() && !row.host_deleted
 }
 
-pub(crate) fn is_release(row: &FeedRow, model: &Feed) -> bool {
-    !matches!(
-        model.medium.as_deref().or(row.medium.as_deref()),
-        Some("publisher" | "person")
-    )
+/// True when the medium is `person`, in any letter case.
+#[must_use]
+pub fn is_person_medium(medium: Option<&str>) -> bool {
+    medium.is_some_and(|medium| medium.eq_ignore_ascii_case("person"))
 }
+
+pub(crate) fn is_release(row: &FeedRow, model: &Feed) -> bool {
+    crate::publisher::is_release(model.medium.as_deref().or(row.medium.as_deref()))
+}
+
+const DEFAULT_MEMBER_ROLE: &str = "band member";
+const DEFAULT_MEMBER_GROUP: &str = "music";
 
 pub(crate) fn member_role(person: &Person) -> (String, String) {
     if person.usual_role.trim().is_empty() {
-        ("band member".into(), "music".into())
+        (DEFAULT_MEMBER_ROLE.into(), DEFAULT_MEMBER_GROUP.into())
     } else {
         change_set::usual_role_and_group(person)
     }
@@ -517,21 +718,58 @@ pub(crate) fn add_listings(
     changed
 }
 
-fn read_model(
+fn cached_models(
     collection: &Collection,
-    id: FeedId,
-    model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
-) -> Result<Option<Feed>, PipelineError> {
-    match pipeline::draft_model(collection, id) {
-        Ok((feed, _)) => Ok(Some(feed)),
-        Err(error) if error.kind() == PipelineErrorKind::NoDraft => model(id),
-        Err(error) => Err(error),
+) -> impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError> {
+    let mut models = HashMap::<_, Result<_, _>>::new();
+    let mut library = None;
+    move |id| {
+        let result = models.entry(id).or_insert_with(|| {
+            match pipeline::draft_model(collection, id) {
+                Ok((feed, _)) => return Ok(Some(feed)),
+                Err(error) if error.kind() == PipelineErrorKind::NoDraft => {}
+                // One draft with bad XML must not stop the page of each person.
+                Err(error) if error.kind() == PipelineErrorKind::InvalidFeed => return Ok(None),
+                Err(error) => return Err(error),
+            }
+            let row = collection.feed(id)?;
+            let mut get_library = || -> Result<Option<Library>, CollectionError> {
+                if library.is_none() {
+                    library = Some(
+                        collection
+                            .library_root()?
+                            .and_then(|root| Library::open(root).ok()),
+                    );
+                }
+                Ok(library.as_ref().and_then(Option::as_ref).cloned())
+            };
+            if let Some(bytes) = pipeline::recorded_copy_in(collection, &row, &mut get_library)?
+                && let Ok(feed) = parse_model(&bytes)
+            {
+                return Ok(Some(feed));
+            }
+            // A copy with a different content version is not the recorded feed.
+            if pipeline::content_version_of(&row).is_some() {
+                return Ok(None);
+            }
+            Ok(pipeline::local_feed_copy(
+                collection,
+                get_library()?.as_ref(),
+                &row,
+                |bytes| parse_model(&bytes).ok(),
+            )?)
+        });
+        result.clone()
     }
 }
 
 /// The values that the person feed sheet can select.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SheetValues {
+    /// The revision of the profile and member pages shown in the sheet.
+    pub revision: String,
+    /// The number of releases in the selection list.
+    pub release_count: usize,
     /// The official name.
     pub name: String,
     /// The default picture.
@@ -546,8 +784,13 @@ pub struct SheetValues {
     pub member_pages: Vec<MemberPage>,
     /// The releases that credit the person.
     pub releases: Vec<CreditedRelease>,
+    /// The titles of the releases that credit the person, and of which Studio
+    /// has no copy.
+    pub unread: Vec<String>,
     /// The default payment address.
     pub payment: Option<RecipientKey>,
+    /// The type of the default payment address.
+    pub payment_type: Option<String>,
 }
 
 /// A page with a membership of the person.
@@ -559,6 +802,10 @@ pub struct MemberPage {
     pub title: String,
     /// The role of the credit, or the member role for a new credit.
     pub role: Option<String>,
+    /// The group of the credit.
+    pub group: Option<String>,
+    /// The display name when the group differs from the first group of the role.
+    pub group_hint: Option<String>,
 }
 
 /// A release with a credit of the person.
@@ -574,10 +821,9 @@ pub struct CreditedRelease {
 
 fn title(row: &FeedRow, model: Option<&Feed>) -> String {
     model
-        .and_then(|feed| feed.title.as_ref())
-        .or(row.title.as_ref())
-        .cloned()
-        .unwrap_or_else(|| "Untitled feed".into())
+        .and_then(|feed| feed.title.as_deref().and_then(optional_text))
+        .or_else(|| row.title.as_deref().and_then(optional_text))
+        .map_or_else(|| "Untitled feed".into(), str::to_owned)
 }
 
 fn credited_models(
@@ -588,7 +834,7 @@ fn credited_models(
     let mut releases = Vec::new();
     for row in collection.feeds()? {
         if writable(&row)
-            && let Some(feed) = read_model(collection, row.id, model)?
+            && let Some(feed) = model(row.id)?
             && is_release(&row, &feed)
             && matched_credits(&feed, matches).next().is_some()
         {
@@ -609,12 +855,19 @@ fn credited_models(
 pub fn sheet_values(
     collection: &Collection,
     person: &Person,
-    mut model: impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+) -> Result<SheetValues, PipelineError> {
+    sheet_with_models(collection, person, &mut cached_models(collection))
+}
+
+fn sheet_with_models(
+    collection: &Collection,
+    person: &Person,
+    model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
 ) -> Result<SheetValues, PipelineError> {
     let (guid, url) = match current_person_feed(collection, person.id)? {
         Some(record) => {
             let row = collection.feed(record.feed_id)?;
-            let guid = read_model(collection, row.id, &mut model)?
+            let guid = model(row.id)?
                 .and_then(|feed| feed.podcast_guid)
                 .or(row.podcast_guid);
             (guid, row.public_url)
@@ -623,7 +876,7 @@ pub fn sheet_values(
     };
     let accepts = |credit: &Credit| accepts_credit(credit, guid.as_deref(), url.as_deref());
     let matches = CorrectMatch::for_person(person);
-    let releases = credited_models(collection, &matches, &mut model)?
+    let releases: Vec<_> = credited_models(collection, &matches, model)?
         .into_iter()
         .map(|(row, feed)| CreditedRelease {
             feed_id: row.id,
@@ -631,7 +884,74 @@ pub fn sheet_values(
             points_elsewhere: matched_credits(&feed, &matches).any(|(_, credit)| !accepts(credit)),
         })
         .collect();
-    let (role, _) = member_role(person);
+    let member_pages = member_pages(collection, person, &matches, accepts, model)?;
+    let mut websites: Vec<_> = person
+        .websites
+        .iter()
+        .map(|value| value.value.clone())
+        .collect();
+    if let Some(default) = optional_text(&person.href)
+        && !websites.iter().any(|value| value == default)
+    {
+        websites.insert(0, default.to_owned());
+    }
+    let lookups = change_set::lookup_map(collection)?;
+    let mut unread = Vec::new();
+    for id in people::uses(collection, person, &lookups)?.credited {
+        let row = collection.feed(id)?;
+        if writable(&row)
+            && crate::publisher::is_release(row.medium.as_deref())
+            && model(id)?.is_none()
+        {
+            unread.push(title(&row, None));
+        }
+    }
+    let picture = optional_text(&person.img).map(str::to_owned);
+    let website = optional_text(&person.href).map(str::to_owned);
+    let npubs: Vec<_> = person
+        .keys
+        .iter()
+        .filter_map(|key| crate::nostr_events::npub_text(&key.npub))
+        .collect();
+    let payment = people::default_address(person, &lookups);
+    let payment_type = payment
+        .as_ref()
+        .map(|key| change_set::wallet_type(person, key));
+    let profile = serde_json::to_vec(&(
+        &person.name,
+        &picture,
+        &website,
+        &websites,
+        &npubs,
+        &payment,
+        &payment_type,
+        &member_pages,
+    ))
+    .map_err(|error| invalid(&error.to_string()))?;
+    Ok(SheetValues {
+        revision: crate::digest::sha256_hex(&[&profile]),
+        release_count: releases.len(),
+        name: person.name.clone(),
+        picture,
+        website,
+        websites,
+        npubs,
+        member_pages,
+        releases,
+        unread,
+        payment,
+        payment_type,
+    })
+}
+
+fn member_pages(
+    collection: &Collection,
+    person: &Person,
+    matches: &CorrectMatch,
+    accepts: impl Fn(&Credit) -> bool,
+    model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+) -> Result<Vec<MemberPage>, PipelineError> {
+    let (role, group) = member_role(person);
     let mut member_pages = Vec::new();
     for &id in &person.members {
         let row = collection.feed(id)?;
@@ -642,7 +962,7 @@ pub fn sheet_values(
         {
             continue;
         }
-        let feed = read_model(collection, id, &mut model)?;
+        let feed = model(id)?;
         // A member link needs the GUID of the page.
         let guid = feed
             .as_ref()
@@ -657,49 +977,47 @@ pub fn sheet_values(
             .map(|entry| &entry.value)
             .filter(|credit| matches.matches(credit))
             .min_by_key(|credit| !accepts(credit));
+        let (role, group) =
+            existing_credit.map_or((Some(role.as_str()), optional_text(&group)), |credit| {
+                (
+                    credit.role.as_deref().and_then(optional_text),
+                    credit.group.as_deref().and_then(optional_text),
+                )
+            });
+        let usual_group = role.and_then(|role| {
+            if role.eq_ignore_ascii_case(DEFAULT_MEMBER_ROLE) {
+                Some(DEFAULT_MEMBER_GROUP)
+            } else {
+                crate::roles::groups_of(role).first().copied()
+            }
+        });
+        let group_hint = group
+            .filter(|group| usual_group.is_none_or(|usual| !crate::roles::is_group(group, usual)))
+            .map(|group| {
+                crate::roles::groups()
+                    .iter()
+                    .find(|known| crate::roles::is_group(group, known.name))
+                    .map_or(group, |known| known.name)
+                    .to_owned()
+            });
         member_pages.push(MemberPage {
             feed_id: id,
             title: title(&row, feed.as_ref()),
-            role: existing_credit.map_or_else(
-                || Some(role.clone()),
-                |credit| {
-                    credit
-                        .role
-                        .as_deref()
-                        .and_then(optional_text)
-                        .map(str::to_owned)
-                },
-            ),
+            role: role.map(str::to_owned),
+            group: group.map(str::to_owned),
+            group_hint,
         });
     }
-    let mut websites: Vec<_> = person
-        .websites
-        .iter()
-        .map(|value| value.value.clone())
-        .collect();
-    if let Some(default) = optional_text(&person.href)
-        && !websites.iter().any(|value| value == default)
-    {
-        websites.insert(0, default.to_owned());
-    }
-    let lookups = change_set::lookup_map(collection)?;
-    Ok(SheetValues {
-        name: person.name.clone(),
-        picture: optional_text(&person.img).map(str::to_owned),
-        website: optional_text(&person.href).map(str::to_owned),
-        websites,
-        npubs: person
-            .keys
-            .iter()
-            .filter_map(|key| crate::nostr_events::npub_text(&key.npub))
-            .collect(),
-        member_pages,
-        releases,
-        payment: people::default_address(person, &lookups),
-    })
+    Ok(member_pages)
 }
 
 fn check_selection(request: &MakePersonFeed, sheet: &SheetValues) -> Result<(), PipelineError> {
+    if request.revision != sheet.revision {
+        return Err(PipelineError::new(
+            PipelineErrorKind::PersonFeedSheetChanged,
+            "The values of this person changed. Close this sheet and open it again.",
+        ));
+    }
     if (request.picture && sheet.picture.is_none())
         || (request.payment && sheet.payment.is_none())
         || request
@@ -759,7 +1077,6 @@ pub fn make_person_feed(
     person: PersonId,
     request: &MakePersonFeed,
     connector: &dyn Connector,
-    mut model: impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
 ) -> Result<ChangeSet, PipelineError> {
     if !request.confirmed {
         return Err(invalid("Confirm permission to keep this person feed."));
@@ -769,7 +1086,7 @@ pub fn make_person_feed(
             return Err(invalid("This person has a person feed."));
         }
         let person = people::person(collection, person)?;
-        let sheet = sheet_values(collection, &person, &mut model)?;
+        let sheet = sheet_values(collection, &person)?;
         check_selection(request, &sheet)?;
         let website = sheet
             .website
@@ -795,7 +1112,7 @@ pub fn make_person_feed(
             "person",
             &values,
         )?;
-        let confirmation = format!("I am {0}, or {0} asked me to keep their feed.", person.name);
+        let confirmation = confirmation_text(&person.name);
         set_person_feed(collection, person.id, id, &confirmation)?;
         let row = collection.feed(id)?;
         let (feed, _) = pipeline::draft_model(collection, id)?;
@@ -850,29 +1167,15 @@ pub fn add_to_person_feed(
     start: &mut dyn FnMut(FeedId) -> Result<(), String>,
     person: PersonId,
     release: FeedId,
-    mut model: impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
 ) -> Result<ChangeSet, PipelineError> {
     collection.feed_creation_transaction(|| {
-        let record = current_person_feed(collection, person)?
-            .ok_or_else(|| invalid("This person has no person feed."))?;
-        let row = collection.feed(record.feed_id)?;
-        let feed = read_model(collection, record.feed_id, &mut model)?
-            .ok_or_else(|| invalid("The person feed has no local copy."))?;
-        if feed.medium.as_deref() != Some("person") || !writable(&row) {
-            return Err(invalid("Studio cannot write the person feed."));
-        }
-        let release_row = collection.feed(release)?;
-        let release_model = read_model(collection, release, &mut model)?
-            .ok_or_else(|| invalid("The release has no local copy."))?;
         let profile = people::person(collection, person)?;
-        if !is_release(&release_row, &release_model)
-            || matched_credits(&release_model, &CorrectMatch::for_person(&profile))
-                .next()
-                .is_none()
-        {
-            return Err(invalid("Select a release that credits this person."));
-        }
-        let link = FeedLink::read(collection, &row, &feed)?;
+        let (row, link) = check_credit_offer(
+            collection,
+            &profile,
+            release,
+            &mut cached_models(collection),
+        )?;
         let operation = PersonOperation::LinkPersonFeed {
             target: PersonFeedChange {
                 feed_id: row.id,
@@ -888,17 +1191,18 @@ pub fn add_to_person_feed(
             &operation,
             &[release, row.id],
         )?;
-        if set.feeds.iter().any(|feed| {
-            feed.feed_id == row.id
-                && matches!(
+        if set.changed_feed_count() == 0
+            || set.feeds.iter().any(|feed| {
+                matches!(
                     feed.outcome,
                     Outcome::NotChanged {
                         cause: Cause::CannotStart(_) | Cause::InOpenChangeSet,
                         ..
                     }
                 )
-        }) {
-            return Err(invalid("Studio cannot start a change to the person feed."));
+            })
+        {
+            return Err(invalid("Studio cannot start this credit change."));
         }
         Ok(set)
     })
@@ -911,6 +1215,8 @@ pub struct WriteList {
     pub count: usize,
     /// The lines that name the changes.
     pub lines: Vec<String>,
+    /// Each selectable release with the result of its credit check.
+    pub releases: Vec<CreditedRelease>,
 }
 
 fn article(role: &str) -> &'static str {
@@ -930,10 +1236,25 @@ pub fn write_list(
     collection: &Collection,
     person: &Person,
     request: &MakePersonFeed,
-    mut model: impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+    connector: &dyn Connector,
 ) -> Result<WriteList, PipelineError> {
-    let sheet = sheet_values(collection, person, &mut model)?;
+    let mut model = cached_models(collection);
+    let sheet = sheet_with_models(collection, person, &mut model)?;
+    let path = pipeline::person_feed_path(collection, request.host, &request.path)?;
     check_selection(request, &sheet)?;
+    let address = connector.public_url(&path);
+    let guid = pipeline::new_feed_guid(connector, address.as_deref());
+    let keeps_address = !connector.is_manual()
+        || connector.keeps_file_names()
+        || serde_json::from_str::<crate::connector::ManualHostConfig>(
+            &collection.connector(request.host)?.config,
+        )
+        .is_ok_and(|config| config.keeps_address_on_replace);
+    let link = FeedLink {
+        guid,
+        url: if keeps_address { address.clone() } else { None },
+        unstable_url: if keeps_address { None } else { address },
+    };
     let busy: HashSet<_> = change_set::change_sets(collection)?
         .into_iter()
         .flat_map(|set| set.feeds)
@@ -941,13 +1262,19 @@ pub fn write_list(
         .map(|row| row.feed_id)
         .collect();
     let matches = CorrectMatch::for_person(person);
+    let selected: HashSet<_> = request.releases.iter().copied().collect();
     let mut releases = 0;
-    for id in request.releases.iter().copied().collect::<HashSet<_>>() {
-        if !busy.contains(&id)
-            && writable(&collection.feed(id)?)
-            && let Some(feed) = read_model(collection, id, &mut model)?
-            && matched_credits(&feed, &matches)
-                .any(|(_, credit)| accepts_credit(credit, None, None))
+    let mut choices = sheet.releases;
+    for choice in &mut choices {
+        let id = choice.feed_id;
+        let Some(feed) = model(id)? else {
+            continue;
+        };
+        choice.points_elsewhere =
+            matched_credits(&feed, &matches).any(|(_, credit)| !link.accepts(credit));
+        if selected.contains(&id)
+            && !busy.contains(&id)
+            && matched_credits(&feed, &matches).any(|(_, credit)| link.changes(credit))
         {
             releases += 1;
         }
@@ -964,7 +1291,7 @@ pub fn write_list(
     for page in sheet.member_pages.iter().filter(|page| {
         request.member_pages.contains(&page.feed_id) && !busy.contains(&page.feed_id)
     }) {
-        let feed = read_model(collection, page.feed_id, &mut model)?;
+        let feed = model(page.feed_id)?;
         let mut credits = feed
             .iter()
             .flat_map(|feed| &feed.persons)
@@ -979,7 +1306,7 @@ pub fn write_list(
                 article(&role),
                 role
             ));
-        } else if credits.any(|entry| accepts_credit(&entry.value, None, None)) {
+        } else if credits.any(|entry| link.changes(&entry.value)) {
             lines.push(format!(
                 "{}: the credit of {} gets the address of the person feed.",
                 page.title, sheet.name
@@ -989,7 +1316,11 @@ pub fn write_list(
         }
         count += 1;
     }
-    Ok(WriteList { count, lines })
+    Ok(WriteList {
+        count,
+        lines,
+        releases: choices,
+    })
 }
 
 /// The state of the person feed section.
@@ -1043,15 +1374,23 @@ pub(crate) fn collection_references(
     collection: &Collection,
     rows: &[FeedRow],
 ) -> Result<Vec<RemoteItem>, CollectionError> {
+    references_with(collection, rows, &mut |id| {
+        Ok(collection
+            .draft(id)?
+            .and_then(|draft| parse_model(&draft.draft_xml).ok()))
+    })
+}
+
+fn references_with<E: From<CollectionError>>(
+    collection: &Collection,
+    rows: &[FeedRow],
+    model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, E>,
+) -> Result<Vec<RemoteItem>, E> {
     rows.iter()
         .map(|row| {
             let mut reference = reference(row, None);
-            if reference.feed_guid.is_none()
-                && let Some(draft) = collection.draft(row.id)?
-                && let Ok(doc) = Document::parse_bytes(&draft.draft_xml)
-                && let Ok(feed) = Feed::read(&doc)
-            {
-                reference.feed_guid = feed.podcast_guid;
+            if reference.feed_guid.is_none() && collection.draft(row.id)?.is_some() {
+                reference.feed_guid = model(row.id)?.and_then(|feed| feed.podcast_guid);
             }
             Ok(reference)
         })
@@ -1063,11 +1402,8 @@ pub(crate) fn collection_references(
 /// # Errors
 ///
 /// Gives an error when a collection read or a model read fails.
-pub fn section(
-    collection: &Collection,
-    person: PersonId,
-    mut model: impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
-) -> Result<Section, PipelineError> {
+pub fn section(collection: &Collection, person: PersonId) -> Result<Section, PipelineError> {
+    let mut model = cached_models(collection);
     let Some(record) = current_person_feed(collection, person)? else {
         return Ok(Section::NoPersonFeed);
     };
@@ -1078,12 +1414,12 @@ pub fn section(
         .transpose()?;
     let written_at = collection.feed_write(row.id)?.map(|write| write.written_at);
     let rows = collection.feeds()?;
-    let references = collection_references(collection, &rows)?;
+    let references = references_with(collection, &rows, &mut model)?;
     let guids = known_guids(&references);
     let mut releases = HashSet::new();
     let mut outside_releases = Vec::<RemoteItem>::new();
     let mut pages = Vec::new();
-    if let Some(feed) = read_model(collection, row.id, &mut model)? {
+    if let Some(feed) = model(row.id)? {
         for entry in feed.remote_items {
             let listing = entry.value;
             if listing.medium.as_deref() == Some("publisher") {
@@ -1093,7 +1429,7 @@ pub fn section(
                     .iter()
                     .filter(|row| row.medium.as_deref() == Some("publisher"))
                 {
-                    let feed = read_model(collection, other.id, &mut model)?;
+                    let feed = model(other.id)?;
                     if listing_names_feed(&listing, &reference(other, feed.as_ref()), &guids) {
                         page = Some(other);
                         page_model = feed;
@@ -1141,6 +1477,14 @@ pub struct NewCreditRow {
     pub text: String,
 }
 
+/// The credit offers and their count.
+pub struct CreditOffers {
+    /// The rows that Studio offers.
+    pub rows: Vec<NewCreditRow>,
+    /// The number of offers.
+    pub count: usize,
+}
+
 /// Give each release with an eligible credit that has no listing.
 ///
 /// # Errors
@@ -1149,20 +1493,88 @@ pub struct NewCreditRow {
 pub fn new_credits(
     collection: &Collection,
     person: &Person,
-    mut model: impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+) -> Result<CreditOffers, PipelineError> {
+    offers_with_models(collection, person, &mut cached_models(collection))
+}
+
+fn offers_with_models(
+    collection: &Collection,
+    person: &Person,
+    model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+) -> Result<CreditOffers, PipelineError> {
+    let rows = match credit_target(collection, person.id, model)? {
+        Some((_, feed, link)) => credit_offers(collection, person, &feed, &link, model)?,
+        None => Vec::new(),
+    };
+    Ok(CreditOffers {
+        count: rows.len(),
+        rows,
+    })
+}
+
+fn credit_target(
+    collection: &Collection,
+    person: PersonId,
+    model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+) -> Result<Option<(FeedRow, Feed, FeedLink)>, PipelineError> {
+    let Some(record) = current_person_feed(collection, person)? else {
+        return Ok(None);
+    };
+    let row = collection.feed(record.feed_id)?;
+    if !writable(&row) || collection.has_unwritten_change_set_change(row.id)? {
+        return Ok(None);
+    }
+    let Some(feed) = model(record.feed_id)? else {
+        return Ok(None);
+    };
+    if !is_person_medium(feed.medium.as_deref())
+        || feed
+            .podcast_guid
+            .as_deref()
+            .and_then(optional_text)
+            .is_none()
+    {
+        return Ok(None);
+    }
+    let link = FeedLink::read(collection, &row, &feed)?;
+    Ok(Some((row, feed, link)))
+}
+
+fn check_credit_offer(
+    collection: &Collection,
+    person: &Person,
+    release: FeedId,
+    model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+) -> Result<(FeedRow, FeedLink), PipelineError> {
+    if let Some((row, feed, link)) = credit_target(collection, person.id, model)?
+        && credit_offers(collection, person, &feed, &link, model)?
+            .iter()
+            .any(|offer| offer.feed_id == release)
+    {
+        return Ok((row, link));
+    }
+    if current_person_feed(collection, person.id)?.is_none() {
+        return Err(invalid("This person has no person feed."));
+    }
+    Err(invalid(
+        "Select a credit that Studio offers for this person.",
+    ))
+}
+
+fn credit_offers(
+    collection: &Collection,
+    person: &Person,
+    feed: &Feed,
+    link: &FeedLink,
+    model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
 ) -> Result<Vec<NewCreditRow>, PipelineError> {
-    let Some(record) = current_person_feed(collection, person.id)? else {
-        return Ok(Vec::new());
-    };
-    let Some(feed) = read_model(collection, record.feed_id, &mut model)? else {
-        return Ok(Vec::new());
-    };
-    let link = FeedLink::read(collection, &collection.feed(record.feed_id)?, &feed)?;
-    let guids = known_guids(&collection_references(collection, &collection.feeds()?)?);
+    let guids = known_guids(&references_with(collection, &collection.feeds()?, model)?);
     let matches = CorrectMatch::for_person(person);
     let mut rows = Vec::new();
-    for (row, release) in credited_models(collection, &matches, &mut model)? {
-        if is_declined(collection, person.id, row.id)? {
+    for (row, release) in credited_models(collection, &matches, model)? {
+        if is_declined(collection, person.id, row.id)?
+            || collection.has_unwritten_change_set_change(row.id)?
+        {
             continue;
         }
         let reference = reference(&row, Some(&release));
@@ -1205,8 +1617,11 @@ pub struct CreditLinkState {
 }
 
 fn source_of(row: &FeedRow, feed: &Feed) -> Option<&'static str> {
-    match row.medium.as_deref().or(feed.medium.as_deref()) {
-        Some("person") => Some("person feed"),
+    let medium = row.medium.as_deref().or(feed.medium.as_deref());
+    if is_person_medium(medium) {
+        return Some("person feed");
+    }
+    match medium {
         Some("publisher") if row.publisher_roles.iter().min() == Some(&PublisherRole::Label) => {
             Some("label page")
         }
@@ -1316,16 +1731,42 @@ fn credit_state(
 pub fn credit_link_states(
     collection: &Collection,
     person: &Person,
-    mut model: impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
+) -> Result<Vec<CreditLinkState>, PipelineError> {
+    states_with_models(collection, person, &mut cached_models(collection))
+}
+
+/// Give the offers and credit states from the same local feed models.
+///
+/// # Errors
+///
+/// Gives an error when a collection read or a model read fails.
+pub fn credits(
+    collection: &Collection,
+    person: &Person,
+) -> Result<(CreditOffers, Vec<CreditLinkState>), PipelineError> {
+    let mut model = cached_models(collection);
+    Ok((
+        offers_with_models(collection, person, &mut model)?,
+        states_with_models(collection, person, &mut model)?,
+    ))
+}
+
+fn states_with_models(
+    collection: &Collection,
+    person: &Person,
+    model: &mut impl FnMut(FeedId) -> Result<Option<Feed>, PipelineError>,
 ) -> Result<Vec<CreditLinkState>, PipelineError> {
     let matches = CorrectMatch::for_person(person);
     let person_feed = current_person_feed(collection, person.id)?.map(|record| record.feed_id);
     let rows = collection.feeds()?;
-    let guids = known_guids(&collection_references(collection, &rows)?);
+    let guids = known_guids(&references_with(collection, &rows, model)?);
     let mut feeds = Vec::new();
+    let mut unread = std::collections::HashMap::new();
     for row in rows {
-        if let Some(feed) = read_model(collection, row.id, &mut model)? {
+        if let Some(feed) = model(row.id)? {
             feeds.push((reference(&row, Some(&feed)), row, feed));
+        } else {
+            unread.insert(row.id, reference(&row, None));
         }
     }
     let sources: Vec<_> = feeds
@@ -1360,6 +1801,38 @@ pub fn credit_link_states(
                 state: LinkStateWords::new(state, &roles),
                 source,
             });
+        }
+    }
+    if !unread.is_empty() {
+        for row in collection.feed_credits()? {
+            let Some(reference) = unread.get(&row.feed_id) else {
+                continue;
+            };
+            if !matches.matches_credit(&row.name, &row.npub) {
+                continue;
+            }
+            let credit = Credit {
+                role: optional_text(&row.role).map(str::to_owned),
+                feed_guid: optional_text(&row.feed_guid).map(str::to_owned),
+                feed_url: optional_text(&row.feed_url).map(str::to_owned),
+                ..Credit::default()
+            };
+            for place in row.places {
+                let (state, source) =
+                    credit_state(&credit, item_guid(&place), reference, &sources, &guids);
+                let role = credit.role.as_deref();
+                let roles = role.as_slice();
+                states.push(CreditLinkState {
+                    feed_id: row.feed_id,
+                    place,
+                    state: if state == LinkState::Name {
+                        LinkStateWords::not_read(roles)
+                    } else {
+                        LinkStateWords::new(state, roles)
+                    },
+                    source,
+                });
+            }
         }
     }
     Ok(states)
@@ -1446,7 +1919,7 @@ mod tests {
     fn catalog_has_releases_and_unlinked_person_feeds() {
         let mut collection = Collection::open_in_memory().unwrap();
         let ann = person(&collection, "Ann");
-        let linked = feed(&mut collection, "person");
+        let linked = feed(&mut collection, "PeRsOn");
         let unlinked = feed(&mut collection, "person");
         let release = feed(&mut collection, "music");
         set_person_feed(&collection, ann, linked, CONFIRMATION).unwrap();
@@ -1455,7 +1928,11 @@ mod tests {
             .into_iter()
             .map(|row| row.id)
             .collect();
-        assert_eq!(ids, [unlinked, release]);
+        assert_eq!(
+            ids,
+            [unlinked, release],
+            "ADR 0335 items 1 and 2. Keep a linked person feed out of Catalog in any letter case."
+        );
     }
 
     #[test]
@@ -1492,9 +1969,9 @@ mod tests {
         set_person_feed(&collection, ann, first, CONFIRMATION).unwrap();
         set_person_feed(&collection, ben, second, "I keep this feed.").unwrap();
         let before = [ann, ben].map(|id| person_feed(&collection, id).unwrap());
-        decline_credit(&collection, ann, shared).unwrap();
-        decline_credit(&collection, ben, shared).unwrap();
-        decline_credit(&collection, ben, other).unwrap();
+        record_decline(&collection, ann, shared).unwrap();
+        record_decline(&collection, ben, shared).unwrap();
+        record_decline(&collection, ben, other).unwrap();
 
         merge_people(&collection, ann, ben).unwrap();
         assert_eq!(person_feed(&collection, ann).unwrap(), before[0]);
@@ -1520,7 +1997,7 @@ mod tests {
         let id = feed(&mut collection, "person");
         let release = feed(&mut collection, "music");
         set_person_feed(&collection, ann, id, CONFIRMATION).unwrap();
-        decline_credit(&collection, ann, release).unwrap();
+        record_decline(&collection, ann, release).unwrap();
         let before = person_feed(&collection, ann).unwrap();
 
         remove_person(&collection, ann).unwrap();
@@ -1539,7 +2016,7 @@ mod tests {
         let id = feed(&mut collection, "person");
         let release = feed(&mut collection, "music");
         set_person_feed(&collection, ann, id, CONFIRMATION).unwrap();
-        decline_credit(&collection, ann, release).unwrap();
+        record_decline(&collection, ann, release).unwrap();
         let before = person_feed(&collection, ann).unwrap();
 
         remove_feed(&collection, id).unwrap();
@@ -1692,7 +2169,7 @@ mod tests {
                     if medium == "person" {
                         set_person_feed(&collection, ben, id, CONFIRMATION).unwrap();
                     } else {
-                        decline_credit(&collection, ben, id).unwrap();
+                        record_decline(&collection, ben, id).unwrap();
                     }
 
                     if merge_first {

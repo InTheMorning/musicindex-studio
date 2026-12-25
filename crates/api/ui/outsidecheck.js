@@ -1,5 +1,5 @@
 import { displayDateTime } from './datetime.js';
-import { unlinkedReleases, unlinkedPlaylists, otherFeeds, isPodcast } from './shell.js';
+import { unlinkedReleases, unlinkedPlaylists, otherFeeds, isPodcast, isPersonFeed } from './shell.js';
 import { INDEX_READ_AGAIN_MS, INDEX_READ_AGAIN_MAX } from './releasemove.js';
 import { musicindexFeedUrl } from './people.js';
 import { neverWritten } from './writeresult.js';
@@ -100,11 +100,13 @@ export function kindsText(feeds) {
   const releases = feeds.filter((feed) => medium(feed) === 'music' || feed.type === 'release');
   const playlists = feeds.filter((feed) => medium(feed) === 'musicl' || medium(feed) === 'playlist');
   const podcasts = feeds.filter(isPodcast);
-  const pages = feeds.length - releases.length - playlists.length - podcasts.length;
+  const people = feeds.filter(isPersonFeed);
+  const pages = feeds.length - releases.length - playlists.length - podcasts.length - people.length;
   const parts = [];
   if (releases.length) parts.push(`${releases.length} ${releases.length === 1 ? 'release' : 'releases'}`);
   if (playlists.length) parts.push(`${playlists.length} ${playlists.length === 1 ? 'playlist' : 'playlists'}`);
   if (podcasts.length) parts.push(`${podcasts.length} ${podcasts.length === 1 ? 'podcast' : 'podcasts'}`);
+  if (people.length) parts.push(`${people.length} ${people.length === 1 ? 'person feed' : 'person feeds'}`);
   if (pages) parts.push(`${pages} ${pages === 1 ? 'page' : 'pages'}`);
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 }
@@ -351,7 +353,7 @@ export async function eachLimited(items, limit, work) {
 // linked" and 'other' is "Other feeds". A feed that is not in the list is
 // left out.
 export function panelSet(feeds, group) {
-  const list = Array.isArray(feeds) ? feeds : [];
+  const list = (Array.isArray(feeds) ? feeds : []).filter((feed) => feed.in_catalog !== false);
   if (group === 'none') return unlinkedReleases(list);
   if (group === 'no-curator') return unlinkedPlaylists(list);
   if (group === 'other') return otherFeeds(list);

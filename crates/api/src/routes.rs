@@ -2561,6 +2561,11 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
             .enumerate()
             .flat_map(|(group, ids)| ids.iter().map(move |id| (*id, group)))
             .collect();
+        let in_catalog: std::collections::HashSet<_> =
+            studio_core::person_feed::catalog_feeds(&w.collection)?
+                .into_iter()
+                .map(|row| row.id)
+                .collect();
         let feed_rows = w.collection.feeds()?;
         let needs_hosts = feed_rows
             .iter()
@@ -2599,6 +2604,13 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
                 serde_json::to_value(row).map_err(|e| ApiError::internal(e.to_string()))?;
             let medium = medium_shown(row, feed.as_ref());
             value["medium"] = json!(medium);
+            value["in_catalog"] = json!(in_catalog.contains(&row.id));
+            if studio_core::person_feed::is_person_medium(medium) {
+                value["person_id"] = json!(studio_core::person_feed::person_of_feed(
+                    &w.collection,
+                    row.id
+                )?);
+            }
             // The letter case of the stored value has no effect on the kind.
             let medium = medium.and_then(studio_core::medium_problem::edited_medium);
             value["no_artist"] = json!(no_artist.contains(&row.id));
@@ -3318,6 +3330,16 @@ fn check_found_request(body: &NewAlbumFeed) -> Result<(), ApiError> {
     Ok(())
 }
 
+pub(crate) fn new_feed_connector(
+    w: &Workspace,
+    row: &studio_core::collection::ConnectorRow,
+) -> Result<Box<dyn connector::Connector>, ApiError> {
+    if row.secret_ref.is_some() && w.vault.is_none() {
+        w.require_open_vault()?;
+    }
+    Ok(w.connector_of(row)?)
+}
+
 /// Make a new feed in a connected folder, as a draft with no hosted file
 /// (ADR 0032 items 6 to 9, ADR 0303 items 1 and 2).
 #[expect(
@@ -3391,10 +3413,7 @@ pub(crate) async fn new_album_feed(
         };
         let below_id = validate_below_page(w, medium, role, body.below_id)?;
         let row = w.collection.connector(ConnectorId(body.connector_id))?;
-        if row.secret_ref.is_some() && w.vault.is_none() {
-            w.require_open_vault()?;
-        }
-        let made = w.connector_of(&row)?;
+        let made = new_feed_connector(w, &row)?;
         // A copy gives the description, the artwork and the website of the
         // found feed file (ADR 0297 item 9).
         check_bring_files_library(w, body.bring_files, copy.feed.as_ref())?;
@@ -5330,10 +5349,7 @@ fn check_mediums(
     }
     // A release is an album or a playlist (ADR 0086 item 1).
     if let Some(release) = release
-        && !matches!(
-            w.collection.feed(release)?.medium.as_deref(),
-            Some("music" | "musicL")
-        )
+        && !publisher::is_release(w.collection.feed(release)?.medium.as_deref())
     {
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -6074,12 +6090,17 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
         .filter_map(|item| item.rel.as_deref())
         .map(|rel| (rel, link_role_value(rel)))
         .collect();
+    let mut model_json = json!(&model);
+    for (entry, item) in model.remote_items.iter().enumerate() {
+        model_json["remote_items"][entry]["is_release"] =
+            json!(publisher::is_release(item.medium.as_deref()));
+    }
     Ok(Json(json!({
         "revision": revision,
         "link_role_values": link_role_values,
         "grant_blocked_by_draft": grant_blocked_by_draft,
         "op3_tracks": op3_tracks,
-        "model": model,
+        "model": model_json,
         "proposals": proposals,
         "changed_places": changed_places,
         "changed": changed,
@@ -8464,7 +8485,10 @@ fn feed_library_file(
 /// (ADR 0234 item 7). The Catalog, the Files page and the page-change sheet
 /// thus read the same feed, also for a feed made in Studio, which has no
 /// release folder (UI finding 110). Gives `None` when the feed has neither.
-pub(crate) fn files_feed(w: &Workspace, id: FeedId) -> Result<Option<Feed>, ApiError> {
+pub(crate) fn files_feed(
+    w: &Workspace,
+    id: FeedId,
+) -> Result<Option<Feed>, pipeline::PipelineError> {
     match pipeline::draft_model(&w.collection, id) {
         Ok((feed, _)) => Ok(Some(feed)),
         Err(error) if error.kind() == pipeline::PipelineErrorKind::NoDraft => {
@@ -8476,7 +8500,7 @@ pub(crate) fn files_feed(w: &Workspace, id: FeedId) -> Result<Option<Feed>, ApiE
                 &row,
             ))
         }
-        Err(error) => Err(error.into()),
+        Err(error) => Err(error),
     }
 }
 
@@ -11950,26 +11974,47 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
 /// with its outcome. `blocked` is the cause why Studio cannot write a
 /// changed feed now, or null.
 pub(crate) fn change_set_json(w: &Workspace, set: &change_set::ChangeSet) -> Value {
+    let new_person_feed = match &set.operation {
+        RecipientOperation::LinkPersonFeed { target, .. } if target.new => Some(target.feed_id),
+        _ => None,
+    };
+    let rows: HashMap<_, _> = set
+        .feeds
+        .iter()
+        .filter_map(|feed| {
+            w.collection
+                .feed(feed.feed_id)
+                .ok()
+                .map(|row| (feed.feed_id, row))
+        })
+        .collect();
+    let plan = set.write_plan(|id| rows.get(&id).and_then(|row| row.medium.as_deref()));
     let feeds: Vec<Value> = set
         .feeds
         .iter()
         .map(|feed| {
-            let row = w.collection.feed(feed.feed_id).ok();
+            let row = rows.get(&feed.feed_id);
             let blocked = if feed.outcome.is_changed() && feed.written_at.is_none() {
                 change_blocked(w, feed.feed_id)
             } else {
                 None
             };
-            json!({
+            let mut value = json!({
                 "feed_id": feed.feed_id.0,
-                "title": row.as_ref().and_then(|r| r.title.clone()),
-                "medium": row.as_ref().and_then(|r| r.medium.clone()),
+                "title": row.and_then(|r| r.title.clone()),
+                "medium": row.and_then(|r| r.medium.clone()),
                 "outcome": feed.outcome,
                 "had_draft": feed.had_draft,
                 "written_at": feed.written_at,
                 "blocked": blocked,
+                "requires": plan.requires.get(&feed.feed_id).map_or(&[][..], Vec::as_slice),
+                "follows": plan.follows.get(&feed.feed_id).map_or(&[][..], Vec::as_slice),
                 "index_warning": feed_index_warning(w, feed.feed_id).ok().flatten(),
-            })
+            });
+            if new_person_feed == Some(feed.feed_id) {
+                value["new_person_feed"] = json!(true);
+            }
+            value
         })
         .collect();
     json!({
@@ -11980,6 +12025,9 @@ pub(crate) fn change_set_json(w: &Workspace, set: &change_set::ChangeSet) -> Val
         "person_id": set.person.map(|p| p.0),
         "open": set.is_open(),
         "catalog_steps": set.catalog_steps,
+        "changed_feed_count": set.changed_feed_count(),
+        "remaining_write_count": set.remaining_write_count(),
+        "write_order": plan.order,
         "feeds": feeds,
     })
 }

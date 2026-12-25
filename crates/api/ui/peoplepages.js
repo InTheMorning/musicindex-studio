@@ -2,8 +2,8 @@ import { SaveNotice } from './savenoticeview.js';
 // The screens of the People area (ADR 0203, task 065). The components show
 // the pages and call the API. The functions of `people.js` give each text
 // and each state, and the core applies each rule (ADR 0042, ADR 0065).
-import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
-import { useSheet, NostrKeyRow, NostrSheet, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine } from './editor.js';
+import { html, useState, useEffect, useLayoutEffect, useRef } from './vendor/htm-preact-standalone.module.js';
+import { useSheet, NostrKeyRow, NostrSheet, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, OPEN_VERSIONS } from './editor.js';
 import { makeHistory, focusedField, isOperationStep } from './undohistory.js';
 import { useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from './undonotice.js';
 
@@ -16,11 +16,13 @@ function personHistory(id) {
   return personHistories.get(key);
 }
 import { PickerLayout, FindOneSheet, PickFold, RowList, SearchResults, TakenTag, useFieldList } from './pickers.js';
-import { LoadErrorNotice, canSavePeople, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, Field, SearchField, useAction, useImage, PageTabs, SubmitButton } from './app.js';
+import { LoadErrorNotice, canSavePeople, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, FeedFileFold, splitError, Field, SearchField, useAction, useImage, PageTabs, SubmitButton } from './app.js';
 import { AddressRow } from './addressrow.js';
 import { CONFIRMS } from './confirms.js';
 import { pageSequence, personTabs } from './pages.js';
 import { isTabChange } from './shell.js';
+import { freeFeedFile, makeHostSelection } from './addfeeds.js';
+import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { shortKey } from './nostrkey.js';
 import { onListKey } from './listkeys.js';
 import {
@@ -29,6 +31,8 @@ import {
   walletSheetReady, recipientLabel,
 } from './recipients.js';
 import {
+  personFeedSection, personFeedSheet, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker,
+  PEOPLE_FEED_HINT, PERSON_FEED_CONFIRM_HINT,
   peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
   toggledItem, dismissBody, addPersonBody, moreAddLabel, creditRemoveButton,
@@ -270,17 +274,19 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
           <${ListRow} title=${row.title} lines=${row.lines.slice(0, -1)} count=${row.count} roving=${true}
             lead=${html`<${PersonArt} person=${person} />`} onClick=${() => go({ name: 'person', id: person.id })} />
           <div class="people-row-details">
-            <div class="people-page-markers">${row.markers.map((marker, i) => marker.kind === 'link_it'
-              ? html`<button class="button action" type="button" key=${i} onClick=${() => go(linkItView(person.id, marker.feed_id))}>${marker.text}</button>`
-              : html`<span class=${`people-page-marker${marker.kind === 'no_person_feed' ? ' outline' : ''}`} key=${i}>
-                ${marker.kind === 'page' && html`<span class=${`dot ${marker.role || 'feed'}`} aria-hidden="true"></span>`}${marker.text}</span>`)}</div>
+            <div class="people-page-markers">${row.markers.map((marker, i) => {
+              const { dot, className } = personMarker(marker);
+              return marker.kind === 'link_it'
+                ? html`<button class="button action" type="button" key=${i} onClick=${() => go(linkItView(person.id, marker.feed_id))}>${marker.text}</button>`
+                : html`<span class=${className} key=${i}>${dot && html`<span class=${`dot ${dot}`} aria-hidden="true"></span>`}${marker.text}</span>`;
+            })}</div>
             <span class="summary">${row.lines[row.lines.length - 1]}</span>
           </div></div>`;
-      })} /><p class="hint">An artist or label page is a feed of releases.</p>`
+      })} /><p class="hint">${PEOPLE_FEED_HINT}</p>`
       : html`<section class="page-section"><h2>People</h2>
         ${data.people.length === 0 && html`<p class="empty">${PEOPLE_EMPTY}</p>`}
         ${data.people.length > 0 && html`<p class="empty">No person matches the search.</p>`}
-        <p class="hint">An artist or label page is a feed of releases.</p></section>`),
+        <p class="hint">${PEOPLE_FEED_HINT}</p></section>`),
     // "Show Again" removes the dismissal, and the suggestion comes back (ADR 0203 item 21).
     hidden: () => html`<${PickFold} id="people-hidden" title="Hidden suggestions" startOpen=${false}
       selector=":scope > .link-row.static > button.button" rows=${data.hidden.map((suggestion) => {
@@ -765,6 +771,101 @@ function OperationForm({ kind, person, groups, rows: startRows, feeds, go }) {
     </footer>`;
 }
 
+function PersonFeedSheet({ person, connectors, feeds, go, onMade, onClose }) {
+  const ref = useSheet(true);
+  const errorNotice = useRef(null);
+  const [values, setValues] = useState(null);
+  const [groups, setGroups] = useState([]);
+  const [confirmed, setConfirmed] = useState(false);
+  const [preferredHost, setHost] = useState(null);
+  const [typedPath, setPath] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const { busy, error, run, clear } = useAction();
+  const route = `/people/${person.id}/person-feed`;
+  useEffect(() => {
+    let live = true;
+    run(async () => {
+      const result = await api(`${route}/sheet`);
+      if (!live) return;
+      setGroups(personFeedSheet(result));
+      setValues(result);
+    });
+    return () => { live = false; };
+  }, [route]);
+  const { id: host, showPicker } = makeHostSelection(connectors, preferredHost);
+  const path = typedPath ?? freeFeedFile(values?.name || '', feeds, host);
+  const body = personFeedBody(groups, { confirmed, host, path, revision: values?.revision });
+  const key = JSON.stringify(body);
+  useEffect(() => {
+    if (!values || host == null) return undefined;
+    let live = true;
+    const timer = setTimeout(() => {
+      api(`${route}/write-list`, { method: 'POST', body: JSON.parse(key) }).then(
+        (result) => {
+          if (!live) return;
+          setGroups((groups) => previewPersonFeedReleases(groups, result.releases));
+          setPreview({ key, result });
+        },
+        (error) => { if (live) setPreview({ key, error }); },
+      );
+    }, 250);
+    return () => { live = false; clearTimeout(timer); };
+  }, [route, values, key, host]);
+
+  const current = preview?.key === key ? preview.result : null;
+  // The old list stays until the core gives the new one.
+  const lines = preview?.result?.lines ?? [];
+  const review = personFeedReview(body, current);
+  const unread = unreadReleasesHint(values?.unread);
+  const formError = splitError(error, ['no_public_address', 'file_exists', 'invalid_path', 'host_path_of_feed', 'host_path_has_other_file']);
+  useLayoutEffect(() => {
+    if (error) errorNotice.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [error]);
+  const toggle = (groupIndex, rowIndex) => setGroups((groups) => groups.map((group, i) => i === groupIndex
+    ? { ...group, rows: group.rows.map((row, j) => j === rowIndex ? { ...row, checked: !row.checked, touched: true } : row) }
+    : group));
+  const submit = () => run(async () => {
+    const set = await api(route, { method: 'POST', body });
+    await onMade(set);
+  });
+  return html`<dialog ref=${ref} class="sheet" data-name="person-feed" aria-labelledby="person-feed-title" onClose=${onClose}
+    onCancel=${(event) => { if (busy && values) event.preventDefault(); }}>
+    <header><h2 id="person-feed-title">Make a Person Feed</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy && values != null}
+        onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body">
+      ${values ? html`<fieldset class="person-feed-fields" disabled=${busy}>
+        <div class="group rows"><${FeedCheckRow} title=${values.confirmation} text=${PERSON_FEED_CONFIRM_HINT}
+          checked=${confirmed} onChange=${(e) => setConfirmed(e.target.checked)} /></div>
+        <section class="page-section"><h2>File host</h2>
+          ${showPicker && html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${host} Icon=${Icon}
+            onChange=${(entry) => { clear(); setHost(Number(entry.id)); }} />`}
+          ${host != null && !showPicker && html`<p class="hint">${connectors[0].name}</p>`}
+          ${host == null ? html`<p class="hint">You have no file host.</p>
+            <div class="actions"><button class="button" type="button" onClick=${() => go({ name: 'hosts' })}>Add a File Host</button></div>`
+            : html`<${FeedFileFold} path=${path} error=${formError.field} id="person-feed-path"
+              onPath=${(value) => { clear(); setPath(value); }} />`}
+        </section>
+        ${groups.map((group, i) => html`<section class="page-section" key=${i}><h2>${group.title}</h2>
+          <div class="group rows">${group.rows.map((row, j) => row.field == null
+            ? html`<div class="link-row static" key=${j}><span class="text"><span class="label">${row.title}</span><span class="summary">${row.text}</span></span></div>`
+            : html`<${FeedCheckRow} key=${j} title=${row.title} text=${row.text}
+                checked=${row.checked} onChange=${() => toggle(i, j)} />`)}</div>
+        </section>`)}
+        </fieldset>
+        ${unread && html`<p class="hint">${unread}</p>`}
+        ${lines.length > 0 && html`<section class="page-section"><h2 id="person-feed-writes">Feeds to write · ${preview.result.count}</h2>
+          <ul class="group rows" aria-labelledby="person-feed-writes">${lines.map((line) => html`<li class="link-row static" key=${line}>
+            <span class="text"><span class="label">${line}</span></span></li>`)}</ul></section>`}
+        <${ErrorNotice} error=${preview?.key === key ? preview.error : null} />
+      ` : !error && html`<p class="empty" role="status">Loading the person feed values…</p>`}
+      ${formError.other && html`<div ref=${errorNotice}><${ErrorNotice} error=${formError.other} /></div>`}
+    </div>
+    <footer><button class="button primary" type="button" disabled=${busy || review.disabled} onClick=${submit}>
+      ${busy && values ? BUSY_REVIEW : review.label}</button></footer>
+  </dialog>`;
+}
+
 // Load a person, with the list of wallets that gives the addresses of each
 // wallet. `reload` reads both again, with no loss of the error of an action.
 function usePerson(id) {
@@ -957,8 +1058,60 @@ function FillRow({ row, checked, onToggle }) {
 
 // The page of a person (ADR 0203 item 44). The sections come from
 // `pageSequence('person')`.
-export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
+export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab: requestedTab }) {
   const { data, error, run, reload } = usePerson(id);
+  const [personFeedOpen, setPersonFeedOpen] = useState(false);
+  const [creditData, setCreditData] = useState(null);
+  const [creditError, setCreditError] = useState(null);
+  const [creditReadError, setCreditReadError] = useState(null);
+  const [creditReading, setCreditReading] = useState(false);
+  const creditContext = useRef(null);
+  const creditSection = useRef(null);
+  const personFeedActions = useRef(null);
+  const focusCredit = useRef(null);
+  const creditRequest = useRef(0);
+  const creditPending = useRef(false);
+  const pageOpen = useRef(false);
+  const creditAction = useAction();
+  const personFeedRoute = `/people/${id}/person-feed`;
+  useLayoutEffect(() => {
+    pageOpen.current = true;
+    return () => { pageOpen.current = false; creditRequest.current++; };
+  }, [id]);
+  const loadCredits = async (beforeShow, request = ++creditRequest.current) => {
+    const route = creditContext.current;
+    if (!route) return;
+    setCreditReading(true);
+    setCreditReadError(null);
+    try {
+      const answer = await api(route);
+      if (request !== creditRequest.current) return;
+      beforeShow?.(answer);
+      setCreditData(answer);
+      setCreditError(null);
+    } catch (error) {
+      if (request === creditRequest.current) setCreditReadError(error);
+    } finally {
+      if (request === creditRequest.current) setCreditReading(false);
+    }
+  };
+  useLayoutEffect(() => {
+    creditContext.current = data && requestedTab === 'feeds' ? personFeedRoute : null;
+    return () => {
+      creditContext.current = null;
+      creditRequest.current++;
+    };
+  }, [data?.person, requestedTab, personFeedRoute]);
+  useEffect(() => {
+    if (creditContext.current && !creditPending.current) loadCredits();
+  }, [data?.person, requestedTab, personFeedRoute]);
+  useLayoutEffect(() => {
+    if (focusCredit.current == null) return;
+    const index = focusCredit.current;
+    focusCredit.current = null;
+    const controls = creditSection.current?.querySelectorAll('[data-decline-credit]') || [];
+    (controls[Math.min(index, controls.length - 1)] || personFeedActions.current?.querySelector('button'))?.focus();
+  }, [creditData]);
   const deleteUndo = useDeleteUndo();
   const [suggestions, setSuggestions] = useState([]);
   const [sheet, setSheet] = useState(null);
@@ -1028,6 +1181,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     await api(`/people/${id}/merge/undo`, { method: 'POST' });
     merged.delete(String(mergeNotice.id));
     setMergeNotice(null);
+    await onListChanged();
     await reload();
     loadMore();
     loadSuggestions();
@@ -1191,7 +1345,52 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   const groups = walletGroups(person, recipients);
   const profile = profileLine(person, titles, feeds);
   const findButton = findPageButton(profile, person.pages, displayName(shown || person));
-  const where = whereEntries(person.places, feeds, person.keys.length > 0);
+  const where = whereEntries(creditData?.credit_links || person.places, feeds, person.keys.length > 0);
+  const feedSection = personFeedSection(person.name, person.person_feed);
+  const personFeedId = person.person_feed?.feed_id;
+  const openPersonFeed = (versions) => withLeave(async () => {
+    await go({ name: 'feed', id: personFeedId });
+    if (!versions) return;
+    let attempts = 0;
+    let opened = false;
+    const show = () => {
+      window.dispatchEvent(new CustomEvent(OPEN_VERSIONS, { detail: { feedId: personFeedId, opened: () => { opened = true; } } }));
+      if (!opened && attempts++ < 60) setTimeout(show, 50);
+    };
+    show();
+  });
+  const reviewPersonFeed = async (set, request) => {
+    await onListChanged();
+    if (pageOpen.current && (request == null || request === creditRequest.current)) await go(changeSetView(set));
+  };
+  const creditControlsOff = creditAction.busy || creditReading || Boolean(creditReadError);
+  const actOnCredit = (row, index, decline, element) => withLeave(() => creditAction.run(async () => {
+    if (creditPending.current || creditControlsOff) return;
+    creditPending.current = true;
+    const request = ++creditRequest.current;
+    setCreditError(null);
+    const route = `${personFeedRoute}/credits/${row.feed_id}`;
+    try {
+      if (decline) {
+        await api(`${route}/decline`, { method: 'POST' });
+        if (request !== creditRequest.current) return;
+        await loadCredits((answer) => {
+          if (element.contains(document.activeElement) &&
+              !answer.new_credits.some((offer) => offer.feed_id === row.feed_id)) focusCredit.current = index;
+        }, request);
+      } else {
+        const set = await api(route, { method: 'POST' });
+        await reviewPersonFeed(set, request);
+      }
+    } catch (error) {
+      if (request !== creditRequest.current) return;
+      setCreditReading(false);
+      setCreditError(error);
+    } finally {
+      creditPending.current = false;
+      if (request !== creditRequest.current && creditContext.current) await loadCredits();
+    }
+  }));
   const fromPages = pageSuggestions(pageNotes, shown);
   // One row of a page suggestion (ADR 0182 item 3).
   const pageRow = (row, onUse, art = false) => html`<div class="link-row static" key=${`${row.guid}-${row.value}`}>
@@ -1208,8 +1407,9 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     if (!await askConfirm(CONFIRMS.deletePerson(person.name))) return;
     const result = await api(`/people/${id}`, { method: 'DELETE' });
     if (result.undoable) deleteUndo.record(undoNoticeText.personDeleted(person.name),
-      () => api(`/people/${id}`, { method: 'DELETE' }), 'people');
+      () => api(`/people/${id}`, { method: 'DELETE' }), 'people', onListChanged);
     else deleteUndo.clear();
+    await onListChanged();
     go({ name: 'people' });
   });
   const sections = {
@@ -1230,7 +1430,8 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
         <summary data-list-row="true" tabindex=${currentIndex === index ? 0 : -1} aria-expanded=${String(open)}>
           <span class="text"><span class="label">${entry.title}</span><span class="summary">${entry.summary}</span></span></summary>
         <ul class="where-lines">${entry.lines.map((line, i) => html`<li key=${i}><span class="where-place">${line.label}</span>
-          ${line.detail && html`<span class="where-detail">${line.detail}</span>`}</li>`)}</ul>
+          ${(line.detail || line.links) && html`<span class="where-detail">${line.detail}${line.links?.map((link, index) =>
+            html`${(line.detail || index > 0) && ' · '}<span key=${index} title=${link.help} aria-description=${link.help} tabindex="0">${link.text}</span>`)}</span>`}</li>`)}</ul>
         ${feedOf(entry.id) && html`<div class="actions">
           ${entry.writeKey && html`<button class="button primary" type="button" onClick=${() => run(async () => {
             const found = await api(`/people/${id}/check`);
@@ -1299,6 +1500,35 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
         rows=${fold.rows.map((row) => pageRow(row,
           () => withLeave(() => setEditing({ add: true, start: walletValues({ ...row.key, recipient_type: row.recipient_type }), others: [] }))))} />`)}
       <div class="group"><${AddRow} title="Add a Wallet" onClick=${() => withLeave(() => setLinking('wallets'))} /></div></section>`,
+    'person-feed': () => html`<section class="page-section"><h2>Person feed</h2>
+      <div class="group rows"><div class="link-row static">
+        ${feedSection.dot && html`<span class=${`dot ${feedSection.dot}`} aria-hidden="true"></span>`}
+        <span class="text"><span class="label">${feedSection.title}</span><span class="summary">${feedSection.line}</span></span>
+      </div></div>
+      <div class="actions" ref=${personFeedActions}>${feedSection.buttons.map((button) =>
+        html`<button key=${button.action} class=${button.className} type="button"
+          onClick=${() => button.action === 'make' ? withLeave(() => setPersonFeedOpen(true)) : openPersonFeed(button.action === 'versions')}>${button.label}</button>`)}</div>
+    </section>`,
+    'new-credits': () => {
+      const rows = creditData?.new_credits || [];
+      return html`<${Fragment}><${ErrorNotice} error=${creditError} />
+        <${ErrorNotice} error=${creditReadError} onRetry=${() => loadCredits()} alwaysRetry=${true} />
+        ${rows.length > 0 && html`<section class="page-section" ref=${creditSection}>
+          <h2>New credits to add · ${creditData.new_credit_count}</h2>
+          <p class="hint">A release credits ${person.name}, but the person feed does not list it.</p>
+          <div class="group rows">${rows.map((row, index) => html`<div class="link-row static" key=${row.feed_id}>
+            <span class="text"><span class="label">${row.text}</span></span>
+            <div class="actions">
+              <button class="button" type="button" data-decline-credit aria-disabled=${creditControlsOff}
+                aria-label=${`Not This Person · ${titles.get(row.feed_id) || 'Untitled feed'}`}
+                onClick=${(event) => { if (!creditPending.current) actOnCredit(row, index, true, event.currentTarget.closest('.link-row')); }}>Not This Person</button>
+              <button class="button primary" type="button" aria-disabled=${creditControlsOff}
+                aria-label=${`Add to the Person Feed · ${titles.get(row.feed_id) || 'Untitled feed'}`}
+                onClick=${() => { if (!creditPending.current) actOnCredit(row, index, false); }}>Add to the Person Feed</button>
+            </div>
+          </div>`)}</div>
+        </section>`}<//>`;
+    },
     credits: () => html`<section class="page-section"><h2>Credits</h2>
       <${PersonFields} area="credits" values=${shown} saved=${saved} update=${update} sources=${sources} />
       ${person.credit_names.length > 0 && html`<details class="disclosure group credit-fold">
@@ -1359,6 +1589,8 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
       current=${current} onSelect=${(tab) => go({ ...view, tab })} label="Person tabs" /></div>
     ${tabSections.map(renderSection)}
   </section>
+  ${personFeedOpen && html`<${PersonFeedSheet} person=${person} connectors=${connectors} feeds=${feeds} go=${go}
+    onMade=${reviewPersonFeed} onClose=${() => setPersonFeedOpen(false)} />`}
   <${OperationSheet} kind=${sheet} person=${person} groups=${groups} rows=${feedRows(person.places, feeds)} feeds=${feeds}
     go=${go} onClose=${() => setSheet(null)} />
   <${CorrectSheet} open=${keyCorrection !== null} feedIds=${keyCorrection ? keyCorrection.feedIds : null} person=${person}
@@ -1372,7 +1604,14 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   <${NostrSheet} open=${linking === 'keys'} value=${null} startQuery=${nostrStartQuery(person.name)} offerPeople=${false} onSet=${(npub) => { if (npub) addKey(npub); }}
     onClose=${() => setLinking(null)} />
   <${MergeSheet} open=${merging} person=${person} onClose=${() => setMerging(false)}
-    onMerged=${(other) => { setMergeNotice(other); setMerging(false); reload(); loadMore(); loadSuggestions(); }} />
+    onMerged=${async (other) => {
+      setMergeNotice(other);
+      setMerging(false);
+      await onListChanged();
+      await reload();
+      loadMore();
+      loadSuggestions();
+    }} />
   <${FindSheet} open=${finding !== null && picked === null} personId=${person.id} name=${person.name} feeds=${feeds} person=${person} values=${shown}
     mode=${finding?.mode || 'search'} query=${finding?.query || ''} onQuery=${(query) => setFinding((current) => ({ ...current, query }))}
     onSearch=${(query) => setFinding({ mode: 'search', query })} onClose=${() => setFinding(null)} onPick=${setPicked} onLink=${update} />
@@ -1529,7 +1768,7 @@ function MergeForm({ person, onCancel, onMerged }) {
   const merge = () => run(async () => {
     await api(`/people/${person.id}/merge`, { method: 'POST', body: mergeBody(otherId) });
     merged.set(String(otherId), person.id);
-    onMerged({ id: selected.id, name: selected.name });
+    await onMerged({ id: selected.id, name: selected.name });
   });
   return html`<header>
       <h2 id="merge-title">${mergeTitle(person.name)}</h2>

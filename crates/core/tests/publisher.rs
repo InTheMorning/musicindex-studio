@@ -3217,6 +3217,7 @@ fn releases_without_artist_excludes_linked_releases_pages_and_playlists() {
     let linked = new_feed(&mut s, "linked.xml", "Linked", "music");
     let outside = new_feed(&mut s, "outside.xml", "Outside", "music");
     let _playlist = new_feed(&mut s, "playlist.xml", "Playlist", "musicL");
+    let _lower_case = new_feed(&mut s, "lower.xml", "Lower case", "musicl");
     publisher::set_release_page(&s.collection, linked, PublisherRole::Artist, Some(artist))
         .unwrap();
     pipeline::edit_draft(&s.collection, outside, |feed| {

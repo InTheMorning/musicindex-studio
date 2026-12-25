@@ -1,9 +1,7 @@
 //! The words of a link state, from the shared library (ADR 0333 items 1
 //! and 2).
 //!
-//! Studio writes no label and no help text of a link state. This module
-//! takes them from `musicindex_publisher::link_state` and gives them to the
-//! UI with each row that has a link state.
+//! Studio uses the shared words for link states. It also reports a missing local copy.
 
 use musicindex_publisher::link_state::{LinkMarker, LinkState};
 use musicindex_publisher::roles::agreed_values_label;
@@ -56,6 +54,24 @@ pub struct LinkStateWords {
 }
 
 impl LinkStateWords {
+    pub(crate) fn not_read(roles: &[&str]) -> Self {
+        const LABEL: &str = "Not read";
+        let role_text = role_text(roles);
+        let row_text = if role_text.is_empty() {
+            LABEL.to_owned()
+        } else {
+            format!("{role_text} · not read")
+        };
+        Self {
+            label: LABEL,
+            help_text: "Studio cannot read a copy of this feed.",
+            marker: Marker::None,
+            role_text,
+            state_text: "not read".into(),
+            row_text,
+        }
+    }
+
     /// The words of `state` for a row with the roles `roles`. A role is a
     /// role word of the index, for example `label` or `hosting`.
     #[must_use]

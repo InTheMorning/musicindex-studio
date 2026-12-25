@@ -46,19 +46,21 @@ Terms:
 ### The Sheet "Make A Person Feed"
 
 4. The sheet starts with a check box: "I am {name}, or {name} asked me to keep their feed." The box is clear when the sheet opens. The primary button stays off until the user sets the box. The text is the confirmation of musicindex ADR 0144 R-PEOPLE-10 item 3. The hint below the box is "Each person keeps one person feed. Do not make a second feed for a person who has one." The collection keeps the confirmation and its time with the person feed. The confirmation is a statement of the user, not a proof.
-5. The sheet has these groups, in this sequence. Each value is a check box, set when the sheet opens:
+5. The sheet has these groups, in this sequence. The official name has no check box, because a feed needs a title. Each other value is a check box, set when the sheet opens:
     - "File host": a select menu of the file hosts of the collection. The path follows [ADR 0381](0381-the-start-and-the-add-pages.md) items 18, 20 and 30.
     - "Profile from People": the official name (ADR 0332 item 93), the default picture, the default website as the channel `<link>`, each other website as `atom:link rel="alternate"`, and each Nostr key of the person as `<podcast:txt purpose="npub">` in the npub form (R-PEOPLE-9).
     - "Member of": each linked artist page of the person with a member role (ADR 0332 item 44). The person feed gets a `podcast:remoteItem medium="publisher"` with `rel="member"`. The artist page gets a channel `podcast:person` with the `feedGuid` and the `feedUrl` of the person feed (R-PEOPLE-6). Only a page that the collection can write is in the group.
-    - "Credits it lists · N": each release of the collection with a credit of the person, from the credit index (ADR 0332 item 6).
+    - "Credits it lists · N": each release of the collection with a credit of the person, from the credit index (ADR 0332 item 6). A line names each release that credits the person and of which Studio has no copy.
     - "Payment": "Tips go to {address}", the default payment address of the person at 100 %. The person feed gets its own `podcast:value` block for a direct payment only (R-PEOPLE-8 item 3).
 6. For each selected release, the core writes the two halves of the credit link:
     - Half A: each credit of the person in the release gets the `feedGuid` and the `feedUrl` of the person feed. A credit that already has the `feedGuid` or the `feedUrl` of a different feed stays unchanged, because a credit can point to a publisher feed (R-PEOPLE-3 item 2).
     - Half B: the person feed gets one `podcast:remoteItem` for the release. When the person has a credit on the channel, the item has no `itemGuid` (R-PEOPLE-4 item 1). When the person has credits only on tracks, the person feed gets one `podcast:remoteItem` with `itemGuid` for each track. If one of these tracks has no GUID, the item has no `itemGuid` and lists the full release.
     - Half B has the `role` and the `group` of the credit when each credit of the person in that scope has the same role. Otherwise half B has no role (R-PEOPLE-5).
 7. A link changes no split and no value block of a release (R-PEOPLE-8). The core reads no wallet from a person feed when it writes a split.
-8. The primary button is **Review in N Feeds**, where N counts the new person feed and each feed that changes. Review shows the full file of the new feed and the diff of each changed feed ([ADR 0369](0369-review-and-write.md)). A list in the sheet names the writes before Review, for example "A new feed: {name} (person)", "9 releases: the credit of {name} gets the address of the person feed. No split changes." and "{page}: {name} as a band member". The new person feed is the first write. A release then never points to a file that does not exist.
-9. The new feed is a draft with no hosted file until the write. The write puts the file only when no file exists at the path ([ADR 0381](0381-the-start-and-the-add-pages.md) item 32).
+8. The primary button is **Review in N Feeds**, where N counts the new person feed and each feed that changes. Review shows the full file of the new feed and the diff of each changed feed ([ADR 0369](0369-review-and-write.md)). A list in the sheet names the writes before Review, for example "A new feed: {name} (person)", "9 releases: the credit of {name} gets the address of the person feed. No split changes." and "{page}: {name} as a band member".
+
+    The new person feed is the first write. A release then never points to a file that does not exist. The core refuses the write of a feed that names a person feed with no written file, and the separate removal of that person feed while its change set is open.
+9. The core makes the feed only from the values that the sheet showed. When a value of the person changes while the sheet is open, the core refuses the request. The new feed is a draft with no hosted file until the write. The write puts the file only when no file exists at the path ([ADR 0381](0381-the-start-and-the-add-pages.md) item 32).
 
 ### After The Write
 

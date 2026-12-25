@@ -4011,7 +4011,7 @@ pub fn merge_people(
     // An old link to a feed that is no longer a person feed does not count (ADR 0335 item 1).
     tx.execute(
         "DELETE FROM person_feeds WHERE person_id = ?1
-             AND feed_id IN (SELECT id FROM feeds WHERE medium IS NOT 'person')
+             AND feed_id IN (SELECT id FROM feeds WHERE medium COLLATE NOCASE IS NOT 'person')
              AND EXISTS (SELECT 1 FROM person_feeds WHERE person_id = ?2)",
         params![keep.0, other.0],
     )?;
@@ -4675,6 +4675,7 @@ pub fn remove_feed(collection: &Collection, id: FeedId) -> Result<(), Collection
     )?;
     // The statement above takes the write lock. Thus no other edit of a page can come between
     // the copy of its draft and the cleanup.
+    crate::person_feed::check_removal(collection, id)?;
     let mut cleanup = release_link_cleanup(collection, id)?;
     let mut snapshot = delete_snapshot(&tx, FEED_DELETE_TABLES, id.0)?;
     if snapshot["feeds"]["rows"]

@@ -11,6 +11,7 @@ import {
   nicknameBody, afterNicknameSave,
   addressErrorView,
   profileRows, linkSection, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
+  personFeedSection, personFeedSheet, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker, PEOPLE_FEED_HINT,
 } from '../ui/people.js';
 import { shortKey } from '../ui/nostrkey.js';
 import { pageSequence, tierError } from '../ui/pages.js';
@@ -329,7 +330,7 @@ test('the result line leaves out a count of 0 and names one part', () => {
 
 import { nameMatches } from '../ui/shell.js';
 import {
-  initials, personMatches, filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, changeTitle, feedsToWrite,
+  initials, personMatches, filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, changeTitle,
   whereEntries, whereSummary, whereLine,
   changeRow, afterDiscard, afterMissing, memberChoices, creditItemRow, payeeItemRow, toggledItem, dismissBody, addPersonBody,
   addPersonView, addPersonSelection, addPersonPlan, linkName, filterRows,
@@ -533,10 +534,9 @@ test('a change row gives the operation, the subject and the feeds to write', () 
     { outcome: { outcome: 'changed' }, written_at: 5 },
     { outcome: { outcome: 'unchanged' }, written_at: null },
   ];
-  assert.equal(feedsToWrite({ feeds }), 1);
-  const person = changeRow({ operation: { kind: 'rename_person' }, person_id: 7, feeds }, [{ id: 7, name: 'Mary' }]);
+  const person = changeRow({ operation: { kind: 'rename_person' }, person_id: 7, feeds, remaining_write_count: 1 }, [{ id: 7, name: 'Mary' }]);
   assert.deepEqual(person, { title: 'Rename · Mary', text: '1 feed to write' });
-  const wallet = changeRow({ operation: { kind: 'remove' }, recipient: { address: 'a@x' }, feeds }, [], [{ address: 'a@x', name: 'Ann' }]);
+  const wallet = changeRow({ operation: { kind: 'remove' }, recipient: { address: 'a@x' }, feeds, remaining_write_count: 1 }, [], [{ address: 'a@x', name: 'Ann' }]);
   assert.equal(wallet.title, 'Remove · Ann');
   assert.equal(changeTitle({ kind: 'add_to_releases' }), 'Add to All Releases');
 });
@@ -1849,11 +1849,13 @@ test('ADR 0132 item 12: the view after the last sheet', () => {
   assert.deepEqual(afterCredits([8, 9]), { name: 'people' });
 });
 
-test('ADR 0132 item 10: the UI has no text "Member of"', () => {
+test('the UI uses "Member of" only on the person feed sheet', () => {
   const dir = new URL('../ui/', import.meta.url);
   for (const name of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
-    assert.equal(readFileSync(new URL(name, dir), 'utf8').includes('Member of'), false,
-      `ADR 0132 item 10: ${name} has "Member of". Use the words "Part of".`);
+    const source = readFileSync(new URL(name, dir), 'utf8');
+    const sheet = name === 'people.js' ? source.match(/export function personFeedSheet[\s\S]*?(?=export function personFeedBody)/)?.[0] : null;
+    assert.equal((sheet ? source.replace(sheet, '') : source).includes('Member of'), false,
+      `ADR 0132 item 10: use "Part of" in ${name} outside the person feed sheet.`);
   }
 });
 
@@ -2211,8 +2213,10 @@ test('the hidden suggestions come at the end of the People page', () => {
 // ADR 0203 item 21: the button names what it does.
 test('the suggestion sheet has "Hide This Suggestion" and no "Not This Person"', () => {
   const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
-  assert.equal(source.includes('Not This Person'), false, 'ADR 0203 item 21: rename the button in crates/api/ui/peoplepages.js.');
-  assert.ok(source.includes('Hide This Suggestion'));
+  const form = source.match(/function CheckSuggestionForm[\s\S]*?(?=\nfunction )/)?.[0];
+  assert.ok(form?.includes('Hide This Suggestion'));
+  assert.equal(form.includes('Not This Person'), false, 'ADR 0203 item 21: rename the button in CheckSuggestionForm.');
+
 });
 
 // ADR 0203 item 43: a credit row of the suggestion sheets has the form of
@@ -2682,4 +2686,99 @@ test('a pending read-only link shows its host and saves the page link', () => {
   const values = { ...saved, ...change };
   assert.equal(linkRows(values, saved, PAGE_FEEDS, [], [])[0].hostLine, 'On music.example');
   assert.deepEqual(saveBody(saved, values).pages, [page]);
+});
+
+test('the person feed section shows the state that the API gives', () => {
+  const absent = personFeedSection('Ann', { kind: 'no_person_feed' });
+  assert.equal(absent.title, 'No person feed');
+  assert.match(absent.line, /^Your releases credit Ann by name only\./);
+  assert.deepEqual(absent.buttons.map(({ label, className }) => [label, className]), [
+    ['Make a Person Feed…', 'button primary'],
+  ]);
+  const draft = { kind: 'person_feed', host_name: 'Home', release_count: 1, pages: [] };
+  const present = personFeedSection('Ann', draft);
+  assert.equal(present.title, 'Ann · person feed');
+  assert.equal(present.dot, 'person');
+  assert.equal(present.line, 'On Home · not written yet · lists 1 release');
+  assert.deepEqual(present.buttons.map(({ label }) => label), ['Open the Feed', 'Versions']);
+  assert.match(personFeedSection('Ann', {
+    ...draft, written_at: 1760000000, release_count: 2, pages: [{ title: 'The Band' }],
+  }).line, /^On Home · written .+ · lists 2 releases and The Band$/);
+});
+
+test('the person feed sheet starts clear and uses the count from the preview', () => {
+  const groups = personFeedSheet({
+    name: 'Ann', websites: [], npubs: [], member_pages: [], release_count: 2, releases: [
+      { feed_id: 1, title: 'First', points_elsewhere: false },
+      { feed_id: 2, title: 'Second', points_elsewhere: true },
+    ],
+  });
+  assert.deepEqual(groups.map((group) => group.title), ['Profile from People', 'Credits it lists · 2']);
+  assert.equal(groups[1].rows[1].text, 'Its credit points to a different feed');
+  const body = personFeedBody(groups, { confirmed: false, host: 3, path: 'ann.xml', revision: 'sheet-revision' });
+  assert.deepEqual(body.releases, [1]);
+  assert.equal(body.revision, 'sheet-revision');
+  assert.deepEqual(groups[0].rows[0], { field: null, value: null, title: 'Ann', text: 'The name of the feed', checked: true });
+  assert.deepEqual(Object.keys(body), ['confirmed', 'host', 'path', 'revision', 'picture', 'websites', 'npubs', 'member_pages', 'releases', 'payment']);
+  assert.deepEqual(personFeedReview(body, { count: 2 }), { disabled: true, label: 'Review in 2 Feeds' });
+  assert.deepEqual(personFeedReview({ ...body, confirmed: true }, { count: 2 }), { disabled: false, label: 'Review in 2 Feeds' });
+  assert.equal(personFeedReview({ ...body, confirmed: true }, null).disabled, true);
+});
+
+test('the preview updates credit hints and keeps explicit selections', () => {
+  const groups = personFeedSheet({
+    name: 'Ann', websites: [], npubs: [], release_count: 2,
+    member_pages: [{ feed_id: 3, title: 'Band', role: 'editor', group: 'video post-production', group_hint: 'Video Post-Production' }],
+    releases: [
+      { feed_id: 1, title: 'First', points_elsewhere: true },
+      { feed_id: 2, title: 'Second', points_elsewhere: true },
+    ],
+    payment: { address: 'node', custom_value: '42' }, payment_type: 'node',
+  });
+  const releases = groups[2].rows;
+  releases[1] = { ...releases[1], touched: true };
+  const preview = previewPersonFeedReleases(groups, [
+    { feed_id: 1, points_elsewhere: false }, { feed_id: 2, points_elsewhere: false },
+  ]);
+  assert.deepEqual(preview[2].rows.map(({ checked, text }) => [checked, text]), [[true, null], [false, null]]);
+  assert.equal(preview[1].rows[0].text, 'editor · Video Post-Production');
+  assert.equal(preview[3].rows[0].text, 'Node address · account 42');
+});
+
+test('the person feed sheet names each release with no copy', () => {
+  assert.equal(unreadReleasesHint([]), null);
+  assert.equal(unreadReleasesHint(['First']), 'Studio cannot read a copy of this release: First. To list it, open it and then make the person feed.');
+  assert.equal(unreadReleasesHint(['First', 'Second']), 'Studio cannot read a copy of these releases: First, Second. To list them, open each one and then make the person feed.');
+});
+
+test('person feed changes show their operation and return to Credits after Discard', () => {
+  const operation = { kind: 'link_person_feed', target: { new: true } };
+  const set = { operation, person_id: 7, changed_feed_count: 2, remaining_write_count: 2, feeds: [
+    { outcome: { outcome: 'changed' } }, { outcome: { outcome: 'changed' } }, { outcome: { outcome: 'not_changed' } },
+  ] };
+  assert.equal(changeTitle(operation), 'Make a Person Feed');
+  assert.deepEqual(changeRow(set, [{ id: 7, name: 'Ann' }]), { title: 'Make a Person Feed · Ann', text: '2 feeds to write' });
+  assert.equal(changeLine(set, 'Ann'), 'Make the person feed of Ann and review 2 feeds.');
+  assert.deepEqual(afterDiscard(set), { name: 'person', id: 7, tab: 'feeds' });
+  const add = { ...operation, target: { new: false } };
+  assert.equal(changeTitle(add), 'Add to the Person Feed');
+  assert.equal(changeLine({ ...set, operation: add }, 'Ann'), 'Add the release to the person feed of Ann and review 2 feeds.');
+});
+
+test('People shows the person dot, the outline and the shared hint', () => {
+  assert.deepEqual(personMarker({ kind: 'person_feed' }), { dot: 'person', className: 'people-page-marker' });
+  assert.deepEqual(personMarker({ kind: 'no_person_feed' }), { dot: null, className: 'people-page-marker outline' });
+  assert.equal(PEOPLE_FEED_HINT, 'An artist or label page is a feed of releases. A person feed is the feed of one person, with links to each feed that credits that person. A person with an artist page needs no person feed: credits can point to the page.');
+});
+
+test('a line in Where this person is shows the link states from the API', () => {
+  const line = whereLine({ kind: 'channel', roles: ['vocalist'], credit_links: [
+    { state: { label: 'Confirmed', help_text: 'Both feeds have the link.' }, source: 'person feed' },
+    { state: { label: 'Name', help_text: 'The credit has a name only.' }, source: null },
+  ] }, 'release');
+  assert.equal(line.detail, 'Vocalist');
+  assert.deepEqual(line.links, [
+    { text: 'Confirmed · person feed', help: 'Both feeds have the link.' },
+    { text: 'Name', help: 'The credit has a name only.' },
+  ]);
 });

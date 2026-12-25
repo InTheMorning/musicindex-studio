@@ -1038,6 +1038,8 @@ test('a feed that the editor does not open is only in Other feeds', () => {
   assert.deepEqual(panel.top.map((e) => [e.label, e.count]), [['Overview', undefined], ['No artist yet', 1], ['Other feeds', 1]], message);
   assert.equal(otherFeedText(show), 'This feed has the type “video”. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed.', 'ADR 0090 item 1: the page gives the type of the feed.');
   assert.match(otherFeedText({ medium: null }), /^This feed has no type\./);
+  assert.match(otherFeedText({ medium: 'person', person_id: 3 }), /Change it on the tab Credits/);
+  assert.match(otherFeedText({ medium: 'person', person_id: null }), /No person in People uses it/, 'ADR 0335 item 1: a person feed with no person has no page of a person.');
 });
 
 test('a publisher feed with no role is in the heading No role', () => {
@@ -1162,7 +1164,7 @@ test('an empty group says its text (ADR 0254 item 14)', () => {
 
 // ---- The release list of a page (ADR 0296 items 1 to 9) ----
 
-const entryOf = (id, extra = {}) => ({ medium: 'music', no_artist: true, feed_guid: `g-${id}`, feed_url: `https://x.test/${id}.xml`, title: `Entry ${id}`, ...extra });
+const entryOf = (id, extra = {}) => ({ medium: 'music', is_release: true, no_artist: true, feed_guid: `g-${id}`, feed_url: `https://x.test/${id}.xml`, title: `Entry ${id}`, ...extra });
 const releaseFeed = (id, extra = {}) => ({ id, title: `Album ${id}`, medium: 'music', kind_shown: 'album', no_artist: true, podcast_guid: `g-${id}`, public_url: `https://x.test/${id}.xml`, track_count: 3, draft_state: 'none', ...extra });
 const pageOwner = (ids, extra = {}) => ({ id: 90, title: 'Owner', medium: 'publisher', connector_id: 'c1', publisher_roles: ['artist'], release_ids: ids, child_ids: [], parent_ids: [], ...extra });
 const releaseGroup = (owner, feeds, items) => publisherGroups(owner, [owner, ...feeds], { items }).find((g) => g.id === 'releases');
@@ -1642,6 +1644,10 @@ test('ADR 0296 items 22 to 24: Overview and Not written share one count and sequ
   const page = releasesList({ feeds, connectors: [], group: 'not-written' });
   assert.deepEqual(list.map((feed) => feed.id), [artist.id, newest.id, older.id], message);
   assert.equal(notice.text, '3 pages and releases are not written.', message);
+  const person = { id: 34, title: 'Ann', medium: 'person', draft_state: 'new' };
+  const withPerson = overviewModel({ feeds: [...feeds, person] });
+  assert.equal(withPerson.notices.find((item) => item.id === 'not-written').text, '4 feeds are not written.');
+  assert.equal(overviewModel({ feeds: [person] }).notices.find((item) => item.id === 'not-written').text, '1 feed is not written.');
   assert.deepEqual(notice.view, { name: 'releases', group: 'not-written' }, message);
   assert.equal(page.head.title, 'Not written (3)', message);
   assert.deepEqual(page.rows.map((row) => row.id), list.map((feed) => feed.id), message);
@@ -1922,8 +1928,8 @@ test('a selected draft host makes the artist page usable before its write (ADR 0
 test('a release row identifies its link address with a space', () => {
   const page = { id: 10, publisher_roles: ['artist'] };
   const items = [
-    { medium: 'music', feed_guid: 'a', feed_url: 'https://example.test/my release' },
-    { medium: 'music', feed_url: 'https://example.test/other' },
+    { medium: 'MuSiC', is_release: true, feed_guid: 'a', feed_url: 'https://example.test/my release' },
+    { medium: 'music', is_release: true, feed_url: 'https://example.test/other' },
   ];
   const feeds = [{ id: 1, medium: 'music', podcast_guid: 'a', public_url: 'https://example.test/my%20release' },
     { id: 2, medium: 'music', public_url: 'https://example.test/other' }];
@@ -1961,7 +1967,7 @@ test('publisher groups show the Catalog child menu and the core link role line',
   const playlist = { id: 13, medium: 'musicL', publisher_ids: [10], publisher_link_roles: [['curator']] };
   const feeds = [page, child, release, playlist];
   const groups = publisherGroups(page, feeds, {
-    items: [{ medium: 'music', feed_guid: 'a', rel: 'label,hosting' }],
+    items: [{ medium: 'music', is_release: true, feed_guid: 'a', rel: 'label,hosting' }],
     linkRoles: { 'label,hosting': { roles: ['label', 'hosting'] } },
   });
   assert.deepEqual(groups.find(({ id }) => id === 'artists').rows[0].menu, catalogRowMenu(child, feeds));
@@ -1970,7 +1976,7 @@ test('publisher groups show the Catalog child menu and the core link role line',
   // The two sides of the link give different roles (ADR 0383 item 26).
   const both = { ...release, publisher_ids: [10], publisher_link_roles: [['artist', 'label']] };
   const row = publisherGroups(page, [page, child, both], {
-    items: [{ medium: 'music', feed_guid: 'a', rel: 'label' }], linkRoles: { label: { roles: ['label'] } },
+    items: [{ medium: 'music', is_release: true, feed_guid: 'a', rel: 'label' }], linkRoles: { label: { roles: ['label'] } },
   }).find(({ id }) => id === 'releases').rows[0];
   assert.equal(row.roleLine, 'Artist · Label', 'ADR 0383 item 26: fix releaseRows in shell.js.');
 });

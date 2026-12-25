@@ -1826,6 +1826,101 @@ fn pasted_addresses_match_three_files_in_a_different_sequence() {
 }
 
 #[test]
+fn a_media_only_package_does_not_require_the_person_feed_write() {
+    use studio_core::{manual_upload, people, person_feed};
+
+    let mut s = setup();
+    let manual = add_manual_host(&mut s);
+    let feed = pipeline::new_feed(
+        &mut s.collection,
+        s.hosts.get(manual).unwrap(),
+        manual,
+        "album.xml",
+        "Album",
+        "",
+        "music",
+    )
+    .unwrap();
+    let other = pipeline::new_feed(
+        &mut s.collection,
+        s.hosts.get(s.public).unwrap(),
+        s.public,
+        "ann.xml",
+        "Ann",
+        "",
+        "person",
+    )
+    .unwrap();
+    let person = people::add_person(
+        &s.collection,
+        &people::PersonFields {
+            name: "Ann".into(),
+            ..people::PersonFields::default()
+        },
+    )
+    .unwrap();
+    person_feed::set_person_feed(&s.collection, person, other, "Ann asked me.").unwrap();
+    let target = pipeline::draft_model(&s.collection, other)
+        .unwrap()
+        .0
+        .podcast_guid;
+    pipeline::edit_draft(&s.collection, feed, |model| {
+        model.persons.push(Entry::new(Person {
+            name: "Ann".into(),
+            feed_guid: target,
+            ..Person::default()
+        }));
+    })
+    .unwrap();
+    add_track(&mut s, feed, "album");
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    let rows = manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let files = manual_upload::package(&s.collection, &s.hosts, &s.library, &web, feed, true)
+        .expect("ADR 0335 item 8. A media-only package publishes no new credit link.");
+    assert_eq!(files.len(), 1);
+    assert!(
+        std::path::Path::new(&files[0].path)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("mp3"))
+    );
+    let server = studio_core::testing::TestServer::start(vec![]);
+    server.set("/song.mp3", 200, b"music!!".to_vec());
+    let checked = manual_upload::paste(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        rows[0].file_id,
+        &server.url("/song.mp3"),
+    )
+    .unwrap();
+    assert_eq!(checked.status, manual_upload::RowStatus::Checked);
+    let reviewed = checked
+        .diff_id
+        .expect("The file address changes the reviewed feed.");
+    manual_upload::start(&s.collection, &s.hosts, &s.library, &web, feed, &reviewed).unwrap();
+    let view = manual_upload::view(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    assert!(view.feed_ready);
+    let refused =
+        manual_upload::package(&s.collection, &s.hosts, &s.library, &web, feed, true).unwrap_err();
+    assert!(
+        matches!(refused, manual_upload::UploadError::Pipeline(ref error)
+        if error.kind() == pipeline::PipelineErrorKind::PersonFeedNotWritten),
+        "{refused:?}"
+    );
+}
+
+#[test]
 fn an_upload_package_uses_the_planned_paths_and_store() {
     use studio_core::manual_upload;
     let server = studio_core::testing::TestServer::start(vec![]);

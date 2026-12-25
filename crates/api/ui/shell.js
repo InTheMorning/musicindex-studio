@@ -59,6 +59,7 @@ export function mediumKind(medium) {
     case 'publisher': return { dot: 'feed hollow', label: 'Feed' };
     case 'musicl': return { dot: 'playlist', label: 'Playlist' };
     case 'music': return { dot: 'feed', label: null };
+    case 'person': return { dot: 'person', label: 'Person feed' };
     case 'podcast': return { dot: 'feed hollow', label: 'Podcast' };
     default: return { dot: 'feed', label: 'Feed' };
   }
@@ -122,7 +123,7 @@ export function toggleRole(roles, role, checked, otherRoles = []) {
 // color.
 export function kindGlow(kind) {
   const dot = kind.dot.split(' ')[0];
-  return `var(--c-${['playlist', ...ROLES].includes(dot) ? dot : 'feed'})`;
+  return `var(--c-${['playlist', 'person', ...ROLES].includes(dot) ? dot : 'feed'})`;
 }
 
 // Is this feed a publisher feed (ADR 0303 item 1)?
@@ -174,8 +175,15 @@ export function isRelease(feed) {
   return isMusic(feed) || isPlaylist(feed);
 }
 
+export const isPersonFeed = (feed) => feed?.medium?.toLowerCase() === 'person';
+
 // The hint of a feed that the editor does not open (ADR 0090 item 1).
 export function otherFeedText(feed) {
+  if (isPersonFeed(feed)) {
+    return feed.person_id == null
+      ? 'This is a person feed. No person in People uses it, so Studio shows only the facts of this feed.'
+      : 'This is a person feed. Change it on the tab Credits of the page of the person.';
+  }
   if (isPodcast(feed)) return 'This podcast is not on a file host that Studio can write. Move it to a file host in Studio to edit it.';
   const medium = feed.medium ? `the type “${feed.medium}”` : 'no type';
   return `This feed has ${medium}. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed.`;
@@ -431,7 +439,7 @@ export function leftPanel({ view, feeds, model, vaultOpen, vaultLocked = false, 
           current: all,
           opens: !all,
         },
-        ...groupDestinations(feeds, view, open),
+        ...groupDestinations((feeds || []).filter((row) => row.in_catalog !== false), view, open),
       ],
       bottom,
     };
@@ -615,6 +623,9 @@ export function notWrittenFeeds(feeds) {
 // status and Review, because only that Review writes the draft (task 260).
 export function showsChangeSet(feedId, draft, changeSet) {
   if (!changeSet?.open) return false;
+  if (changeSet.operation?.kind === 'link_person_feed') {
+    return changeSet.feeds.some((row) => row.feed_id === feedId && row.outcome?.outcome === 'changed' && row.written_at == null);
+  }
   return !draft.changed || writableIds(changeSet).includes(feedId);
 }
 
@@ -663,8 +674,8 @@ const countWords = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // ---- The release list of a page (ADR 0296 items 1 to 9) ----
 
-// A release entry of a channel: a link with the medium music or musicL.
-export const isReleaseEntry = (entry) => entry.medium === 'music' || entry.medium === 'musicL';
+// The API classifies each remote item.
+export const isReleaseEntry = (entry) => entry.is_release === true;
 
 // The feed of the list that a release entry names, by its feed GUID or its
 // public address (ADR 0303), or null.
@@ -1550,9 +1561,10 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
   // sequence of the tree, then the rows in the sequence of the list.
   const unwritten = notWrittenFeeds(list);
   if (unwritten.length > 0) {
+    const types = unwritten.some(isPersonFeed) ? ['feed is', 'feeds are'] : ['page or release is', 'pages and releases are'];
     notices.push({
       id: 'not-written',
-      text: `${unwritten.length} ${unwritten.length === 1 ? 'page or release is' : 'pages and releases are'} not written.`,
+      text: `${countWords(unwritten.length, ...types)} not written.`,
       view: { name: 'releases', group: 'not-written' },
     });
   }

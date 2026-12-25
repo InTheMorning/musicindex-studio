@@ -170,6 +170,31 @@
       ]
     },
     {
+      "name": "Credits of a Person With a Person Feed",
+      "covers": "person:feeds",
+      "source": "peoplepages.js PersonPage",
+      "data": "person-feed",
+      "open": [
+        { "js": "$go('People')" },
+        { "js": "(() => { const row = [...document.querySelectorAll('.people-marker-row')].find((entry) => [...entry.querySelectorAll('.people-page-marker')].some((marker) => marker.textContent.trim() === 'Person feed')); if (!row) throw new Error('No linked person feed'); row.querySelector('button').click(); return true; })()" },
+        { "js": "$tab('Credits')" },
+        { "wait": 800 }
+      ]
+    },
+    {
+      "name": "Person Feed",
+      "covers": "feed person",
+      "source": "app.js ReadOnlyFeed",
+      "data": "person-feed",
+      "open": [
+        { "js": "$go('People')" },
+        { "js": "(() => { const row = [...document.querySelectorAll('.people-marker-row')].find((entry) => [...entry.querySelectorAll('.people-page-marker')].some((marker) => marker.textContent.trim() === 'Person feed')); if (!row) throw new Error('No linked person feed'); row.querySelector('button').click(); return true; })()" },
+        { "js": "$tab('Credits')" },
+        { "js": "$go('Open the Feed', 'main')" },
+        { "wait": 800 }
+      ]
+    },
+    {
       "name": "Person Payment",
       "covers": "person:payment",
       "source": "peoplepages.js PersonPage",

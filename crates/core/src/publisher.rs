@@ -150,8 +150,13 @@ pub fn changed_links(
 const RELEASE_MEDIA: [&str; 2] = ["music", "musicL"];
 
 /// True when a medium is the medium of a release.
-fn is_release(medium: Option<&str>) -> bool {
-    medium.is_some_and(|medium| RELEASE_MEDIA.contains(&medium))
+#[must_use]
+pub fn is_release(medium: Option<&str>) -> bool {
+    medium.is_some_and(|medium| {
+        RELEASE_MEDIA
+            .iter()
+            .any(|value| value.eq_ignore_ascii_case(medium))
+    })
 }
 
 /// The kind of a [`PublisherError`].

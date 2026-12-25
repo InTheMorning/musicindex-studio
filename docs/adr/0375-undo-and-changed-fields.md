@@ -47,6 +47,8 @@ Studio has undo for edits before Save or Write and for some changes that Studio 
 
     The undo of a removed feed omits a change set or a Catalog step that is gone. The removal of a file host also clears the record, because the record can refer to that host. If the library overlaps a local file host at that time, Studio keeps the files of the removed feed.
 
+    The removal of a release also removes its link from the draft of each page that lists it. This occurs only when the written page does not have the link. If the page did not change after the removal, the undo puts back its full draft. After a later change, write or discard, the undo adds only the link, and the later state stays. If Studio has no copy of the current file, the draft starts from the last written copy, and Review merges the page.
+
     Remove from Collection and its undo skip each table that the collection does not have. This includes `draft_files` after the migration into the library.
 
     [ADR 0378](0378-credits-and-nostr-keys.md) items 46 and 47 gives the migration that clears a person deletion record. [ADR 0332](0332-people.md) item 52 gives the separate merge undo. [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 189 gives library folder cleanup.

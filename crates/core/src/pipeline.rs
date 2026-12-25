@@ -996,6 +996,27 @@ fn content_copy(
     }
 }
 
+/// The bytes of the last recorded version of the file of `row`, when Studio has a copy.
+///
+/// # Errors
+///
+/// Gives an error when the collection cannot give its saved data.
+pub(crate) fn recorded_copy(
+    collection: &Collection,
+    row: &FeedRow,
+) -> Result<Option<Vec<u8>>, CollectionError> {
+    let Some(version) = row.last_version.as_ref() else {
+        return Ok(None);
+    };
+    if let Some(bytes) = collection.recorded_snapshot_xml(row)? {
+        return Ok(Some(bytes));
+    }
+    let library = collection
+        .library_root()?
+        .and_then(|root| Library::open(root).ok());
+    content_copy(collection, library.as_ref(), row, version)
+}
+
 /// Read the saved model of the last recorded version (ADR 0370 item 22).
 ///
 /// # Errors

@@ -3209,4 +3209,6 @@ When Studio removes a release, it removes the link of the release from the draft
 
 Steps: remove a release of an artist, change a field of the artist page or add a different release to it, then select **Undo**. The later change of the artist page is lost.
 
-Status: open. Recommendation: when the draft of the page changed after the removal, the undo puts back only the link.
+Status: corrected on 2026-12-25 ([ADR 0375](../adr/0375-undo-and-changed-fields.md) item 13). The undo puts back the full draft only when the page did not change after the removal. After a later change, write or discard, the undo adds only the link. The removal of the release and of its link is now one transaction. Tests examine a later link, a later field change, a later write and a later discard.
+
+Two limits stay. A link that the undo adds after a later change does not have the XML attributes that Studio does not know. A written page with only a track link of the release keeps the release link in its draft at the removal.

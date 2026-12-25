@@ -4553,7 +4553,6 @@ fn save_delete_undo(
 /// Gives [`CollectionErrorKind::NotFound`] when the feed does not exist.
 pub fn remove_feed(collection: &Collection, id: FeedId) -> Result<(), CollectionError> {
     let pending = feed_has_pending_removal(collection, id)?;
-    let cleanup = release_link_cleanup(collection, id)?;
     let previous = removal_for_cleanup(collection);
     let removed = crate::library::RemovedFolder::capture(collection, id).unwrap_or_else(|error| {
         eprintln!("studio: Studio could not record the folder of the removed feed {}. It keeps the files: {error}", id.0);
@@ -4564,6 +4563,9 @@ pub fn remove_feed(collection: &Collection, id: FeedId) -> Result<(), Collection
         "UPDATE feed_grants SET ended_at = unixepoch(), end_cause = 'feed_removed' WHERE feed_id = ?1 AND ended_at IS NULL",
         [id.0],
     )?;
+    // The statement above takes the write lock. Thus no other edit of a page can come between
+    // the copy of its draft and the cleanup.
+    let mut cleanup = release_link_cleanup(collection, id)?;
     let mut snapshot = delete_snapshot(&tx, FEED_DELETE_TABLES, id.0)?;
     if snapshot["feeds"]["rows"]
         .as_array()
@@ -4576,6 +4578,7 @@ pub fn remove_feed(collection: &Collection, id: FeedId) -> Result<(), Collection
     }
     snapshot["removed_folder"] = serde_json::to_value(&removed)
         .map_err(|error| CollectionError::invalid(error.to_string()))?;
+    cleanup_release_links(collection, &mut cleanup)?;
     if pending {
         tx.execute("DELETE FROM delete_undo WHERE id = 1", [])?;
     } else {
@@ -4586,7 +4589,6 @@ pub fn remove_feed(collection: &Collection, id: FeedId) -> Result<(), Collection
     tx.execute("DELETE FROM snapshots WHERE feed_id = ?1", [id.0])?;
     tx.execute("DELETE FROM feeds WHERE id = ?1", [id.0])?;
     tx.commit()?;
-    cleanup_release_links(collection, &cleanup)?;
     finish_delete_folder(collection, previous.as_ref());
     if pending {
         finish_delete_folder(collection, Some(&removed));
@@ -4600,9 +4602,19 @@ struct LinkedDraftSnapshot {
     base_version: Option<String>,
     base_xml: Vec<u8>,
     draft_xml: Vec<u8>,
+    /// The version of the page file at the removal.
+    last_version: Option<String>,
+    /// The draft after the cleanup, or `None` when the page then had no change.
+    cleaned_xml: Option<Vec<u8>>,
+    /// The GUID of the removed release.
+    guid: Option<String>,
+    /// The public address of the removed release.
+    address: Option<String>,
+    /// Each link that the cleanup removed, with its position in the list.
+    links: Vec<(usize, crate::feed::RemoteItem)>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 struct ReleaseLinkCleanup {
     guid: Option<String>,
     address: Option<String>,
@@ -4641,17 +4653,20 @@ fn release_link_cleanup(
         let Ok(publisher_feed) = Feed::read(&document) else {
             continue;
         };
-        let has_draft_link = publisher_feed
+        let links = publisher_feed
             .remote_items
-            .iter()
-            .any(|item| remote_item_names(&item.value, guid.as_deref(), address.as_deref()));
+            .into_iter()
+            .enumerate()
+            .filter(|(_, item)| remote_item_names(&item.value, guid.as_deref(), address.as_deref()))
+            .map(|(index, item)| (index, item.value))
+            .collect::<Vec<_>>();
         let written_lists = crate::pipeline::written_copy(collection, library.as_ref(), &publisher)
             .is_some_and(|feed| {
                 feed.remote_items
                     .iter()
                     .any(|item| remote_item_names(&item.value, guid.as_deref(), address.as_deref()))
             });
-        if has_draft_link && !written_lists {
+        if !links.is_empty() && !written_lists {
             drafts.push(LinkedDraftSnapshot {
                 id: publisher.id,
                 base_version: publisher_draft
@@ -4659,6 +4674,11 @@ fn release_link_cleanup(
                     .map(|version| version.to_string()),
                 base_xml: publisher_draft.base_xml,
                 draft_xml: publisher_draft.draft_xml,
+                last_version: publisher.last_version.as_ref().map(ToString::to_string),
+                cleaned_xml: None,
+                guid: guid.clone(),
+                address: address.clone(),
+                links,
             });
         }
     }
@@ -4682,10 +4702,10 @@ fn remote_item_names(
 
 fn cleanup_release_links(
     collection: &Collection,
-    cleanup: &ReleaseLinkCleanup,
+    cleanup: &mut ReleaseLinkCleanup,
 ) -> Result<(), CollectionError> {
-    for snapshot in &cleanup.drafts {
-        crate::pipeline::edit_draft(collection, snapshot.id, |feed| {
+    for snapshot in &mut cleanup.drafts {
+        let draft = crate::pipeline::edit_draft(collection, snapshot.id, |feed| {
             feed.remote_items.retain(|item| {
                 !remote_item_names(
                     &item.value,
@@ -4697,7 +4717,9 @@ fn cleanup_release_links(
         .map_err(|error| CollectionError::invalid(error.to_string()))?;
         let changed = crate::pipeline::draft_changed_except_build_date(collection, snapshot.id)
             .map_err(|error| CollectionError::invalid(error.to_string()))?;
-        if !changed {
+        if changed {
+            snapshot.cleaned_xml = Some(draft.draft_xml);
+        } else {
             collection.delete_draft(snapshot.id)?;
         }
     }
@@ -4775,17 +4797,111 @@ fn restore_linked_drafts(
     };
     let drafts: Vec<LinkedDraftSnapshot> = serde_json::from_value(rows.clone())
         .map_err(|error| CollectionError::invalid(error.to_string()))?;
-    for draft in drafts {
+    for saved in drafts {
+        restore_linked_draft(collection, saved)?;
+    }
+    Ok(())
+}
+
+/// Put back the links that the removal of a release took from one page.
+///
+/// A page with no later change gets its full draft again. After a later change, the page gets
+/// only the links, and the change stays (ADR 0375 item 13).
+fn restore_linked_draft(
+    collection: &Collection,
+    saved: LinkedDraftSnapshot,
+) -> Result<(), CollectionError> {
+    let page = match collection.feed(saved.id) {
+        Ok(page) => page,
+        Err(error) if error.kind() == CollectionErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    let same_version = page
+        .last_version
+        .as_ref()
+        .map(crate::connector::Version::as_str)
+        == saved.last_version.as_deref();
+    let current = collection.draft(saved.id)?;
+    let same_draft = match (&current, &saved.cleaned_xml) {
+        (Some(draft), Some(cleaned)) => {
+            draft.draft_xml == *cleaned && draft.base_xml == saved.base_xml
+        }
+        (None, None) => true,
+        _ => false,
+    };
+    let old = crate::collection::DraftRow {
+        base_version: saved.base_version.map(crate::connector::Version::new),
+        base_xml: saved.base_xml,
+        draft_xml: saved.draft_xml,
+    };
+    if same_version && same_draft {
+        return collection.save_draft(saved.id, &old);
+    }
+    if current.is_none() {
+        // The user wrote the page or discarded its draft.
+        let Some((base_version, base_xml)) = page_base(collection, &page, &old)? else {
+            return collection.save_draft(saved.id, &old);
+        };
         collection.save_draft(
-            draft.id,
+            saved.id,
             &crate::collection::DraftRow {
-                base_version: draft.base_version.map(crate::connector::Version::new),
-                base_xml: draft.base_xml,
-                draft_xml: draft.draft_xml,
+                base_version,
+                draft_xml: base_xml.clone(),
+                base_xml,
             },
         )?;
     }
+    let (guid, address) = (saved.guid.as_deref(), saved.address.as_deref());
+    crate::pipeline::edit_draft(collection, saved.id, |feed| {
+        for (index, link) in saved.links {
+            let listed = feed.remote_items.iter().any(|item| {
+                remote_item_names(&item.value, guid, address)
+                    && item.value.item_guid == link.item_guid
+            });
+            if !listed {
+                let index = index.min(feed.remote_items.len());
+                feed.remote_items
+                    .insert(index, crate::feed::Entry::new(link));
+            }
+        }
+    })
+    .map_err(|error| CollectionError::invalid(error.to_string()))?;
     Ok(())
+}
+
+/// The base version and the base bytes of a draft.
+type DraftBase = (Option<crate::connector::Version>, Vec<u8>);
+
+/// The version and the bytes that a new draft of `page` starts from.
+///
+/// The current file comes first. Without a copy of it, the draft starts from the last written
+/// bytes or from the earlier base. Studio then finds the difference at the write, and Review
+/// merges the page.
+fn page_base(
+    collection: &Collection,
+    page: &crate::collection::FeedRow,
+    old: &crate::collection::DraftRow,
+) -> Result<Option<DraftBase>, CollectionError> {
+    let earlier = (old.base_version.clone(), old.base_xml.clone());
+    if earlier.0 == page.last_version {
+        return Ok(Some(earlier).filter(|(_, bytes)| is_feed(bytes)));
+    }
+    let current = crate::pipeline::recorded_copy(collection, page)?
+        .map(|bytes| (page.last_version.clone(), bytes));
+    // The version of S3 and R2 is not a content version. A write accepts the content version
+    // when the hosted bytes are the same.
+    let written = collection
+        .written_xml(page.id)?
+        .map(|bytes| (Some(crate::digest::content_version(&bytes)), bytes));
+    Ok([current, written, Some(earlier)]
+        .into_iter()
+        .flatten()
+        .find(|(_, bytes)| is_feed(bytes)))
+}
+
+/// Tell if `bytes` are a feed that Studio can read.
+fn is_feed(bytes: &[u8]) -> bool {
+    Document::parse_bytes(bytes).is_ok_and(|document| Feed::read(&document).is_ok())
 }
 
 fn delete_undo_removal(

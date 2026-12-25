@@ -2514,6 +2514,225 @@ async fn removing_an_unwritten_release_removes_its_artist_link_and_undo_restores
     assert_eq!(draft_model(&app, release_id).await["title"], "Release");
 }
 
+/// Set the description of a page. The GET starts a draft when the page has none.
+async fn set_page_description(app: &App, id: i64, text: &str) {
+    let path = format!("/api/v1/feeds/{id}/draft");
+    let (status, draft) = call(app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let mut model = draft["model"].clone();
+    model["description"] = json!(text);
+    let body = json!({ "revision": draft["revision"], "model": model });
+    let (status, body) = call(app, "PUT", &path, Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+/// The artist page with a written version, and its new release "First" with no written version.
+async fn artist_page_with_new_release() -> (App, i64, i64, i64) {
+    let (app, connector) = publisher_app().await;
+    let artist = make_artist_page(&app, connector, "artist.xml", "Artist").await;
+    let artist = artist["id"].as_i64().unwrap();
+    assert_eq!(write_with_own_diff(&app, artist).await.0, StatusCode::OK);
+    let release = make_release(&app, connector, "one.xml", "First", "Artist", artist).await;
+    let release = release["id"].as_i64().unwrap();
+    (app, connector, artist, release)
+}
+
+async fn remove_feed_by_route(app: &App, id: i64) {
+    let (status, body) = call(app, "DELETE", &format!("/api/v1/feeds/{id}"), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+async fn undo_removal(app: &App) {
+    let (status, body) = call(app, "POST", "/api/v1/undo", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+#[tokio::test]
+async fn undo_of_a_removed_release_keeps_a_later_link_of_its_page() {
+    let (app, connector, artist, first) = artist_page_with_new_release().await;
+    remove_feed_by_route(&app, first).await;
+    let second = make_release(&app, connector, "two.xml", "Second", "Artist", artist).await;
+    undo_removal(&app).await;
+    let first_guid = draft_model(&app, first).await["podcast_guid"].clone();
+    let second = draft_model(&app, second["id"].as_i64().unwrap()).await;
+    let page = draft_model(&app, artist).await;
+    let links = page["remote_items"].as_array().unwrap();
+    assert_eq!(links.len(), 2, "{page}");
+    assert_eq!(links[0]["feed_guid"], first_guid);
+    assert_eq!(links[1]["feed_guid"], second["podcast_guid"]);
+}
+
+#[tokio::test]
+async fn undo_of_a_removed_release_keeps_a_later_field_change_of_its_page() {
+    let (app, _, artist, first) = artist_page_with_new_release().await;
+    // The page keeps a draft after the removal, because its description is different.
+    set_page_description(&app, artist, "Before").await;
+    remove_feed_by_route(&app, first).await;
+    set_page_description(&app, artist, "After").await;
+    undo_removal(&app).await;
+    let page = draft_model(&app, artist).await;
+    assert_eq!(page["description"], "After");
+    assert_eq!(page["remote_items"].as_array().unwrap().len(), 1, "{page}");
+}
+
+#[tokio::test]
+async fn undo_of_a_removed_release_starts_from_the_later_write_of_its_page() {
+    let (app, _, artist, first) = artist_page_with_new_release().await;
+    set_page_description(&app, artist, "Before").await;
+    remove_feed_by_route(&app, first).await;
+    set_page_description(&app, artist, "Written").await;
+    let (status, body) = write_with_own_diff(&app, artist).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    undo_removal(&app).await;
+    let page = draft_model(&app, artist).await;
+    assert_eq!(page["description"], "Written");
+    assert_eq!(page["remote_items"].as_array().unwrap().len(), 1, "{page}");
+    // The new draft starts from the current file, so the write finds no conflict.
+    let (status, body) = write_with_own_diff(&app, artist).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let file = std::fs::read_to_string(app.feeds.path().join("artist.xml")).unwrap();
+    assert!(file.contains("Written") && file.contains("podcast:remoteItem"));
+}
+
+#[tokio::test]
+async fn undo_of_a_removed_release_keeps_the_later_discard_of_its_page_changes() {
+    let (app, _, artist, first) = artist_page_with_new_release().await;
+    set_page_description(&app, artist, "Before").await;
+    remove_feed_by_route(&app, first).await;
+    let path = format!("/api/v1/feeds/{artist}/draft");
+    let (status, body) = call(&app, "DELETE", &path, None).await;
+    assert!(status.is_success(), "{body}");
+    undo_removal(&app).await;
+    let page = draft_model(&app, artist).await;
+    assert_ne!(page["description"], "Before");
+    assert_eq!(page["remote_items"].as_array().unwrap().len(), 1, "{page}");
+}
+
+#[tokio::test]
+async fn undo_of_a_removed_release_does_not_restore_a_discard_after_an_outside_change() {
+    let (app, _, artist, first) = artist_page_with_new_release().await;
+    set_page_description(&app, artist, "Before").await;
+    remove_feed_by_route(&app, first).await;
+    let file = app.feeds.path().join("artist.xml");
+    let hosted = std::fs::read_to_string(&file).unwrap();
+    let outside = hosted.replace("<title>Artist</title>", "<title>Outside</title>");
+    assert_ne!(hosted, outside);
+    std::fs::write(&file, outside).unwrap();
+    let draft = format!("/api/v1/feeds/{artist}/draft");
+    let (status, body) = call(&app, "DELETE", &draft, None).await;
+    assert!(status.is_success(), "{body}");
+    let refresh = format!("/api/v1/feeds/{artist}/refresh");
+    let (status, body) = call(&app, "POST", &refresh, None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    undo_removal(&app).await;
+    let page = draft_model(&app, artist).await;
+    assert_ne!(page["description"], "Before");
+    assert_eq!(page["remote_items"].as_array().unwrap().len(), 1, "{page}");
+}
+
+#[tokio::test]
+async fn undo_of_a_removed_release_starts_from_the_current_file_and_not_from_an_older_base() {
+    let (app, _, artist, first) = artist_page_with_new_release().await;
+    let file = app.feeds.path().join("artist.xml");
+    let hosted = std::fs::read_to_string(&file).unwrap();
+    set_page_description(&app, artist, "Before").await;
+    // The hosted file changes after the start of the draft, and Studio reads it.
+    let outside = hosted.replace("<title>Artist</title>", "<title>Outside</title>");
+    std::fs::write(&file, outside).unwrap();
+    let refresh = format!("/api/v1/feeds/{artist}/refresh");
+    let (status, body) = call(&app, "POST", &refresh, None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    remove_feed_by_route(&app, first).await;
+    let draft = format!("/api/v1/feeds/{artist}/draft");
+    let (status, body) = call(&app, "DELETE", &draft, None).await;
+    assert!(status.is_success(), "{body}");
+    undo_removal(&app).await;
+    let page = draft_model(&app, artist).await;
+    assert_eq!(page["title"], "Outside", "{page}");
+    assert_eq!(page["remote_items"].as_array().unwrap().len(), 1, "{page}");
+    let (status, body) = write_with_own_diff(&app, artist).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+#[tokio::test]
+async fn undo_of_a_removed_release_after_the_first_s3_write_of_its_page_gives_a_usable_draft() {
+    let server = studio_core::testing::fake_s3::FakeS3::start("bk");
+    server.allow_public_reads();
+    let app = app();
+    make_vault(&app).await;
+    set_library_root(&app);
+    let (status, host) = call(&app, "POST", "/api/v1/connectors", Some(s3_body(&server))).await;
+    assert_eq!(status, StatusCode::CREATED, "{host}");
+    let connector = host["id"].as_i64().unwrap();
+    let artist = make_artist_page(&app, connector, "artist.xml", "Artist").await;
+    let artist = artist["id"].as_i64().unwrap();
+    let release = make_release(&app, connector, "one.xml", "First", "Artist", artist).await;
+    remove_feed_by_route(&app, release["id"].as_i64().unwrap()).await;
+    let (status, body) = write_with_own_diff(&app, artist).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    undo_removal(&app).await;
+    let page = draft_model(&app, artist).await;
+    assert_eq!(page["remote_items"].as_array().unwrap().len(), 1, "{page}");
+    let (status, body) = write_with_own_diff(&app, artist).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+/// Change the links of a page in its draft.
+async fn set_page_links(app: &App, id: i64, change: impl FnOnce(&mut Vec<Value>)) {
+    let path = format!("/api/v1/feeds/{id}/draft");
+    let (status, draft) = call(app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let mut model = draft["model"].clone();
+    change(model["remote_items"].as_array_mut().unwrap());
+    let body = json!({ "revision": draft["revision"], "model": model });
+    let (status, body) = call(app, "PUT", &path, Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+#[tokio::test]
+async fn undo_of_a_removed_release_finds_a_later_link_to_the_same_release() {
+    let (app, _, artist, first) = artist_page_with_new_release().await;
+    let mut link = draft_model(&app, artist).await["remote_items"][0].clone();
+    let guid = link["feed_guid"].clone();
+    let (_, rows) = call(&app, "GET", "/api/v1/feeds", None).await;
+    let mut rows = rows.as_array().unwrap().iter();
+    let address = rows.find(|row| row["id"] == first).unwrap()["public_url"].clone();
+    assert!(address.is_string());
+    // The saved link has an address and no GUID. The later link has the GUID.
+    set_page_links(&app, artist, |links| {
+        links[0]["feed_guid"] = Value::Null;
+        links[0]["feed_url"] = address;
+    })
+    .await;
+    remove_feed_by_route(&app, first).await;
+    let page = draft_model(&app, artist).await;
+    assert_eq!(page["remote_items"], json!([]), "{page}");
+    link["feed_url"] = Value::Null;
+    link["key"] = Value::Null;
+    set_page_links(&app, artist, |links| links.push(link)).await;
+    undo_removal(&app).await;
+    let page = draft_model(&app, artist).await;
+    let links = page["remote_items"].as_array().unwrap();
+    assert_eq!(links.len(), 1, "{page}");
+    assert_eq!(links[0]["feed_guid"], guid);
+}
+
+#[tokio::test]
+async fn undo_of_a_removed_release_restores_its_link_beside_a_track_link() {
+    let (app, _, artist, first) = artist_page_with_new_release().await;
+    let mut link = draft_model(&app, artist).await["remote_items"][0].clone();
+    remove_feed_by_route(&app, first).await;
+    link["key"] = Value::Null;
+    link["item_guid"] = json!("track-1");
+    set_page_links(&app, artist, |links| links.push(link)).await;
+    undo_removal(&app).await;
+    let page = draft_model(&app, artist).await;
+    let links = page["remote_items"].as_array().unwrap();
+    assert_eq!(links.len(), 2, "{page}");
+    assert_eq!(links[0]["item_guid"], Value::Null);
+    assert_eq!(links[1]["item_guid"], "track-1");
+}
+
 #[tokio::test]
 async fn the_diff_of_a_new_release_names_its_artist_page_and_two_writes_leave_no_change() {
     let (app, connector) = publisher_app().await;

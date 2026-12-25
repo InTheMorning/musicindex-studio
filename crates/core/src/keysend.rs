@@ -470,7 +470,7 @@ pub fn node_closed(pubkey: &str) -> bool {
 ///
 /// The table [`SHARED_NODES`] gives the domain first. Else the function
 /// reads each `Found` lookup of the key. A domain with two or more
-/// different custom pairs names the node. With two or more such domains,
+/// different custom values names the node. With two or more such domains,
 /// the result is the domains from A to Z, with `, ` between them. Else the
 /// result is `None`.
 #[must_use]
@@ -482,7 +482,7 @@ pub fn provider_of<S: BuildHasher>(
     if let Some(node) = SHARED_NODES.iter().find(|node| node.key == pubkey) {
         return Some(node.domain.to_owned());
     }
-    let mut pairs: HashMap<&str, HashSet<(&str, &str)>> = HashMap::new();
+    let mut values: HashMap<&str, HashSet<&str>> = HashMap::new();
     for lookup in lookups.values() {
         let named = lookup.status == LookupStatus::Found
             && lookup
@@ -492,14 +492,16 @@ pub fn provider_of<S: BuildHasher>(
         let Some((_, domain)) = lookup.address.rsplit_once('@') else {
             continue;
         };
-        if named {
-            pairs.entry(domain).or_default().insert((
-                lookup.custom_key.as_deref().unwrap_or_default(),
-                lookup.custom_value.as_deref().unwrap_or_default(),
-            ));
+        if named
+            && let Some(value) = lookup
+                .custom_value
+                .as_deref()
+                .filter(|value| !value.is_empty())
+        {
+            values.entry(domain).or_default().insert(value);
         }
     }
-    let mut domains: Vec<&str> = pairs
+    let mut domains: Vec<&str> = values
         .into_iter()
         .filter(|(_, set)| set.len() >= 2)
         .map(|(domain, _)| domain)
@@ -948,6 +950,28 @@ mod tests {
                 "ADR 0322 item 23: fix node_closed to exclude open and unknown nodes."
             );
         }
+    }
+
+    #[test]
+    fn provider_inference_needs_different_custom_values() {
+        let lookups: HashMap<_, _> = ["1", "2"]
+            .map(|key| {
+                let address = format!("{key}@host.example");
+                (
+                    address.clone(),
+                    Lookup {
+                        address,
+                        pubkey: Some("02abc".into()),
+                        custom_key: Some(key.into()),
+                        custom_value: Some("same".into()),
+                        status: LookupStatus::Found,
+                        checked_at: 0,
+                    },
+                )
+            })
+            .into_iter()
+            .collect();
+        assert_eq!(provider_of("02abc", &lookups), None);
     }
 
     #[test]

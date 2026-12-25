@@ -2201,3 +2201,74 @@ fn inbox_fold_texts_cover_both_kinds_and_the_four_catalog_roles() {
         }
     }
 }
+
+#[test]
+fn a_hosted_link_confirms_while_the_index_still_reports_waiting() {
+    let mut s = Setup::new();
+    let id = s.outgoing("music");
+    s.hosted(id, "outside", "/outside", "label", true);
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(
+        view.waiting_for_them.len(),
+        1,
+        "A different role is no link."
+    );
+    s.hosted(id, "outside", "/outside", "artist", true);
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert!(view.waiting_for_them.is_empty());
+    assert!(view.confirmed[0].confirmed_at.is_some());
+}
+
+#[test]
+fn a_hosted_link_confirms_at_the_first_read() {
+    let mut s = Setup::new();
+    let id = s.outgoing("music");
+    s.hosted(id, "outside", "/outside", "artist", true);
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert!(view.waiting_for_them.is_empty());
+    assert!(view.confirmed[0].confirmed_at.is_some());
+}
+
+#[test]
+fn a_changed_role_ends_the_confirmation() {
+    let mut s = Setup::new();
+    let id = s.outgoing("music");
+    s.hosted(id, "outside", "/outside", "artist", true);
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(view.confirmed.len(), 1);
+    let xml = s.collection.written_xml(id).unwrap().unwrap();
+    let xml = String::from_utf8(xml).unwrap();
+    assert!(xml.contains("rel=\"artist\""));
+    s.collection
+        .record_written_xml(
+            id,
+            xml.replace("rel=\"artist\"", "rel=\"label\"").as_bytes(),
+        )
+        .unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert!(view.confirmed.is_empty());
+    assert_eq!(view.waiting_for_them.len(), 1);
+}
+
+#[test]
+fn nostr_explains_an_unreadable_sender_when_the_receiver_has_a_key() {
+    let mut s = Setup::new();
+    let page = s.outgoing("publisher");
+    receiver_feed(&s, Some(&nostr_keys(2)));
+    let key = outgoing_key(&s);
+    s.collection
+        .record_written_xml(page, b"unreadable")
+        .unwrap();
+    let contact = inbox::contact(
+        &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
+        &key,
+    )
+    .unwrap();
+    assert!(
+        contact
+            .nostr_reason
+            .as_deref()
+            .is_some_and(|reason| reason.contains("cannot read"))
+    );
+    assert!(!contact.ways.iter().any(|way| way.way == "nostr"));
+}

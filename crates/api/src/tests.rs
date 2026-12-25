@@ -10001,6 +10001,11 @@ async fn the_held_list_gives_a_placeholder_file_before_and_after_the_write() {
         .unwrap_or_else(|| panic!("{files}"));
     // The row keeps the placeholder address after the write.
     assert_eq!(row["url"], url.as_str(), "{row}");
+    let ticket = ticket_for(&app, file_id).await;
+    assert_eq!(
+        send_raw(&app, audio_request(&ticket, None)).await.0,
+        StatusCode::OK
+    );
 }
 
 #[tokio::test]
@@ -11288,6 +11293,15 @@ async fn a_copy_of_a_remote_file_waits_for_its_download_and_the_write_refuses_it
 
 #[tokio::test]
 async fn a_download_row_from_before_a_restart_is_in_the_queue_again() {
+    assert_download_resumes(false).await;
+}
+
+#[tokio::test]
+async fn a_failed_download_from_before_a_restart_completes() {
+    assert_download_resumes(true).await;
+}
+
+async fn assert_download_resumes(failed: bool) {
     let server = studio_core::testing::TestServer::start(Vec::new());
     server.set("/a.mp3", 200, vec![9; 2000]);
     let data = tempfile::tempdir().unwrap();
@@ -11315,6 +11329,11 @@ async fn a_download_row_from_before_a_restart_is_in_the_queue_again() {
             )
             .unwrap();
         collection.queue_download(file).unwrap();
+        if failed {
+            collection
+                .fail_download(file, "The connection closed.")
+                .unwrap();
+        }
         (feed, file)
     };
     let workspace = Workspace::open(data.path())
@@ -13407,7 +13426,7 @@ async fn a_failed_request_waits_and_then_succeeds() {
     let hub = studio_core::testing::TestHub::start();
     hub.fail_next(1);
     let timing = studio_core::announce::Timing {
-        retry_waits: [2; 4],
+        retry_waits: [u64::MAX; 4],
         ..studio_core::announce::Timing::DEFAULT
     };
     let (app, announcer) = announce_app(&hub, timing);
@@ -13427,6 +13446,7 @@ async fn a_failed_request_waits_and_then_succeeds() {
             .as_str()
             .is_some_and(|t| !t.is_empty())
     );
+    announce_now(&app, &announcer);
     let list = announcements_when(&app, id, |l| l.iter().any(|a| a["state"] == "sent")).await;
     assert_eq!(list[0]["state"], "sent", "{list:?}");
     assert_eq!(hub.requests().len(), 2);
@@ -27931,6 +27951,8 @@ async fn inbox_accept_starts_a_draft_when_the_feed_has_none() {
 #[tokio::test]
 async fn inbox_requested_records_the_time_and_way() {
     let (index, hosted) = inbox_servers();
+    // The page does not list the release, so the link waits.
+    hosted.set("/inbox-page", 200, br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Outside Label</title><podcast:guid>outside-label</podcast:guid><podcast:medium>publisher</podcast:medium></channel></rss>"#.to_vec());
     let app = app_with_index(&index.url(""));
     let id = inbox_setup(&app).await;
     let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
@@ -30000,4 +30022,85 @@ async fn two_reviews_at_the_same_time_send_two_time_requests_and_give_one_diff()
         2,
         "ADR 0367 item 58: let TimeRequest::ask run one at a time."
     );
+}
+
+#[tokio::test]
+async fn a_failed_collection_profile_source_keeps_index_and_relay_results() {
+    let index = nostr_index();
+    let relay = studio_core::testing::relay::TestRelay::start();
+    relay.insert(profile_event(3, 100, &json!({ "name": "Ann" })));
+    let app = nostr_app(&index.url(""), vec![UNUSED_RELAY.to_owned()], false);
+    set_search_relay(&app, &relay.url()).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute("ALTER TABLE feeds RENAME TO unavailable_feeds", [])
+        .unwrap();
+    let body = profiles(&app, "ann").await;
+    assert_eq!(body["failed"], json!(["collection"]));
+    let results = body["profiles"].as_array().unwrap();
+    assert!(results.iter().any(|p| p["npub"] == nostr_npub(2)));
+    assert!(results.iter().any(|p| p["npub"] == nostr_npub(3)));
+}
+
+#[tokio::test]
+async fn the_archive_limit_applies_at_the_ticket_and_at_the_download() {
+    let (app, handle) = app_assets(true, None);
+    let feed = set_up_server(&app).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute("UPDATE feeds SET folder = 'album' WHERE id = ?1", [feed])
+        .unwrap();
+    drop(db);
+    let path = app.data.path().join("library/album/loose.mp3");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, b"audio").unwrap();
+    let (_, facts) = call(&app, "GET", "/api/v1/account/export-facts", None).await;
+    let limit = facts["archive_bytes"]
+        .as_u64()
+        .unwrap_or_else(|| panic!("{facts}"));
+    handle
+        .with_workspace(move |w| w.rules.as_mut().unwrap().storage_limit = limit)
+        .await;
+    let endpoint = "/api/v1/account/export";
+    let (status, ticket) = call(
+        &app,
+        "POST",
+        endpoint,
+        Some(json!({ "include_assets": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{ticket}");
+    let (status, growth_ticket) = call(
+        &app,
+        "POST",
+        endpoint,
+        Some(json!({ "include_assets": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{growth_ticket}");
+    let (status, _, bytes) =
+        send_raw(&app, download_request(ticket["ticket"].as_str().unwrap())).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(bytes.len() as u64 <= limit);
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_len(limit + 1)
+        .unwrap();
+
+    let response = app
+        .router
+        .clone()
+        .oneshot(download_request(growth_ticket["ticket"].as_str().unwrap()))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::INSUFFICIENT_STORAGE);
+    let (status, body) = call(
+        &app,
+        "POST",
+        endpoint,
+        Some(json!({ "include_assets": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::INSUFFICIENT_STORAGE, "{body}");
+    assert_eq!(body["error"]["code"], "storage_full");
 }

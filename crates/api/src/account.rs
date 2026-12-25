@@ -167,6 +167,17 @@ pub(crate) fn issue_export(
         true
     };
     let sizes = archive_sizes(folder, library).map_err(|e| ApiError::internal(e.to_string()))?;
+    let archive_bytes = if include_assets {
+        sizes.with_assets
+    } else {
+        sizes.without_assets
+    };
+    if w.rules
+        .as_ref()
+        .is_some_and(|rules| archive_bytes > rules.storage_limit)
+    {
+        return Err(crate::workspace::storage_full());
+    }
     let ticket = w
         .tickets
         .issue_archive(include_assets, closed, Instant::now())?;
@@ -174,7 +185,7 @@ pub(crate) fn issue_export(
         "ticket": ticket,
         "file_name": archive_name(crate::announcer::now()),
         "include_assets": include_assets,
-        "archive_bytes": if include_assets { sizes.with_assets } else { sizes.without_assets },
+        "archive_bytes": archive_bytes,
     })))
 }
 

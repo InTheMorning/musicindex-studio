@@ -5,7 +5,7 @@
 //! reads the file from the release folder, sends the byte range that the
 //! player asks for, and keeps no full file in memory. A ticket holds the ID of
 //! a library file, never an address, and the route never reads a host
-//! (ADR 0109 items 5 and 6).
+//! (ADR 0372 item 50).
 
 use std::collections::HashMap;
 use std::io::{SeekFrom, Write};
@@ -383,7 +383,7 @@ pub(crate) async fn audio(
             .ok_or_else(ticket_not_valid)?;
         let file = w.collection.library_file(LibraryFileId(id))?;
         // The route sends only a file that the server holds. A file that
-        // only a host has loads from the host (ADR 0109 items 5 and 6).
+        // only a host has loads from the host (ADR 0372 item 50).
         if !file.local || !file.media_type.starts_with("audio/") {
             return Err(ApiError::new(
                 StatusCode::NOT_FOUND,
@@ -797,6 +797,28 @@ struct ArchiveJob {
     library: Option<PathBuf>,
     manifest: studio_core::account_archive::Manifest,
     include_assets: bool,
+    limit: Option<u64>,
+}
+
+impl ArchiveJob {
+    /// Refuse an archive that grew above the storage limit after the ticket
+    /// (ADR 0363 item 59). The writer stops a growth during the stream.
+    fn within_limit(self) -> Result<Self, ApiError> {
+        if let Some(limit) = self.limit {
+            let sizes =
+                studio_core::account_archive::archive_sizes(&self.folder, self.library.as_deref())
+                    .map_err(|e| ApiError::internal(e.to_string()))?;
+            let bytes = if self.include_assets {
+                sizes.with_assets
+            } else {
+                sizes.without_assets
+            };
+            if bytes > limit {
+                return Err(crate::workspace::storage_full());
+            }
+        }
+        Ok(self)
+    }
 }
 
 /// Use the archive ticket, and collect what the stream needs. Gives `None`
@@ -805,8 +827,10 @@ fn archive_job(w: &mut Workspace, ticket: &str) -> Result<Option<ArchiveJob>, Ap
     let Some((include_assets, closed)) = w.tickets.take_archive(ticket, Instant::now()) else {
         return Ok(None);
     };
+    let limit = w.rules.as_ref().map(|rules| rules.storage_limit);
     if let Some(folder) = closed {
-        return closed_archive_job(&folder, include_assets).map(Some);
+        let job = closed_archive_job(&folder, include_assets, limit)?;
+        return job.within_limit().map(Some);
     }
     // The manifest holds the email of the account and the public key of
     // each Nostr method. It holds no secret (ADR 0262 item 6).
@@ -818,12 +842,14 @@ fn archive_job(w: &mut Workspace, ticket: &str) -> Result<Option<ArchiveJob>, Ap
             keys.push(pubkey);
         }
     }
-    Ok(Some(ArchiveJob {
+    let job = ArchiveJob {
         folder: w.data_dir.clone(),
         library: w.collection.library_root()?,
         manifest: studio_core::account_archive::Manifest::new(w.identity.email.clone(), keys),
         include_assets,
-    }))
+        limit,
+    };
+    job.within_limit().map(Some)
 }
 
 /// The job for a collection that is not open. The manifest has no email,
@@ -831,6 +857,7 @@ fn archive_job(w: &mut Workspace, ticket: &str) -> Result<Option<ArchiveJob>, Ap
 fn closed_archive_job(
     folder: &std::path::Path,
     include_assets: bool,
+    limit: Option<u64>,
 ) -> Result<ArchiveJob, ApiError> {
     let methods = studio_core::vault::VaultFile::load(&folder.join("vault.json"))?.methods();
     let keys = methods
@@ -854,6 +881,7 @@ fn closed_archive_job(
         library,
         manifest: studio_core::account_archive::Manifest::new(None, keys),
         include_assets,
+        limit,
     })
 }
 
@@ -862,6 +890,7 @@ fn closed_archive_job(
 struct ChannelWriter {
     sender: tokio::sync::mpsc::Sender<std::io::Result<Bytes>>,
     block: Vec<u8>,
+    remaining: u64,
 }
 
 impl ChannelWriter {
@@ -884,6 +913,13 @@ impl Write for ChannelWriter {
     fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
         // Technical choice: Keep each queued block small, also for a large ZIP entry.
         let count = data.len().min(BLOCK_BYTES - self.block.len());
+        let count = count.min(usize::try_from(self.remaining).unwrap_or(usize::MAX));
+        if count == 0 && !data.is_empty() {
+            return Err(std::io::Error::other(
+                "The archive exceeds the storage limit.",
+            ));
+        }
+        self.remaining -= count as u64;
         self.block.extend_from_slice(&data[..count]);
         if self.block.len() == BLOCK_BYTES {
             self.send_block()?;
@@ -896,6 +932,23 @@ impl Write for ChannelWriter {
     }
 }
 
+#[cfg(test)]
+mod writer_tests {
+    use super::{BLOCK_BYTES, ChannelWriter, Write};
+
+    #[test]
+    fn the_stream_stops_at_the_storage_limit() {
+        let (sender, _receiver) = tokio::sync::mpsc::channel(4);
+        let mut writer = ChannelWriter {
+            sender,
+            block: Vec::with_capacity(BLOCK_BYTES),
+            remaining: 5,
+        };
+        assert!(writer.write_all(b"12345").is_ok());
+        assert!(writer.write_all(b"6").is_err());
+    }
+}
+
 /// Send the archive as a stream with `Content-Disposition: attachment`.
 fn archive_response(job: ArchiveJob) -> Response {
     let (sender, receiver) = tokio::sync::mpsc::channel::<std::io::Result<Bytes>>(4);
@@ -904,6 +957,7 @@ fn archive_response(job: ArchiveJob) -> Response {
         let mut writer = ChannelWriter {
             sender: sender.clone(),
             block: Vec::with_capacity(BLOCK_BYTES),
+            remaining: job.limit.unwrap_or(u64::MAX),
         };
         let written = studio_core::account_archive::write_archive_from(
             &job.folder,
@@ -988,6 +1042,7 @@ fn zip_response(
         let mut writer = ChannelWriter {
             sender: sender.clone(),
             block: Vec::with_capacity(BLOCK_BYTES),
+            remaining: u64::MAX,
         };
         let result = write(&mut writer).and_then(|()| writer.flush());
         if let Err(error) = result {
@@ -1015,6 +1070,20 @@ fn zip_response(
 #[cfg(test)]
 mod host_file_tests {
     use super::*;
+
+    #[test]
+    fn the_archive_writer_sends_at_most_the_byte_limit() {
+        let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
+        let mut writer = ChannelWriter {
+            sender,
+            block: Vec::new(),
+            remaining: 4,
+        };
+        writer.write_all(b"1234").unwrap();
+        writer.flush().unwrap();
+        assert_eq!(receiver.blocking_recv().unwrap().unwrap(), b"1234"[..]);
+        assert!(writer.write_all(b"5").is_err());
+    }
 
     #[test]
     fn host_file_ticket_holds_only_the_host_and_relative_path() {

@@ -802,7 +802,7 @@ pub fn refresh(
             format!("{path} does not exist on the file host"),
         )
     })?;
-    refresh_from(collection, connector, id, path, &file)
+    refresh_from(collection, connector, &row, path, &file)
 }
 
 /// The part of [`refresh`] after the read: keep the facts of `file`, which
@@ -810,11 +810,21 @@ pub fn refresh(
 fn refresh_from(
     collection: &mut Collection,
     connector: &dyn Connector,
-    id: FeedId,
+    row: &FeedRow,
     path: &str,
     file: &crate::connector::FileRead,
 ) -> Result<Feed, PipelineError> {
+    let id = row.id;
     let feed = Feed::read(&Document::parse_bytes(&file.bytes)?)?;
+    let reads_from_public_before_first_copy = if let Some(host) = row.connector_id {
+        crate::address::is_temporary_feed_from_public(
+            collection,
+            &collection.connector(host)?,
+            row,
+        )?
+    } else {
+        false
+    };
     collection.record_state(id, &feed, &file.version)?;
     crate::outside::record_read(collection, id, &file.bytes)?;
     collection.set_address(
@@ -822,6 +832,20 @@ fn refresh_from(
         AddressSource::Folder,
         connector.public_url(path).as_deref(),
     )?;
+    if !reads_from_public_before_first_copy {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        // The user has not uploaded a written copy of a manual host yet.
+        let keeps_written = connector.is_manual();
+        // The feed has its host copy, so a library fault does not stop the read.
+        if let Err(error) =
+            sync_release_folder(collection, row, Some(name), &file.bytes, keeps_written)
+        {
+            eprintln!(
+                "studio: Studio could not save the hosted copy of feed {} in its release folder: {error}",
+                id.0
+            );
+        }
+    }
     move_unedited_draft(collection, id, &file.bytes, &file.version)?;
     Ok(feed)
 }
@@ -1029,14 +1053,28 @@ pub(crate) fn sync_public_folder(
     bytes: &[u8],
 ) -> Result<(), PipelineError> {
     let row = collection.feed(id)?;
-    if row.connector_id.is_some() || collection.feed_host_delete(id)?.is_some() {
+    if row.connector_id.is_some() {
         return Ok(());
     }
-    let (Some(folder), Some(file_name), Some(root)) = (
-        row.folder.as_deref(),
-        public_file_name(&row),
-        collection.library_root()?,
-    ) else {
+    sync_release_folder(collection, &row, public_file_name(&row), bytes, true)
+}
+
+/// Save the hosted bytes in the release folder after a safe read (ADR 0384
+/// item 5). `keeps_written` keeps a copy that Studio wrote.
+fn sync_release_folder(
+    collection: &Collection,
+    row: &FeedRow,
+    file_name: Option<&str>,
+    bytes: &[u8],
+    keeps_written: bool,
+) -> Result<(), PipelineError> {
+    let id = row.id;
+    if collection.feed_host_delete(id)?.is_some() {
+        return Ok(());
+    }
+    let (Some(folder), Some(file_name), Some(root)) =
+        (row.folder.as_deref(), file_name, collection.library_root()?)
+    else {
         return Ok(());
     };
     let library = Library::open(root).map_err(|error| folder_io_error(&error))?;
@@ -1045,9 +1083,8 @@ pub(crate) fn sync_public_folder(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(error) => return Err(folder_io_error(&error)),
     };
-    let written = collection.written_xml(id)?;
     if copy.as_deref() == Some(bytes)
-        || (copy.is_some() && copy == written)
+        || (keeps_written && copy.is_some() && copy == collection.written_xml(id)?)
         || draft_edited(collection, id)?
     {
         return Ok(());
@@ -1116,7 +1153,7 @@ pub fn take_outside_change(
         _ => {
             // No draft, or a draft with no edits (item 2). `refresh_from`
             // moves a draft with no edits.
-            let feed = refresh_from(collection, connector, id, path, &file)?;
+            let feed = refresh_from(collection, connector, &row, path, &file)?;
             return Ok((OutsideTake::Taken, Some(feed)));
         }
     };
@@ -1131,7 +1168,7 @@ pub fn take_outside_change(
         return Ok((OutsideTake::Choose, None));
     }
     apply_merge(collection, id, &edited, file.clone(), &choices)?;
-    let feed = refresh_from(collection, connector, id, path, &file)?;
+    let feed = refresh_from(collection, connector, &row, path, &file)?;
     Ok((OutsideTake::Merged, Some(feed)))
 }
 
@@ -6159,7 +6196,7 @@ pub fn library_file_in_use(
 /// goes to the host from before, and then the feed gets its new location
 /// (ADR 0204 item 19). After the write, the
 /// draft and its host operations go out. Studio then scans each host that
-/// the write touched.
+/// the write touched (ADR 0384 item 16).
 ///
 /// # Errors
 ///

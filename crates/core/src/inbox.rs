@@ -1209,54 +1209,90 @@ fn refresh_outgoing(
             })
         })
     };
-    collection.catalog_transaction(|| {
-        for mut link in candidates.iter().filter(|link| waiting(link)).cloned() {
-            if lookup_failed.contains(&link.key) && stored.iter().any(|old| old.key == link.key) {
-                continue;
-            }
-            if let Some(old) = stored.iter().find(|old| old.key == link.key) {
-                link.requested_at = old.requested_at;
-                link.requested_way.clone_from(&old.requested_way);
-                link.confirmed_at = old.confirmed_at;
-                link.nostr_sent_at = old.nostr_sent_at;
-            }
-            collection.save_outgoing_link(&link)?;
+    // The written side gives the current facts. The stored row gives the request.
+    let mut links = Vec::new();
+    for mut link in candidates.iter().cloned() {
+        let old = stored.iter().find(|old| old.key == link.key);
+        if old.is_none() && !waiting(&link) || old.is_some() && lookup_failed.contains(&link.key) {
+            continue;
         }
-        for link in stored {
-            if lookup_failed.contains(&link.key) {
-                continue;
+        if let Some(old) = old {
+            link.requested_at = old.requested_at;
+            link.requested_way.clone_from(&old.requested_way);
+            // A changed role needs a new confirmation.
+            link.confirmed_at = old.confirmed_at.filter(|_| old.roles == link.roles);
+            link.nostr_sent_at = old.nostr_sent_at;
+            // The index can lose the address of a link with only a GUID.
+            let (new, old) = match link.key.kind {
+                LinkKind::PageListsRelease => (&mut link.page, &old.page),
+                LinkKind::ReleaseNamesPage => (&mut link.release, &old.release),
+            };
+            if new.url.is_none() {
+                new.url.clone_from(&old.url);
             }
-            if owned.contains(&link.page.guid) && owned.contains(&link.release.guid) {
-                collection.delete_outgoing_link(&link.key)?;
-                continue;
-            }
-            if let Some(time) = link.confirmed_at {
-                if time < now().saturating_sub(30 * 86400) {
-                    collection.delete_outgoing_link(&link.key)?;
-                }
-                continue;
-            }
-            if waiting(&link) {
-                continue;
-            }
-            let (own, other) = link.sides();
-            match verify_side(web, &link.key, other, own, true) {
-                Ok(Some(_)) => {
-                    let mut link = link;
-                    link.confirmed_at = Some(now());
-                    collection.save_outgoing_link(&link)?;
-                }
-                Ok(None)
-                    if read_feeds.contains(&own.guid)
-                        && !candidates.iter().any(|candidate| candidate.key == link.key) =>
-                {
-                    collection.delete_outgoing_link(&link.key)?;
-                }
-                _ => {}
-            }
+        }
+        links.push(link);
+    }
+    let mut removed = Vec::new();
+    for link in &stored {
+        if lookup_failed.contains(&link.key) || links.iter().any(|new| new.key == link.key) {
+            continue;
+        }
+        if owned.contains(&link.page.guid) && owned.contains(&link.release.guid) {
+            removed.push(link.key.clone());
+        } else {
+            links.push(link.clone());
+        }
+    }
+    confirm_hosted_links(web, &mut links, &mut removed, |link| {
+        !waiting(link)
+            && read_feeds.contains(&link.sides().0.guid)
+            && !candidates.iter().any(|candidate| candidate.key == link.key)
+    });
+    collection.catalog_transaction(|| {
+        for link in &links {
+            collection.save_outgoing_link(link)?;
+        }
+        for key in &removed {
+            collection.delete_outgoing_link(key)?;
         }
         Ok(())
     })
+}
+
+/// Confirm each link that the hosted file of the other side has (ADR 0386 item
+/// 24). `ended` tells if a link that the other side does not have can go. The
+/// function reads each hosted file before the transaction, because a slow host
+/// must not hold the database.
+fn confirm_hosted_links(
+    web: &Web,
+    links: &mut Vec<OutgoingLink>,
+    removed: &mut Vec<LinkKey>,
+    ended: impl Fn(&OutgoingLink) -> bool,
+) {
+    links.retain_mut(|link| {
+        if let Some(time) = link.confirmed_at {
+            let keep = time >= now().saturating_sub(30 * 86400);
+            if !keep {
+                removed.push(link.key.clone());
+            }
+            return keep;
+        }
+        let (own, other) = link.sides();
+        match verify_side(web, &link.key, other, own, true) {
+            // ADR 0327 item 55: the two sides have the same role.
+            Ok(Some((_, roles))) if link.roles.iter().all(|role| roles.contains(role)) => {
+                link.confirmed_at = Some(now());
+            }
+            // The user removed the link, and the other side does not have it.
+            Ok(_) if ended(link) => {
+                removed.push(link.key.clone());
+                return false;
+            }
+            _ => {}
+        }
+        true
+    });
 }
 
 fn outgoing_candidates(

@@ -195,7 +195,7 @@ pub(super) fn credit_part(name: &str) -> String {
 
 /// The title part of a place. The editor shows "Untitled track" for an item
 /// with no title (ADR 0245 item 3).
-pub(super) fn title_part(title: Option<&str>) -> &str {
+pub(crate) fn title_part(title: Option<&str>) -> &str {
     title
         .map(str::trim)
         .filter(|t| !t.is_empty())

@@ -67,6 +67,9 @@ pub fn index_line(
     hidden: bool,
 ) -> Option<IndexLine> {
     let index = index?;
+    if index.superseded_by.is_some() {
+        return None;
+    }
     if !index.held {
         return Some(if hidden {
             IndexLine::NotHeldHidden
@@ -195,6 +198,16 @@ mod tests {
         let mut found = Vec::new();
         check_index(&Feed::default(), &facts, &mut found);
         found
+    }
+
+    #[test]
+    fn a_superseded_guid_has_no_absent_line() {
+        let index = IndexFacts {
+            superseded_by: Some("replacement".into()),
+            ..IndexFacts::default()
+        };
+        assert_eq!(index_line(Some(&index), None, false), None);
+        assert_eq!(index_line(Some(&index), None, true), None);
     }
 
     #[test]

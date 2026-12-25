@@ -74,6 +74,8 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 
     Its title is "{name} has an unknown fee value". Its reason is "The fee value is “{value}”. Studio reads it as not a fee. Apps can read it in a different way."
 
+    For a value in an item, the reason names the item, because one recipient can occur in many items. For example, "The fee value of track 1 “Tide” is “maybe”." A podcast gives "episode 1", and a live item gives "the live show" with its title.
+
     The sheet "Feed Check" shows the Warning. The user can correct the fee on Payments. See [ADR 0388](0388-feed-check.md) items 9 and 11.
 25. No fee value removes a recipient. A save keeps the source fee text until the user changes the fee of that recipient. Review, the wallet sheets and recipient sorting use the interpreted value.
 26. Studio takes its shown feed words from `../musicindex/docs/glossary.md`. Studio keeps no other word list. A new shown word or name in a file has a glossary row before release. See musicindex ADR 0087 R-WORD-12 and R-WORD-13.

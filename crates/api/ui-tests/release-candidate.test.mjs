@@ -90,3 +90,14 @@ test('a lock file that is not committed stops the script, also when the commit h
   assert.match(result.stderr, /Cargo\.toml or Cargo\.lock has changes that are not committed/);
   assert.equal(git('ls-remote', 'origin'), before, 'ADR 0387 item 11: the script must push nothing.');
 });
+
+
+test('fit walk diagnostics give the current decision and correction', () => {
+  const result = spawnSync('bash', [join(root, 'tools/check-fit-walk.sh'), '0.1.0-rc.999999'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ADR 0376 §The Fit Check Before A Candidate/);
+  assert.match(result.stderr, /page walk of ADR 0376 item 146/);
+  assert.match(result.stderr, /full sheet walk of item 154/);
+  const walk = readFileSync(join(root, 'tools/drive-ui.mjs'), 'utf8');
+  assert.match(walk, /ADR 0376 item 146: the page "\$\{entry.name\}" did not open/);
+});

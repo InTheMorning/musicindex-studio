@@ -4742,17 +4742,23 @@ pub(crate) async fn search(
     .await
 }
 
-/// The search for profiles uses the draft, then the snapshot of the recorded version.
-/// With no draft and no matching snapshot, the search uses the newest snapshot.
-fn recorded_model(w: &Workspace, id: FeedId) -> Option<Feed> {
+/// The search for profiles uses the draft, then the copy of the recorded version.
+/// With no draft and no such copy, the search uses the newest snapshot.
+fn recorded_model(
+    w: &Workspace,
+    library: Option<&studio_core::library::Library>,
+    id: FeedId,
+) -> Option<Feed> {
     let xml = if let Some(draft) = w.collection.draft(id).ok()? {
         draft.draft_xml
-    } else if let Some(xml) = w
-        .collection
-        .recorded_snapshot_xml(&w.collection.feed(id).ok()?)
-        .ok()?
+    } else if let Some(model) = studio_core::pipeline::public_comparison_base(
+        &w.collection,
+        library,
+        &w.collection.feed(id).ok()?,
+    )
+    .ok()?
     {
-        xml
+        return Some(model);
     } else {
         let newest = w.collection.snapshots(id).ok()?.into_iter().next()?;
         w.collection.snapshot_xml(id, newest.id).ok()?
@@ -4783,20 +4789,10 @@ pub(crate) async fn nostr_profiles(
         ));
     }
     let feed = query.feed;
-    let (web, policy, lookup_relays, relay, index, keys, link, scheme) =
-        blocking(shared, move |w| {
-            let mut keys: Vec<(String, String)> = Vec::new();
-            for row in w.collection.feeds()? {
-                if let Some(model) = recorded_model(w, row.id) {
-                    for pair in profiles::feed_keys(&model) {
-                        if !keys.contains(&pair) {
-                            keys.push(pair);
-                        }
-                    }
-                }
-            }
+    let (web, policy, lookup_relays, relay, index, link, scheme) =
+        blocking(Arc::clone(&shared), move |w| {
             let link = feed
-                .and_then(|id| recorded_model(w, FeedId(id)))
+                .and_then(|id| recorded_model(w, w.library().ok().as_ref(), FeedId(id)))
                 .and_then(|model| model.link);
             Ok((
                 w.web.clone(),
@@ -4804,7 +4800,6 @@ pub(crate) async fn nostr_profiles(
                 w.lookup_relays.clone(),
                 profiles::search_relay(&w.collection)?,
                 w.index.clone(),
-                keys,
                 link,
                 w.nip05_scheme,
             ))
@@ -4817,7 +4812,6 @@ pub(crate) async fn nostr_profiles(
             lookup_relays: &lookup_relays,
             search_relay: Some(relay.as_str()).filter(|r| !r.is_empty()),
             index: &index,
-            collection_keys: &keys,
             nip05_scheme: scheme,
             limit: profiles::SOURCE_LIMIT,
         };
@@ -4825,6 +4819,22 @@ pub(crate) async fn nostr_profiles(
             &cx,
             &profiles::parse_query(&text),
             link.as_deref(),
+            move || {
+                let deadline = std::time::Instant::now() + profiles::SOURCE_LIMIT;
+                let w = lock(&shared).ok()?;
+                // One handle, because each open tests the folder with a write.
+                let library = w.library().ok();
+                let mut keys = Vec::new();
+                for row in w.collection.feeds().ok()? {
+                    if std::time::Instant::now() >= deadline {
+                        return None;
+                    }
+                    if let Some(model) = recorded_model(&w, library.as_ref(), row.id) {
+                        keys.extend(profiles::feed_keys(&model));
+                    }
+                }
+                Some(keys)
+            },
         ))
     })
     .await
@@ -4870,7 +4880,6 @@ pub(crate) async fn nostr_resolve(
             lookup_relays: &lookup_relays,
             search_relay: None,
             index: &index,
-            collection_keys: &[],
             nip05_scheme: scheme,
             limit: profiles::SOURCE_LIMIT,
         };
@@ -11846,7 +11855,7 @@ pub(crate) async fn held_files(State(shared): State<Shared>) -> ApiResult {
                         continue;
                     };
                     // The player has no other source for a file with a placeholder
-                    // address (ADR 0109 item 5, ADR 0122 item 14).
+                    // address (ADR 0372 item 50).
                     let Some(url) = planned.url else {
                         continue;
                     };
@@ -13927,7 +13936,10 @@ mod tests {
                 .unwrap();
             let title = if with_current { "Current" } else { "Local" };
             assert_eq!(
-                recorded_model(&workspace, id).unwrap().title.as_deref(),
+                recorded_model(&workspace, workspace.library().ok().as_ref(), id)
+                    .unwrap()
+                    .title
+                    .as_deref(),
                 Some(title),
                 "ADR 0370 item 22. Prefer the recorded version before using the newest snapshot."
             );

@@ -135,13 +135,13 @@ fn invalid(error: impl std::fmt::Display) -> InboxError {
 /// The master publisher feed of a link (ADR 0331 item 7).
 enum Master {
     /// The page title and its written copy.
-    Page(String, Option<Box<crate::feed::Feed>>),
+    Page(String, Box<crate::feed::Feed>),
     /// The release has no page in its field Publisher.
     NoPublisher,
     /// The page in the field Publisher is not in the collection.
     Outside(String),
     /// Studio cannot read the written copy of the feed.
-    Unknown,
+    Unreadable(String),
 }
 
 fn master_publisher(cx: &ContactContext<'_>, own: &super::LinkFeed) -> Result<Master, InboxError> {
@@ -152,10 +152,10 @@ fn master_publisher(cx: &ContactContext<'_>, own: &super::LinkFeed) -> Result<Ma
     let own_row = cx.collection.feed(own_id)?;
     let own_model = pipeline::written_copy(cx.collection, cx.library, &own_row);
     let Some(model) = own_model else {
-        return Ok(Master::Unknown);
+        return Ok(Master::Unreadable(own.title.clone()));
     };
     if model.medium.as_deref() == Some("publisher") {
-        return Ok(Master::Page(own.title.clone(), Some(Box::new(model))));
+        return Ok(Master::Page(own.title.clone(), Box::new(model)));
     }
     Ok(
         match crate::publisher::written_release_publisher(cx.collection, cx.library, own_id)? {
@@ -165,7 +165,10 @@ fn master_publisher(cx: &ContactContext<'_>, own: &super::LinkFeed) -> Result<Ma
                         cx.collection.feed(id).ok().and_then(|row| {
                             pipeline::written_copy(cx.collection, cx.library, &row)
                         });
-                    Master::Page(page.title, model.map(Box::new))
+                    match model {
+                        Some(model) => Master::Page(page.title, Box::new(model)),
+                        None => Master::Unreadable(page.title),
+                    }
                 }
                 None => Master::Outside(page.title),
             },
@@ -209,14 +212,15 @@ fn prepare<'a>(
             ));
             return Ok((contact, None));
         }
-        Master::Unknown => return Ok((contact, None)),
+        Master::Unreadable(title) => {
+            contact.nostr_reason = Some(format!("Studio cannot read the written copy of {title}."));
+            return Ok((contact, None));
+        }
     };
-    let sender_text = model.as_ref().and_then(|feed| {
-        crate::profiles::channel_keys(feed)
-            .into_iter()
-            .next()
-            .map(|(_, key)| key)
-    });
+    let sender_text = crate::profiles::channel_keys(&model)
+        .into_iter()
+        .next()
+        .map(|(_, key)| key);
     let Some(sender_text) = sender_text else {
         contact.nostr_reason = Some(format!("Add a Nostr key to {title} to send by Nostr."));
         return Ok((contact, None));

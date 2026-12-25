@@ -107,6 +107,9 @@ impl Web {
         if remaining.is_zero() {
             return StreamStatus::not_live(None, timeout());
         }
+        if bytes == 0 {
+            return StreamStatus::not_live(None, "The stream check has no bytes left to read.");
+        }
         let mut response = match self.open_stream(url, remaining) {
             Ok(response) => response,
             Err(error) => {
@@ -136,10 +139,14 @@ impl Web {
                 let essence = v.split(';').next().unwrap_or_default().trim();
                 (!essence.is_empty()).then(|| essence.to_owned())
             });
-        let has_length = response.headers().contains_key("content-length");
+        let length_header = response.headers().get("content-length");
+        let has_length = length_header.is_some();
+        let content_length = length_header
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.parse::<u64>().ok());
         let final_url = response.get_uri().to_string();
         let mut reader = response.body_mut().as_reader();
-        let mut head = vec![0_u8; FIRST_READ];
+        let mut head = vec![0_u8; usize::try_from(bytes).unwrap_or(usize::MAX).min(FIRST_READ)];
         let read = match reader.read(&mut head) {
             Ok(read) => read,
             Err(error) if is_timeout(&error) => {
@@ -156,6 +163,8 @@ impl Web {
         if head.is_empty() {
             return StreamStatus::not_live(server_type, "The stream server sent no data.");
         }
+        let rest = bytes.saturating_sub(head.len() as u64);
+        read_hls_mark(&mut reader.by_ref().take(rest), &mut head);
         let lower_type = server_type
             .as_deref()
             .unwrap_or_default()
@@ -165,36 +174,26 @@ impl Web {
         let is_hls = sniff.starts_with("#EXTM3U");
         let is_dash = !is_hls && (lower_type.contains("dash+xml") || sniff.contains("<MPD"));
         if is_hls || is_dash {
-            // Read the rest of the text, within the size limit.
-            let room = bytes.saturating_sub(head.len() as u64);
-            let mut rest = Vec::new();
-            if let Err(error) = reader.take(room).read_to_end(&mut rest)
-                && is_timeout(&error)
-            {
-                return StreamStatus::not_live(server_type, timeout());
+            if let Err(cause) = read_manifest(reader, &mut head, bytes, content_length, timeout) {
+                return StreamStatus::not_live(server_type, cause);
             }
-            head.extend_from_slice(&rest);
+            let consumed = head.len() as u64;
             let text = String::from_utf8_lossy(&head).into_owned();
             return if is_hls {
-                self.judge_hls(&text, &final_url, server_type, deadline, time, bytes, depth)
+                self.judge_hls(
+                    &text,
+                    &final_url,
+                    server_type,
+                    deadline,
+                    time,
+                    bytes - consumed,
+                    depth,
+                )
             } else {
                 judge_dash(&text, server_type)
             };
         }
-        if lower_type.starts_with("text/") || lower_type.contains("html") {
-            return StreamStatus::not_live(
-                server_type,
-                "The address gives a web page or a text, not a stream.",
-            );
-        }
-        // An audio answer: bytes arrive. Studio needs no more of them.
-        if has_length {
-            return StreamStatus::not_live(
-                server_type,
-                "The stream server sends a file with a length, not a live stream.",
-            );
-        }
-        StreamStatus::live(server_type)
+        judge_audio(&lower_type, has_length, server_type)
     }
 
     #[expect(
@@ -252,6 +251,86 @@ impl Web {
         }
         StreamStatus::live(server_type)
     }
+}
+
+/// Read more when the first bytes are only a part of `#EXTM3U`. A server can
+/// send a playlist in small parts.
+fn read_hls_mark(reader: &mut impl Read, head: &mut Vec<u8>) {
+    const MARK: &[u8] = b"#EXTM3U";
+    while head.len() < MARK.len() && MARK.starts_with(head) {
+        let mut more = [0_u8; MARK.len()];
+        match reader.read(&mut more[head.len()..]) {
+            Ok(read) if read > 0 => {
+                let start = head.len();
+                head.extend_from_slice(&more[start..start + read]);
+            }
+            _ => return,
+        }
+    }
+}
+
+#[cfg(test)]
+mod mark_tests {
+    use super::read_hls_mark;
+    use std::io::Read;
+
+    #[test]
+    fn a_playlist_mark_in_two_parts_is_complete() {
+        let mut parts = b"#E".chain(&b"XTM3U\n#EXT"[..]);
+        let mut head = vec![0; 2];
+        let read = parts.read(&mut head).unwrap();
+        assert_eq!(read, 2);
+        read_hls_mark(&mut parts, &mut head);
+        assert_eq!(head, b"#EXTM3U");
+        let mut audio = vec![0xff];
+        read_hls_mark(&mut parts, &mut audio);
+        assert_eq!(audio, [0xff]);
+    }
+}
+
+fn read_manifest(
+    reader: impl Read,
+    head: &mut Vec<u8>,
+    bytes: u64,
+    content_length: Option<u64>,
+    timeout: impl FnOnce() -> String,
+) -> Result<(), String> {
+    let too_large = || "Studio cannot read the complete playlist with this byte limit.".to_owned();
+    if content_length.is_some_and(|length| length > bytes) {
+        return Err(too_large());
+    }
+    let room = bytes - head.len() as u64;
+    reader.take(room).read_to_end(head).map_err(|error| {
+        if is_timeout(&error) {
+            timeout()
+        } else {
+            format!("The stream server stopped the answer: {error}")
+        }
+    })?;
+    if head.len() as u64 == bytes && content_length != Some(bytes) {
+        return Err(too_large());
+    }
+    Ok(())
+}
+
+fn judge_audio(lower_type: &str, has_length: bool, server_type: Option<String>) -> StreamStatus {
+    if lower_type.starts_with("text/") || lower_type.contains("html") {
+        return StreamStatus::not_live(
+            server_type,
+            "The address gives a web page or a text, not a stream.",
+        );
+    }
+    if has_length {
+        return StreamStatus::not_live(
+            server_type,
+            "The stream server sends a file with a length, not a live stream.",
+        );
+    }
+    // Icecast sends a live Ogg stream with the type `application/ogg`.
+    if !lower_type.starts_with("audio/") && lower_type != "application/ogg" {
+        return StreamStatus::not_live(server_type, "The stream server does not send audio.");
+    }
+    StreamStatus::live(server_type)
 }
 
 /// A DASH manifest is live when its `type` is `dynamic`.

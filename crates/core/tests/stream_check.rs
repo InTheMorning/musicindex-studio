@@ -242,3 +242,41 @@ fn the_refusal_text_names_the_cause() {
         )
     );
 }
+
+#[test]
+fn the_main_playlist_and_variant_share_the_byte_limit() {
+    use studio_core::stream::STREAM_CHECK_BYTES;
+
+    let main = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nvariant.m3u8\n";
+    for extra in [0, 1] {
+        let size = usize::try_from(STREAM_CHECK_BYTES).unwrap() - main.len() + extra;
+        let prefix = "#EXTM3U\n#EXTINF:6,\nseg.ts\n#";
+        let variant = format!("{prefix}{}", "a".repeat(size - prefix.len()));
+        let server = studio_core::testing::TestServer::start(Vec::new());
+        server.set_file("/main.m3u8", main.as_bytes().to_vec(), HLS_TYPE, true);
+        server.set_file("/variant.m3u8", variant.into_bytes(), HLS_TYPE, true);
+        let status = Web::new().check_stream(&server.url("/main.m3u8"));
+        assert_eq!(status.live, extra == 0, "{status:?}");
+    }
+}
+
+#[test]
+fn only_audio_without_a_length_is_live() {
+    use studio_core::stream::STREAM_CHECK_BYTES;
+
+    for (kind, live) in [
+        ("audio/mpeg", true),
+        ("application/ogg", true),
+        ("application/json", false),
+    ] {
+        for extra in [0, 1] {
+            let byte = if live { 0xff } else { b' ' };
+            let mut bytes = vec![byte; usize::try_from(STREAM_CHECK_BYTES).unwrap() + extra];
+            if !live {
+                bytes[..2].copy_from_slice(b"{}");
+            }
+            let status = check(vec![("/stream", Answer::Open(kind, bytes))], "/stream");
+            assert_eq!(status.live, live, "{status:?}");
+        }
+    }
+}

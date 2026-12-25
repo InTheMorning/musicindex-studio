@@ -130,8 +130,6 @@ pub struct Context<'a> {
     pub search_relay: Option<&'a str>,
     /// The musicindex client.
     pub index: &'a MusicIndex,
-    /// The keys of the collection, as a name and an `npub`.
-    pub collection_keys: &'a [(String, String)],
     /// The scheme of a NIP-05 request. It is `https`. A test uses `http`.
     pub nip05_scheme: &'a str,
     /// The time limit of each source and of each lookup.
@@ -414,8 +412,13 @@ fn relay_events(cx: &Context<'_>, relay: &str, text: &str) -> Result<(Vec<Event>
 
 /// The three sources of a name search, at the same time. Gives the
 /// candidates, the events of the search relay and the sources that failed.
-fn name_sources(cx: &Context<'_>, text: &str) -> (Vec<Candidate>, Vec<Event>, Vec<String>) {
-    let (index_result, relay_result) = thread::scope(|scope| {
+fn name_sources(
+    cx: &Context<'_>,
+    text: &str,
+    collection_keys: impl FnOnce() -> Option<Vec<(String, String)>> + Send + 'static,
+) -> (Vec<Candidate>, Vec<Event>, Vec<String>) {
+    let (collection_result, index_result, relay_result) = thread::scope(|scope| {
+        let collection = scope.spawn(|| within(cx.limit, collection_keys).flatten());
         let index = scope.spawn(|| {
             let (index, text) = (cx.index.clone(), text.to_owned());
             within(cx.limit, move || musicindex_keys(&index, &text)).flatten()
@@ -425,21 +428,24 @@ fn name_sources(cx: &Context<'_>, text: &str) -> (Vec<Candidate>, Vec<Event>, Ve
                 .filter(|relay| !relay.trim().is_empty())
                 .map(|relay| relay_events(cx, relay, text))
         });
-        (index.join().ok().flatten(), relay.join().ok().flatten())
+        (
+            collection.join().ok().flatten(),
+            index.join().ok().flatten(),
+            relay.join().ok().flatten(),
+        )
     });
     let mut failed = Vec::new();
     let mut candidates = Vec::new();
-    for (name, npub) in cx.collection_keys {
-        if name_contains(name, text)
-            && let Some(key) = key_of(npub)
-        {
-            add_candidate(
-                &mut candidates,
-                key,
-                Some(name.clone()),
-                Some(Source::Collection),
-            );
+    if let Some(keys) = collection_result {
+        for (name, npub) in keys {
+            if name_contains(&name, text)
+                && let Some(key) = key_of(&npub)
+            {
+                add_candidate(&mut candidates, key, Some(name), Some(Source::Collection));
+            }
         }
+    } else {
+        failed.push("collection".to_owned());
     }
     match index_result {
         Some(keys) => {
@@ -822,7 +828,12 @@ fn build_profiles(
 /// the `link` of the feed that the user edits. A profile whose NIP-05 domain
 /// is the domain of that link has `domain_match`.
 #[must_use]
-pub fn find(cx: &Context<'_>, query: &Query, feed_link: Option<&str>) -> Found {
+pub fn find(
+    cx: &Context<'_>,
+    query: &Query,
+    feed_link: Option<&str>,
+    collection_keys: impl FnOnce() -> Option<Vec<(String, String)>> + Send + 'static,
+) -> Found {
     let mut failed = Vec::new();
     let mut events = Vec::new();
     // The NIP-05 addresses that the query already proved.
@@ -842,7 +853,7 @@ pub fn find(cx: &Context<'_>, query: &Query, feed_link: Option<&str>) -> Found {
             }
         }
         Query::Name(text) => {
-            let (found, relay_events, lost) = name_sources(cx, text);
+            let (found, relay_events, lost) = name_sources(cx, text, collection_keys);
             candidates = found;
             events = relay_events;
             failed = lost;
@@ -1096,7 +1107,6 @@ mod tests {
             lookup_relays: &lookup,
             search_relay: None,
             index: &index,
-            collection_keys: &[],
             nip05_scheme: "http",
             limit: SOURCE_LIMIT,
         };
@@ -1109,6 +1119,67 @@ mod tests {
         assert!(name_contains("Guns N\u{2019} Roses", "guns n roses"));
         assert!(name_contains("\u{2606} Star", "\u{2606}"));
         assert!(!name_contains("Ann", "\u{2606}"));
+    }
+
+    #[test]
+    fn a_collection_timeout_keeps_the_index_and_relay_profiles() {
+        use crate::testing::{TestServer, relay::TestRelay};
+
+        let (index_key, _) = kind_0(1, 100, r#"{"name":"Ann"}"#);
+        let (relay_key, event) = kind_0(2, 100, r#"{"name":"Ann"}"#);
+        let server = TestServer::start(Vec::new());
+        let guid = "a1b2c3d4-0000-0000-0000-000000000001";
+        server.set(
+            "/v1/search",
+            200,
+            serde_json::to_vec(&serde_json::json!({
+                "data": [{ "entity_type": "feed", "entity_id": guid, "title": "Songs" }]
+            }))
+            .unwrap(),
+        );
+        server.set(
+            &format!("/v1/feeds/{guid}"),
+            200,
+            serde_json::to_vec(&serde_json::json!({
+                "data": { "source_contributors": [{ "name": "Ann", "npub": index_key }] }
+            }))
+            .unwrap(),
+        );
+        let relay = TestRelay::start();
+        relay.insert(event);
+        let web = Web::new();
+        let index = MusicIndex::new(Web::new(), &server.url(""));
+        let relay_url = relay.url();
+        let context = Context {
+            web: &web,
+            policy: &NetPolicy::Open,
+            lookup_relays: &[],
+            search_relay: Some(&relay_url),
+            index: &index,
+            nip05_scheme: "http",
+            limit: Duration::from_secs(1),
+        };
+        let (release, wait) = mpsc::channel();
+        let result = find(&context, &Query::Name("Ann".into()), None, move || {
+            // A search that waits for this source gets a good answer, and the
+            // test fails.
+            let _ = wait.recv_timeout(Duration::from_secs(10));
+            Some(Vec::new())
+        });
+        let _ = release.send(());
+        assert_eq!(result.failed, ["collection"]);
+        assert!(
+            result
+                .profiles
+                .iter()
+                .any(|profile| profile.npub == index_key)
+        );
+        assert!(
+            result
+                .profiles
+                .iter()
+                .any(|profile| profile.npub == relay_key)
+        );
     }
 
     #[test]
@@ -1143,11 +1214,10 @@ mod tests {
             lookup_relays: &[],
             search_relay: Some(relay.as_str()),
             index: &index,
-            collection_keys: &[],
             nip05_scheme: "http",
             limit: Duration::from_millis(600),
         };
-        let (candidates, events, failed) = name_sources(&cx, "ann");
+        let (candidates, events, failed) = name_sources(&cx, "ann", || Some(Vec::new()));
         assert_eq!(
             events.len(),
             1,

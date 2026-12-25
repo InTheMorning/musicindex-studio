@@ -70,7 +70,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 ### The Inventory
 
-16. Studio calls `Connector::list` for each host that supports it at startup, after each write and when the user asks. Studio also lists such a host when the user adds it. The list gives the size and stamp. A stamp can use size and modification time or an `ETag`. Studio records each file in `host_files`.
+16. Studio calls `Connector::list` for each host that supports it at startup and when the user asks. Studio also lists such a host when the user adds it, and after each write that changed files on it. The list gives the size and stamp. A stamp can use size and modification time or an `ETag`. Studio records each file in `host_files`.
 
     Studio gets the SHA-256 only when the size agrees with a library file. It keeps that hash while the stamp stays the same.
 

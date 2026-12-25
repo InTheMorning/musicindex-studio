@@ -296,8 +296,7 @@ pub struct Finding {
     /// The address that the finding names, when it names one. A repair
     /// changes only this address.
     pub url: Option<String>,
-    /// The model path of the address field that the finding is about
-    /// (ADR 0245 item 2). It is none for the other findings.
+    /// The model path of the field that the finding names, when available.
     pub field: Option<String>,
     /// The place of that field in words for the user (ADR 0245 item 3).
     pub place: Option<String>,
@@ -627,7 +626,13 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
                 Some(RepairKind::OpenTheTrack),
             ));
         }
-        check_item(&entry.value, facts, &mut found);
+        let has_tracks = feed.medium.as_deref().is_none_or(|medium| {
+            matches!(
+                crate::medium_problem::edited_medium(medium),
+                Some("music" | "musicL")
+            )
+        });
+        check_item(&entry.value, has_tracks, facts, &mut found);
     }
     check_recipient_types(feed, &mut found);
     check_fee_values(feed, &mut found);
@@ -803,57 +808,76 @@ fn check_release(feed: &Feed, found: &mut Vec<Finding>) {
     }
 }
 
-/// One warning for each recipient with a `fee` value that is not known
-/// (ADR 0244 item 2). The warning changes no text and removes no recipient.
+/// Warn about each unknown fee value (ADR 0377 item 24).
 fn check_fee_values(feed: &Feed, found: &mut Vec<Finding>) {
-    use crate::feed::{FeeReading, ValueBlock};
-    fn recipients(block: &ValueBlock) -> impl Iterator<Item = &crate::feed::Recipient> {
-        block
-            .recipients
-            .iter()
-            .chain(block.time_splits.iter().flat_map(|s| &s.value.recipients))
-            .map(|r| &r.value)
-    }
-    // `Feed::recipients` leaves out a time split and a recipient with no
-    // address, so this walk is separate.
-    let blocks = feed
-        .values
-        .iter()
-        .chain(feed.items.iter().flat_map(|i| &i.value.values))
-        .chain(feed.live_items.iter().flat_map(|l| &l.value.item.values))
-        .map(|v| &v.value);
-    let mut seen = HashSet::new();
-    for recipient in blocks.flat_map(recipients) {
-        let Some(text) = recipient.fee.as_deref() else {
-            continue;
+    use crate::feed::{Entry, FeeReading, Recipient, ValueBlock, title_part};
+
+    let mut check = |values: &[Entry<ValueBlock>], parent: &str, place: &str| {
+        let mut check_recipients = |recipients: &[Entry<Recipient>], path: &str| {
+            for (index, recipient) in recipients.iter().enumerate() {
+                let Some(text) = recipient.fee.as_deref() else {
+                    continue;
+                };
+                if FeeReading::of(Some(text)) != FeeReading::Unknown {
+                    continue;
+                }
+                let name = recipient
+                    .name
+                    .as_deref()
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or("This recipient");
+                found.push(Finding {
+                    kind: FindingKind::UnknownFee,
+                    level: FindingLevel::Warning,
+                    title: format!("{name} has an unknown fee value"),
+                    reason: format!(
+                        "The fee value{place} is “{text}”. Studio reads it as not a fee. Apps can read it in a different way."
+                    ),
+                    entry: None,
+                    repair: None,
+                    second_repair: None,
+                    known_short: None,
+                    url: None,
+                    field: Some(format!("{path}/recipients/{index}/fee")),
+                    place: None,
+                    target_title: None,
+                });
+            }
         };
-        if FeeReading::of(Some(text)) != FeeReading::Unknown {
-            continue;
+        for (index, block) in values.iter().enumerate() {
+            let path = format!("{parent}values/{index}");
+            check_recipients(&block.recipients, &path);
+            for (index, split) in block.time_splits.iter().enumerate() {
+                check_recipients(&split.recipients, &format!("{path}/time_splits/{index}"));
+            }
         }
-        let name = recipient
-            .name
-            .as_deref()
-            .filter(|n| !n.is_empty())
-            .unwrap_or("This recipient");
-        if !seen.insert((name, recipient.address.as_deref(), text)) {
-            continue;
-        }
-        found.push(Finding {
-            kind: FindingKind::UnknownFee,
-            level: FindingLevel::Warning,
-            title: format!("{name} has an unknown fee value"),
-            reason: format!(
-                "The fee value is \u{201c}{text}\u{201d}. Studio reads it as not a fee. Apps can read it in a different way."
-            ),
-            entry: None,
-            repair: None,
-            second_repair: None,
-            known_short: None,
-            url: None,
-            field: None,
-            place: None,
-            target_title: None,
-        });
+    };
+    check(&feed.values, "", "");
+    let podcast = crate::medium_problem::is_podcast(feed.medium.as_deref());
+    for (index, item) in feed.items.iter().enumerate() {
+        let title = item.title.as_deref();
+        let number = index + 1;
+        let place = if podcast {
+            let title = title
+                .map(str::trim)
+                .filter(|title| !title.is_empty())
+                .unwrap_or("Untitled episode");
+            format!(" of episode {number} “{title}”")
+        } else {
+            format!(" of track {number} “{}”", title_part(title))
+        };
+        check(&item.values, &format!("items/{index}/"), &place);
+    }
+    for (index, live) in feed.live_items.iter().enumerate() {
+        let place = format!(
+            " of the live show “{}”",
+            title_part(live.item.title.as_deref())
+        );
+        check(
+            &live.item.values,
+            &format!("live_items/{index}/item/"),
+            &place,
+        );
     }
 }
 
@@ -1026,14 +1050,17 @@ fn check_move(feed: &Feed, facts: &Facts, found: &mut Vec<Finding>) {
     found.push(notice(
         FindingKind::MoveNotConfirmed,
         "The move is not confirmed".to_owned(),
-        format!("The tag names {tag}. The chain of addresses ends at {end}."),
+        format!(
+            "The tag names {tag}. Studio read this chain of addresses. {}",
+            chain.join(" → ")
+        ),
         None,
         None,
     ));
 }
 
 /// The findings about one item (items 7 and 14).
-fn check_item(item: &crate::feed::Item, facts: &Facts, found: &mut Vec<Finding>) {
+fn check_item(item: &crate::feed::Item, has_tracks: bool, facts: &Facts, found: &mut Vec<Finding>) {
     let track = item
         .title
         .as_deref()
@@ -1092,7 +1119,7 @@ fn check_item(item: &crate::feed::Item, facts: &Facts, found: &mut Vec<Finding>)
             .naming(url),
         );
     }
-    if item.duration.as_deref().is_none_or(|d| d.trim().is_empty()) {
+    if has_tracks && item.duration.as_deref().is_none_or(|d| d.trim().is_empty()) {
         found.push(notice(
             FindingKind::NoDuration,
             format!("{track} has no duration"),
@@ -2091,6 +2118,82 @@ mod tests {
         let found = check(&feed, &facts);
         assert_eq!(kinds(&found), [FindingKind::HttpFile]);
         assert_eq!(found[0].repair, Some(RepairKind::UseTheHttpsAddress));
+    }
+
+    #[test]
+    fn each_unknown_fee_names_its_field() {
+        use crate::feed::{Recipient, ValueBlock};
+
+        let mut feed = clean();
+        for (i, name) in ["One", "Two"].into_iter().enumerate() {
+            feed.items.push(track(name, Some("5"), Some("3:00")));
+            feed.items[i].value.values.push(Entry::new(ValueBlock {
+                recipients: vec![Entry::new(Recipient {
+                    fee: Some("unknown".into()),
+                    ..Recipient::default()
+                })],
+                ..ValueBlock::default()
+            }));
+        }
+        let found = check(&feed, &facts());
+        let reasons: Vec<_> = found
+            .iter()
+            .filter(|f| f.kind == FindingKind::UnknownFee)
+            .map(|f| f.reason.as_str())
+            .collect();
+        assert!(reasons[0].starts_with("The fee value of track 1 “One” is “unknown”."));
+        assert!(reasons[1].starts_with("The fee value of track 2 “Two” is “unknown”."));
+        let mut podcast = feed.clone();
+        podcast.medium = Some("podcast".into());
+        assert!(check(&podcast, &facts()).iter().any(|f| {
+            f.reason
+                .starts_with("The fee value of episode 1 “One” is “unknown”.")
+        }));
+        let fields: Vec<_> = found
+            .iter()
+            .filter(|f| f.kind == FindingKind::UnknownFee)
+            .map(|f| f.field.as_deref().unwrap_or_default())
+            .collect();
+        assert_eq!(
+            fields,
+            [
+                "items/0/values/0/recipients/0/fee",
+                "items/1/values/0/recipients/0/fee"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_move_finding_gives_the_whole_chain_in_order() {
+        let mut feed = clean();
+        let chain = [
+            "https://first.example/feed",
+            "https://middle.example/feed",
+            "https://last.example/feed",
+        ];
+        feed.new_feed_url = Some(chain[0].into());
+        let mut facts = facts();
+        facts.move_chain = Some(chain.map(str::to_owned).to_vec());
+        let found = check(&feed, &facts);
+        let reason = &found
+            .iter()
+            .find(|f| f.kind == FindingKind::MoveNotConfirmed)
+            .unwrap()
+            .reason;
+        let mut rest = reason.as_str();
+        for url in chain {
+            rest = rest.split_once(url).unwrap().1;
+        }
+    }
+
+    #[test]
+    fn a_publisher_item_has_no_track_duration_finding() {
+        let mut feed = clean();
+        feed.medium = Some("publisher".into());
+        feed.items.push(track("One", Some("5"), None));
+        assert!(!kinds(&check(&feed, &facts())).contains(&FindingKind::NoDuration));
+        feed.medium = Some("MUSIC".into());
+        assert!(kinds(&check(&feed, &facts())).contains(&FindingKind::NoDuration));
     }
 
     #[test]

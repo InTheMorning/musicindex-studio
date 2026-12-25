@@ -11231,3 +11231,56 @@ fn f230_6a_public_write_conflict_reports_both_times() {
     assert_eq!(error.kind(), PipelineErrorKind::Conflict);
     assert_eq!(error.conflict_times(), Some((started, Some(1_793_390_400))));
 }
+
+#[test]
+fn a_connector_read_updates_the_folder_and_keeps_it_with_an_edited_draft() {
+    let mut s = setup();
+    s.collection
+        .set_setting("library_root", &serde_json::json!(s.library.root()))
+        .unwrap();
+    s.collection.set_feed_folder(s.feed, "album").unwrap();
+    let mut previous = FEED.as_bytes().to_vec();
+    s.library
+        .write_feed_xml("album", "album.xml", &previous)
+        .unwrap();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+
+    for (title, update) in [("New", true), ("Later", false), ("Latest", true)] {
+        let file = s.connector.read("album.xml").unwrap().unwrap();
+        let bytes = FEED.replace("<title>Album</title>", &format!("<title>{title}</title>"));
+        s.connector
+            .write(
+                "album.xml",
+                bytes.as_bytes(),
+                &Expected::Version(file.version),
+            )
+            .unwrap();
+        pipeline::refresh(&mut s.collection, s.connector.as_ref(), s.feed).unwrap();
+        if update {
+            previous = bytes.into_bytes();
+        }
+        assert_eq!(
+            s.library.read_feed_xml("album", "album.xml").unwrap(),
+            previous
+        );
+        if title == "New" {
+            pipeline::edit_draft(&s.collection, s.feed, |feed| {
+                feed.title = Some("Draft".into());
+            })
+            .unwrap();
+        } else if title == "Later" {
+            let draft = s.collection.draft(s.feed).unwrap().unwrap();
+            s.collection
+                .save_draft(
+                    s.feed,
+                    &DraftRow {
+                        draft_xml: draft.base_xml.clone(),
+                        ..draft
+                    },
+                )
+                .unwrap();
+            s.collection.record_feed_write(s.feed, 1, None).unwrap();
+            s.collection.record_written_xml(s.feed, &previous).unwrap();
+        }
+    }
+}

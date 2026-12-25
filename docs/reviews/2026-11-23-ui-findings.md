@@ -3010,7 +3010,7 @@ The code does not follow the rule:
 - ADR 0363 item 25, `crates/api/ui/app.js:6624`: The signer page omits the five-minute limit, so the user cannot tell when the wait ends. Corrected on 2026-12-24.
 - ADR 0363 item 50, `crates/server/src/auth.rs:519`, `crates/server/src/session.rs:396`: Sign-out leaves the vault open for a different active session of the same account. Closed on 2026-12-24 with no code change. Operator choice (made by the main session, open for a reversal): the vault locks at the sign-out of the last session, as the user guide and a test give. The text of item 50 now says so.
 - ADR 0363 item 57, `crates/server/src/auth.rs:2379`: Passkey failures use a separate account counter, so the combined sign-in limit can exceed the stated maximum. Corrected on 2026-12-24.
-- ADR 0363 item 76, `crates/api/src/workspace.rs:2685`: Startup resumes only queued downloads, so the user must restart failed downloads.
+- ADR 0363 item 76, `crates/api/src/workspace.rs:2685`: Startup resumes only queued downloads, so the user must restart failed downloads. Corrected on 2026-12-24.
 - ADR 0364 item 14, `crates/server/src/apps.rs:136`: The server reads the pairing code before the body hash check, so a malformed request can give a code error. Corrected on 2026-12-24.
 - ADR 0364 item 29, `crates/api/src/routes.rs:13042,13135`: Some invalid requests fail before Studio records the refusal, so the grant history can omit failed changes. Corrected on 2026-12-24.
 - ADR 0364 item 39, `crates/core/src/pipeline.rs:7377`: Studio counts pending shows that the user created, so an app can reach its limit before it creates 20 shows. Corrected on 2026-12-24.
@@ -3051,7 +3051,7 @@ The code does not follow the rule:
 - ADR 0372 item 25, `crates/api/ui/editor.js:1276`: An empty filtered list hides the limit notice, so the user can miss files beyond the limit. Corrected on 2026-12-24.
 - ADR 0372 item 31, `crates/api/ui/editor.js:1116`: The picker leaves an unknown size empty without requesting file facts, so the user must supply the size. Corrected on 2026-12-24.
 - ADR 0372 item 32, `crates/api/ui/editor.js:545`, `crates/api/ui/media.js:61`: Studio blocks HTTP playback and shows a player notice, but Properties gives no duration notice. Corrected on 2026-12-24.
-- ADR 0372 item 50, `crates/api/src/routes.rs:11355`, `crates/api/src/media.rs:387`: The media routes accept local copies even after upload, so the user can receive the local version.
+- ADR 0372 item 50, `crates/api/src/routes.rs:11355`, `crates/api/src/media.rs:387`: The media routes accept local copies even after upload, so the user can receive the local version. Operator choice, open for a reversal: no code change on 2026-12-24. The file list already omits a file that the host has. A refusal in the media routes stops a file that plays during a write.
 - ADR 0372 item 54, `crates/api/src/ui.rs:486`: Only UI responses set the referrer policy, so API and audio responses lack that protection. Corrected on 2026-12-24.
 - ADR 0373 item 34, `crates/api/ui/editor.js:2894`: Review shows the hidden feed notice even when the draft and the hosted file are identical. Corrected on 2026-12-24.
 - ADR 0373 item 48, `crates/api/ui/editor.js:4838`, `crates/api/ui/credits.js:36`: The first empty support link starts closed, so the user must open it before typing. Corrected on 2026-12-24.
@@ -3066,14 +3066,14 @@ The code does not follow the rule:
 - ADR 0375 item 17, `crates/api/ui/editor.js:3284`, `crates/api/ui/app.js:5467`: People and Catalog share the delete step, so Undo can restore an entry from a different list. Corrected on 2026-12-24.
 - ADR 0376 item 54, `crates/api/ui/app.js:3353`: A moved feed can offer Refresh, so the user sees it beside the move actions. Corrected on 2026-12-24.
 - ADR 0376 item 66, `crates/api/ui/pages.js:213`: The message names the unknown tier but omits the order instruction, so authors get incomplete repair steps. Corrected on 2026-12-24.
-- ADR 0376 items 146 and 157, `tools/drive-ui.mjs:503`, `tools/check-fit-walk.sh:31`: The walk errors cite archived ADR 0329, so operators must use the item map to find the current steps.
+- ADR 0376 items 146 and 157, `tools/drive-ui.mjs:503`, `tools/check-fit-walk.sh:31`: The walk errors cite archived ADR 0329, so operators must use the item map to find the current steps. Corrected on 2026-12-24.
 - ADR 0377 item 10, `crates/api/ui/recipients.js:86,112`: When the other shares total zero, Studio leaves them at zero, so the new total can be below 100. (in the code) Decided on 2026-12-24: the code stays, and the item says so.
-- ADR 0377 item 24, `crates/core/src/feed_check.rs:832`: Identical names, addresses and fee values produce one warning, so the user can miss other affected recipients.
-- ADR 0377 item 34, `crates/core/src/keysend.rs:496`: Different custom keys with the same value can identify a provider, so Studio can display an incorrect domain.
+- ADR 0377 item 24, `crates/core/src/feed_check.rs:832`: Identical names, addresses and fee values produce one warning, so the user can miss other affected recipients. Corrected on 2026-12-24.
+- ADR 0377 item 34, `crates/core/src/keysend.rs:496`: Different custom keys with the same value can identify a provider, so Studio can display an incorrect domain. Corrected on 2026-12-24.
 - ADR 0377 item 46, `crates/api/src/routes.rs:12148`: Studio can reuse a cached match, so a payment change can use an address that now identifies a different wallet. (in the code) Corrected on 2026-12-24.
 - ADR 0377 item 5, `crates/api/ui/values.js:425`, `crates/api/ui/recipients.js:68`: The sheet says a copy has no split, but the first recipient in an empty block gets 100. Corrected on 2026-12-24.
 - ADR 0378 item 22, `crates/api/ui/editor.js:291`: The credit editor groups replacements below the search control, so the user must compare values across separate rows. Corrected on 2026-12-24.
-- ADR 0378 item 27, `crates/api/src/routes.rs:4645`: Studio reads the collection first without a time limit, so a slow or failed read can delay or stop the search.
+- ADR 0378 item 27, `crates/api/src/routes.rs:4645`: Studio reads the collection first without a time limit, so a slow or failed read can delay or stop the search. Corrected on 2026-12-24.
 - ADR 0378 item 5, `crates/core/src/pipeline.rs:6585`: The write accepts invalid key text from a different field, so a new credit can contain an invalid Nostr key. (in the code) Corrected on 2026-12-24.
 - ADR 0379 item 33, `crates/api/ui/peoplepages.js:1329`: The link button uses the destructive style, so a reversible removal looks permanent. Corrected on 2026-12-24.
 - ADR 0379 item 62, `crates/api/ui/people.js:2737,2755`: Pending wallets and keys start selected, so the user sees checked boxes before they choose any values. Corrected on 2026-12-24.
@@ -3081,8 +3081,8 @@ The code does not follow the rule:
 - ADR 0379 item 65, `crates/api/ui/peoplepages.js:911,928`: After a failed lookup, the user can add a pending link without seeing its check box. Corrected on 2026-12-24.
 - ADR 0379 item 77, `crates/api/ui/people.js:293,725`: Without a feed address, the request omits the source, so the new person loses the page attribution. Corrected on 2026-12-24.
 - ADR 0379 item 94, `crates/api/ui/peoplepages.js:1678`: Changing a correction option can request a different preview, so the user waits for a new response. Corrected on 2026-12-24.
-- ADR 0380 item 32, `crates/core/src/stream.rs:231`: The first variant gets a separate 256 KiB allowance, so the stream check can exceed the total limit.
-- ADR 0380 item 33, `crates/core/src/stream.rs:197`: A response without a length can pass as live even when its data is not audio.
+- ADR 0380 item 32, `crates/core/src/stream.rs:231`: The first variant gets a separate 256 KiB allowance, so the stream check can exceed the total limit. Corrected on 2026-12-24.
+- ADR 0380 item 33, `crates/core/src/stream.rs:197`: A response without a length can pass as live even when its data is not audio. Corrected on 2026-12-24. The item now also permits the type `application/ogg`, because Icecast sends it.
 - ADR 0380 item 51, `crates/core/src/change_set.rs:118`, `crates/core/src/pipeline.rs:2476`: A credit change can save a live item without the default alternative stream source, so players can miss it. Corrected on 2026-12-24.
 - ADR 0380 items 12 and 13, `crates/core/src/pipeline.rs:2853,3347`: The draft API permits episode removal and publisher link changes, so a podcast can lose preserved content. (in the code) Corrected on 2026-12-24.
 - ADR 0380 items 6 and 8, `crates/core/src/pipeline.rs:2852`, `crates/api/src/routes.rs:6524`: The draft API accepts duplicate remote tracks and local items, so a playlist can contain invalid entries. Corrected on 2026-12-24.
@@ -3091,19 +3091,19 @@ The code does not follow the rule:
 - ADR 0383 item 52, `crates/api/ui/shell.js:993,1017`: The tree names other labels first, but it can describe a curator as a publisher when no other label remains. Corrected on 2026-12-24.
 - ADR 0383 item 76, `crates/api/ui/editor.js:5499,5505`: Child menus offer only Open, and release rows omit link roles, so the user cannot inspect or change these relationships there. Corrected on 2026-12-24.
 - ADR 0383 items 97 and 153, `crates/api/src/routes.rs:11907`, `crates/core/src/publisher/page_change.rs:587`: Review compares names, so a move between pages with identical names can disappear from What changes. (in the code) Corrected on 2026-12-24.
-- ADR 0384 item 16, `crates/core/src/pipeline.rs:7047`: A write scans only the hosts it used, so other host inventories can stay out of date.
-- ADR 0384 item 5, `crates/core/src/pipeline.rs:822,929`: A connector refresh updates the draft without updating the existing folder copy, so the local XML can stay old.
+- ADR 0384 item 16, `crates/core/src/pipeline.rs:7047`: A write scans only the hosts it used, so other host inventories can stay out of date. Decided on 2026-12-24: the code stays, and the item says so. A slow host that the write does not use must not delay the write.
+- ADR 0384 item 5, `crates/core/src/pipeline.rs:822,929`: A connector refresh updates the draft without updating the existing folder copy, so the local XML can stay old. Corrected on 2026-12-24.
 - ADR 0385 item 28, `crates/api/ui/app.js:7204`: Continue loads the export options again, so the user must select Export again. Corrected on 2026-12-24.
-- ADR 0385 item 34, `crates/api/src/account.rs:169`: Studio estimates the archive size but can export an archive that exceeds the server storage limit.
-- ADR 0386 item 24, `crates/core/src/inbox.rs:1237`: An old index row prevents the first confirmation check, so a complete link can appear pending.
-- ADR 0386 item 26, `crates/core/src/inbox/nostr.rs:212`: An unreadable local copy can hide the Nostr option without a reason, even when the recipient has a key.
+- ADR 0385 item 34, `crates/api/src/account.rs:169`: Studio estimates the archive size but can export an archive that exceeds the server storage limit. Corrected on 2026-12-24.
+- ADR 0386 item 24, `crates/core/src/inbox.rs:1237`: An old index row prevents the first confirmation check, so a complete link can appear pending. Corrected on 2026-12-24.
+- ADR 0386 item 26, `crates/core/src/inbox/nostr.rs:212`: An unreadable local copy can hide the Nostr option without a reason, even when the recipient has a key. Corrected on 2026-12-24.
 - ADR 0387 item 53, `README.md:5`, `Cargo.toml:6`: The four README images show rc.37, so readers see an earlier interface than rc.43.
 - ADR 0387 items 19, 20 and 23, `.github/workflows/desktop-release.yml:83,224`: Stable tags require notes, and relative links without `../` can remain incorrect on the Release page. Corrected on 2026-12-24. The notes requirement also applies to a stable tag.
-- ADR 0388 item 11, `crates/core/src/feed_check.rs:1023`: The notice gives only the first and last addresses, so the user cannot check intermediate moves.
+- ADR 0388 item 11, `crates/core/src/feed_check.rs:1023`: The notice gives only the first and last addresses, so the user cannot check intermediate moves. Corrected on 2026-12-24.
 - ADR 0388 item 22, `crates/api/ui/editor.js:6751,6758`: The grouped rows offer duration and date repairs even when the user cannot write the feed. Corrected on 2026-12-24.
-- ADR 0388 item 28, `crates/core/src/feed_check/index.rs:70`: A superseded GUID gives both the warning and the absent feed message, so the index status is misleading.
+- ADR 0388 item 28, `crates/core/src/feed_check/index.rs:70`: A superseded GUID gives both the warning and the absent feed message, so the index status is misleading. Corrected on 2026-12-24.
 - ADR 0388 item 70, `crates/api/ui/app.js:2960`: A failed local check sets the failure flag without the error, so the sheet omits the cause. Corrected on 2026-12-24.
-- ADR 0388 item 80, `crates/core/src/feed_check.rs:604,1089`: A publisher item with audio can give a track duration notice, so the user sees an irrelevant repair.
+- ADR 0388 item 80, `crates/core/src/feed_check.rs:604,1089`: A publisher item with audio can give a track duration notice, so the user sees an irrelevant repair. Corrected on 2026-12-24.
 - ADR 0381 item 16, `crates/api/ui/app.js:2329`: The list of found feeds gives no action to connect an unknown host. (in the code) Corrected on 2026-12-24.
 - ADR 0381 item 28, `crates/api/ui/app.js:2114`: "File host" shows also when only one file host is connected. (in the code) Corrected on 2026-12-24.
 - ADR 0381 item 34, `crates/api/ui/app.js:2166`: The row **Find a Release to Copy** has no summary. (in the code) Corrected on 2026-12-24.

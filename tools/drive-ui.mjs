@@ -77,8 +77,8 @@
 // not have. The step {"sheets": path, "data": "collections"} opens only the
 // entries with that key. The default is "walk".
 // A finding of the sheet check is a fit finding.
-// A step {"pages": "tools/pages.json"} opens each page of that list (ADR
-// 0329). For each entry, each theme (dark and light) and each width of
+// The page step opens each entry in tools/pages.json (ADR 0376 item 144).
+// For each entry, each theme (dark and light) and each width of
 // R-FIT-2, it loads the start address again, sets the theme, runs the steps of
 // `open` at the start size of the entry (`size`, default 1280 × 1000), and
 // runs the page fit check at that width. It saves a screenshot
@@ -442,15 +442,14 @@ const walkSheets = async (path, data = 'walk') => {
       await sleep(200);
       await send('Page.navigate', { url });
       await sleep(800);
-      // Each pass starts at Overview, as in the page walk (ADR 0329 item 4).
+      // Each pass starts at Overview (ADR 0376 item 149).
       await evaluate(`sessionStorage.removeItem('studio-nav'); 1`);
       await send('Page.reload', {});
       await sleep(1500);
       await evaluate(helpers);
       await waitForLoad(entry.name);
       try {
-        // As in the page walk (ADR 0329 item 5): the page loads its data after
-        // the start, so a step that finds no element yet is tried again.
+        // The page can load data after the app starts (ADR 0376 item 145).
         for (const step of entry.open) {
           for (let attempt = 1; ; attempt += 1) {
             try { await runStep(step); break; } catch (e) {
@@ -495,8 +494,8 @@ const waitForLoad = async (name) => {
   })`);
   if (ms > 3000) console.log(`slow load: ${ms} ms before "${name}"`);
 };
-// Open each page of a list (ADR 0329). A page that does not open is a
-// finding, so that the list stays correct.
+// Open each page in the list (ADR 0376 item 144).
+// A page that does not open gives a finding.
 const walkPages = async (path, data = 'walk') => {
   const list = JSON.parse(readFileSync(path, 'utf8'));
   for (const entry of list.pages.filter((e) => (e.data || 'walk') === data)) {
@@ -527,7 +526,7 @@ const walkPages = async (path, data = 'walk') => {
             }
           }
         } catch (e) {
-          fitFindings.push(`ADR 0329: the page "${entry.name}" did not open. Correct its "open" steps in ${path}.\n${String(e.message).slice(0, 200)}`);
+          fitFindings.push(`ADR 0376 item 146: the page "${entry.name}" did not open. Correct its "open" steps in ${path}.\n${String(e.message).slice(0, 200)}`);
           break;
         }
         const before = fitFindings.length;

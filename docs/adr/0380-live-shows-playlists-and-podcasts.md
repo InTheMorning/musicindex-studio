@@ -91,7 +91,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
     - An error, a timeout or an HTTP status other than 2xx gives `live: false`.
     - An HLS playlist needs a segment and no `#EXT-X-ENDLIST`. A playlist with `#EXT-X-ENDLIST` is a recording. For a main playlist, the core checks the first variant. A failure of that variant gives its name in the cause.
     - A DASH manifest is live when its `type` is `dynamic`.
-    - An audio response is live when bytes arrive and the response has no `Content-Length`. A response with a `Content-Length` is a file.
+    - An audio response is live when bytes arrive and the response has no `Content-Length`. A response with a `Content-Length` is a file. An audio response has an `audio/` type or the type `application/ogg`.
 34. The core supplies HLS (`application/x-mpegURL`), MP3 (`audio/mpeg`), AAC (`audio/aac`), M4A (`audio/mp4`), Ogg (`audio/ogg`) and DASH (`application/dash+xml`) for "Stream type". **Other…** opens a text field. It shows the text of a type with no menu entry. The UI keeps no copy of the stream types.
 35. The core suggests a type from the stream address extension in item 26. The check supplies the server type. If the server sends an alias, the check supplies the related menu type. For example, `application/vnd.apple.mpegurl` fills HLS.
 

@@ -2699,13 +2699,14 @@ impl Workspace {
         self.remote_records_wait.swap(false, Ordering::SeqCst)
     }
 
-    /// Put each download that the collection kept as `queued` into the
-    /// queue again (ADR 0204 item 9). The workers start when the router
-    /// is ready. A download that failed stays failed, until the user
-    /// starts it again.
+    /// Queue each incomplete download again (ADR 0363 item 76).
+    /// The workers start when the router is ready.
     ///
     /// An error goes into the log and does not stop the caller.
     pub fn resume_downloads(&self) {
+        if !self.holds_assets() {
+            return;
+        }
         let rows = match self.collection.downloads() {
             Ok(rows) => rows,
             Err(error) => {
@@ -2713,9 +2714,18 @@ impl Workspace {
                 return;
             }
         };
-        for row in rows.into_iter().filter(|row| row.state == "queued") {
+        for row in rows {
             match self.collection.library_file(row.library_file_id) {
                 Ok(file) if !file.local => {
+                    if row.state == "failed"
+                        && let Err(error) = self.collection.queue_download(file.id)
+                    {
+                        eprintln!(
+                            "studio: download {} could not return to the queue: {error}",
+                            file.id.0
+                        );
+                        continue;
+                    }
                     self.downloads.add(file.id, file.feed_id, file.size);
                 }
                 Ok(_) => {

@@ -80,6 +80,15 @@ pub struct FieldChange {
     /// The entry of the change: the role of a credit or the name of a
     /// recipient.
     pub entry: Option<String>,
+    /// The group of the role in `entry`, or empty text for a role with no
+    /// group. `None` when `entry` is not the role of a credit. The UI gets
+    /// the shown name of the role with it (ADR 0378 item 17).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credit_group: Option<String>,
+    /// The group before the change, when a changed credit has a different
+    /// `credit_group`. It selects the shown name of the old role.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub old_credit_group: Option<String>,
     /// The position of the entry in its list (ADR 0246 item 4).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entry_index: Option<usize>,
@@ -923,6 +932,8 @@ fn simplify_hidden_changes(
             op: ChangeOp::Changed,
             path: String::new(),
             entry: None,
+            credit_group: None,
+            old_credit_group: None,
             entry_index: None,
             name: None,
             old: Some(yes_or_no(old.hidden(), Language::En)),
@@ -1216,6 +1227,8 @@ fn match_recipients(olds: &[Obj], news: &[Obj]) -> Vec<Match> {
 #[derive(Debug, Clone, Copy, Default)]
 struct Who<'a> {
     entry: Option<&'a str>,
+    credit_group: Option<&'a str>,
+    old_credit_group: Option<&'a str>,
     name: Option<&'a str>,
     remote_item_guid: Option<&'a str>,
     remote_item_url: Option<&'a str>,
@@ -1228,6 +1241,13 @@ fn credit_name(list_key: &str, map: &Map<String, Value>) -> Option<String> {
     (list_key == "persons")
         .then(|| string_at(map, "name"))
         .flatten()
+}
+
+/// The group of the role of a credit entry, or empty text for a role with no
+/// group. An entry with no role gives `None`.
+fn credit_group(list_key: &str, map: &Map<String, Value>) -> Option<String> {
+    (list_key == "persons" && string_at(map, "role").is_some())
+        .then(|| string_at(map, "group").unwrap_or_default())
 }
 
 /// The entry label of a list entry: the role of a credit or the name of a
@@ -1257,6 +1277,7 @@ fn match_changes(
 ) {
     let label_of = |obj: &Obj| entry_label(list_key, obj.map);
     let name_of = |obj: &Obj| credit_name(list_key, obj.map);
+    let group_of = |obj: &Obj| credit_group(list_key, obj.map);
     // A credit also has these attributes (ADR 0335 item 6). Its entry name
     // stays its role.
     let link_of = |obj: &Obj, key: &str| {
@@ -1268,6 +1289,8 @@ fn match_changes(
         Match::Pair(i, j) => {
             let label = label_of(&news[j]).or_else(|| label_of(&olds[i]));
             let name = name_of(&news[j]).or_else(|| name_of(&olds[i]));
+            let old_group = group_of(&olds[i]);
+            let group = group_of(&news[j]).or_else(|| old_group.clone());
             let remote_item_guid =
                 link_of(&news[j], "feed_guid").or_else(|| link_of(&olds[i], "feed_guid"));
             let remote_item_url =
@@ -1276,6 +1299,8 @@ fn match_changes(
                 || (label_of(&news[j]).is_none() && string_at(olds[i].map, "title").is_some());
             let who = Who {
                 entry: label.as_deref().or(inherited.entry),
+                credit_group: group.as_deref(),
+                old_credit_group: old_group.as_deref().filter(|_| old_group != group),
                 name: name.as_deref().or(inherited.name),
                 remote_item_guid: remote_item_guid.as_deref().or(inherited.remote_item_guid),
                 remote_item_url: remote_item_url.as_deref().or(inherited.remote_item_url),
@@ -1296,6 +1321,8 @@ fn match_changes(
             op: ChangeOp::Added,
             path: path.to_owned(),
             entry: label_of(&news[j]).or_else(|| inherited.entry.map(str::to_owned)),
+            credit_group: group_of(&news[j]),
+            old_credit_group: None,
             entry_index: Some(j),
             name: name_of(&news[j]).or_else(|| inherited.name.map(str::to_owned)),
             old: None,
@@ -1312,6 +1339,8 @@ fn match_changes(
             op: ChangeOp::Removed,
             path: path.to_owned(),
             entry: label_of(&olds[i]).or_else(|| inherited.entry.map(str::to_owned)),
+            credit_group: group_of(&olds[i]),
+            old_credit_group: None,
             entry_index: Some(i),
             name: name_of(&olds[i]).or_else(|| inherited.name.map(str::to_owned)),
             old: Some(olds[i].whole()),
@@ -1385,6 +1414,8 @@ fn walk_field(
         op: ChangeOp::Changed,
         path: path.to_owned(),
         entry: who.entry.map(str::to_owned),
+        credit_group: who.credit_group.map(str::to_owned),
+        old_credit_group: who.old_credit_group.map(str::to_owned),
         entry_index: who.index,
         name: who.name.map(str::to_owned),
         old: old_value.cloned(),
@@ -1485,6 +1516,8 @@ fn walk_pair(
             op: ChangeOp::Added,
             path: path.to_owned(),
             entry: who.entry.map(str::to_owned),
+            credit_group: who.credit_group.map(str::to_owned),
+            old_credit_group: None,
             entry_index: who.index,
             name: who.name.map(str::to_owned),
             old: None,
@@ -1501,6 +1534,8 @@ fn walk_pair(
             op: ChangeOp::Removed,
             path: path.to_owned(),
             entry: who.entry.map(str::to_owned),
+            credit_group: who.credit_group.map(str::to_owned),
+            old_credit_group: None,
             entry_index: who.index,
             name: who.name.map(str::to_owned),
             old: Some(old.whole()),
@@ -2450,6 +2485,37 @@ mod tests {
         assert_eq!(group.changes[0].name.as_deref(), Some("Ann"));
         assert_eq!(group.changes[1].entry.as_deref(), Some("drummer"));
         assert_eq!(group.changes[1].name.as_deref(), Some("Bob"));
+        assert_eq!(
+            group.changes[0].credit_group.as_deref(),
+            Some(""),
+            "ADR 0378 item 17: the UI needs the group of a credit to show the name of its role. Fix match_changes in crates/core/src/review.rs."
+        );
+    }
+
+    #[test]
+    fn a_changed_role_has_the_group_before_the_change() {
+        let credit = |role: &str, group: &str| {
+            feed(&format!(
+                "<podcast:person role=\"{role}\" group=\"{group}\">Ann</podcast:person>\n"
+            ))
+        };
+        let review = run(
+            &credit("editor", "video-post-production"),
+            &credit("vocalist", "music"),
+        );
+        let role = review.fields[0]
+            .changes
+            .iter()
+            .find(|c| c.path == "role")
+            .expect("a change of the role");
+        assert_eq!(role.credit_group.as_deref(), Some("music"));
+        assert_eq!(
+            role.old_credit_group.as_deref(),
+            Some("video-post-production"),
+            "musicindex ADR 0162 R-LANG-10 item 5: the old group selects the name of the old role. Fix match_changes in crates/core/src/review.rs."
+        );
+        let same = run(&credit("editor", "writing"), &credit("author", "writing"));
+        assert_eq!(same.fields[0].changes[0].old_credit_group, None);
     }
 
     #[test]
@@ -2473,6 +2539,10 @@ mod tests {
         assert!(!changes.is_empty(), "{:?}", review.fields);
         assert!(changes.iter().all(|c| c.name.is_none()), "{changes:?}");
         assert_eq!(changes[0].entry.as_deref(), Some("Ann"));
+        assert_eq!(
+            changes[0].credit_group, None,
+            "The name of a recipient is not a role."
+        );
     }
 
     #[test]

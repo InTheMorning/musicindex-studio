@@ -24,6 +24,7 @@ import { isTabChange } from './shell.js';
 import { freeFeedFile, makeHostSelection } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { shortKey } from './nostrkey.js';
+import { groupName, roleName } from './roles.js';
 import { onListKey } from './listkeys.js';
 import {
   recipientKey, recipientRow, addWalletSections, walletBodyOf, personSectionTitle, personSectionLine, breakParts, addressLines, lnaddressOf, suggestionField, OTHER_ADDRESS, walletActions, WALLET_TYPES, addressProblem, addressField, takeOtherType, ADDRESS_HINTS, refreshLookups,
@@ -31,7 +32,7 @@ import {
   walletSheetReady, recipientLabel,
 } from './recipients.js';
 import {
-  personFeedSection, personFeedSheet, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker, knownPersonFeeds,
+  personFeedSection, personFeedSheet, personFeedRowText, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker, knownPersonFeeds,
   peopleFeedHint, personFeedConfirmHint,
   peopleSections, peopleEmpty, peopleServerNote, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
@@ -704,7 +705,10 @@ function FeedChecks({ rows, setRows, empty, separate = false }) {
 function OperationForm({ kind, person, groups, rows: startRows, feeds, go }) {
   const adding = kind === 'add_to_releases';
   const [fields, setFields] = useState(() => sheetStart(kind, person, groups));
-  const [rows, setRows] = useState(adding ? null : startRows);
+  const [chosen, setRows] = useState(adding ? null : startRows);
+  // The lines come at each draw, because the name of a role can come later.
+  const lines = new Map((startRows || []).map((row) => [row.id, row.lines]));
+  const rows = adding || !chosen ? chosen : chosen.map((row) => ({ ...row, lines: lines.get(row.id) ?? row.lines }));
   const [line, setLine] = useState('');
   const [previewError, setPreviewError] = useState(null);
   const { busy, error, run } = useAction();
@@ -747,7 +751,7 @@ function OperationForm({ kind, person, groups, rows: startRows, feeds, go }) {
           ${check('payee', t('peoplepages-as-a-payee'))}
           ${fields.payee && html`<${Field} id="op-percent" label=${t('peoplepages-percentage')} type="number" min="1" max="99" step="1"
             hint=${t('peoplepages-the-share-of-the-payee')} value=${fields.percent} onInput=${(e) => set({ percent: e.target.value })} />`}
-          ${check('credit', t('peoplepages-as-a-credit'), person.usual_role || undefined)}
+          ${check('credit', t('peoplepages-as-a-credit'), roleName(person.usual_role, person.usual_group) || undefined)}
           ${html`<${FeedCheckRow} title=${t('peoplepages-support-link')} checked=${fields.supportLink !== ''}
             onChange=${() => set({ supportLink: fields.supportLink === '' ? (supportChoices(person)[0] || [''])[0] : '' })} />`}
           ${fields.supportLink !== '' && html`<${ChoiceSelect} id="op-support" label=${t('peoplepages-link')} value=${fields.supportLink}
@@ -881,8 +885,8 @@ function PersonFeedSheet({ person, connectors, feeds, go, onMade, onClose }) {
         </section>
         ${groups.map((group, i) => html`<section class="page-section" key=${i}><h2>${group.title}</h2>
           <div class="group rows">${group.rows.map((row, j) => row.field == null
-            ? html`<div class="link-row static" key=${j}><span class="text"><span class="label">${row.title}</span><span class="summary">${row.text}</span></span></div>`
-            : html`<${FeedCheckRow} key=${j} title=${row.title} text=${row.text}
+            ? html`<div class="link-row static" key=${j}><span class="text"><span class="label">${row.title}</span><span class="summary">${personFeedRowText(row)}</span></span></div>`
+            : html`<${FeedCheckRow} key=${j} title=${row.title} text=${personFeedRowText(row)}
                 checked=${row.checked} onChange=${() => toggle(i, j)} />`)}</div>
         </section>`)}
         </fieldset>
@@ -1730,7 +1734,7 @@ function CreditAddForm({ person, feedId, title, position, onMade, close }) {
     onMade(made.id);
     close();
   });
-  const roleLine = [role, group].filter((text) => text).join(' · ');
+  const roleLine = [roleName(role, group), groupName(group)].filter(Boolean).join(' · ');
   return html`<div class="body">
       <p class="hint">${position && html`<strong>${position}</strong> `}${creditAddNote(person.name, title)}</p>
       <div class="group rows"><${RoleMenu} id="credit-role" label=${t('peoplepages-role')} role=${role} group=${group}

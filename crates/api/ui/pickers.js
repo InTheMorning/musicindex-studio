@@ -372,17 +372,21 @@ function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }
   const [query, setQuery] = useState(start || '');
   const fields = useFieldList({ id: 'find-one-query', value: query, setValue: setQuery });
   const search = useLookup(fields.query, '/musicindex/search');
-  const [options, setOptions] = useState(null);
+  // The page keeps the answer and not its choices, so a role in a choice gets
+  // its name at each draw.
+  const [answer, setAnswer] = useState(null);
+  const options = answer && choices(...answer);
   const [problem, setProblem] = useState(null);
   const [none, setNone] = useState(false);
   const open = async (row, isFeed) => {
     setProblem(null);
     setNone(false);
     try {
-      const list = choices(await api(`/musicindex/values/${encodeURIComponent(row.feed_guid)}${credits ? '?credits=true' : ''}`), isFeed ? row : null, row);
+      const found = [await api(`/musicindex/values/${encodeURIComponent(row.feed_guid)}${credits ? '?credits=true' : ''}`), isFeed ? row : null, row];
+      const list = choices(...found);
       if (list.length === 1) onPick(list[0].values);
       else if (list.length === 0) setNone(true);
-      else setOptions(list);
+      else setAnswer(found);
     } catch (e) {
       setProblem(e);
     }
@@ -398,6 +402,6 @@ function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }
       ${options !== null && html`<div class="group rows">${options.map((option) => html`<button class="link-row" type="button" key=${option.id} onClick=${() => onPick(option.values)}>
         <span class="text"><span class="label">${option.title}</span><span class="summary">${option.line}</span></span></button>`)}</div>`}
     </div>
-    <footer>${options !== null && html`<button class="button" type="button" onClick=${() => setOptions(null)}>${t('pickers-back')}</button>`}
+    <footer>${options !== null && html`<button class="button" type="button" onClick=${() => setAnswer(null)}>${t('pickers-back')}</button>`}
       <button class="button" type="button" onClick=${onCancel}>${t('pickers-cancel')}</button></footer>`;
 }

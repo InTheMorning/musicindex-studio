@@ -1,4 +1,5 @@
 // The model of the People area (ADR 0203, task 065a).
+import { setRoleNames } from '../ui/roles.js';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -11,10 +12,20 @@ import {
   nicknameBody, afterNicknameSave,
   addressErrorView,
   profileRows, linkSection, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
-  personFeedSection, personFeedSheet, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker, peopleFeedHint,
+  personFeedSection, personFeedSheet, personFeedRowText, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker, peopleFeedHint,
 } from '../ui/people.js';
 import { shortKey } from '../ui/nostrkey.js';
 import { pageSequence, tierError } from '../ui/pages.js';
+
+// The names of the role list, as the core gives them to the page.
+// The name of "Editor" is different for each of its two groups.
+const ROLE_NAMES = ['Host', 'Vocalist', 'Bassist', 'Producer', 'Editor'];
+setRoleNames({
+  role: (role, group) => (role.toLowerCase() === 'editor' && group === 'video post-production' ? 'Film editor'
+    : role === 'monteur' ? 'Film editor'
+    : ROLE_NAMES.find((name) => name.toLowerCase() === role.toLowerCase())),
+  group: (group) => (group === 'video-post-production' ? 'Video Post-Production' : undefined),
+});
 
 test('Profile has only the feed check row (ADR 0294 items 1 and 2)', () => {
   const person = { feeds: 1, places: [{ feed_id: 4, places: [
@@ -1717,7 +1728,7 @@ test('the blocks of a credit with a picture and an information address (ADR 0203
   const blocks = differenceBlocks(entry, 'DuhLaurien', { medium: 'music' });
   assert.deepEqual(blocks, [{
     place: 'Neon Diner',
-    what: 'Credit · Vocals · information address',
+    what: 'Credit · vocals · information address',
     lines: [
       { label: 'In the release', value: 'None', old: true },
       { label: 'DuhLaurien', value: 'https://duhlaurien.example', old: false },
@@ -1725,7 +1736,7 @@ test('the blocks of a credit with a picture and an information address (ADR 0203
   }]);
   const both = { findings: [{ ...entry.findings[0], img: true, feed_img: 'https://old.example/a.jpg', person_img: 'https://a.example/a.jpg' }] };
   const two = differenceBlocks(both, 'DuhLaurien', { medium: 'musicl' });
-  assert.deepEqual(two.map((b) => b.what), ['Credit · Vocals · picture', 'Credit · Vocals · information address']);
+  assert.deepEqual(two.map((b) => b.what), ['Credit · vocals · picture', 'Credit · vocals · information address']);
   assert.equal(two[0].lines[0].label, 'In the playlist');
   assert.equal(two[0].lines[0].value, 'https://old.example/a.jpg');
 });
@@ -2052,7 +2063,7 @@ test('a long list of a sheet starts closed, and each sheet takes the values of a
   const joined = creditChoices({ ...feed, credits: [{ name: 'ANNA ', role: 'vocalist' }] });
   assert.deepEqual(joined.map((row) => [row.values.name, row.values.role]), [['Anna', 'vocalist']], WHY);
   const withCredits = creditChoices({ ...feed, credits: [{ name: 'Anna', role: 'vocalist' }, { name: 'Bo', role: 'bassist', group: 'Music', npub: 'npub1bo' }, { name: 'Cy', role: null }] });
-  assert.deepEqual(withCredits.map((c) => [c.title, c.line]), [['Anna', 'vocalist'], ['Bo', 'bassist'], ['Cy', 'No role']], 'ADR 0146 item 8');
+  assert.deepEqual(withCredits.map((c) => [c.title, c.line]), [['Anna', 'Vocalist'], ['Bo', 'Bassist'], ['Cy', 'No role']], 'ADR 0146 item 8');
   assert.equal(withCredits[0].values.role, 'vocalist', 'ADR 0146 item 8: the row keeps the role');
   assert.equal(withCredits[0].values.href, 'https://a.example', 'ADR 0146 item 8');
   assert.deepEqual(withCredits[1].values, { name: 'Bo', role: 'bassist', group: 'Music', npub: 'npub1bo' }, 'ADR 0146 item 8');
@@ -2172,8 +2183,8 @@ test('where this person is: the summary in words and one line for each place', (
     { kind: 'item', guid: 'b', title: 'Night Song', number: 2, pays: true, percent: 10, roles: ['vocalist'] },
     { kind: 'item', guid: 'c', title: 'Low Tide', number: 3, pays: false, percent: null, roles: ['vocalist'] },
   ];
-  assert.equal(whereSummary(places, 'release'), 'Paid on the release and 2 tracks · Credited as host and vocalist on the release and 2 tracks');
-  assert.equal(whereSummary([places[3]], 'release'), 'Credited as vocalist on 1 track');
+  assert.equal(whereSummary(places, 'release'), 'Paid on the release and 2 tracks · Credited as Host and Vocalist on the release and 2 tracks');
+  assert.equal(whereSummary([places[3]], 'release'), 'Credited as Vocalist on 1 track');
   assert.deepEqual(whereLine(places[0], 'release'), { label: 'Release', detail: '15.0\u00a0% split · Host' });
   assert.deepEqual(whereLine(places[1], 'release'), { label: "1 It's Christmastime Again!", detail: '15.0\u00a0% split' });
   assert.deepEqual(whereLine(places[3], 'release'), { label: '3 Low Tide', detail: 'Vocalist' });
@@ -2744,8 +2755,8 @@ test('the preview updates credit hints and keeps explicit selections', () => {
     { feed_id: 1, points_elsewhere: false }, { feed_id: 2, points_elsewhere: false },
   ]);
   assert.deepEqual(preview[2].rows.map(({ checked, text }) => [checked, text]), [[true, null], [false, null]]);
-  assert.equal(preview[1].rows[0].text, 'editor · Video Post-Production');
-  assert.equal(preview[3].rows[0].text, 'Node address · account 42');
+  assert.equal(personFeedRowText(preview[1].rows[0]), 'Film editor · Video Post-Production', 'musicindex ADR 0162 R-LANG-10 items 4 and 5: show the name of the list for the group of the credit. Fix personFeedRowText in crates/api/ui/people.js.');
+  assert.equal(personFeedRowText(preview[3].rows[0]), 'Node address · account 42');
 });
 
 test('the person feed sheet names each release with no copy', () => {
@@ -2817,4 +2828,31 @@ test('a change set for a person feed outside the collection has its own words (A
     'Link the credits of Ann to the person feed and review 2 feeds.');
   assert.equal(changeTitle({ kind: 'link_person_feed', target: { feed_id: 4, new: true } }), 'Make a Person Feed');
   assert.equal(changeTitle({ kind: 'link_person_feed', target: { feed_id: 4, new: false } }), 'Add to the Person Feed');
+});
+
+test('two forms of one role give one name, and the usual role comes first', async () => {
+  const { roleText } = await import('../ui/people.js');
+  assert.equal(roleText(['Producer', 'Vocalist', 'vocalist', 'Field Recordist'], ' VOCALIST '), '[Vocalist], Producer, Field Recordist',
+    'musicindex ADR 0162 R-LANG-10 items 4 and 6: use roleNamesOf in roleText of crates/api/ui/people.js.');
+  assert.equal(roleText(['Film editor'], 'monteur'), 'Film editor', 'musicindex ADR 0162 R-LANG-10 item 2: compare the feed values, not the shown names. Fix roleText in crates/api/ui/people.js.');
+});
+
+test('a person row, a member row and a picker row show the name of the usual role', async () => {
+  const { memberRowLine, creditPickRows } = await import('../ui/people.js');
+  const person = { id: 1, name: 'Ann', usual_role: 'vocalist', usual_group: 'music', keys: [], wallets: [] };
+  const why = 'musicindex ADR 0162 R-LANG-10 item 4: use roleName in crates/api/ui/people.js.';
+  assert.equal(personRow(person).lines[0], 'Vocalist', why);
+  assert.equal(memberRowLine({ ...person, in_credits: false }), 'Vocalist · Only in Studio', why);
+  const [row] = creditPickRows([person], []);
+  assert.equal(row.line, 'Vocalist', why);
+  assert.equal(row.credit.role, 'vocalist', 'musicindex ADR 0162 R-LANG-10 item 2: the credit keeps the feed value.');
+});
+
+test('a different role of an open credit shows its name, or the text of the feed when the two names are the same', async () => {
+  const { creditFillText } = await import('../ui/people.js');
+  const credit = { role: 'Vocalist', group: 'video-post-production' };
+  assert.equal(creditFillText(credit, 'role', 'producer'), 'Producer');
+  assert.equal(creditFillText(credit, 'role', 'vocalist'), 'vocalist');
+  assert.equal(creditFillText({ role: null, group: null }, 'group', 'video-post-production'), 'Video Post-Production');
+  assert.equal(creditFillText(credit, 'name', 'producer'), 'producer');
 });

@@ -9,24 +9,10 @@
 //! `find_group` of the crate is the only comparison of a feed group with the
 //! list (R-LANG-10 item 4). The UI gets its result from [`find`].
 
-pub use musicindex_language::credit_roles::{find_group, groups, groups_of};
+pub use musicindex_language::credit_roles::{find_group, groups, groups_of, role_name};
 
-use musicindex_language::Language;
-use musicindex_language::credit_roles::{RoleGroup, role_name};
+use musicindex_language::credit_roles::RoleGroup;
 use serde::Serialize;
-
-/// The role of a feed for a sentence. `group` is the group in the feed.
-///
-/// An English sentence shows the role as the feed has it. The letter case of
-/// a listed role in English is an open choice of the operator (musicindex
-/// ADR 0162 R-LANG-10 item 4, task 381).
-pub(crate) fn shown_role(role: &str, group: Option<&str>, language: Language) -> String {
-    if language == Language::En {
-        role.to_owned()
-    } else {
-        role_name(role, group, language)
-    }
-}
 
 /// The form that Studio writes in a feed: lowercase text with no space at
 /// each end (ADR 0112 item 5).
@@ -113,23 +99,6 @@ pub fn find(role: &str, group: &str) -> Found {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_role_in_a_sentence_uses_the_feed_group_and_keeps_an_unknown_role() {
-        assert_eq!(shown_role("vocalist", None, Language::En), "vocalist");
-        assert_eq!(
-            shown_role("Field Recordist", Some("music"), Language::Fr),
-            "Field Recordist"
-        );
-        for group in groups_of("editor") {
-            let role = group.roles.iter().find(|role| role.name == "Editor");
-            assert_eq!(
-                Some(shown_role("editor", Some(&wire(group.name)), Language::Fr)),
-                role.map(|role| role.shown_name(Language::Fr)),
-                "musicindex ADR 0162 R-LANG-10 item 5: the feed group selects the name of Editor. Give the group to role_name."
-            );
-        }
-    }
 
     #[test]
     fn a_group_with_hyphens_or_no_period_finds_its_menu_entry() {

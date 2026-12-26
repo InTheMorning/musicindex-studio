@@ -17,7 +17,7 @@ import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useLookup, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { onListKey, onTreeKey } from './listkeys.js';
-import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
+import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillText, creditFillValue, creditFillNote, creditFillNoteText, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { useAskConfirm } from './inboxpage.js';
@@ -296,7 +296,7 @@ function CreditIndexFill({ person, onChange, children }) {
   const renderReplacement = (field) => {
     const row = replacements.find((item) => item.id === field);
     if (!row || creditFillRows(person, { [field]: row.value })[0]?.action !== 'replace') return null;
-    return html`<div class="link-row static"><span class="text"><span class="summary" data-fit-allow-break>${row.value}</span></span>
+    return html`<div class="link-row static"><span class="text"><span class="summary" data-fit-allow-break>${creditFillText(person, field, row.value, replacements.find((item) => item.id === 'group')?.value ?? person.group)}</span></span>
       <button class="button action" type="button" onClick=${() => {
         onChange({ ...person, [field]: creditFillValue(person, row) });
         setReplacements((current) => current.filter((item) => item.id !== field));

@@ -1611,6 +1611,7 @@ pub fn write_list(
             .peekable();
         if credits.peek().is_none() {
             let (role, group) = member_role(person);
+            let role = roles::role_name(&role, Some(&group), language);
             lines.push(text::text(
                 language,
                 "person-write-page-new-credit",
@@ -1618,10 +1619,7 @@ pub fn write_list(
                     ("page", Value::Text(&page.title)),
                     ("name", Value::Text(&sheet.name)),
                     ("article", Value::Text(article(&role))),
-                    (
-                        "role",
-                        Value::Text(&crate::roles::shown_role(&role, Some(&group), language)),
-                    ),
+                    ("role", Value::Text(&role)),
                 ],
             ));
         } else if credits.any(|entry| link.changes(&entry.value)) {
@@ -1926,7 +1924,7 @@ fn credit_offers(
                 .role
                 .as_deref()
                 .and_then(optional_text)
-                .map(|role| crate::roles::shown_role(role, credit.group.as_deref(), language));
+                .map(|role| roles::role_name(role, credit.group.as_deref(), language));
             let mut values = vec![
                 ("release", Value::Text(&release)),
                 ("name", Value::Text(&person.name)),

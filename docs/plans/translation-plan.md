@@ -76,10 +76,13 @@ each text that is not in the file.
 - Stored names: Studio translates "Main collection" and "Temporary area" when it shows them. This applies only while
   the stored name is the unchanged default. A name that the user changed shows as stored. The choice covers only
   these two names.
+- Listed roles in English: each place shows the name of the list, for example "Vocalist" for `vocalist`
+  (R-LANG-10 item 4). A role that is not in the list shows as the feed gives it.
+- French role names: a neutral form such as "Vocaliste", or the two forms such as "Invité / Invitée" (R-LANG-10
+  item 9).
 
-Task 381 builds the two choices. These points stay open:
+Task 381 builds the first three choices. This work stays open:
 
-- The capitals of a listed role in English (R-LANG-10 item 4). The role lines of `people.js`,
-  `peoplepages.js` and `review.js`, and the credit pickers of `editor.js`, wait for this choice. They show the word
-  of the feed.
-- The masculine French form (R-LANG-10 item 9). The French names of the roles are drafts.
+- The neutral French names wait for a new pin of musicindex-lib. Some names become longer. Thus the role menus get a fit
+  check in French after the pin.
+- [Finding 242](../reviews/2026-11-23-ui-findings.md) needs a correction before the first French page file.

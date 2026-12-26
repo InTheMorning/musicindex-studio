@@ -65,6 +65,76 @@ export function roleFinder(send) {
   };
 }
 
+// The names of the list for the lines and sentences of the page (musicindex
+// ADR 0162 R-LANG-10 item 4). `app.js` gives the source one time for the page.
+// With no source, and until the core answers, a text of the feed shows.
+let nameSource = null;
+export function setRoleNames(source) { nameSource = source; }
+
+// The shown name of a role of a feed. `group` is the group of the credit, and
+// it selects the name of a role that more than one group has (item 5). A role
+// that is not of the list shows as the feed gives it (item 6).
+export function roleName(role, group = null) {
+  const text = trimmed(role);
+  return text === '' ? '' : (nameSource?.role(text, group) ?? text);
+}
+
+export function groupName(group) {
+  const text = trimmed(group);
+  return text === '' ? '' : (nameSource?.group(text) ?? text);
+}
+
+// The shown names of a list of roles, each name one time.
+export const roleNamesOf = (roles) => [...new Set((roles || []).map((role) => roleName(role)).filter(Boolean))];
+
+const entryOf = (list, found) => {
+  const group = found?.choice && list.find((g) => g.name === found.choice.group);
+  return group ? { group, role: group.roles.find((r) => r.name === found.choice.role) } : null;
+};
+
+// The source of the names. A name that the core did not give yet goes into
+// one request with the other names of the draw. `changed` then draws the page
+// again. After a failed request the text of the feed stays, and a later draw
+// asks again.
+export function roleNames(loadList, finder, changed) {
+  let list = [];
+  let batch = null;
+  const waiting = new Set();
+  const answer = async (credits) => {
+    try {
+      list = await loadList();
+      if (list.length === 0) return;
+      await finder.ask([...credits.values()].filter((c) => finder.get(c.role, c.group) === undefined));
+      changed();
+    } catch {
+      // The text of the feed stays.
+    } finally {
+      for (const key of credits.keys()) waiting.delete(key);
+    }
+  };
+  const find = (role, group) => {
+    const found = list.length > 0 ? finder.get(role, group) : undefined;
+    const key = creditKey(role, group);
+    if (found === undefined && !waiting.has(key)) {
+      if (batch === null) {
+        const credits = new Map();
+        batch = credits;
+        Promise.resolve().then(() => { batch = null; return answer(credits); });
+      }
+      waiting.add(key);
+      batch.set(key, { role, group });
+    }
+    return found;
+  };
+  return {
+    role: (role, group) => entryOf(list, find(role, group))?.role.shown,
+    group: (group) => {
+      const found = find('', group);
+      return found && list.find((g) => g.name === found.group)?.shown;
+    },
+  };
+}
+
 // The value of the menu: `group|role` of the list entry, `other` for a role
 // that is not of the list, and empty text for no role. `found` is the answer
 // of the core for the credit.
@@ -137,7 +207,7 @@ export function groupChoice(group, list, found) {
 export function roleSummary(role, group, list, found = NOT_FOUND) {
   const known = list.find((g) => g.name === found.group);
   const sent = known ? known.shown : trimmed(group);
-  const entry = found.choice && list.find((g) => g.name === found.choice.group);
-  if (entry) return `${entry.roles.find((r) => r.name === found.choice.role).shown} · ${sent || entry.shown}`;
+  const entry = entryOf(list, found);
+  if (entry) return `${entry.role.shown} · ${sent || entry.group.shown}`;
   return [trimmed(role), sent].filter(Boolean).join(' · ');
 }

@@ -840,7 +840,10 @@ fn new_credits_follow_item_scope_declines_and_other_feed_links() {
     let rows = new();
     assert_eq!(rows.len(), 1, "{elsewhere:?}");
     assert_eq!(rows[0].feed_id, another);
-    assert_eq!(rows[0].text, "Another credits Ann as vocalist");
+    assert_eq!(
+        rows[0].text, "Another credits Ann as Vocalist",
+        "musicindex ADR 0162 R-LANG-10 item 4: give the role through roles::role_name in crates/core/src/person_feed.rs."
+    );
     let decline = |release| person_feed::decline_credit(&studio.collection, studio.person, release);
     let invalid = decline(elsewhere).unwrap_err();
     assert_eq!(

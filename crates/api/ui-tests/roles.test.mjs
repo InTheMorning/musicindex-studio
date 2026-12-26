@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NOT_FOUND, creditKey, roleFinder, menuChoice, roleChoice, fromChoice, groupChoice, roleOptions, roleSummary } from '../ui/roles.js';
+import { NOT_FOUND, creditKey, roleFinder, menuChoice, roleChoice, fromChoice, groupChoice, roleOptions, roleSummary, roleNames } from '../ui/roles.js';
 
 const list = (shown) => [
   ['Music', ['Band', 'Vocalist', 'Musician']],
@@ -152,4 +152,55 @@ test('the menu "Group" selects the group of the feed, also when the list does no
   assert.deepEqual(groupChoice('', SHOWN, NOT_FOUND), { value: '', options: list });
   assert.deepEqual(groupChoice('Music', SHOWN, undefined), { value: 'Music', options: list }, 'A selected group is not a second option before the answer.');
   assert.deepEqual(groupChoice(' Birds ', SHOWN, NOT_FOUND), { value: 'Birds', options: [...list, ['Birds', 'Birds']] });
+});
+
+test('the names of one draw go in one request, then the page draws again', async () => {
+  const { finder, sent, turn } = heldFinder();
+  let draws = 0;
+  const names = roleNames(async () => SHOWN, finder, () => { draws += 1; });
+  const draw = () => [names.role('editor', 'video-post-production'), names.role('Field Recordist', null), names.group('writing')];
+  assert.deepEqual(draw(), [undefined, undefined, undefined], 'The text of the feed shows until the core answers.');
+  draw();
+  await turn();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].credits.length, 3);
+  draw();
+  await turn();
+  assert.equal(sent.length, 1, 'A draw during a request must not send the request again. Fix roleNames in crates/api/ui/roles.js.');
+  sent[0].resolve([VERA_FOUND, NOT_FOUND, { choice: null, group: 'Writing' }]);
+  await turn();
+  assert.equal(draws, 1);
+  assert.deepEqual(draw(), ['[Editor]', undefined, '[Writing]'], 'musicindex ADR 0162 R-LANG-10 items 4 and 6.');
+  const video = [{ name: 'Writing', shown: 'Writing', roles: [{ name: 'Editor', shown: 'Text editor' }] },
+    { name: 'Video Post-Production', shown: 'Video', roles: [{ name: 'Editor', shown: 'Film editor' }] }];
+  const two = roleNames(async () => video, finder, () => {});
+  finder.addList(video);
+  two.role('Editor', 'Writing');
+  await turn();
+  assert.deepEqual([two.role('Editor', 'Writing'), two.role('Editor', 'Video Post-Production')], ['Text editor', 'Film editor'],
+    'musicindex ADR 0162 R-LANG-10 item 5: the group of the credit selects the name. Fix roleNames in crates/api/ui/roles.js.');
+  await turn();
+  assert.equal(sent.length, 1);
+});
+
+test('a failed request for the names keeps the text of the feed, and a later draw asks again', async () => {
+  const { finder, sent, turn } = heldFinder();
+  let draws = 0;
+  let list = [];
+  const names = roleNames(async () => list, finder, () => { draws += 1; });
+  names.role('editor', 'writing');
+  await turn();
+  assert.equal(sent.length, 0, 'An empty list has no name to find.');
+  list = SHOWN;
+  names.role('editor', 'writing');
+  await turn();
+  sent[0].reject(new Error('no connection'));
+  await turn();
+  assert.equal(draws, 0, 'A draw after a failure would send requests without an end.');
+  assert.equal(names.role('editor', 'writing'), undefined);
+  await turn();
+  sent[1].resolve([found('Writing', 'Editor')]);
+  await turn();
+  assert.equal(names.role('editor', 'writing'), '[Editor]');
+  assert.equal(draws, 1);
 });

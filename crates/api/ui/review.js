@@ -12,6 +12,7 @@ import { liveKey } from './live.js';
 import { displayDateTime } from './datetime.js';
 import { profileName, keyWarning, openLabel } from './people.js';
 import { percentages, percentText, isFee, recipientLabel, WALLET_TYPES, NODE_ADDRESS } from './recipients.js';
+import { groupName, roleName } from './roles.js';
 import { t } from './text.js';
 
 const rowText = (row) => row.parts.map((part) => part.text).join('');
@@ -236,13 +237,14 @@ function brief(value) {
   if (typeof value === 'string') return pendingText(value);
   if (!value || typeof value !== 'object') return '';
   for (const key of ['name', 'title', 'url', 'address', 'role', 'guid']) {
-    if (typeof value[key] === 'string' && value[key]) return pendingText(value[key]);
+    if (typeof value[key] === 'string' && value[key]) return key === 'role' ? roleName(value.role, value.group) : pendingText(value[key]);
   }
   return '';
 }
 
 // The text of a value. A key shows its profile name and its short key.
-export function valueText(value, path, profiles, short = false) {
+// `group` is the group of the credit of a role.
+export function valueText(value, path, profiles, short = false, group = null) {
   if (value === null || value === undefined || value === '') return t('review-none');
   if (lastKey(path) === 'npub' && typeof value === 'string') {
     const name = profileName(value, profiles);
@@ -253,6 +255,8 @@ export function valueText(value, path, profiles, short = false) {
   // "Detailed" shows it in full (UI finding 150).
   if (lastKey(path) === 'address' && NODE_ADDRESS.test(value)) return shortKey(value);
   if (lastKey(path) === 'recipient_type') return typeWord(value);
+  if (lastKey(path) === 'role') return roleName(value, group);
+  if (lastKey(path) === 'group') return groupName(value);
   if (typeof value === 'object') return brief(value) || JSON.stringify(value);
   if (TIME_KEYS.has(lastKey(path))) return localTime(String(value)) ?? String(value);
   return pendingText(String(value));
@@ -293,13 +297,27 @@ function rowsOf(group, change, profiles) {
   }));
 }
 
+// The name of the entry of a change. The core gives `credit_group` when the
+// entry is the role of a credit.
+const entryName = (change) => (typeof change.credit_group === 'string' ? roleName(change.entry, change.credit_group) : change.entry);
+
 // The word of the entry of a change. A credit outside a group of its own
 // name gives its name and its role, for example "DuhLaurien · vocalist" in a
 // track. A credits group already names the person in its heading.
 function entryWord(group, change) {
-  if (group.kind !== 'credits' && change.name && change.entry) return `${change.name} · ${change.entry}`;
-  return change.entry || null;
+  if (group.kind !== 'credits' && change.name && change.entry) return `${change.name} · ${entryName(change)}`;
+  return entryName(change) || null;
 }
+
+// The shown text of the old value and of the new value of a change.
+const changeTexts = (change, path, profiles) => ({
+  old: isPlaceholder(path, change.old) ? t('review-none') : valueText(change.old, path, profiles, false, change.old_credit_group ?? change.credit_group),
+  new: valueText(change.new, path, profiles, false, change.credit_group),
+});
+// Two forms of one role or one group have one name. The page then shows the
+// text of the feed, so that the user sees the change.
+const oneName = (change, path, texts) => ['role', 'group'].includes(lastKey(path)) && texts.old === texts.new
+  && Boolean(change.old) && Boolean(change.new);
 
 // The row of one change: its label, its text and its warning or null.
 export function changeRow(group, change, profiles, zone) {
@@ -311,10 +329,10 @@ export function changeRow(group, change, profiles, zone) {
   const valuePath = field && !change.path ? group.name : change.path;
   let text;
   if (change.op === 'changed') {
-    const oldText = isPlaceholder(valuePath, change.old) ? t('review-none') : valueText(change.old, valuePath, profiles);
+    const texts = changeTexts(change, valuePath, profiles);
     text = isPlaceholder(valuePath, change.new)
       ? t('review-set-when-the-feed-has')
-      : t('review-old-and-new', { old: oldText, new: valueText(change.new, valuePath, profiles) });
+      : t('review-old-and-new', oneName(change, valuePath, texts) ? { old: change.old, new: change.new } : texts);
   } else {
     const verb = change.op === 'added' ? t('review-added') : t('review-removed');
     const value = change.op === 'added' ? change.new : change.old;
@@ -345,12 +363,14 @@ export function groupLabel(group) {
   }
 }
 
-// Each set has more than two changes of one path with one new value (ADR 0246 item 4).
+// Each set has more than two changes of one path with one new value (ADR 0246
+// item 4). One role with two shown names is two values.
 function cluster(group) {
   const sets = new Map();
   group.changes.forEach((c, i) => {
     if (c.op !== 'changed' || c.path === '') return;
-    const id = `${c.path}\u0000${JSON.stringify(c.new)}`;
+    const name = lastKey(c.path) === 'role' ? roleName(c.new, c.credit_group) : null;
+    const id = `${c.path}\u0000${JSON.stringify([c.new, name])}`;
     if (!sets.has(id)) sets.set(id, []);
     sets.get(id).push(i);
   });
@@ -373,9 +393,10 @@ export function fieldRows(groups, profiles) {
     const summaryFor = (indexes) => {
       const change = group.changes[indexes[0]];
       const values = { count: indexes.length, noun, word: pathWordInSentence(change.path) };
+      const forms = indexes.map((i) => group.changes[i]).some((c) => oneName(c, c.path, changeTexts(c, c.path, profiles)));
       return change.new === null || change.new === undefined || change.new === ''
         ? t('review-entries-lose-the', values)
-        : t('review-entries-get-the', { ...values, value: valueText(change.new, change.path, profiles, true) });
+        : t('review-entries-get-the', { ...values, value: forms ? change.new : valueText(change.new, change.path, profiles, true, change.credit_group) });
     };
     const otherSet = sets
       .filter((indexes) => !equalSets.includes(indexes))
@@ -413,7 +434,7 @@ export function fieldRows(groups, profiles) {
     let more = null;
     if (otherSet && otherSet.length > 2) {
       const rest = otherSet.slice(2).map((i) => group.changes[i]);
-      const restNames = rest.map((c) => c.entry).filter(Boolean);
+      const restNames = rest.map(entryName).filter(Boolean);
       const count = t('review-more-entries', { count: rest.length, noun });
       more = {
         summary: restNames.length === rest.length ? labelValue(count, restNames.join(', ')) : count,
@@ -498,8 +519,10 @@ function mergeEntryParts(entry, key, context) {
   }
   const field = ['name', 'title', 'url', 'address', 'role', 'guid'].find((name) => typeof entry[name] === 'string' && entry[name]);
   if (!field) return { text: mergeFieldTexts(entry, key, context).join(', ') || t('review-no-name'), used: Object.keys(entry) };
+  const role = context.feedRole ? entry.role : roleName(entry.role, entry.group);
+  if (field === 'role') return { text: role, used: [field] };
   const name = pendingText(entry[field]);
-  return entry.role && field !== 'role' ? { text: withDetail(name, entry.role), used: [field, 'role'] } : { text: name, used: [field] };
+  return entry.role ? { text: withDetail(name, role), used: [field, 'role'] } : { text: name, used: [field] };
 }
 
 // The texts of an entry, from the shortest to the longest. The last one gives
@@ -515,16 +538,24 @@ const ENTRY_TEXTS = [
 
 // `other` is the list of the other side. An entry gets the shortest text that
 // no different entry there has, so that the user can compare the two sides.
-function mergeEntryText(entry, key, context, other) {
+function mergeEntryText(entry, key, context, own, other) {
   const longest = ENTRY_TEXTS.at(-1);
   if (context.full) return longest(entry, key, context);
   const different = other.filter((found) => JSON.stringify(found) !== JSON.stringify(entry));
-  const textOf = ENTRY_TEXTS.find((of) => different.every((found) => of(found, key, context) !== of(entry, key, context)));
-  return (textOf || longest)(entry, key, context);
+  // Two forms of the role or the group of one person have one name. Each credit
+  // of that person with that name then shows the text of the feed.
+  const shownRole = ({ name, role, group }) => JSON.stringify([name, roleName(role, group), groupName(group)]);
+  const feedCredit = ({ role, group }) => JSON.stringify([role, group]);
+  const same = [...own, ...other].filter((found) => shownRole(found) === shownRole(entry));
+  const feedRole = Boolean(entry.role) && same.some((found) => feedCredit(found) !== feedCredit(entry));
+  const shown = { ...context, feedRole };
+  const textOf = ENTRY_TEXTS.find((of) => different.every((found) => of(found, key, shown) !== of(entry, key, shown)));
+  return (textOf || longest)(entry, key, shown);
 }
 
 // The text of one value. The full text is not shortened.
-const mergeScalar = (key, value, context) => (context.full && key !== 'recipient_type' ? String(value) : valueText(value, key, {}));
+const mergeScalar = (key, value, context) => ((context.full && key !== 'recipient_type') || (context.feedRole && key === 'group')
+  ? String(value) : valueText(value, key, {}));
 
 const isObject = (value) => Boolean(value) && typeof value === 'object';
 function mergeDataText(key, value, context, other = null) {
@@ -532,7 +563,7 @@ function mergeDataText(key, value, context, other = null) {
   if (value === '') return context.full ? t('review-empty') : null;
   if (Array.isArray(value)) {
     const others = Array.isArray(other) ? other.filter(isObject) : [];
-    return value.map((entry) => (isObject(entry) ? mergeEntryText(entry, key, context, others) : mergeScalar(key, entry, context)))
+    return value.map((entry) => (isObject(entry) ? mergeEntryText(entry, key, context, value.filter(isObject), others) : mergeScalar(key, entry, context)))
       .join(', ') || null;
   }
   if (typeof value !== 'object') return mergeScalar(key, value, context);

@@ -23,6 +23,7 @@ The role menus show each role and group in the language of the reader, and a fee
 4. The API gives the shown name of a collection and of a temporary area in the language of the request.
 5. A save of the shown default name stores the English default again.
 6. Compare a feed group with the list only with `find_group` of the crate. `POST /api/v1/roles/find` gives the result to the role menu.
+7. Show a listed role and its group with the names of the list in each place that shows a credit: People, the credit pickers, Review, the merge and the sentences of the core. English also uses these names (R-LANG-10 item 4). The API answers give the group with the role.
 
 ## Acceptance Criteria
 
@@ -33,18 +34,22 @@ Mechanical:
 - "Editor" gets the name of its feed group.
 - A new credit with the role "Editor" and the group `video-post-production` keeps that group at the draft save, and the role menu selects it.
 - A name that the user changed shows as stored.
+- The role `vocalist` shows as "Vocalist", and `chief whistler` shows as the feed gives it.
+- A change between two forms of one role shows the two feed values in Review.
 
 Visual:
 
 - The role menus, the collection list and the file host list show the same English texts as before.
+- The role lines of People, the credit pickers and Review show the names of the list at 1280 px and at 390 px.
 - When the walk asks for the role list in French, the menus show French names and fit at 390 px.
 
 ## Choices, Open For The Operator
 
 Operator choice, 2026-12-26, main session. Each line is open for a reversal:
 
-- An English sentence shows a role as the feed has it, because the capitals are an open choice (R-LANG-10 item 4).
-- The role lines of the People pages, the credit pickers, Review and the merge show the word of the feed until that choice.
+- A role line shows the text of the feed until the answer of the core comes. Then the page draws the line again.
+- When a change has two forms of one role or group, Review shows the feed values, because the two names are equal.
+- The People answers with no group use the first group of the role ([finding 242](../reviews/2026-11-23-ui-findings.md)). The English names are equal in each group.
 - A summary line always shows the group of the feed. The group can be unknown, or it can be a group without the role.
 - The menu "Group" of an other role selects the group of the feed. An unknown group is one more option.
 - The name decides if a collection has the default name. The folder cannot, because a replacement gives the collection a new folder. Thus a different collection that the user names "Main collection" also shows translated.

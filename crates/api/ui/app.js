@@ -61,7 +61,7 @@ import { SignerConnect } from './signer.js';
 import { dropHandlers, watchFileDrags, accountDropResult } from './filedrop.js';
 import { badValuesView, guidText, guidTextKey, reviewCheckToken, reviewGuidBlocked } from './review.js';
 import { useDraft, clearHistories } from './draft.js';
-import { NOT_FOUND, creditKey, roleFinder, menuChoice, fromChoice, roleOptions, groupChoice, rolePlaceholder, otherRole, otherHint, noRoleHint } from './roles.js';
+import { NOT_FOUND, creditKey, roleFinder, roleNames, setRoleNames, menuChoice, fromChoice, roleOptions, groupChoice, rolePlaceholder, otherRole, otherHint, noRoleHint } from './roles.js';
 import { RETRY_DELAYS, findUpload, missingParts, partCount, partRange, receivedBytes } from './upload.js';
 import { canTryAgain, errorStep, noticeParts, pageError, retryHelps, writeFailParts } from './errors.js';
 import {
@@ -1695,21 +1695,29 @@ export function ChoiceSelect({ id, label, value, options, placeholder, hint, onC
 // The role list of musicindex-lib, from the core (ADR 0378 item 14). The UI reads it one time for each page load and
 // keeps it in memory (ADR 0112). A failed read gives an empty list, and the
 // menu then offers only "Other role…".
+// A menu that got the empty list takes the list of a later read.
 let roleListRequest = null;
+let roleList = null;
+function loadRoleList() {
+  roleListRequest ??= api('/roles').then((r) => { foundRoles.addList(r.groups); roleList = r.groups; return r.groups; }, () => { roleListRequest = null; return []; });
+  return roleListRequest;
+}
 export function useRoleList() {
   const [list, setList] = useState(null);
   useEffect(() => {
-    if (roleListRequest === null) {
-      roleListRequest = api('/roles').then((r) => { foundRoles.addList(r.groups); return r.groups; }, () => { roleListRequest = null; return []; });
-    }
     let live = true;
-    roleListRequest.then((groups) => { if (live) setList(groups); });
+    loadRoleList().then((groups) => { if (live) setList(groups); });
     return () => { live = false; };
   }, []);
-  return list;
+  return roleList ?? list;
 }
 
 const foundRoles = roleFinder(async (credits) => (await api('/roles/find', { method: 'POST', body: { credits } })).found);
+
+// The names of the list in each line and sentence (musicindex ADR 0162
+// R-LANG-10 item 4). `App` gives the function that draws the page again.
+let drawPage = () => {};
+setRoleNames(roleNames(loadRoleList, foundRoles, () => drawPage()));
 
 // Gives the function that finds a role and a group in the role list. Its
 // result is `undefined` until the core answers. After a failed request, each
@@ -8613,7 +8621,9 @@ function App() {
   const [bootError, setBootError] = useState(null);
   const [unlockAsk, setUnlockAsk] = useState(null);
   const [epoch, setEpoch] = useState(0);
+  const [, setNameDraws] = useState(0);
   const account = useRef(null);
+  useEffect(() => { drawPage = () => setNameDraws((n) => n + 1); }, []);
   const reload = useCallback(async () => {
     try {
       const next = await authCall('/session', { method: 'GET' });

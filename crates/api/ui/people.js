@@ -8,6 +8,7 @@ import { shortKey } from './nostrkey.js';
 import { feedKind, isPlaylist, isPublisher, isPodcast, isPersonFeed, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches, ROLES } from './shell.js';
 import { sortKey } from './name-keys.mjs';
 import { placesText, recipientLabel, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
+import { groupName, roleName, roleNamesOf } from './roles.js';
 import { nameList, t } from './text.js';
 
 // The People proposals of a draft (ADR 0280 items 2 to 5). These functions
@@ -312,11 +313,18 @@ export function personFeedSheet(values) {
       ...values.npubs.map((key) => row('npubs', shortKey(key), key, t('people-nostr-key'))),
     ] },
     { title: t('people-member-of'), rows: values.member_pages.map((page) =>
-      row('member_pages', page.title, page.feed_id, [page.role, page.group_hint].filter(Boolean).join(' · ') || null)) },
+      ({ ...row('member_pages', page.title, page.feed_id), credit: { role: page.role, group: page.group, group_hint: page.group_hint } })) },
     { title: t('people-credits-it-lists', { count: values.release_count }), rows: values.releases.map((release) =>
       row('releases', release.title, release.feed_id, releaseCreditHint(release.points_elsewhere), !release.points_elsewhere)) },
     { title: t('people-payment'), rows: values.payment ? [row('payment', t('people-tips-go-to', { address: String(values.payment.address) }), true, personFeedPayment(values))] : [] },
   ].filter((group) => group.rows.length);
+}
+
+// The second line of a row of the sheet. The page keeps the rows, so a role
+// gets its name at each draw.
+export function personFeedRowText({ text, credit }) {
+  if (!credit) return text;
+  return [roleName(credit.role, credit.group), groupName(credit.group_hint)].filter(Boolean).join(' · ') || null;
 }
 
 function personFeedPayment({ payment, payment_type }) {
@@ -370,7 +378,8 @@ export function personFeedReview(body, preview) {
 // The row of a person: the title, the lines and the count (ADR 0203 item 37).
 export function personRow(person) {
   const lines = [];
-  if (person.usual_role && person.usual_role.trim()) lines.push(person.usual_role);
+  const role = roleName(person.usual_role, person.usual_group);
+  if (role) lines.push(role);
   const wallets = (person.wallets || []).length;
   if (person.default_address) {
     const more = wallets >= 2 ? ` · ${t('people-wallets-count', { count: wallets })}` : '';
@@ -535,7 +544,7 @@ export function sheetFeeds(places, titles) {
     // Each line names the tracks, or the channel (ADR 0143).
     const where = (places) => ((places || []).length > 0 ? ` · ${placeText(places)}` : '');
     const lines = (place.pays || []).map((key, i) => `${paysText(key)}${where((place.pay_places || [])[i])}`);
-    const roles = (place.roles || []).filter((role) => role !== '');
+    const roles = roleNamesOf(place.roles);
     if (roles.length > 0) lines.push(`${t('people-credited-as-roles', { roles: roles.join(', ') })}${where(place.role_places)}`);
     else if ((place.roles || []).length > 0) lines.push(`${t('people-credited')}${where(place.role_places)}`);
     return { id: place.feed_id, title: titleOf(titles, place.feed_id), lines, checked: true };
@@ -832,7 +841,7 @@ export function creditItemRow(item, titles, feeds = null) {
   const where = creditWhere(item, titles, feeds);
   const lines = [...where.lines];
   // A credit with no places in the index names its roles.
-  if (lines.length === 0 && (item.roles || []).length > 0) lines.push(item.roles.map(capital).join(', '));
+  if (lines.length === 0 && (item.roles || []).length > 0) lines.push(roleNamesOf(item.roles).join(', '));
   if (item.same_name === false) lines.push(t('people-credited-as-quoted', { name: String(item.name) }));
   return { title: where.title, lines };
 }
@@ -969,11 +978,14 @@ export const defaultHint = () => t('people-add-a-recipient-uses-default');
 // The roles of a credit name, with the usual role of the person first and in
 // brackets, when the credit name has that role (ADR 0140 item 7).
 export function roleText(roles, usual) {
-  const lower = (role) => String(role ?? '').trim().toLowerCase();
-  const wanted = lower(usual);
-  const found = wanted === '' ? undefined : roles.find((role) => lower(role) === wanted);
-  if (found === undefined) return roles.join(', ');
-  return [`[${found}]`, ...roles.filter((role) => role !== found)].join(', ');
+  const names = roleNamesOf(roles);
+  // The comparison uses the text of the feed. A role of the user can have the
+  // text of a shown name in a different language.
+  const wanted = String(usual ?? '').trim().toLowerCase();
+  const role = (roles || []).find((r) => String(r).trim().toLowerCase() === wanted);
+  if (!wanted || role === undefined) return names.join(', ');
+  const found = roleName(role);
+  return [`[${found}]`, ...names.filter((name) => name !== found)].join(', ');
 }
 
 // The text of an information address, with no scheme and no last slash.
@@ -1096,7 +1108,7 @@ export function whereSummary(places, kind) {
   const list = places || [];
   const paid = list.filter((p) => p.pays);
   const credited = list.filter((p) => (p.roles || []).length > 0);
-  const roles = [...new Set(credited.flatMap((p) => p.roles))];
+  const roles = roleNamesOf(credited.flatMap((p) => p.roles));
   const parts = [
     paid.length > 0 && t('people-paid-on', whereValues(paid, kind)),
     credited.length > 0 && t('people-credited-as-on', { roles: nameList(roles), ...whereValues(credited, kind) }),
@@ -1116,7 +1128,7 @@ function placeName(place, kind) {
 // the person there (ADR 0203 item 61).
 export function whereLine(place, kind) {
   const split = place.pays ? (place.percent === null || place.percent === undefined ? t('people-paid') : t('people-percent-split', { percent: percentText(place.percent) })) : null;
-  const detail = [split, ...(place.roles || []).map(capital), place.no_key > 0 && t('people-no-nostr-key')].filter(Boolean).join(' · ');
+  const detail = [split, ...roleNamesOf(place.roles), place.no_key > 0 && t('people-no-nostr-key')].filter(Boolean).join(' · ');
   const links = (place.credit_links || []).map(({ state, source }) => ({
     text: [state.label, source].filter(Boolean).join(' · '),
     help: state.help_text,
@@ -1590,7 +1602,7 @@ export function leaveText(name, keys) {
 export function profileLine(person, titles, feeds = []) {
   const byId = new Map((feeds || []).map((f) => [f.id, f]));
   return {
-    role: (person.usual_role || '').trim(),
+    role: roleName(person.usual_role, person.usual_group),
     members: (person.members || []).map((id) => {
       const member = { id, title: titleOf(titles, id) };
       const feed = byId.get(id);
@@ -1833,7 +1845,7 @@ export const memberSectionNote = (role) => t('people-the-people-that-are-part', 
 // of the feed has a credit of the person (ADR 0118 item 9).
 export function memberRowLine(member) {
   const state = member.in_credits ? t('people-in-the-credits-of-this') : t('people-only-in-studio');
-  const role = (member.usual_role || '').trim();
+  const role = roleName(member.usual_role, member.usual_group);
   return role ? `${role} · ${state}` : state;
 }
 
@@ -1952,7 +1964,6 @@ export const checkKeys = (check) => [...new Set(((check && check.feeds) || [])
 
 export const checkTitle = () => t('people-check-your-feeds');
 
-const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // The code of a feed for a sentence: "release", "playlist", "podcast",
 // "person", "artist" or "label" (ADR 0203 item 69, ADR 0274). A feed with no
@@ -2010,8 +2021,7 @@ export function differenceBlocks(entry, name, feed, profiles = null, person = {}
   const feedLine = t('people-in-the-release-kind', { kind: releaseCode(feed) });
   const blocks = [];
   for (const f of (entry && entry.findings) || []) {
-    const role = String(f.role || '').trim();
-    const credit = [t('people-credit'), role && capital(role)];
+    const credit = [t('people-credit'), roleName(f.role, f.group)];
     switch (f.kind) {
       case 'credit_key': {
         const personKeys = (person.keys || []).filter((k) => k.npub).map((k) => keyName(k.npub, profiles)).join(', ');
@@ -2041,7 +2051,7 @@ export function differenceBlocks(entry, name, feed, profiles = null, person = {}
         blocks.push({
           place: placeText(f.places),
           what: t('people-credit-no-role'),
-          lines: [{ label: feedLine, value: t('people-none'), old: true }, { label: name, value: orNone(person.usual_role), old: false }],
+          lines: [{ label: feedLine, value: t('people-none'), old: true }, { label: name, value: orNone(roleName(person.usual_role, person.usual_group)), old: false }],
         });
         break;
       case 'not_default':
@@ -2310,7 +2320,7 @@ export function creditPickRows(people, persons) {
   const names = new Set((persons || []).map((p) => sortKey(p.name ?? '')).filter((n) => n !== ''));
   return (people || []).map((person) => {
     const credit = creditFromPerson(person);
-    const parts = [credit.role, credit.npub ? shortKey(credit.npub) : null].filter(Boolean);
+    const parts = [roleName(credit.role, credit.group), credit.npub ? shortKey(credit.npub) : null].filter(Boolean);
     const taken = (credit.npub !== null && keys.has(credit.npub)) || names.has(sortKey(person.name ?? ''));
     return { id: person.id, name: displayName(person), line: parts.join(' · '), taken, credit, person };
   });
@@ -2362,11 +2372,11 @@ export function creditChoices(values, hit = null) {
   const same = credits.find((c) => sortKey(c.name) === sortKey(start.name ?? ''));
   const whole = Object.keys(start).length === 0 ? [] : [{
     id: 'feed', title: start.name || t('people-the-feed'),
-    line: (same && same.role) || (hit ? t('people-the-artist-of-this-feed') : t('people-this-artist-or-label-feed')),
+    line: roleName(same?.role, same?.group) || (hit ? t('people-the-artist-of-this-feed') : t('people-this-artist-or-label-feed')),
     values: same ? { ...start, ...creditValues(same), name: start.name } : start,
   }];
   return [...whole, ...credits.filter((c) => c !== same).map((c) => ({
-    id: `${c.name} ${c.role ?? ''}`, title: c.name, line: c.role || t('people-no-role'), values: creditValues(c),
+    id: `${c.name} ${c.role ?? ''}`, title: c.name, line: roleName(c.role, c.group) || t('people-no-role'), values: creditValues(c),
   }))];
 }
 
@@ -2389,6 +2399,16 @@ export function creditFillRows(current, page) {
     if (isEmpty(existing)) return [{ id, value, action: 'fill' }];
     return existing === value ? [] : [{ id, value, action: 'replace' }];
   });
+}
+
+// The text of a different value in an open credit. A role and a group show the
+// name of the list. When the credit shows the same name already, the text of
+// the feed shows, so that the user sees the difference.
+export function creditFillText(current, field, value, group = null) {
+  if (field !== 'role' && field !== 'group') return value;
+  const nameOf = (text, of) => (field === 'role' ? roleName(text, of) : groupName(text));
+  const name = nameOf(value, group);
+  return name === nameOf(current[field], current.group) ? value : name;
 }
 
 // The labels of the fields of an open credit, for the rows and the line of a
@@ -2651,7 +2671,7 @@ function creditWhere(item, titles, feeds) {
   for (const fp of item.feed_places || []) {
     const kind = releaseCode(byId.get(fp.feed_id));
     for (const role of fp.roles || []) {
-      const text = `${capital(role.role)} · ${rolePlaceText(role.places, kind)}`;
+      const text = `${roleName(role.role)} · ${rolePlaceText(role.places, kind)}`;
       lines.push(many ? `${titleOf(titles, fp.feed_id)}: ${text}` : text);
     }
   }
@@ -2664,7 +2684,7 @@ export function moreRows(items, titles = null, profiles = null, name = '', feedL
   return (items || []).map((item) => {
     const feeds = (item.feeds || []).map((id) => titleOf(titles, id)).join(', ');
     if (item.kind === 'credit') {
-      const roles = (item.roles || []).join(', ');
+      const roles = roleNamesOf(item.roles).join(', ');
       const hasRoles = (item.roles || []).length > 0 ? 'yes' : 'no';
       const key = `c\u0000${item.name}\u0000${item.href}\u0000${item.npub}`;
       const nameLine = item.name ? [t('people-credited-as', { name: item.name })] : [];
@@ -2707,7 +2727,7 @@ export function mergeLinks(other, profiles = null) {
     ...(other.keys || []).map((k) => ({ key: `k${k.id}`, npub: k.npub, title: keyRow(k.npub, profiles).title, mono: keyRow(k.npub, profiles).mono, lines: [t('people-nostr-key')] })),
     ...(other.credit_names || []).map((c) => {
       const use = (other.credit_name_uses || []).find((u) => u.id === c.id);
-      const line = use?.feeds === 1 ? [t('people-credit-name-2'), use.title, (use.roles || []).join(', ')].filter(Boolean).join(' · ')
+      const line = use?.feeds === 1 ? [t('people-credit-name-2'), use.title, roleNamesOf(use.roles).join(', ')].filter(Boolean).join(' · ')
         : use?.feeds > 1 ? `${t('people-credit-name-2')} · ${feedCount(use.feeds)}` : t('people-credit-name-2');
       return { key: `c${c.id}`, title: c.name || t('people-credit-name-2'), lines: [line] };
     }),

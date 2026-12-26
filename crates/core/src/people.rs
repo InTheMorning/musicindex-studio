@@ -2672,6 +2672,8 @@ pub enum Finding {
     CreditDetails {
         /// The role of the credit, or empty text.
         role: String,
+        /// The group of the credit, or empty text.
+        group: String,
         /// True when the picture differs.
         img: bool,
         /// True when the information address differs.
@@ -2786,6 +2788,8 @@ pub struct FeedMember {
     pub img: String,
     /// The usual role of the person, as raw text.
     pub usual_role: String,
+    /// The usual group for the usual role, as raw text.
+    pub usual_group: String,
     /// True when the person is a member of the feed in Studio.
     pub member: bool,
     /// True when the channel of the feed has a credit of the person.
@@ -2820,6 +2824,7 @@ pub fn feed_members(
                 name: person.name,
                 img: person.img,
                 usual_role: person.usual_role,
+                usual_group: person.usual_group,
                 member,
                 in_credits,
             });
@@ -3153,6 +3158,7 @@ fn credit_findings(
                 feed,
                 Some(Finding::CreditDetails {
                     role: row.role.clone(),
+                    group: row.group.clone(),
                     img: img_differs,
                     href: href_differs,
                     feed_img: row.img.clone(),
@@ -7041,6 +7047,7 @@ mod tests {
             feed_check(&list, 3).findings,
             [Finding::CreditDetails {
                 role: "vocals".into(),
+                group: String::new(),
                 img: true,
                 href: false,
                 feed_img: "old.png".into(),
@@ -7202,6 +7209,7 @@ mod tests {
             feed_check(&list, feed_id.0).findings,
             [Finding::CreditDetails {
                 role: "vocals".into(),
+                group: String::new(),
                 img: true,
                 href: false,
                 feed_img: "old.png".into(),

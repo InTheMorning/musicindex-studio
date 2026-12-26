@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord, codePieces, codeRuns, replacedGeneratorNotice } from '../ui/review.js';
+import { setRoleNames } from '../ui/roles.js';
 import { setLiveStreamType } from '../ui/live.js';
 import { audioReplacementRows, badFieldNotice, diffHasWork } from '../ui/review.js';
 
@@ -623,4 +624,49 @@ test('the two sides of a merge conflict never read the same', () => {
   const [named] = mergeRows({ conflicts: [{ id: 'p', key: 'publisher', mine: { remote_items: [{ feed_guid: 'g', title: 'P', rel: 'artist' }] },
     hosted: { remote_items: [{ feed_guid: 'g', rel: 'artist' }] } }] }, [{ podcast_guid: 'g', title: 'P' }]).conflicts;
   assert.notEqual(named.mine, named.hosted);
+});
+
+test('Review shows the role of a credit with the name of the list', () => {
+  const names = { vocalist: 'Vocalist', editor: 'Editor' };
+  setRoleNames({ role: (role, group) => names[role.toLowerCase()] && (group?.toLowerCase() === 'writing' ? 'Text editor' : names[role.toLowerCase()]),
+    group: (group) => (group.toLowerCase() === 'writing' ? 'Writing' : undefined) });
+  try {
+    const why = 'musicindex ADR 0162 R-LANG-10 item 4: use entryName and valueText in crates/api/ui/review.js.';
+    const track = { kind: 'track', name: 'Song', position: 1 };
+    const credit = (values) => ({ op: 'changed', path: 'img', name: 'Ann', entry: 'vocalist', credit_group: '', old: null, new: 'https://a.example/a.png', ...values });
+    assert.equal(changeRow(track, credit(), null).label, 'Ann · Vocalist', why);
+    assert.equal(changeRow({ kind: 'credits', name: 'Ann' }, credit({ entry: 'editor', credit_group: 'writing' }), null).label, 'Text editor',
+      'musicindex ADR 0162 R-LANG-10 item 5: credit_group selects the name of Editor.');
+    assert.equal(changeRow(track, { op: 'changed', path: 'recipients.split', entry: 'vocalist', old: 1, new: 2 }, null).label, 'vocalist',
+      'A recipient with the name of a role is not a credit.');
+    const role = (from, to) => changeRow({ kind: 'credits', name: 'Ann' }, credit({ path: 'role', old: from, new: to }), null).text;
+    assert.match(role('Field Recordist', 'vocalist'), /Field Recordist.*Vocalist/, why);
+    assert.match(role('vocalist', 'Vocalist'), /vocalist.*Vocalist/, 'The user must see a change of the letter case.');
+    const merge = (mine, hosted) => mergeRows({ conflicts: [{ id: 'c', track: null, key: 'persons', mine, hosted }] }).conflicts[0];
+    const ann = (role) => [{ name: 'Ann', role }];
+    assert.match(merge(ann('vocalist'), []).mine, /Ann.*Vocalist/, why);
+    const forms = merge(ann('vocalist'), ann('Vocalist'));
+    assert.notEqual(forms.mine, forms.hosted, 'The two sides of a conflict must differ.');
+    const sites = merge([{ name: 'Ann', role: 'vocalist', href: 'https://a.example' }], [{ name: 'Ann', role: 'Vocalist', href: 'https://b.example' }]);
+    assert.match(sites.mine, /vocalist/, 'Two forms of a role show the feed text, also when a different field changes. Fix mergeEntryText in crates/api/ui/review.js.');
+    assert.match(sites.hosted, /Vocalist/, why);
+    const groups = merge([{ name: 'Ann', role: 'vocalist', group: 'writing', href: 'https://a.example' }], [{ name: 'Ann', role: 'vocalist', group: 'Writing', href: 'https://b.example' }]);
+    assert.match(groups.mine, /writing/, 'Two forms of a group show the feed text. Fix mergeEntryText in crates/api/ui/review.js.');
+    const second = merge([...ann('VOCALIST'), ...ann('vocalist')], ann('VOCALIST'));
+    assert.match(second.mine, /VOCALIST.*vocalist/, why);
+    assert.match(second.hosted, /VOCALIST/, 'A credit with no change has the same text on the two sides. Fix mergeEntryText in crates/api/ui/review.js.');
+    const video = credit({ path: 'role', entry: 'vocalist', credit_group: 'music', old_credit_group: 'writing', old: 'editor', new: 'vocalist' });
+    assert.match(changeRow({ kind: 'credits', name: 'Ann' }, video, null).text, /Text editor.*Vocalist/,
+      'musicindex ADR 0162 R-LANG-10 item 5: the old group selects the name of the old role. Fix changeTexts in crates/api/ui/review.js.');
+    assert.doesNotMatch(role('', null), /\$/, 'A removed empty role has no text of the feed.');
+    const three = { ...track, changes: [0, 1, 2].map((i) => credit({ path: 'role', entry_index: i, entry: 'vocalist', old: 'Vocalist', new: 'vocalist' })) };
+    assert.match(fieldRows([three], null)[0].summary, /vocalist/, 'The line of many changes shows the feed text when the two names are equal. Fix fieldRows in crates/api/ui/review.js.');
+    const editors = { ...track, changes: ['writing', 'writing', 'writing', 'video'].map((group, i) =>
+      credit({ path: 'role', entry_index: i, entry: 'editor', credit_group: group, old: 'author', new: 'editor' })) };
+    const [shown] = fieldRows([editors], null);
+    assert.match(shown.summary, /3.*Text editor/, 'musicindex ADR 0162 R-LANG-10 item 5: one line has the credits with one shown name. Fix cluster in crates/api/ui/review.js.');
+    assert.match(shown.rows[0].text, /Editor/, why);
+  } finally {
+    setRoleNames(null);
+  }
 });

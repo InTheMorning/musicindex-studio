@@ -3291,3 +3291,14 @@ Status: open. It is not a part of task 381.
 take the group. For the role "Editor" with the group "video post-production", the person has the usual role "editor"
 and no usual group. A subsequent credit of that person then gets the group "writing", because it is the first group
 with that role. The correction keeps the group of the selected role.
+
+### Finding 242: some People answers give a role with no group
+
+Found on 2026-12-26 by the main session in the code, during task 381. Status: open.
+
+In `crates/core/src/people.rs`, the feed places, `credit_name_uses` and "More from your feeds" give a list of roles with no
+group. "Editor" is in two groups. Its English name is equal in the two groups, but its French name can be different. Thus a
+French page can show the name of the first group for an "Editor" of the group "Video Post-Production".
+
+No user sees this fault now, because the page has only English texts. The correction gives the group with each role.
+Do it before the first French page file.

@@ -202,6 +202,17 @@ export function buttonLabels(src) {
   return found;
 }
 
+// A message with a selector keeps its key in the source (`shown.mjs`). When the
+// selector is the full value, each variant is one label. A different form of
+// message keeps its key, and the test then fails on the key.
+function selectorTexts(ftl) {
+  const texts = new Map();
+  for (const [, key, body] of ftl.matchAll(/^([\w-]+) =\n +\{ \$\w+ ->\n((?: +\*?\[[\w-]+\] .*\n)+) +\}\n(?! )/gm)) {
+    texts.set(key, [...body.matchAll(/\] (.*)$/gm)].map(([, text]) => text.replace(/\{[^}]*\}/g, '#')));
+  }
+  return texts;
+}
+
 function fail(label, where) {
   return `musicindex ADR 0085 R-CASE-1: the button label "${label}" in ${where} is not in title case. Write "${titleCase(label)}".`;
 }
@@ -218,9 +229,11 @@ test('each button label in the UI templates is in title case', () => {
   const names = readdirSync(uiDir).filter((name) => name.endsWith('.js'));
   let count = 0;
   const problems = [];
+  const variants = selectorTexts(readFileSync(new URL('texts/en.ftl', uiDir), 'utf8'));
   for (const name of names) {
     const src = shownSource(name);
-    for (const { label, line } of buttonLabels(src)) {
+    const found = buttonLabels(src).flatMap((entry) => (variants.get(entry.label) ?? [entry.label]).map((label) => ({ ...entry, label })));
+    for (const { label, line } of found) {
       count++;
       if (NOT_LABELS.has(label)) continue;
       // Finding 176 specifies these method names on the signed-out screens.

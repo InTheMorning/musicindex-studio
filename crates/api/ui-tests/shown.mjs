@@ -57,7 +57,7 @@ export function expandTexts(source, messages) {
     if (end < 0) continue;
     const rest = source.slice(match.index + whole.length, end - 1).trim();
     const values = rest.startsWith(',') ? valuesOf(rest.slice(1).trim().replace(/,$/, '')) : {};
-    const text = messages.get(key).replace(/\{ *\$(\w+) *\}/g, (_, name) => `\${${values[name] ?? name}}`);
+    const text = messages.get(key).replace(/\{ *\$(\w+) *\}/g, (_, name) => `\${${expandTexts(values[name] ?? name, messages)}}`);
     const whole_hole = hole && source[end] === '}';
     let shown;
     if (whole_hole) shown = equals ? `="${text}"` : text;

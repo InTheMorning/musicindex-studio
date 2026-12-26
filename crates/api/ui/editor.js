@@ -3498,7 +3498,7 @@ export function VersionsSheet({ feedId, draft, open, onClose }) {
     <div class="body">
       <p class="hint">${draft ? t('editor-before-each-write-draft') : t('editor-before-each-write')}</p>
       <${ErrorNotice} error=${error} />
-      ${loadError && html`<${LoadErrorNotice} list="the snapshots" onRetry=${load} />`}
+      ${loadError && html`<${LoadErrorNotice} list="snapshots" onRetry=${load} />`}
       ${list && list.length === 0 && !loadError && html`<p class="hint">${t('editor-no-earlier-versions-yet')}</p>`}
       ${list && list.length > 0 && html`<div class="group"><ul class="snapshots">${list.map((s) => html`<li key=${s.id}>
         <span><span class="when">${displayDateTime(s.taken_at * 1000)}</span>
@@ -6139,7 +6139,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       </div>
     </section>`,
     members: () => (members.length > 0 || membersError) && html`<section class="page-section"><h2>${t('editor-people')}</h2>
-      ${membersError && html`<${LoadErrorNotice} list="the members" onRetry=${loadMembers} />`}
+      ${membersError && html`<${LoadErrorNotice} list="members" onRetry=${loadMembers} />`}
       <p class="hint">${memberSectionNote(feedWord(feed))}</p>
       <div class="group">${members.map((m) => html`<button class="link-row" type="button" key=${m.person_id}
         onClick=${() => go({ name: 'person', id: m.person_id })}>
@@ -7044,7 +7044,7 @@ function FilesPage({ feed, connectors, onOpsChanged, reloadKey, differences, onR
         ${t('editor-scan-the-library-folder')}</button></div>
     </section>`}
 
-    ${movesError && html`<${LoadErrorNotice} list="the moves" onRetry=${loadMoves} />`}
+    ${movesError && html`<${LoadErrorNotice} list="moves" onRetry=${loadMoves} />`}
     ${moves.length > 0 && html`<section class="page-section"><h2>${t('editor-old-files-to-delete')}</h2>
       ${moves.map((move) => html`<${WaitingMoveEntry} key=${move.records[0]} move=${move} connectors=${connectors} busy=${busy}
         onDelete=${deleteOldFiles} onDeleteNow=${deleteOldFilesNow} onKeep=${keepOldFiles} />`)}

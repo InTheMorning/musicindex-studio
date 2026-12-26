@@ -21,7 +21,7 @@ test('wallet and collection rows use the row menu control (ADR 0207 items 53 to 
   const app = shownSource('app.js');
   const people = shownSource('peoplepages.js');
   const addressRow = shownSource('addressrow.js');
-  assert.match(app, /<\$\{MenuControl\} row=\$\{true\} Icon=\$\{Icon\} buttonLabel="Actions" accessibleName=\$\{`Actions for \$\{collection\.name\}`\}/,
+  assert.match(app, /<\$\{MenuControl\} row=\$\{true\} Icon=\$\{Icon\} buttonLabel="Actions" accessibleName="Actions for \$\{collection\.name\}"/,
     'ADR 0183 item 1: pass row to MenuControl in the collection rows of crates/api/ui/app.js.');
   assert.match(addressRow, /<\$\{MenuControl\} row=\$\{true\} Icon=\$\{Icon\}/,
     'ADR 0207 item 53: pass row to MenuControl in the shared address row of crates/api/ui/addressrow.js.');

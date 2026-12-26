@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { shownSource } from './shown.mjs';
+import { t } from '../ui/text.js';
 
 const uiDir = new URL('../ui/', import.meta.url);
 const sources = readdirSync(uiDir)
@@ -58,5 +59,25 @@ test('the copy control gets the recovery key while the display stays masked', ()
   const app = sources.find(({ name }) => name === 'app.js').text;
   const display = app.slice(app.indexOf('function SecretText('), app.indexOf('function FailedLine('));
   assert.match(display, /shown \? value : '•'\.repeat/);
-  assert.match(display, /<\$\{CopyButton\} text=\$\{value\} label=\$\{name\}/);
+  assert.match(display, /<\$\{CopyButton\} text=\$\{value\} label=\$\{t\('app-secret-name', \{ secret \}\)\}/);
+});
+
+// The name of the eye button comes from a code. A code that a message does
+// not have would give the name of the passphrase.
+test('each secret component gives a code that the three name messages have', () => {
+  const app = readFileSync(new URL('app.js', uiDir), 'utf8');
+  const tags = app.match(/<\$\{Secret(Field|Input|Text)\} [^\n]*/g);
+  const codes = new Set();
+  for (const tag of tags) {
+    const value = tag.match(/ secret=(?:"([a-z_]+)"|\$\{mode === 'recovery' \? '([a-z_]+)' : '([a-z_]+)'\})/);
+    assert.ok(value || /secret=\$\{secret\}/.test(tag), `ADR 0078 item 3: give a secret code to ${tag}. Fix app.js.`);
+    for (const code of value?.slice(1) ?? []) if (code) codes.add(code);
+  }
+  for (const code of codes) {
+    for (const key of ['app-show-secret', 'app-hide-secret', 'app-secret-name']) {
+      if (code === 'passphrase') continue;
+      assert.notEqual(t(key, { secret: code }), t(key, { secret: 'passphrase' }),
+        `ADR 0078 item 3: the message ${key} in texts/en.ftl has no text for the code ${code}.`);
+    }
+  }
 });

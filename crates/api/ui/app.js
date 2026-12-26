@@ -9,7 +9,7 @@ import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js
 import { uiScales, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
 import { quietBarLabel, quietBarHint, quietBarOn, storeQuietBar } from './quietbar.js';
 import { lockHint, startHint, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
-import { filesOf, pageLanguage, setTexts, textLanguage, t } from './text.js';
+import { filesOf, pageLanguage, setTexts, textLanguage, t, tNodes } from './text.js';
 import { serverFilesRows, sizeText, serverFilesNote } from './assets.js';
 import { failedLine, hostOf } from './failures.js';
 import { mergeIsNecessary, OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, VersionsSheet, useOpenVersions, OpenChangeSetContext, useSheet, DiffView, OutsideReview, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, useAnnounceChoice, InvalidValues, GuidChangePanel, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, HostOperations, breakableText } from './editor.js';
@@ -33,7 +33,7 @@ import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep,
 import { conflictNotice } from './conflict.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
-import { hostCardModel, hostLinkNotice, hostTestModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
+import { hostCardModel, hostLinkNotice, hostTestModel, layoutOptions, layoutPatternOf, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
 import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields, sftpLoginOptions } from './hoststeps.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, suggestedHostAddress, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
@@ -512,7 +512,7 @@ function ThemeToggle() {
   };
   // The same icons as musicindex.org search.html.
   return html`<button class="theme-toggle" type="button" onClick=${toggle}
-    aria-label=${`Use the ${next} theme`} title=${`Use the ${next} theme`}>
+    aria-label=${t('app-use-the-theme', { theme: next })} title=${t('app-use-the-theme', { theme: next })}>
     <svg class="icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
       <circle cx="12" cy="12" r="4.2"></circle>
       <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path>
@@ -563,7 +563,7 @@ export function ErrorNotice({ error, action, onRetry, alwaysRetry = false, child
 // A list that cannot load: one line in the place of the list, and "Try
 // Again" (ADR 0222 item 5).
 export function LoadErrorNotice({ list, onRetry }) {
-  return html`<div class="notice error" role="alert">Studio could not load ${list}.<div class="actions"><button class="button action" type="button" onClick=${onRetry}>${t('app-try-again')}</button></div></div>`;
+  return html`<div class="notice error" role="alert">${t('app-could-not-load', { list })}<div class="actions"><button class="button action" type="button" onClick=${onRetry}>${t('app-try-again')}</button></div></div>`;
 }
 
 // The message of an API error that belongs to one field (ADR 0018). The
@@ -721,7 +721,7 @@ export function DateTimeField({ id, label, value, onChange, required = false, ma
   const local = splitLocalInput(isoToLocalInput(value));
   const set = (date, hour, minute) => onChange(localInputToIso(joinLocalInput(date, hour, minute)));
   const zone = `${id}-zone`;
-  const timeMenu = (part, name, options) => html`<select class="datetime-menu" aria-label=${`${label}: ${name}`} aria-describedby=${zone}
+  const timeMenu = (part, name, options) => html`<select class="datetime-menu" aria-label=${name} aria-describedby=${zone}
       value=${local[part]} disabled=${!local.date}
       onChange=${(e) => set(local.date, part === 'hour' ? e.target.value : local.hour, part === 'minute' ? e.target.value : local.minute)}>
       ${!local.date && html`<option value="">--</option>`}
@@ -736,9 +736,9 @@ export function DateTimeField({ id, label, value, onChange, required = false, ma
       set(e.target.value, local.hour, local.minute);
     }}>
     <span class="datetime-time">
-      ${timeMenu('hour', 'hour', hourOptions())}
+      ${timeMenu('hour', t('app-label-hour', { label }), hourOptions())}
       <span aria-hidden="true">:</span>
-      ${timeMenu('minute', 'minute', minuteOptions())}
+      ${timeMenu('minute', t('app-label-minute', { label }), minuteOptions())}
     </span>
     <span class="hint" id=${zone}>${hint}</span>
     ${note && html`<span class="hint">${note}</span>`}
@@ -780,10 +780,11 @@ export function DurationField({ id, value, onChange, sourceText = null, label = 
     }} />`;
 }
 
-// The eye button of a secret value (ADR 0078 item 3). `name` completes
-// "Show …" and "Hide …".
-function EyeButton({ shown, name, controls, onToggle }) {
-  return html`<button class="button quiet icon-button" type="button" aria-label=${`${shown ? 'Hide' : 'Show'} ${name}`}
+// The eye button of a secret value (ADR 0078 item 3). `secret` is the code of
+// the value, such as `recovery_key`. The messages `app-show-secret` and
+// `app-hide-secret` give the name of the button for each code.
+function EyeButton({ shown, secret, controls, onToggle }) {
+  return html`<button class="button quiet icon-button" type="button" aria-label=${shown ? t('app-hide-secret', { secret }) : t('app-show-secret', { secret })}
     aria-pressed=${shown ? 'true' : 'false'} aria-controls=${controls} onClick=${onToggle}>
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle>
@@ -796,20 +797,20 @@ function EyeButton({ shown, name, controls, onToggle }) {
 // is hidden until the user selects the button. With `rows`, the control is a
 // text area for a value with more than one line, and CSS masks its text
 // (item 5). Without `rows`, it is a password field while it hides the value.
-export function SecretInput({ id, name, rows, ...input }) {
+export function SecretInput({ id, secret, rows, ...input }) {
   const [shown, setShown] = useState(false);
   const control = rows
     ? html`<textarea id=${id} rows=${rows} spellcheck="false" class=${shown ? undefined : 'masked'} ...${input}></textarea>`
     : html`<input id=${id} spellcheck="false" ...${input} type=${shown ? 'text' : 'password'} />`;
   return html`<div class="secret">
     ${control}
-    <${EyeButton} shown=${shown} name=${name} controls=${id} onToggle=${() => setShown(!shown)} />
+    <${EyeButton} shown=${shown} secret=${secret} controls=${id} onToggle=${() => setShown(!shown)} />
   </div>`;
 }
 
 // A field of a secret value: a Field with a SecretInput (ADR 0078 item 7).
-// `name` completes "Show …" and "Hide …". Its default is the label.
-export function SecretField({ id, label, name, hint, error, children, rootProps, mark = true, ...input }) {
+// `secret` is the code of the value for the name of the eye button.
+export function SecretField({ id, label, secret, hint, error, children, rootProps, mark = true, ...input }) {
   const required = !!input.required;
   const [visited, setVisited] = useState(false);
   const missingError = required && missingRequired(input.value, visited) ? requiredError(label) : null;
@@ -822,7 +823,7 @@ export function SecretField({ id, label, name, hint, error, children, rootProps,
     <label for=${id}>${label}${required && mark && html` <span class="required-mark" aria-hidden="true">*</span>`}</label>
     <div class="field-body">
       ${hint && html`<span class="hint" id=${`${id}-hint`}>${hint}</span>`}
-      <${SecretInput} id=${id} name=${name || label.replace(/ \(optional\)$/, '').replace(/^./, (c) => c.toLowerCase())}
+      <${SecretInput} id=${id} secret=${secret}
         ...${input} required=${required || undefined} aria-invalid=${shownError ? 'true' : undefined} aria-describedby=${described || undefined} onBlur=${onBlur} onInput=${onInput} onInvalid=${onInvalid} />
       ${error && html`<span class="field-error" id=${`${id}-error`}>${error}</span>`}
       ${missingError && html`<span class="field-error" id=${`${id}-required-error`}>${missingError}</span>`}
@@ -833,12 +834,12 @@ export function SecretField({ id, label, name, hint, error, children, rootProps,
 
 // A display of a value that Studio shows one time only (ADR 0078 item 6).
 // It shows dots until the user selects the eye button.
-export function SecretText({ id, name, value, className, label }) {
+export function SecretText({ id, secret, value, className, label }) {
   const [shown, setShown] = useState(false);
   return html`<div class="secret">
     <div id=${id} class=${className} aria-label=${label} data-fit-allow-break>${shown ? value : '•'.repeat(value.length)}</div>
-    <${EyeButton} shown=${shown} name=${name} controls=${id} onToggle=${() => setShown(!shown)} />
-    <${CopyButton} text=${value} label=${name} />
+    <${EyeButton} shown=${shown} secret=${secret} controls=${id} onToggle=${() => setShown(!shown)} />
+    <${CopyButton} text=${value} label=${t('app-secret-name', { secret })} />
   </div>`;
 }
 
@@ -900,14 +901,13 @@ function AddressDifferences({ feed }) {
     <ul class="address-list">
       ${differences.map((d) => html`<li>${addressSource(d.source)}: <span class="mono" data-fit-allow-break>${d.url}</span></li>`)}
     </ul>
-    Studio uses the public address above. Studio does not change the feed file.
+    ${t('app-studio-uses-the-public-address')}
   </div>`;
 }
 
 // ---- First-run wizard (ADR 0005) ----
 
 const MIN_CHARS = 12;
-const STRENGTH_WORDS = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'];
 
 // Ask the API for the strength when the user stops typing (ADR 0018).
 function useStrength(passphrase, signedOut = false) {
@@ -936,7 +936,7 @@ function Meter({ strength }) {
     <div class="bars" aria-hidden="true">
       ${[1, 2, 3, 4].map((n) => html`<span class=${strength.score >= n ? 'on' : ''}></span>`)}
     </div>
-    <span class="label">Strength: ${STRENGTH_WORDS[strength.score]} (${strength.score} of 4)</span>
+    <span class="label">${t('app-strength', { score: strength.score })}</span>
     ${strengthAdvice(strength).map((text) => html`<span class="label">${text}</span>`)}
   </div>`;
 }
@@ -944,7 +944,7 @@ function Meter({ strength }) {
 function passphraseError(passphrase, strength) {
   if (!passphrase) return null;
   const chars = [...passphrase].length;
-  if (chars < MIN_CHARS) return `Too short: ${chars} of ${MIN_CHARS} characters.`;
+  if (chars < MIN_CHARS) return t('app-too-short', { count: chars, minimum: MIN_CHARS });
   if (strength && !strength.acceptable) {
     return t('app-too-easy-to-guess');
   }
@@ -981,11 +981,11 @@ function CreateVault({ onDone, heading = t('app-protect-your-keys'), text = t('a
     <div class="actions"><button class="button" type="button" onClick=${() => onDone(created.recovery_key)}>${t('app-continue')}</button></div></div>`;
   return html`<form class="form" onSubmit=${submit} noValidate>
     ${heading && html`<h1>${heading}</h1>`}${text && html`<p>${text}</p>`}
-    <${SecretField} id="passphrase" label=${t('app-passphrase')} autocomplete="new-password" required
+    <${SecretField} id="passphrase" secret="passphrase" label=${t('app-passphrase')} autocomplete="new-password" required
       value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} error=${passError}>
       <${Meter} strength=${strength} />
     <//>
-    <${SecretField} id="confirm" label=${t('app-type-the-passphrase-again')} name="the second passphrase" autocomplete="new-password" required
+    <${SecretField} id="confirm" label=${t('app-type-the-passphrase-again')} secret="second_passphrase" autocomplete="new-password" required
       value=${confirm} onInput=${(e) => setConfirm(e.target.value)} error=${confirmError} />
     ${!serverMode && !onSave && html`<label class="check"><input type="checkbox" checked=${device}
       onChange=${(e) => setDevice(e.target.checked)} />${t('app-unlock-on-this-computer')}</label>`}
@@ -1004,7 +1004,7 @@ function ShowRecoveryKey({ recoveryKey, onDone }) {
   return html`<div class="form">
     <div><h1>${t('app-write-down-your-recovery-key')}</h1>
       <p>${t('app-studio-shows-this-key-one')}</p></div>
-    <${SecretText} id="recovery-key-shown" className="recovery" label=${t('app-recovery-key')} name="recovery key" value=${recoveryKey} />
+    <${SecretText} id="recovery-key-shown" className="recovery" label=${t('app-recovery-key')} secret="recovery_key" value=${recoveryKey} />
     <label class="check"><input type="checkbox" checked=${kept} onChange=${(e) => setKept(e.target.checked)} />
       ${t('app-i-wrote-down-the-recovery')}</label>
     <div class="actions"><button class="button" type="button" disabled=${!kept} onClick=${onDone}>${t('app-continue')}</button></div>
@@ -1012,7 +1012,7 @@ function ShowRecoveryKey({ recoveryKey, onDone }) {
 }
 
 function HostSetupLayout({ setup, children }) {
-  const title = `Steps for ${setup.name}`;
+  const title = t('app-steps-for', { name: setup.name });
   // The UI text check reads an unescaped backtick as a template delimiter.
   const inlineMarks = /(\*\*[^*]+\*\*|\x60[^\x60]+\x60)/;
   const instructions = () => html`<ol>
@@ -1084,7 +1084,7 @@ function ManualHostForm({ onAdded, startRoot = '', submitLabel = t('app-add-the-
     <p class="hint">${model.intro}</p>
     <${Field} id="manual-host-name" label=${t('app-name')} required value=${name} onInput=${(event) => setName(event.target.value)} />
     <${ChoiceSelect} id="manual-host-names" label=${t('app-does-your-site-keep-your')} value=${keepsNames ? 'yes' : 'no'}
-      options=${[['yes', 'Yes, my site keeps them'], ['no', 'No, it renames them']]} onChange=${(value) => setKeepsNames(value === 'yes')} />
+      options=${[['yes', t('app-yes-my-site-keeps-them')], ['no', t('app-no-it-renames-them')]]} onChange=${(value) => setKeepsNames(value === 'yes')} />
     ${model.folder && html`<${Field} id="manual-host-folder" label=${t('app-folder')} required error=${hostError.field} value=${root} onInput=${(event) => setRoot(event.target.value)}>
       ${inDesktopApp() && html`<button class="button" type="button" disabled=${action.busy} onClick=${chooseFolder}>${t('app-choose-folder')}</button>`}<//>`}
     ${model.publicAddress && html`<${Field} id="manual-host-url" label=${t('app-public-address-of-the-folder')} type="url"
@@ -1101,23 +1101,23 @@ function ManualHostForm({ onAdded, startRoot = '', submitLabel = t('app-add-the-
 // The secret fields are shared by the add form and the replacement sheet.
 function HostSecretFields({ kind, values, set, idPrefix = kind, keyError, onKeyChange }) {
   if (kind === 's3') return html`
-    <${SecretField} id=${`${idPrefix}-key`} label=${t('app-access-key-id')} required autocomplete="off"
+    <${SecretField} id=${`${idPrefix}-key`} secret="access_key" label=${t('app-access-key-id')} required autocomplete="off"
       value=${values.access_key_id} onInput=${set('access_key_id')} />
-    <${SecretField} id=${`${idPrefix}-secret`} label=${t('app-secret-access-key')} required autocomplete="off"
+    <${SecretField} id=${`${idPrefix}-secret`} secret="secret_key" label=${t('app-secret-access-key')} required autocomplete="off"
       hint=${t('app-studio-keeps-this-key-in')}
       value=${values.secret_access_key} onInput=${set('secret_access_key')} />
   `;
   if (kind === 'sftp') return html`
-    ${values.login === 'key' && html`<${SecretField} id=${`${idPrefix}-key`} label=${t('app-private-key')} rows="6" required autocomplete="off"
+    ${values.login === 'key' && html`<${SecretField} id=${`${idPrefix}-key`} secret="private_key" label=${t('app-private-key')} rows="6" required autocomplete="off"
       hint=${t('app-paste-the-text-of-the')}
       value=${values.private_key} onInput=${set('private_key')} />`}
-    ${values.login === 'key' && html`<${SecretField} id=${`${idPrefix}-passphrase`} label=${t('app-passphrase-of-the-key-optional')}
+    ${values.login === 'key' && html`<${SecretField} id=${`${idPrefix}-passphrase`} secret="key_passphrase" label=${t('app-passphrase-of-the-key-optional')}
       autocomplete="off" value=${values.passphrase} onInput=${set('passphrase')} />`}
-    ${values.login === 'password' && html`<${SecretField} id=${`${idPrefix}-password`} label=${t('app-password')} required
+    ${values.login === 'password' && html`<${SecretField} id=${`${idPrefix}-password`} secret="password" label=${t('app-password')} required
       autocomplete="off" hint=${t('app-studio-keeps-it-in-your')}
       value=${values.password} onInput=${set('password')} />`}
   `;
-  return html`    <${SecretField} id=${`${idPrefix}-secret`} label=${t('app-private-key-of-the-site')}
+  return html`    <${SecretField} id=${`${idPrefix}-secret`} secret="site_key" label=${t('app-private-key-of-the-site')}
       autocomplete="off" hint=${t('app-paste-the-nsec-of-the')}
       error=${keyError} value=${values.secret_key} onInput=${set('secret_key')}
       onChange=${onKeyChange} />`;
@@ -1372,7 +1372,7 @@ function SftpHostForm({ onAdded, submitLabel = t('app-accept-and-add-the-server'
   }
   if (step === 2) {
     return html`<form class="form" onSubmit=${submit}>
-      <p>Studio connected to ${hostName}. Make sure that this is the fingerprint of the server:</p>
+      <p>${t('app-studio-connected-to', { name: hostName })}</p>
       <p class="mono" data-fit-allow-break aria-label=${t('app-host-key-fingerprint')}>${fingerprint}</p>
       ${notice}
       <div class="actions">
@@ -1490,7 +1490,7 @@ function useNostrKey(onLists) {
 // The "Signing" fieldset and the key of the host.
 function SigningStep({ nk, idPrefix, keyError }) {
   return html`<${ChoiceSelect} id=${`${idPrefix}-signing`} label=${t('app-signing')} value=${nk.mode}
-      options=${[['signer', 'My signer'], ['vault', 'Key in the vault']]} onChange=${nk.choose} />
+      options=${[['signer', t('app-my-signer')], ['vault', t('app-key-in-the-vault')]]} onChange=${nk.choose} />
     ${nk.mode === 'signer' && html`<div class="actions">
       <button class="button action" type="button" disabled=${nk.signer.busy} onClick=${nk.askSigner}>
         ${nk.signer.busy ? t('app-asking-your-signer') : t('app-use-my-signer')}</button>
@@ -1785,17 +1785,17 @@ function HostTypeForm({ feeds, connectors = [], onAdded, start, showType = true,
           <div class="actions">${beforeSubmit}<${SubmitButton} busy=${temporary.busy}>${temporary.busy ? (busyLabel || t('app-adding')) : (submitLabel || t('app-add-the-temporary-area'))}<//></div>
         </form>`
       : type === 's3'
-      ? html`<${S3HostForm} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || 'Add the Bucket'}
+      ? html`<${S3HostForm} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || t('app-add-the-bucket')}
           busyLabel=${busyLabel || t('app-testing-the-bucket')} />`
       : type === 'sftp'
-        ? html`<${SftpHostForm} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || 'Accept and Add the Server'}
+        ? html`<${SftpHostForm} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || t('app-accept-and-add-the-server')}
             busyLabel=${busyLabel || t('app-adding')} />`
         : type === 'nsite'
-          ? html`<${NsiteHostForm} feeds=${feeds} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || 'Add the Site'}
+          ? html`<${NsiteHostForm} feeds=${feeds} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || t('app-add-the-site')}
               busyLabel=${busyLabel || t('app-adding')} />`
           : type === 'blossom'
             ? html`<${BlossomHostForm} onAdded=${onAdded} />`
-            : html`<${ManualHostForm} startRoot=${startRoot} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || 'Add the File Host'} busyLabel=${busyLabel || t('app-adding')} />`}
+            : html`<${ManualHostForm} startRoot=${startRoot} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || t('app-add-the-file-host')} busyLabel=${busyLabel || t('app-adding')} />`}
   </div>`;
 }
 
@@ -2247,7 +2247,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const feedFile = html`<${FeedFileFold} path=${path} error=${formError.field} onPath=${setTypedPath} />`;
   const submitRow = html`<${ErrorNotice} error=${formError.other} action=${t('app-studio-could-not-make-it')} onRetry=${retry} />
     ${foundPage && html`<p class="hint">${foundPage.page.line}</p>`}
-    ${foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${`The payments go to the recipients of ${foundPage.found.title}. Examine them on the tab Payments before the write.`}</p>`}
+    ${foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${t('app-the-payments-go-to', { title: foundPage.found.title })}</p>`}
     ${foundPage && foundPage.page.emptyLine && !typeNameLine && html`<p class="hint">${foundPage.page.emptyLine}</p>`}
     ${copyPreview && !copyPreview.failed && html`<p class="hint">${copyLine(copyPreview, type === 'publisher')}</p>`}
     ${copyPreview && !copyPreview.failed && copyPreview.op3 && html`<p class="hint">${sourceHostLine()}</p>`}
@@ -2262,9 +2262,9 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
         <input type="checkbox" checked=${leaveOut.includes(value.id)} onChange=${() => setLeaveOut(leaveOut.includes(value.id) ? leaveOut.filter((id) => id !== value.id) : [...leaveOut, value.id])} />
       </label>`)}</div></section>`}
     ${copyPreview && !copyPreview.failed && missingRecipientLine(copyPreview, leaveOut) && html`<p class="hint">${missingRecipientLine(copyPreview, leaveOut)}</p>`}
-    ${copyPreview && copyPreview.failed && html`<p class="hint">${`Studio could not read the feed file of ${copyPreview.title || ''}. No tracks and no payment recipients are copied.`}</p>`}
+    ${copyPreview && copyPreview.failed && html`<p class="hint">${t('addfeeds-studio-could-not-read-the-file-of', { title: copyPreview.title || '' })}</p>`}
     ${copyPreview && !copyPreview.failed && card && copyPreview.author && copyPreview.author !== card.title
-      && html`<p class="hint">${`The payments go to the recipients of ${copyPreview.title || ''}. Examine them on the tab Payments before the write.`}</p>`}
+      && html`<p class="hint">${t('app-the-payments-go-to', { title: copyPreview.title || '' })}</p>`}
     <div class="actions"><${SubmitButton} busy=${busy} off=${!ready}>
       ${busy ? fields.busyLabel : fields.button}<//></div>`;
   const titleField = html`<${Field} id="make-title" label=${fields.titleLabel} required
@@ -2365,7 +2365,7 @@ function AddFeedForm({ connectors, onAdded }) {
           onChange=${(e) => setSelected(e.target.value)}>
           <option value="">${t('app-choose-a-feed-file')}</option>
           ${found.feeds.map((f) => html`<option value=${f.path} disabled=${f.in_collection}>
-            ${[f.title || f.path, feedKind(f).label, f.blocked && 'blocked', f.path, f.in_collection && t('app-in-your-collection')].filter(Boolean).join(' · ')}</option>`)}
+            ${[f.title || f.path, feedKind(f).label, f.blocked && t('app-blocked'), f.path, f.in_collection && t('app-in-your-collection')].filter(Boolean).join(' · ')}</option>`)}
         </select>`}
         ${found && found.truncated && html`<p class="hint">${t('app-the-folder-has-more-files')}</p>`}
         ${feedError.field && html`<span class="field-error" id="feed-choice-error">${feedError.field}</span>`}
@@ -2432,12 +2432,12 @@ function FindFeeds({ onFound }) {
       </div>
       <${SearchResults} query=${query} listOpen=${fields.open}
         search=${{ rows: [], feeds: hits || [], note, error: search.error, searched: hits !== null, searchedFor }}
-        selection=${{ legend: 'Select the ones to add', selected: guids, toggle }} />
+        selection=${{ legend: t('app-select-the-ones-to-add'), selected: guids, toggle }} />
       ${hiddenSelection && html`<p class="hint" role="status">${hiddenSelection}</p>`}
     </form>
     <${ErrorNotice} error=${find.error} />
     <div class="actions"><button class="button primary" type="button" disabled=${find.busy || count === 0} onClick=${runFind}>
-      ${find.busy ? t('app-reading-the-addresses') : count > 0 ? `Find Them (${count})` : t('app-find-them-2')}</button></div>
+      ${find.busy ? t('app-reading-the-addresses') : count > 0 ? t('app-find-them-count', { count }) : t('app-find-them-2')}</button></div>
   </div>`;
 }
 
@@ -2456,7 +2456,7 @@ function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd }) {
   const toggle = (url) => setChosen(chosen.includes(url) ? chosen.filter((u) => u !== url) : [...chosen, url]);
   const add = () => run(async () => onAdded(await api('/feeds/import', { method: 'POST', body: { urls: chosen } }), groups));
   return html`<div class="form">
-    <p>${found.feeds.length === 0 ? t('app-studio-found-no-feeds') : `Studio found ${found.feeds.length} feed${found.feeds.length > 1 ? 's' : ''}.`}</p>
+    <p>${found.feeds.length === 0 ? t('app-studio-found-no-feeds') : t('app-studio-found-feeds', { count: found.feeds.length })}</p>
     ${groups.map((g) => {
       const host = discoveredHostView(g);
       return html`<fieldset class="choices">
@@ -2483,7 +2483,7 @@ function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd }) {
       ? html`<p role="status">${t('app-each-of-these-feeds-is')}</p>
         ${onNothingToAdd && html`<div class="actions"><button class="button primary" type="button" onClick=${onNothingToAdd}>${t('app-open-studio')}</button></div>`}`
       : addable.length > 0 && html`<div class="actions"><button class="button primary" type="button" disabled=${busy || chosen.length === 0} onClick=${add}>
-          ${busy ? t('app-adding') : `Add ${chosen.length} to Studio`}</button></div>`}
+          ${busy ? t('app-adding') : t('app-add-count-to-studio', { count: chosen.length })}</button></div>`}
   </div>`;
 }
 
@@ -2530,7 +2530,7 @@ function MspImport({ onAdded }) {
   }
   if (result) {
     return html`<div class="form">
-      <p>Studio added ${result.added.length} feed${result.added.length === 1 ? '' : 's'} and keeps the edit tokens in your vault.</p>
+      <p>${t('app-studio-added-feeds-and-keeps', { count: result.added.length })}</p>
       ${result.failed.length > 0 && html`<div class="field"><span class="field-error">${t('app-studio-could-not-import')}</span>
         <ul class="failed">${result.failed.map((f) => html`<${FailedLine} failed=${f} />`)}</ul></div>`}
       <div class="actions"><button class="button" type="button" onClick=${() => onAdded(result)}>${t('app-continue')}</button></div>
@@ -2544,11 +2544,13 @@ function MspImport({ onAdded }) {
         aria-invalid=${fileError ? 'true' : undefined} onChange=${(e) => read(Array.from(e.target.files))} />
       <label for="msp-files" class="button action">${t('app-choose-backup-files')}</label>
       ${names.length > 0 && html`<p class="hint mono" data-fit-allow-break>${names.join(', ')}</p>`}
-      ${fileError && html`<span class="field-error"><span class="breakable-value" data-fit-allow-break>${fileError}</span> is not a JSON backup file.</span>`}
+      ${fileError && html`<span class="field-error">${tNodes('app-is-not-a-json-backup', {
+        file: (words) => html`<span class="breakable-value" data-fit-allow-break>${words}</span>`,
+      }, { name: fileError })}</span>`}
     </div>
     <${ErrorNotice} error=${error} />
     <div class="actions"><button class="button primary" type="button" disabled=${busy || backups.length === 0} onClick=${send}>
-      ${busy ? t('app-importing') : `Import ${backups.length || ''} Backup${backups.length === 1 ? '' : 's'}`}</button></div>
+      ${busy ? t('app-importing') : t('app-import-backups', { count: backups.length })}</button></div>
   </div>`;
 }
 
@@ -2698,7 +2700,7 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
   return html`${heading}<form class="form" onSubmit=${submit}>
     <p>${changePassphrase ? t('app-type-the-current-passphrase-or') : t('app-your-passphrase-or-recovery-key')}</p>
     ${startUnlockFailed && html`<p class="notice" role="status">${t('app-studio-could-not-open-the')}</p>`}
-    <${SecretField} id=${fieldId} key=${mode} label=${view.label} autocomplete=${mode === 'recovery' ? 'off' : 'current-password'} required mark=${false} autofocus
+    <${SecretField} id=${fieldId} key=${mode} secret=${mode === 'recovery' ? 'recovery_key' : 'passphrase'} label=${view.label} autocomplete=${mode === 'recovery' ? 'off' : 'current-password'} required mark=${false} autofocus
       error=${unlockError.field ? (mode === 'recovery' ? t('app-the-recovery-key-is-not') : unlockError.field) : null}
       value=${secret} onInput=${(event) => setSecret(event.target.value)} />
     <${ErrorNotice} error=${unlockError.other} />
@@ -2870,7 +2872,7 @@ function useCopyText(text) {
 // An icon button that copies text to the clipboard (task 067d item 1).
 export function CopyButton({ text, label, onCopy }) {
   const { copy, copied, status } = useCopyText(text);
-  return html`<button class="button quiet icon-button copy-button" type="button" aria-label=${`Copy ${label}`} onClick=${() => { onCopy?.(); copy(); }}>
+  return html`<button class="button quiet icon-button copy-button" type="button" aria-label=${t('app-copy', { label })} onClick=${() => { onCopy?.(); copy(); }}>
       <${Icon} name=${copied ? 'check' : 'copy'} /></button>${status}`;
 }
 
@@ -2986,8 +2988,8 @@ function ReadOnlyFeed({ feed, draft, go, connectors, onChanged, onRemoved, onLis
     openReview();
   });
   const readOnlyStatus = pageStateView(feed);
-  const headStatus = readOnlyStatus.head || (feed.connector_id ? null : 'read-only');
-  const eyebrow = [kind.label, !feed.connector_id && 'read-only'].filter(Boolean).join(' · ');
+  const headStatus = readOnlyStatus.head || (feed.connector_id ? null : t('app-read-only'));
+  const eyebrow = [kind.label, !feed.connector_id && t('app-read-only')].filter(Boolean).join(' · ');
   return html`<div>
     <${Bar}><span class="bar-title">${feed.title || t('app-untitled-feed')}</span>
       ${personFeed && feed.connector_id != null && html`<${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id}
@@ -3371,7 +3373,7 @@ function NarrowFeedHead({ feed, text, kind, art, menu, onSelect, outside }) {
         <h1>${name}</h1>
         ${mark && html`<${StateMark} mark=${mark} />`}
         ${menu.length > 0 && html`<${MenuControl} buttonLabel=${t('app-more')} buttonContent=${html`<${Icon} name=${copied ? 'check' : 'ellipsis'} />`}
-          buttonClassName="icon-button" accessibleName=${`More for ${name}`} menuLabel="More" items=${menu} onSelect=${select} />`}
+          buttonClassName="icon-button" accessibleName=${t('app-more-for', { name })} menuLabel=${t('app-more')} items=${menu} onSelect=${select} />`}
       </div>
     </div>
     ${text.state && html`<p class="sub page-state">${text.state}${outside && html` · <span class=${`outside-mark ${outside.tone}`}><${Icon} name="alert" />${outside.text}</span>`}</p>`}
@@ -3558,7 +3560,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const headMenu = headMenuItems(publisher ? pageActions(feed, feeds) : [], {
     canRefresh: canRefreshFeed(feed, outside[feed.id]), busy, versions: quietBarOn(),
   });
-  const menuName = `More for ${feed.title || 'Untitled feed'}`;
+  const menuName = t('app-more-for', { name: feed.title || t('app-untitled-feed') });
   const onHeadMenuSelect = (entry) => (entry.id === 'refresh' ? refresh()
     : entry.id === 'versions' ? window.dispatchEvent(new CustomEvent(OPEN_VERSIONS, { detail: { feedId: feed.id } }))
     : onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null }));
@@ -3566,12 +3568,12 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
     ? go({ name: 'outline', id: feed.id, ...(view.from ? { from: view.from } : {}) })
     : onHeadMenuSelect(entry);
   const cover = html`<${ImageThumb} url=${draft.model && coverOf(draft.model)} glow=${glow} className="cover" always
-    onOpen=${() => setArtwork({ kind: 'feed' })} label=${`Artwork of ${feed.title || 'Untitled feed'}`} />`;
+    onOpen=${() => setArtwork({ kind: 'feed' })} label=${t('app-artwork-of', { title: feed.title || t('app-untitled-feed') })} />`;
   // The row "Feed check": the last row of the release list, or the only row
   // above the tabs of each other page (ADR 0302 items 69 to 71).
   const feedCheckLi = html`<li key="feed-check">
     <span class=${`checklist-mark ${feedRow.mark}`} role="img" aria-label=${markLabel(feedRow.mark)}>${feedRow.symbol}</span>
-    <span>Feed check <span class="muted">· ${feedRow.text}</span></span>
+    <span>${t('app-feed-check')} <span class="muted">· ${feedRow.text}</span></span>
     ${feedRow.show && html`<button class="button" type="button" onClick=${() => setCheckOpen(true)}>${t('app-show')}</button>`}
   </li>`;
   const releaseRows = release && html`<ul>${checklist.rows.map((row) => html`<li key=${row.label}>
@@ -3608,7 +3610,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
         </div>
         ${headMenu.length > 0 && html`<div class="head-actions">
           <${MenuControl} buttonLabel=${t('app-more')} buttonContent=${html`<${Icon} name="ellipsis" />`} buttonClassName="icon-button" accessibleName=${menuName}
-            menuLabel="More" items=${headMenu}
+            menuLabel=${t('app-more')} items=${headMenu}
             onSelect=${onHeadMenuSelect} />
         </div>`}
       </header>`}
@@ -3617,7 +3619,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
         ? html`<div class="notice" role="status">${HOST_STEP.expired}</div>`
         : feed.last_version === null && html`<div class="notice" role="status">
         <strong>${noFileNotice(feed)}</strong>
-        Open Review and write the draft to make the file.
+        ${t('app-open-review-and-write-the-draft')}
       </div>`}
       <${AddressDifferences} feed=${feed} />
       <${OutsideNotices} key=${feed.id} feed=${feed} draft=${draft} busy=${busy} onChanged=${onChanged} onCheck=${onOutsideCheck} onListChanged=${onListChanged} />
@@ -3693,10 +3695,10 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
     <p class="hint">${deepReport.hint.split(deepReport.action)[0]}<strong>${deepReport.action}</strong>${deepReport.hint.split(deepReport.action)[1]}</p>
   </div>`;
   const withNotice = (content) => html`${notice}<${SkippedFolderNotice} report=${skippedReport} />${content}`;
-  if (loadError) return withNotice(html`<${LoadErrorNotice} list="the feeds of this folder" onRetry=${loadFeeds} />`);
-  if (!found) return asked ? html`<div class="notice" role="status">Studio reads the ${connector.kind === 's3' ? 'bucket' : 'folder'}…</div>` : null;
-  if (found.length === 0) return withNotice(asked ? html`<div class="notice" role="status">Each feed in this ${connector.kind === 's3' ? 'bucket' : 'folder'} is in Studio.</div>` : null);
-  if (result) return withNotice(html`<div class="notice" role="status">Studio added ${result} feed${result === 1 ? '' : 's'} from “${connector.name}”.</div>`);
+  if (loadError) return withNotice(html`<${LoadErrorNotice} list="feeds" onRetry=${loadFeeds} />`);
+  if (!found) return asked ? html`<div class="notice" role="status">${t('app-studio-reads-the-folder', { kind: connector.kind })}</div>` : null;
+  if (found.length === 0) return withNotice(asked ? html`<div class="notice" role="status">${t('app-each-feed-in-this-folder', { kind: connector.kind })}</div>` : null);
+  if (result) return withNotice(html`<div class="notice" role="status">${t('app-studio-added-feeds-from', { count: result, name: connector.name })}</div>`);
   const toggle = (path) => setChosen((current) => toggleSelection(found, current, path));
   const add = () => run(async () => {
     for (const path of chosen) {
@@ -3723,7 +3725,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
     </fieldset>
     <${ErrorNotice} error=${error} />
     <div class="actions"><button class="button primary" type="button" disabled=${busy || chosen.length === 0} onClick=${add}>
-      ${busy ? t('app-adding') : `Add ${chosen.length} to Studio`}</button></div>
+      ${busy ? t('app-adding') : t('app-add-count-to-studio', { count: chosen.length })}</button></div>
   </div>`);
 }
 
@@ -3768,7 +3770,7 @@ function UnusedFoldersPanel() {
   if (!folders.length && !error) return null;
   return html`<section class="page-section settings-section">
     <h2>${t('app-unused-library-folders')}</h2><div class="group settings-group">
-      ${folders.length > 0 && html`<p>${folders.length === 1 ? '1 folder in the library belongs' : `${folders.length} folders in the library belong`} to no feed.</p>
+      ${folders.length > 0 && html`<p>${t('app-folders-belong-to-no-feed', { count: folders.length })}</p>
         <div class="actions">
           <button class="button" type="button" disabled=${busy} onClick=${() => setOpen(true)}>${t('app-delete-them')}</button>
           <button class="button" type="button" disabled=${busy} onClick=${dismiss}>${t('app-dismiss')}</button>
@@ -3962,20 +3964,24 @@ function ConnectedAppsPanel() {
         const appGrants = (grants[a.id] || []).filter((grant) => grant.ended_at == null);
         return html`<li key=${a.id}>
           <span class="app-name">${a.name}
-            <span class="hint">Key <span class="mono" data-fit-allow-break=${a.short_key === lines.key || undefined}>${lines.key}</span></span>
+            <span class="hint">${tNodes('app-app-key', {
+              key: (words) => html`<span class="mono" data-fit-allow-break=${a.short_key === lines.key || undefined}>${words}</span>`,
+            }, { key: lines.key })}</span>
             <span class="hint">${lines.status}</span>
-            ${lines.address && html`<span class="hint">Live value address <span class="mono" data-fit-allow-break>${lines.address}</span></span>`}</span>
+            ${lines.address && html`<span class="hint">${tNodes('app-live-value-address', {
+              address: (words) => html`<span class="mono" data-fit-allow-break>${words}</span>`,
+            }, { address: lines.address })}</span>`}</span>
           <span class="app-buttons">
             <button class="button destructive" type="button" disabled=${busy}
-              aria-label=${`Remove the app ${a.name}`} onClick=${() => remove(a)}>${t('app-remove')}</button>
+              aria-label=${t('app-remove-the-app', { name: a.name })} onClick=${() => remove(a)}>${t('app-remove')}</button>
             ${lines.connectAgain && html`<button class="button action" type="button" disabled=${busy}
-              aria-label=${`Connect the app ${a.name} again`} onClick=${() => connectAgain(a)}>${t('app-connect-again')}</button>`}
+              aria-label=${t('app-connect-the-app-again', { name: a.name })} onClick=${() => connectAgain(a)}>${t('app-connect-again')}</button>`}
           </span>
-          ${appGrants.length > 0 && html`<ul class="app-grants" aria-label=${`Feed grants of ${a.name}`}>
+          ${appGrants.length > 0 && html`<ul class="app-grants" aria-label=${t('app-feed-grants-of', { name: a.name })}>
             ${appGrants.map((grant) => html`<li key=${grant.id}>
               <span class="app-name">${grant.feed_title || t('app-untitled-feed')}<span class="hint">${t('app-feed-grant')}</span></span>
               <span class="app-buttons"><button class="button destructive" type="button" disabled=${busy}
-                aria-label=${`Remove the grant of ${a.name} for ${grant.feed_title || 'Untitled feed'}`}
+                aria-label=${t('app-remove-the-grant-of', { name: a.name, title: grant.feed_title || t('app-untitled-feed') })}
                 onClick=${() => removeGrant(a, grant)}>${t('app-remove')}</button></span>
             </li>`)}</ul>`}
         </li>`;
@@ -3983,7 +3989,7 @@ function ConnectedAppsPanel() {
     </ul>`}
     ${notice && html`<div class="notice" role="status">
       <strong>${notice.title}</strong>
-      ${notice.text && html`<${SecretInput} id="app-pairing-text" name="the pairing text" class="mono token-field" readonly
+      ${notice.text && html`<${SecretInput} id="app-pairing-text" secret="pairing_text" class="mono token-field" readonly
         aria-label=${t('app-pairing-text')} value=${notice.text} />`}
       <p class="hint">${notice.hint}</p>
       <p class="hint">${pairingNext()}</p>
@@ -4151,7 +4157,7 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
     const items = hostFileMenu(actions, isFolder);
     if (!items.length || isFolder && !path) return null;
     return html`<span onClick=${(event) => event.stopPropagation()} onKeyDown=${(event) => event.stopPropagation()}>
-      <${MenuControl} buttonLabel=${t('app-more')} buttonContent=${html`<${Icon} name="ellipsis" />`} buttonClassName="icon-button" accessibleName=${`More: ${path.split('/').at(-1)}`} menuLabel="File actions"
+      <${MenuControl} buttonLabel=${t('app-more')} buttonContent=${html`<${Icon} name="ellipsis" />`} buttonClassName="icon-button" accessibleName=${t('app-more-name', { name: path.split('/').at(-1) })} menuLabel=${t('app-file-actions')}
         items=${items} Icon=${Icon} chevron=${false} disabled=${busy} onSelect=${(entry) => choose(entry, path, isFolder)} />
     </span>`;
   };
@@ -4162,12 +4168,12 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
         try {
           const path = hostNamedPath(folder, file.name);
           if (!path) throw pageError(t('app-type-a-name-without-a'));
-          setProgress(`Uploading ${file.name}…`);
+          setProgress(t('app-uploading-name', { name: file.name }));
           const id = await sendParts(file, {
             start: () => api(`/connectors/${connector.id}/uploads`, { method: 'POST', body: { path, size: file.size } }),
             part: (id, n, body) => api(`/uploads/${id}/parts/${n}`, { method: 'PUT', body }),
             cancel: (id) => api(`/uploads/${id}`, { method: 'DELETE' }),
-          }, (bytes) => setProgress(`Uploading ${file.name}: ${bytes} of ${file.size} bytes`));
+          }, (bytes) => setProgress(t('app-uploading-name-bytes', { name: file.name, bytes, size: file.size })));
           try { await finishPartUpload(id); }
           catch (error) { await api(`/uploads/${id}`, { method: 'DELETE' }).catch(() => {}); throw error; }
         } catch (error) {
@@ -4198,18 +4204,18 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
   };
   return html`<dialog ref=${ref} class="sheet host-files-sheet" aria-labelledby=${`host-files-${connector.id}`} onClose=${onClose}
       onCancel=${(event) => { if (busy) event.preventDefault(); }}>
-    <header><h2 id=${`host-files-${connector.id}`}>Files · ${connector.name}</h2>
+    <header><h2 id=${`host-files-${connector.id}`}>${t('app-files')} · ${connector.name}</h2>
       <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} disabled=${busy} onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body form">
       <${ChoiceSelect} id=${`host-files-filter-${connector.id}`} label=${t('app-show')} value=${filter}
-        options=${[['all', 'All files'], ['unused', 'Not in a feed'], ['different', 'Different on the site']]} onChange=${setFilter} />
+        options=${[['all', t('app-all-files')], ['unused', t('app-not-in-a-feed')], ['different', t('app-different-on-the-site')]]} onChange=${setFilter} />
       <div class="actions">
         ${actions.add && html`<button class="button" type="button" disabled=${busy} onClick=${() => input.current.click()}>${t('app-add-files')}</button>
           <input ref=${input} type="file" multiple hidden onChange=${(event) => { const files = [...event.target.files]; event.target.value = ''; upload(files); }} />`}
         ${actions.folders && actions.add && html`<button class="button" type="button" disabled=${busy} onClick=${() => setAction({ kind: 'new' })}>${t('app-new-folder-2')}</button>`}
       </div>
       <${MoveRefusal} error=${error} onOpen=${openFeed} onOpenChanges=${openChanges} />
-      ${uploadErrors.map(({ name, error }) => html`<${ErrorNotice} error=${error} action=${`Studio could not upload ${name}.`} />`)}
+      ${uploadErrors.map(({ name, error }) => html`<${ErrorNotice} error=${error} action=${t('app-studio-could-not-upload-name', { name })} />`)}
       ${busy && (progress || !listing) && html`<p role="status">${progress || t('app-reading-the-file-list')}</p>`}
       ${notice && html`<div class="notice" role="status"><p>${t('app-the-file-address-changes-in')}</p>
         ${notice.feeds.map((feed) => html`<div class="link-row"><span class="label">${feed.title}</span>
@@ -4218,7 +4224,7 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
       ${actions.folders && html`<nav class="host-folder-line" aria-label=${t('app-current-folder')}>
         <div class="host-folder-crumbs">${line.crumbs.map((crumb) => html`<button class="button" type="button"
           aria-current=${crumb.path === folder ? 'location' : undefined} onClick=${() => setFolder(crumb.path)}>${crumb.name}</button>`)}</div>
-        <div class="actions">${line.folders.length > 0 && html`<${MenuControl} buttonLabel=${t('app-folders')} menuLabel="Subfolders" Icon=${Icon}
+        <div class="actions">${line.folders.length > 0 && html`<${MenuControl} buttonLabel=${t('app-folders')} menuLabel=${t('app-subfolders')} Icon=${Icon}
           items=${line.folders.map((entry) => ({ id: entry.path, label: entry.name }))} onSelect=${(entry) => setFolder(entry.id)} />`}${menu(folder, true)}</div>
       </nav>`}
       <div class=${`host-files-layout ${actions.folders ? '' : 'flat'}`}>
@@ -4231,7 +4237,7 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
               onDragStart=${(event) => { setDrag(file.path); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', file.path); }}
               onDragEnd=${() => { setDrag(null); setOver(null); }}>
               <td class="mono" data-fit-allow-break>${file.path.split('/').at(-1)}</td>
-              <td>${file.size} bytes</td><td>${file.used_by.join(', ') || t('app-no-feed')}</td><td>${file.on_site}</td><td>${menu(file.path)}</td>
+              <td>${t('app-file-size-bytes', { size: file.size })}</td><td>${file.used_by.join(', ') || t('app-no-feed')}</td><td>${file.on_site}</td><td>${menu(file.path)}</td>
             </tr>`)}</tbody></table>`}
         </section>
       </div>
@@ -4279,7 +4285,7 @@ function HostTestSheet({ connector, initial, onResult, onClose, onEdit }) {
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="host-test-title"
     onClose=${onClose} onCancel=${(event) => { if (action.busy) event.preventDefault(); }}>
-    <header><h2 id="host-test-title" data-fit-allow-break>Test of ${connector.name}</h2></header>
+    <header><h2 id="host-test-title" data-fit-allow-break>${t('app-test-of-name', { name: connector.name })}</h2></header>
     <div class="body">
       ${action.busy && html`<p role="status">${t('app-studio-is-testing-the-file')}</p>`}
       ${test && html`<ol class="group rows host-test-rows">${test.rows.map((row, index) => html`<li class="link-row static" key=${index}>
@@ -4332,12 +4338,12 @@ function HostBackupSheet({ connector, onClose, onSaved }) {
   const folderError = error?.code === 'invalid_backup_folder' ? errorStep(error) : null;
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="host-backup-title"
     onClose=${onClose} onCancel=${(event) => { if (busy) event.preventDefault(); }}>
-    <header><h2 id="host-backup-title" data-fit-allow-break>Back up ${connector.name}</h2></header>
+    <header><h2 id="host-backup-title" data-fit-allow-break>${t('app-back-up-name', { name: connector.name })}</h2></header>
     <div class="body">
-      ${plan && html`<p>${plan.file_count} ${plan.file_count === 1 ? 'file' : 'files'} · ${sizeText(plan.total_bytes)}</p>`}
+      ${plan && html`<p>${t('app-backup-file-count', { count: plan.file_count })} · ${sizeText(plan.total_bytes)}</p>`}
       ${plan?.warning && html`<div class="notice warning" role="status"><strong>${t('app-warning')}</strong><p>${plan.warning}</p></div>`}
       ${(view?.server ?? serverMode)
-        ? html`<p>When a file does not read, the zip has a list of it in <span data-fit-allow-break>studio-backup-errors.txt</span>.</p>`
+        ? html`<p>${tNodes('app-the-zip-lists-each-unread-file', { file: (words) => html`<span data-fit-allow-break>${words}</span>` }, { file: 'studio-backup-errors.txt' })}</p>`
         : html`<div class="group rows">
             ${dialog ? html`<div class="link-row static">
               <span class="text"><span class="label">${t('app-folder')}</span>
@@ -4349,7 +4355,7 @@ function HostBackupSheet({ connector, onClose, onSaved }) {
               value=${typed} placeholder=${t('app-type-the-full-path-of')} error=${folderError}
               onInput=${(event) => setTyped(event.target.value)} />`}
           </div>
-          ${plan?.last_backup && html`<p>Last backup ${displayDate(plan.last_backup.date) || plan.last_backup.date}: ${plan.last_backup.copied} ${plan.last_backup.copied === 1 ? 'file' : 'files'}</p>`}`}
+          ${plan?.last_backup && html`<p>${t('app-last-backup', { date: displayDate(plan.last_backup.date) || plan.last_backup.date, count: plan.last_backup.copied })}</p>`}`}
       ${busy && html`<p role="status">${t('app-studio-is-working-on-the')}</p>`}
       <${ErrorNotice} error=${folderError ? null : error} onRetry=${retry} />
     </div>
@@ -4357,7 +4363,7 @@ function HostBackupSheet({ connector, onClose, onSaved }) {
       <button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>${t('app-close')}</button>
       ${plan && html`<button class="button primary" type="button" disabled=${busy} onClick=${save}>
         ${view.server ? t('app-download-as-zip')
-          : !dialog && typed.trim() !== (view.folder || '') ? t('app-use-this-folder') : `Back Up ${plan.copy_count} Files`}
+          : !dialog && typed.trim() !== (view.folder || '') ? t('app-use-this-folder') : t('app-back-up-files', { count: plan.copy_count })}
       </button>`}
     </footer>
   </dialog>`;
@@ -4492,7 +4498,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const isSftp = connector.kind === 'sftp';
   const card = hostCardModel(connector, { desktop: canShowFolder(), canMove: connectors.length > 1 });
   const layoutKind = connector.folder_layout?.kind || 'artist_release';
-  const layoutPattern = layoutOptions(connector).find(([kind]) => kind === layoutKind)?.[1].split(' · ').slice(1).join(' · ');
+  const layoutPattern = layoutPatternOf(connector, layoutKind);
   const uploadIntro = card.kept ? uploadHostModel(true, true).intro : null;
   const changeLayout = (kind) => run(async () => {
     const folder_layout = kind === 'found' ? connector.found_layout : { kind };
@@ -4540,7 +4546,6 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
       await onChanged();
     });
   };
-  const noun = isS3 ? 'bucket' : 'folder';
   // Each click of "Find Other Feeds" mounts a new list, which reads the
   // folder again.
   const [find, setFind] = useState(0);
@@ -4570,7 +4575,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
       open afterWrite checkAtOpen onWritten=${() => { setAreaUpload(null); onChanged(); }} onClose=${() => setAreaUpload(null)} />`}
     <header class="host-head">
       <span class="eyebrow">${card.typeName}</span>
-      ${!editing && html`<${MenuControl} Icon=${Icon} accessibleName=${`File host: ${connector.name}`} menuLabel="File host"
+      ${!editing && html`<${MenuControl} Icon=${Icon} accessibleName=${t('app-file-host-name', { name: connector.name })} menuLabel=${t('app-file-host')}
         buttonContent="⋯" buttonClassName="button quiet icon-button" items=${card.items} disabled=${removeBusy || busy || site.busy}
         onSelect=${(entry) => cardAction(entry.id)} />`}
 
@@ -4585,7 +4590,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             ${inDesktopApp() && html`<button class="button" type="button" disabled=${busy} onClick=${chooseFolder}>${t('app-choose-folder')}</button>`}<//>
             ${folderChanged && folderPlan?.root === root && html`<p role="status">${folderPlan.message}</p>
               ${folderPlan.paths.length > 0 && html`<details class="disclosure" key=${root}>
-                <summary>Show the ${folderPlan.paths.length} files</summary>
+                <summary>${t('app-show-the-files', { count: folderPlan.paths.length })}</summary>
                 <ul class="address-list">${folderPlan.paths.map((path) => html`<li class="mono" data-fit-allow-break>${path}</li>`)}</ul>
               </details>`}`}
             <${ErrorNotice} error=${folderPlanError} />`}
@@ -4597,14 +4602,14 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
               error=${nostrErrors.fields.gateway} value=${gateway} onInput=${(e) => setGateway(e.target.value)} />`}
             ${nostrErrors.notice}`}
           ${!isNostr && (!isManual || manualNames) && html`<${Field} id=${`host-${connector.id}-url`}
-            label=${card.addressLabel || (manualNames ? t('app-public-address-of-the-folder') : `Public address of the ${noun}`)} type="url"
+            label=${card.addressLabel || (manualNames ? t('app-public-address-of-the-folder') : t('app-public-address-of-the-kind', { kind: isS3 ? 'bucket' : 'folder' }))} type="url"
             required=${card.kept}
             hint=${address.line ? html`${card.finalAddressHint}<br />${address.line}`
               : card.finalAddressHint || (manualNames ? uploadHostModel(true, true).hint : null)}
             placeholder="https://music.example.com/feeds" error=${addressError.field}
             value=${baseUrl} onInput=${(e) => setAddressInput(e.target.value)} />`}
           ${config.base_url && baseUrl.trim() && baseUrl.trim().replace(/\/+$/, '') !== config.base_url.replace(/\/+$/, '') && connector.written_feed_count > 0
-            && html`<p role="status">${connector.written_feed_count === 1 ? '1 feed gets' : `${connector.written_feed_count} feeds get`} a new address.</p>`}
+            && html`<p role="status">${t('app-feeds-get-a-new-address', { count: connector.written_feed_count })}</p>`}
           ${!isNostr && (!isManual || manualNames) && html`<${ErrorNotice} error=${addressError.other} />`}
           <div class="actions">
             <${SubmitButton} busy=${busy} off=${!name.trim() || (card.kept && !baseUrl.trim()) || (isLocal && !root.trim()) || (folderChanged && folderPlan?.root !== root)}>${busy ? t('app-saving') : t('app-save')}<//>
@@ -4641,7 +4646,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             ${!isNostr && !isTemporary && !isManual && html`<dt>${t('app-public-address')}</dt><dd><span class="mono" data-fit-allow-break>${config.base_url || '—'}</span>
               ${config.base_url && config.base_url_inferred && html`<span class="sub"> ${t('app-studio-found-it-from-the')}</span>`}</dd>`}
             <dt>${t('app-feeds-2')}</dt><dd>${written.length === 0 ? t('app-none-yet') : html`<details class="disclosure host-feeds">
-              <summary>${written.length} ${written.length === 1 ? 'feed' : 'feeds'}</summary>
+              <summary>${t('collectionlist-feeds', { count: written.length })}</summary>
               <ul class="feed-list">
               ${written.map((f) => html`<li><button class="button link" type="button" onClick=${() => onOpen(f.id)}>
                 <span class=${`dot ${feedKind(f).dot}`}></span>${f.title || f.path}</button></li>`)}</ul></details>`}</dd>
@@ -4649,8 +4654,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
               ${t('app-these-feeds-have-an-address')}
               <ul class="address-list">
                 ${disagreeing.map((f) => html`<li class="feed-line" key=${f.id}><button class="button link" type="button" onClick=${() => onOpen(f.id)}>${f.title}</button>
-                  <span>Feed: <span class="mono" data-fit-allow-break>${f.address}</span></span>
-                  <span>Folder: <span class="mono" data-fit-allow-break>${f.folderAddress}</span></span>
+                  <span>${tNodes('app-feed-with-address', { address: (words) => html`<span class="mono" data-fit-allow-break>${words}</span>` }, { address: f.address ?? '' })}</span>
+                  <span>${tNodes('app-folder-with-address', { address: (words) => html`<span class="mono" data-fit-allow-break>${words}</span>` }, { address: f.folderAddress ?? '' })}</span>
                   <span>${breakableText(f.text)}</span></li>`)}
               </ul></dd>`}
           </dl>
@@ -4661,7 +4666,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                 <strong>${t('app-the-relays-do-not-agree')}</strong>
                 <ul class="address-list">${siteState.relays
                   .filter((r) => r.error || r.id !== newestManifest(siteState))
-                  .map((r) => html`<li><span class="mono" data-fit-allow-break>${r.url}</span>: ${r.error ? t('app-studio-could-not-read-this-relay') : (r.id ? `older manifest ${r.id.slice(0, 8)}` : t('app-no-manifest'))}</li>`)}</ul>
+                  .map((r) => html`<li><span class="mono" data-fit-allow-break>${r.url}</span>: ${r.error ? t('app-studio-could-not-read-this-relay') : (r.id ? t('app-older-manifest', { id: r.id.slice(0, 8) }) : t('app-no-manifest'))}</li>`)}</ul>
                 ${relayErrors(siteState) && html`<details class="disclosure"><summary class="link-row"><span class="summary">${t('app-details')}</span></summary><p>${relayErrors(siteState)}</p></details>`}
               </div>`)}
           ${isNsite && html`<${ErrorNotice} error=${site.error} />`}
@@ -4670,7 +4675,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             disabled=${connector.layout_locked || busy} options=${layoutOptions(connector)} onChange=${changeLayout} />
           ${connector.layout_locked && html`<p class="hint">${t('app-files-on-this-host-are')}</p>`}
           ${connector.layout_differs
-            && html`<p class="hint">Studio found a different layout on this host: <span class="mono" data-fit-allow-break>${connector.found_layout?.kind === 'mixed' ? t('app-mixed-each-release-stays-where') : connector.found_layout?.media}</span></p>`}
+            && html`<p class="hint">${tNodes('app-studio-found-a-different-layout', { layout: (words) => html`<span class="mono" data-fit-allow-break>${words}</span>` },
+              { layout: (connector.found_layout?.kind === 'mixed' ? t('app-mixed-each-release-stays-where') : connector.found_layout?.media) ?? '' })}</p>`}
           <p class="hint">${t('app-example-paths')}</p>
           <ul class="address-list mono">${(connector.layout_example || ['artist/release/release.xml', 'artist/release/Song.mp3']).map((path) => html`<li data-fit-allow-break>${path}</li>`)}</ul>
           ${card.test && html`<div class="actions"><span>${card.test.line}</span>
@@ -4685,8 +4691,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                   <span class="summary" data-fit-allow-break>${reason}</span></span>
               </li>`)}
             </ul>`}`}
-          ${uploadResult && html`<p role="status">${uploadResult.count === 0 ? t('app-studio-has-no-file-to') : `${uploadResult.matched} of ${uploadResult.count} match`}</p>
-            ${uploadResult.rows.filter((row) => !row.matches).map((row) => html`<p class="hint" data-fit-allow-break>${row.path} · Not at its address yet</p>`)}`}
+          ${uploadResult && html`<p role="status">${uploadResult.count === 0 ? t('app-studio-has-no-file-to') : t('app-count-of-count-match', { matched: uploadResult.matched, count: uploadResult.count })}</p>
+            ${uploadResult.rows.filter((row) => !row.matches).map((row) => html`<p class="hint" data-fit-allow-break>${row.path} · ${t('app-not-at-its-address-yet')}</p>`)}`}
           <${ErrorNotice} error=${error} />
           ${(foundList || find > 0) && html`<${FolderFeeds} key=${find} connector=${connector} onAdded=${onChanged} asked=${find > 0} />`}
           `}
@@ -4756,9 +4762,9 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
     <${Bar}><span class="bar-title">${t('app-file-hosts')}</span><//>
     <section class="section">
       ${error && error.code === 'in_use'
-        ? html`<div class="notice error" role="alert"><strong>${t('app-feeds-use-this-file-host')}</strong>Move those feeds to a different file host, or remove them from your collection.</div>`
+        ? html`<div class="notice error" role="alert"><strong>${t('app-feeds-use-this-file-host')}</strong>${t('app-move-those-feeds-to-a-different-host')}</div>`
         : html`<${ErrorNotice} error=${error} />`}
-      ${linked && html`<div class="notice" role="status">Studio added the file host “${linked.connector.name}”.</div>`}
+      ${linked && html`<div class="notice" role="status">${t('app-studio-added-the-file-host', { name: linked.connector.name })}</div>`}
       ${linkText && html`<div class="notice" role="status">${linkText}</div>`}
       ${linked && linked.report && linked.report.notFound.length > 0 && html`<div class="panel form" role="status">
         <h2>${linked.report.heading}</h2>
@@ -4770,12 +4776,12 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
       </div>`}
       ${linked && linked.report && linked.report.truncated && html`<div class="notice" role="status">${linked.report.truncatedText}</div>`}
       ${linked && linked.folder && linked.folder.state === 'inferred' && linked.folder.new && html`<div class="notice" role="status">
-        <strong>Studio found the public address of “${linked.connector.name}” from its feeds.</strong>
+        <strong>${t('app-studio-found-the-public-address', { name: linked.connector.name })}</strong>
         <span class="mono" data-fit-allow-break>${linked.folder.url}</span>
       </div>`}
       ${linked && linked.folder && linked.folder.state === 'different' && html`<div class="notice" role="status">
-        <strong>The feeds in “${linked.connector.name}” give different public addresses.</strong>
-        Studio did not set a public address for the folder. The file host card lists the feeds.
+        <strong>${t('app-the-feeds-give-different-addresses', { name: linked.connector.name })}</strong>
+        ${t('app-studio-did-not-set-a-public-address')}
       </div>`}
       ${pageSequence('hosts').map((section) => sections[section.id]())}
     </section>
@@ -5080,7 +5086,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   const openManualUpload = async (feedId) => {
     const host = manualHostFor(feedId);
     if (uploadBlocked(feedId)) return;
-    setManualUpload({ feedId, diff: diffs[feedId].diff, hostName: host?.name || 'file host', batch: false });
+    setManualUpload({ feedId, diff: diffs[feedId].diff, hostName: host?.name || t('app-file-host-fallback'), batch: false });
   };
   const findings = useReviewFindings({
     rows: reviewRows, active: set !== null, onOldDiff: () => readAgain(),
@@ -5184,7 +5190,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     ${catalog && catalogUndo?.canUndo && html`<${UndoButtons} hideRedo=${true} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
     ${!catalog && controls}<//><section class="section">
     ${notFound
-      ? html`<div class="notice" role="status"><strong>${t('app-studio-did-not-find-these')}</strong>It is written or discarded.
+      ? html`<div class="notice" role="status"><strong>${t('app-studio-did-not-find-these')}</strong>${t('app-it-is-written-or-discarded')}
           <div class="actions"><button class="button" type="button" onClick=${() => go({ name: 'people' })}>${t('app-open-people')}</button></div></div>`
       : html`<${ErrorNotice} error=${error} />`}
     ${set === null && !error && html`<p class="empty" role="status">${t('app-loading-the-changes')}</p>`}
@@ -5244,7 +5250,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
           feedId=${feed.feed_id} completed busy=${writing || busy} />`,
         status?.details && html`<details class="disclosure write-details" key=${`details-${feed.feed_id}`}><summary class="link-row"><span class="summary">${t('app-details')}</span></summary><p data-fit-allow-break>${status.details}</p></details>`, status?.conflict && html`<div class="actions" key=${`merge-${feed.feed_id}`}>
           <button class="button" type="button" data-fit-allow-break disabled=${writing}
-            onClick=${() => go(conflictFeedView((feeds || []).find((item) => item.id === feed.feed_id), { pageId: feed.feed_id, details: status.conflict }))}>Open ${feed.title || 'Untitled feed'}</button></div>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
+            onClick=${() => go(conflictFeedView((feeds || []).find((item) => item.id === feed.feed_id), { pageId: feed.feed_id, details: status.conflict }))}>${t('app-open-name', { name: feed.title || t('app-untitled-feed') })}</button></div>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
           <button class="button primary" type="button" disabled=${uploadBlocked(feed.feed_id) || status?.state === 'written'
             || pendingWriteDependencies(feed.follows, statuses)}
             onClick=${() => run(async () => openManualUpload(feed.feed_id))}>${t('app-upload-it-yourself')}</button></div>`,
@@ -5285,7 +5291,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
         }} />`}`}
   </section>
     ${folderUploads.length > 0 && html`<${ManualUploadSheet} feedId=${folderUploads[0]} feedIds=${folderUploads}
-      hostName=${connectors.find((host) => host.id === feeds.find((feed) => feed.id === folderUploads[0])?.connector_id)?.name || 'file host'}
+      hostName=${connectors.find((host) => host.id === feeds.find((feed) => feed.id === folderUploads[0])?.connector_id)?.name || t('app-file-host-fallback')}
       open afterWrite onClose=${() => setFolderUploads([])} onWritten=${() => setFolderUploads([])} />`}
   </div>`;
 }
@@ -5370,7 +5376,7 @@ function DestinationRow({ item, open, go }) {
   // A playlist row below a curator has no count (ADR 0263 item 10).
   const releases = item.group === undefined ? ''
     : item.typeLabel ? `${item.label}, ${item.typeLabel}`
-      : `${item.label}, ${item.countLabel || item.countText || `${item.count} ${item.count === 1 ? 'release' : 'releases'}`}`;
+      : `${item.label}, ${item.countLabel || item.countText || t('shell-count-releases', { count: item.count })}`;
   const subLines = [item.also, item.typeLabel, item.key !== undefined ? item.countLabel : null].filter(Boolean);
   const row = (handle = null) => html`<button class="row" type="button" aria-current=${currentAttr(item)}
     aria-label=${item.group === undefined ? undefined : (mark ? `${releases}, ${mark.text}` : releases)}
@@ -5395,7 +5401,7 @@ function DestinationRow({ item, open, go }) {
   // starts only from the handle (operator choice of 2026-11-25). The menu
   // "More" gives the same changes to the keyboard (ADR 0254 item 39).
   const handle = feed && !drag.narrow && html`<span class=${`drag-handle${draggable ? '' : ' drag-handle-space'}`} aria-hidden="true"
-    draggable=${draggable ? 'true' : undefined} title=${draggable ? `Drag ${item.label}` : undefined}
+    draggable=${draggable ? 'true' : undefined} title=${draggable ? t('app-drag-name', { name: item.label }) : undefined}
     onClick=${(event) => event.stopPropagation()}
     onDragStart=${(event) => {
       if (!draggable) { event.preventDefault(); return; }
@@ -5413,12 +5419,12 @@ function DestinationRow({ item, open, go }) {
     ...${target ? catalogDropHandlers(drag, item.key, target.id) : {}}>
     ${item.expandable
       ? html`<button class="tree-toggle" type="button" aria-expanded=${item.open ? 'true' : 'false'}
-        aria-label=${`${item.open ? 'Close' : 'Open'} ${item.label}`} onClick=${() => onToggle(item.key)}><span aria-hidden="true">${item.open ? '▾' : '▸'}</span></button>`
+        aria-label=${item.open ? t('app-close-name', { name: item.label }) : t('app-open-name', { name: item.label })} onClick=${() => onToggle(item.key)}><span aria-hidden="true">${item.open ? '▾' : '▸'}</span></button>`
       : html`<span class="tree-toggle" aria-hidden="true"></span>`}
     ${row(handle)}
     ${pendingMenu && html`<${MenuControl} className="state-mark-menu" buttonClassName="quiet icon-button state-mark changed" Icon=${Icon}
       buttonLabel=${html`<${Icon} name="pencil" />`} chevron=${false}
-      accessibleName=${`${mark.text} in ${item.label}`} menuLabel=${mark.text} heading=${mark.text}
+      accessibleName=${t('app-mark-in-name', { mark: mark.text, name: item.label })} menuLabel=${mark.text} heading=${mark.text}
       items=${notWrittenPages(set)} onSelect=${(entry) => go({ name: 'feed', id: entry.id })} />`}
     ${feed && html`<${CatalogRowMenu} item=${item} rowMenu=${rowMenu} open=${open} go=${go} above=${aboveOf(item.key)} />`}
   </div>`;
@@ -5427,7 +5433,7 @@ function DestinationRow({ item, open, go }) {
 export function CatalogRowMenu({ item, rowMenu, open, go, above }) {
   const onPageAction = useContext(PageActionContext);
   return html`<${MenuControl} row=${true} Icon=${Icon} buttonLabel=${t('app-more')}
-    accessibleName=${`More for ${item.label}`} menuLabel=${`More for ${item.label}`} items=${rowMenu}
+    accessibleName=${t('app-more-for', { name: item.label })} menuLabel=${t('app-more-for', { name: item.label })} items=${rowMenu}
     onSelect=${(entry) => {
       if (entry.id === 'open') { open(item, true); return; }
       if (entry.id === 'retire') {
@@ -5520,7 +5526,7 @@ function Outline({ panel, draft, changedFeeds, go, showReleases, onAdding, onImp
   return html`<div role="tree" aria-label=${feed.label} onKeyDown=${(event) => onTreeKey(event, currentIndex, setCurrent)}>
     ${releases && html`<button class="row" type="button" ...${rowAttrs(0, null)} onClick=${up}><${Chevron} direction="back" />${releases.label}</button>`}
     <button class="outline-feed" type="button" ...${rowAttrs(feedIndex, null, 'tree')} aria-expanded="true" aria-current=${currentAttr(feed)}
-      aria-label=${`${feed.label}${changedFeeds.has(feed.id) ? ', changes in the library folder' : ''}${feedMark ? `, ${feedMark.text}` : ''}`}
+      aria-label=${`${feed.label}${changedFeeds.has(feed.id) ? `, ${t('app-row-changes-in-the-library-folder')}` : ''}${feedMark ? `, ${feedMark.text}` : ''}`}
       onClick=${openHead}>
       <${ArtWithDot} dot=${feed.dot}><${ImageThumb} url=${feed.image} glow=${feed.glow} className="outline-cover" always /><//>
       <div class="text">
@@ -5678,7 +5684,7 @@ export function SortMenu({ sorts, sort, reversed, onSort }) {
     checked: entry.sort === sort && entry.reversed === reversed,
     mark: entry.sort === sort && entry.reversed === reversed ? '✓' : '',
   }));
-  return html`<${MenuControl} buttonLabel=${sortLabel(sort, reversed)} menuLabel="Sort" items=${items}
+  return html`<${MenuControl} buttonLabel=${sortLabel(sort, reversed)} menuLabel=${t('app-sort')} items=${items}
     onSelect=${(entry) => onSort(entry.sort, entry.reversed)} />`;
 }
 
@@ -5739,7 +5745,7 @@ function GroupPage({ feeds, allFeeds, connectors, marked, group, changedFeeds, o
           ${group === 'none' && html`<div class="releases-head artist-name-head">
             <h2 class="overview-heading">${artistGroup.countText}</h2>
             ${artistGroup.writable.length > 0 && html`<div class="actions">
-              <${MenuControl} buttonLabel=${t('app-add-to-an-artist-page')} menuLabel="Artist pages" disabled=${action.busy}
+              <${MenuControl} buttonLabel=${t('app-add-to-an-artist-page')} menuLabel=${t('app-artist-pages')} disabled=${action.busy}
                 className="host-pick-wrap"
                 items=${artistMenuItems(artistGroup).map((entry) => ({ ...entry,
                   content: entry.line ? html`<span class="text"><span class="label">${entry.label}</span><span class="address">${entry.line}</span></span>${entry.step && html`<span aria-hidden="true">›</span>`}` : undefined,
@@ -5768,7 +5774,7 @@ function GroupPage({ feeds, allFeeds, connectors, marked, group, changedFeeds, o
             })}
           <//></section>`)
         : query.trim()
-        ? html`<p class="hint">No ${searchKind} has “${query.trim()}”.</p>`
+        ? html`<p class="hint">${t('app-no-match-for-the-search', { kind: searchKind, query: query.trim() })}</p>`
         : html`<div class="empty-releases"><p class="empty">${t('app-no-releases-are-linked-yet')}</p></div>`}
     </section>
     ${pageStep && html`<${MakePageStepSheet} feed=${pageStep.feed} role="artist" connectors=${connectors}
@@ -5818,17 +5824,17 @@ function OverviewPage({ feeds, allFeeds, connectors, marked, filter, query, chan
   // A heading is a heading for assistive technology: level 2 for a label, an
   // artist-less group or a curator, and level 3 for an artist below a label
   // (ADR 0264 item 6). Only the name of a page opens that page.
-  const renderHeading = (heading, noun) => {
+  const renderHeading = (heading, kind) => {
     const Level = heading.level === 1 ? 'h2' : 'h3';
     return html`<section class=${`overview-group level-${heading.level}`} key=${heading.id}>
       <${Level} class="overview-heading">
         ${heading.view
           ? html`<button class="button link overview-name" type="button" onClick=${() => onOpen(heading.view)}>${heading.title}</button>`
           : html`<span class="overview-name">${heading.title}</span>`}
-        <span class="overview-count">${heading.count}<span class="visually-hidden"> ${heading.count === 1 ? noun[0] : noun[1]}</span></span>
+        <span class="overview-count">${heading.count}<span class="visually-hidden"> ${t('app-overview-count-word', { kind, count: heading.count })}</span></span>
       <//>
       ${renderTiles(heading.tiles)}
-      ${heading.children.map((child) => renderHeading(child, noun))}
+      ${heading.children.map((child) => renderHeading(child, kind))}
     </section>`;
   };
   return html`<div>
@@ -5862,7 +5868,7 @@ function OverviewPage({ feeds, allFeeds, connectors, marked, filter, query, chan
           aria-pressed=${item.current ? 'true' : 'false'} onClick=${() => onChange({ filter: item.id })}>${item.label}</button>`)}
       </div>
       ${model.parts.map((part) => html`<div class="overview-part" key=${part.id}>
-        ${part.headings.map((heading) => renderHeading(heading, part.id === 'podcasts' ? ['podcast', 'podcasts'] : part.id === 'playlists' ? ['playlist', 'playlists'] : ['release', 'releases']))}
+        ${part.headings.map((heading) => renderHeading(heading, part.id === 'podcasts' ? 'podcast' : part.id === 'playlists' ? 'playlist' : 'release'))}
       </div>`)}
       ${model.empty && (query.trim()
         ? html`<p class="hint">${model.emptyText}</p>`
@@ -5914,7 +5920,7 @@ function ChangedFeedsSheet({ feeds, onOpen, onClose }) {
 // the feed of the page head, or null on Overview (ADR 0240 item 4).
 function AddMenu({ release, head, from, onOpenForm }) {
   const items = addMenuEntries(release, head);
-  return html`<${MenuControl} className="add-menu" buttonLabel=${t('app-add')} accessibleName="Add" menuLabel="Add" items=${items}
+  return html`<${MenuControl} className="add-menu" buttonLabel=${t('app-add')} accessibleName=${t('app-add-menu')} menuLabel=${t('app-add-menu')} items=${items}
     onSelect=${(entry) => onOpenForm({ open: entry.open, start: entry.start, from })} />`;
 }
 
@@ -6046,7 +6052,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose, onEditHost }) {
         <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>${t('app-cancel')}</button>
           <${SubmitButton} busy=${busy} off=${!name.trim()}>${t('app-continue')}<//></div></form>`
       : step === 1 && hostReport ? html`<div class="form">
-        <p role="status">Studio added the file host “${hostReport.connector.name}”.</p>
+        <p role="status">${t('app-studio-added-the-file-host', { name: hostReport.connector.name })}</p>
         <${SkippedFolderNotice} report=${hostReport.report} />
         <div class="actions"><button class="button primary" type="button" onClick=${() => { setHostReport(null); continueHost(hostReport.connector.id); }}>${t('app-continue')}</button></div>
       </div>`
@@ -6080,7 +6086,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose, onEditHost }) {
         <p>${child.question}</p>
         <fieldset disabled=${busy || connecting} class="start-child-fields">
           ${child.chooseRole && html`<${ChoiceSelect} id="start-child-role" label=${t('app-this-is')} value=${role}
-            options=${[['artist', 'An artist'], ['label', 'A label']]} onChange=${setRole} />`}
+            options=${[['artist', t('app-an-artist')], ['label', t('app-a-label')]]} onChange=${setRole} />`}
           <${Field} id="start-child-name" label=${child.nameLabel} required value=${childName} onInput=${(event) => setChildName(event.target.value)} />
         </fieldset>
         <p class="hint">${child.hint}</p>
@@ -6720,7 +6726,7 @@ function Shell({ vault, onLock, version }) {
       ${copyNotice && html`<div class="notice" role="status"><span>${copyNotice}</span>
         <button class="button quiet icon-button" type="button" aria-label=${t('app-dismiss')} onClick=${() => setCopyNotice(null)}>✕</button></div>`}
       ${differences.length > 0 && !noticeClosed && html`<div class="notice scan-notice" role="status">
-        <span>Studio found ${differences.length} ${differences.length === 1 ? 'change' : 'changes'} in the library folder.</span>
+        <span>${t('app-studio-found-changes-in-the-library', { count: differences.length })}</span>
         <div class="actions">
           <button class="button" type="button"
             onClick=${() => go({ name: 'feed', id: differences[0].feed_id, page: 'files' })}>${t('app-show')}</button>
@@ -6942,7 +6948,7 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
     ${(paste.error || qr.error) && alternatives}
     <div class="actions">
       ${(waiting || phase === 'failed') && html`<button class="button" type="button" onClick=${onBack}>${waiting ? t('app-stop') : t('app-back')}</button>`}
-      ${phase === 'failed' && html`<button class="button action" type="button" onClick=${start}>Try Again</button>`}
+      ${phase === 'failed' && html`<button class="button action" type="button" onClick=${start}>${t('app-try-again')}</button>`}
     </div>
   </div></main>`;
 }
@@ -7067,7 +7073,7 @@ function SignInPage({ methods, initialMethod = 'email', onDone, onSignUp, onReco
     <div><h1>${t('app-sign-in')}</h1></div>
     <${Field} id="sign-in-email" label=${t('app-email-address')} type="email" autocomplete="username" required autofocus
       value=${email} onInput=${(e) => setEmail(e.target.value)} />
-    <${SecretField} id="sign-in-passphrase" label=${t('app-passphrase')} autocomplete="current-password" required
+    <${SecretField} id="sign-in-passphrase" secret="passphrase" label=${t('app-passphrase')} autocomplete="current-password" required
       value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
     <${AuthNotice} error=${error} />
     <${SignInRecovery} error=${error} account=${normalEmail(email)} onRecovery=${onRecovery} />
@@ -7079,8 +7085,8 @@ function SignInPage({ methods, initialMethod = 'email', onDone, onSignUp, onReco
       ${rows.includes('remote') && (!error || attempted === 'remote') && html`<button class="button action" type="button" disabled=${busy} onClick=${() => select('remote')}><${Icon} name="nostr" />${t('app-amber-or-a-bunker')}</button>`}
       ${rows.includes('passkey') && (!error || attempted === 'passkey') && html`<button class="button action" type="button" disabled=${busy} onClick=${byPasskey}><${Icon} name="lock" />${t('app-passkey')}</button>`}
     </div>
-    <div class="auth-links"><span>No account? <button class="button link" type="button" onClick=${onSignUp}>${t('app-make-an-account')}</button></span>
-    <span>Lost your sign-in? <button class="button link" type="button" onClick=${() => onRecovery(normalEmail(email))}>${t('app-use-the-recovery-key')}</button></span></div>
+    <div class="auth-links"><span>${t('app-no-account')} <button class="button link" type="button" onClick=${onSignUp}>${t('app-make-an-account')}</button></span>
+    <span>${t('app-lost-your-sign-in')} <button class="button link" type="button" onClick=${() => onRecovery(normalEmail(email))}>${t('app-use-the-recovery-key')}</button></span></div>
   </form></main>`;
 }
 
@@ -7107,7 +7113,7 @@ function RecoveryPage({ onDone, onBack, initialAccount = '' }) {
       <p>${t('app-give-the-email-address-or')}</p></div>
     <${Field} id="recovery-account" label=${t('app-email-address-or-npub')} autocomplete="username" required autofocus
       value=${account} onInput=${(e) => setAccount(e.target.value)} />
-    <${SecretField} id="recovery-key" label=${t('app-recovery-key')} autocomplete="off" required
+    <${SecretField} id="recovery-key" secret="recovery_key" label=${t('app-recovery-key')} autocomplete="off" required
       value=${key} onInput=${(e) => setKey(e.target.value)} />
     ${error && html`<div class="notice error" role="alert">${error.code === 'offline' ? error.text : recoveryErrorText(error.code)}</div>`}
     <div class="actions">
@@ -7172,7 +7178,7 @@ function AddMethodPage() {
     <div><h1>${t('app-add-a-sign-in-method')}</h1>
       <p>${t('app-the-recovery-key-opened-the')}</p></div>
     ${choices.includes('passphrase') && html`<form class="form" onSubmit=${byPassphrase} noValidate>
-      <${SecretField} id="add-method-passphrase" label=${t('app-new-passphrase')} autocomplete="new-password" required mark=${false} autofocus
+      <${SecretField} id="add-method-passphrase" secret="new_passphrase" label=${t('app-new-passphrase')} autocomplete="new-password" required mark=${false} autofocus
         value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} error=${passError}>
         <${Meter} strength=${strength} />
       <//>
@@ -7237,7 +7243,7 @@ function SignUpPage({ signup, methods, onDone, onSignIn, onImport }) {
       error=${emailError} value=${email} onInput=${(e) => setEmail(e.target.value)} />
     ${needInvite && html`<${Field} id="sign-up-invite" label=${t('app-invite-code')} autocomplete="off" required
       value=${invite} onInput=${(e) => setInvite(e.target.value)} />`}
-    <${SecretField} id="sign-up-passphrase" label=${t('app-passphrase')} autocomplete="new-password" required
+    <${SecretField} id="sign-up-passphrase" secret="passphrase" label=${t('app-passphrase')} autocomplete="new-password" required
       value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} error=${passError}>
       <${Meter} strength=${strength} />
     <//>
@@ -7288,7 +7294,7 @@ function SignedOut({ session, onSignedIn }) {
 // unlock. `onDone(false)` follows a close of the sheet.
 function UnlockSheet({ session, reason, vaultStep, onDone }) {
   const ref = useSheet(true);
-  const [sheetTitle, setSheetTitle] = useState('Unlock Studio');
+  const [sheetTitle, setSheetTitle] = useState(t('app-unlock-studio'));
   const [passphrase, setPassphrase] = useState('');
   const [recoveryKey, setRecoveryKey] = useState('');
   const { busy, error, run } = useAction();
@@ -7352,14 +7358,14 @@ function UnlockSheet({ session, reason, vaultStep, onDone }) {
       <p>${session?.recovery ? t('app-your-recovery-key-opens-the') : t('app-your-passphrase-your-signer-or')}</p>
       ${reason && html`<p class="hint" role="status">${reason}</p>`}
       ${methods.includes('recovery') && html`<form class="form" onSubmit=${byRecovery}>
-        <${SecretField} id="unlock-sheet-recovery" label=${t('app-recovery-key')} autocomplete="off" required mark=${false} autofocus
+        <${SecretField} id="unlock-sheet-recovery" secret="recovery_key" label=${t('app-recovery-key')} autocomplete="off" required mark=${false} autofocus
           error=${passError.field} value=${recoveryKey} onInput=${(e) => setRecoveryKey(e.target.value)} />
         <div class="actions"><${SubmitButton} busy=${busy} off=${!recoveryKey.trim()}>${busy ? t('app-unlocking') : t('app-unlock')}<//></div>
       </form>`}
       ${methods.includes('passphrase') && html`<form class="form" onSubmit=${byPassphrase}>
         ${session && session.email && html`<input class="visually-hidden" type="email" autocomplete="username" value=${session.email}
           readonly tabindex="-1" aria-hidden="true" />`}
-        <${SecretField} id="unlock-sheet-passphrase" label=${t('app-passphrase')} autocomplete="current-password" required mark=${false} autofocus
+        <${SecretField} id="unlock-sheet-passphrase" secret="passphrase" label=${t('app-passphrase')} autocomplete="current-password" required mark=${false} autofocus
           error=${passError.field} value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
         <div class="actions"><${SubmitButton} busy=${busy} off=${!passphrase}>${busy ? t('app-unlocking') : t('app-unlock')}<//></div>
       </form>`}
@@ -7416,7 +7422,7 @@ function PasskeyList() {
     <h3>${t('app-passkeys')}</h3>
     ${list && list.length > 0 && html`<ul class="passkey-list">
       ${list.map((item) => html`<li key=${item.credential_id}>
-        <span>${item.name}<span class="hint"> · added ${displayDate(item.created_at * 1000)}</span></span>
+        <span>${item.name}<span class="hint"> · ${t('app-added-on-date', { date: displayDate(item.created_at * 1000) })}</span></span>
         <button class="button destructive" type="button" disabled=${busy} onClick=${() => remove(item)}>${t('app-remove')}</button>
       </li>`)}
     </ul>`}
@@ -7473,7 +7479,7 @@ function AccountPanel() {
     ${deleting
       ? html`<form class="form" onSubmit=${(e) => e.preventDefault()}>
           <p class="hint">${t('app-studio-removes-your-feeds-your')}</p>
-          <${Field} id="delete-confirm" label=${`Type ${byEmail ? 'your email address' : 'your npub'} to confirm`}
+          <${Field} id="delete-confirm" label=${t('app-type-to-confirm', { kind: byEmail ? 'email' : 'npub' })}
             autocomplete="off" value=${typed} onInput=${(e) => setTyped(e.target.value)} />
           <div class="actions">
             <button class="button destructive" type="button" disabled=${busy || !confirmation} onClick=${remove}>${busy ? t('app-deleting') : t('app-yes-delete-the-account')}</button>
@@ -7553,7 +7559,7 @@ function ExportSheet({ onClose, folder = null }) {
   } else if (recoveryKey) {
     body = html`<div class="form">
       <p>${recoveryKeyText()}</p>
-      <${SecretText} id="export-recovery-key" className="recovery" label=${t('app-recovery-key')} name="recovery key" value=${recoveryKey} />
+      <${SecretText} id="export-recovery-key" className="recovery" label=${t('app-recovery-key')} secret="recovery_key" value=${recoveryKey} />
       <label class="check"><input type="checkbox" checked=${kept} onChange=${(e) => setKept(e.target.checked)} />
         ${t('app-i-wrote-down-the-recovery')}</label>
       ${assetField}</div>`;
@@ -7998,7 +8004,10 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged, 
     ${deleted && html`<div class="notice" role="status">${deleted.text}<div class="actions">
       ${deleted.actions.map((key) => html`<button class="button action" type="button" key=${key} disabled=${busy || sending} onClick=${() => run(() => restoreDeletedFile(feed.id, onListChanged))}>${t('app-put-the-file-back')}</button>`)}
       </div><${ErrorNotice} error=${error} /></div>`}
-    ${index && html`<div class="notice" role="status"><strong>${index.strong}</strong> <span class="mono" data-fit-allow-break>${index.index}</span>. Your feed is at <span class="mono" data-fit-allow-break>${index.own}</span>. ${index.after}</div>`}
+    ${index && html`<div class="notice" role="status"><strong>${index.strong}</strong> ${tNodes('app-address-and-your-feed-address', {
+        index: (words) => html`<span class="mono" data-fit-allow-break>${words}</span>`,
+        own: (words) => html`<span class="mono" data-fit-allow-break>${words}</span>`,
+      }, { index: index.index ?? '', own: index.own ?? '' })} ${index.after}</div>`}
     ${move && html`<div class="notice" role="status"><strong>${move.strong}</strong>
       <${PodpingLines} lines=${move.lines} disabled=${busy || sending} send=${sendPodping} />
       <${ErrorNotice} error=${error} />
@@ -8011,7 +8020,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged, 
         <div class="actions">
           <button class="button" type="button" onClick=${() => setDismissedWrite(check.last_write.written_at)}>${writeLayout.dismiss}</button>
           ${writeNoticeMenu(writeLayout).length > 0 && html`<${MenuControl} buttonLabel="⋯" chevron=${false} buttonClassName="icon-button"
-            accessibleName="More for the podping" menuLabel="More"
+            accessibleName=${t('app-more-for-the-podping')} menuLabel=${t('app-more')}
             items=${writeNoticeMenu(writeLayout).map((entry) => ({ ...entry, disabled: busy || sending }))}
             onSelect=${(entry) => entry.id === 'check' ? checkWriteAgain() : sendPodping()} />`}
         </div>
@@ -8201,8 +8210,8 @@ function CollectionsPanel() {
         const choose = (kind) => setAction({ kind, collection });
         return html`<div class="link-row static collection-row" key=${collection.folder}>
           <span class="text"><span class="label">${row.name}${row.badge && html` <span class="default-tag"><${Icon} name="check" />${row.badge}</span>`}</span>${row.line && html`<span class="summary">${row.line}</span>`}</span>
-          <${MenuControl} row=${true} Icon=${Icon} buttonLabel=${t('app-actions')} accessibleName=${`Actions for ${collection.name}`}
-            menuLabel=${`Actions for ${collection.name}`} items=${row.actions.map((entry) => ({
+          <${MenuControl} row=${true} Icon=${Icon} buttonLabel=${t('app-actions')} accessibleName=${t('app-actions-for-name', { name: collection.name })}
+            menuLabel=${t('app-actions-for-name', { name: collection.name })} items=${row.actions.map((entry) => ({
               ...entry,
               role: 'menuitem',
             }))} onSelect=${(entry) => {
@@ -8413,7 +8422,7 @@ function ImportFlow({ signup, onDone, onBack }) {
     await finish(server ? { key, pubkey } : { key });
   });
 
-  if (pendingCredential) return html`<${ImportShell} title=${t('app-set-a-new-passphrase')} intro="The imported vault needs a passphrase on this computer." onClose=${() => setPendingCredential(null)}>
+  if (pendingCredential) return html`<${ImportShell} title=${t('app-set-a-new-passphrase')} intro=${t('app-the-imported-vault-needs-a-passphrase')} onClose=${() => setPendingCredential(null)}>
     <${CreateVault} heading=${null} text=${t('app-the-new-passphrase-opens-the')} recoveryChoice=${false}
       buttonLabel=${t('app-save-the-passphrase')} onSave=${(newPassphrase) => finish(pendingCredential, newPassphrase)} />
   </${ImportShell}>`;
@@ -8451,9 +8460,9 @@ function ImportFlow({ signup, onDone, onBack }) {
         <span class="text"><span class="label">${fact.label}</span><span class="summary" data-fit-allow-break=${fact.identifier || undefined}>${fact.summary}</span></span></div>`)}</div>
       ${view.needsEmail && html`<${Field} id="import-email" label=${t('app-email-address')} type="email" autocomplete="username" required mark=${requiredFieldCount > 1}
         value=${email} onInput=${(e) => setEmail(e.target.value)} />`}
-      ${view.secret === 'passphrase' && html`<${SecretField} id="import-passphrase" label=${t('app-passphrase')} autocomplete="current-password" required mark=${requiredFieldCount > 1} autofocus
+      ${view.secret === 'passphrase' && html`<${SecretField} id="import-passphrase" secret="passphrase" label=${t('app-passphrase')} autocomplete="current-password" required mark=${requiredFieldCount > 1} autofocus
         value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />`}
-      ${view.secret === 'recovery' && html`<${SecretField} id="import-recovery-key" label=${t('app-recovery-key')} autocomplete="off" required mark=${requiredFieldCount > 1} autofocus
+      ${view.secret === 'recovery' && html`<${SecretField} id="import-recovery-key" secret="recovery_key" label=${t('app-recovery-key')} autocomplete="off" required mark=${requiredFieldCount > 1} autofocus
         value=${recoveryKey} onInput=${(e) => setRecoveryKey(e.target.value)} />`}
       ${view.primary && html`<div class="actions"><${SubmitButton} busy=${open.busy} off=${(view.secret === 'passphrase' ? !passphrase : !recoveryKey.trim()) || (view.needsEmail && !email.trim())}>${open.busy ? t('app-opening-the-vault') : view.primary}<//></div>`}
       ${view.others.map((other) => html`<div key=${other.id} class="actions"><button class="button action" type="button" disabled=${open.busy}

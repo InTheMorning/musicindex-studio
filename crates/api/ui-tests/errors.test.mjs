@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { ERROR_STEPS, errorLine, errorStep, noticeParts, pageError, retryHelps, cannotOpen } from '../ui/errors.js';
 import { shownSource } from './shown.mjs';
+import { t } from '../ui/text.js';
 
 test('each known code has its task step', () => {
   assert.equal(Object.keys(ERROR_STEPS).length, 34);
@@ -47,11 +48,21 @@ test('the failed import row and each named list load have a retry state', async 
   // ADR 0222 item 5: each list load of task 183 shows LoadErrorNotice in the
   // place of an empty list.
   const loads = (source, list) => source.split(`<\${LoadErrorNotice} list="${list}"`).length - 1;
-  for (const list of ['the snapshots', 'the moves', 'the members']) assert.equal(loads(editor, list), 1, `ADR 0222 item 5: editor.js must show LoadErrorNotice for ${list}.`);
-  assert.equal(loads(people, 'the suggestions'), 3, 'ADR 0222 item 5: peoplepages.js must show LoadErrorNotice for the three suggestion loads.');
-  assert.equal(loads(people, 'the wallets'), 1, 'ADR 0222 item 5: peoplepages.js must show LoadErrorNotice for the wallets.');
-  assert.equal(loads(app, 'the feeds of this folder'), 1, 'ADR 0222 item 5: app.js must show LoadErrorNotice for the feeds of a folder.');
-  assert.ok(app.includes('Studio could not load ${list}.'));
+  for (const list of ['snapshots', 'moves', 'members']) assert.equal(loads(editor, list), 1, `ADR 0222 item 5: editor.js must show LoadErrorNotice for ${list}.`);
+  assert.equal(loads(people, 'suggestions'), 3, 'ADR 0222 item 5: peoplepages.js must show LoadErrorNotice for the three suggestion loads.');
+  assert.equal(loads(people, 'wallets'), 1, 'ADR 0222 item 5: peoplepages.js must show LoadErrorNotice for the wallets.');
+  assert.equal(loads(app, 'feeds'), 1, 'ADR 0222 item 5: app.js must show LoadErrorNotice for the feeds of a folder.');
+  assert.ok(app.includes("t('app-could-not-load', { list })"), 'ADR 0222 item 5: LoadErrorNotice must show the message app-could-not-load. Fix LoadErrorNotice in app.js.');
+  // The selector of the message has a text for each code. A code that the
+  // message does not have would show the text of the feeds.
+  const lines = {
+    feeds: 'the feeds of this folder', snapshots: 'the snapshots', members: 'the members',
+    moves: 'the moves', wallets: 'the wallets', suggestions: 'the suggestions',
+  };
+  for (const [list, words] of Object.entries(lines)) {
+    assert.equal(t('app-could-not-load', { list }), `Studio could not load ${words}.`,
+      `ADR 0222 item 5: app-could-not-load in texts/en.ftl must name the list ${list}.`);
+  }
 });
 
 test('the step of bad_address is the text with the places (ADR 0245 item 8)', () => {

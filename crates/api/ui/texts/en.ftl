@@ -330,6 +330,108 @@ announce-failed-at = Failed at { $time }: { $error }
 
 ## app.js
 
+app-more-name = More: { $name }
+app-file-actions = File actions
+app-uploading-name = Uploading { $name }…
+app-uploading-name-bytes = Uploading { $name }: { $bytes } of { $size } bytes
+app-all-files = All files
+app-not-in-a-feed = Not in a feed
+app-different-on-the-site = Different on the site
+app-studio-could-not-upload-name = Studio could not upload { $name }.
+app-subfolders = Subfolders
+app-file-size-bytes = { $size } bytes
+app-test-of-name = Test of { $name }
+app-back-up-name = Back up { $name }
+app-backup-file-count =
+    { $count ->
+        [one] { $count } file
+       *[other] { $count } files
+    }
+app-the-zip-lists-each-unread-file = When a file does not read, the zip has a list of it in <file>{ $file }</file>.
+app-last-backup =
+    Last backup { $date }: { $count ->
+        [one] { $count } file
+       *[other] { $count } files
+    }
+app-back-up-files = Back Up { $count } Files
+app-file-host-name = File host: { $name }
+app-file-host = File host
+app-show-the-files = Show the { $count } files
+app-public-address-of-the-kind =
+    Public address of the { $kind ->
+        [bucket] bucket
+       *[folder] folder
+    }
+app-feeds-get-a-new-address =
+    { $count ->
+        [one] { $count } feed gets
+       *[other] { $count } feeds get
+    } a new address.
+app-feed-with-address = Feed: <address>{ $address }</address>
+app-folder-with-address = Folder: <address>{ $address }</address>
+app-older-manifest = older manifest { $id }
+app-studio-found-a-different-layout = Studio found a different layout on this host: <layout>{ $layout }</layout>
+app-count-of-count-match = { $matched } of { $count } match
+app-not-at-its-address-yet = Not at its address yet
+app-move-those-feeds-to-a-different-host = Move those feeds to a different file host, or remove them from your collection.
+app-studio-added-the-file-host = Studio added the file host “{ $name }”.
+app-studio-found-the-public-address = Studio found the public address of “{ $name }” from its feeds.
+app-the-feeds-give-different-addresses = The feeds in “{ $name }” give different public addresses.
+app-studio-did-not-set-a-public-address = Studio did not set a public address for the folder. The file host card lists the feeds.
+# The words for a file host with no known name.
+app-file-host-fallback = file host
+app-it-is-written-or-discarded = It is written or discarded.
+app-open-name = Open { $name }
+app-close-name = Close { $name }
+app-drag-name = Drag { $name }
+# `$mark` is the text of the state mark of a row, and `$name` is the row.
+app-mark-in-name = { $mark } in { $name }
+# A part of the name of a feed row, after a comma.
+app-row-changes-in-the-library-folder = changes in the library folder
+app-sort = Sort
+app-artist-pages = Artist pages
+app-no-match-for-the-search =
+    No { $kind ->
+        [feed] feed
+       *[release] release
+    } has “{ $query }”.
+# The hidden word after the count of a heading on Overview.
+app-overview-count-word =
+    { $kind ->
+        [podcast] { $count ->
+            [one] podcast
+           *[other] podcasts
+        }
+        [playlist] { $count ->
+            [one] playlist
+           *[other] playlists
+        }
+       *[release] { $count ->
+            [one] release
+           *[other] releases
+        }
+    }
+app-add-menu = Add
+app-an-artist = An artist
+app-a-label = A label
+app-studio-found-changes-in-the-library =
+    Studio found { $count ->
+        [one] { $count } change
+       *[other] { $count } changes
+    } in the library folder.
+app-no-account = No account?
+app-lost-your-sign-in = Lost your sign-in?
+app-added-on-date = added { $date }
+app-type-to-confirm =
+    Type { $kind ->
+        [email] your email address
+       *[npub] your npub
+    } to confirm
+# `index.strong` gives the sentence before this message.
+app-address-and-your-feed-address = <index>{ $index }</index>. Your feed is at <own>{ $own }</own>.
+app-more-for-the-podping = More for the podping
+app-actions-for-name = Actions for { $name }
+app-the-imported-vault-needs-a-passphrase = The imported vault needs a passphrase on this computer.
 app-studio-does-not-answer-make = Studio does not answer. Make sure that it is still running.
 app-change-the-artwork = Change the artwork
 app-details = Details
@@ -871,6 +973,147 @@ app-open-the-vault-of-the = Open the vault of the file
 app-opening-the-vault = Opening the Vault…
 app-this-browser-has-no-way = This browser has no way to open the vault of the file. Use a signer extension or a different computer.
 app-loading-studio = Loading Studio…
+app-use-the-theme =
+    { $theme ->
+        [light] Use the light theme
+       *[dark] Use the dark theme
+    }
+# $list is the code of a list that did not load.
+app-could-not-load =
+    { $list ->
+        [snapshots] Studio could not load the snapshots.
+        [members] Studio could not load the members.
+        [moves] Studio could not load the moves.
+        [wallets] Studio could not load the wallets.
+        [suggestions] Studio could not load the suggestions.
+       *[feeds] Studio could not load the feeds of this folder.
+    }
+# The accessible names of the two time menus of a date field. $label is the
+# label of the field.
+app-label-hour = { $label }: hour
+app-label-minute = { $label }: minute
+# $secret is the code of a secret value. The three messages have the same codes.
+app-show-secret =
+    { $secret ->
+        [second_passphrase] Show the second passphrase
+        [new_passphrase] Show new passphrase
+        [recovery_key] Show recovery key
+        [access_key] Show access key ID
+        [secret_key] Show secret access key
+        [private_key] Show private key
+        [key_passphrase] Show passphrase of the key
+        [password] Show password
+        [site_key] Show private key of the site
+        [pairing_text] Show the pairing text
+       *[passphrase] Show passphrase
+    }
+app-hide-secret =
+    { $secret ->
+        [second_passphrase] Hide the second passphrase
+        [new_passphrase] Hide new passphrase
+        [recovery_key] Hide recovery key
+        [access_key] Hide access key ID
+        [secret_key] Hide secret access key
+        [private_key] Hide private key
+        [key_passphrase] Hide passphrase of the key
+        [password] Hide password
+        [site_key] Hide private key of the site
+        [pairing_text] Hide the pairing text
+       *[passphrase] Hide passphrase
+    }
+# The name of a secret value in the message `app-copy`.
+app-secret-name =
+    { $secret ->
+        [second_passphrase] the second passphrase
+        [new_passphrase] new passphrase
+        [recovery_key] recovery key
+        [access_key] access key ID
+        [secret_key] secret access key
+        [private_key] private key
+        [key_passphrase] passphrase of the key
+        [password] password
+        [site_key] private key of the site
+        [pairing_text] the pairing text
+       *[passphrase] passphrase
+    }
+# The accessible name of a copy button. $label names the value, such as
+# "the feed address".
+app-copy = Copy { $label }
+# $score is the strength of a passphrase, from 0 to 4.
+app-strength =
+    Strength: { $score ->
+        [0] Very weak
+        [1] Weak
+        [2] Fair
+        [3] Strong
+       *[4] Very strong
+    } ({ $score } of 4)
+app-too-short = Too short: { $count } of { $minimum } characters.
+# $name is the name of a file host type.
+app-steps-for = Steps for { $name }
+app-yes-my-site-keeps-them = Yes, my site keeps them
+app-no-it-renames-them = No, it renames them
+app-studio-connected-to = Studio connected to { $name }. Make sure that this is the fingerprint of the server:
+app-the-payments-go-to = The payments go to the recipients of { $title }. Examine them on the tab Payments before the write.
+# A mark of a feed file in a list of files.
+app-blocked = blocked
+app-select-the-ones-to-add = Select the ones to add
+app-find-them-count = Find Them ({ $count })
+app-studio-found-feeds =
+    { $count ->
+        [one] Studio found { $count } feed.
+       *[other] Studio found { $count } feeds.
+    }
+app-add-count-to-studio = Add { $count } to Studio
+app-studio-added-feeds-and-keeps =
+    { $count ->
+        [one] Studio added { $count } feed and keeps the edit tokens in your vault.
+       *[other] Studio added { $count } feeds and keeps the edit tokens in your vault.
+    }
+# $name is the name of a file.
+app-is-not-a-json-backup = <file>{ $name }</file> is not a JSON backup file.
+# $count is the number of backup files that the user selected. It can be 0.
+app-import-backups =
+    { $count ->
+        [0] Import Backups
+        [one] Import { $count } Backup
+       *[other] Import { $count } Backups
+    }
+# Shown after the type of a feed that Studio cannot write.
+app-read-only = read-only
+app-more-for = More for { $name }
+app-artwork-of = Artwork of { $title }
+app-open-review-and-write-the-draft = Open Review and write the draft to make the file.
+# $kind is the kind of the file host.
+app-studio-reads-the-folder =
+    { $kind ->
+        [s3] Studio reads the bucket…
+       *[other] Studio reads the folder…
+    }
+app-each-feed-in-this-folder =
+    { $kind ->
+        [s3] Each feed in this bucket is in Studio.
+       *[other] Each feed in this folder is in Studio.
+    }
+# $name is the name of a file host.
+app-studio-added-feeds-from =
+    { $count ->
+        [one] Studio added { $count } feed from “{ $name }”.
+       *[other] Studio added { $count } feeds from “{ $name }”.
+    }
+app-folders-belong-to-no-feed =
+    { $count ->
+        [one] { $count } folder in the library belongs to no feed.
+       *[other] { $count } folders in the library belong to no feed.
+    }
+# The public key of a connected app.
+app-app-key = Key <key>{ $key }</key>
+app-live-value-address = Live value address <address>{ $address }</address>
+app-remove-the-app = Remove the app { $name }
+app-connect-the-app-again = Connect the app { $name } again
+app-feed-grants-of = Feed grants of { $name }
+app-remove-the-grant-of = Remove the grant of { $name } for { $title }
+app-studio-uses-the-public-address = Studio uses the public address above. Studio does not change the feed file.
 
 ## apps.js
 
@@ -2353,6 +2596,14 @@ hostcard-all-files-in-one-folder = All files in one folder · /
 # `$folder` is the media folder of the host.
 hostcard-found-on-this-host =
     Found on this host · { $folder }/ · feed file { $place ->
+        [inside] inside the release folder
+       *[next] next to the release folder
+    }
+hostcard-pattern-artist-folder = artist/release/
+hostcard-pattern-release-folder = release/
+# The part of `hostcard-found-on-this-host` that shows the path pattern.
+hostcard-pattern-found-on-this-host =
+    { $folder }/ · feed file { $place ->
         [inside] inside the release folder
        *[next] next to the release folder
     }

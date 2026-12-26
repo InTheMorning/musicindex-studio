@@ -16,13 +16,26 @@ const fixedLayouts = () => [
   ['flat', t('hostcard-all-files-in-one-folder')],
 ];
 
+const foundLayout = (connector) => connector.folder_layout?.kind === 'found' ? connector.folder_layout : connector.found_layout;
+
 export function layoutOptions(connector) {
-  const found = connector.folder_layout?.kind === 'found' ? connector.folder_layout : connector.found_layout;
+  const found = foundLayout(connector);
   return [
     ...(found?.kind === 'found' ? [['found', t('hostcard-found-on-this-host', { folder: found.media, place: found.feed_inside ? 'inside' : 'next' })]] : []),
     ...(connector.folder_layout?.kind === 'mixed' ? [['mixed', t('hostcard-mixed-each-release-stays-where')]] : []),
     ...fixedLayouts(),
   ];
+}
+
+// The path pattern of a layout, which the card shows below the menu. A layout
+// with no one pattern gives ''.
+export function layoutPatternOf(connector, kind) {
+  if (kind === 'artist_release') return t('hostcard-pattern-artist-folder');
+  if (kind === 'release') return t('hostcard-pattern-release-folder');
+  if (kind === 'flat') return '/';
+  const found = foundLayout(connector);
+  return kind === 'found' && found?.kind === 'found'
+    ? t('hostcard-pattern-found-on-this-host', { folder: found.media, place: found.feed_inside ? 'inside' : 'next' }) : '';
 }
 
 const testLevels = { get pass() { return t('hostcard-pass'); }, get warning() { return t('hostcard-warning'); }, get fail() { return t('hostcard-fail'); } };

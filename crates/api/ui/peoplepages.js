@@ -665,7 +665,7 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
       <h2 id="link-title">${editing ? form.editTitle : form.title}</h2>
       <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
     </header>
-    ${recipientsError && html`<${LoadErrorNotice} list="the wallets" onRetry=${loadRecipients} />`}
+    ${recipientsError && html`<${LoadErrorNotice} list="wallets" onRetry=${loadRecipients} />`}
     <${PickerLayout} id="link-form" onSubmit=${add} fields=${fields} notice=${html`<${ErrorNotice} error=${error} />`}
       musicindex=${{ title: t('peoplepages-fill-from-a-feed'), summary: find.summary, onOpen: () => setFinding(true) }}
       lists=${[{ title: t('peoplepages-payees-with-no-person'), rows: payees }]} />
@@ -1487,7 +1487,7 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
       ${fromPages.keys.length > 0 && html`<div class="group">${fromPages.keys.map((row) => pageRow(row, () => update({ keys: [...shown.keys, row.value] })))}</div>`}
       <div class="group"><${AddRow} title=${t('peoplepages-add-a-nostr-key')} onClick=${() => withLeave(() => setLinking('keys'))} /></div></section>`,
     more: () => (more.length > 0 || moreError) && html`<section class="page-section"><h2>${t('peoplepages-more-from-your-feeds')}</h2>
-      ${moreError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${loadMore} />`}
+      ${moreError && html`<${LoadErrorNotice} list="suggestions" onRetry=${loadMore} />`}
       <p class="hint">${moreHint()}</p>
       <div class="group">${moreRows(more, titles, profiles, person.name, feeds).map((row) => html`<div class="link-row static key-line more-row" key=${row.key}>
           ${row.npub && html`<${PersonArt} person=${{ img: row.picture, name: row.title }} />`}<${KeyText} row=${row} />
@@ -1515,7 +1515,7 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
         <div class="actions"><button class="button destructive" type="button" onClick=${() => remove('wallets', g.id)}>${t('peoplepages-remove-wallet')}</button></div></div>`)}
       ${shown.wallets.length > 0 && html`<div class="group">${shown.wallets.map((w) => html`<div class="link-row static" key=${`p${keyValue(w.key)}`}>
         <span class="text"><span class="label">${t('peoplepages-wallet')}</span><span class="summary mono address-text" data-fit-allow-break>${w.key.address}</span><span class="summary">${t('peoplepages-not-saved-yet')}</span></span></div>`)}</div>`}
-      ${suggestionsError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${loadSuggestions} />`}
+      ${suggestionsError && html`<${LoadErrorNotice} list="suggestions" onRetry=${loadSuggestions} />`}
       ${suggestions.map((s) => html`<div class="group" key=${s.address}><${AddressRow} member=${{ address: s.address, recipient_type: 'lnaddress' }} CopyButtonComponent=${CopyButton}
         note=${profileAddressNote(s.npub, profiles)} />
         <div class="actions"><button class="button action" type="button" onClick=${() => act(async () => {
@@ -1586,7 +1586,7 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
       const rows = linkRows(shown, saved, feeds, person.linked_credits, pageNotes);
       const parts = linkSection(rows);
       return html`<section class="page-section">${parts.heading && html`<h2>${t('peoplepages-linked-artist-and-label-pages')}</h2>`}${parts.hint && html`<p class="hint">${linkHint()}</p>`}
-      ${pageNotesError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${() => api(`/people/${id}/page-suggestions`).then((r) => { setPageNotes(r.pages || []); setPageNotesError(null); }, setPageNotesError)} />`}
+      ${pageNotesError && html`<${LoadErrorNotice} list="suggestions" onRetry=${() => api(`/people/${id}/page-suggestions`).then((r) => { setPageNotes(r.pages || []); setPageNotesError(null); }, setPageNotesError)} />`}
       ${rows.length > 0 && html`<div class="group">${rows.map((row) => html`<div class="link-row static" key=${row.id}><span class=${`dot ${row.dot}`} aria-hidden="true"></span>
           <span class="text"><span class="label" data-fit-allow-break>${row.title}</span><span class="summary">${row.line}</span>${row.hostLine && html`<span class="summary">${row.hostLine}</span>`}</span>
           <button class="button" type="button" aria-label=${t('peoplepages-remove-the-link-to', { title: row.title })}

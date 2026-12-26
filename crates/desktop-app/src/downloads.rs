@@ -35,16 +35,6 @@ pub fn downloads_dir() -> Option<PathBuf> {
     )
 }
 
-/// The message after a download.
-#[must_use]
-pub fn finished_message(name: &str, success: bool) -> String {
-    if success {
-        format!("Studio saved {name}.")
-    } else {
-        format!("The download of {name} did not complete.")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

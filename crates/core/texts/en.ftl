@@ -1,4 +1,4 @@
-# The shown texts of the core and the API (musicindex ADR 0162).
+# The shown texts of the core, the API and the desktop app (musicindex ADR 0162).
 # One message holds one sentence or one label.
 
 # Names in place of a name or a title that is absent.
@@ -694,3 +694,62 @@ error-feed-grant-exists = This app has a feed grant already.
 error-keyring = Studio could not save a key in the keyring of this computer.
 error-start-choice = This copy of Studio does not offer this start choice.
 error-vault-exists = The vault exists already.
+
+## The desktop app
+
+# The tray menu.
+desktop-tray-open = Open Studio
+desktop-tray-quit = Quit
+
+# The question at the first close of the window.
+desktop-close-title = Keep Studio running in the tray?
+desktop-close-message = A connected app can only write while Studio runs. You can change this in Settings.
+desktop-close-keep = Keep in Tray
+desktop-close-quit = Quit on Close
+
+# The title of the dialog at "Quit". It counts the writes, the uploads, or the
+# two.
+desktop-quit-title-writes = { $writes ->
+    [one] Studio Is Writing { $writes } Feed
+   *[other] Studio Is Writing { $writes } Feeds
+ }
+desktop-quit-title-uploads = { $uploads ->
+    [one] Studio Is Receiving { $uploads } Music File
+   *[other] Studio Is Receiving { $uploads } Music Files
+ }
+desktop-quit-title-both = Studio Is Writing { $writes ->
+    [one] { $writes } Feed
+   *[other] { $writes } Feeds
+ } And Receiving { $uploads ->
+    [one] { $uploads } Music File
+   *[other] { $uploads } Music Files
+ }
+desktop-quit-title-working = Studio Is Working
+
+# The dialog at "Quit", and the tray menu during the wait.
+desktop-quit-message = If you quit now, the write stops. You then must do the write again.
+desktop-quit-after-write = Quit After Write
+desktop-quit-now = Quit Now
+desktop-quit-waiting = Quits after the write…
+desktop-cancel = Cancel
+
+# The same words when the quit opens a different collection.
+desktop-open-message = If you open the collection now, the write stops. You then must do the write again.
+desktop-open-after-write = Open After Write
+desktop-open-now = Open Now
+desktop-open-waiting = Opens the collection after the write…
+
+# Start errors. { $cause } is the English text of the error.
+desktop-start-no-data-folder = Studio could not start. The system has no application data folder.
+desktop-start-running = Studio is already running.
+desktop-start-failed = Studio could not start. { $cause }
+
+# A link that no program of the system can open. { $address } is the address.
+desktop-link-not-opened =
+    Studio could not open this address in your browser:
+    { $address }
+
+    On Linux, Studio uses the program xdg-open for links. Install the package xdg-utils, then try again.
+
+# A download.
+desktop-download-failed = The download of the file did not complete.

@@ -66,6 +66,7 @@ The folder `docs/plans/` also keeps each answered research request.
 - [Studio v1 task 377: The Review, Feed Check and Inbox modules give each text from the text file](tasks/studio-v1-task-377-the-review-feed-check-and-inbox-modules-give-each-text-from-the-text-file.md)
 - [Studio v1 task 378: The editor module gives each text from the text file](tasks/studio-v1-task-378-the-editor-module-gives-each-text-from-the-text-file.md)
 - [Studio v1 task 379: The main module gives each text from the text file](tasks/studio-v1-task-379-the-main-module-gives-each-text-from-the-text-file.md)
+- [Studio v1 task 380: The desktop app uses the language of the system](tasks/studio-v1-task-380-the-desktop-app-uses-the-language-of-the-system.md)
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
 

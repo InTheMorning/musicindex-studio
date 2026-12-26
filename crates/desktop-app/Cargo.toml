@@ -20,6 +20,8 @@ directories.workspace = true
 musicindex-build-info.workspace = true
 studio-core.workspace = true
 studio-desktop = { path = "../desktop" }
+# The languages of the system (musicindex ADR 0162 R-LANG-3).
+sys-locale = "0.3"
 tauri = { version = "2", features = ["tray-icon"] }
 # The single instance plugin must be the first plugin (ADR 0124 item 10).
 tauri-plugin-single-instance = "2"

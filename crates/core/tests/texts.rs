@@ -1,7 +1,8 @@
 //! The guard of the Fluent files of the core (musicindex ADR 0162 R-LANG-8).
 //!
-//! The guard reads the Rust code of `studio-core` and of `studio-api` as
-//! tokens. It does not read a test module or a test file.
+//! The guard reads the Rust code of `studio-core`, `studio-api` and
+//! `studio-desktop-app` as tokens. It does not read a test module or a test
+//! file.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -57,7 +58,7 @@ fn values(content: &str) -> BTreeMap<&str, BTreeSet<&str>> {
     for line in content.lines() {
         if let [own] = keys(line)[..] {
             key = Some(own);
-        } else if !line.starts_with([' ', '}']) {
+        } else if !line.is_empty() && !line.starts_with([' ', '}']) {
             key = None;
         }
         let Some(key) = key else { continue };
@@ -273,6 +274,7 @@ fn code() -> Found {
     let mut found = Found::default();
     read_folder(&manifest().join("src"), &mut found);
     read_folder(&manifest().join("../api/src"), &mut found);
+    read_folder(&manifest().join("../desktop-app/src"), &mut found);
     found
 }
 
@@ -368,7 +370,7 @@ fn the_code_uses_each_english_key_and_each_key_has_an_english_text() {
     let unused: Vec<_> = english.difference(&found.used).collect();
     assert!(
         unused.is_empty(),
-        "{OWNER}: no code of studio-core or of studio-api uses these keys. Remove them from \
-         crates/core/texts/en.ftl. {unused:?}"
+        "{OWNER}: no code of studio-core, studio-api or studio-desktop-app uses these keys. \
+         Remove them from crates/core/texts/en.ftl. {unused:?}"
     );
 }

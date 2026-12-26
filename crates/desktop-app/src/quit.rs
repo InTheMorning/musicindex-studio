@@ -3,6 +3,8 @@
 //! This module has no Tauri code and no I/O. The app reads the work count,
 //! gives the state and an event to [`step`], and does the action.
 
+use studio_core::text::{self, Language, Value};
+
 /// The work that runs: the writes and the uploads in parts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct WorkCount {
@@ -86,86 +88,76 @@ pub fn step(work: WorkCount, state: QuitState, event: QuitEvent) -> (QuitState, 
 
 /// The title of the dialog. It counts the work (ADR 0124 item 18).
 #[must_use]
-pub fn dialog_title(work: WorkCount) -> String {
-    let writing = (work.writes > 0).then(|| {
-        let noun = if work.writes == 1 { "Feed" } else { "Feeds" };
-        format!("Writing {} {noun}", work.writes)
-    });
-    let receiving = (work.uploads > 0).then(|| {
-        let noun = if work.uploads == 1 {
-            "Music File"
-        } else {
-            "Music Files"
-        };
-        format!("Receiving {} {noun}", work.uploads)
-    });
-    match (writing, receiving) {
-        (Some(w), Some(r)) => format!("Studio Is {w} And {r}"),
-        (Some(part), None) | (None, Some(part)) => format!("Studio Is {part}"),
-        (None, None) => "Studio Is Working".to_string(),
+pub fn dialog_title(work: WorkCount, language: Language) -> String {
+    let writes = Value::count(work.writes);
+    let uploads = Value::count(work.uploads);
+    match (work.writes, work.uploads) {
+        (0, 0) => text::text(language, "desktop-quit-title-working", &[]),
+        (_, 0) => text::text(language, "desktop-quit-title-writes", &[("writes", writes)]),
+        (0, _) => text::text(
+            language,
+            "desktop-quit-title-uploads",
+            &[("uploads", uploads)],
+        ),
+        _ => text::text(
+            language,
+            "desktop-quit-title-both",
+            &[("writes", writes), ("uploads", uploads)],
+        ),
     }
 }
 
-/// The message of the dialog (ADR 0124 item 18).
-pub const DIALOG_MESSAGE: &str =
-    "If you quit now, the write stops. You then must do the write again.";
-/// The default button of the dialog.
-pub const QUIT_AFTER_WRITE: &str = "Quit After Write";
-/// The destructive button of the dialog.
-pub const QUIT_NOW: &str = "Quit Now";
-/// The button that closes the dialog.
-pub const CANCEL: &str = "Cancel";
-
-/// The message of the dialog for a change of collection (ADR 0149 item 14).
-pub const OPEN_DIALOG_MESSAGE: &str =
-    "If you open the collection now, the write stops. You then must do the write again.";
-/// The default button of the dialog for a change of collection.
-pub const OPEN_AFTER_WRITE: &str = "Open After Write";
-/// The destructive button of the dialog for a change of collection.
-pub const OPEN_NOW: &str = "Open Now";
-
-/// The words that change when the quit opens a different collection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The words of the dialog and of the tray menu during the wait. Some words
+/// change when the quit opens a different collection.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QuitWords {
-    /// The message of the dialog.
-    pub message: &'static str,
+    /// The message of the dialog (ADR 0124 item 18).
+    pub message: String,
     /// The default button of the dialog.
-    pub after_write: &'static str,
+    pub after_write: String,
     /// The destructive button of the dialog, and the item of the tray menu.
-    pub now: &'static str,
+    pub now: String,
+    /// The button that closes the dialog.
+    pub cancel: String,
     /// The first item of the tray menu during the wait.
-    pub waiting: &'static str,
+    pub waiting: String,
 }
 
 /// The words of the quit. `opening` is true while a different collection
 /// waits to open (ADR 0149 item 14).
 #[must_use]
-pub fn words(opening: bool) -> QuitWords {
+pub fn words(opening: bool, language: Language) -> QuitWords {
+    let cancel = text::text(language, "desktop-cancel", &[]);
     if opening {
         QuitWords {
-            message: OPEN_DIALOG_MESSAGE,
-            after_write: OPEN_AFTER_WRITE,
-            now: OPEN_NOW,
-            waiting: "Opens the collection after the write…",
+            message: text::text(language, "desktop-open-message", &[]),
+            after_write: text::text(language, "desktop-open-after-write", &[]),
+            now: text::text(language, "desktop-open-now", &[]),
+            cancel,
+            waiting: text::text(language, "desktop-open-waiting", &[]),
         }
     } else {
         QuitWords {
-            message: DIALOG_MESSAGE,
-            after_write: QUIT_AFTER_WRITE,
-            now: QUIT_NOW,
-            waiting: "Quits after the write…",
+            message: text::text(language, "desktop-quit-message", &[]),
+            after_write: text::text(language, "desktop-quit-after-write", &[]),
+            now: text::text(language, "desktop-quit-now", &[]),
+            cancel,
+            waiting: text::text(language, "desktop-quit-waiting", &[]),
         }
     }
 }
 
-/// The event for the label of the button that the user selected. A label
-/// that is not known, and a closed dialog, give "Cancel".
+/// The event for the label of the button that the user selected in the dialog
+/// with `words`. A label that is not known, and a closed dialog, give
+/// "Cancel".
 #[must_use]
-pub fn event_for_label(label: &str) -> QuitEvent {
-    match label {
-        QUIT_AFTER_WRITE | OPEN_AFTER_WRITE => QuitEvent::QuitAfterWrite,
-        QUIT_NOW | OPEN_NOW => QuitEvent::QuitNow,
-        _ => QuitEvent::Cancel,
+pub fn event_for_label(label: &str, words: &QuitWords) -> QuitEvent {
+    if label == words.after_write {
+        QuitEvent::QuitAfterWrite
+    } else if label == words.now {
+        QuitEvent::QuitNow
+    } else {
+        QuitEvent::Cancel
     }
 }
 
@@ -300,7 +292,8 @@ mod tests {
 
     #[test]
     fn the_title_counts_the_work() {
-        let title = |writes, uploads| dialog_title(WorkCount { writes, uploads });
+        let title = |writes, uploads| dialog_title(WorkCount { writes, uploads }, Language::En);
+        assert_eq!(title(0, 0), "Studio Is Working");
         assert_eq!(title(1, 0), "Studio Is Writing 1 Feed");
         assert_eq!(title(2, 0), "Studio Is Writing 2 Feeds");
         assert_eq!(title(0, 1), "Studio Is Receiving 1 Music File");
@@ -308,6 +301,18 @@ mod tests {
         assert_eq!(
             title(1, 1),
             "Studio Is Writing 1 Feed And Receiving 1 Music File"
+        );
+        assert_eq!(
+            title(2, 3),
+            "Studio Is Writing 2 Feeds And Receiving 3 Music Files"
+        );
+        assert_eq!(
+            title(1, 3),
+            "Studio Is Writing 1 Feed And Receiving 3 Music Files"
+        );
+        assert_eq!(
+            title(2, 1),
+            "Studio Is Writing 2 Feeds And Receiving 1 Music File"
         );
     }
 
@@ -347,24 +352,49 @@ mod tests {
     }
 
     #[test]
+    fn each_word_of_the_quit_has_its_english_text() {
+        assert_eq!(
+            words(false, Language::En),
+            QuitWords {
+                message: "If you quit now, the write stops. You then must do the write again."
+                    .to_string(),
+                after_write: "Quit After Write".to_string(),
+                now: "Quit Now".to_string(),
+                cancel: "Cancel".to_string(),
+                waiting: "Quits after the write…".to_string(),
+            }
+        );
+        assert_eq!(
+            words(true, Language::En),
+            QuitWords {
+                message: "If you open the collection now, the write stops. You then must do the \
+                          write again."
+                    .to_string(),
+                after_write: "Open After Write".to_string(),
+                now: "Open Now".to_string(),
+                cancel: "Cancel".to_string(),
+                waiting: "Opens the collection after the write…".to_string(),
+            }
+        );
+    }
+
+    #[test]
     fn a_change_of_collection_does_not_say_quit() {
-        let open = words(true);
-        for text in [open.message, open.after_write, open.now, open.waiting] {
+        let open = words(true, Language::En);
+        for text in [&open.message, &open.after_write, &open.now, &open.waiting] {
             assert!(!text.to_lowercase().contains("quit"), "{text}");
         }
-        assert_eq!(event_for_label(open.after_write), E::QuitAfterWrite);
-        assert_eq!(event_for_label(open.now), E::QuitNow);
-        let quit = words(false);
-        assert_eq!(quit.message, DIALOG_MESSAGE);
-        assert_eq!(event_for_label(quit.after_write), E::QuitAfterWrite);
-        assert_eq!(event_for_label(quit.now), E::QuitNow);
     }
 
     #[test]
     fn a_button_label_gives_its_event() {
-        assert_eq!(event_for_label(QUIT_AFTER_WRITE), E::QuitAfterWrite);
-        assert_eq!(event_for_label(QUIT_NOW), E::QuitNow);
-        assert_eq!(event_for_label(CANCEL), E::Cancel);
-        assert_eq!(event_for_label("something else"), E::Cancel);
+        for opening in [false, true] {
+            let words = words(opening, Language::En);
+            let event = |label| event_for_label(label, &words);
+            assert_eq!(event(&words.after_write), E::QuitAfterWrite);
+            assert_eq!(event(&words.now), E::QuitNow);
+            assert_eq!(event(&words.cancel), E::Cancel);
+            assert_eq!(event("something else"), E::Cancel);
+        }
     }
 }

@@ -1,8 +1,11 @@
-//! The shown texts of the core and the API (musicindex ADR 0162).
+//! The shown texts of the core, the API and the desktop app (musicindex
+//! ADR 0162).
 //!
 //! Each shown sentence is one Fluent message in `crates/core/texts/`. A
-//! function that makes such a text gets the language as a parameter, and no
-//! value of this process gives the language.
+//! function that makes such a text gets the language as a parameter. In the
+//! core and the API, no value of this process gives the language. The desktop
+//! app has one language, which [`first_language`] selects from the languages
+//! of the system.
 //!
 //! Call [`text`] as `text::text`, and [`message`] as `text::message`, with the
 //! key as a string literal. The guard `tests/texts.rs` reads the calls in this
@@ -13,8 +16,9 @@ use std::sync::LazyLock;
 
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::{FluentArgs, FluentResource, FluentValue};
-use musicindex_language::Language;
 use unic_langid::LanguageIdentifier;
+
+pub use musicindex_language::Language;
 
 type Bundle = FluentBundle<FluentResource>;
 
@@ -71,6 +75,39 @@ pub fn text(language: Language, key: &str, values: &[(&'static str, Value<'_>)])
          Add it to crates/core/texts/en.ftl, or give each value that it names."
     );
     found.unwrap_or_else(|| key.to_owned())
+}
+
+/// Give the language of the first tag that has a text file for its language,
+/// else English (musicindex ADR 0162 R-LANG-3 item 2).
+///
+/// A tag is a BCP 47 tag, such as `fr-CA`, or a POSIX name, such as
+/// `en_GB.UTF-8`. English always has a text file.
+#[must_use]
+pub fn first_language<T: AsRef<str>>(tags: impl IntoIterator<Item = T>) -> Language {
+    // The `fr-CA` bundle gets the `fr` files, so these files count for each
+    // French tag.
+    select_language(tags, !FR_FILES.is_empty())
+}
+
+/// [`first_language`], with the answer to "does French have a text file?" as a
+/// parameter, so that a test can give each answer.
+fn select_language<T: AsRef<str>>(
+    tags: impl IntoIterator<Item = T>,
+    french_has_texts: bool,
+) -> Language {
+    tags.into_iter()
+        .find_map(|tag| {
+            // A POSIX name has a code set after `.` and a modifier after `@`.
+            let tag = tag.as_ref().split(['.', '@']).next()?;
+            let primary = tag.split(['-', '_']).next()?;
+            if primary.eq_ignore_ascii_case("en") {
+                return Some(Language::En);
+            }
+            // `from_tag` gives English for each tag that is not French.
+            Some(Language::from_tag(tag))
+                .filter(|language| french_has_texts && *language != Language::En)
+        })
+        .unwrap_or(Language::En)
 }
 
 /// The message of an error.
@@ -243,6 +280,33 @@ fn translate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_tag_with_a_text_file_gives_the_language() {
+        let tags = ["de", "fr-CA", "en"];
+        assert_eq!(select_language(tags, true), Language::FrCa);
+        assert_eq!(select_language(tags, false), Language::En);
+        assert_eq!(select_language(["fr-FR", "en"], true), Language::Fr);
+        assert_eq!(select_language(["fr_CA.UTF-8"], true), Language::FrCa);
+        assert_eq!(select_language(["en-GB", "fr"], true), Language::En);
+        for french_has_texts in [true, false] {
+            let select = |tags: &[&str]| select_language(tags, french_has_texts);
+            assert_eq!(select(&[]), Language::En);
+            assert_eq!(select(&["en_GB.UTF-8"]), Language::En);
+            assert_eq!(select(&["de-DE", "C"]), Language::En);
+        }
+    }
+
+    #[test]
+    fn french_counts_only_with_a_text_file() {
+        let expected = if FR_FILES.is_empty() {
+            Language::En
+        } else {
+            Language::Fr
+        };
+        assert_eq!(first_language(["fr"]), expected);
+        assert_eq!(first_language(Vec::<String>::new()), Language::En);
+    }
 
     #[test]
     fn a_joined_message_shows_each_sentence_in_its_sequence() {

@@ -7,6 +7,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod downloads;
+mod language;
 mod links;
 #[cfg(target_os = "linux")]
 mod linux_page;
@@ -20,6 +21,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use studio_core::text::{self, Value};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconId;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -33,6 +35,7 @@ use tauri_plugin_dialog::{
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::oneshot;
 
+use language::language;
 use links::{LinkAction, link_action};
 use quit::{QuitAction, QuitEvent, QuitState, WorkCount};
 use studio_desktop::{OnClose, WindowClose};
@@ -41,12 +44,6 @@ const WINDOW_LABEL: &str = "main";
 const TITLE: &str = "Music Index Studio";
 /// The ID of the tray icon, so that the app can change its menu.
 const TRAY_ID: &str = "main";
-/// The question at the first close of the window (ADR 0124 item 29).
-const CLOSE_TITLE: &str = "Keep Studio running in the tray?";
-const CLOSE_MESSAGE: &str =
-    "A connected app can only write while Studio runs. You can change this in Settings.";
-const KEEP_IN_TRAY: &str = "Keep in Tray";
-const QUIT_ON_CLOSE: &str = "Quit on Close";
 
 /// The shutdown signal of the API. "Quit" sends it.
 struct Shutdown(Mutex<Option<oneshot::Sender<()>>>);
@@ -120,22 +117,24 @@ fn has_tray_host() -> bool {
     true
 }
 
-/// Ask what a close does, keep the answer, and apply it. A dialog that the
-/// user closes changes nothing, and the window stays.
+/// Ask what a close does, keep the answer, and apply it (ADR 0124 item 29).
+/// A dialog that the user closes changes nothing, and the window stays.
 fn ask_about_close(app: &AppHandle, window: &WebviewWindow, choice: WindowClose) {
     let handle = app.clone();
     let hidden = window.clone();
+    let keep = text::text(language(), "desktop-close-keep", &[]);
+    let quit_on_close = text::text(language(), "desktop-close-quit", &[]);
     app.dialog()
-        .message(CLOSE_MESSAGE)
-        .title(CLOSE_TITLE)
+        .message(text::text(language(), "desktop-close-message", &[]))
+        .title(text::text(language(), "desktop-close-title", &[]))
         .buttons(MessageDialogButtons::OkCancelCustom(
-            KEEP_IN_TRAY.to_string(),
-            QUIT_ON_CLOSE.to_string(),
+            keep.clone(),
+            quit_on_close.clone(),
         ))
         .show_with_result(move |result| {
             let answer = match result {
-                MessageDialogResult::Custom(label) if label == KEEP_IN_TRAY => Some(OnClose::Tray),
-                MessageDialogResult::Custom(label) if label == QUIT_ON_CLOSE => Some(OnClose::Quit),
+                MessageDialogResult::Custom(label) if label == keep => Some(OnClose::Tray),
+                MessageDialogResult::Custom(label) if label == quit_on_close => Some(OnClose::Quit),
                 _ => None,
             };
             let Some(answer) = answer else {
@@ -188,7 +187,7 @@ fn update_pending_open(app: &AppHandle, event: QuitEvent, action: QuitAction) {
 
 /// The words of the quit. They name a change of collection while one waits.
 fn quit_words(app: &AppHandle) -> quit::QuitWords {
-    quit::words(pending_open(app).is_some())
+    quit::words(pending_open(app).is_some(), language())
 }
 
 /// Start the quit that opens a different collection: the rules of "Quit"
@@ -253,16 +252,23 @@ fn stop_api_and_end(app: &AppHandle) {
 
 /// The menu of the tray while the app runs (ADR 0124 item 9).
 fn normal_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let open = MenuItem::with_id(app, "open", "Open Studio", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let open = open_item(app)?;
+    let quit = text::text(language(), "desktop-tray-quit", &[]);
+    let quit_item = MenuItem::with_id(app, "quit", quit, true, None::<&str>)?;
     Menu::with_items(app, &[&open, &quit_item])
+}
+
+/// The tray item that shows the window. Each menu of the tray has it.
+fn open_item(app: &AppHandle) -> tauri::Result<MenuItem<tauri::Wry>> {
+    let open = text::text(language(), "desktop-tray-open", &[]);
+    MenuItem::with_id(app, "open", open, true, None::<&str>)
 }
 
 /// The menu of the tray while the app waits for the work (ADR 0124 item 20).
 fn waiting_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let words = quit_words(app);
     let note = MenuItem::with_id(app, "waiting", words.waiting, false, None::<&str>)?;
-    let open = MenuItem::with_id(app, "open", "Open Studio", true, None::<&str>)?;
+    let open = open_item(app)?;
     let now = MenuItem::with_id(app, "quit_now", words.now, true, None::<&str>)?;
     Menu::with_items(app, &[&note, &open, &now])
 }
@@ -287,19 +293,19 @@ fn show_quit_dialog(app: &AppHandle, work: WorkCount) {
     let handle = app.clone();
     let words = quit_words(app);
     app.dialog()
-        .message(words.message)
-        .title(quit::dialog_title(work))
+        .message(words.message.clone())
+        .title(quit::dialog_title(work, language()))
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::YesNoCancelCustom(
-            words.after_write.to_string(),
-            words.now.to_string(),
-            quit::CANCEL.to_string(),
+            words.after_write.clone(),
+            words.now.clone(),
+            words.cancel.clone(),
         ))
         .show_with_result(move |result| {
             let event = match result {
                 MessageDialogResult::Yes => QuitEvent::QuitAfterWrite,
                 MessageDialogResult::No => QuitEvent::QuitNow,
-                MessageDialogResult::Custom(label) => quit::event_for_label(&label),
+                MessageDialogResult::Custom(label) => quit::event_for_label(&label, &words),
                 MessageDialogResult::Ok | MessageDialogResult::Cancel => QuitEvent::Cancel,
             };
             handle_quit(&handle, event);
@@ -390,8 +396,10 @@ fn open_outside(app: &AppHandle, address: &Url) {
         .is_err()
     {
         app.dialog()
-            .message(format!(
-                "Studio could not open this address in your browser:\n{address}\n\nOn Linux, Studio uses the program xdg-open for links. Install the package xdg-utils, then try again."
+            .message(text::text(
+                language(),
+                "desktop-link-not-opened",
+                &[("address", Value::Text(address.as_str()))],
             ))
             .title(TITLE)
             .kind(MessageDialogKind::Warning)
@@ -471,7 +479,8 @@ fn build_window(
                                 "window.dispatchEvent(new CustomEvent('studio-file-saved', {{detail: {detail}}}));"
                             ));
                     } else {
-                        let detail = serde_json::json!({ "error": downloads::finished_message("the file", false) });
+                        let error = text::text(language(), "desktop-download-failed", &[]);
+                        let detail = serde_json::json!({ "error": error });
                         let _ = webview.eval(format!(
                             "window.dispatchEvent(new CustomEvent('studio-file-saved', {{detail: {detail}}}));"
                         ));
@@ -579,16 +588,31 @@ fn set_file_actions(app: &AppHandle, options: &mut studio_desktop::StartOptions)
     }));
 }
 
+/// The message for a start that stops with an error. The cause is English
+/// (musicindex ADR 0162 R-LANG-4 item 4).
+fn start_failed(cause: &str) -> String {
+    text::text(
+        language(),
+        "desktop-start-failed",
+        &[("cause", Value::Text(cause))],
+    )
+}
+
+/// The message of a second start of the app.
+fn already_running() -> String {
+    text::text(language(), "desktop-start-running", &[])
+}
+
 /// Start the API, then open the window and the tray.
 fn setup(app: &AppHandle) -> Result<(), String> {
     let root =
-        data_dir().ok_or("Studio could not start. The system has no application data folder.")?;
+        data_dir().ok_or_else(|| text::text(language(), "desktop-start-no-data-folder", &[]))?;
     // The move of an earlier data folder comes first (ADR 0149 items 1 to 3).
     let data_dir = studio_desktop::prepare_default_folder(&root).map_err(|e| {
         if e.already_running() {
-            "Studio is already running.".to_string()
+            already_running()
         } else {
-            format!("Studio could not start. {e}")
+            start_failed(&e.to_string())
         }
     })?;
     app.manage(PendingOpen {
@@ -608,7 +632,7 @@ fn setup(app: &AppHandle) -> Result<(), String> {
     let started = tauri::async_runtime::block_on(async {
         let listener = studio_desktop::bind(None)
             .await
-            .map_err(|e| format!("Studio could not start. {e}"))?;
+            .map_err(|e| start_failed(&e.to_string()))?;
         let mut options = studio_desktop::StartOptions::new(&data_dir);
         options.has_window = true;
         options.app_folder = Some(root.clone());
@@ -637,9 +661,9 @@ fn setup(app: &AppHandle) -> Result<(), String> {
             // With no D-Bus, the single instance plugin does not find the
             // first app. The lock of the data folder then stops this start.
             if e.already_running() {
-                "Studio is already running.".to_string()
+                already_running()
             } else {
-                format!("Studio could not start. {e}")
+                start_failed(&e.to_string())
             }
         })
     })?;
@@ -658,7 +682,8 @@ fn setup(app: &AppHandle) -> Result<(), String> {
         }
         let _ = ended_sender.send(());
     });
-    build_window(app, &started.ui_url, started.window_close, started.dropped)?;
+    build_window(app, &started.ui_url, started.window_close, started.dropped)
+        .map_err(|e| start_failed(&e))?;
     // A desktop with no tray host gives an error here. The app works without
     // an icon, and a close then quits (ADR 0124 item 29).
     if let Err(error) = build_tray(app) {
@@ -730,6 +755,48 @@ mod tests {
             close_step(Some(OnClose::Tray), false),
             CloseStep::Quit,
             "{message}"
+        );
+    }
+
+    #[test]
+    fn each_text_of_main_has_its_english_text() {
+        use studio_core::text::{self, Value};
+        for (key, english) in [
+            ("desktop-tray-open", "Open Studio"),
+            ("desktop-tray-quit", "Quit"),
+            ("desktop-close-title", "Keep Studio running in the tray?"),
+            (
+                "desktop-close-message",
+                "A connected app can only write while Studio runs. You can change this in Settings.",
+            ),
+            ("desktop-close-keep", "Keep in Tray"),
+            ("desktop-close-quit", "Quit on Close"),
+            (
+                "desktop-start-no-data-folder",
+                "Studio could not start. The system has no application data folder.",
+            ),
+            (
+                "desktop-download-failed",
+                "The download of the file did not complete.",
+            ),
+        ] {
+            assert_eq!(text::text(super::language(), key, &[]), english, "{key}");
+        }
+        assert_eq!(super::already_running(), "Studio is already running.");
+        assert_eq!(
+            super::start_failed("the cause"),
+            "Studio could not start. the cause"
+        );
+        let address = "https://example.org/a";
+        assert_eq!(
+            text::text(
+                super::language(),
+                "desktop-link-not-opened",
+                &[("address", Value::Text(address))],
+            ),
+            format!(
+                "Studio could not open this address in your browser:\n{address}\n\nOn Linux, Studio uses the program xdg-open for links. Install the package xdg-utils, then try again."
+            )
         );
     }
 

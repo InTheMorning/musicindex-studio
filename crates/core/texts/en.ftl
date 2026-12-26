@@ -701,7 +701,9 @@ error-vault-exists = The vault exists already.
 desktop-tray-open = Open Studio
 desktop-tray-quit = Quit
 
-# The question at the first close of the window.
+# The question at the first close of the window. Its buttons are
+# desktop-close-keep, desktop-close-quit and desktop-cancel. The app compares
+# the words, thus the three must be different.
 desktop-close-title = Keep Studio running in the tray?
 desktop-close-message = A connected app can only write while Studio runs. You can change this in Settings.
 desktop-close-keep = Keep in Tray

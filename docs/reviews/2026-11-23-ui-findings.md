@@ -3270,3 +3270,15 @@ Status: corrected on 2026-12-25. Studio uses `ureq` 3.5.2. In the same test with
 Operator choice, open: each read of a large file now has a time limit. The limit is 60 seconds for a web address, 120 seconds for S3 and 300 seconds for Blossom. Before, a server that sent nothing more could stop a download with no end.
 
 The new `ureq` version also waits for the end of a redirect that gives no length. If the server then keeps the connection open, the request ends with an error. Version 3.5.0 followed such a redirect. An upload to a server that stops its read still has no limit.
+
+### Finding 240: a closed question at the first close quits the desktop app
+
+Found on 2026-12-25 by the main session in the code, during task 380. A window check on Linux on 2026-12-26 proved it.
+
+At the first close of the window, the app asks "Keep Studio running in the tray?". Escape or the close button of the question stopped the app. The app also stored the choice "Quit on Close". Thus the question did not come again.
+
+Cause: with two buttons, the dialog plugin gives the label of the second button for a closed dialog.
+
+Status: corrected on 2026-12-26. The question has the third button "Cancel" ([ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) item 131). "Cancel", Escape and the close button store nothing, and the window stays open. The same window check proved it on Linux. No check ran on Windows or macOS. The source of the dialog library gives the correct result for Windows. It does not prove the result of Escape on macOS, so a check on a Mac is necessary.
+
+Operator choice, open: the question has three buttons and not two.

@@ -117,27 +117,57 @@ fn has_tray_host() -> bool {
     true
 }
 
-/// Ask what a close does, keep the answer, and apply it (ADR 0124 item 29).
-/// A dialog that the user closes changes nothing, and the window stays.
+/// The words of the question at the first close.
+struct CloseWords {
+    keep: String,
+    quit: String,
+    cancel: String,
+}
+
+impl CloseWords {
+    fn new() -> Self {
+        Self {
+            keep: text::text(language(), "desktop-close-keep", &[]),
+            quit: text::text(language(), "desktop-close-quit", &[]),
+            cancel: text::text(language(), "desktop-cancel", &[]),
+        }
+    }
+
+    /// The question has a cancel button. With two buttons, the dialog plugin
+    /// gives the second label for a closed dialog, and the app would quit.
+    fn buttons(&self) -> MessageDialogButtons {
+        MessageDialogButtons::YesNoCancelCustom(
+            self.keep.clone(),
+            self.quit.clone(),
+            self.cancel.clone(),
+        )
+    }
+
+    /// The choice of an answer. "Cancel" and a closed dialog give none.
+    fn choice(&self, result: &MessageDialogResult) -> Option<OnClose> {
+        match result {
+            MessageDialogResult::Yes => Some(OnClose::Tray),
+            MessageDialogResult::No => Some(OnClose::Quit),
+            MessageDialogResult::Custom(label) if *label == self.keep => Some(OnClose::Tray),
+            MessageDialogResult::Custom(label) if *label == self.quit => Some(OnClose::Quit),
+            _ => None,
+        }
+    }
+}
+
+/// Ask what a close does, keep the answer, and apply it (ADR 0376 item 131).
+/// "Cancel" or a dialog that the user closes changes nothing, and the window
+/// stays.
 fn ask_about_close(app: &AppHandle, window: &WebviewWindow, choice: WindowClose) {
     let handle = app.clone();
     let hidden = window.clone();
-    let keep = text::text(language(), "desktop-close-keep", &[]);
-    let quit_on_close = text::text(language(), "desktop-close-quit", &[]);
+    let words = CloseWords::new();
     app.dialog()
         .message(text::text(language(), "desktop-close-message", &[]))
         .title(text::text(language(), "desktop-close-title", &[]))
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            keep.clone(),
-            quit_on_close.clone(),
-        ))
+        .buttons(words.buttons())
         .show_with_result(move |result| {
-            let answer = match result {
-                MessageDialogResult::Custom(label) if label == keep => Some(OnClose::Tray),
-                MessageDialogResult::Custom(label) if label == quit_on_close => Some(OnClose::Quit),
-                _ => None,
-            };
-            let Some(answer) = answer else {
+            let Some(answer) = words.choice(&result) else {
                 return;
             };
             // A failed write asks again at the next close.
@@ -754,6 +784,31 @@ mod tests {
         assert_eq!(
             close_step(Some(OnClose::Tray), false),
             CloseStep::Quit,
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn a_closed_question_makes_no_choice() {
+        use super::{CloseWords, MessageDialogButtons, MessageDialogResult, OnClose};
+        let words = CloseWords::new();
+        let message = "ADR 0376 item 131: a closed question at the first close changes nothing. Keep the three buttons of CloseWords in main.rs.";
+        let MessageDialogButtons::YesNoCancelCustom(yes, no, closed) = words.buttons() else {
+            panic!("{message}");
+        };
+        // The plugin gives the third label for a closed dialog.
+        assert_eq!(
+            [yes, no, closed],
+            ["Keep in Tray", "Quit on Close", "Cancel"],
+            "{message}"
+        );
+        let label = |label: &str| words.choice(&MessageDialogResult::Custom(label.to_owned()));
+        assert_eq!(label("Keep in Tray"), Some(OnClose::Tray), "{message}");
+        assert_eq!(label("Quit on Close"), Some(OnClose::Quit), "{message}");
+        assert_eq!(label("Cancel"), None, "{message}");
+        assert_eq!(
+            words.choice(&MessageDialogResult::Cancel),
+            None,
             "{message}"
         );
     }

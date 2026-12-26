@@ -4,6 +4,7 @@
 import { html, useContext, useRef, useState, createContext } from './vendor/htm-preact-standalone.module.js';
 import { makeHistory } from './undohistory.js';
 import { t } from './text.js';
+import { errorLine } from './errors.js';
 
 const DeleteUndoContext = createContext(null);
 
@@ -47,7 +48,7 @@ export function makeDeleteUndo(api, { changed = () => {}, done = () => {} } = {}
       await history.perform(step, direction);
       done();
     } catch (error) {
-      failure = (error && error.message) || t('undonotice-studio-could-not-undo-this');
+      failure = errorLine(error, t('undonotice-studio-could-not-undo-this'));
     } finally {
       running = false;
       changed();

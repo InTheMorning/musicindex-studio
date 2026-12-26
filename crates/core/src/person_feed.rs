@@ -187,7 +187,10 @@ pub(crate) fn check_write_dependencies(
         if target != id.0 && credits.iter().any(|(_, credit)| link.matches(credit)) {
             return Err(PipelineError::new(
                 PipelineErrorKind::PersonFeedNotWritten,
-                format!("Write the person feed of {} first.", link.name),
+                text::message(
+                    "error-person-feed-first",
+                    &[("name", Value::Text(&link.name))],
+                ),
             ));
         }
     }
@@ -1054,7 +1057,7 @@ fn check_selection(request: &MakePersonFeed, sheet: &SheetValues) -> Result<(), 
     if request.revision != sheet.revision {
         return Err(PipelineError::new(
             PipelineErrorKind::PersonFeedSheetChanged,
-            "The values of this person changed. Close this sheet and open it again.",
+            text::message("error-person-feed-changed", &[]),
         ));
     }
     if (request.picture && sheet.picture.is_none())

@@ -24,6 +24,7 @@ use serde_json::json;
 use studio_core::collection::{ConnectorId, LibraryFileId};
 use studio_core::host_backup::{self, BackupPlan};
 use studio_core::inventory;
+use studio_core::text::{self, Value as TextValue};
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
 use crate::access::random_hex;
@@ -549,7 +550,7 @@ pub(crate) async fn download(
                 ApiError::new(
                     StatusCode::NOT_FOUND,
                     "file_missing",
-                    "The file is missing.",
+                    text::message("error-file-missing", &[]),
                 )
             })?;
             Ok(Some((file.bytes, path)))
@@ -750,9 +751,9 @@ pub(crate) async fn download(
             ApiError::new(
                 StatusCode::NOT_FOUND,
                 "file_missing",
-                format!(
-                    "{} is not on this server and no file host has a copy",
-                    file.path
+                text::message(
+                    "error-file-nowhere",
+                    &[("path", TextValue::Text(&file.path))],
                 ),
             )
         };

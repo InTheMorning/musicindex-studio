@@ -26,6 +26,7 @@ use studio_core::account_archive::{
     unpack_archive_with,
 };
 use studio_core::collection::Collection;
+use studio_core::text;
 use studio_core::vault::{VaultFile, VaultMethod};
 use zeroize::Zeroizing;
 
@@ -94,8 +95,9 @@ fn archive_invalid(error: &ArchiveError) -> ApiError {
     ApiError::new(
         StatusCode::UNPROCESSABLE_ENTITY,
         "archive_invalid",
-        error.to_string(),
+        error.message(),
     )
+    .with_details(serde_json::json!({ "cause": error.cause().code() }))
 }
 
 fn io_error(error: &std::io::Error) -> ApiError {
@@ -214,7 +216,7 @@ impl ImportStore {
                 return Err(ApiError::new(
                     StatusCode::CONFLICT,
                     "already_checked",
-                    "the file is checked already: start a new import",
+                    text::message("error-import-checked", &[]),
                 ));
             }
             item.touched = Instant::now();
@@ -363,11 +365,8 @@ impl ImportStore {
         // download, so the queues of the file do not come in.
         clear_queues(staging).map_err(refuse)?;
         let invalid = |cause: &str, message: &str| {
-            ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "archive_invalid",
-                format!("{cause}: {message}"),
-            )
+            ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "archive_invalid", message)
+                .with_details(serde_json::json!({ "cause": cause }))
         };
         // The archive check does not read the vault. A vault that no
         // method of a different server opens is refused here.
@@ -450,7 +449,11 @@ impl ImportStore {
             .as_ref()
             .map(|(staged, _)| staged.clone())
             .ok_or_else(|| {
-                ApiError::new(StatusCode::CONFLICT, "not_checked", "check the file first")
+                ApiError::new(
+                    StatusCode::CONFLICT,
+                    "not_checked",
+                    text::message("error-import-check-first", &[]),
+                )
             })
     }
 }
@@ -560,7 +563,7 @@ fn desktop_only(w: &crate::workspace::Workspace) -> Result<(), ApiError> {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "not_on_server",
-            "a server account imports at sign-up",
+            text::message("error-import-at-sign-up", &[]),
         ));
     }
     Ok(())

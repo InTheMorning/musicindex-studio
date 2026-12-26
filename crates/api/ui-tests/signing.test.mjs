@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   eventsToSign, changeSetEventsToSign, signerNeed, signAll, signErrorText, signSummary, signProgressLabel,
-  addressLines, invalidConfigField, blossomDefaultName, npubOf, siteAddress,
+  addressLines, blossomDefaultName, npubOf, siteAddress,
   siteNameFromGuid, isNsec,
 } from '../ui/signing.js';
 
@@ -56,15 +56,6 @@ test('the texts of the signer step', () => {
 test('an address text gives one address for each line', () => {
   assert.deepEqual(addressLines(' wss://a \n\nwss://b\n'), ['wss://a', 'wss://b']);
   assert.deepEqual(addressLines(''), []);
-});
-
-test('a message of invalid_config names its field', () => {
-  assert.equal(invalidConfigField('the site needs one relay'), 'relays');
-  assert.equal(invalidConfigField('the host needs one server'), 'servers');
-  assert.equal(invalidConfigField('the gateway must be a host name'), 'gateway');
-  assert.equal(invalidConfigField('the site name is not valid'), 'd');
-  assert.equal(invalidConfigField('the secret key must not be empty'), 'secret_key');
-  assert.equal(invalidConfigField('something else'), null);
 });
 
 test('a Blossom host with no name takes the host name of the first server', () => {

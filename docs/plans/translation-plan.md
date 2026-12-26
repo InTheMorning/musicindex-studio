@@ -42,7 +42,7 @@ Choices of this plan:
 | 1 | Pin `7bfe14a` of musicindex-lib. Each text call gets the language of the request. | The API gives the same English texts. |
 | 2 | The vendored module, `text.js`, the loader and the guard. The date, number and duration functions use the page language. ADR 0367 item 7 changes. | The guard fails on an absent key. The walk shows the same texts. |
 | 3 | The core texts: feed check, Inbox, Review and the other shown texts (approximately 297). | A core test compares the texts with the current English texts. |
-| 4 | The titles of the common error codes, and the approximately 15 places that show a server message outside "Details". | A Node test gives a title for each listed code. |
+| 4 | `error.text`: the server gives each shown error in the language of the request (task 374). The pages show it, or the step of the code. The English message shows only below "Details". | A guard finds a page that shows the message of an error. A core test finds an absent key. |
 | 5 | Each complete UI text with no value, in all modules (approximately 3,400 places). A script moves them. | A script puts the English texts back into the source and compares it with the old source. Full walk. |
 | 6 | The remaining texts of the shell, the small shared modules, and the add, move, copy, delete and upload pages. | Walk of the page group |
 | 7 | The remaining texts of `people.js`, `peoplepages.js`, `recipients.js` and `values.js`. | Walk of the page group |

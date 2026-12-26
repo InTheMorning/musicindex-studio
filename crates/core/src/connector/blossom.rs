@@ -22,6 +22,7 @@ use super::{
 };
 use crate::net::NetPolicy;
 use crate::nostr_events::{self, AuthAction, Signing};
+use crate::text::{self, Message};
 
 /// Who signs the authorization events of a host.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -80,7 +81,7 @@ impl fmt::Debug for BlossomHost {
     }
 }
 
-pub(super) fn invalid(message: &str) -> ConnectorError {
+pub(super) fn invalid(message: impl Into<Message>) -> ConnectorError {
     ConnectorError::new(ConnectorErrorKind::InvalidConfig, message)
 }
 
@@ -169,9 +170,7 @@ impl BlossomHost {
         let hex_key = config.public_key.len() == 64
             && config.public_key.bytes().all(|b| b.is_ascii_hexdigit());
         if !hex_key {
-            return Err(invalid(
-                "the public key must have 64 hexadecimal characters",
-            ));
+            return Err(invalid(text::message("error-public-key-length", &[])));
         }
         let public_key = nostr_events::parse_public_key(&config.public_key)?;
         let servers = Self::server_addresses(&config.servers)?;
@@ -185,7 +184,8 @@ impl BlossomHost {
                 let text = Zeroizing::new(parsed.secret_key);
                 let keys = nostr_events::parse_secret_key(&text)?;
                 if keys.public_key() != public_key {
-                    return Err(invalid("the secret key is not the key of the host"));
+                    return Err(invalid(text::message("error-secret-key-other", &[]))
+                        .with_field("secret_key"));
                 }
                 Some(keys)
             }
@@ -207,7 +207,7 @@ impl BlossomHost {
 
     fn server_addresses(servers: &[String]) -> Result<Vec<String>, ConnectorError> {
         if servers.is_empty() {
-            return Err(invalid("the Blossom connector needs one server"));
+            return Err(invalid(text::message("error-server-missing", &[])).with_field("servers"));
         }
         servers
             .iter()
@@ -219,7 +219,7 @@ impl BlossomHost {
                 if host_ok && nostr_events::server_domain(server).is_ok() {
                     Ok(server.to_owned())
                 } else {
-                    Err(invalid("a server address must be an http or https address"))
+                    Err(invalid(text::message("error-server-address", &[])).with_field("servers"))
                 }
             })
             .collect()

@@ -59,6 +59,7 @@ import { reviewChecksCurrent, reviewChecksReady } from './review.js';
 import { eachLimited } from './outsidecheck.js';
 import { changedFieldButton, changeCountLabel, changeCountName } from './changemark.js';
 import { t } from './text.js';
+import { errorLine } from './errors.js';
 
 function PersonUndo({ label, target, onUndo }) {
   const button = changedFieldButton(label, target);
@@ -1281,7 +1282,7 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
     try {
       await history.perform(found, direction);
     } catch (e) {
-      setStepError((e && e.message) || t('peoplepages-studio-could-not-undo-this'));
+      setStepError(errorLine(e, t('peoplepages-studio-could-not-undo-this')));
     }
     setStepTick((n) => n + 1);
   };
@@ -1321,7 +1322,7 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
       await reload();
     } catch (e) {
       const refused = addressErrorView(e);
-      setSaveFailure(refused ? refused.status : (e && e.message) || t('peoplepages-studio-could-not-save-this'));
+      setSaveFailure(refused ? refused.status : errorLine(e, t('peoplepages-studio-could-not-save-this')));
       setSaveError(refused);
     } finally {
       setSaving(false);

@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::net::{self, NetPolicy, refused_host};
 
+use crate::text::{self, Message};
+
 use super::{
     Connector, ConnectorError, ConnectorErrorKind, Expected, FileList, FileRead, LIST_MAX_DEPTH,
     LIST_MAX_FILES, ListedFile, Stamp, Version, length_error, relative_path,
@@ -121,16 +123,14 @@ impl S3Bucket {
     /// the prefix is not empty and does not end with `/`.
     pub fn new(config: S3Config, credentials: S3Credentials) -> Result<Self, ConnectorError> {
         let invalid =
-            |message: &str| ConnectorError::new(ConnectorErrorKind::InvalidConfig, message);
+            |message: Message| ConnectorError::new(ConnectorErrorKind::InvalidConfig, message);
         if config.bucket.is_empty() || config.region.is_empty() {
-            return Err(invalid("the bucket and the region must not be empty"));
+            return Err(invalid(text::message("error-s3-bucket-region", &[])));
         }
         if !config.prefix.is_empty()
             && (!config.prefix.ends_with('/') || config.prefix.starts_with('/'))
         {
-            return Err(invalid(
-                "the prefix must be empty, or end with / and not start with /",
-            ));
+            return Err(invalid(text::message("error-s3-prefix", &[])));
         }
         let style = match config.url_style {
             S3UrlStyle::Path => UrlStyle::Path,
@@ -139,14 +139,14 @@ impl S3Bucket {
         let endpoint = config
             .endpoint
             .parse()
-            .map_err(|_| invalid("the endpoint is not a valid address"))?;
+            .map_err(|_| invalid(text::message("error-s3-endpoint", &[])))?;
         let bucket = Bucket::new(
             endpoint,
             style,
             config.bucket.clone(),
             config.region.clone(),
         )
-        .map_err(|e| invalid(&format!("the endpoint is not usable: {e}")))?;
+        .map_err(|e| invalid(format!("the endpoint is not usable: {e}").into()))?;
         Ok(Self {
             config,
             bucket,
@@ -273,7 +273,7 @@ impl S3Bucket {
         let no_conditions = || {
             ConnectorError::new(
                 ConnectorErrorKind::NoConditions,
-                "the provider does not refuse a conditional write, so Studio cannot write to it safely",
+                text::message("error-s3-no-conditions", &[]),
             )
         };
         let wrong = Expected::Version(Version::new(r#""00000000000000000000000000000000""#));
@@ -392,7 +392,7 @@ impl S3Bucket {
         }
         let mut error = Self::failure(path, response);
         if error.kind == ConnectorErrorKind::Conflict {
-            error.message = format!("{path} changed on the host");
+            error.message = format!("{path} changed on the host").into();
         }
         error
     }

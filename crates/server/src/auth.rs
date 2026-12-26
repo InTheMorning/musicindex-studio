@@ -85,7 +85,8 @@ pub fn server_router(state: &Shared) -> Router {
         // routes of the user would then read two parameters. A fallback adds none.
         .fallback(session::dispatch)
         .with_state(state.clone())
-        .layer(middleware::from_fn(session::finish_derivation));
+        .layer(middleware::from_fn(session::finish_derivation))
+        .layer(middleware::from_fn(studio_api::errors_in_language));
     ui_router()
         .merge(routes)
         .layer(middleware::from_fn_with_state(

@@ -1,6 +1,7 @@
 // The Settings draft shared by its tabs (ADR 0166 items 7 to 11).
 import { pendingStatus } from './people.js';
 import { t } from './text.js';
+import { errorLine } from './errors.js';
 
 // The tab of each setting of the draft (ADR 0166 items 1 and 7), for the
 // pencil on the tab of a pending change (item 9).
@@ -67,9 +68,9 @@ export async function saveSettings(draft, routes) {
       else await routes[keys[0]](draft.values[keys[0]]);
       for (const key of keys) delete errors[key];
     } catch (error) {
-      const message = error?.details?.detail
-        ? `${error.message} ${error.details.detail}`
-        : error?.message || t('settingsdraft-could-not-save-this-setting');
+      const line = errorLine(error, t('settingsdraft-could-not-save-this-setting'));
+      // The error of the keyring follows the sentence (ADR 0362 item 39).
+      const message = error?.details?.detail ? `${line} ${error.details.detail}` : line;
       for (const key of keys) errors[key] = message;
     }
   }

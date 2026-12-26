@@ -16,6 +16,7 @@ use ureq::ResponseExt;
 
 use crate::net::{self, NetPolicy};
 use crate::pipeline::{AddressCheck, PipelineError, PipelineErrorKind};
+use crate::text::{self, Message, Value};
 
 /// The kind of a [`WebError`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,12 +49,12 @@ pub enum WebErrorKind {
 pub struct WebError {
     kind: WebErrorKind,
     status: Option<u16>,
-    message: String,
+    message: Message,
     body: Vec<u8>,
 }
 
 impl WebError {
-    fn new(kind: WebErrorKind, message: impl Into<String>) -> Self {
+    fn new(kind: WebErrorKind, message: impl Into<Message>) -> Self {
         Self {
             kind,
             status: None,
@@ -66,7 +67,13 @@ impl WebError {
         Self {
             kind: WebErrorKind::Status,
             status: Some(status),
-            message: format!("{url} answered with HTTP status {status}."),
+            message: text::message(
+                "error-address-status",
+                &[
+                    ("url", Value::Text(url)),
+                    ("status", Value::Text(&status.to_string())),
+                ],
+            ),
             body: Vec::new(),
         }
     }
@@ -79,8 +86,14 @@ impl WebError {
     }
 
     /// An answer that cannot decode (ADR 0151 item 7).
-    pub(crate) fn decode(message: impl Into<String>) -> Self {
+    pub(crate) fn decode(message: impl Into<Message>) -> Self {
         Self::new(WebErrorKind::Decode, message)
+    }
+
+    /// The message, with the text that the UI shows when it has one.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        self.message.clone()
     }
 
     /// The kind of the error.
@@ -105,7 +118,7 @@ impl WebError {
 
 impl fmt::Display for WebError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        self.message.fmt(f)
     }
 }
 
@@ -226,7 +239,7 @@ impl Web {
         if !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err(WebError::new(
                 WebErrorKind::InvalidAddress,
-                format!("{url} is not an http or https address"),
+                text::message("error-address-not-http", &[("url", Value::Text(url))]),
             ));
         }
         let sent = sent_address(url);
@@ -251,7 +264,13 @@ impl Web {
             return Err(WebError {
                 kind: WebErrorKind::Status,
                 status: Some(status),
-                message: format!("{url} answered with status {status}"),
+                message: text::message(
+                    "error-address-status",
+                    &[
+                        ("url", Value::Text(url)),
+                        ("status", Value::Text(&status.to_string())),
+                    ],
+                ),
                 body,
             });
         }
@@ -348,7 +367,7 @@ impl Web {
         if !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err(WebError::new(
                 WebErrorKind::InvalidAddress,
-                format!("{url} is not an http or https address"),
+                text::message("error-address-not-http", &[("url", Value::Text(url))]),
             ));
         }
         let mut response = self
@@ -361,7 +380,13 @@ impl Web {
             return Err(WebError {
                 kind: WebErrorKind::Status,
                 status: Some(status),
-                message: format!("{url} answered with status {status}"),
+                message: text::message(
+                    "error-address-status",
+                    &[
+                        ("url", Value::Text(url)),
+                        ("status", Value::Text(&status.to_string())),
+                    ],
+                ),
                 body: Vec::new(),
             });
         }
@@ -372,7 +397,7 @@ impl Web {
             .ok_or_else(|| {
                 WebError::new(
                     WebErrorKind::NotImage,
-                    format!("{url} did not answer with an image media type"),
+                    text::message("error-address-not-image", &[("url", Value::Text(url))]),
                 )
             })?;
         let bytes = response
@@ -414,7 +439,7 @@ impl AddressCheck for Web {
         // text of the check from before that decision.
         self.media_facts(url).map(|_| ()).map_err(|error| {
             if error.kind() == WebErrorKind::Status {
-                PipelineError::new(PipelineErrorKind::PublicAddressStatus, error.to_string())
+                PipelineError::new(PipelineErrorKind::PublicAddressStatus, error.message())
             } else {
                 PipelineError::new(
                     PipelineErrorKind::NotReachable,
@@ -442,7 +467,7 @@ impl Web {
         if !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err(WebError::new(
                 WebErrorKind::InvalidAddress,
-                format!("{url} is not an http or https address"),
+                text::message("error-address-not-http", &[("url", Value::Text(url))]),
             ));
         }
         let response = self
@@ -513,7 +538,7 @@ impl Web {
         if !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err(WebError::new(
                 WebErrorKind::InvalidAddress,
-                format!("{url} is not an http or https address"),
+                text::message("error-address-not-http", &[("url", Value::Text(url))]),
             ));
         }
         let mut response = self
@@ -527,7 +552,13 @@ impl Web {
             return Err(WebError {
                 kind: WebErrorKind::Status,
                 status: Some(status),
-                message: format!("{url} answered with status {status}"),
+                message: text::message(
+                    "error-address-status",
+                    &[
+                        ("url", Value::Text(url)),
+                        ("status", Value::Text(&status.to_string())),
+                    ],
+                ),
                 body: Vec::new(),
             });
         }
@@ -574,7 +605,7 @@ impl Web {
         if !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err(WebError::new(
                 WebErrorKind::InvalidAddress,
-                format!("{url} is not an http or https address"),
+                text::message("error-address-not-http", &[("url", Value::Text(url))]),
             ));
         }
         self.agent
@@ -619,7 +650,7 @@ impl Web {
         if !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err(WebError::new(
                 WebErrorKind::InvalidAddress,
-                format!("{url} is not an http or https address"),
+                text::message("error-address-not-http", &[("url", Value::Text(url))]),
             ));
         }
         let io_error = |e: std::io::Error| {
@@ -654,7 +685,13 @@ impl Web {
                 return Err(WebError {
                     kind: WebErrorKind::Status,
                     status: Some(status),
-                    message: format!("{url} answered with status {status}"),
+                    message: text::message(
+                        "error-address-status",
+                        &[
+                            ("url", Value::Text(url)),
+                            ("status", Value::Text(&status.to_string())),
+                        ],
+                    ),
                     body: Vec::new(),
                 });
             }
@@ -728,7 +765,7 @@ impl Web {
         if !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err(WebError::new(
                 WebErrorKind::InvalidAddress,
-                format!("{url} is not an http or https address"),
+                text::message("error-address-not-http", &[("url", Value::Text(url))]),
             ));
         }
         let mut response = self.request_from(url, 0)?;
@@ -737,7 +774,13 @@ impl Web {
             return Err(WebError {
                 kind: WebErrorKind::Status,
                 status: Some(status),
-                message: format!("{url} answered with status {status}"),
+                message: text::message(
+                    "error-address-status",
+                    &[
+                        ("url", Value::Text(url)),
+                        ("status", Value::Text(&status.to_string())),
+                    ],
+                ),
                 body: Vec::new(),
             });
         }

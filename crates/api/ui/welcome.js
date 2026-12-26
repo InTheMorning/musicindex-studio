@@ -7,6 +7,7 @@ import { writablePages } from './movepages.js';
 import { hostPickerGroups } from './hostpicker.js';
 import { acceptsFile, wrongKindText, uploadOptions } from './picker.js';
 import { t } from './text.js';
+import { pageError } from './errors.js';
 
 // The texts of the Welcome page (ADR 0260 items 2 and 3).
 export const WELCOME = {
@@ -150,7 +151,7 @@ export async function makeWelcomePages({ request, path, name, connectorId, child
     const facts = await upload(first.id, picture, { ...uploadOptions('cover', {}), place: { kind: 'cover' } });
     if (!acceptsFile('cover', facts)) {
       await removeFile(first.id, facts.library_file_id);
-      throw Object.assign(new Error(wrongKindText('cover')), { code: 'wrong_kind' });
+      throw pageError(wrongKindText('cover'), 'wrong_kind');
     }
     const draft = await readDraft(first.id);
     await putDraft(first.id, { revision: draft.revision, model: { ...draft.model, image: facts.url } });

@@ -6,6 +6,7 @@ import { useDraft } from './draft.js';
 import { PickFold, RowList } from './pickers.js';
 import { inboxView, claimLine, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet } from './inbox.js';
 import { t } from './text.js';
+import { pageError } from './errors.js';
 
 // The type line of a row. A claim has a hollow dot and the help text of its
 // state as the tooltip (ADR 0333 items 6 and 7). A row with no link state
@@ -86,7 +87,7 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
   return html`<div>
     <${Bar}><span class="bar-title">${t('inboxpage-inbox')}</span><button class="button" type="button" disabled=${action.busy} onClick=${() => action.run(onRefresh)}>${t('inboxpage-refresh')}</button><//>
     <section class="section">
-      <${ErrorNotice} error=${error || action.error || (data?.error ? new Error(data.error) : null)} />
+      <${ErrorNotice} error=${error || action.error || (data?.error ? Object.assign(new Error(data.error), { code: 'index_unreachable' }) : null)} />
       ${view.checkedAt && html`<p class="hint">Last read: ${view.checkedAt}</p>`}
       ${data === null && !error && html`<p class="empty" role="status">${t('inboxpage-studio-reads-the-inbox')}</p>`}
       <section class="page-section"><h2>${t('inboxpage-to-confirm')}</h2>
@@ -165,6 +166,9 @@ function InboxReview({ id, feeds, connectors, onChanged, go, onClose }) {
   </section>`;
 }
 
+// The cause is English text of the read, so only "Details" shows it.
+const contactError = (contact) => Object.assign(pageError(contact.error), contact.cause ? { details: { detail: contact.cause } } : {});
+
 function AskConfirmSheet({ contact, onRequested, onSend, onClose }) {
   const ref = useSheet(true);
   const action = useAction();
@@ -178,7 +182,7 @@ function AskConfirmSheet({ contact, onRequested, onSend, onClose }) {
       <button class="button quiet icon-button" type="button" aria-label=${t('inboxpage-close')} disabled=${action.busy} onClick=${close}>✕</button></header>
     <div class="body">
       <p>${contact.sentence}</p>
-      <${ErrorNotice} error=${contact.error ? new Error(contact.error) : null} />
+      <${ErrorNotice} error=${contact.error ? contactError(contact) : null} action=${t('inboxpage-studio-found-no-contact')} />
       <label class="field"><span>${t('inboxpage-way')}</span><select value=${selected} disabled=${action.busy} onChange=${(event) => setSelected(event.target.value)}>
         ${contact.ways.map((entry) => html`<option key=${entry.way} value=${entry.way}>${entry.label}</option>`)}
       </select></label>

@@ -736,7 +736,7 @@ impl<'a> PersonReads<'a> {
             .or_insert_with(|| {
                 discover::read_feed(web, url)
                     .map(|read| read.feed)
-                    .map_err(|error| error.message)
+                    .map_err(|error| error.message.to_string())
             })
             .as_ref()
             .map_err(String::as_str)
@@ -1412,7 +1412,7 @@ fn matches_feed(item: &RemoteItem, feed: &LinkFeed) -> bool {
 fn read_hosted(web: &Web, url: &str) -> Result<Feed, String> {
     discover::read_feed(web, url)
         .map(|read| read.feed)
-        .map_err(|error| error.message)
+        .map_err(|error| error.message.to_string())
 }
 
 fn verify(
@@ -2611,8 +2611,10 @@ pub struct Contact {
     pub ways: Vec<ContactWay>,
     /// The addresses of the written link.
     pub request: LinkRequest,
-    /// The contact read error, when one exists.
+    /// The sentence for the user when Studio cannot read a contact way.
     pub error: Option<String>,
+    /// The English cause of a failed read. Only the fold "Details" shows it.
+    pub cause: Option<String>,
     /// The cause when a known receiver key cannot get a request.
     pub nostr_reason: Option<String>,
     #[serde(skip)]
@@ -2664,6 +2666,18 @@ fn outgoing_link(collection: &Collection, key: &LinkKey) -> Result<OutgoingLink,
         })
 }
 
+/// The way that sends no message: the Inbox of the owner shows the link.
+fn music_index_way() -> ContactWay {
+    ContactWay {
+        nostr: None,
+        way: "music_index",
+        // A product name.
+        label: "Music Index".to_owned(),
+        address: None,
+        url: None,
+    }
+}
+
 /// Read the contact ways of the other feed
 ///
 /// The request goes to a different person, so its text, subject and body stay
@@ -2703,15 +2717,16 @@ fn contact_read(
             item_guid: None,
         },
         error: None,
+        cause: None,
         nostr_reason: None,
         receiver_key: None,
     };
-    let read = other
-        .url
-        .as_deref()
-        .ok_or_else(|| text::text(language, "inbox-contact-no-address", &[]))
-        .and_then(|url| discover::read_feed(web, url).map_err(|error| error.message));
-    match read {
+    let Some(url) = other.url.as_deref() else {
+        result.error = Some(text::text(language, "inbox-contact-no-address", &[]));
+        result.ways.push(music_index_way());
+        return Ok(result);
+    };
+    match discover::read_feed(web, url) {
         Ok(read) if publisher::has_podcast_guid(&read.feed, &other.guid) => {
             let feed = read.feed;
             // ADR 0335 item 18: a key of a person feed is a contact item.
@@ -2767,16 +2782,12 @@ fn contact_read(
         Ok(_) => {
             result.error = Some(text::text(language, "inbox-contact-different-guid", &[]));
         }
-        Err(error) => result.error = Some(error),
+        Err(error) => {
+            result.error = Some(text::text(language, "inbox-contact-not-read", &[]));
+            result.cause = Some(error.message.to_string());
+        }
     }
-    result.ways.push(ContactWay {
-        nostr: None,
-        way: "music_index",
-        // A product name.
-        label: "Music Index".to_owned(),
-        address: None,
-        url: None,
-    });
+    result.ways.push(music_index_way());
     Ok(result)
 }
 

@@ -65,8 +65,8 @@ test('the notice of a copy names each part that is not complete', async () => {
   assert.equal(copyNoticeText({}), null, owner);
   assert.equal(copyNoticeText({ copyFailed: true, copyTitle: 'Album B' }),
     'Studio could not read the feed file of Album B. No tracks and no payment recipients are copied.', owner);
-  assert.equal(copyNoticeText({ title: 'Album C', filesRefusal: { message: 'the file has 17 bytes, more than the download_max_file_bytes setting of 1 bytes' } }),
-    'Studio did not download the files of Album C. The file has 17 bytes, more than the download_max_file_bytes setting of 1 bytes.', owner);
+  assert.equal(copyNoticeText({ title: 'Album C', filesRefusal: { code: 'download_limit', message: 'raw', text: 'The file has 17 bytes. The limit in Settings is 1 byte.' } }),
+    'Studio did not download the files of Album C. The file has 17 bytes. The limit in Settings is 1 byte.', owner);
 });
 
 test('ADR 0381 item 35: the link error ends when its artist page has the release', () => {

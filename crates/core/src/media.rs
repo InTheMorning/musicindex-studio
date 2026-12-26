@@ -24,6 +24,8 @@ use lofty::prelude::*;
 use lofty::probe::Probe;
 use lofty::tag::{Tag, TagType};
 
+use crate::text::{self, Message, Value};
+
 /// The kind of a [`MediaError`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
@@ -38,15 +40,21 @@ pub enum MediaErrorKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MediaError {
     kind: MediaErrorKind,
-    message: String,
+    message: Message,
 }
 
 impl MediaError {
-    fn new(kind: MediaErrorKind, message: impl Into<String>) -> Self {
+    fn new(kind: MediaErrorKind, message: impl Into<Message>) -> Self {
         Self {
             kind,
             message: message.into(),
         }
+    }
+
+    /// The message, with the text that the UI shows when it has one.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        self.message.clone()
     }
 
     /// The kind of the error.
@@ -58,7 +66,7 @@ impl MediaError {
 
 impl fmt::Display for MediaError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        self.message.fmt(f)
     }
 }
 
@@ -262,18 +270,18 @@ fn convert_wav(source: &Path, name: &str, output: &Path) -> Result<Imported, Med
     if spec.sample_format != hound::SampleFormat::Int {
         return Err(MediaError::new(
             MediaErrorKind::Unsupported,
-            format!(
-                "{name} has a float sample format, which Studio does not convert. {SAMPLE_HINT}"
-            ),
+            text::message("error-audio-float", &[("name", Value::Text(name))]),
         ));
     }
     if spec.bits_per_sample != 16 && spec.bits_per_sample != 24 {
         return Err(MediaError::new(
             MediaErrorKind::Unsupported,
-            format!(
-                "{name} has a {}-bit integer sample format, which Studio does not convert. \
-                 {SAMPLE_HINT}",
-                spec.bits_per_sample
+            text::message(
+                "error-audio-bits-convert",
+                &[
+                    ("name", Value::Text(name)),
+                    ("bits", Value::Text(&spec.bits_per_sample.to_string())),
+                ],
             ),
         ));
     }
@@ -426,9 +434,12 @@ fn encode_mp3_from_flac(source: &Path, mp3_path: &Path, name: &str) -> Result<()
     if bits_per_sample != 16 && bits_per_sample != 24 {
         return Err(MediaError::new(
             MediaErrorKind::Unsupported,
-            format!(
-                "{name} has a {bits_per_sample}-bit integer sample format, which Studio does \
-                 not encode. {SAMPLE_HINT}"
+            text::message(
+                "error-audio-bits-encode",
+                &[
+                    ("name", Value::Text(name)),
+                    ("bits", Value::Text(&bits_per_sample.to_string())),
+                ],
             ),
         ));
     }
@@ -552,9 +563,12 @@ fn check_channel_count(channels: u32, name: &str) -> Result<(), MediaError> {
     if channels > 2 {
         return Err(MediaError::new(
             MediaErrorKind::Unsupported,
-            format!(
-                "{name} has {channels} channels, which Studio does not encode to MP3. Export \
-                 the file with one or two channels."
+            text::message(
+                "error-audio-channels",
+                &[
+                    ("name", Value::Text(name)),
+                    ("channels", Value::Text(&channels.to_string())),
+                ],
             ),
         ));
     }
@@ -700,16 +714,11 @@ fn file_size(path: &Path, name: &str) -> Result<u64, MediaError> {
         .map_err(|e| io_error(name, e))
 }
 
-/// The second sentence of a sample format refusal: the formats that
-/// Studio accepts (UI finding 4 of 2026-11-23). The UI shows the message of
-/// the refusal.
-const SAMPLE_HINT: &str = "Export the file with 16-bit or 24-bit integer samples.";
-
 /// A [`MediaErrorKind::Unsupported`] error that names `name`.
 fn unsupported(name: &str) -> MediaError {
     MediaError::new(
         MediaErrorKind::Unsupported,
-        format!("{name} is not a media type that Studio accepts"),
+        text::message("error-media-type", &[("name", Value::Text(name))]),
     )
 }
 
@@ -1111,6 +1120,9 @@ mod plain_address_tests {
 
 #[cfg(test)]
 mod tests {
+    /// The second sentence of a sample format refusal: the formats that
+    /// Studio accepts (UI finding 4 of 2026-11-23).
+    const SAMPLE_HINT: &str = "Export the file with 16-bit or 24-bit integer samples.";
     use super::*;
     #[test]
     fn kind_of_path_gives_the_kind_of_each_accepted_extension() {

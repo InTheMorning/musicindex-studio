@@ -3,6 +3,7 @@
 // `ui-tests/account.test.mjs` examine it.
 import { npubOf } from './signing.js';
 import { t } from './text.js';
+import { pageError } from './errors.js';
 
 export function signInRows({ signer = false, remote = false, passkey = false } = {}) {
   const methods = [signer && 'signer', remote && 'remote', passkey && 'passkey'].filter(Boolean);
@@ -121,7 +122,7 @@ export function signInRecovery(error, account = '') {
 export async function checkedNostrWrapper(signer, pubkey, key) {
   const ciphertext = await signer.nip44.encrypt(pubkey, key);
   const plain = await signer.nip44.decrypt(pubkey, ciphertext);
-  if (plain !== key) throw new Error(t('account-the-signer-did-not-give'));
+  if (plain !== key) throw pageError(t('account-the-signer-did-not-give'));
   return ciphertext;
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { ERROR_STEPS, errorStep, retryHelps, cannotOpen } from '../ui/errors.js';
+import { ERROR_STEPS, errorLine, errorStep, noticeParts, pageError, retryHelps, cannotOpen } from '../ui/errors.js';
 import { shownSource } from './shown.mjs';
 
 test('each known code has its task step', () => {
@@ -14,8 +14,8 @@ test('each known code has its task step', () => {
     'ADR 0243 item 5: fix ERROR_STEPS in crates/api/ui/errors.js.');
 });
 
-test('the step of a field error is its message (ADR 0374 item 41)', () => {
-  assert.equal(errorStep({ code: 'query_field', message: 'kind: does not have this value.' }), 'kind: does not have this value.');
+test('the step of a field error is its text (ADR 0374 item 41)', () => {
+  assert.equal(errorStep({ code: 'query_field', text: 'kind: does not have this value.' }), 'kind: does not have this value.');
 });
 
 test('retry appears only when a new attempt can help without user action', () => {
@@ -54,30 +54,30 @@ test('the failed import row and each named list load have a retry state', async 
   assert.ok(app.includes('Studio could not load ${list}.'));
 });
 
-test('the step of bad_address is the message with the places (ADR 0245 item 8)', () => {
-  assert.equal(errorStep({ code: 'bad_address', message: 'Credit · The Doerfels · Information address is not correct.' }),
+test('the step of bad_address is the text with the places (ADR 0245 item 8)', () => {
+  assert.equal(errorStep({ code: 'bad_address', text: 'Credit · The Doerfels · Information address is not correct.' }),
     'Credit · The Doerfels · Information address is not correct.',
     'ADR 0245 item 8: the refusal names each place in words. Fix errorStep in crates/api/ui/errors.js.');
 });
 
-test('the step of role_taken is the message with the page (ADR 0257 item 10)', () => {
-  const message = 'White Triangles already has the publisher page Harbor Records. Change it in the fields of the release.';
-  assert.equal(errorStep({ code: 'role_taken', message }), message);
+test('the step of role_taken is the text with the page (ADR 0257 item 10)', () => {
+  const text = 'White Triangles already has the publisher page Harbor Records. Change it in the fields of the release.';
+  assert.equal(errorStep({ code: 'role_taken', text }), text);
 });
 
-test('the step of music_index_release is the message with the release (ADR 0383 item 151)', () => {
-  assert.equal(errorStep({ code: 'music_index_release', message: 'Studio cannot add Night Drive.' }), 'Studio cannot add Night Drive.');
+test('the step of music_index_release is the text with the release (ADR 0383 item 151)', () => {
+  assert.equal(errorStep({ code: 'music_index_release', text: 'Studio cannot add Night Drive.' }), 'Studio cannot add Night Drive.');
 });
 
-test('a folder move error names the file in its visible message', () => {
-  const message = 'The new folder has a different file: artist/song.mp3. Select a different folder.';
-  assert.equal(errorStep({ code: 'folder_move_failed', message }), message);
+test('a folder move error names the file in its visible text', () => {
+  const text = 'The new folder has a different file: artist/song.mp3. Select a different folder.';
+  assert.equal(errorStep({ code: 'folder_move_failed', text }), text);
 });
 
 test('Find the GUID shows the address with no match and the step of no answer (ADR 0268 item 16)', () => {
-  const message = 'Music Index has no feed at https://music.example/old-album.xml.';
-  assert.equal(errorStep({ code: 'no_index_match', message }), message,
-    'ADR 0268 item 16: the step names the address. Put no_index_match in MESSAGE_IS_STEP in crates/api/ui/errors.js.');
+  const text = 'Music Index has no feed at https://music.example/old-album.xml.';
+  assert.equal(errorStep({ code: 'no_index_match', text }), text,
+    'ADR 0268 item 16: the step names the address. errorLine in crates/api/ui/errors.js gives the text of the server first.');
   assert.equal(errorStep({ code: 'index_unreachable' }), 'Studio cannot read Music Index now. Try again.',
     'ADR 0268 item 16: give index_unreachable its step in ERROR_STEPS in crates/api/ui/errors.js.');
   assert.equal(retryHelps({ code: 'index_unreachable', status: 502 }), true);
@@ -136,20 +136,20 @@ test('a failed write shows one step, and the raw text is only in the fold "Detai
   const host = writeFailParts({ code: 'host_unavailable', message: 'file host', details: { detail: 'Connection timed out' } }, null);
   assert.equal(host.text, `Studio did not finish the write of this feed. ${ERROR_STEPS.host_unavailable.step}`, rule);
   assert.equal(host.details, 'Connection timed out', rule);
-  // The message of `bad_address` is the step (ADR 0245 item 8), so no fold repeats it.
-  const address = writeFailParts({ code: 'bad_address', message: 'Correct the address of track 2.' }, null);
+  // The text of `bad_address` is the step (ADR 0245 item 8), so no fold repeats it.
+  const address = writeFailParts({ code: 'bad_address', message: 'Correct the address of track 2.', text: 'Correct the address of track 2.' }, null);
   assert.equal(address.text, 'Studio did not finish the write of this feed. Correct the address of track 2.', rule);
   assert.equal(address.details, null, rule);
   // This step says that Studio wrote the files.
   assert.equal(writeFailParts({ code: 'write_not_verified' }, null).text, ERROR_STEPS.write_not_verified.step, rule);
-  // The message of a taken path names the path (ADR 0360 item 11).
-  const path = writeFailParts({ code: 'host_path_of_feed', message: 'The feed "A" has the path a/feed.xml' }, null);
+  // The text of a taken path names the path (ADR 0360 item 11).
+  const path = writeFailParts({ code: 'host_path_of_feed', text: 'The feed "A" has the path a/feed.xml.', message: 'The feed "A" has the path a/feed.xml.' }, null);
   assert.equal(path.text, `The feed "A" has the path a/feed.xml. ${ERROR_STEPS.host_path_of_feed.step}`, rule);
   assert.equal(path.details, null, rule);
   assert.equal(writeFailParts({ code: 'host_path_of_feed' }, null).text, ERROR_STEPS.host_path_of_feed.step, rule);
   // The step names "that address", so the text shows the address (ADR 0360 item 16).
-  const status = writeFailParts({ code: 'public_address_status', message: 'https://a.example/feed.xml: status 404' }, null);
-  assert.equal(status.text, `https://a.example/feed.xml: status 404. ${ERROR_STEPS.public_address_status.step}`, rule);
+  const status = writeFailParts({ code: 'public_address_status', text: 'https://a.example/feed.xml gave the status 404.', message: 'https://a.example/feed.xml gave the status 404.' }, null);
+  assert.equal(status.text, `https://a.example/feed.xml gave the status 404. ${ERROR_STEPS.public_address_status.step}`, rule);
   assert.equal(status.details, null, rule);
   const sign = writeFailParts({ code: 'signature_required', message: 'raw sign error' }, 'Connect your Nostr signer.');
   assert.deepEqual(sign, { text: 'Connect your Nostr signer.', details: 'raw sign error' }, rule);
@@ -162,8 +162,8 @@ test('a failed write shows one step, and the raw text is only in the fold "Detai
 
 test('a missing Music Index feed shows the GUID in the error notice', async () => {
   const { errorStep } = await import('../ui/errors.js');
-  const message = 'Music Index has no feed example-page';
-  assert.equal(errorStep({ code: 'not_in_index', message }), message);
+  const text = 'Music Index has no feed example-page.';
+  assert.equal(errorStep({ code: 'not_in_index', text }), text);
 });
 
 test('a missing hosted file has its own open error, and a failed save keeps its status', async () => {
@@ -183,4 +183,51 @@ test('a missing hosted file has its own open error, and a failed save keeps its 
   assert.deepEqual(toolbarStatus({ status: 'load_failed', error: { code: 'folder_not_read' } }), { text: 'No edits in Studio' });
   assert.equal(cannotOpen(save), false);
   assert.deepEqual(toolbarStatus(save), { text: 'Not saved', error: true });
+});
+
+const TEXT_RULE = 'musicindex ADR 0162 R-LANG-4 item 4: `error.message` can be English text of a file host or a library, so only the fold "Details" shows it. Use errorStep, errorLine or noticeParts of crates/api/ui/errors.js.';
+
+test('an error shows its text, then the step of its code, then the general sentence', () => {
+  const raw = 'disk I/O error';
+  assert.equal(errorLine({ code: 'no_row', message: raw }, 'General.'), 'General.', TEXT_RULE);
+  assert.equal(errorLine({ code: 'vault_locked', message: raw }, 'General.'), ERROR_STEPS.vault_locked.step, TEXT_RULE);
+  assert.equal(errorLine({ code: 'vault_locked', message: raw, text: 'Texte.' }, 'General.'), 'Texte.', TEXT_RULE);
+  assert.equal(errorLine(null, 'General.'), 'General.', TEXT_RULE);
+  assert.equal(errorStep(pageError('This folder exists.')), 'This folder exists.', TEXT_RULE);
+  assert.equal(pageError('Closed.', 'wrong_kind').code, 'wrong_kind');
+});
+
+test('the fold "Details" has the raw text, and no sentence shows two times', () => {
+  assert.deepEqual(noticeParts({ code: 'unknown', message: 'disk I/O error' }), { step: errorStep({}), details: 'disk I/O error' }, TEXT_RULE);
+  // The English message of a text is the same sentence.
+  assert.deepEqual(noticeParts({ code: 'x', message: 'The file is absent.', text: 'Le fichier est absent.' }), { step: 'Le fichier est absent.', details: null }, TEXT_RULE);
+  assert.deepEqual(noticeParts({ code: 'x', message: 'A.', text: 'A.', details: { detail: 'timeout' } }), { step: 'A.', details: 'timeout' }, TEXT_RULE);
+  // The heading has the text already, so the step comes from the code.
+  assert.deepEqual(noticeParts({ code: 'keyring_not_saved', message: 'A.', text: 'A.' }, 'A.'), { step: ERROR_STEPS.keyring_not_saved.step, details: null }, TEXT_RULE);
+});
+
+// Each use of `.message` in the UI. A use that is not here can show a raw
+// English text. The rows of `refused` have a text that the page made.
+const MESSAGE_USES = {
+  'account.js': ['String(error?.message ??'],
+  'app.js': ['new ApiError(response.status, error.code, error.message, error.details, error.text || null)', '${folderPlan.message}', '<p>${e.message}</p></details>'],
+  'editor.js': ['${download.message && html`<details', '<p>${download.message}</p></details>', '${check.refused.message}'],
+  'errors.js': ['error.details?.detail || error.message;', '(error.text && raw === error.message)', '`error.message` can be'],
+  'peoplepages.js': ['${refused.message}'],
+  'pickers.js': ['${note.message}'],
+  'text.js': ['has an error: ${error.message}`'],
+};
+
+test('no module shows the raw message of an error', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const folder = new URL('../ui/', import.meta.url);
+  for (const file of (await readdir(folder)).filter((name) => /\.m?js$/.test(name))) {
+    let source = await readFile(new URL(file, folder), 'utf8');
+    for (const use of MESSAGE_USES[file] || []) {
+      assert.ok(source.includes(use), `${file} does not have \`${use}\`. Remove it from MESSAGE_USES.`);
+      source = source.replace(use, '');
+    }
+    const found = source.match(/^.*\.message\b.*$/m);
+    assert.equal(found && found[0].trim().slice(0, 160), null, `${file}: ${TEXT_RULE}`);
+  }
 });

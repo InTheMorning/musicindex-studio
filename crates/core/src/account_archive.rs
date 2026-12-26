@@ -186,6 +186,12 @@ impl ArchiveError {
         self.cause
     }
 
+    /// The text of the refusal, without the code of the cause.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
     /// True when the archive is at fault. The API gives 422
     /// `archive_invalid`. False means a local failure: 500, or a bad target.
     #[must_use]

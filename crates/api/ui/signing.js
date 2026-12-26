@@ -11,6 +11,7 @@ export class SignError extends Error {
   constructor(code, message) {
     super(message);
     this.name = 'SignError';
+    this.text = message;
     this.code = code;
   }
 }
@@ -145,18 +146,6 @@ export function addressLines(text) {
 // The text area value of a list of addresses.
 export function linesText(list) {
   return (list || []).join('\n');
-}
-
-// The field of an nsite or Blossom form that a message of `invalid_config`
-// names. The result is null when the message names no field.
-export function invalidConfigField(message) {
-  const text = String(message || '').toLowerCase();
-  if (/secret key/.test(text)) return 'secret_key';
-  if (/relay/.test(text)) return 'relays';
-  if (/gateway/.test(text)) return 'gateway';
-  if (/server/.test(text)) return 'servers';
-  if (/site name|feed/.test(text)) return 'd';
-  return null;
 }
 
 // The name of a Blossom host when the user gives none: the host name of the

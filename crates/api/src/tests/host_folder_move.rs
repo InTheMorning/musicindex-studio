@@ -179,6 +179,33 @@ async fn folder_move_conflict_names_the_file_and_copies_nothing() {
     }
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn a_folder_that_studio_cannot_write_gives_a_step_and_keeps_the_cause() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let (app, host, _) = folder_app();
+    let parent = app.data.path().join("read-only");
+    std::fs::create_dir(&parent).unwrap();
+    std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"root": parent.join("new")})),
+    )
+    .await;
+    std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "{answer}");
+    assert_eq!(
+        answer["error"]["text"],
+        "Studio could not move the files. Check the folder, then try again.",
+        "musicindex ADR 0162 R-LANG-7: the page shows only `text`"
+    );
+    let detail = answer["error"]["details"]["detail"].as_str().unwrap();
+    assert!(detail.contains("ermission denied"), "{detail}");
+}
+
 #[tokio::test]
 async fn folder_move_of_an_empty_folder_has_no_files() {
     let (app, host, _) = folder_app();

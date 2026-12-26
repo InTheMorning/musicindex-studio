@@ -913,7 +913,7 @@ impl ScriptedReader {
             url,
             vec![Err(ReadFailure {
                 kind,
-                message: "scripted failure".to_owned(),
+                message: "scripted failure".into(),
             })],
         )
     }
@@ -949,7 +949,7 @@ impl FeedReader for ScriptedReader {
         let Some(results) = script.get_mut(url) else {
             return Err(ReadFailure {
                 kind: FailKind::Unreachable,
-                message: format!("the test reader has no body for {url}"),
+                message: format!("the test reader has no body for {url}").into(),
             });
         };
         if results.len() > 1 {

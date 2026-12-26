@@ -55,7 +55,7 @@ impl LocalFolder {
             Ok(meta) if !meta.is_dir() => {
                 return Err(ConnectorError::new(
                     ConnectorErrorKind::InvalidConfig,
-                    "The new path is not a folder. Select a different folder.",
+                    text::message("error-folder-move-not-folder", &[]),
                 ));
             }
             Ok(_) => (),
@@ -68,7 +68,7 @@ impl LocalFolder {
             if old.starts_with(&new) || new.starts_with(&old) {
                 return Err(ConnectorError::new(
                     ConnectorErrorKind::InvalidConfig,
-                    "Select a different folder. The folders must not contain each other.",
+                    text::message("error-folder-move-contains", &[]),
                 ));
             }
             let paths = all_paths(&old)?;
@@ -83,8 +83,9 @@ impl LocalFolder {
                     {
                         return Err(ConnectorError::new(
                             ConnectorErrorKind::Conflict,
-                            format!(
-                                "The new folder has a different file: {path}. Select a different folder."
+                            text::message(
+                                "error-folder-move-different",
+                                &[("path", Value::Text(path))],
                             ),
                         ));
                     }
@@ -123,7 +124,7 @@ impl LocalFolder {
             if sha256_file(&destination).map_err(|e| io_error(&destination, &e))? != hash {
                 return Err(ConnectorError::new(
                     ConnectorErrorKind::Conflict,
-                    format!("The copy differs: {path}. Try the folder change again."),
+                    text::message("error-folder-move-copy", &[("path", Value::Text(path))]),
                 ));
             }
             originals.push((path.clone(), listed(path.clone(), &meta).stamp, hash));
@@ -136,7 +137,7 @@ impl LocalFolder {
             {
                 return Err(ConnectorError::new(
                     ConnectorErrorKind::Conflict,
-                    format!("The source changed: {path}. Try the folder change again."),
+                    text::message("error-folder-move-source", &[("path", Value::Text(path))]),
                 ));
             }
         }
@@ -192,9 +193,9 @@ fn check_destination(path: &Path) -> Result<(), ConnectorError> {
             Ok(meta) if meta.file_type().is_symlink() => {
                 return Err(ConnectorError::new(
                     ConnectorErrorKind::InvalidPath,
-                    format!(
-                        "The path is a symbolic link: {}. Select a different folder.",
-                        ancestor.display()
+                    text::message(
+                        "error-folder-move-link",
+                        &[("path", Value::Text(&ancestor.display().to_string()))],
                     ),
                 ));
             }
@@ -213,7 +214,10 @@ fn all_paths(root: &Path) -> Result<Vec<String>, ConnectorError> {
         for entry in fs::read_dir(&folder).map_err(|e| io_error(&folder, &e))? {
             let entry = entry.map_err(|e| io_error(&folder, &e))?;
             let name = entry.file_name().into_string().map_err(|_| {
-                ConnectorError::new(ConnectorErrorKind::InvalidPath, "A file name is not UTF-8.")
+                ConnectorError::new(
+                    ConnectorErrorKind::InvalidPath,
+                    text::message("error-folder-move-name", &[]),
+                )
             })?;
             let path = format!("{prefix}{name}");
             let kind = entry.file_type().map_err(|e| io_error(&entry.path(), &e))?;
@@ -224,9 +228,7 @@ fn all_paths(root: &Path) -> Result<Vec<String>, ConnectorError> {
             } else {
                 return Err(ConnectorError::new(
                     ConnectorErrorKind::InvalidPath,
-                    format!(
-                        "The path is not a regular file or folder: {path}. Select a different folder."
-                    ),
+                    text::message("error-folder-move-kind", &[("path", Value::Text(&path))]),
                 ));
             }
         }

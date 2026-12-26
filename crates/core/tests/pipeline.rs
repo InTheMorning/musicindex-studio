@@ -4988,6 +4988,12 @@ fn a_bucket_write_distinguishes_an_http_error_from_no_answer() {
         assert!(error.to_string().contains(&url), "{error}");
         if kind == PipelineErrorKind::PublicAddressStatus {
             assert!(error.to_string().contains("HTTP status 404"), "{error}");
+            // The step of the page refers to "that address".
+            assert_eq!(
+                error.message().shown(musicindex_language::Language::En),
+                Some(format!("{url} answered with HTTP status 404.")),
+                "ADR 0360 item 16: give each failed address to Message::joined"
+            );
         }
     }
 }

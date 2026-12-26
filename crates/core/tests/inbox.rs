@@ -1535,7 +1535,8 @@ fn outgoing_contacts_and_address_only_request() {
     )
     .unwrap();
     assert_eq!(contact.ways[0].label, "Music Index");
-    assert!(contact.error.is_some());
+    assert!(contact.error.unwrap().starts_with("Studio could not read"));
+    assert!(contact.cause.is_some());
 }
 
 #[test]

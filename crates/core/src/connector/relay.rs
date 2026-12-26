@@ -114,8 +114,9 @@ fn parse_relay(url: &str) -> Result<(bool, String, u16), ConnectorError> {
     let bad = || {
         ConnectorError::new(
             ConnectorErrorKind::InvalidConfig,
-            "the relay address is not a ws:// or wss:// address",
+            crate::text::message("error-relay-address", &[]),
         )
+        .with_field("relays")
     };
     let (secure, rest) = if let Some(rest) = url.strip_prefix("wss://") {
         (true, rest)

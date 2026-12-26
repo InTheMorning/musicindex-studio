@@ -213,15 +213,11 @@ inbox-cause-declined = Declined
 inbox-cause-kept-guid = You keep the GUID
 inbox-blocked-not-on-host = { $title } is not on a connected file host, so Studio cannot add the link.
 
-# A role that a different page has. { $word } is the word of the role. { $role }
-# is not shown, and it selects a form.
-publisher-role-taken = { $release } already has the { $word } page { $page }.
-publisher-role-change-in-release = Change it in the fields of the release.
-
 # The Inbox: the ways to ask the other feed.
 inbox-way-email = Email
 inbox-way-website = Website
 inbox-contact-no-address = The other feed has no address.
+inbox-contact-not-read = Studio could not read the other feed.
 inbox-contact-different-guid = The other feed has a different GUID.
 
 # The Inbox: the cause when Studio cannot send by Nostr.
@@ -441,3 +437,254 @@ passphrase-suggestion-avoid-dates-and-years-that-are-associated-with-you = Avoid
 
 # The add of a feed: an address of the collection with a different GUID.
 add-different-guid = { $url } is in the collection already with a different GUID.
+
+## The errors of the API (musicindex ADR 0162 R-LANG-7).
+
+# People.
+error-person-name = A person needs a name. Type a name.
+error-address-short = This address is not full. Use { $address }.
+error-address-incorrect = This address is not correct. Type a full https:// address.
+error-wallet-address = A wallet needs an address. Type the address.
+error-wallet-of-person = { $name } has this wallet already.
+error-key-npub = A Nostr key starts with npub1. Paste the full public key.
+error-key-of-person = { $name } has this Nostr key already.
+error-credit-name = A credit name needs a name. Type a name.
+error-credit-name-of-person = { $name } has this credit name already.
+error-credit-name-or-key = A credit name needs a name or a Nostr key.
+error-credit-name-same = A different credit name has these values.
+error-support-link = A support link starts with https:// or http://.
+error-members-publisher = Only a publisher feed has members.
+error-default-address = The default address must be an address of a wallet of the person.
+error-value-two-sources = A person value cannot have both a page source and a profile source.
+error-merge-same = A person cannot merge with the same person.
+error-merge-undo-changed = Studio cannot undo this merge, because a person changed after it.
+error-no-removal = There is no recent removal to undo.
+error-address-empty = The address is empty. Type the address.
+error-no-keysend = The address has no keysend data.
+error-no-keysend-lookup = This copy of Studio does not look up keysend addresses.
+error-person-feed-first = Write the person feed of { $name } first.
+error-person-feed-changed = The values of this person changed. Close this sheet and open it again.
+error-person-feed-in-changes = This person feed is part of open changes. Discard those changes first.
+error-profile-query = Type a key, a NIP-05 address or a name.
+error-resolve-limit = Studio finds a maximum of { $max } keys in one request.
+error-search-relay = The search relay must be empty, or start with wss:// or ws://.
+
+# Recipients.
+error-saved-recipient-address = A saved recipient needs an address.
+error-recipient-type = The recipient needs a type.
+error-recipient-no-node-key = The recipient has no node key.
+error-lnaddress-form = Type the LNURL address as name@domain.
+
+# File hosts.
+error-host-in-use =
+    { $count ->
+        [one] { $count } feed uses the file host { $name }. Move it to a different file host first.
+       *[other] { $count } feeds use the file host { $name }. Move them to a different file host first.
+    }
+error-host-name = Type a name for the file host.
+error-host-written-feeds = Studio wrote feeds on this file host. Move them to a different file host before you remove its public address.
+error-layout-public = Files on this host are public. Add a new file host to use a different layout.
+error-layout-pattern = Studio did not find this folder pattern on the host.
+error-public-key-length = The public key must have 64 hexadecimal characters.
+error-public-key-form = The public key is not an npub or 64 hexadecimal characters.
+error-public-key-empty = Type the public key.
+error-secret-key-form = The secret key is not an nsec or 64 hexadecimal characters. Paste the secret key again.
+error-secret-key-empty = Type the secret key.
+error-secret-key-other = This secret key is not the key of the file host. Paste the key of the host.
+error-server-missing = This file host needs one server. Add a server address.
+error-server-address = A server address must start with http:// or https://.
+error-relay-address = A relay address must start with ws:// or wss://.
+error-relay-missing = This file host needs one relay. Add a relay address.
+error-gateway = The gateway must be a host name.
+error-site-name = The site name is not valid. Type a different name.
+error-site-name-or-feed = Type a site name or select a feed.
+error-site-feed-guid = The feed has no GUID, so Studio cannot make a site name. Type a site name.
+error-url-host = The address has no host name. Type the full address.
+error-s3-bucket-region = Type the bucket and the region.
+error-s3-prefix = The prefix must be empty, or be a relative folder path that ends with /.
+error-s3-endpoint = The endpoint is not a valid address.
+error-s3-no-conditions = The provider does not refuse a conditional write, so Studio cannot write to it safely.
+error-bucket-empty = Type the bucket.
+error-access-key-empty = Type the access key.
+error-private-key-empty = Type the private key.
+error-password-empty = Type the password.
+error-sftp-fields = Type the host, the user, the folder and the host key.
+error-sftp-host-port = Type the host and the port.
+error-sftp-empty = The host, the user and the folder must not be empty.
+error-sftp-port = The port must not be 0.
+error-sftp-no-rename = The server has no posix-rename, so Studio cannot write to it safely.
+error-ssh-agent = The ssh-agent login is available only in the desktop app. Select a different login.
+error-host-key-form = The host key must be a SHA256 fingerprint.
+error-host-key-changed = The host key of the server changed: { $key }. Select Check the Connection in the menu of the file host, then accept the new key.
+error-host-key-seen = The server gives the host key { $key }.
+error-address-http-endpoint = The endpoint must start with http:// or https://.
+error-address-http-public = The public address must start with http:// or https://.
+error-address-host-public = The public address must have a host name.
+error-final-address = Type the final public address first.
+error-folder-address = Type the public address of the folder.
+error-folder-full-path = Type the full path of the folder.
+error-folder-not-found = { $path } is not a folder on this computer.
+error-folder-host-only = Only a folder file host can change its folder.
+error-upload-folder = The upload folder was not found.
+error-temporary-expired = The temporary area has expired. Move this feed to a real file host.
+error-temporary-host-expired = The temporary area has expired. Add a real file host and move your feeds to it.
+error-path-of-feed = { $path } is the path of a feed on this file host.
+error-path-other-file = { $path } is on this file host already, and Studio did not write it for this feed.
+error-folder-move-failed = Studio could not move the files. Check the folder, then try again.
+error-folder-unreadable = Studio cannot read this folder. Select a folder that you own.
+error-folder-move-not-folder = The new path is not a folder. Select a different folder.
+error-folder-move-contains = Select a different folder. The folders must not contain each other.
+error-folder-move-different = The new folder has a different file: { $path }. Select a different folder.
+error-folder-move-copy = The copy differs: { $path }. Try the folder change again.
+error-folder-move-source = The source changed: { $path }. Try the folder change again.
+error-folder-move-link = The path is a symbolic link: { $path }. Select a different folder.
+error-folder-move-name = A file name is not UTF-8.
+error-folder-move-kind = The path is not a regular file or folder: { $path }. Select a different folder.
+error-same-host = Select feeds from the same file host.
+error-no-host-for-address = No connected file host gives this address.
+
+# Library.
+error-collection-delete-open = Studio cannot delete the open collection. Open a different collection first.
+error-collection-used = A different Studio uses this collection. Close that Studio, then try again.
+error-collection-replace-open = Studio cannot replace the open collection.
+error-collection-name-length = A name has 1 to { $max } characters.
+error-collection-name-taken = A collection has this name. Type a different name.
+error-collection-open = This collection is open.
+error-collection-open-export = This collection is open. Use the export of the account.
+error-collection-write-runs = A write runs. Copy the collection after the write.
+error-folder-characters = Studio cannot use the characters in the folder path. Select a different folder.
+error-library-folder = This folder is not valid. Select a folder inside the library folder.
+error-library-set = Studio has a library folder already. This version cannot move the library.
+error-library-unset = Studio has no library folder yet. Set one first.
+error-no-library-folder = Select a library folder first.
+error-release-folder-move = Studio cannot move the folder there. Give a folder path inside the library folder, such as Artist/Album.
+error-no-change = The release folder has no such difference now. Scan the library again.
+error-download-limit = Each download limit must be more than 0 bytes.
+error-backup-select = Select a backup folder.
+error-backup-not-found = Studio cannot find the backup folder.
+error-backup-not-folder = Select a folder for the backup.
+error-backup-inside = Select a folder outside the collection, library and file host folders.
+
+# Files.
+error-audio-float = { $name } has a float sample format, which Studio does not convert. Export the file with 16-bit or 24-bit integer samples.
+error-audio-bits-convert = { $name } has a { $bits }-bit integer sample format, which Studio does not convert. Export the file with 16-bit or 24-bit integer samples.
+error-audio-bits-encode = { $name } has a { $bits }-bit integer sample format, which Studio does not encode. Export the file with 16-bit or 24-bit integer samples.
+error-audio-channels = { $name } has { $channels } channels, which Studio does not encode to MP3. Export the file with one or two channels.
+error-media-type = { $name } is not a media type that Studio accepts.
+error-address-status = { $url } answered with HTTP status { $status }.
+error-address-not-http = { $url } is not an http or https address. Type the full address.
+error-address-not-image = { $url } did not answer with an image media type. Use the address of an image file.
+error-index-holds-feed =
+    { $state ->
+        [not-yet] Music Index has this feed. Retire the feed, then wait until Music Index removes it.
+        [other-guid] Music Index has this feed with a new GUID. Retire the feed with the new GUID first.
+        [not-read] Studio could not read Music Index. Try again later.
+       *[no-guid] The feed has no GUID, so Studio cannot find it in Music Index. Add a GUID, then try again.
+    }
+error-old-copy-kept = Studio keeps this old copy until you review its deletion on the release page.
+error-folder-holds-feed =
+    { $count ->
+        [one] This folder holds the feed file of { $title }. Use Move This Release… on the release page to move it.
+       *[other] This folder holds the feed files of { $title }. Use Move This Release… on each release page to move them.
+    }
+error-file-no-record = { $path } has no library record for { $title }.
+error-file-cannot-move = { $path } cannot move from its library record.
+error-file-used = A feed uses a selected file. Remove its address from the feed first.
+error-file-in-draft = The draft refers to this file. Remove the reference first.
+error-file-missing = The file is missing.
+error-file-nowhere = { $path } is not on this server and no file host has a copy.
+error-feed-file-missing = The feed file is missing.
+error-file-name = Give a file name, for example 01 Song.mp3.
+error-no-source = { $path } has no copy on a file host and no address, so Studio cannot download it.
+error-no-copy = No connected file host has a copy of the recorded bytes of { $path }.
+error-library-no-bytes = The library has no file bytes.
+error-path-used = { $path } is on the file host already, so Studio cannot move a file to it.
+error-same-layout-path = Two files need the path { $path } in this layout. Select a different layout.
+error-file-move-refused = Studio cannot move this file to that address.
+error-upload-incomplete = Studio did not get the full file. Add the file again.
+error-storage-full = This account has no more storage space on this server. Remove files that you do not need, then try again.
+error-pending-file = The draft has a pending file at { $path } already.
+error-files-gone = These files are not on the server any more: { $paths }. Add them again.
+error-waiting-download = { $path } waits for the download of a file. Write the draft after the download is complete.
+
+# Imports.
+error-import-checked = The file is checked already. Start a new import.
+error-import-check-first = Check the file first.
+error-import-at-sign-up = A server account imports its data at sign-up.
+
+# Publisher pages.
+error-page-guid = A page needs a feed GUID. Type the GUID.
+error-page-in-collection = The feed with GUID { $guid } is in the collection. Link it as a page of the collection.
+error-other-not-release = The other feed is not a release.
+error-not-publisher = This feed is not a publisher feed.
+error-not-release = This feed is not an album or a playlist.
+error-role-any = Select the artist, label or publisher role.
+error-role-artist-label = Select the artist role or the label role.
+# A role that a different page has. { $word } is the word of the role. { $role }
+# is not shown, and it selects a form.
+error-role-taken =
+    { $role ->
+        [artist] { $release } already has the artist page { $page }. Change it in the fields of the release.
+        [label] { $release } already has the label page { $page }. Change it in the fields of the release.
+       *[hosting] { $release } already has the publisher page { $page }. Change it in the fields of the release.
+    }
+error-artist-page = Select an artist page.
+error-release-unread = Studio cannot read the feed at { $url }. Clear its check box, or try again later.
+error-release-guid = Studio cannot add { $name }. Its feed has a different GUID than Music Index gives. Clear its check box.
+error-release-type = Studio cannot add { $name }. Its feed does not have the type of a release. Clear its check box.
+error-release-limit =
+    { $count ->
+        [one] Select a maximum of { $count } release from Music Index.
+       *[other] Select a maximum of { $count } releases from Music Index.
+    }
+error-release-in-collection = { $title } is in your collection. Select it there.
+
+# Others.
+error-app-name = A connected app needs a name. Type a name.
+error-address-fields = These address fields are not full http or https addresses: { $places }. Type the full address in each field.
+error-support-link-empty = These support links have no address: { $places }. Type an address in each one.
+error-release-no-folder = The release has no folder.
+error-no-draft = This feed has no draft.
+error-draft-missing = The draft does not exist.
+error-draft-changed = The page changed in a different place. Open the page again, then do the change again.
+error-date-repair = This date repair does not apply to the draft.
+error-repair-not-applicable = This repair does not apply to the draft.
+error-no-public-address = The feed has no public address.
+error-repair-no-guid = The feed has no GUID, so Studio cannot confirm its address.
+error-repair-unread = Studio could not read { $address }, so it did not change the link.
+error-repair-other-guid = The feed at { $address } has a different GUID, so Studio did not change the link.
+error-repair-no-size = The host of { $url } gives no file size.
+error-read-url = Studio could not read { $url }.
+error-no-index-match = Music Index has no feed at { $address }.
+error-index-no-feed = Music Index has no feed with GUID { $guid }.
+error-index-no-track = Music Index has no track with GUID { $guid }.
+error-hosted-guid = The hosted file of the release has a different GUID.
+error-move-guid = The feed has a different GUID.
+error-no-hosted-file = This release has no file on the file host yet. To remove it, remove it from the collection.
+error-check-files = Check each file before you save the feed.
+error-check-feed-file = Select Check after you upload the feed file.
+error-search-field = { $text }
+error-server-keeps-no-files = This server keeps no audio and no images. Use Studio on your computer to keep a library.
+error-server-no-local-host = A local folder file host is not available on the server.
+error-server-no-upload-folder = A server cannot use a desktop upload folder.
+error-server-no-save = A server cannot save to a desktop upload folder.
+error-server-one-library = The server has one library folder for each user.
+error-server-no-picker = The desktop folder picker is not available.
+error-server-no-folder-command = The desktop folder command is not available.
+error-setting-not-saved = Studio could not save this setting.
+error-signer-timeout = The signer gave no answer in time. Open the signer app and try again.
+error-signer-relay = Studio cannot reach the relay of the signer. Try again later.
+error-signer-address = The bunker address is not correct. Copy it from the signer app again.
+error-signer-refused = The signer refused the request. Allow the request in the signer app and try again.
+error-signer-answer = The signer gave an answer that Studio does not accept. Use a different signer.
+error-signer-not-connected = No signer is connected. Connect a signer first.
+error-vault-not-movable = Only passkeys open this vault, and a passkey does not work on a different server. Make a recovery key first.
+error-vault-backup-exists = Wait one second, then try again.
+error-lock-time = This server does not offer this time. Select a different time.
+error-index-timeout = Music Index gave no answer in time. Try again.
+error-feed-grant-feed = This feed cannot get a feed grant.
+error-feed-grant-app = Select an active app.
+error-feed-grant-exists = This app has a feed grant already.
+error-keyring = Studio could not save a key in the keyring of this computer.
+error-start-choice = This copy of Studio does not offer this start choice.
+error-vault-exists = The vault exists already.

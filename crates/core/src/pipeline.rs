@@ -40,7 +40,7 @@ use crate::move_link::{
 };
 use crate::nostr_events::npub_text;
 use crate::roles;
-use crate::text::{self, Value};
+use crate::text::{self, Message, Value};
 use crate::xml::{Document, Element, ParseError};
 
 mod check_repair;
@@ -194,7 +194,7 @@ pub enum PipelineErrorKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PipelineError {
     kind: PipelineErrorKind,
-    message: String,
+    message: Message,
     bad_move_link: Option<Box<BadMoveLink>>,
     existing_file: Option<Box<ExistingFile>>,
     conflict_times: Option<(Option<i64>, Option<i64>)>,
@@ -282,7 +282,7 @@ pub struct ExistingFile {
 }
 
 impl PipelineError {
-    pub(crate) fn new(kind: PipelineErrorKind, message: impl Into<String>) -> Self {
+    pub(crate) fn new(kind: PipelineErrorKind, message: impl Into<Message>) -> Self {
         Self {
             kind,
             message: message.into(),
@@ -336,7 +336,7 @@ impl PipelineError {
     pub(crate) fn refused(refusal: BadMoveLink) -> Self {
         Self {
             kind: PipelineErrorKind::BadMoveLink,
-            message: refusal.to_string(),
+            message: refusal.to_string().into(),
             bad_move_link: Some(Box::new(refusal)),
             existing_file: None,
             conflict_times: None,
@@ -361,7 +361,7 @@ impl PipelineError {
         }
     }
 
-    fn invalid_live(field: impl Into<String>, message: impl Into<String>) -> Self {
+    fn invalid_live(field: impl Into<String>, message: impl Into<Message>) -> Self {
         let mut error = Self::new(PipelineErrorKind::LiveItemInvalid, message);
         error.live_field = Some(field.into().into_boxed_str());
         error
@@ -371,6 +371,12 @@ impl PipelineError {
     #[must_use]
     pub fn live_field(&self) -> Option<&str> {
         self.live_field.as_deref()
+    }
+
+    /// The message, with the text that the UI shows when it has one.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        self.message.clone()
     }
 
     /// The kind of the error.
@@ -409,7 +415,7 @@ impl PipelineError {
 
 impl fmt::Display for PipelineError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        self.message.fmt(f)
     }
 }
 
@@ -417,7 +423,7 @@ impl std::error::Error for PipelineError {}
 
 impl From<CollectionError> for PipelineError {
     fn from(error: CollectionError) -> Self {
-        Self::new(PipelineErrorKind::Collection, error.to_string())
+        Self::new(PipelineErrorKind::Collection, error.message())
     }
 }
 
@@ -434,7 +440,7 @@ impl From<ConnectorError> for PipelineError {
             ConnectorErrorKind::PublicAddressStatus => PipelineErrorKind::PublicAddressStatus,
             _ => PipelineErrorKind::Connector,
         };
-        Self::new(kind, error.to_string())
+        Self::new(kind, error.message())
     }
 }
 
@@ -460,7 +466,7 @@ impl From<InventoryError> for PipelineError {
             | InventoryErrorKind::NoHost
             | InventoryErrorKind::Connector => PipelineErrorKind::Connector,
         };
-        Self::new(kind, error.to_string())
+        Self::new(kind, error.message())
     }
 }
 
@@ -3250,7 +3256,7 @@ pub fn replace_model(
     if revision(&draft) != sent_revision {
         return Err(PipelineError::new(
             PipelineErrorKind::StaleRevision,
-            "the draft changed after this model was read; read the draft again",
+            text::message("error-draft-changed", &[]),
         ));
     }
     let before_xml = draft.draft_xml.clone();
@@ -3413,7 +3419,7 @@ pub fn repair_date_finding(
     if revision(&before) != sent_revision {
         return Err(PipelineError::new(
             PipelineErrorKind::StaleRevision,
-            "the draft changed after this model was read; read the draft again",
+            text::message("error-draft-changed", &[]),
         ));
     }
     let mut changed = false;
@@ -3469,7 +3475,7 @@ pub fn repair_date_finding(
     if !changed {
         return Err(PipelineError::new(
             PipelineErrorKind::InvalidOperation,
-            "this date repair does not apply to the draft",
+            text::message("error-date-repair", &[]),
         ));
     }
     current_draft(collection, id)
@@ -4184,7 +4190,7 @@ fn hosted_change_seconds(bytes: &[u8], last_modified: Option<i64>) -> Option<i64
 pub(crate) fn hosted_conflict(
     collection: &Collection,
     id: FeedId,
-    message: impl Into<String>,
+    message: impl Into<Message>,
     file: Option<(&[u8], Option<i64>)>,
 ) -> Result<PipelineError, CollectionError> {
     let mut error = PipelineError::new(PipelineErrorKind::Conflict, message);
@@ -4717,7 +4723,7 @@ fn host_changes(
                         let folder = row.folder.as_deref().ok_or_else(|| {
                             PipelineError::new(
                                 PipelineErrorKind::NoFolder,
-                                format!("feed {} has no release folder yet", row.id.0),
+                                text::message("error-release-no-folder", &[]),
                             )
                         })?;
                         crate::digest::sha256_file(&library.path(folder, &file.path)).map_err(
@@ -6291,7 +6297,7 @@ fn import_file(
     let folder = feed_row.folder.clone().ok_or_else(|| {
         PipelineError::new(
             PipelineErrorKind::NoFolder,
-            format!("feed {} has no release folder yet", id.0),
+            text::message("error-release-no-folder", &[]),
         )
     })?;
 
@@ -6746,7 +6752,7 @@ pub fn encode_link_spaces(
     if revision(&draft) != sent_revision {
         return Err(PipelineError::new(
             PipelineErrorKind::StaleRevision,
-            "the draft changed after this model was read; read the draft again",
+            text::message("error-draft-changed", &[]),
         ));
     }
     let is_spaced = |item: &crate::feed::RemoteItem| {
@@ -6803,7 +6809,7 @@ pub fn apply_repair(
     if revision(&draft) != sent_revision {
         return Err(PipelineError::new(
             PipelineErrorKind::StaleRevision,
-            "the draft changed after this model was read; read the draft again",
+            text::message("error-draft-changed", &[]),
         ));
     }
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
@@ -7279,9 +7285,9 @@ fn write_draft_signed_inner(
     if !missing.is_empty() {
         return Err(PipelineError::new(
             PipelineErrorKind::FileMissing,
-            format!(
-                "these files are not on the server any more; add them again: {}",
-                missing.join(", ")
+            text::message(
+                "error-files-gone",
+                &[("paths", Value::Text(&missing.join(", ")))],
             ),
         ));
     }
@@ -7289,9 +7295,9 @@ fn write_draft_signed_inner(
     if let Some(waiting) = operations.iter().find(|operation| operation.waiting) {
         return Err(PipelineError::new(
             PipelineErrorKind::WaitingForDownload,
-            format!(
-                "{} waits for the download of a file; write the draft after the download is complete",
-                waiting.path
+            text::message(
+                "error-waiting-download",
+                &[("path", Value::Text(&waiting.path))],
             ),
         ));
     }
@@ -8748,9 +8754,9 @@ pub(crate) fn check_written_values(
             .collect();
         let mut error = PipelineError::new(
             PipelineErrorKind::BadAddress,
-            format!(
-                "these address fields are not full http or https addresses: {}",
-                places.join(", ")
+            text::message(
+                "error-address-fields",
+                &[("places", Value::Text(&places.join(", ")))],
             ),
         );
         error.bad_fields = Some(Box::new(BadFields(
@@ -8764,7 +8770,10 @@ pub(crate) fn check_written_values(
         let places: Vec<String> = empty.iter().map(|b| b.place.clone()).collect();
         let mut error = PipelineError::new(
             PipelineErrorKind::BadAddress,
-            format!("these support links have no address: {}", places.join(", ")),
+            text::message(
+                "error-support-link-empty",
+                &[("places", Value::Text(&places.join(", ")))],
+            ),
         );
         error.bad_fields = Some(Box::new(BadFields(
             empty.iter().map(|b| b.field.clone()).collect(),
@@ -8794,7 +8803,10 @@ pub(crate) fn check_written_values(
     if !live_refusals.is_empty() {
         if granted {
             let problem = &live_refusals[0];
-            return Err(PipelineError::invalid_live(&problem.field, &problem.text));
+            return Err(PipelineError::invalid_live(
+                &problem.field,
+                problem.text.as_str(),
+            ));
         }
         let texts: Vec<String> = live_refusals
             .iter()
@@ -9056,7 +9068,7 @@ fn put_uploads_and_copies(
         let folder = row.folder.as_deref().ok_or_else(|| {
             PipelineError::new(
                 PipelineErrorKind::NoFolder,
-                format!("feed {} has no release folder yet", row.id.0),
+                text::message("error-release-no-folder", &[]),
             )
         })?;
         // ADR 0105 item 6: a file that the server does not hold comes from
@@ -9174,7 +9186,7 @@ fn confirm_new_addresses(
     deferred_folder: Option<ConnectorId>,
 ) -> Result<(), PipelineError> {
     let mut kind = PipelineErrorKind::NotReachable;
-    let mut failed: Vec<String> = Vec::new();
+    let mut failed: Vec<Message> = Vec::new();
     let mut record_failure = |error: PipelineError| {
         match error.kind() {
             PipelineErrorKind::NotVerified => kind = PipelineErrorKind::NotVerified,
@@ -9184,7 +9196,7 @@ fn confirm_new_addresses(
             PipelineErrorKind::PublicAddressStatus | PipelineErrorKind::NotReachable => {}
             _ => return Err(error),
         }
-        failed.push(error.to_string());
+        failed.push(error.message());
         Ok(())
     };
     for operation in operations {
@@ -9216,13 +9228,19 @@ fn confirm_new_addresses(
     if failed.is_empty() {
         Ok(())
     } else {
-        Err(PipelineError::new(
-            kind,
-            format!(
-                "these files did not pass the check, and Studio deleted nothing: {}",
-                failed.join("; ")
-            ),
-        ))
+        let causes: Vec<&str> = failed.iter().map(Message::as_str).collect();
+        let english = format!(
+            "these files did not pass the check, and Studio deleted nothing: {}",
+            causes.join("; ")
+        );
+        // The step of a status error refers to the address, so the text names
+        // each address (ADR 0360 item 16). The other kinds have a full step.
+        let message = if kind == PipelineErrorKind::PublicAddressStatus {
+            Message::joined(english, failed)
+        } else {
+            english.into()
+        };
+        Err(PipelineError::new(kind, message))
     }
 }
 
@@ -9546,7 +9564,7 @@ pub(crate) fn current_draft(
     collection.draft(id)?.ok_or_else(|| {
         PipelineError::new(
             PipelineErrorKind::NoDraft,
-            format!("feed {} has no draft", id.0),
+            text::message("error-no-draft", &[]),
         )
     })
 }

@@ -4,7 +4,7 @@ use crate::collection::{Collection, ConnectorId, FeedId};
 use crate::connector::{Connector, Expected, relative_path};
 use crate::inventory::{self, Hosts, InventoryError};
 use crate::pipeline::{self, AddressCheck, PipelineError, PipelineErrorKind};
-use crate::text;
+use crate::text::{self, Value};
 use crate::{change_set, file_address, host_layout, library::Library};
 use musicindex_language::Language;
 use serde::Serialize;
@@ -192,7 +192,7 @@ pub fn check_held(
     }
     Err(PipelineError::new(
         PipelineErrorKind::FileInUse,
-        "Studio keeps this old copy until you review its deletion on the release page.",
+        text::message("error-old-copy-kept", &[]),
     )
     .with_file_users(feeds))
 }
@@ -320,14 +320,18 @@ pub fn plan(
         })
         .collect::<Vec<_>>();
     if !feed_files.is_empty() {
-        let message = feed_files
+        let titles = feed_files
             .iter()
-            .map(|feed| format!(
-                "This folder holds the feed file of {}. Use Move This Release… on the release page to move it.",
-                feed.title
-            ))
+            .map(|feed| feed.title.as_str())
             .collect::<Vec<_>>()
-            .join("\n");
+            .join(", ");
+        let message = text::message(
+            "error-folder-holds-feed",
+            &[
+                ("count", Value::count(feed_files.len())),
+                ("title", Value::Text(&titles)),
+            ],
+        );
         return Err(
             PipelineError::new(PipelineErrorKind::FeedFileMoveRefused, message)
                 .with_file_users(feed_files),
@@ -351,7 +355,13 @@ pub fn plan(
             if crate::missing_file::library_address(collection, hosts, feed.id, &old)?.is_none() {
                 return Err(PipelineError::new(
                     PipelineErrorKind::FileMissing,
-                    format!("{from} has no library record for feed {}.", feed.id.0),
+                    text::message(
+                        "error-file-no-record",
+                        &[
+                            ("path", Value::Text(from)),
+                            ("title", Value::Text(&feed.title)),
+                        ],
+                    ),
                 ));
             }
         }
@@ -462,7 +472,10 @@ pub fn draft_moves(
                     {
                         return Err(PipelineError::new(
                             PipelineErrorKind::FileMissing,
-                            format!("{} cannot move from its library record.", movement.from),
+                            text::message(
+                                "error-file-cannot-move",
+                                &[("path", Value::Text(&movement.from))],
+                            ),
                         ));
                     }
                     changes.push((old, new));
@@ -511,7 +524,7 @@ pub fn check_delete(
     } else {
         Err(PipelineError::new(
             PipelineErrorKind::FileInUse,
-            "A feed uses a selected file. Remove its address from the feed first.",
+            text::message("error-file-used", &[]),
         )
         .with_file_users(feeds))
     }
@@ -936,13 +949,10 @@ mod tests {
                 .collect::<Vec<_>>(),
             [first, second]
         );
-        for title in ["First", "Second"] {
-            assert!(
-                error
-                    .to_string()
-                    .contains(&format!("feed file of {title}."))
-            );
-        }
+        assert!(
+            error.to_string().contains("feed files of First, Second."),
+            "{error}"
+        );
     }
 
     #[test]

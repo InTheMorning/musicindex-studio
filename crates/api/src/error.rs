@@ -1,8 +1,15 @@
 //! API errors as JSON.
 
+use std::sync::Arc;
+
 use axum::Json;
+use axum::body::Body;
+use axum::extract::Request;
 use axum::http::StatusCode;
+use axum::http::header::CONTENT_LENGTH;
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
+use musicindex_language::Language;
 use serde_json::json;
 use studio_core::address::AddressError;
 use studio_core::collection::{CollectionError, CollectionErrorKind};
@@ -14,16 +21,23 @@ use studio_core::media::{MediaError, MediaErrorKind};
 use studio_core::migrate::MigrateError;
 use studio_core::pipeline::{PipelineError, PipelineErrorKind};
 use studio_core::publisher::{PublisherError, PublisherErrorKind};
+use studio_core::text::{self, Message};
 use studio_core::vault::{VaultError, VaultErrorKind};
 
-/// An error that the API sends as `{"error": {"code", "message"}}`.
+use crate::language::RequestLanguage;
+
+/// An error that the API sends as `{"error": {"code", "message", "text"}}`.
+///
+/// `message` is English, for "Details" in the UI and for the logs. `text` is
+/// the sentence that the UI shows, in the language of the request. An error
+/// whose message is only a cause has no `text` (musicindex ADR 0162 R-LANG-7).
 ///
 /// The message never contains a secret.
 #[derive(Debug)]
 pub struct ApiError {
     status: StatusCode,
     code: &'static str,
-    message: String,
+    message: Message,
     /// Typed data for the client, such as the hops of a refused move link.
     details: Option<serde_json::Value>,
 }
@@ -36,7 +50,7 @@ impl ApiError {
         self.status
     }
 
-    pub(crate) fn new(status: StatusCode, code: &'static str, message: impl Into<String>) -> Self {
+    pub(crate) fn new(status: StatusCode, code: &'static str, message: impl Into<Message>) -> Self {
         Self {
             status,
             code,
@@ -85,9 +99,16 @@ impl ApiError {
         format!("{}: {}", self.code, self.message)
     }
 
-    /// The code, message and details for an API warning.
-    pub(crate) fn warning(&self) -> serde_json::Value {
-        json!({ "code": self.code, "message": self.message, "details": self.details })
+    /// The error as a part of a different answer, such as a warning.
+    pub(crate) fn body(&self, language: Language) -> serde_json::Value {
+        let mut body = json!({ "code": self.code, "message": self.message.as_str() });
+        if let Some(text) = self.message.shown(language) {
+            body["text"] = text.into();
+        }
+        if let Some(details) = &self.details {
+            body["details"] = details.clone();
+        }
+        body
     }
 
     pub(crate) fn grant_vault_incomplete() -> Self {
@@ -127,19 +148,42 @@ impl ApiError {
         )
     }
 
-    pub(crate) fn internal(message: impl Into<String>) -> Self {
+    pub(crate) fn internal(message: impl Into<Message>) -> Self {
         Self::new(StatusCode::INTERNAL_SERVER_ERROR, "internal", message)
     }
 }
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let mut body = json!({ "error": { "code": self.code, "message": self.message } });
-        if let Some(details) = self.details {
-            body["error"]["details"] = details;
-        }
-        (self.status, Json(body)).into_response()
+        let body = json!({ "error": self.body(Language::En) });
+        let mut response = (self.status, Json(body)).into_response();
+        response.extensions_mut().insert(SentError(Arc::new(self)));
+        response
     }
+}
+
+/// The error of a response, for [`errors_in_language`].
+#[derive(Clone)]
+struct SentError(Arc<ApiError>);
+
+/// Give the `text` of each [`ApiError`] in the language of the request.
+///
+/// `into_response` does not get the request, so each router has this layer.
+pub async fn errors_in_language(
+    RequestLanguage(language): RequestLanguage,
+    request: Request,
+    next: Next,
+) -> Response {
+    let mut response = next.run(request).await;
+    let Some(SentError(error)) = response.extensions_mut().remove::<SentError>() else {
+        return response;
+    };
+    if language != Language::En {
+        let body = json!({ "error": error.body(language) });
+        response.headers_mut().remove(CONTENT_LENGTH);
+        *response.body_mut() = Body::from(body.to_string());
+    }
+    response
 }
 
 impl From<CollectionError> for ApiError {
@@ -148,7 +192,7 @@ impl From<CollectionError> for ApiError {
             return Self::new(
                 StatusCode::CONFLICT,
                 "person_feed_in_changes",
-                error.to_string(),
+                error.message(),
             )
             .with_details(json!({ "change_set_id": id }));
         }
@@ -161,7 +205,7 @@ impl From<CollectionError> for ApiError {
             CollectionErrorKind::Conflict => (StatusCode::CONFLICT, "link_in_other_person"),
             _ => (StatusCode::INTERNAL_SERVER_ERROR, "collection"),
         };
-        Self::new(status, code, error.to_string())
+        Self::new(status, code, error.message())
     }
 }
 
@@ -216,7 +260,11 @@ impl From<ConnectorError> for ApiError {
             }
             _ => (StatusCode::BAD_GATEWAY, "connector"),
         };
-        Self::new(status, code, error.to_string())
+        let answer = Self::new(status, code, error.message());
+        match error.field() {
+            Some(field) => answer.with_details(serde_json::json!({ "field": field })),
+            None => answer,
+        }
     }
 }
 
@@ -231,7 +279,7 @@ impl From<InventoryError> for ApiError {
             }
             _ => (StatusCode::BAD_GATEWAY, "inventory"),
         };
-        Self::new(status, code, error.to_string())
+        Self::new(status, code, error.message())
     }
 }
 
@@ -249,7 +297,7 @@ impl From<PipelineError> for ApiError {
             return Self::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "bad_move_link",
-                error.to_string(),
+                error.message(),
             )
             .with_details(details);
         }
@@ -257,7 +305,7 @@ impl From<PipelineError> for ApiError {
         // and the GUID of the file.
         if let Some(file) = error.existing_file() {
             let details = serde_json::to_value(file).unwrap_or_default();
-            return Self::new(StatusCode::CONFLICT, "file_exists", error.to_string())
+            return Self::new(StatusCode::CONFLICT, "file_exists", error.message())
                 .with_details(details);
         }
         // ADR 0245 item 4: the message gives the places in words, and the
@@ -266,12 +314,12 @@ impl From<PipelineError> for ApiError {
             return Self::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "bad_address",
-                error.to_string(),
+                error.message(),
             )
             .with_details(serde_json::json!({ "fields": error.bad_fields() }));
         }
         if error.kind() == PipelineErrorKind::InChangeSet {
-            return Self::new(StatusCode::CONFLICT, "in_change_set", error.to_string())
+            return Self::new(StatusCode::CONFLICT, "in_change_set", error.message())
                 .with_details(json!({ "feeds": error.blocked_feeds() }));
         }
         if matches!(
@@ -279,11 +327,11 @@ impl From<PipelineError> for ApiError {
             PipelineErrorKind::FileInUse | PipelineErrorKind::FeedFileMoveRefused
         ) {
             let (status, code) = pipeline_status(error.kind());
-            return Self::new(status, code, error.to_string())
+            return Self::new(status, code, error.message())
                 .with_details(json!({ "feeds": error.file_users() }));
         }
         let (status, code) = pipeline_status(error.kind());
-        let mut api_error = Self::new(status, code, error.to_string());
+        let mut api_error = Self::new(status, code, error.message());
         if let Some(field) = error.live_field() {
             api_error.details = Some(json!({"field": field}));
         }
@@ -390,11 +438,11 @@ impl From<PublisherError> for ApiError {
         if error.kind() == PublisherErrorKind::Pipeline {
             return match error.pipeline() {
                 Some(pipeline) => pipeline.clone().into(),
-                None => Self::internal(error.to_string()),
+                None => Self::internal(error.message()),
             };
         }
         if let Some(feeds) = error.read_only_feeds() {
-            return Self::new(StatusCode::CONFLICT, "read_only", error.to_string())
+            return Self::new(StatusCode::CONFLICT, "read_only", error.message())
                 .with_details(json!({ "feeds": feeds }));
         }
         let (status, code) = match error.kind() {
@@ -413,7 +461,7 @@ impl From<PublisherError> for ApiError {
             }
             _ => (StatusCode::INTERNAL_SERVER_ERROR, "publisher"),
         };
-        let answer = Self::new(status, code, error.to_string());
+        let answer = Self::new(status, code, error.message());
         match error.detail() {
             Some(detail) => answer.with_details(json!({ "detail": detail })),
             None => answer,
@@ -431,7 +479,7 @@ impl From<MediaError> for ApiError {
             }
             _ => (StatusCode::BAD_GATEWAY, "media"),
         };
-        Self::new(status, code, error.to_string())
+        Self::new(status, code, error.message())
     }
 }
 
@@ -449,16 +497,17 @@ impl From<studio_core::web::WebError> for ApiError {
     fn from(error: studio_core::web::WebError) -> Self {
         // ADR 0151 item 7: an answer that cannot decode is an error.
         if error.kind() == studio_core::web::WebErrorKind::Decode {
-            return Self::new(StatusCode::BAD_GATEWAY, "index_answer", error.to_string());
+            return Self::new(StatusCode::BAD_GATEWAY, "index_answer", error.message());
         }
         if error.kind() == studio_core::web::WebErrorKind::IndexAnswerTooLarge {
             return Self::new(
                 StatusCode::BAD_GATEWAY,
                 "index_answer_too_large",
-                error.to_string(),
+                error.message(),
             );
         }
         if error.kind() == studio_core::web::WebErrorKind::Status {
+            // The page gives the step of the code, and "Details" gives the status.
             return Self::new(StatusCode::BAD_GATEWAY, "service_error", error.to_string());
         }
         let code = match error.kind() {
@@ -472,8 +521,8 @@ impl From<studio_core::web::WebError> for ApiError {
             _ => None,
         };
         match code {
-            Some(code) => Self::new(StatusCode::UNPROCESSABLE_ENTITY, code, error.to_string()),
-            None => Self::new(StatusCode::BAD_GATEWAY, "network", error.to_string()),
+            Some(code) => Self::new(StatusCode::UNPROCESSABLE_ENTITY, code, error.message()),
+            None => Self::new(StatusCode::BAD_GATEWAY, "network", error.message()),
         }
     }
 }
@@ -488,7 +537,7 @@ impl From<DownloadError> for ApiError {
             DownloadErrorKind::Collection => (StatusCode::INTERNAL_SERVER_ERROR, "collection"),
             _ => (StatusCode::BAD_GATEWAY, "download"),
         };
-        Self::new(status, code, error.to_string())
+        Self::new(status, code, error.message())
     }
 }
 
@@ -519,27 +568,27 @@ impl From<studio_core::nip46::Nip46Error> for ApiError {
             Nip46Error::Timeout => Self::new(
                 StatusCode::GATEWAY_TIMEOUT,
                 "signer_timeout",
-                "the signer gave no answer in time",
+                text::message("error-signer-timeout", &[]),
             ),
             Nip46Error::Unavailable => Self::new(
                 StatusCode::BAD_GATEWAY,
                 "signer_unavailable",
-                "Studio cannot reach the relay of the signer",
+                text::message("error-signer-relay", &[]),
             ),
             Nip46Error::InvalidAddress => Self::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "bunker_invalid",
-                "the bunker address is not correct",
+                text::message("error-signer-address", &[]),
             ),
             Nip46Error::Rejected(_) => Self::new(
                 StatusCode::FORBIDDEN,
                 "signer_rejected",
-                "the signer refused the request",
+                text::message("error-signer-refused", &[]),
             ),
             Nip46Error::Invalid(_) => Self::new(
                 StatusCode::BAD_GATEWAY,
                 "signer_invalid",
-                "the signer gave a wrong answer",
+                text::message("error-signer-answer", &[]),
             ),
         }
     }
@@ -579,6 +628,23 @@ mod tests {
         let error = ApiError::from(locked);
         assert_eq!(error.status, StatusCode::LOCKED);
         assert_eq!(error.code, "vault_locked");
+    }
+
+    #[test]
+    fn only_an_error_with_a_key_has_the_shown_text() {
+        let keyed = ApiError::from(ConnectorError::new(
+            ConnectorErrorKind::InvalidConfig,
+            studio_core::text::message("error-gateway", &[]),
+        ));
+        let body = keyed.body(Language::En);
+        assert_eq!(body["text"], body["message"]);
+        assert!(body["text"].is_string(), "{body}");
+
+        let cause = ApiError::from(ConnectorError::new(
+            ConnectorErrorKind::InvalidConfig,
+            "cause",
+        ));
+        assert_eq!(cause.body(Language::En).get("text"), None);
     }
 
     #[test]

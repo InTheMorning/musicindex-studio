@@ -39,7 +39,7 @@ pub use access::Access;
 pub use axum::Router;
 pub use collections::{CollectionsPlace, OnOpen};
 pub use dropped::DroppedFiles;
-pub use error::ApiError;
+pub use error::{ApiError, errors_in_language};
 pub use import::{
     Credential, ImportOpen, ImportStore, PART_SIZE as IMPORT_PART_SIZE, Staged, verify_credential,
 };
@@ -963,7 +963,8 @@ fn workspace_router_with_shared(
     let router = Router::new()
         .nest("/api/v1", api)
         .nest("/app/v1", app_api)
-        .merge(audio);
+        .merge(audio)
+        .layer(middleware::from_fn(errors_in_language));
     (router, WorkspaceHandle::new(Arc::clone(&shared)), shared)
 }
 

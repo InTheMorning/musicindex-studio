@@ -9,7 +9,7 @@ function fakeApi(failOn = null) {
   const calls = [];
   const api = async (path, options = {}) => {
     calls.push(`${options.method || 'GET'} ${path}`);
-    if (failOn && path === failOn) throw new Error('The undo record is gone.');
+    if (failOn && path === failOn) throw Object.assign(new Error('no undo row'), { text: 'The undo record is gone.' });
     return { undoable: true };
   };
   return { api, calls };

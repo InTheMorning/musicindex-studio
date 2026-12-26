@@ -17,7 +17,7 @@ use super::{
     roles_from_rel, same_name,
 };
 use crate::discover;
-use crate::text;
+use crate::text::{self, Message, Value};
 use crate::web::Web;
 use musicindex_language::Language;
 
@@ -63,7 +63,7 @@ fn invalid(message: &str) -> PublisherError {
     PublisherError::new(PublisherErrorKind::InvalidAction, message)
 }
 
-fn refused_release(message: &str) -> PublisherError {
+fn refused_release(message: impl Into<Message>) -> PublisherError {
     PublisherError::new(PublisherErrorKind::MusicIndexRelease, message)
 }
 
@@ -606,21 +606,24 @@ pub fn verify_music_index_releases(
         .map(|release| {
             let url = &release.feed_url;
             let read = discover::read_feed(web, url).map_err(|error| {
-                let mut refusal = refused_release(&format!(
-                    "Studio cannot read the feed at {url}. Clear its check box, or try again later."
+                let mut refusal = refused_release(text::message(
+                    "error-release-unread",
+                    &[("url", Value::Text(url))],
                 ));
-                refusal.detail = Some(error.message.into());
+                refusal.detail = Some(error.message.as_str().into());
                 refusal
             })?;
             let name = read.feed.title.as_deref().unwrap_or(url);
             if !has_podcast_guid(&read.feed, &release.feed_guid) {
-                return Err(refused_release(&format!(
-                    "Studio cannot add {name}. Its feed has a different GUID than Music Index gives. Clear its check box."
+                return Err(refused_release(text::message(
+                    "error-release-guid",
+                    &[("name", Value::Text(name))],
                 )));
             }
             if !has_music_medium(&read.feed) {
-                return Err(refused_release(&format!(
-                    "Studio cannot add {name}. Its feed does not have the type of a release. Clear its check box."
+                return Err(refused_release(text::message(
+                    "error-release-type",
+                    &[("name", Value::Text(name))],
                 )));
             }
             Ok(RemoteItem {
@@ -636,8 +639,9 @@ pub fn verify_music_index_releases(
 
 fn check_music_index_limit(count: usize) -> Result<(), PublisherError> {
     if count > MUSIC_INDEX_RELEASE_LIMIT {
-        return Err(refused_release(&format!(
-            "Select a maximum of {MUSIC_INDEX_RELEASE_LIMIT} releases from Music Index."
+        return Err(refused_release(text::message(
+            "error-release-limit",
+            &[("count", Value::count(MUSIC_INDEX_RELEASE_LIMIT))],
         )));
     }
     Ok(())
@@ -717,9 +721,12 @@ fn check_artist_releases<'a>(
                 && (party_of(row, model.as_ref()).guid.as_deref() == guid
                     || row.podcast_guid.as_deref() == guid)
         }) {
-            return Err(refused_release(&format!(
-                "{} is in your collection. Select it there.",
-                title(row, model.as_ref(), Language::En)
+            return Err(refused_release(text::message(
+                "error-release-in-collection",
+                &[(
+                    "title",
+                    Value::Text(&title(row, model.as_ref(), Language::En)),
+                )],
             )));
         }
         let party = super::Party {

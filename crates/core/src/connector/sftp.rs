@@ -17,6 +17,7 @@ use zeroize::Zeroizing;
 
 use crate::digest::{content_version, finish_hex};
 use crate::net::{self, NetError, NetPolicy};
+use crate::text::{self, Message, Value};
 
 use super::sftp_wire::{Attrs, FileKind, Handle, SftpWire};
 use super::{
@@ -126,13 +127,14 @@ impl SftpCredentials {
             password: String,
         }
         let invalid =
-            |message: &str| ConnectorError::new(ConnectorErrorKind::InvalidConfig, message);
+            |message: Message| ConnectorError::new(ConnectorErrorKind::InvalidConfig, message);
         match login {
             SftpLogin::Agent => Ok(Self::Agent),
             SftpLogin::Key => {
-                let secret = secret.ok_or_else(|| invalid("the SFTP connector needs a secret"))?;
+                let secret =
+                    secret.ok_or_else(|| invalid("the SFTP connector needs a secret".into()))?;
                 let parsed: KeySecret = serde_json::from_slice(secret).map_err(|_| {
-                    invalid("the secret of the connector must be JSON with private_key")
+                    invalid("the secret of the connector must be JSON with private_key".into())
                 })?;
                 Ok(Self::Key {
                     private_key: Zeroizing::new(parsed.private_key),
@@ -140,9 +142,10 @@ impl SftpCredentials {
                 })
             }
             SftpLogin::Password => {
-                let secret = secret.ok_or_else(|| invalid("the SFTP connector needs a secret"))?;
+                let secret =
+                    secret.ok_or_else(|| invalid("the SFTP connector needs a secret".into()))?;
                 let parsed: PasswordSecret = serde_json::from_slice(secret).map_err(|_| {
-                    invalid("the secret of the connector must be JSON with password")
+                    invalid("the secret of the connector must be JSON with password".into())
                 })?;
                 Ok(Self::Password(Zeroizing::new(parsed.password)))
             }
@@ -213,18 +216,18 @@ impl SftpHost {
     /// method.
     pub fn new(config: SftpConfig, credentials: SftpCredentials) -> Result<Self, ConnectorError> {
         let invalid =
-            |message: &str| ConnectorError::new(ConnectorErrorKind::InvalidConfig, message);
+            |message: Message| ConnectorError::new(ConnectorErrorKind::InvalidConfig, message);
         if config.host.is_empty() || config.user.is_empty() || config.root.is_empty() {
-            return Err(invalid("the host, the user and the root must not be empty"));
+            return Err(invalid(text::message("error-sftp-empty", &[])));
         }
         if config.port == 0 {
-            return Err(invalid("the port must not be 0"));
+            return Err(invalid(text::message("error-sftp-port", &[])));
         }
         if !config.host_key.starts_with("SHA256:") {
-            return Err(invalid("the host key must be a SHA256 fingerprint"));
+            return Err(invalid(text::message("error-host-key-form", &[])));
         }
         if credentials.login() != config.login {
-            return Err(invalid("the secret does not match the login method"));
+            return Err(invalid("the secret does not match the login method".into()));
         }
         Ok(Self {
             config,
@@ -328,7 +331,7 @@ impl SftpHost {
         if !connection.wire.has(POSIX_RENAME) {
             return Err(ConnectorError::new(
                 ConnectorErrorKind::NoConditions,
-                "the server has no posix-rename, so Studio cannot write to it safely",
+                text::message("error-sftp-no-rename", &[]),
             ));
         }
         Ok(connection)
@@ -340,7 +343,7 @@ impl SftpHost {
         } else {
             Err(ConnectorError::new(
                 ConnectorErrorKind::Unauthorized,
-                format!("the host key changed: {seen}"),
+                text::message("error-host-key-changed", &[("key", Value::Text(seen))]),
             ))
         }
     }
@@ -405,7 +408,7 @@ impl SftpHost {
         } else {
             Err(ConnectorError::new(
                 ConnectorErrorKind::NoConditions,
-                "The server has no posix-rename.",
+                text::message("error-sftp-no-rename", &[]),
             ))
         };
         if test
@@ -462,7 +465,7 @@ impl SftpHost {
             SftpCredentials::Agent if matches!(self.policy, NetPolicy::Public(_)) => {
                 return Err(ConnectorError::new(
                     ConnectorErrorKind::InvalidConfig,
-                    "ssh-agent login is available only in the desktop shell",
+                    text::message("error-ssh-agent", &[]),
                 ));
             }
             SftpCredentials::Agent => {
@@ -1417,7 +1420,7 @@ mod tests {
         let error = host.read("a.txt").expect_err("a refusal");
         assert_eq!(error.kind(), ConnectorErrorKind::InvalidConfig);
         assert!(
-            error.to_string().contains("only in the desktop shell"),
+            error.to_string().contains("only in the desktop app"),
             "{error}"
         );
     }

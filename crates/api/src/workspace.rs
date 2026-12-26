@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use std::collections::{BTreeSet, HashMap};
 
 use axum::http::StatusCode;
+use musicindex_language::Language;
 use serde_json::json;
 use studio_core::checked_time::{CheckedTime, ServerTime, TimeKeeper};
 use studio_core::collection::{Collection, FeedId};
@@ -26,6 +27,7 @@ use studio_core::nostr_events::{LOOKUP_RELAYS, Signing};
 use studio_core::pipeline::AddressCheck;
 use studio_core::remote;
 use studio_core::stream::StreamCheck;
+use studio_core::text;
 use studio_core::vault::{OpenVault, VaultFile};
 use studio_core::web::Web;
 use studio_core::xml::Document;
@@ -586,7 +588,7 @@ pub(crate) fn storage_full() -> ApiError {
     ApiError::new(
         StatusCode::INSUFFICIENT_STORAGE,
         "storage_full",
-        "the storage limit of this account is reached",
+        text::message("error-storage-full", &[]),
     )
 }
 
@@ -1329,7 +1331,7 @@ impl Workspace {
             ApiError::new(
                 StatusCode::BAD_GATEWAY,
                 "keyring_failed",
-                "Studio could not save a key in the keyring of this computer.",
+                text::message("error-keyring", &[]),
             )
             .with_details(serde_json::json!({"detail": detail}))
         };
@@ -1572,7 +1574,7 @@ impl Workspace {
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "invalid_config",
-                "this shell does not offer this start choice",
+                text::message("error-start-choice", &[]),
             ));
         }
         self.check_recent_unlock(true)?;
@@ -1841,7 +1843,7 @@ impl Workspace {
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "vault_exists",
-                "the vault already exists",
+                text::message("error-vault-exists", &[]),
             ));
         }
         let mut vault = match passphrase {
@@ -1863,6 +1865,7 @@ impl Workspace {
     pub(crate) fn enable_created_device(
         &mut self,
         enabled: bool,
+        language: Language,
     ) -> Result<Option<serde_json::Value>, ApiError> {
         if self.rules.is_some() || self.device_store.is_none() {
             return Ok(None);
@@ -1873,7 +1876,7 @@ impl Workspace {
                 Err(error) if error.code() == "keyring_failed" => {
                     // The vault exists, so the step is not "try again"
                     // (ADR 0340 item 1).
-                    let mut warning = error.warning();
+                    let mut warning = error.body(language);
                     warning["code"] = serde_json::json!("keyring_not_saved");
                     Ok(Some(warning))
                 }
@@ -1913,7 +1916,7 @@ impl Workspace {
                 return Err(ApiError::new(
                     StatusCode::CONFLICT,
                     "vault_backup_exists",
-                    "wait one second and try again",
+                    text::message("error-vault-backup-exists", &[]),
                 ));
             }
             std::fs::rename(&self.vault_path, &backup)
@@ -2584,7 +2587,7 @@ impl Workspace {
             ApiError::new(
                 StatusCode::CONFLICT,
                 "no_library",
-                "Studio has no library folder yet. Set one first.",
+                text::message("error-library-unset", &[]),
             )
         })?;
         Library::open(root).map_err(|error| ApiError::internal(error.to_string()))

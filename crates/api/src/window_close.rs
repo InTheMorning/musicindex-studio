@@ -6,6 +6,7 @@
 //! so the route gives no choice for them.
 
 use std::path::{Path, PathBuf};
+use studio_core::text;
 
 use axum::Json;
 use axum::extract::State;
@@ -97,7 +98,7 @@ pub(crate) async fn put(
         ApiError::new(
             StatusCode::CONFLICT,
             "window_close_not_saved",
-            "Studio could not save this setting.",
+            text::message("error-setting-not-saved", &[]),
         )
     })?;
     Ok(Json(

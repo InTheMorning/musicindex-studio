@@ -1142,7 +1142,7 @@ async fn finding_230_the_server_refuses_a_new_ssh_agent_host_and_keeps_a_stored_
     assert_eq!(created.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(
         created.message(),
-        "ssh-agent login is available only in the desktop shell."
+        "The ssh-agent login is available only in the desktop app. Select a different login."
     );
 }
 
@@ -3535,7 +3535,7 @@ async fn an_import_of_a_vault_with_only_a_passkey_wrapper_is_refused_with_the_ca
         "ADR 0262 item 4: a vault with only passkeys cannot open on another server"
     );
     assert!(
-        checked.message().contains("no_portable_method")
+        checked.json["error"]["details"]["cause"] == "no_portable_method"
             && checked.message().contains("recovery key"),
         "the cause must name the fix: {}",
         checked.message()

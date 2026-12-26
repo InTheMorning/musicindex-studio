@@ -268,7 +268,7 @@ fn refused(error: &PipelineError) -> ApiError {
     ApiError::new(
         StatusCode::UNPROCESSABLE_ENTITY,
         "repair_refused",
-        error.to_string(),
+        error.message(),
     )
 }
 
@@ -303,7 +303,7 @@ pub(crate) async fn repair(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "stale_revision",
-                "the draft changed after this model was read; read the draft again",
+                text::message("error-draft-changed", &[]),
             ));
         }
         let mut result = feed_reads::check_with(
@@ -408,7 +408,10 @@ pub(crate) async fn repair(
                         ApiError::new(
                             StatusCode::CONFLICT,
                             "no_index_match",
-                            format!("Music Index has no feed at {address}."),
+                            text::message(
+                                "error-no-index-match",
+                                &[("address", Value::Text(&address))],
+                            ),
                         )
                     })?,
             };
@@ -426,7 +429,7 @@ pub(crate) async fn repair(
                 return Err(ApiError::new(
                     StatusCode::CONFLICT,
                     "stale_revision",
-                    "The draft changed. Read it again.",
+                    text::message("error-draft-changed", &[]),
                 ));
             }
             let library = w.library()?;
@@ -440,7 +443,7 @@ pub(crate) async fn repair(
                 return Err(ApiError::new(
                     StatusCode::CONFLICT,
                     "repair_refused",
-                    "The library has no file bytes.",
+                    text::message("error-library-no-bytes", &[]),
                 ));
             }
         } else if matches!(

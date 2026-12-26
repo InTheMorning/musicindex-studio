@@ -25,6 +25,7 @@ pub use sftp::{SftpConfig, SftpCredentials, SftpHost, SftpLogin};
 use crate::collection::ConnectorRow;
 use crate::net::NetPolicy;
 use crate::nostr_events;
+use crate::text::Message;
 use crate::vault::OpenVault;
 use zeroize::Zeroizing;
 
@@ -193,17 +194,38 @@ pub enum ConnectorErrorKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConnectorError {
     kind: ConnectorErrorKind,
-    message: String,
+    message: Message,
+    field: Option<&'static str>,
 }
 
 impl ConnectorError {
     /// Make an error. The message must hold no secret.
     #[must_use]
-    pub fn new(kind: ConnectorErrorKind, message: impl Into<String>) -> Self {
+    pub fn new(kind: ConnectorErrorKind, message: impl Into<Message>) -> Self {
         Self {
             kind,
             message: message.into(),
+            field: None,
         }
+    }
+
+    /// The same error with the form field that it is about.
+    #[must_use]
+    pub fn with_field(mut self, field: &'static str) -> Self {
+        self.field = Some(field);
+        self
+    }
+
+    /// The form field that the error is about.
+    #[must_use]
+    pub fn field(&self) -> Option<&'static str> {
+        self.field
+    }
+
+    /// The message, with the text that the UI shows when it has one.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        self.message.clone()
     }
 
     /// The kind of the error.
@@ -215,7 +237,7 @@ impl ConnectorError {
 
 impl fmt::Display for ConnectorError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        self.message.fmt(f)
     }
 }
 
@@ -534,7 +556,7 @@ impl PublicFeedReads {
             // ADR 0360 items 16 and 17: an answer with an HTTP status is not
             // a host that does not answer.
             if error.kind() == crate::web::WebErrorKind::Status {
-                ConnectorError::new(ConnectorErrorKind::PublicAddressStatus, error.to_string())
+                ConnectorError::new(ConnectorErrorKind::PublicAddressStatus, error.message())
             } else {
                 ConnectorError::new(
                     ConnectorErrorKind::Unavailable,

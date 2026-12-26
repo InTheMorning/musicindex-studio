@@ -2032,6 +2032,10 @@ async fn a_second_artist_link_returns_role_taken_without_draft_changes() {
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
     assert_eq!(body["error"]["code"], "role_taken");
     assert_eq!(
+        body["error"]["text"], body["error"]["message"],
+        "musicindex ADR 0162 R-LANG-7: an error of the core keeps its shown text"
+    );
+    assert_eq!(
         body["error"]["message"],
         "Release already has the artist page Artist. Change it in the fields of the release."
     );
@@ -5624,6 +5628,10 @@ async fn a_read_only_feed_refreshes_from_its_address() {
     let message = body["error"]["message"].as_str().unwrap();
     assert!(message.contains(&server.url("/b.xml")), "{message}");
     assert!(message.contains("status 500"), "{message}");
+    assert_eq!(
+        body["error"]["text"], message,
+        "ADR 0360 item 16: the text names the address and the status"
+    );
 }
 
 #[tokio::test]
@@ -6666,9 +6674,29 @@ async fn an_s3_host_with_a_bad_field_gives_422_and_no_request_to_the_host() {
         let (status, answer) = call(&app, "POST", "/api/v1/connectors", Some(body)).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{field}");
         assert_eq!(answer["error"]["code"], code, "{field}");
+        if code == "invalid_address" {
+            let form_field = if field == "base_url" {
+                "public_address"
+            } else {
+                field
+            };
+            assert_eq!(answer["error"]["details"]["field"], form_field, "{answer}");
+        }
     }
     let (_, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
     assert_eq!(connectors, json!([]));
+}
+
+#[tokio::test]
+async fn an_nsite_host_with_a_bad_relay_address_names_the_relays_field() {
+    let servers = nsite_servers();
+    let app = app();
+    make_vault(&app).await;
+    let mut body = servers.body("vault");
+    body["relays"] = json!(["https://relay.example.com"]);
+    let (status, answer) = call(&app, "POST", "/api/v1/connectors", Some(body)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{answer}");
+    assert_eq!(answer["error"]["details"]["field"], "relays", "{answer}");
 }
 
 #[tokio::test]
@@ -15040,6 +15068,12 @@ async fn an_upload_over_the_storage_limit_gives_507_and_leaves_no_partial_file()
     let (status, body) = upload(&app, 1, "big.mp3", vec![7_u8; 2 * 1024 * 1024]).await;
     assert_eq!(status, StatusCode::INSUFFICIENT_STORAGE, "{body}");
     assert_eq!(body["error"]["code"], "storage_full");
+    assert!(
+        body["error"]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("no more storage space")),
+        "musicindex ADR 0162 R-LANG-7: the page shows only `text`"
+    );
     assert!(incoming_is_empty(&app));
 }
 
@@ -18544,10 +18578,7 @@ async fn a_wallet_of_a_different_person_gives_409() {
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
     assert_eq!(body["error"]["code"], "link_in_other_person");
     assert!(
-        body["error"]["message"]
-            .as_str()
-            .unwrap()
-            .contains(&format!("person {first}")),
+        body["error"]["message"].as_str().unwrap().contains("Ann"),
         "{body}"
     );
 }
@@ -21252,6 +21283,15 @@ async fn the_import_refuses_a_file_that_is_not_an_archive_and_the_server_has_no_
         body["error"]["code"], "archive_invalid",
         "ADR 0262 item 11: a bad archive must give 422 archive_invalid"
     );
+    let cause = body["error"]["details"]["cause"].as_str().unwrap();
+    assert!(!cause.is_empty(), "{body}");
+    assert!(
+        !body["error"]["message"]
+            .as_str()
+            .unwrap()
+            .starts_with(cause),
+        "the cause is in the details, not in the message: {body}"
+    );
     let (status, _) = call(&target, "GET", &format!("/api/v1/import/{upload}"), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     // An incomplete upload is not checked.
@@ -22102,7 +22142,7 @@ async fn a_file_in_the_area_before_the_first_write_stops_draft_start_and_write()
     );
     std::fs::write(&file, &different).unwrap();
     let message =
-        "album.xml is in this file host already, and Studio did not write it for this feed";
+        "album.xml is on this file host already, and Studio did not write it for this feed.";
     let (status, body) = call(
         &app,
         "POST",
@@ -22174,7 +22214,7 @@ async fn a_files_upload_cannot_take_the_path_of_a_public_temporary_feed() {
     assert_eq!(body["error"]["code"], "host_path_of_feed");
     assert_eq!(
         body["error"]["message"],
-        "album.xml is the path of a feed on this file host"
+        "album.xml is the path of a feed on this file host."
     );
     assert!(!app.data.path().join("temporary/album.xml").exists());
 }

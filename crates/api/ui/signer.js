@@ -7,6 +7,7 @@ import { api, Field, ErrorNotice, useAction, SubmitButton } from './app.js';
 import { isBunkerAddress, qrSource, nip46ErrorText, nip46WaitText } from './account.js';
 import { signerView } from './signing.js';
 import { t } from './text.js';
+import { pageError } from './errors.js';
 
 const POLL_MS = 1500;
 
@@ -67,7 +68,7 @@ export function SignerConnect({ onConnected, onCancel }) {
       try {
         const answer = await api('/signer/connect', { method: 'POST', body: { bunker: bunker.trim() } });
         const view = signerView(answer);
-        if (view.phase !== 'connected') throw new Error(t('signer-the-signer-did-not-connect'));
+        if (view.phase !== 'connected') throw pageError(t('signer-the-signer-did-not-connect'));
         finish(view.pubkey);
       } catch (e) {
         setPhase('failed');

@@ -477,7 +477,7 @@ async fn add_the_link_with_a_body_that_has_another_guid_changes_no_draft_and_giv
         refused["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("podcast:guid"),
+            .contains("has a different GUID"),
         "{refused}"
     );
     assert_eq!(draft_bytes(&app, id), before);

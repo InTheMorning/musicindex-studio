@@ -81,7 +81,7 @@ test('save attempts every setting and sends both library limits once', async () 
   const calls = [];
   const routes = {
     scale: async () => { calls.push('scale'); },
-    lock: async () => { calls.push('lock'); throw new Error('locked'); },
+    lock: async () => { calls.push('lock'); throw { code: 'unknown', message: 'raw', text: 'locked' }; },
     library: async (max, min) => { calls.push(`library:${max}:${min}`); },
   };
   const result = await saveSettings(draft, routes);
@@ -93,7 +93,7 @@ test('save attempts every setting and sends both library limits once', async () 
 test('a keyring save error keeps its detail in the setting error', async () => {
   const draft = changeSetting(makeSettingsDraft({ start: 'ask' }), 'start', 'device');
   const result = await saveSettings(draft, { start: async () => {
-    throw { message: 'Studio could not save a key in the keyring of this computer.', details: { detail: 'The store is unavailable.' } };
+    throw { text: 'Studio could not save a key in the keyring of this computer.', details: { detail: 'The store is unavailable.' } };
   } });
   assert.equal(result.errors.start, 'Studio could not save a key in the keyring of this computer. The store is unavailable.');
 });

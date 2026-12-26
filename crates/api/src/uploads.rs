@@ -16,6 +16,7 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio_core::collection::{ConnectorId, FeedId, UploadRow, UploadTarget};
+use studio_core::text;
 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
 
 use crate::error::ApiError;
@@ -71,7 +72,7 @@ fn random_id() -> Result<String, ApiError> {
     }))
 }
 
-fn bad_part(message: impl Into<String>) -> ApiError {
+fn bad_part(message: impl Into<studio_core::text::Message>) -> ApiError {
     ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "bad_part", message)
 }
 
@@ -480,8 +481,9 @@ pub(crate) async fn finish_upload(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "upload_incomplete",
-                format!("part {missing} is missing"),
-            ));
+                text::message("error-upload-incomplete", &[]),
+            )
+            .with_details(json!({ "detail": format!("part {missing} is missing") })));
         }
         // A locked vault stops the import to a host that needs a secret. The
         // check comes before the removal of the row, so that the upload

@@ -41,6 +41,7 @@ use crate::workspace::Workspace;
 use studio_core::musicindex::{
     IndexEntity, MusicIndex, field_list, name_insert, plan_publisher_search, plan_search,
 };
+use studio_core::text::{self, Value as TextValue};
 use studio_core::web::WebError;
 
 /// The core refuses a value of a person with `Invalid`. This route family
@@ -53,7 +54,7 @@ fn person_error(error: CollectionError) -> ApiError {
         return ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "bad_address",
-            error.to_string(),
+            error.message(),
         )
         .with_details(json!({ "fields": [refusal.field], "repair": refusal.repair }));
     }
@@ -61,7 +62,7 @@ fn person_error(error: CollectionError) -> ApiError {
         return ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_person",
-            error.to_string(),
+            error.message(),
         );
     }
     error.into()
@@ -333,7 +334,7 @@ pub(crate) async fn known_person_feeds(
             ApiError::new(
                 StatusCode::GATEWAY_TIMEOUT,
                 "index_timeout",
-                "Music Index did not answer in 8 seconds.",
+                text::message("error-index-timeout", &[]),
             )
         })?;
     Ok(Json(json!({ "feeds": feeds })))
@@ -1040,7 +1041,7 @@ pub(crate) async fn add_profile_address(
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "invalid_person",
-                "this shell makes no keysend lookup",
+                text::message("error-no-keysend-lookup", &[]),
             ));
         };
         let link =
@@ -1328,7 +1329,7 @@ pub(crate) async fn musicindex_releases(
             ApiError::new(
                 StatusCode::NOT_FOUND,
                 "not_in_index",
-                format!("Music Index has no feed {guid}"),
+                text::message("error-index-no-feed", &[("guid", TextValue::Text(&guid))]),
             )
         })
     })
@@ -1437,7 +1438,7 @@ pub(crate) async fn index_values(
             ApiError::new(
                 StatusCode::NOT_FOUND,
                 "not_in_index",
-                format!("Music Index has no feed {guid}"),
+                text::message("error-index-no-feed", &[("guid", TextValue::Text(&guid))]),
             )
         })?;
         let mut body = json!(values);
@@ -1470,7 +1471,7 @@ pub(crate) async fn musicindex_values(
             ApiError::new(
                 StatusCode::NOT_FOUND,
                 "not_in_index",
-                format!("Music Index has no feed {guid}"),
+                text::message("error-index-no-feed", &[("guid", TextValue::Text(&guid))]),
             )
         })
     })
@@ -1655,7 +1656,7 @@ pub(crate) async fn possible_corrections(
                 ApiError::new(
                     StatusCode::UNPROCESSABLE_ENTITY,
                     "invalid_person_operation",
-                    error.to_string(),
+                    error.message(),
                 )
             } else {
                 error.into()
@@ -1693,7 +1694,7 @@ fn person_operation_error(error: PipelineError) -> ApiError {
         ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_person_operation",
-            error.to_string(),
+            error.message(),
         )
     } else {
         error.into()

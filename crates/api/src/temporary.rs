@@ -11,6 +11,7 @@ use studio_core::address;
 use studio_core::collection::{ConnectorId, ConnectorRow, FeedId};
 use studio_core::connector::{self, ConnectorErrorKind, TEMPORARY_KIND};
 use studio_core::pipeline::{self, PipelineErrorKind};
+use studio_core::text;
 
 use crate::error::ApiError;
 use crate::workspace::Workspace;
@@ -69,7 +70,7 @@ pub(crate) fn check_connector(w: &Workspace, id: ConnectorId) -> Result<(), ApiE
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "temporary_expired",
-            "The temporary area has expired. Move this feed to a real file host.",
+            text::message("error-temporary-expired", &[]),
         ));
     }
     Ok(())

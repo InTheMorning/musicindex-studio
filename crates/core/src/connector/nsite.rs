@@ -23,6 +23,7 @@ use super::{
 };
 use crate::net::NetPolicy;
 use crate::nostr_events::{self, AuthAction, Manifest, Signing};
+use crate::text;
 
 /// The kind of the nsite named site manifest (NIP-5A).
 const KIND_MANIFEST: u16 = 35128;
@@ -172,7 +173,7 @@ fn parse_server(server: &str) -> Result<String, ConnectorError> {
     if host_ok && nostr_events::server_domain(server).is_ok() {
         Ok(server.to_owned())
     } else {
-        Err(invalid("a server address must be an http or https address"))
+        Err(invalid(text::message("error-server-address", &[])).with_field("servers"))
     }
 }
 
@@ -185,7 +186,7 @@ fn parse_relay(relay: &str) -> Result<String, ConnectorError> {
     if host_ok && nostr_events::server_domain(relay).is_ok() {
         Ok(relay.to_owned())
     } else {
-        Err(invalid("a relay address must be a ws or wss address"))
+        Err(invalid(text::message("error-relay-address", &[])).with_field("relays"))
     }
 }
 
@@ -201,7 +202,7 @@ fn parse_gateway(gateway: &str) -> Result<String, ConnectorError> {
     if ok {
         Ok(gateway)
     } else {
-        Err(invalid("the gateway must be a host name"))
+        Err(invalid(text::message("error-gateway", &[])).with_field("gateway"))
     }
 }
 
@@ -245,19 +246,17 @@ impl NsiteHost {
         let hex_key = config.public_key.len() == 64
             && config.public_key.bytes().all(|b| b.is_ascii_hexdigit());
         if !hex_key {
-            return Err(invalid(
-                "the public key must have 64 hexadecimal characters",
-            ));
+            return Err(invalid(text::message("error-public-key-length", &[])));
         }
         let public_key = nostr_events::parse_public_key(&config.public_key)?;
         if !nostr_events::valid_site_name(&config.d) {
-            return Err(invalid("the site name is not valid"));
+            return Err(invalid(text::message("error-site-name", &[])).with_field("d"));
         }
         if config.relays.is_empty() {
-            return Err(invalid("the nsite connector needs one relay"));
+            return Err(invalid(text::message("error-relay-missing", &[])).with_field("relays"));
         }
         if config.servers.is_empty() {
-            return Err(invalid("the nsite connector needs one server"));
+            return Err(invalid(text::message("error-server-missing", &[])).with_field("servers"));
         }
         let relays = config
             .relays
@@ -279,7 +278,8 @@ impl NsiteHost {
                 let text = Zeroizing::new(parsed.secret_key);
                 let keys = nostr_events::parse_secret_key(&text)?;
                 if keys.public_key() != public_key {
-                    return Err(invalid("the secret key is not the key of the host"));
+                    return Err(invalid(text::message("error-secret-key-other", &[]))
+                        .with_field("secret_key"));
                 }
                 Some(keys)
             }

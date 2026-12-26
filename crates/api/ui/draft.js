@@ -10,6 +10,7 @@ import { changedPlacesWithCids, proposalsWithCids } from './people.js';
 import { indexedPath } from './changemark.js';
 import { savedLiveValues } from './live.js';
 import { t } from './text.js';
+import { errorLine, pageError } from './errors.js';
 
 const histories = new Map();
 
@@ -521,7 +522,7 @@ export function useDraft(feedId) {
     try {
       return await changeSaved(() => {
         place = indexedPath(path, current.current);
-        if (!place) throw new Error(t('draft-this-field-is-not-in'));
+        if (!place) throw pageError(t('draft-this-field-is-not-in'));
         return api(`/feeds/${feedId}/draft/put-back`, {
           method: 'POST',
           body: { revision: revision.current, place },
@@ -531,7 +532,7 @@ export function useDraft(feedId) {
       if (active.current !== own) return false;
       const error = cause instanceof Error ? cause : new Error(String(cause));
       error.code = error.code || 'put_back_failed';
-      error.message = place
+      error.text = place
         ? t('draft-studio-could-not-put-back')
         : t('draft-studio-could-not-find-this');
       setError(error);
@@ -567,7 +568,7 @@ export function useDraft(feedId) {
     try {
       await history.perform(step, direction);
     } catch (e) {
-      if (active.current === own) setStepError((e && e.message) || t('draft-studio-could-not-undo-this'));
+      if (active.current === own) setStepError(errorLine(e, t('draft-studio-could-not-undo-this')));
     }
     if (active.current !== own) return;
     setCanUndo(history.canUndo);

@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use studio_core::account_archive::{LibraryPolicy, Limits};
 use studio_core::collection::Collection;
 use studio_core::collections::{Collections, CollectionsError, CollectionsErrorKind};
+use studio_core::text;
 use studio_core::vault::VaultFile;
 
 use crate::import::ImportStore;
@@ -80,7 +81,7 @@ fn api_error(error: &CollectionsError) -> ApiError {
         CollectionsErrorKind::Refused => (StatusCode::CONFLICT, "refused"),
         _ => return ApiError::internal(error.to_string()),
     };
-    ApiError::new(status, code, error.to_string())
+    ApiError::new(status, code, error.message())
 }
 
 #[derive(Deserialize)]
@@ -147,7 +148,7 @@ async fn copy(
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "work_running",
-            "A write runs. Copy the collection after the write.",
+            text::message("error-collection-write-runs", &[]),
         ));
     }
     let place = state.place;
@@ -171,7 +172,7 @@ async fn open(
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "refused",
-            "This collection is open.",
+            text::message("error-collection-open", &[]),
         ));
     }
     let entries = place.collections.clone();
@@ -204,7 +205,7 @@ async fn remove(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "refused",
-                "Studio cannot delete the open collection.",
+                text::message("error-collection-delete-open", &[]),
             ));
         }
         place
@@ -247,7 +248,7 @@ fn closed_folder(place: &CollectionsPlace, folder: &str) -> Result<PathBuf, ApiE
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "refused",
-            "This collection is open. Use the export of the account.",
+            text::message("error-collection-open-export", &[]),
         ));
     }
     Ok(place.collections.folder(folder))

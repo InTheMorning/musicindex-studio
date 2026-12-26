@@ -14,6 +14,7 @@ use zeroize::Zeroizing;
 
 use crate::connector::{ConnectorError, ConnectorErrorKind};
 use crate::digest::sha256_hex;
+use crate::text;
 
 /// The kind of the nsite named site manifest (NIP-5A).
 const KIND_MANIFEST: u16 = 35128;
@@ -185,8 +186,9 @@ pub fn parse_secret_key(text: &str) -> Result<Keys, ConnectorError> {
 fn bad_secret() -> ConnectorError {
     ConnectorError::new(
         ConnectorErrorKind::InvalidConfig,
-        "the secret key is not an nsec or 64 hexadecimal characters",
+        text::message("error-secret-key-form", &[]),
     )
+    .with_field("secret_key")
 }
 
 /// Parse a public key from an `npub` or from 64 hexadecimal characters.
@@ -209,7 +211,7 @@ pub fn parse_public_key(text: &str) -> Result<PublicKey, ConnectorError> {
 fn bad_public() -> ConnectorError {
     ConnectorError::new(
         ConnectorErrorKind::InvalidConfig,
-        "the public key is not an npub or 64 hexadecimal characters",
+        text::message("error-public-key-form", &[]),
     )
 }
 
@@ -399,7 +401,7 @@ pub fn server_domain(url: &str) -> Result<String, ConnectorError> {
     let bad = || {
         ConnectorError::new(
             ConnectorErrorKind::InvalidConfig,
-            "the URL has no host name",
+            text::message("error-url-host", &[]),
         )
     };
     let (_, rest) = url.split_once("://").ok_or_else(bad)?;

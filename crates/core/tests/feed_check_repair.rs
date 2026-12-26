@@ -158,7 +158,10 @@ fn add_the_link_with_a_body_that_has_another_guid_changes_no_draft_and_gives_the
         )
         .unwrap_err();
     assert_eq!(error.kind(), PipelineErrorKind::InvalidOperation);
-    assert!(error.to_string().contains("podcast:guid"), "{error}");
+    assert!(
+        error.to_string().contains("has a different GUID"),
+        "{error}"
+    );
     // An address that Studio cannot read changes nothing either.
     let error = e
         .repair(
@@ -236,7 +239,7 @@ fn make_it_the_artist_link_changes_only_the_first_link_with_no_role() {
     assert!(
         error
             .to_string()
-            .contains("this repair does not apply to the draft"),
+            .contains("This repair does not apply to the draft."),
         "ADR 0252 item 4: give the repair refusal; fix plan_of. {error}"
     );
 }
@@ -519,7 +522,7 @@ fn use_the_guid_of_repairs_links_and_credits_and_keeps_the_other_attributes() {
     assert!(
         error
             .to_string()
-            .contains("this repair does not apply to the draft"),
+            .contains("This repair does not apply to the draft."),
         "ADR 0247 item 8: fix plan_of repeat repair handling: {error}"
     );
     assert_eq!(

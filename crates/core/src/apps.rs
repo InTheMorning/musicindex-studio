@@ -15,6 +15,7 @@ use crate::collection::{Collection, CollectionError, CollectionErrorKind, now};
 use crate::digest::sha256_hex;
 use crate::live::normalize_origin;
 use crate::signed_request::{self, ExpectedRequest, SignedRequestError};
+use crate::text;
 
 /// The time that a pairing code works, in seconds (ADR 0110 item 8).
 pub const CODE_LIFETIME: i64 = 15 * 60;
@@ -242,7 +243,10 @@ pub fn start_pairing_at(
 ) -> Result<(ConnectedApp, Zeroizing<String>), CollectionError> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(CollectionError::invalid("a connected app needs a name"));
+        return Err(CollectionError::invalid(text::message(
+            "error-app-name",
+            &[],
+        )));
     }
     purge_expired(collection, now)?;
     let mut bytes = Zeroizing::new([0_u8; CODE_LENGTH]);

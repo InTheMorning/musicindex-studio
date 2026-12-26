@@ -9,6 +9,7 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::json;
 use studio_core::account_archive::archive_sizes;
+use studio_core::text;
 use studio_core::vault::VaultMethod;
 
 use crate::error::ApiError;
@@ -158,7 +159,7 @@ pub(crate) fn issue_export(
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "vault_not_movable",
-            "ADR 0262 item 4: only passkeys open this vault, and a passkey does not work on a different server. Make a recovery key first",
+            text::message("error-vault-not-movable", &[]),
         ));
     }
     let include_assets = if w.holds_assets() {

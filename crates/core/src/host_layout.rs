@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::collection::{Collection, CollectionError, ConnectorId, FeedRow};
 use crate::feed::Feed;
 use crate::inventory::{self, Hosts};
-use crate::text;
+use crate::text::{self, Message};
 use musicindex_language::Language;
 
 /// A folder pattern found in the feeds of a host
@@ -400,16 +400,23 @@ pub enum LayoutError {
     Collection(CollectionError),
 }
 
+impl LayoutError {
+    /// The message, with the text that the UI shows.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        match self {
+            Self::PublicFiles => text::message("error-layout-public", &[]),
+            Self::InvalidPattern => text::message("error-layout-pattern", &[]),
+            Self::Collection(error) => error.message(),
+        }
+    }
+}
+
 impl std::fmt::Display for LayoutError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::PublicFiles => f.write_str(
-                "Files on this host are public. Add a new file host to use a different layout.",
-            ),
-            Self::InvalidPattern => {
-                f.write_str("Studio did not find this folder pattern on the host.")
-            }
             Self::Collection(error) => error.fmt(f),
+            _ => self.message().fmt(f),
         }
     }
 }

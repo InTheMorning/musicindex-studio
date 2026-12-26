@@ -77,6 +77,9 @@ impl From<InventoryError> for MigrateError {
 pub struct MoveError {
     /// The feed.
     pub feed_id: FeedId,
+    /// The title of the feed, or its path or address when it has no title.
+    /// Empty when the feed has none of them.
+    pub title: String,
     /// The message.
     pub message: String,
 }
@@ -171,6 +174,12 @@ pub fn into_library(
         ) {
             report.errors.push(MoveError {
                 feed_id: feed.id,
+                title: [&feed.title, &feed.path, &feed.public_url]
+                    .into_iter()
+                    .flatten()
+                    .find(|name| !name.is_empty())
+                    .cloned()
+                    .unwrap_or_default(),
                 message,
             });
         }
@@ -570,6 +579,7 @@ mod tests {
         assert_eq!(report.feed_files, 1);
         assert_eq!(report.errors.len(), 1);
         assert_eq!(report.errors[0].feed_id, broken);
+        assert_ne!(report.errors[0].title, "");
         assert!(s.collection.feed(good).unwrap().folder.is_some());
         // The failed feed gets no folder in the collection, so a later
         // call can retry it.

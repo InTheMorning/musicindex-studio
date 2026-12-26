@@ -6,6 +6,7 @@
 //! workspace: [`repair_step`] names the read, [`run_step`] sends it, and
 //! [`apply_check_repair`] changes the draft.
 
+use crate::text::{self, Value};
 use musicindex_language::Language;
 
 use super::{
@@ -193,7 +194,7 @@ pub enum Proof {
     },
 }
 
-fn invalid(message: impl Into<String>) -> PipelineError {
+fn invalid(message: impl Into<crate::text::Message>) -> PipelineError {
     PipelineError::new(PipelineErrorKind::InvalidOperation, message)
 }
 
@@ -220,7 +221,7 @@ pub fn repair_step(inputs: &CheckInputs, finding: &Finding) -> Result<Step, Pipe
             let address = links
                 .url
                 .clone()
-                .ok_or_else(|| invalid("the feed has no public address"))?;
+                .ok_or_else(|| invalid(text::message("error-no-public-address", &[])))?;
             Ok(Step::ConfirmAddress {
                 address,
                 guid: links.feed.podcast_guid.clone(),
@@ -273,18 +274,18 @@ pub fn run_step(
         Step::Nothing | Step::FindGuid { .. } => Ok(Proof::Nothing),
         Step::ConfirmAddress { address, guid } => {
             let Some(guid) = guid else {
-                return Err(invalid(
-                    "the feed has no podcast:guid, so Studio cannot confirm its address",
-                ));
+                return Err(invalid(text::message("error-repair-no-guid", &[])));
             };
             let body = feeds.read(address).map_err(|_| {
-                invalid(format!(
-                    "Studio could not read {address}, so it did not change the link"
+                invalid(text::message(
+                    "error-repair-unread",
+                    &[("address", Value::Text(address))],
                 ))
             })?;
             if body.podcast_guid.as_deref() != Some(guid.as_str()) {
-                return Err(invalid(format!(
-                    "the feed at {address} has a different podcast:guid, so Studio did not change the link"
+                return Err(invalid(text::message(
+                    "error-repair-other-guid",
+                    &[("address", Value::Text(address))],
                 )));
             }
             Ok(Proof::Address(address.clone()))
@@ -294,8 +295,14 @@ pub fn run_step(
                 url: url.clone(),
                 length,
             }),
-            Ok(_) => Err(invalid(format!("the host of {url} gives no file size"))),
-            Err(_) => Err(invalid(format!("Studio could not read {url}"))),
+            Ok(_) => Err(invalid(text::message(
+                "error-repair-no-size",
+                &[("url", Value::Text(url))],
+            ))),
+            Err(_) => Err(invalid(text::message(
+                "error-read-url",
+                &[("url", Value::Text(url))],
+            ))),
         },
     }
 }
@@ -321,10 +328,10 @@ pub fn apply_check_repair(
     let draft = checked_draft(collection, id, sent_revision)?;
     if finding.repair == Some(RepairKind::KeepNewGuid) {
         let Some(guid) = row.podcast_guid.as_deref() else {
-            return Err(invalid("this repair does not apply to the draft"));
+            return Err(invalid(text::message("error-repair-not-applicable", &[])));
         };
         if crate::pipeline::has_placeholder_guid(guid) || Some(guid) == row.known_guid.as_deref() {
-            return Err(invalid("this repair does not apply to the draft"));
+            return Err(invalid(text::message("error-repair-not-applicable", &[])));
         }
         collection.set_known_guid(id, guid)?;
         return Ok(draft);
@@ -583,7 +590,7 @@ fn plan_of(
                 .podroll
                 .as_ref()
                 .and_then(|podroll| podroll.remote_items.get(entry))
-                .ok_or_else(|| invalid("this repair does not apply to the draft"))?;
+                .ok_or_else(|| invalid(text::message("error-repair-not-applicable", &[])))?;
             if item
                 .value
                 .feed_guid
@@ -591,7 +598,7 @@ fn plan_of(
                 .is_some_and(|value| !value.is_empty())
                 || item.value.feed_url.as_deref() != Some(address)
             {
-                return Err(invalid("this repair does not apply to the draft"));
+                return Err(invalid(text::message("error-repair-not-applicable", &[])));
             }
             Ok(Plan::PodrollGuid {
                 entry,
@@ -610,7 +617,7 @@ fn plan_of(
                 .and_then(|podroll| podroll.remote_items.get(entry))
                 .is_none()
             {
-                return Err(invalid("this repair does not apply to the draft"));
+                return Err(invalid(text::message("error-repair-not-applicable", &[])));
             }
             Ok(Plan::RemovePodrollEntry { entry })
         }
@@ -640,7 +647,7 @@ fn plan_of(
                 _ => (false, false),
             };
             if !link && !tag {
-                return Err(invalid("this repair does not apply to the draft"));
+                return Err(invalid(text::message("error-repair-not-applicable", &[])));
             }
             Ok(Plan::Links { address, link, tag })
         }
@@ -693,12 +700,12 @@ fn plan_of(
             let target = targets
                 .iter()
                 .find(|target| target.url.as_deref() == Some(url.as_str()))
-                .ok_or_else(|| invalid("this repair does not apply to the draft"))?;
+                .ok_or_else(|| invalid(text::message("error-repair-not-applicable", &[])))?;
             if feed_check::old_links(feed, targets)
                 .iter()
                 .all(|link| link.target != *target)
             {
-                return Err(invalid("this repair does not apply to the draft"));
+                return Err(invalid(text::message("error-repair-not-applicable", &[])));
             }
             Ok(Plan::LinkGuid {
                 url,
@@ -715,7 +722,7 @@ fn plan_of(
 
 fn artist_link_plan(feed: &Feed) -> Result<Plan, PipelineError> {
     if feed_check::link_with_no_role(feed).is_none() {
-        return Err(invalid("this repair does not apply to the draft"));
+        return Err(invalid(text::message("error-repair-not-applicable", &[])));
     }
     Ok(Plan::ArtistLink)
 }
@@ -723,9 +730,10 @@ fn artist_link_plan(feed: &Feed) -> Result<Plan, PipelineError> {
 /// The plan of the repair `AddHttps`. It refuses when the field of the draft
 /// does not have the text of the finding any more (ADR 0245 item 2).
 fn put_back_guid_plan(feed: &Feed, known_guid: Option<&str>) -> Result<Plan, PipelineError> {
-    let guid = known_guid.ok_or_else(|| invalid("this repair does not apply to the draft"))?;
+    let guid =
+        known_guid.ok_or_else(|| invalid(text::message("error-repair-not-applicable", &[])))?;
     if feed.podcast_guid.as_deref() == Some(guid) {
-        return Err(invalid("this repair does not apply to the draft"));
+        return Err(invalid(text::message("error-repair-not-applicable", &[])));
     }
     Ok(Plan::FeedGuid {
         guid: guid.to_owned(),
@@ -776,7 +784,7 @@ fn recipient_type_plan(feed: &Feed, finding: &Finding) -> Result<Plan, PipelineE
                 && r.value.recipient_type.as_deref() == Some(old)
         });
     if !matches {
-        return Err(invalid("this repair does not apply to the draft"));
+        return Err(invalid(text::message("error-repair-not-applicable", &[])));
     }
     Ok(Plan::RecipientType {
         address,

@@ -52,7 +52,7 @@ use studio_core::playlist;
 use studio_core::profiles;
 use studio_core::publisher;
 use studio_core::remote;
-use studio_core::text;
+use studio_core::text::{self, Value as TextValue};
 use studio_core::web;
 use studio_core::xml::Document;
 use zeroize::Zeroizing;
@@ -121,7 +121,7 @@ pub(crate) fn require_held_assets(w: &Workspace) -> Result<(), ApiError> {
         Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "not_on_server",
-            "This server keeps no audio and no images. Use Studio on your computer to keep a library.",
+            text::message("error-server-keeps-no-files", &[]),
         ))
     }
 }
@@ -181,11 +181,12 @@ pub(crate) struct CreateVault {
 
 pub(crate) async fn create_vault(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<CreateVault>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     blocking(shared, move |w| {
         let recovery = w.create_vault(Some(&body.passphrase), body.recovery_key)?;
-        let warning = w.enable_created_device(body.device)?;
+        let warning = w.enable_created_device(body.device, language)?;
         // The recovery key is in this one response only. Studio cannot show
         // it again (ADR 0013).
         Ok((
@@ -198,11 +199,12 @@ pub(crate) async fn create_vault(
 
 pub(crate) async fn replace_vault(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<CreateVault>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     blocking(shared, move |w| {
         let recovery = w.replace_vault(&body.passphrase, body.recovery_key)?;
-        let warning = w.enable_created_device(body.device)?;
+        let warning = w.enable_created_device(body.device, language)?;
         Ok((
             StatusCode::CREATED,
             Json(json!({ "recovery_key": recovery, "warning": warning })),
@@ -587,7 +589,7 @@ fn check_add_test(test: &studio_core::host_test::HostTest, kind: &str) -> Result
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "folder_not_found",
-                error.to_string(),
+                error.message(),
             ));
         }
         return Err(error.clone().into());
@@ -731,7 +733,7 @@ pub(crate) async fn connector_fingerprint(
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "invalid_config",
-                "the host and the port must not be empty",
+                text::message("error-sftp-host-port", &[]),
             ));
         }
         let fingerprint = SftpHost::fingerprint_of(&host, body.port, &policy)?;
@@ -754,9 +756,7 @@ fn add_sftp_connector(
     language: Language,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     if w.rules.is_some() && body.login == SftpLogin::Agent {
-        return Err(invalid_config(
-            "ssh-agent login is available only in the desktop shell.",
-        ));
+        return Err(invalid_config(text::message("error-ssh-agent", &[])));
     }
     let needs_secret = body.login != SftpLogin::Agent;
     if needs_secret && w.vault.is_none() {
@@ -765,16 +765,15 @@ fn add_sftp_connector(
             _ => ApiError::vault_locked(),
         });
     }
-    let invalid =
-        |message: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_config", message);
+    let invalid = |message: text::Message| {
+        ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_config", message)
+    };
     let host_name = body.host.trim().to_owned();
     let user = body.user.trim().to_owned();
     let root = body.root.trim().to_owned();
     let host_key = body.host_key.trim().to_owned();
     if host_name.is_empty() || user.is_empty() || root.is_empty() || host_key.is_empty() {
-        return Err(invalid(
-            "the host, the user, the folder and the host key must not be empty",
-        ));
+        return Err(invalid(text::message("error-sftp-fields", &[])));
     }
     let base_url = body
         .base_url
@@ -783,7 +782,7 @@ fn add_sftp_connector(
         .filter(|u| !u.is_empty())
         .map(str::to_owned);
     if let Some(base_url) = &base_url {
-        check_http_address(base_url, "the public address")?;
+        check_http_address(base_url, "public_address")?;
     }
     let (credentials, secret) = sftp_credentials(body)?;
     let config = SftpConfig {
@@ -840,7 +839,7 @@ fn test_sftp(host: &SftpHost) -> Result<(), ApiError> {
             ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "folder_not_found",
-                error.to_string(),
+                error.message(),
             )
         } else {
             ApiError::from(error)
@@ -852,15 +851,16 @@ fn test_sftp(host: &SftpHost) -> Result<(), ApiError> {
 /// The credentials of a new SFTP host and the secret JSON for the vault.
 /// The agent login has no secret.
 fn sftp_credentials(body: &NewSftp) -> Result<(SftpCredentials, Option<String>), ApiError> {
-    let invalid =
-        |message: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_config", message);
+    let invalid = |message: text::Message| {
+        ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_config", message)
+    };
     let secret = match body.login {
         SftpLogin::Key => {
             let key = body
                 .private_key
                 .as_deref()
                 .filter(|k| !k.trim().is_empty())
-                .ok_or_else(|| invalid("the private key must not be empty"))?;
+                .ok_or_else(|| invalid(text::message("error-private-key-empty", &[])))?;
             let passphrase = body.passphrase.as_deref().filter(|p| !p.is_empty());
             json!({ "private_key": key, "passphrase": passphrase }).to_string()
         }
@@ -869,7 +869,7 @@ fn sftp_credentials(body: &NewSftp) -> Result<(SftpCredentials, Option<String>),
                 .password
                 .as_deref()
                 .filter(|p| !p.is_empty())
-                .ok_or_else(|| invalid("the password must not be empty"))?;
+                .ok_or_else(|| invalid(text::message("error-password-empty", &[])))?;
             json!({ "password": password }).to_string()
         }
         SftpLogin::Agent => return Ok((SftpCredentials::Agent, None)),
@@ -879,8 +879,8 @@ fn sftp_credentials(body: &NewSftp) -> Result<(SftpCredentials, Option<String>),
 }
 
 /// Check that an address starts with `http://` or `https://`. Give 422
-/// `invalid_address` when it does not.
-fn check_http_address(address: &str, what: &str) -> Result<(), ApiError> {
+/// `invalid_address` when it does not, with the form field in the details.
+fn check_http_address(address: &str, field: &'static str) -> Result<(), ApiError> {
     let lower = address.to_ascii_lowercase();
     if lower.starts_with("http://") || lower.starts_with("https://") {
         return Ok(());
@@ -888,8 +888,13 @@ fn check_http_address(address: &str, what: &str) -> Result<(), ApiError> {
     Err(ApiError::new(
         StatusCode::UNPROCESSABLE_ENTITY,
         "invalid_address",
-        format!("{what} must start with http:// or https://"),
-    ))
+        match field {
+            "endpoint" => text::message("error-address-http-endpoint", &[]),
+            "public_address" => text::message("error-address-http-public", &[]),
+            _ => text::message("error-server-address", &[]),
+        },
+    )
+    .with_details(json!({ "field": field })))
 }
 
 /// Add an S3 host (ADR 0046). The steps are in this sequence: the vault,
@@ -906,10 +911,11 @@ fn add_s3_connector(
             _ => ApiError::vault_locked(),
         });
     }
-    let invalid =
-        |message: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_config", message);
+    let invalid = |message: text::Message| {
+        ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_config", message)
+    };
     let endpoint = body.endpoint.trim().to_owned();
-    check_http_address(&endpoint, "the endpoint")?;
+    check_http_address(&endpoint, "endpoint")?;
     let base_url = body
         .base_url
         .as_deref()
@@ -917,11 +923,11 @@ fn add_s3_connector(
         .filter(|u| !u.is_empty())
         .map(str::to_owned);
     if let Some(base_url) = &base_url {
-        check_http_address(base_url, "the public address")?;
+        check_http_address(base_url, "public_address")?;
     }
     let bucket = body.bucket.trim().to_owned();
     if bucket.is_empty() {
-        return Err(invalid("the bucket must not be empty"));
+        return Err(invalid(text::message("error-bucket-empty", &[])));
     }
     let secret = s3_secret(&body.access_key_id, &body.secret_access_key)?;
     let mut prefix = body.prefix.trim().to_owned();
@@ -976,7 +982,7 @@ fn add_s3_connector(
 
 fn s3_secret(access_key_id: &str, secret_access_key: &str) -> Result<String, ApiError> {
     if access_key_id.trim().is_empty() || secret_access_key.is_empty() {
-        return Err(invalid_config("the access key must not be empty"));
+        return Err(invalid_config(text::message("error-access-key-empty", &[])));
     }
     Ok(json!({
         "access_key_id": access_key_id.trim(),
@@ -1065,7 +1071,10 @@ pub(crate) async fn set_connector_secret(
                 })?;
                 let secret = key
                     .parts
-                    .ok_or_else(|| invalid_config("the secret key must not be empty"))?
+                    .ok_or_else(|| {
+                        invalid_config(text::message("error-secret-key-empty", &[]))
+                            .with_details(json!({ "field": "secret_key" }))
+                    })?
                     .vault_json();
                 if row.kind == "nsite" {
                     let made = studio_core::connector::NsiteHost::from_config(
@@ -1097,7 +1106,7 @@ pub(crate) async fn set_connector_secret(
     .await
 }
 
-fn invalid_config(message: &str) -> ApiError {
+fn invalid_config(message: impl Into<text::Message>) -> ApiError {
     ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_config", message)
 }
 
@@ -1141,13 +1150,14 @@ pub(crate) async fn nostr_lists(
 /// scheme gives 422 `invalid_address`.
 fn clean_servers(servers: &[String]) -> Result<Vec<String>, ApiError> {
     if servers.is_empty() {
-        return Err(invalid_config("the file host needs one server"));
+        return Err(invalid_config(text::message("error-server-missing", &[]))
+            .with_details(json!({ "field": "servers" })));
     }
     servers
         .iter()
         .map(|server| {
             let server = server.trim().trim_end_matches('/');
-            check_http_address(server, "a server address")?;
+            check_http_address(server, "servers")?;
             Ok(server.to_owned())
         })
         .collect()
@@ -1157,7 +1167,8 @@ fn clean_servers(servers: &[String]) -> Result<Vec<String>, ApiError> {
 /// address with another scheme gives 422 `invalid_config`.
 fn clean_relays(relays: &[String]) -> Result<Vec<String>, ApiError> {
     if relays.is_empty() {
-        return Err(invalid_config("the site needs one relay"));
+        return Err(invalid_config(text::message("error-relay-missing", &[]))
+            .with_details(json!({ "field": "relays" })));
     }
     relays
         .iter()
@@ -1167,9 +1178,8 @@ fn clean_relays(relays: &[String]) -> Result<Vec<String>, ApiError> {
             if lower.starts_with("ws://") || lower.starts_with("wss://") {
                 Ok(relay.to_owned())
             } else {
-                Err(invalid_config(
-                    "a relay address must start with ws:// or wss://",
-                ))
+                Err(invalid_config(text::message("error-relay-address", &[]))
+                    .with_details(json!({ "field": "relays" })))
             }
         })
         .collect()
@@ -1187,7 +1197,8 @@ fn clean_gateway(gateway: &str) -> Result<String, ApiError> {
     if ok {
         Ok(gateway)
     } else {
-        Err(invalid_config("the gateway must be a host name"))
+        Err(invalid_config(text::message("error-gateway", &[]))
+            .with_details(json!({ "field": "gateway" })))
     }
 }
 
@@ -1224,7 +1235,10 @@ fn check_host_key(host: &NostrHost<'_>) -> Result<HostKey, ApiError> {
             let text = host
                 .secret_key
                 .filter(|k| !k.trim().is_empty())
-                .ok_or_else(|| invalid_config("the secret key must not be empty"))?;
+                .ok_or_else(|| {
+                    invalid_config(text::message("error-secret-key-empty", &[]))
+                        .with_details(json!({ "field": "secret_key" }))
+                })?;
             let parts = secret_key_parts(text)?;
             if given.is_some_and(|key| key != parts.public_key) {
                 return Err(ApiError::new(
@@ -1242,8 +1256,8 @@ fn check_host_key(host: &NostrHost<'_>) -> Result<HostKey, ApiError> {
             if host.secret_key.is_some() {
                 return Err(invalid_config("a signer file host takes no secret key"));
             }
-            let public_key =
-                given.ok_or_else(|| invalid_config("the public key must not be empty"))?;
+            let public_key = given
+                .ok_or_else(|| invalid_config(text::message("error-public-key-empty", &[])))?;
             Ok(HostKey {
                 public_key,
                 parts: None,
@@ -1275,13 +1289,22 @@ fn add_nsite_connector(
         (Some(d), _) if !d.is_empty() => d.to_owned(),
         (_, Some(feed_id)) => {
             let guid = w.collection.feed(FeedId(feed_id))?.podcast_guid;
-            let guid = guid.ok_or_else(|| invalid_config("the feed has no GUID"))?;
+            let guid = guid.ok_or_else(|| {
+                invalid_config(text::message("error-site-feed-guid", &[]))
+                    .with_details(json!({ "field": "d" }))
+            })?;
             studio_core::nostr_events::site_name_from_guid(&guid)
         }
-        _ => return Err(invalid_config("give a site name or a feed")),
+        _ => {
+            return Err(
+                invalid_config(text::message("error-site-name-or-feed", &[]))
+                    .with_details(json!({ "field": "d" })),
+            );
+        }
     };
     if !studio_core::nostr_events::valid_site_name(&d) {
-        return Err(invalid_config("the site name is not valid"));
+        return Err(invalid_config(text::message("error-site-name", &[]))
+            .with_details(json!({ "field": "d" })));
     }
     let gateway = clean_gateway(body.gateway.as_deref().unwrap_or(DEFAULT_GATEWAY))?;
     let title = body
@@ -1557,9 +1580,8 @@ pub(crate) async fn add_connector(
                 // A local folder host reads and writes folders of the server
                 // computer (ADR 0204 item 46).
                 if w.rules.is_some() {
-                    return Err(not_on_server(
-                        "a local folder file host is not available on the server",
-                    ));
+                    let message = text::message("error-server-no-local-host", &[]);
+                    return Err(not_on_server(message));
                 }
                 (name, root, base_url)
             }
@@ -1576,24 +1598,25 @@ pub(crate) async fn add_connector(
                 root,
             } => {
                 if root.is_some() && w.rules.is_some() {
-                    return Err(not_on_server("a server cannot use a desktop upload folder"));
+                    let message = text::message("error-server-no-upload-folder", &[]);
+                    return Err(not_on_server(message));
                 }
                 let root = root
                     .filter(|root| !root.trim().is_empty())
                     .map(|root| expand_home(root.trim()));
                 if let Some(root) = &root {
                     if !std::path::Path::new(root).is_absolute() {
-                        return Err(invalid_config("the folder must be an absolute path"));
+                        return Err(invalid_config(text::message("error-folder-full-path", &[])));
                     }
                     make_default_host_folder(root, library::default_host_root().as_deref())?;
                     if !std::path::Path::new(root).is_dir() {
-                        return Err(invalid_config("the upload folder was not found"));
+                        return Err(invalid_config(text::message("error-upload-folder", &[])));
                     }
                     check_folder_readable(root)?;
                 }
                 let base_url = base_url.filter(|url| !url.trim().is_empty());
                 if let Some(url) = &base_url {
-                    check_http_address(url, "the public address")?;
+                    check_http_address(url, "public_address")?;
                 }
                 let config = connector::ManualHostConfig {
                     keeps_address_on_replace: keeps_names || keeps_address_on_replace,
@@ -1616,18 +1639,17 @@ pub(crate) async fn add_connector(
         };
         let root = expand_home(root.trim());
         if !std::path::Path::new(&root).is_absolute() {
-            return Err(ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "invalid_config",
-                "the folder must be an absolute path",
-            ));
+            return Err(invalid_config(text::message("error-folder-full-path", &[])));
         }
         make_default_host_folder(&root, library::default_host_root().as_deref())?;
         if !std::path::Path::new(&root).is_dir() {
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "folder_not_found",
-                format!("{root} is not a folder on this computer"),
+                text::message(
+                    "error-folder-not-found",
+                    &[("path", TextValue::Text(&root))],
+                ),
             ));
         }
         check_folder_readable(&root)?;
@@ -1652,7 +1674,7 @@ fn check_folder_readable(root: &str) -> Result<(), ApiError> {
         ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "folder_unreadable",
-            "Studio cannot read this folder. Select a folder that you own.",
+            text::message("error-folder-unreadable", &[]),
         )
     })
 }
@@ -1718,7 +1740,7 @@ fn add_temporary_connector(w: &Workspace) -> Result<(StatusCode, Json<Value>), A
 }
 
 /// The refusal of a function of the desktop only (ADR 0204 items 46 and 47).
-fn not_on_server(message: &str) -> ApiError {
+fn not_on_server(message: impl Into<text::Message>) -> ApiError {
     ApiError::new(StatusCode::FORBIDDEN, "not_on_server", message)
 }
 
@@ -1783,7 +1805,7 @@ pub(crate) async fn host_backup_save(
             ApiError::new(
                 StatusCode::CONFLICT,
                 "backup_folder_missing",
-                "Select a backup folder.",
+                text::message("error-backup-select", &[]),
             )
         })?;
         let folder = checked_backup_folder(w, &folder)?;
@@ -1861,9 +1883,9 @@ fn checked_backup_folder(
     };
     let folder = path
         .canonicalize()
-        .map_err(|_| error("Studio cannot find the backup folder."))?;
+        .map_err(|_| error(text::message("error-backup-not-found", &[])))?;
     if !folder.is_dir() {
-        return Err(error("Select a folder for the backup."));
+        return Err(error(text::message("error-backup-not-folder", &[])));
     }
     // Technical choice: Keep the backup outside the collection, library and each file host folder.
     let mut protected = vec![w.data_dir.clone()];
@@ -1883,9 +1905,7 @@ fn checked_backup_folder(
         .filter_map(|root| root.canonicalize().ok())
         .any(|root| folder.starts_with(&root) || root.starts_with(&folder))
     {
-        return Err(error(
-            "Select a folder outside the collection, library and file host folders.",
-        ));
+        return Err(error(text::message("error-backup-inside", &[])));
     }
     Ok(folder)
 }
@@ -1933,7 +1953,7 @@ pub(crate) async fn host_backup_folder(
         .filter(|path| !path.is_empty());
     let start = blocking(shared.clone(), move |w| {
         if w.rules.is_some() {
-            return Err(not_on_server("The desktop folder picker is not available."));
+            return Err(not_on_server(text::message("error-server-no-picker", &[])));
         }
         Ok(w.collection
             .host_backup_folder(ConnectorId(id))?
@@ -1951,11 +1971,11 @@ pub(crate) async fn host_backup_folder(
     let folder = if let Some(text) = typed {
         let path = std::path::PathBuf::from(text);
         if !path.is_absolute() {
-            return Err(invalid("Type the full path of the folder."));
+            return Err(invalid(text::message("error-folder-full-path", &[])));
         }
         path
     } else {
-        let picker = picker.ok_or_else(|| invalid("Type the full path of the folder."))?;
+        let picker = picker.ok_or_else(|| invalid(text::message("error-folder-full-path", &[])))?;
         let Some(folder) = picker(start).await else {
             return Ok(Json(json!({ "folder": null })));
         };
@@ -1978,8 +1998,8 @@ pub(crate) async fn show_host_folder(
     reveal: Option<axum::Extension<crate::FolderReveal>>,
     Path(id): Path<i64>,
 ) -> ApiResult {
-    let reveal =
-        reveal.ok_or_else(|| not_on_server("The desktop folder command is not available."))?;
+    let reveal = reveal
+        .ok_or_else(|| not_on_server(text::message("error-server-no-folder-command", &[])))?;
     let path = blocking(shared, move |w| {
         let host = w.collection.connector(ConnectorId(id))?;
         if !["local", "manual"].contains(&host.kind.as_str()) {
@@ -2031,7 +2051,7 @@ fn host_layout_move_plan(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "file_exists",
-                "Two files need the same layout path.",
+                text::message("error-same-layout-path", &[("path", TextValue::Text(path))]),
             ));
         }
         Ok(())
@@ -2051,7 +2071,7 @@ fn host_layout_move_plan(
                     return Err(ApiError::new(
                         StatusCode::CONFLICT,
                         "file_exists",
-                        "A file is at the new feed path.",
+                        text::message("error-path-used", &[("path", TextValue::Text(&path))]),
                     ));
                 }
                 feed_paths.insert(row.id, path);
@@ -2068,12 +2088,12 @@ fn layout_change_error(error: studio_core::host_layout::LayoutError) -> ApiError
     use studio_core::host_layout::LayoutError;
     match error {
         LayoutError::PublicFiles => {
-            ApiError::new(StatusCode::CONFLICT, "layout_public", error.to_string())
+            ApiError::new(StatusCode::CONFLICT, "layout_public", error.message())
         }
         LayoutError::InvalidPattern => ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_layout",
-            error.to_string(),
+            error.message(),
         ),
         LayoutError::Collection(error) => error.into(),
     }
@@ -2189,11 +2209,11 @@ fn folder_move_error(error: &connector::ConnectorError) -> ApiError {
         return ApiError::new(
             status,
             "folder_move_failed",
-            "Studio could not move the files. Check the folder, then try again.",
+            text::message("error-folder-move-failed", &[]),
         )
         .with_details(json!({"detail": error.to_string()}));
     }
-    ApiError::new(status, "folder_move_failed", error.to_string())
+    ApiError::new(status, "folder_move_failed", error.message())
 }
 
 /// The new folder of a move is an absolute path, as for a new folder file host.
@@ -2202,7 +2222,7 @@ fn folder_move_root(root: &str) -> Result<String, ApiError> {
     if std::path::Path::new(&root).is_absolute() {
         Ok(root)
     } else {
-        Err(invalid_config("the folder must be an absolute path"))
+        Err(invalid_config(text::message("error-folder-full-path", &[])))
     }
 }
 
@@ -2211,7 +2231,7 @@ fn folder_move_host(row: &ConnectorRow) -> Result<LocalFolder, ApiError> {
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_config",
-            "Only a folder file host can change its folder.",
+            text::message("error-folder-host-only", &[]),
         ));
     }
     let config: Value =
@@ -2284,12 +2304,12 @@ pub(crate) async fn keep_connector(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "temporary_expired",
-                "The temporary area has expired.",
+                text::message("error-temporary-host-expired", &[]),
             ));
         }
         let name = body.name.trim();
         if name.is_empty() {
-            return Err(invalid_config("Type a name for the file host."));
+            return Err(invalid_config(text::message("error-host-name", &[])));
         }
         let mut config: Value =
             serde_json::from_str(&row.config).map_err(|e| ApiError::internal(e.to_string()))?;
@@ -2297,7 +2317,7 @@ pub(crate) async fn keep_connector(
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "invalid_address",
-                "Type the final public address first.",
+                text::message("error-final-address", &[]),
             ));
         }
         config["kept"] = Value::Bool(true);
@@ -2330,10 +2350,13 @@ pub(crate) async fn update_connector(
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "invalid_address",
-                "Type the public address of the folder.",
+                text::message("error-folder-address", &[]),
             ));
         }
-        if body.base_url.as_deref().is_some_and(|url| url.trim().is_empty())
+        if body
+            .base_url
+            .as_deref()
+            .is_some_and(|url| url.trim().is_empty())
             && host_moves_with_address(&row)
             && studio_core::address::folder_url(&row).is_some()
             && !studio_core::address::written_host_feeds(&w.collection, id)?.is_empty()
@@ -2341,7 +2364,7 @@ pub(crate) async fn update_connector(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "host_has_written_feeds",
-                "Studio wrote feeds on this file host. Move them to a different file host before you remove its public address.",
+                text::message("error-host-written-feeds", &[]),
             ));
         }
         if let Some(layout) = &body.folder_layout {
@@ -2491,14 +2514,15 @@ fn assign_real_guids_of_all(w: &Workspace) -> Result<(), ApiError> {
 /// fingerprint, the route gives 409 `host_key_mismatch`, and the row does
 /// not change.
 fn accept_host_key(w: &mut Workspace, row: &ConnectorRow, host_key: &str) -> Result<(), ApiError> {
-    let invalid =
-        |message: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_config", message);
+    let invalid = |message: text::Message| {
+        ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_config", message)
+    };
     if row.kind != SftpHost::KIND {
-        return Err(invalid("only an SFTP file host has a host key"));
+        return Err(invalid("only an SFTP file host has a host key".into()));
     }
     let host_key = host_key.trim();
     if !host_key.starts_with("SHA256:") {
-        return Err(invalid("the host key must be a SHA256 fingerprint"));
+        return Err(invalid(text::message("error-host-key-form", &[])));
     }
     let mut config: SftpConfig =
         serde_json::from_str(&row.config).map_err(|e| ApiError::internal(e.to_string()))?;
@@ -2507,7 +2531,7 @@ fn accept_host_key(w: &mut Workspace, row: &ConnectorRow, host_key: &str) -> Res
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "host_key_mismatch",
-            format!("the server gives the host key {seen}"),
+            text::message("error-host-key-seen", &[("key", TextValue::Text(&seen))]),
         ));
     }
     config.host_key = seen;
@@ -2567,14 +2591,15 @@ fn connector_base_url(base_url: &str) -> Result<Option<String>, ApiError> {
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_address",
-            "the public address must start with http:// or https://",
-        ));
+            text::message("error-address-http-public", &[]),
+        )
+        .with_details(json!({ "field": "public_address" })));
     }
     if studio_core::web::host_of(trimmed).is_none() {
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_address",
-            "the public address must have a host name",
+            text::message("error-address-host-public", &[]),
         ));
     }
     Ok(Some(trimmed.to_owned()))
@@ -3289,7 +3314,7 @@ fn start_found_release(w: &Workspace, release: FeedId, guid: &str) -> bool {
                 Err(ApiError::new(
                     StatusCode::CONFLICT,
                     "other_guid",
-                    "the hosted file of the release has a different GUID",
+                    text::message("error-hosted-guid", &[]),
                 ))
             }
         })
@@ -3390,6 +3415,7 @@ pub(crate) fn new_feed_connector(
 )]
 pub(crate) async fn new_album_feed(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<NewAlbumFeed>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     check_found_request(&body)?;
@@ -3501,8 +3527,8 @@ pub(crate) async fn new_album_feed(
         if let Some(error) = link_error {
             // The release stays, so its files start too. The link error is
             // the answer, because the page of the artist needs a correction.
-            let cause = error.warning();
-            let files = queued.err().map(|error| error.warning());
+            let cause = error.body(language);
+            let files = queued.err().map(|error| error.body(language));
             return Err(error.with_details(json!({
                 "release_id": id.0,
                 "artist_id": artist_id.map(|id| id.0),
@@ -3796,7 +3822,7 @@ fn validate_artist_page(
         return Err(ApiError::new(
             StatusCode::BAD_REQUEST,
             "invalid_publisher",
-            "publisher_id must name an artist page",
+            text::message("error-artist-page", &[]),
         ));
     }
     Ok(Some(artist_id))
@@ -4347,7 +4373,7 @@ pub(crate) async fn outside_follow(State(shared): State<Shared>, Path(id): Path<
             Err(outside::FollowMoveError::OtherGuid) => Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "move_other_guid",
-                "the feed has a different podcast:guid",
+                text::message("error-move-guid", &[]),
             )),
             Err(outside::FollowMoveError::Collection(error)) => Err(error.into()),
             Err(outside::FollowMoveError::Pipeline(error)) => Err(error.into()),
@@ -4409,7 +4435,7 @@ pub(crate) async fn outside_use_host(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "no_host_for_address",
-                "no connected file host gives this address",
+                text::message("error-no-host-for-address", &[]),
             ));
         };
         if temporary {
@@ -4791,7 +4817,9 @@ pub(crate) fn search_request(
         SearchPlan::FieldError(message) => Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "query_field",
-            message,
+            // The search text parser gives this sentence in the language of
+            // the request already.
+            text::message("error-search-field", &[("text", TextValue::Text(&message))]),
         )),
     }
 }
@@ -4859,7 +4887,7 @@ pub(crate) async fn nostr_profiles(
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_query",
-            "enter a key, a NIP-05 address or a name",
+            text::message("error-profile-query", &[]),
         ));
     }
     let feed = query.feed;
@@ -4933,7 +4961,10 @@ pub(crate) async fn nostr_resolve(
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_query",
-            "resolve at most 50 keys in one request",
+            text::message(
+                "error-resolve-limit",
+                &[("max", TextValue::Text(&MAX_RESOLVE_KEYS.to_string()))],
+            ),
         ));
     }
     let npubs = body.npubs;
@@ -4987,7 +5018,7 @@ pub(crate) async fn put_nostr_settings(
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "invalid_relay",
-                "the search relay must be empty or start with wss:// or ws://",
+                text::message("error-search-relay", &[]),
             ));
         }
         profiles::set_search_relay(&w.collection, &body.search_relay)?;
@@ -5011,7 +5042,7 @@ fn failed_json(url: &str, failure: &ReadFailure) -> Value {
         "kind": failure.kind,
         "title": null,
         "url": url,
-        "message": failure.message,
+        "message": failure.message.as_str(),
     })
 }
 
@@ -5397,7 +5428,7 @@ fn check_mediums(
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "not_publisher",
-            format!("feed {} is not a publisher feed", publisher.0),
+            text::message("error-not-publisher", &[]),
         ));
     }
     // A release is an album or a playlist (ADR 0086 item 1).
@@ -5407,7 +5438,7 @@ fn check_mediums(
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "not_release",
-            format!("feed {} is not an album or a playlist", release.0),
+            text::message("error-not-release", &[]),
         ));
     }
     Ok(())
@@ -5521,7 +5552,7 @@ pub(crate) async fn gather_pages(
             ApiError::new(
                 StatusCode::BAD_REQUEST,
                 "invalid_publisher",
-                "select an artist or label role",
+                text::message("error-role-artist-label", &[]),
             )
         })?;
         let library = w.library()?;
@@ -5572,7 +5603,7 @@ fn credit_role(value: &str) -> Result<PublisherRole, ApiError> {
         ApiError::new(
             StatusCode::BAD_REQUEST,
             "invalid_publisher",
-            "select an artist, label or publisher role",
+            text::message("error-role-any", &[]),
         )
     })
 }
@@ -6015,7 +6046,7 @@ pub(crate) async fn set_publisher_role(
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "not_publisher",
-                format!("feed {id} is not a publisher feed"),
+                text::message("error-not-publisher", &[]),
             ));
         }
         ensure_draft(w, publisher_id)?;
@@ -6408,7 +6439,7 @@ pub(crate) async fn put_back_draft_place(
             ApiError::new(
                 StatusCode::NOT_FOUND,
                 "draft_missing",
-                "the draft does not exist",
+                text::message("error-draft-missing", &[]),
             )
         })?;
         let source = draft_source(w, id)?.ok_or_else(|| {
@@ -6909,7 +6940,7 @@ pub(crate) async fn delete_draft(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "no_hosted_file",
-                "This release has no file on the file host yet. To remove it, remove it from the collection.",
+                text::message("error-no-hosted-file", &[]),
             ));
         }
         pipeline::discard_draft(&w.collection, id)?;
@@ -7495,9 +7526,10 @@ pub(crate) fn upload_error(error: manual_upload::UploadError) -> ApiError {
             "read_failed",
             "Studio could not read this address",
         ),
-        E::FilesNotChecked => conflict(
+        E::FilesNotChecked => ApiError::new(
+            StatusCode::CONFLICT,
             "files_not_checked",
-            "check each file row before you save the feed",
+            text::message("error-check-files", &[]),
         ),
         E::DifferentFile => conflict(
             "different_file",
@@ -7590,7 +7622,7 @@ fn temporary_upload_session(
                 return Err(ApiError::new(
                     StatusCode::BAD_REQUEST,
                     "different_file_host",
-                    "Select feeds from the same file host.",
+                    text::message("error-same-host", &[]),
                 ));
             }
             if !feeds.contains(&other) {
@@ -7785,9 +7817,7 @@ pub(crate) async fn save_manual_upload_file(
 ) -> ApiResult {
     blocking(shared, move |w| {
         if w.rules.is_some() {
-            return Err(not_on_server(
-                "a server cannot save to a desktop upload folder",
-            ));
+            return Err(not_on_server(text::message("error-server-no-save", &[])));
         }
         let hosts = w.hosts()?;
         let library = w.library()?;
@@ -7852,9 +7882,7 @@ pub(crate) async fn save_manual_upload_files(
 ) -> ApiResult {
     blocking(shared, move |w| {
         if w.rules.is_some() {
-            return Err(not_on_server(
-                "a server cannot save to a desktop upload folder",
-            ));
+            return Err(not_on_server(text::message("error-server-no-save", &[])));
         }
         let hosts = w.hosts()?;
         let library = w.library()?;
@@ -8409,7 +8437,7 @@ pub(crate) async fn put_lock_settings(
 ) -> ApiResult {
     blocking(shared, move |w| {
         if !w.lock_choices().contains(&body.minutes) {
-            return Err(invalid_config("this server does not offer this time"));
+            return Err(invalid_config(text::message("error-lock-time", &[])));
         }
         let warning = if let Some(start) = body.start.as_deref() {
             w.set_start_mode(start)?
@@ -8491,7 +8519,7 @@ pub(crate) async fn send_announcement(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "files_not_checked",
-                "Select Check after you upload the feed file.",
+                text::message("error-check-feed-file", &[]),
             ));
         }
         let now = crate::announcer::now();
@@ -8557,11 +8585,21 @@ pub(crate) struct SetLibrary {
 
 /// A report of a move into the library, as JSON. [`migrate::MoveReport`]
 /// has no `Serialize`, because the core gives no JSON (ADR 0002).
-fn move_report_json(report: &migrate::MoveReport) -> Value {
+fn move_report_json(report: &migrate::MoveReport, language: Language) -> Value {
     let errors: Vec<Value> = report
         .errors
         .iter()
-        .map(|error| json!({ "feed_id": error.feed_id.0, "message": error.message }))
+        .map(|error| {
+            json!({
+                "feed_id": error.feed_id.0,
+                "title": if error.title.is_empty() {
+                    text::text(language, "untitled-feed", &[])
+                } else {
+                    error.title.clone()
+                },
+                "message": error.message,
+            })
+        })
         .collect();
     json!({
         "release_folders": report.release_folders,
@@ -8579,6 +8617,7 @@ fn move_report_json(report: &migrate::MoveReport) -> Value {
 /// the library is not in milestone 7a. A later call with the same path
 /// repeats the setting, with no second move.
 pub(crate) async fn put_library(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Json(body): Json<SetLibrary>,
 ) -> ApiResult {
@@ -8591,9 +8630,10 @@ pub(crate) async fn put_library(
         if let Some(rules) = &w.rules
             && rules.library_root.to_str() != Some(body.root.trim())
         {
-            return Err(not_on_server(
-                "the server has one library folder for each user",
-            ));
+            return Err(not_on_server(text::message(
+                "error-server-one-library",
+                &[],
+            )));
         }
         let root = expand_home(body.root.trim());
         if let Some(existing_root) = &existing_root
@@ -8602,7 +8642,7 @@ pub(crate) async fn put_library(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "library_set",
-                "Studio has a library folder already; a move of the library is not available in this version",
+                text::message("error-library-set", &[]),
             ));
         }
         let library = Library::open(&root).map_err(|error| {
@@ -8614,22 +8654,18 @@ pub(crate) async fn put_library(
         })?;
         let report = if existing_root.is_none() {
             let hosts = w.hosts()?;
-            migrate::into_library(
-                &w.collection,
-                &hosts,
-                &library,
-                &w.imports_dir,
-                &w.web,
-            )?
+            migrate::into_library(&w.collection, &hosts, &library, &w.imports_dir, &w.web)?
         } else {
             migrate::MoveReport::default()
         };
-        let stored = w.collection.library_root_setting(std::path::Path::new(&root));
+        let stored = w
+            .collection
+            .library_root_setting(std::path::Path::new(&root));
         w.collection.set_setting("library_root", &json!(stored))?;
         // Each feed with a release folder now gets its remote file records
         // (ADR 0204 item 3).
         w.record_all_remote_files();
-        Ok(Json(move_report_json(&report)))
+        Ok(Json(move_report_json(&report, language)))
     })
     .await
 }
@@ -8650,7 +8686,7 @@ pub(crate) async fn put_library_limits(
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "invalid_limit",
-                "each download limit must be a positive number of bytes",
+                text::message("error-download-limit", &[]),
             ));
         }
         w.collection.set_setting(
@@ -9210,15 +9246,21 @@ pub(crate) async fn list_release_files(
 
 const UNUSED_FOLDERS_DISMISSED: &str = "unused_library_folders_dismissed";
 
+/// The refusal of a library folder. The cause goes into the details.
+fn invalid_library_folder(cause: &dyn std::fmt::Display) -> ApiError {
+    ApiError::new(
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "invalid_library_folder",
+        text::message("error-library-folder", &[]),
+    )
+    .with_details(json!({ "detail": cause.to_string() }))
+}
+
 fn unused_folder_error(error: library::FolderError) -> ApiError {
     match error {
         library::FolderError::Collection(error) => error.into(),
         library::FolderError::Io(error) if error.kind() == std::io::ErrorKind::InvalidInput => {
-            ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "invalid_library_folder",
-                error.to_string(),
-            )
+            invalid_library_folder(&error)
         }
         error => ApiError::internal(error.to_string()),
     }
@@ -9308,13 +9350,7 @@ pub(crate) async fn make_library_folder(
         let library = w.library()?;
         let path = library
             .create_folder(&body.parent, &body.name)
-            .map_err(|error| {
-                ApiError::new(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "invalid_library_folder",
-                    error.to_string(),
-                )
-            })?;
+            .map_err(|error| invalid_library_folder(&error))?;
         Ok(Json(json!({ "parent": body.parent, "path": path })))
     })
     .await
@@ -9394,7 +9430,7 @@ pub(crate) async fn set_library_folder(
                 |relative| relative.to_string_lossy().replace('\\', "/"),
             );
         if !library::Library::is_folder_path(&relative_path) {
-            return Err(ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_library_folder", "Studio cannot move the folder there. Give a folder path inside the library folder, such as Artist/Album."));
+            return Err(ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_library_folder", text::message("error-release-folder-move", &[])));
         }
         library::move_release_folder(&w.collection, &library, feed_id, &relative_path)
             .map_err(|error| ApiError::new(StatusCode::CONFLICT, "library_move_failed", error.to_string()))?;
@@ -10117,7 +10153,7 @@ fn release_move_plan_with_layout(
                     return Err(ApiError::new(
                         StatusCode::CONFLICT,
                         "file_exists",
-                        "A file is at the new media path.",
+                        text::message("error-path-used", &[("path", TextValue::Text(&to_path))]),
                     ));
                 }
             }
@@ -10763,10 +10799,7 @@ fn check_download(w: &Workspace, hosts: &Hosts, file: &LibraryFile) -> Result<bo
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "no_source",
-            format!(
-                "{} has no copy on a file host and no address, so Studio cannot download it",
-                file.path
-            ),
+            text::message("error-no-source", &[("path", TextValue::Text(&file.path))]),
         ));
     }
     download::check_limits(&w.collection, &library, file.size)?;
@@ -10999,7 +11032,7 @@ fn no_change() -> ApiError {
     ApiError::new(
         StatusCode::CONFLICT,
         "no_change",
-        "The release folder has no such difference now. Scan the library again.",
+        text::message("error-no-change", &[]),
     )
 }
 
@@ -11097,10 +11130,7 @@ pub(crate) async fn library_changes(
                     return Err(ApiError::new(
                         StatusCode::CONFLICT,
                         "no_copy",
-                        format!(
-                            "No connected file host has a copy of the recorded bytes of {}.",
-                            file.path
-                        ),
+                        text::message("error-no-copy", &[("path", TextValue::Text(&file.path))]),
                     ));
                 }
                 download_again(w, &file)?;
@@ -11284,7 +11314,7 @@ pub(crate) fn upload_file_name(name: &str) -> Result<String, ApiError> {
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_name",
-            "Give a file name, for example 01 Song.mp3.",
+            text::message("error-file-name", &[]),
         ));
     }
     Ok(last.to_owned())
@@ -11592,7 +11622,7 @@ pub(crate) async fn delete_pending_file(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "file_in_use",
-                "the draft refers to this file; remove the reference first",
+                text::message("error-file-in-draft", &[]),
             ));
         }
         let library = w.library()?;
@@ -12054,7 +12084,7 @@ pub(crate) async fn feed_level(State(shared): State<Shared>, Path(id): Path<i64>
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "not_publisher",
-                format!("feed {} is not a publisher feed", id.0),
+                text::message("error-not-publisher", &[]),
             ));
         }
         let mut feeds = Vec::new();
@@ -12299,7 +12329,7 @@ pub(crate) async fn make_change_set(
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "invalid_recipient",
-                "the recipient needs a type",
+                text::message("error-recipient-type", &[]),
             ));
         }
         let feed_ids: Vec<FeedId> = body.feed_ids.iter().map(|&id| FeedId(id)).collect();
@@ -12343,7 +12373,7 @@ pub(crate) async fn lnaddress_suggestions(
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "invalid_recipient",
-                "the recipient has no node key",
+                text::message("error-recipient-no-node-key", &[]),
             ));
         }
         let node_closed = keysend::node_closed(&key.address);
@@ -12408,21 +12438,21 @@ fn check_lnaddress(
     address: &str,
     lookups: &mut HashMap<String, Lookup>,
 ) -> Result<String, ApiError> {
-    let refused = |code: &'static str, message: String| {
+    let refused = |code: &'static str, message: text::Message| {
         ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code, message)
     };
     let address = address.trim().to_lowercase();
     if keysend::lookup_url(w.keysend_scheme.unwrap_or("https"), &address).is_none() {
         return Err(refused(
             "invalid_recipient",
-            "the LNURL address needs the form name@domain".to_owned(),
+            text::message("error-lnaddress-form", &[]),
         ));
     }
     let wallet = keysend::wallet_key(recipient, lookups);
     if wallet.address.contains('@') {
         return Err(refused(
             "invalid_recipient",
-            "the recipient has no node key".to_owned(),
+            text::message("error-recipient-no-node-key", &[]),
         ));
     }
     let fresh = w.keysend_scheme.map_or_else(Vec::new, |scheme| {
@@ -12450,13 +12480,13 @@ fn check_lnaddress(
         let domain = address.split_once('@').map_or("", |(_, d)| d);
         return Err(refused(
             "lnaddress_no_keysend",
-            format!("Studio found no keysend data at {domain}"),
+            format!("Studio found no keysend data at {domain}").into(),
         ));
     };
     if key_parts(&found) != key_parts(&wallet) {
         return Err(refused(
             "lnaddress_mismatch",
-            format!("the LNURL address {address} pays a different wallet"),
+            format!("the LNURL address {address} pays a different wallet").into(),
         ));
     }
     Ok(address)
@@ -12518,7 +12548,10 @@ fn index_not_found(entity: &str, guid: &str) -> ApiError {
     ApiError::new(
         StatusCode::NOT_FOUND,
         "not_found",
-        format!("Music Index has no {entity} {guid}"),
+        match entity {
+            "feed" => text::message("error-index-no-feed", &[("guid", TextValue::Text(guid))]),
+            _ => text::message("error-index-no-track", &[("guid", TextValue::Text(guid))]),
+        },
     )
 }
 
@@ -12596,7 +12629,7 @@ pub(crate) async fn index_feed_tracks(
             return Err(ApiError::new(
                 StatusCode::NOT_FOUND,
                 "not_in_index",
-                format!("Music Index has no feed {guid}"),
+                text::message("error-index-no-feed", &[("guid", TextValue::Text(&guid))]),
             ));
         };
         let feed_url = w.index.feed_url(&guid)?;
@@ -12703,7 +12736,7 @@ pub(crate) async fn add_app(
                 CollectionErrorKind::Invalid => ApiError::new(
                     StatusCode::UNPROCESSABLE_ENTITY,
                     "invalid_name",
-                    e.to_string(),
+                    e.message(),
                 ),
                 _ => ApiError::from(e),
             })?;
@@ -12974,7 +13007,7 @@ pub(crate) async fn approve_feed_grant(
             ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "feed_grant_not_allowed",
-                "this feed cannot get a feed grant",
+                text::message("error-feed-grant-feed", &[]),
             )
         };
         let host = w
@@ -12992,7 +13025,7 @@ pub(crate) async fn approve_feed_grant(
                 ApiError::new(
                     StatusCode::UNPROCESSABLE_ENTITY,
                     "app_required",
-                    "select an active app",
+                    text::message("error-feed-grant-app", &[]),
                 )
             })?;
         let origin = app.live_value_origin.as_deref().ok_or_else(invalid)?;
@@ -13000,7 +13033,7 @@ pub(crate) async fn approve_feed_grant(
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "grant_exists",
-                "this app already has a feed grant",
+                text::message("error-feed-grant-exists", &[]),
             ));
         }
         if host.secret_ref.is_some() && w.vault.is_none() {
@@ -13728,7 +13761,7 @@ pub(crate) async fn sign_with_signer(
         _ => Err(ApiError::new(
             StatusCode::CONFLICT,
             "signer_not_connected",
-            "connect a signer first",
+            text::message("error-signer-not-connected", &[]),
         )),
     })
     .await?;

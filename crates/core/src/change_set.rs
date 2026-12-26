@@ -2113,7 +2113,7 @@ pub struct ChangeSetWritePlan {
     pub follows: HashMap<FeedId, Vec<FeedId>>,
 }
 
-fn invalid(message: impl Into<String>) -> PipelineError {
+fn invalid(message: impl Into<crate::text::Message>) -> PipelineError {
     PipelineError::new(PipelineErrorKind::InvalidOperation, message)
 }
 

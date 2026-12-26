@@ -238,11 +238,10 @@ const IMPORT_CAUSES = {
   get no_portable_method() { return t('move-the-vault-in-the-file'); },
 };
 
-// The text of a failed import step. `message` is the message of the API. For
-// `archive_invalid` it starts with the cause code.
-export function importErrorText(code, message = '') {
+// The text of a failed import step. `cause` is the cause code that the API
+// gives with `archive_invalid`.
+export function importErrorText(code, cause = '') {
   if (code === 'archive_invalid') {
-    const cause = String(message).split(/[\s:]/)[0];
     return Object.hasOwn(IMPORT_CAUSES, cause)
       ? IMPORT_CAUSES[cause]
       : t('move-studio-cannot-use-this-file');

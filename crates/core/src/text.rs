@@ -4,9 +4,11 @@
 //! function that makes such a text gets the language as a parameter, and no
 //! value of this process gives the language.
 //!
-//! Call [`text`] as `text::text` with the key as a string literal. The guard
-//! `tests/texts.rs` reads the calls in this form.
+//! Call [`text`] as `text::text`, and [`message`] as `text::message`, with the
+//! key as a string literal. The guard `tests/texts.rs` reads the calls in this
+//! form.
 
+use std::fmt;
 use std::sync::LazyLock;
 
 use fluent_bundle::concurrent::FluentBundle;
@@ -71,6 +73,132 @@ pub fn text(language: Language, key: &str, values: &[(&'static str, Value<'_>)])
     found.unwrap_or_else(|| key.to_owned())
 }
 
+/// The message of an error.
+///
+/// The text is English, for the logs and for "Details" in the UI. A message
+/// that the UI shows to the user also has the key of a text and its values.
+/// The API then gives the text in the language of the request (musicindex ADR
+/// 0162 R-LANG-7). A message with no key is a cause and stays English.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Message {
+    english: String,
+    /// `None` for a message that is only a cause.
+    shown: Option<Box<Shown>>,
+}
+
+/// The key and the values of a message that the UI shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Shown {
+    key: &'static str,
+    values: Vec<(&'static str, OwnedValue)>,
+    /// The sentences that follow, in a message for many failures.
+    next: Option<Box<Shown>>,
+}
+
+/// A [`Value`] that an error keeps.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum OwnedValue {
+    Text(String),
+    Count(i64),
+}
+
+/// Give a message that the UI shows, from the text `key`.
+#[must_use]
+pub fn message(key: &'static str, values: &[(&'static str, Value<'_>)]) -> Message {
+    Message {
+        english: text(Language::En, key, values),
+        shown: Some(Box::new(Shown {
+            key,
+            values: values
+                .iter()
+                .map(|(name, value)| {
+                    let value = match value {
+                        Value::Text(value) => OwnedValue::Text((*value).to_owned()),
+                        Value::Count(value) => OwnedValue::Count(*value),
+                    };
+                    (*name, value)
+                })
+                .collect(),
+            next: None,
+        })),
+    }
+}
+
+impl Message {
+    /// The English text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.english
+    }
+
+    /// The shown text in `language`. `None` for a message that is only a cause.
+    #[must_use]
+    pub fn shown(&self, language: Language) -> Option<String> {
+        let mut next = self.shown.as_deref();
+        let mut sentences = Vec::new();
+        while let Some(shown) = next {
+            sentences.push(shown.text(language));
+            next = shown.next.as_deref();
+        }
+        (!sentences.is_empty()).then(|| sentences.join(" "))
+    }
+
+    /// Give one message for many failures. `english` is the full cause. The
+    /// shown text has the sentence of each message in `parts`, in the same
+    /// sequence. A part with no shown text stays only in `english`.
+    #[must_use]
+    pub(crate) fn joined(english: String, parts: Vec<Self>) -> Self {
+        let shown =
+            parts
+                .into_iter()
+                .rev()
+                .filter_map(|part| part.shown)
+                .fold(None, |next, mut shown| {
+                    shown.next = next;
+                    Some(shown)
+                });
+        Self { english, shown }
+    }
+}
+
+impl Shown {
+    fn text(&self, language: Language) -> String {
+        let values: Vec<_> = self
+            .values
+            .iter()
+            .map(|(name, value)| {
+                let value = match value {
+                    OwnedValue::Text(value) => Value::Text(value),
+                    OwnedValue::Count(value) => Value::Count(*value),
+                };
+                (*name, value)
+            })
+            .collect();
+        text(language, self.key, &values)
+    }
+}
+
+impl fmt::Display for Message {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.english)
+    }
+}
+
+impl From<String> for Message {
+    fn from(english: String) -> Self {
+        Self {
+            english,
+            shown: None,
+        }
+    }
+}
+
+impl From<&str> for Message {
+    fn from(english: &str) -> Self {
+        english.to_owned().into()
+    }
+}
+
 /// The bundle of one language. A later source replaces a message of an earlier
 /// source.
 fn bundle(language: Language, sources: &[&str]) -> Bundle {
@@ -115,6 +243,22 @@ fn translate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_joined_message_shows_each_sentence_in_its_sequence() {
+        let part = |url| message("error-address-not-http", &[("url", Value::Text(url))]);
+        let parts = vec![part("a:"), "a cause".into(), part("b:")];
+        let joined = Message::joined("all".to_owned(), parts);
+        assert_eq!(joined.as_str(), "all");
+        let shown = joined.shown(Language::En).unwrap();
+        assert!(
+            shown.starts_with("a: is not") && shown.contains(" b: is not"),
+            "{shown}"
+        );
+        assert!(!shown.contains("a cause"), "{shown}");
+        let causes = Message::joined("all".to_owned(), vec!["a cause".into()]);
+        assert_eq!(causes.shown(Language::En), None);
+    }
 
     const PLURAL: &str =
         "files = { $count ->\n    [one] { $count } file\n   *[other] { $count } files\n }\n";
@@ -169,5 +313,19 @@ mod tests {
         let english = bundle(Language::En, &[PLURAL]);
         assert_eq!(translate(&english, &english, "absent", &[]), None);
         assert_eq!(translate(&english, &english, "files", &[]), None);
+    }
+
+    #[test]
+    fn a_message_keeps_its_key_and_a_cause_has_no_shown_text() {
+        let shown = message("title-no-tracks", &[]);
+        let english = text(Language::En, "title-no-tracks", &[]);
+        assert_eq!(shown.as_str(), english);
+        assert_eq!(
+            shown.clone().shown(Language::En).as_deref(),
+            Some(english.as_str())
+        );
+        let cause = Message::from("the connection closed");
+        assert_eq!(cause.to_string(), "the connection closed");
+        assert_eq!(cause.shown(Language::En), None);
     }
 }

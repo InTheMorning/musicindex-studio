@@ -17,6 +17,7 @@ use crate::musicindex::IndexPresence;
 use crate::outside::{self, LastWrittenMove};
 use crate::pipeline::{self, PipelineError, PipelineErrorKind};
 use crate::publisher::{self, PublisherError};
+use crate::text::{self, Value};
 
 /// Step 1 of ADR 0131 item 6: the feed asks to be removed. The answer comes
 /// from the draft and from the last written file.
@@ -238,21 +239,16 @@ fn leftover_address(
 ///
 /// Gives [`PipelineErrorKind::IndexHoldsFeed`] unless Music Index removed the feed.
 pub fn ensure_index_removed(removal: &IndexRemoval) -> Result<(), PipelineError> {
-    let next_step = match removal {
+    let state = match removal {
         IndexRemoval::Removed | IndexRemoval::LeftoverCopy { .. } => return Ok(()),
-        IndexRemoval::NotYet => "retire the feed and wait until Music Index removes the entry",
-        IndexRemoval::HeldWithOtherGuid { .. } => {
-            "retire the feed that has the new GUID in Music Index"
-        }
-        IndexRemoval::NotKnownFailed { .. } => {
-            "restore access to Music Index and check the feed again"
-        }
-        IndexRemoval::NotKnownNoGuid => "add a GUID and check the feed in Music Index",
-        IndexRemoval::NotRead => "check the feed in Music Index",
+        IndexRemoval::NotYet => "not-yet",
+        IndexRemoval::HeldWithOtherGuid { .. } => "other-guid",
+        IndexRemoval::NotKnownFailed { .. } | IndexRemoval::NotRead => "not-read",
+        IndexRemoval::NotKnownNoGuid => "no-guid",
     };
     Err(PipelineError::new(
         PipelineErrorKind::IndexHoldsFeed,
-        format!("ADR 0200 item 6: Music Index may hold this feed. To continue, {next_step}."),
+        text::message("error-index-holds-feed", &[("state", Value::Text(state))]),
     ))
 }
 
@@ -384,8 +380,13 @@ mod tests {
         for removal in held {
             let error = ensure_index_removed(&removal).unwrap_err();
             assert_eq!(error.kind(), PipelineErrorKind::IndexHoldsFeed);
-            assert!(error.to_string().starts_with("ADR 0200 item 6:"));
-            assert!(error.to_string().contains("To continue,"));
+            // Each state has its own text with the next step (ADR 0382).
+            assert!(
+                error
+                    .message()
+                    .shown(musicindex_language::Language::En)
+                    .is_some()
+            );
         }
     }
 }

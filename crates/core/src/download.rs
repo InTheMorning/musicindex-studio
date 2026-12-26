@@ -18,6 +18,7 @@ use crate::inventory::{self, Hosts, InventoryError};
 use crate::library::{Library, file_stamp};
 use crate::media::plain_address;
 use crate::outside;
+use crate::text::Message;
 use crate::web::{Web, WebError, WebErrorKind};
 
 /// The default of each download limit setting, 2 GiB (ADR 0036 item 17).
@@ -51,15 +52,21 @@ pub enum DownloadErrorKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DownloadError {
     kind: DownloadErrorKind,
-    message: String,
+    message: Message,
 }
 
 impl DownloadError {
-    fn new(kind: DownloadErrorKind, message: impl Into<String>) -> Self {
+    fn new(kind: DownloadErrorKind, message: impl Into<Message>) -> Self {
         Self {
             kind,
             message: message.into(),
         }
+    }
+
+    /// The message, with the text that the UI shows when it has one.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        self.message.clone()
     }
 
     /// The kind of the error.
@@ -71,7 +78,7 @@ impl DownloadError {
 
 impl fmt::Display for DownloadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        self.message.fmt(f)
     }
 }
 
@@ -79,13 +86,13 @@ impl std::error::Error for DownloadError {}
 
 impl From<CollectionError> for DownloadError {
     fn from(error: CollectionError) -> Self {
-        Self::new(DownloadErrorKind::Collection, error.to_string())
+        Self::new(DownloadErrorKind::Collection, error.message())
     }
 }
 
 impl From<InventoryError> for DownloadError {
     fn from(error: InventoryError) -> Self {
-        Self::new(DownloadErrorKind::Transfer, error.to_string())
+        Self::new(DownloadErrorKind::Transfer, error.message())
     }
 }
 
@@ -96,7 +103,7 @@ impl From<WebError> for DownloadError {
             WebErrorKind::TooLarge => DownloadErrorKind::TooLarge,
             _ => DownloadErrorKind::Transfer,
         };
-        Self::new(kind, error.to_string())
+        Self::new(kind, error.message())
     }
 }
 

@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::account_archive::{LibraryPolicy, clear_queues, reset_library_root};
 use crate::collection::{AccountCounts, Collection};
+use crate::text::{self, Message, Value};
 
 /// The folder of the first collection.
 pub const MAIN_FOLDER: &str = "main";
@@ -72,13 +73,13 @@ pub enum CollectionsErrorKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CollectionsError {
     kind: CollectionsErrorKind,
-    message: String,
+    message: Message,
 }
 
 impl CollectionsError {
     /// An error of `kind` with `message`.
     #[must_use]
-    pub fn new(kind: CollectionsErrorKind, message: impl Into<String>) -> Self {
+    pub fn new(kind: CollectionsErrorKind, message: impl Into<Message>) -> Self {
         Self {
             kind,
             message: message.into(),
@@ -92,6 +93,12 @@ impl CollectionsError {
         )
     }
 
+    /// The message, with the text that the UI shows when it has one.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        self.message.clone()
+    }
+
     /// The kind of the error.
     #[must_use]
     pub fn kind(&self) -> CollectionsErrorKind {
@@ -101,7 +108,7 @@ impl CollectionsError {
 
 impl fmt::Display for CollectionsError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        self.message.fmt(f)
     }
 }
 
@@ -293,7 +300,7 @@ impl Collections {
     pub fn delete(&self, folder: &str) -> Result<(), CollectionsError> {
         let mut list = self.read()?;
         if folder == list.open {
-            return Err(refused("Studio cannot delete the open collection."));
+            return Err(refused(text::message("error-collection-delete-open", &[])));
         }
         let before = list.collections.len();
         list.collections.retain(|c| c.folder != folder);
@@ -302,7 +309,7 @@ impl Collections {
         }
         let path = self.folder(folder);
         if is_held(&path) {
-            return Err(refused("A different Studio uses this collection."));
+            return Err(refused(text::message("error-collection-used", &[])));
         }
         self.write(&list)?;
         std::fs::remove_dir_all(&path).map_err(|e| CollectionsError::io(&path, &e))
@@ -359,7 +366,7 @@ impl Collections {
     ) -> Result<CollectionEntry, CollectionsError> {
         let mut list = self.read()?;
         if folder == list.open {
-            return Err(refused("Studio cannot replace the open collection."));
+            return Err(refused(text::message("error-collection-replace-open", &[])));
         }
         let index = list
             .collections
@@ -368,7 +375,7 @@ impl Collections {
             .ok_or_else(|| not_found(folder))?;
         let previous = self.folder(folder);
         if is_held(&previous) {
-            return Err(refused("A different Studio uses this collection."));
+            return Err(refused(text::message("error-collection-used", &[])));
         }
         let name = list.collections[index].name.clone();
         let new_folder = free_folder(&self.root, &list, &name);
@@ -624,7 +631,7 @@ fn not_found(folder: &str) -> CollectionsError {
     )
 }
 
-fn refused(message: &str) -> CollectionsError {
+fn refused(message: impl Into<Message>) -> CollectionsError {
     CollectionsError::new(CollectionsErrorKind::Refused, message)
 }
 
@@ -639,7 +646,10 @@ fn checked_name(
     if name.is_empty() || name.chars().count() > MAX_NAME {
         return Err(CollectionsError::new(
             CollectionsErrorKind::InvalidName,
-            format!("a name has 1 to {MAX_NAME} characters"),
+            text::message(
+                "error-collection-name-length",
+                &[("max", Value::Text(&MAX_NAME.to_string()))],
+            ),
         ));
     }
     let wanted = crate::people::normal_name(name);
@@ -650,7 +660,7 @@ fn checked_name(
     {
         return Err(CollectionsError::new(
             CollectionsErrorKind::NameTaken,
-            "a collection has this name",
+            text::message("error-collection-name-taken", &[]),
         ));
     }
     Ok(name.to_owned())

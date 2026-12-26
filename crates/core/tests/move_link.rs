@@ -224,7 +224,7 @@ fn set_tag(env: &Env, tag: &str) {
 fn failure(kind: FailKind) -> ReadFailure {
     ReadFailure {
         kind,
-        message: "scripted failure".to_owned(),
+        message: "scripted failure".into(),
     }
 }
 

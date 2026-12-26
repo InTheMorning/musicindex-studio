@@ -296,7 +296,12 @@ fn missing(id: PersonId) -> CollectionError {
     )
 }
 
-fn conflict(message: impl Into<String>) -> CollectionError {
+/// The name of a person, for an error that names them.
+fn person_name(db: &Connection, id: i64) -> Result<String, CollectionError> {
+    Ok(db.query_row("SELECT name FROM people WHERE id = ?1", [id], |r| r.get(0))?)
+}
+
+fn conflict(message: impl Into<crate::text::Message>) -> CollectionError {
     CollectionError::with_kind(CollectionErrorKind::Conflict, message)
 }
 
@@ -342,7 +347,10 @@ fn check_removed(changed: usize, what: &str, id: i64) -> Result<(), CollectionEr
 fn clean_fields(fields: &PersonFields) -> Result<PersonFields, CollectionError> {
     let name = fields.name.trim();
     if name.is_empty() {
-        return Err(CollectionError::invalid("a person needs a name"));
+        return Err(CollectionError::invalid(text::message(
+            "error-person-name",
+            &[],
+        )));
     }
     Ok(PersonFields {
         name: name.to_owned(),
@@ -451,8 +459,8 @@ fn check_address(field: &str, text: &str) -> Result<(), CollectionError> {
     }
     let repair = short_address_repair(text);
     let message = match &repair {
-        Some(repair) => format!("{field} has an address that is not full, use {repair}"),
-        None => format!("{field} has an address that is not correct"),
+        Some(repair) => text::message("error-address-short", &[("address", Value::Text(repair))]),
+        None => text::message("error-address-incorrect", &[]),
     };
     Err(CollectionError::bad_address(message, field, repair))
 }
@@ -963,14 +971,18 @@ fn insert_wallet<S: BuildHasher>(
 ) -> Result<i64, CollectionError> {
     check_person(db, id)?;
     if key.address.trim().is_empty() {
-        return Err(CollectionError::invalid("a wallet needs an address"));
+        return Err(CollectionError::invalid(text::message(
+            "error-wallet-address",
+            &[],
+        )));
     }
     if let Some(owner) = owner_of_wallet(db, key, lookups)?
         && owner != id
     {
-        return Err(conflict(format!(
-            "the wallet is a wallet of person {} already",
-            owner.0
+        let name = person_name(db, owner.0)?;
+        return Err(conflict(text::message(
+            "error-wallet-of-person",
+            &[("name", Value::Text(&name))],
         )));
     }
     let (address, custom_key, custom_value) = key.parts();
@@ -1179,7 +1191,10 @@ fn insert_key(db: &Connection, id: PersonId, npub: &str) -> Result<i64, Collecti
     check_person(db, id)?;
     let npub = npub.trim().to_lowercase();
     if !npub.starts_with("npub1") {
-        return Err(CollectionError::invalid("a Nostr key starts with npub1"));
+        return Err(CollectionError::invalid(text::message(
+            "error-key-npub",
+            &[],
+        )));
     }
     let owner: Option<(i64, i64)> = db
         .query_row(
@@ -1190,8 +1205,9 @@ fn insert_key(db: &Connection, id: PersonId, npub: &str) -> Result<i64, Collecti
         .optional()?;
     match owner {
         Some((row, person)) if person == id.0 => Ok(row),
-        Some((_, person)) => Err(conflict(format!(
-            "the Nostr key is a key of person {person} already"
+        Some((_, person)) => Err(conflict(text::message(
+            "error-key-of-person",
+            &[("name", Value::Text(&person_name(db, person)?))],
         ))),
         None => {
             db.execute(
@@ -1238,7 +1254,10 @@ pub fn remove_key(
 fn insert_credit_name(db: &Connection, id: PersonId, name: &str) -> Result<i64, CollectionError> {
     check_person(db, id)?;
     let Some(identity) = Identity::of(name, "") else {
-        return Err(CollectionError::invalid("a credit name needs a name"));
+        return Err(CollectionError::invalid(text::message(
+            "error-credit-name",
+            &[],
+        )));
     };
     let key = identity.key();
     let owner: Option<(i64, i64)> = db
@@ -1250,8 +1269,9 @@ fn insert_credit_name(db: &Connection, id: PersonId, name: &str) -> Result<i64, 
         .optional()?;
     match owner {
         Some((row, person)) if person == id.0 => Ok(row),
-        Some((_, person)) => Err(conflict(format!(
-            "the credit name is a credit name of person {person} already"
+        Some((_, person)) => Err(conflict(text::message(
+            "error-credit-name-of-person",
+            &[("name", Value::Text(&person_name(db, person)?))],
         ))),
         None => {
             db.execute(
@@ -1287,8 +1307,9 @@ pub fn add_credit_name(
         Some(insert_key(&tx, id, npub)?)
     };
     let result = if name.trim().is_empty() {
-        key_id
-            .ok_or_else(|| CollectionError::invalid("a credit name needs a name or a Nostr key"))?
+        key_id.ok_or_else(|| {
+            CollectionError::invalid(text::message("error-credit-name-or-key", &[]))
+        })?
     } else {
         insert_credit_name(&tx, id, name)?
     };
@@ -1316,7 +1337,10 @@ pub fn change_credit_name(
     clear_merge_undo(&tx, id)?;
     let db = &tx;
     let Some(identity) = Identity::of(name, "") else {
-        return Err(CollectionError::invalid("a credit name needs a name"));
+        return Err(CollectionError::invalid(text::message(
+            "error-credit-name",
+            &[],
+        )));
     };
     let key = identity.key();
     let owner: Option<i64> = db
@@ -1327,7 +1351,7 @@ pub fn change_credit_name(
         )
         .optional()?;
     if owner.is_some() {
-        return Err(conflict("a different credit name has these values"));
+        return Err(conflict(text::message("error-credit-name-same", &[])));
     }
     let changed = db.execute(
         "UPDATE person_credit_names SET identity = ?1, name = ?2
@@ -1368,9 +1392,10 @@ fn web_url(url: &str) -> Result<&str, CollectionError> {
     if lower.starts_with("https://") || lower.starts_with("http://") {
         Ok(url)
     } else {
-        Err(CollectionError::invalid(
-            "a support link starts with https:// or http://",
-        ))
+        Err(CollectionError::invalid(text::message(
+            "error-support-link",
+            &[],
+        )))
     }
 }
 
@@ -1472,7 +1497,7 @@ fn insert_member(db: &Connection, id: PersonId, feed_id: FeedId) -> Result<(), C
             format!("feed {} does not exist", feed_id.0),
         )),
         Some(medium) if medium.as_deref() != Some("publisher") => Err(CollectionError::invalid(
-            "only a publisher feed has members",
+            text::message("error-members-publisher", &[]),
         )),
         Some(_) => {
             db.execute(
@@ -1530,9 +1555,10 @@ fn write_default_address(
         None => (None, "", ""),
         Some(key) => {
             if !is_member(&person, key, lookups) {
-                return Err(CollectionError::invalid(
-                    "the default address must be an address of a wallet of the person",
-                ));
+                return Err(CollectionError::invalid(text::message(
+                    "error-default-address",
+                    &[],
+                )));
             }
             let (address, custom_key, custom_value) = key.parts();
             (Some(address), custom_key, custom_value)
@@ -1673,9 +1699,10 @@ fn replace_person_values(
     for value in values {
         check_address(field, &value.value)?;
         if value.source.is_some() && value.profile.is_some() {
-            return Err(CollectionError::invalid(
-                "a person value cannot have a page source and a profile source",
-            ));
+            return Err(CollectionError::invalid(text::message(
+                "error-value-two-sources",
+                &[],
+            )));
         }
     }
     db.execute(
@@ -1746,7 +1773,10 @@ fn replace_pages(
     for page in pages {
         let guid = page.feed_guid.trim();
         if guid.is_empty() {
-            return Err(CollectionError::invalid("a page needs a feed GUID"));
+            return Err(CollectionError::invalid(text::message(
+                "error-page-guid",
+                &[],
+            )));
         }
         let in_collection: bool = db.query_row(
             "SELECT EXISTS (SELECT 1 FROM feeds WHERE lower(podcast_guid) = lower(?1))",
@@ -1754,8 +1784,9 @@ fn replace_pages(
             |r| r.get(0),
         )?;
         if in_collection {
-            return Err(CollectionError::invalid(format!(
-                "the feed {guid} is in the collection, so link it as a page of the collection"
+            return Err(CollectionError::invalid(text::message(
+                "error-page-in-collection",
+                &[("guid", Value::Text(guid))],
             )));
         }
         if !clean.iter().any(|p| p.feed_guid == guid) {
@@ -1816,9 +1847,10 @@ pub fn save_recipient(
         .as_deref()
         .filter(|a| !a.trim().is_empty())
     else {
-        return Err(CollectionError::invalid(
-            "a saved recipient needs an address",
-        ));
+        return Err(CollectionError::invalid(text::message(
+            "error-saved-recipient-address",
+            &[],
+        )));
     };
     let key = RecipientKey {
         address: address.to_owned(),
@@ -3953,9 +3985,10 @@ pub fn merge_people(
     other: PersonId,
 ) -> Result<(), CollectionError> {
     if keep == other {
-        return Err(CollectionError::invalid(
-            "a person cannot merge with the same person",
-        ));
+        return Err(CollectionError::invalid(text::message(
+            "error-merge-same",
+            &[],
+        )));
     }
     let tx = collection.db().unchecked_transaction()?;
     check_person(&tx, keep)?;
@@ -4222,11 +4255,7 @@ pub fn undo_merge(collection: &Collection, kept: PersonId) -> Result<(), Collect
             |row| Ok((row.get(0)?, row.get(1)?)),
         )
         .optional()?
-        .ok_or_else(|| {
-            CollectionError::invalid(
-                "Studio cannot undo this merge, because a person changed after it.",
-            )
-        })?;
+        .ok_or_else(|| CollectionError::invalid(text::message("error-merge-undo-changed", &[])))?;
     let snapshot: serde_json::Value =
         serde_json::from_str(&snapshot).map_err(|e| CollectionError::invalid(e.to_string()))?;
     restore_removed_feed_links(&tx, kept, other, &snapshot)?;
@@ -4898,7 +4927,7 @@ pub fn undo_delete(collection: &Collection) -> Result<(), CollectionError> {
             |row| Ok((row.get(0)?, row.get(1)?)),
         )
         .optional()?
-        .ok_or_else(|| CollectionError::invalid("There is no recent removal to undo."))?;
+        .ok_or_else(|| CollectionError::invalid(text::message("error-no-removal", &[])))?;
     let snapshot =
         serde_json::from_str(&text).map_err(|error| CollectionError::invalid(error.to_string()))?;
     match operation.as_str() {
@@ -5423,7 +5452,10 @@ pub fn dismiss_profile_address(
 ) -> Result<(), CollectionError> {
     let address = address.trim().to_lowercase();
     if address.is_empty() {
-        return Err(CollectionError::invalid("the address is empty"));
+        return Err(CollectionError::invalid(text::message(
+            "error-address-empty",
+            &[],
+        )));
     }
     let exists: bool = collection.db().query_row(
         "SELECT EXISTS (SELECT 1 FROM people WHERE id = ?1)",
@@ -5790,7 +5822,7 @@ pub fn add_profile_address(
     let key = lookups
         .get(&address)
         .and_then(Lookup::key)
-        .ok_or_else(|| CollectionError::invalid("the address has no keysend data"))?;
+        .ok_or_else(|| CollectionError::invalid(text::message("error-no-keysend", &[])))?;
     add_wallet(collection, id, &key, "node", LinkEvidence::Nostr)
 }
 

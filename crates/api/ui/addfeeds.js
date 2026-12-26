@@ -2,6 +2,7 @@
 // Preact and no browser state. `app.js` shows their rows and forms.
 import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole, nameMatches, nameMatchKey, releaseKindLabel, feedCover } from './shell.js';
 import { foldMarks } from './name-keys.mjs';
+import { errorStep } from './errors.js';
 import { hostOf } from './failures.js';
 import { megabytesText } from './assets.js';
 import { listText, t } from './text.js';
@@ -260,8 +261,7 @@ export function copyNoticeText({ copyFailed = false, copyTitle = null, title = n
   const lines = [];
   if (copyFailed) lines.push(`Studio could not read the feed file of ${copyTitle || title || 'the found feed'}. No tracks and no payment recipients are copied.`);
   if (filesRefusal) {
-    const cause = filesRefusal.message || '';
-    lines.push(`Studio did not download the files of ${title || copyTitle || 'the copy'}. ${cause.charAt(0).toUpperCase()}${cause.slice(1)}.`);
+    lines.push(`Studio did not download the files of ${title || copyTitle || 'the copy'}. ${errorStep(filesRefusal)}`);
   }
   return lines.length > 0 ? lines.join(' ') : null;
 }

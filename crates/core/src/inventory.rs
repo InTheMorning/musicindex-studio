@@ -15,6 +15,7 @@ use crate::digest::sha256_hex;
 use crate::media::plain_address;
 #[cfg(test)]
 use crate::pipeline::release_path;
+use crate::text::Message;
 
 /// The kind of an [`InventoryError`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,15 +40,21 @@ pub enum InventoryErrorKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InventoryError {
     kind: InventoryErrorKind,
-    message: String,
+    message: Message,
 }
 
 impl InventoryError {
-    fn new(kind: InventoryErrorKind, message: impl Into<String>) -> Self {
+    fn new(kind: InventoryErrorKind, message: impl Into<Message>) -> Self {
         Self {
             kind,
             message: message.into(),
         }
+    }
+
+    /// The message, with the text that the UI shows when it has one.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        self.message.clone()
     }
 
     /// The kind of the error.
@@ -59,7 +66,7 @@ impl InventoryError {
 
 impl fmt::Display for InventoryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        self.message.fmt(f)
     }
 }
 
@@ -67,7 +74,7 @@ impl std::error::Error for InventoryError {}
 
 impl From<CollectionError> for InventoryError {
     fn from(error: CollectionError) -> Self {
-        Self::new(InventoryErrorKind::Collection, error.to_string())
+        Self::new(InventoryErrorKind::Collection, error.message())
     }
 }
 
@@ -80,7 +87,7 @@ impl From<ConnectorError> for InventoryError {
             }
             _ => InventoryErrorKind::Connector,
         };
-        Self::new(kind, error.to_string())
+        Self::new(kind, error.message())
     }
 }
 

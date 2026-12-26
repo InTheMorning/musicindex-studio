@@ -20,7 +20,7 @@ use crate::collection::{
 use crate::feed::{Entry, Feed, Publisher, RemoteItem};
 use crate::library::Library;
 use crate::pipeline::{self, PipelineError};
-use crate::text::{self, Value};
+use crate::text::{self, Message, Value};
 
 mod credits;
 pub use credits::{
@@ -207,7 +207,7 @@ pub enum PublisherErrorKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PublisherError {
     kind: PublisherErrorKind,
-    message: String,
+    message: Message,
     pipeline: Option<Box<PipelineError>>,
     read_only_feeds: Option<Box<[ReadOnlyFeed]>>,
     detail: Option<Box<str>>,
@@ -223,7 +223,7 @@ pub struct ReadOnlyFeed {
 }
 
 impl PublisherError {
-    fn new(kind: PublisherErrorKind, message: impl Into<String>) -> Self {
+    fn new(kind: PublisherErrorKind, message: impl Into<Message>) -> Self {
         Self {
             kind,
             message: message.into(),
@@ -245,6 +245,12 @@ impl PublisherError {
         self.detail.as_deref()
     }
 
+    /// The message, with the text that the UI shows when it has one.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        self.message.clone()
+    }
+
     /// The kind of the error.
     #[must_use]
     pub fn kind(&self) -> PublisherErrorKind {
@@ -261,7 +267,7 @@ impl PublisherError {
 
 impl fmt::Display for PublisherError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        self.message.fmt(f)
     }
 }
 
@@ -271,7 +277,7 @@ impl From<PipelineError> for PublisherError {
     fn from(error: PipelineError) -> Self {
         Self {
             kind: PublisherErrorKind::Pipeline,
-            message: error.to_string(),
+            message: error.message(),
             pipeline: Some(Box::new(error)),
             read_only_feeds: None,
             detail: None,
@@ -564,7 +570,7 @@ pub fn list_on_page(
             if !is_release(item.medium.as_deref()) {
                 return Err(PublisherError::new(
                     PublisherErrorKind::NotRelease,
-                    "The other feed is not a release.",
+                    text::message("error-other-not-release", &[]),
                 ));
             }
             (
@@ -627,8 +633,8 @@ pub fn name_on_release(
     };
     check_named(&target, "page")?;
     let (feed, _) = pipeline::draft_model(collection, release)?;
-    // An error stays English.
-    if let Some(message) = remote_role_conflict(collection, &feed, page, requested, Language::En)? {
+    if let Some(message) = role_conflict(collection, &feed, Some(&target), requested, Language::En)?
+    {
         return Err(PublisherError::new(PublisherErrorKind::RoleTaken, message));
     }
     let base = pipeline::draft_base_model(collection, release)?;
@@ -677,7 +683,10 @@ pub fn remote_role_conflict(
         url: page.feed_url.clone(),
         title: page.title.clone(),
     };
-    role_conflict(collection, feed, Some(&target), requested, language)
+    Ok(
+        role_conflict(collection, feed, Some(&target), requested, language)?
+            .and_then(|message| message.shown(language)),
+    )
 }
 
 fn selected_link_roles(
@@ -879,7 +888,6 @@ pub fn check_role_available(
         None => None,
     };
     let (feed, _) = pipeline::draft_model(collection, release)?;
-    // An error stays English.
     if let Some(message) = role_conflict(
         collection,
         &feed,
@@ -898,7 +906,7 @@ fn role_conflict(
     publisher_party: Option<&Party>,
     requested: &[PublisherRole],
     language: Language,
-) -> Result<Option<String>, PublisherError> {
+) -> Result<Option<text::Message>, PublisherError> {
     let Some(links) = &release_feed.publisher else {
         return Ok(None);
     };
@@ -920,21 +928,13 @@ fn role_conflict(
                 .title
                 .clone()
                 .unwrap_or_else(|| text::text(language, "name-this-release", &[]));
-            let word = role_word(role, language);
-            return Ok(Some(format!(
-                "{} {}",
-                text::text(
-                    language,
-                    "publisher-role-taken",
-                    &[
-                        ("release", Value::Text(&release_title)),
-                        ("page", Value::Text(&page)),
-                        ("word", Value::Text(&word)),
-                        // Not shown. A translation selects a form with it.
-                        ("role", Value::Text(role.as_str())),
-                    ]
-                ),
-                text::text(language, "publisher-role-change-in-release", &[])
+            return Ok(Some(text::message(
+                "error-role-taken",
+                &[
+                    ("release", Value::Text(&release_title)),
+                    ("page", Value::Text(&page)),
+                    ("role", Value::Text(role.as_str())),
+                ],
             )));
         }
     }
@@ -1779,7 +1779,7 @@ fn check_publisher(collection: &Collection, id: FeedId) -> Result<FeedRow, Publi
     if row.medium.as_deref() != Some("publisher") {
         return Err(PublisherError::new(
             PublisherErrorKind::NotPublisher,
-            format!("feed {} is not a publisher feed", id.0),
+            text::message("error-not-publisher", &[]),
         ));
     }
     Ok(row)
@@ -1790,7 +1790,7 @@ fn check_release(collection: &Collection, id: FeedId) -> Result<FeedRow, Publish
     if !is_release(row.medium.as_deref()) {
         return Err(PublisherError::new(
             PublisherErrorKind::NotRelease,
-            format!("feed {} is not an album or a playlist", id.0),
+            text::message("error-not-release", &[]),
         ));
     }
     Ok(row)

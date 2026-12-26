@@ -12,7 +12,7 @@ import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, cancelOnEnter, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, FULL_FILE_HINT, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice, diffHasWork, SAME_DRAFT } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
-import { cannotOpen, draftOpenFailureTitle } from './errors.js';
+import { cannotOpen, draftOpenFailureTitle, errorLine, errorStep, pageError } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useLookup, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
@@ -1182,7 +1182,7 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
         if (!facts.on_host) {
           api(`/feeds/${feedId}/files?file=${facts.library_file_id}`, { method: 'DELETE' }).catch(() => {});
         }
-        throw Object.assign(new Error(wrongKindText(field)), { code: 'wrong_kind' });
+        throw pageError(wrongKindText(field), 'wrong_kind');
       }
       await finish(facts.url, facts, 'computer');
       return true;
@@ -1488,12 +1488,12 @@ const IMPORT_ERRORS = {
   get invalid_name() { return t('editor-this-is-not-a-file'); },
 };
 
-// A refusal of the media type shows the message of the core, because it
+// A refusal of the media type shows the text of the core, because it
 // names the cause and the formats that Studio accepts (UI finding 4 of
 // 2026-11-23).
 function importErrorText(error) {
-  if (error.code === 'unsupported_media' && error.message) return /[.!?]$/.test(error.message) ? error.message : `${error.message}.`;
-  return IMPORT_ERRORS[error.code] || error.message || t('editor-studio-could-not-import-this');
+  if (error.code === 'unsupported_media' && error.text) return error.text;
+  return IMPORT_ERRORS[error.code] || errorLine(error, t('editor-studio-could-not-import-this'));
 }
 
 function importStateText(row, kind) {
@@ -3189,7 +3189,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
     ${linkedManualUpload && html`<${ManualUploadSheet} key=${linkedManualUpload.row.id} feedId=${linkedManualUpload.row.id} hostName=${linkedManualUpload.hostName}
       diff=${linkedManualUpload.row.diff} guidTexts=${guidTexts} feeds=${feeds} onOpen=${openTarget} open=${true} onReview=${async () => { await checkLinks(); }}
       onConflict=${(problem) => { endLinkedUpload(linkedManualUpload); linkedManualUpload.reject(problem); }}
-      onClose=${() => { endLinkedUpload(linkedManualUpload); linkedManualUpload.reject(new Error(t('editor-upload-was-canceled'))); }}
+      onClose=${() => { endLinkedUpload(linkedManualUpload); linkedManualUpload.reject(pageError(t('editor-upload-was-canceled'))); }}
       onWritten=${async (feed) => { endLinkedUpload(linkedManualUpload); linkedManualUpload.resolve(feed); }} />`}
   </dialog>`;
 }
@@ -3949,7 +3949,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
 // The refusal of a move names each feed that stops it.
 export function MoveRefusal({ error, feeds, onAddHost, onOpenChanges, onOpen }) {
   if (error && ['file_in_use', 'feed_file_move_refused'].includes(error.code)) {
-    return html`<div class="move-refusal"><${ErrorNotice} error=${error} action=${error.message} />
+    return html`<div class="move-refusal"><${ErrorNotice} error=${error} />
       ${(error.details?.feeds || []).map((feed) => html`<div class="link-row" key=${feed.id}>
         <span class="label">${feed.title}</span><button class="button" type="button" onClick=${() => onOpen?.(feed.id)}>${t('editor-open-3')}</button>
       </div>`)}
@@ -4338,7 +4338,7 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
         // has no Redo.
         if (!answer.nothing_changes && answer.change_set_id != null) {
           draft.recordOperation({ undo: async () => {
-            if (!(await draft.flush())) throw new Error(t('editor-studio-could-not-save-the'));
+            if (!(await draft.flush())) throw pageError(t('editor-studio-could-not-save-the'));
             await api('/catalog/undo', { method: 'POST' });
             await reload();
           } });
@@ -5704,7 +5704,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
             ${checkResult && html`<span class=${checkResult.warning ? 'field-warning' : 'hint'} role="status">${checkResult.text}</span>`}
             ${check && check.typeWarning && html`<span class="field-warning" role="status">${check.typeWarning.text}</span>
               <div class="actions"><button class="button" type="button" onClick=${() => pickType(check.typeWarning.fillType)}>Use ${check.typeWarning.fillLabel}</button></div>`}
-            ${checkError && html`<span class="field-warning" role="status">${checkError.message}</span>`}
+            ${checkError && html`<span class="field-warning" role="status">${errorStep(checkError)}</span>`}
           </div>
         </div>
         ${problemLines('stream')}
@@ -5765,7 +5765,7 @@ function mediumOf(feed) {
 // text, and each page gives that text (ADR 0303 item 4).
 function publisherError(error, roleText) {
   if (!error || error.code !== 'role_required') return error;
-  return Object.assign(new Error(roleText), { code: error.code });
+  return pageError(roleText, error.code);
 }
 
 // The steps of a change of two drafts (task 025c, ADR 0303 item 8). `call`
@@ -6295,7 +6295,8 @@ function DownloadControls({ download, busy, onDownload, onStop }) {
   }
   if (download.state === 'failed') {
     return html`<div class="download-state">
-      <p class="hint error-text" role="alert">${download.message || t('editor-the-download-failed')}</p>
+      <p class="hint error-text" role="alert">${t('editor-the-download-failed')}</p>
+      ${download.message && html`<details class="disclosure"><summary class="link-row"><span class="summary">${t('app-details')}</span></summary><p>${download.message}</p></details>`}
       <div class="actions">
         <button class="button action" type="button" disabled=${busy} onClick=${onDownload}>${t('editor-try-again')}</button>
       </div>
@@ -7241,7 +7242,7 @@ function DraftErrorNotice({ feedId, draft, music }) {
   if (cannotOpen(draft)) {
     return html`<${ErrorNotice} error=${draft.error} action=${draftOpenFailureTitle(draft, music)} alwaysRetry=${draft.error?.code === 'feed_file_missing'} onRetry=${() => draft.load(true)} />`;
   }
-  return html`<${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? draft.error.message : t('editor-studio-could-not-save-the-change')}
+  return html`<${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? undefined : t('editor-studio-could-not-save-the-change')}
     onRetry=${draft.error?.code === 'put_back_failed' ? () => draft.load(true) : () => draft.flush()} />`;
 }
 

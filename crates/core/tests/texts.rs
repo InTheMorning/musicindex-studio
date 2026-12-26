@@ -16,7 +16,7 @@ const OWNER: &str = "musicindex ADR 0162 R-LANG-8";
 /// What the code says about the texts.
 #[derive(Default)]
 struct Found {
-    /// Each key of a `text::text` call.
+    /// Each key of a `text::text` or `text::message` call.
     used: BTreeSet<String>,
     /// Each call or import that hides a key from the guard.
     hidden: Vec<String>,
@@ -152,8 +152,17 @@ fn renames_the_module(tokens: &[TokenTree]) -> bool {
     })
 }
 
-/// True when a `use` statement gets the function `text` out of the module
-/// `text`, with its name or with `*`.
+/// The functions of the module `text` that take a key, and the position of the
+/// key in their arguments.
+const FUNCTIONS: [(&str, usize); 2] = [("text", 1), ("message", 0)];
+
+/// True for `*` and for the name of a function of [`FUNCTIONS`].
+fn hides_the_function(token: Option<&TokenTree>) -> bool {
+    is_punct(token, '*') || FUNCTIONS.iter().any(|(name, _)| is_ident(token, name))
+}
+
+/// True when a `use` statement gets a function of [`FUNCTIONS`] out of the
+/// module `text`, with its name or with `*`.
 fn imports_the_function(tokens: &[TokenTree]) -> bool {
     tokens.iter().enumerate().any(|(at, token)| {
         if let TokenTree::Group(inner) = token {
@@ -167,19 +176,18 @@ fn imports_the_function(tokens: &[TokenTree]) -> bool {
             return false;
         }
         let next = tokens.get(at + 3);
-        is_ident(next, "text")
-            || is_punct(next, '*')
-            || group(next, Delimiter::Brace).is_some_and(|list| {
-                list.iter()
-                    .any(|item| is_ident(Some(item), "text") || is_punct(Some(item), '*'))
-            })
+        hides_the_function(next)
+            || group(next, Delimiter::Brace)
+                .is_some_and(|list| list.iter().any(|item| hides_the_function(Some(item))))
     })
 }
 
-/// The key of a call, when the second argument is one text in quotes.
-fn key_of(arguments: &[TokenTree]) -> Option<String> {
-    let second = arguments.split(|token| is_punct(Some(token), ',')).nth(1)?;
-    let [TokenTree::Literal(literal)] = second else {
+/// The key of a call, when the argument at `position` is one text in quotes.
+fn key_of(arguments: &[TokenTree], position: usize) -> Option<String> {
+    let argument = arguments
+        .split(|token| is_punct(Some(token), ','))
+        .nth(position)?;
+    let [TokenTree::Literal(literal)] = argument else {
         return None;
     };
     let literal = literal.to_string();
@@ -204,7 +212,7 @@ fn walk(stream: TokenStream, file: &Path, found: &mut Found) {
                 .map_or(tokens.len(), |length| at + length);
             if imports_the_function(&tokens[at..end]) {
                 found.hidden.push(format!(
-                    "{}: an import of `text::text`. Remove it and write `text::text(…)` in each call.",
+                    "{}: an import of a function of `text`. Remove it and write `text::text(…)` or `text::message(…)` in each call.",
                     file.display()
                 ));
             }
@@ -220,16 +228,18 @@ fn walk(stream: TokenStream, file: &Path, found: &mut Found) {
         if is_ident(Some(token), "text")
             && is_punct(tokens.get(at + 1), ':')
             && is_punct(tokens.get(at + 2), ':')
-            && is_ident(tokens.get(at + 3), "text")
+            && let Some((name, position)) = FUNCTIONS
+                .iter()
+                .find(|(name, _)| is_ident(tokens.get(at + 3), name))
         {
             match group(tokens.get(at + 4), Delimiter::Parenthesis)
-                .and_then(|arguments| key_of(&arguments))
+                .and_then(|arguments| key_of(&arguments, *position))
             {
                 Some(key) => {
                     found.used.insert(key);
                 }
                 None => found.hidden.push(format!(
-                    "{}: `text::text` with no key in quotes. Call it, and give the key as a text in quotes.",
+                    "{}: `text::{name}` with no key in quotes. Call it, and give the key as a text in quotes.",
                     file.display()
                 )),
             }

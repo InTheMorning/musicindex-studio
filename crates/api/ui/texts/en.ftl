@@ -510,6 +510,7 @@ app-different-addresses = Different addresses
 app-these-feeds-have-an-address = These feeds have an address that does not agree with the folder.
 app-each-relay-has-the-newest = Each relay has the newest manifest.
 app-the-relays-do-not-agree = The relays do not agree yet. Studio shows the site as inconsistent until each relay has the newest manifest.
+app-studio-could-not-read-this-relay = Studio could not read this relay
 app-no-manifest = no manifest
 app-files-on-this-host-are = Files on this host are public. To use a different layout, add a new file host and use Move All Releases…
 app-mixed-each-release-stays-where = Mixed: each release stays where it is
@@ -534,6 +535,7 @@ app-loading-the-changes = Loading the changes…
 app-studio-could-not-ask-music = Studio could not ask Music Index about this address.
 app-the-draft-is-the-same = The draft is the same as the hosted file.
 app-upload-it-yourself = Upload It Yourself…
+app-upload-by-hand-was-not = Upload by hand was not completed.
 app-drop-here-no-label-and = Drop here: no label and no publisher
 app-catalog = Catalog
 app-address-not-correct = Address not correct
@@ -1692,6 +1694,7 @@ inboxpage-the-request-text = the request text
 inboxpage-sending = Sending…
 inboxpage-open-an-email = Open an Email
 inboxpage-open-the-website = Open the Website
+inboxpage-studio-found-no-contact = Studio found no email and no website of the owner.
 
 ## live.js
 

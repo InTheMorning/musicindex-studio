@@ -15,6 +15,7 @@ use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;
 use studio_core::collection::{ConnectorId, DraftRow};
+use studio_core::text;
 use studio_core::{host_files, host_layout, inventory, pipeline};
 
 #[derive(Deserialize)]
@@ -178,7 +179,7 @@ fn read_draft(
             ApiError::new(
                 StatusCode::NOT_FOUND,
                 "file_missing",
-                "The feed file is missing.",
+                text::message("error-feed-file-missing", &[]),
             )
         }),
         _ => Err(ApiError::new(
@@ -278,7 +279,7 @@ async fn move_paths(
                 ApiError::new(
                     StatusCode::CONFLICT,
                     "no_library",
-                    "Select a library folder first.",
+                    text::message("error-no-library-folder", &[]),
                 )
             })?;
             host_files::draft_moves(&w.collection, &hosts, library, id, &moves, &mut |feed| {

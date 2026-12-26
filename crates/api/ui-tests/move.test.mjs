@@ -159,9 +159,9 @@ test('the email field shows on a server only when the file has no email and the 
 });
 
 test('the error texts name the cause of a refused file', () => {
-  assert.match(importErrorText('archive_invalid', 'newer_schema: the collection is newer'), /newer Studio/);
-  assert.match(importErrorText('archive_invalid', 'no_portable_method: ADR 0262 item 4'), /only passkeys/);
-  assert.match(importErrorText('archive_invalid', 'something new'), /cannot use this file/);
+  assert.match(importErrorText('archive_invalid', 'newer_schema'), /newer Studio/);
+  assert.match(importErrorText('archive_invalid', 'no_portable_method'), /only passkeys/);
+  assert.match(importErrorText('archive_invalid', 'something_new'), /cannot use this file/);
   assert.match(importErrorText('account_exists'), /Sign in/);
   assert.equal(importErrorText('nothing_like_this'), null);
   assert.ok(canRetryOpen('wrong_key'));

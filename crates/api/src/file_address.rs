@@ -10,7 +10,7 @@ use musicindex_language::Language;
 use serde::Deserialize;
 use studio_core::collection::FeedId;
 use studio_core::feed_reads::NetworkFacts;
-use studio_core::{file_address, pipeline};
+use studio_core::{file_address, pipeline, text};
 
 use crate::error::ApiError;
 use crate::language::RequestLanguage;
@@ -116,7 +116,7 @@ async fn read_change(
             ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "file_move_refused",
-                "Studio cannot move this file to that address.",
+                text::message("error-file-move-refused", &[]),
             )
         })?;
         Ok((facts, Some(replaced)))

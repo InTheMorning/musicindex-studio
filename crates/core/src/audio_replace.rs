@@ -11,6 +11,7 @@ use crate::inventory::{self, Hosts};
 use crate::library::Library;
 use crate::media::plain_address;
 use crate::pipeline::{self, HostOperation, OperationKind, PipelineError, PipelineErrorKind};
+use crate::text;
 
 fn extension(path: &str) -> Option<String> {
     Path::new(path)
@@ -426,7 +427,10 @@ pub(crate) fn finish(
     for mark in active(collection, row.id, feed)? {
         let file = collection.library_file(mark.file)?;
         let folder = row.folder.as_deref().ok_or_else(|| {
-            PipelineError::new(PipelineErrorKind::NoFolder, "The release has no folder.")
+            PipelineError::new(
+                PipelineErrorKind::NoFolder,
+                text::message("error-release-no-folder", &[]),
+            )
         })?;
         if file.path != mark.local_name {
             std::fs::rename(

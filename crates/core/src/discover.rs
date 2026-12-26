@@ -10,6 +10,7 @@ use crate::digest::content_version;
 use crate::feed::{Feed, RemoteItem, release_kind_shown};
 use crate::medium_problem::MediumProblem;
 use crate::musicindex::{IndexFeed, MusicIndex};
+use crate::text::Message;
 use crate::web::{Web, WebErrorKind, host_of};
 use crate::xml::{Document, Ns};
 
@@ -233,8 +234,8 @@ pub enum FailKind {
 pub struct ReadFailure {
     /// The kind of the failure.
     pub kind: FailKind,
-    /// The text of the library, for the log only.
-    pub message: String,
+    /// The cause. An HTTP status also has a shown text.
+    pub message: Message,
 }
 
 /// A source that discovery could not read.
@@ -310,7 +311,7 @@ pub struct PublicFeed {
 ///
 /// Gives a message when the read fails or the file is not an RSS feed.
 pub fn read_public(web: &Web, url: &str) -> Result<PublicFeed, String> {
-    read_feed(web, url).map_err(|failure| failure.message)
+    read_feed(web, url).map_err(|failure| failure.message.to_string())
 }
 
 /// Like [`read_public`]. The error also gives the kind of the failure.
@@ -323,11 +324,11 @@ pub fn read_feed(web: &Web, url: &str) -> Result<PublicFeed, ReadFailure> {
     let limit = u64::try_from(MAX_FEED_BYTES).unwrap_or(u64::MAX);
     let not_a_feed = |message: String| ReadFailure {
         kind: FailKind::NotAFeed,
-        message,
+        message: message.into(),
     };
     let file = web.get(url, limit).map_err(|e| ReadFailure {
         kind: web_fail_kind(&e),
-        message: e.to_string(),
+        message: e.message(),
     })?;
     let doc = Document::parse_bytes(&file.bytes).map_err(|e| not_a_feed(e.to_string()))?;
     let feed = Feed::read(&doc).map_err(|e| not_a_feed(e.to_string()))?;
@@ -484,7 +485,7 @@ pub fn from_sources(
                     kind: failure.kind,
                     title,
                     url: Some(url),
-                    message: failure.message,
+                    message: failure.message.to_string(),
                 });
                 continue;
             }

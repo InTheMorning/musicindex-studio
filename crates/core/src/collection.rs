@@ -19,6 +19,7 @@ use crate::connector::{KeptBlob, Stamp, Version};
 use crate::feed::{CreditPlace, Feed, Person, Recipient, RecipientPlace};
 use crate::keysend::{Lookup, LookupStatus};
 use crate::library::Library;
+use crate::text::{self, Message, Value as TextValue};
 use crate::xml::Document;
 
 /// The schema migrations. Migration `n` takes the schema from version `n`
@@ -1126,7 +1127,7 @@ pub enum CollectionErrorKind {
 #[derive(Debug)]
 pub struct CollectionError {
     kind: CollectionErrorKind,
-    message: String,
+    message: Message,
     address: Option<AddressRefusal>,
     change_set_id: Option<i64>,
 }
@@ -1142,11 +1143,11 @@ pub struct AddressRefusal {
 }
 
 impl CollectionError {
-    fn new(message: impl Into<String>) -> Self {
+    fn new(message: impl Into<Message>) -> Self {
         Self::with_kind(CollectionErrorKind::Database, message)
     }
 
-    pub(crate) fn with_kind(kind: CollectionErrorKind, message: impl Into<String>) -> Self {
+    pub(crate) fn with_kind(kind: CollectionErrorKind, message: impl Into<Message>) -> Self {
         Self {
             kind,
             message: message.into(),
@@ -1158,7 +1159,7 @@ impl CollectionError {
     pub(crate) fn person_feed_in_changes(id: i64) -> Self {
         let mut error = Self::with_kind(
             CollectionErrorKind::Conflict,
-            "This person feed is part of open changes. Discard those changes first.",
+            text::message("error-person-feed-in-changes", &[]),
         );
         error.change_set_id = Some(id);
         error
@@ -1173,7 +1174,7 @@ impl CollectionError {
     /// An error for an address of a person that is not correct (ADR 0245
     /// item 9). The kind is `Invalid`.
     pub(crate) fn bad_address(
-        message: impl Into<String>,
+        message: impl Into<Message>,
         field: &str,
         repair: Option<String>,
     ) -> Self {
@@ -1196,8 +1197,14 @@ impl CollectionError {
     }
 
     /// An error for a value that the collection refuses.
-    pub(crate) fn invalid(message: impl Into<String>) -> Self {
+    pub(crate) fn invalid(message: impl Into<Message>) -> Self {
         Self::with_kind(CollectionErrorKind::Invalid, message)
+    }
+
+    /// The message, with the text that the UI shows when it has one.
+    #[must_use]
+    pub fn message(&self) -> Message {
+        self.message.clone()
     }
 
     /// The kind of the error.
@@ -1209,7 +1216,7 @@ impl CollectionError {
 
 impl fmt::Display for CollectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        self.message.fmt(f)
     }
 }
 
@@ -4335,7 +4342,7 @@ impl Collection {
         path: &Path,
     ) -> Result<(), CollectionError> {
         let path = path.to_str().ok_or_else(|| {
-            CollectionError::invalid("Studio cannot use the characters in the folder path.")
+            CollectionError::invalid(text::message("error-folder-characters", &[]))
         })?;
         self.db.execute(
             "UPDATE connectors SET backup_folder = ?2 WHERE id = ?1",
@@ -4499,9 +4506,16 @@ impl Collection {
             |r| r.get(0),
         )?;
         if users > 0 {
+            let name = self.connector(id)?.name;
             return Err(CollectionError::with_kind(
                 CollectionErrorKind::InUse,
-                format!("{users} feeds use connector {}", id.0),
+                text::message(
+                    "error-host-in-use",
+                    &[
+                        ("count", TextValue::Count(users)),
+                        ("name", TextValue::Text(&name)),
+                    ],
+                ),
             ));
         }
         self.db
@@ -4622,9 +4636,9 @@ impl Collection {
         if changed == 0 {
             return Err(CollectionError::with_kind(
                 CollectionErrorKind::InUse,
-                format!(
-                    "the draft of feed {} has a pending file at {}",
-                    id.0, file.path
+                text::message(
+                    "error-pending-file",
+                    &[("path", TextValue::Text(&file.path))],
                 ),
             ));
         }

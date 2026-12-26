@@ -12,6 +12,7 @@ use serde::Deserialize;
 use sha2::Digest;
 
 use crate::digest::{content_version, finish_hex, sha256_file};
+use crate::text::{self, Value};
 
 use super::{
     Connector, ConnectorError, ConnectorErrorKind, Expected, FileList, FileRead, LIST_MAX_DEPTH,
@@ -145,7 +146,7 @@ impl LocalFolder {
         if matches!(expected, Expected::Absent) {
             return Err(ConnectorError::new(
                 ConnectorErrorKind::HostPathOfFeed,
-                format!("{path} is the path of a feed on this file host"),
+                text::message("error-path-of-feed", &[("path", Value::Text(path))]),
             ));
         }
         let parent = full.parent().unwrap_or(&self.root);
@@ -176,7 +177,7 @@ impl LocalFolder {
 fn first_copy_conflict(path: &str) -> ConnectorError {
     ConnectorError::new(
         ConnectorErrorKind::HostPathHasOtherFile,
-        format!("{path} is in this file host already, and Studio did not write it for this feed"),
+        text::message("error-path-other-file", &[("path", Value::Text(path))]),
     )
 }
 
@@ -1075,7 +1076,7 @@ mod tests {
             assert_eq!(error.kind(), ConnectorErrorKind::HostPathOfFeed);
             assert_eq!(
                 error.to_string(),
-                "feed.xml is the path of a feed on this file host"
+                "feed.xml is the path of a feed on this file host."
             );
         }
         assert!(folder.stat("feed.xml").unwrap().is_none());

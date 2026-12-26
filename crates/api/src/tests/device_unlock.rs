@@ -378,7 +378,7 @@ fn each_collection_uses_the_computer_key_and_removes_an_old_entry() {
         .with_device_store(Arc::new(store.clone()))
         .with_device_folder(root.path());
     one.create_vault(Some(PASSPHRASE), false).unwrap();
-    one.enable_created_device(true).unwrap();
+    one.enable_created_device(true, Language::En).unwrap();
     let id = one.vault_file().unwrap().device_id().unwrap().to_owned();
     let mut two = Workspace::open(&second)
         .unwrap()
@@ -432,6 +432,10 @@ async fn a_new_vault_survives_a_failed_keyring_write() {
     );
     assert_eq!(answer["warning"]["details"]["detail"], "store unavailable");
     assert_eq!(answer["warning"]["code"], "keyring_not_saved");
+    assert_eq!(
+        answer["warning"]["text"],
+        "Studio could not save a key in the keyring of this computer."
+    );
     let (_, settings) = call(&app, "GET", DEVICE_ON, None).await;
     assert_eq!(settings["start"], "ask");
 }
@@ -478,13 +482,13 @@ fn enabling_the_computer_key_again_replaces_wrappers_of_the_deleted_key() {
         .with_device_store(Arc::new(store.clone()))
         .with_device_folder(root.path());
     one.create_vault(Some(PASSPHRASE), false).unwrap();
-    one.enable_created_device(true).unwrap();
+    one.enable_created_device(true, Language::En).unwrap();
     let mut two = Workspace::open(&root.path().join("two"))
         .unwrap()
         .with_device_store(Arc::new(store.clone()))
         .with_device_folder(root.path());
     two.create_vault(Some(PASSPHRASE), false).unwrap();
-    two.enable_created_device(true).unwrap();
+    two.enable_created_device(true, Language::En).unwrap();
     let old = two.vault_file().unwrap().device_id().unwrap().to_owned();
     two.lock();
     one.set_start_mode("ask").unwrap();

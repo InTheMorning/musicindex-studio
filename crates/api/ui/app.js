@@ -63,7 +63,7 @@ import { badValuesView, guidText, guidTextKey, reviewCheckToken, reviewGuidBlock
 import { useDraft, clearHistories } from './draft.js';
 import { roleChoice, fromChoice, roleOptions, ROLE_PLACEHOLDER, OTHER_ROLE, OTHER_HINT, NO_ROLE_HINT } from './roles.js';
 import { RETRY_DELAYS, findUpload, missingParts, partCount, partRange, receivedBytes } from './upload.js';
-import { canTryAgain, errorStep, retryHelps, writeFailParts } from './errors.js';
+import { canTryAgain, errorStep, noticeParts, pageError, retryHelps, writeFailParts } from './errors.js';
 import {
   exportView, exportTitle, factsWithVault, ASSET_CHOICE, EXPORT_DONE, RECOVERY_KEY_TEXT, importedNotice, showsImportNotice, sendingText, CHECKING_TEXT,
   importFacts, importOpenView, importErrorText, importSelectText, IMPORT_HINT, DESKTOP_IMPORT_HINT,
@@ -77,7 +77,7 @@ import { pageActions, catalogRowMenu, headMenuItems, narrowHeadMenuItems, catalo
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
   eventsToSign, changeSetEventsToSign, signerChoice, signerNeed, signSummary, signErrorText,
-  npubOf, addressLines, linesText, invalidConfigField, blossomDefaultName, siteAddress, siteNameFromGuid, isNsec,
+  npubOf, addressLines, linesText, blossomDefaultName, siteAddress, siteNameFromGuid, isNsec,
 } from './signing.js';
 import { onTreeKey } from './listkeys.js';
 import { MenuControl } from './menu.js';
@@ -102,10 +102,13 @@ function takeToken() {
 const token = takeToken();
 
 class ApiError extends Error {
-  constructor(status, code, message, details) {
+  constructor(status, code, message, details, text = message) {
     super(message);
     this.status = status;
     this.code = code;
+    // The sentence for the user, in the language of the page. A server error
+    // with no such sentence has null.
+    this.text = text;
     // The data that the core gives with the error, such as the hops of
     // `bad_move_link` (ADR 0126 item 10).
     this.details = details;
@@ -241,7 +244,7 @@ async function exchange(url, headers, { method = 'GET', body, raw = false }) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const error = data && data.error ? data.error : { code: 'unknown', message: response.statusText };
-    throw new ApiError(response.status, error.code, error.message, error.details);
+    throw new ApiError(response.status, error.code, error.message, error.details, error.text || null);
   }
   return data;
 }
@@ -544,13 +547,15 @@ export function addReleasesToArtist(artistId, releaseIds, musicIndex = []) {
     ...(musicIndex.length > 0 ? { music_index: musicIndex } : {}) } });
 }
 
+// The errors of the relays are English text of the connection, so only
+// "Details" shows them.
+const relayErrors = (state) => state.relays.filter((r) => r.error).map((r) => `${r.url}: ${r.error}`).join(' ');
+
 export function ErrorNotice({ error, action, onRetry, alwaysRetry = false, children }) {
   if (!error) return null;
-  const step = errorStep(error);
-  const detailText = error.details?.detail || error.message;
-  const details = detailText && detailText !== step;
+  const { step, details } = noticeParts(error, action);
   return html`<div class="notice error" role="alert"><strong>${action || title(error)}</strong><p>${step}</p>
-    ${details && html`<details class="disclosure"><summary class="link-row"><span class="summary">${t('app-details')}</span></summary><p>${detailText}</p></details>`}
+    ${details && html`<details class="disclosure"><summary class="link-row"><span class="summary">${t('app-details')}</span></summary><p>${details}</p></details>`}
     ${children}
     ${onRetry && (alwaysRetry || retryHelps(error)) && html`<div class="actions"><button class="button action" type="button" onClick=${onRetry}>${t('app-try-again')}</button></div>`}</div>`;
 }
@@ -580,7 +585,8 @@ const FIELD_MESSAGES = {
 
 // Split an API error into a field message and an error for a notice.
 export function splitError(error, codes) {
-  if (error && codes.includes(error.code)) return { field: FIELD_MESSAGES[error.code] ?? error.message, other: null };
+  const field = error && codes.includes(error.code) ? FIELD_MESSAGES[error.code] ?? error.text : null;
+  if (field) return { field, other: null };
   return { field: null, other: error };
 }
 
@@ -971,7 +977,7 @@ function CreateVault({ onDone, heading = t('app-protect-your-keys'), text = t('a
       else onDone(result.recovery_key);
     });
   };
-  if (created) return html`<div class="form"><${ErrorNotice} error=${created.warning} action=${created.warning.message} />
+  if (created) return html`<div class="form"><${ErrorNotice} error=${created.warning} action=${created.warning.text} />
     <div class="actions"><button class="button" type="button" onClick=${() => onDone(created.recovery_key)}>${t('app-continue')}</button></div></div>`;
   return html`<form class="form" onSubmit=${submit} noValidate>
     ${heading && html`<h1>${heading}</h1>`}${text && html`<p>${text}</p>`}
@@ -1207,15 +1213,15 @@ function S3HostForm({ onAdded, submitLabel = t('app-add-the-bucket'), busyLabel 
   };
   const ready = values.endpoint.trim() && values.bucket.trim() && values.access_key_id.trim() && values.secret_access_key;
   // An invalid address belongs to the endpoint field or to the public
-  // address field. The message of the route names the field.
+  // address field. The route gives the field.
   const addressError = error && error.code === 'invalid_address' ? FIELD_MESSAGES.invalid_address : null;
-  const publicAddressError = addressError && /public address/.test(error.message) ? addressError : null;
+  const publicAddressError = addressError && error.details?.field === 'public_address' ? addressError : null;
   const endpointError = addressError && !publicAddressError ? addressError : null;
   let notice = null;
   if (error && !addressError) {
     switch (error.code) {
       case 'no_conditions':
-        notice = html`<div class="notice error" role="alert"><strong>${t('app-studio-cannot-write-to-this')}</strong>${error.message}</div>`;
+        notice = html`<div class="notice error" role="alert"><strong>${t('app-studio-cannot-write-to-this')}</strong>${errorStep(error)}</div>`;
         break;
       case 'host_unauthorized':
         notice = html`<div class="notice error" role="alert"><strong>${t('app-the-provider-refused-the-access')}</strong></div>`;
@@ -1339,7 +1345,7 @@ function SftpHostForm({ onAdded, submitLabel = t('app-accept-and-add-the-server'
   if (error && !addressError && !rootError) {
     switch (error.code) {
       case 'no_conditions':
-        notice = html`<div class="notice error" role="alert"><strong>${t('app-studio-cannot-write-to-this-server')}</strong>${error.message}</div>`;
+        notice = html`<div class="notice error" role="alert"><strong>${t('app-studio-cannot-write-to-this-server')}</strong>${errorStep(error)}</div>`;
         break;
       case 'host_permission_denied':
         notice = html`<div class="notice error" role="alert"><strong>${errorStep(error)}</strong></div>`;
@@ -1491,7 +1497,7 @@ function SigningStep({ nk, idPrefix, keyError }) {
     </div>`}
     ${nk.mode === 'signer' && nk.connecting && html`<${SignerConnect} onConnected=${nk.connected} onCancel=${nk.cancelConnect} />`}
     ${nk.mode === 'signer' && nk.signer.error && (nk.signer.error.code === 'no_signer'
-      ? noticeText(nk.signer.error.message)
+      ? noticeText(errorStep(nk.signer.error))
       : html`<${ErrorNotice} error=${nk.signer.error} />`)}
     ${nk.mode === 'vault' && html`<${HostSecretFields} kind="nostr" idPrefix=${idPrefix}
       values=${{ secret_key: nk.secret }} set=${() => (e) => nk.typeSecret(e.target.value)} keyError=${keyError}
@@ -1514,9 +1520,7 @@ function nostrFormErrors(error, shown) {
   };
   switch (error.code) {
     case 'invalid_config': {
-      const field = invalidConfigField(error.message);
-      const text = `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.`;
-      if (field && at(field, text)) return out;
+      if (error.text && at(error.details?.field, error.text)) return out;
       break;
     }
     case 'invalid_address':
@@ -1912,7 +1916,7 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
     const result = await api('/feeds/import', { method: 'POST', body: { urls: [url] } });
     const added = result.added?.[0];
     // ADR 0249 item 10: an address of the collection with a different GUID gives its Notice.
-    if (!added) throw new Error(result.notices?.[0] || result.failed?.[0]?.message || t('app-studio-could-not-add-the-feed'));
+    if (!added) throw pageError(result.notices?.[0] || (result.failed?.[0] ? failedLine(result.failed[0]).text : t('app-studio-could-not-add-the-feed')));
     await onImported();
     if (!current()) return;
     await onAdded(added, { type, copied: true, collectionLoaded: true });
@@ -2578,7 +2582,8 @@ function LibrarySheet({ defaultRoot, onDone }) {
         : html`<dl class="facts">${result.rows.flatMap((row) => [html`<dt>${row.label}</dt>`, html`<dd>${row.count}</dd>`])}</dl>`}
       ${report.errors.length > 0 && html`<div class="notice error" role="alert">
         <strong>${t('app-studio-could-not-move-each')}</strong>
-        <ul class="failed">${report.errors.map((e) => html`<li>Feed ${e.feed_id}: ${e.message}</li>`)}</ul>
+        <ul class="failed">${report.errors.map((e) => html`<li key=${e.feed_id}>${e.title}
+          <details class="disclosure"><summary class="link-row"><span class="summary">${t('app-details')}</span></summary><p>${e.message}</p></details></li>`)}</ul>
       </div>`}
       <div class="actions"><button class="button" type="button" onClick=${onDone}>${t('app-continue')}</button></div>
     </div></main>`;
@@ -3195,7 +3200,7 @@ export function useFeedCheck(feedId, draft) {
     } catch (e) {
       if (visit.current !== mine) return;
       if (e.code === 'repair_refused') {
-        setRefused({ key: row.key, message: e.message });
+        setRefused({ key: row.key, message: errorStep(e) });
       } else if (e.code === 'stale_revision' || e.code === 'no_such_finding' || e.code === 'read_only') {
         await load();
         if (visit.current !== mine) return;
@@ -4156,7 +4161,7 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
       for (const file of files) {
         try {
           const path = hostNamedPath(folder, file.name);
-          if (!path) throw new Error(t('app-type-a-name-without-a'));
+          if (!path) throw pageError(t('app-type-a-name-without-a'));
           setProgress(`Uploading ${file.name}…`);
           const id = await sendParts(file, {
             start: () => api(`/connectors/${connector.id}/uploads`, { method: 'POST', body: { path, size: file.size } }),
@@ -4186,7 +4191,7 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
   });
   const submit = async (path) => {
     if (action.kind === 'new') {
-      if (hostFolderLine(tree, path).crumbs.at(-1).path === path) throw new Error(t('app-this-folder-exists'));
+      if (hostFolderLine(tree, path).crumbs.at(-1).path === path) throw pageError(t('app-this-folder-exists'));
       setFolders((now) => [...now, path]);
       setFolder(path);
     } else await move(action.path, path, action.folder);
@@ -4324,7 +4329,7 @@ function HostBackupSheet({ connector, onClose, onSaved }) {
   });
   const plan = view?.plan;
   // A refused folder is a field error below the folder (ADR 0018).
-  const folderError = error?.code === 'invalid_backup_folder' ? error.message : null;
+  const folderError = error?.code === 'invalid_backup_folder' ? errorStep(error) : null;
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="host-backup-title"
     onClose=${onClose} onCancel=${(event) => { if (busy) event.preventDefault(); }}>
     <header><h2 id="host-backup-title" data-fit-allow-break>Back up ${connector.name}</h2></header>
@@ -4656,7 +4661,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                 <strong>${t('app-the-relays-do-not-agree')}</strong>
                 <ul class="address-list">${siteState.relays
                   .filter((r) => r.error || r.id !== newestManifest(siteState))
-                  .map((r) => html`<li><span class="mono" data-fit-allow-break>${r.url}</span>: ${r.error || (r.id ? `older manifest ${r.id.slice(0, 8)}` : t('app-no-manifest'))}</li>`)}</ul>
+                  .map((r) => html`<li><span class="mono" data-fit-allow-break>${r.url}</span>: ${r.error ? t('app-studio-could-not-read-this-relay') : (r.id ? `older manifest ${r.id.slice(0, 8)}` : t('app-no-manifest'))}</li>`)}</ul>
+                ${relayErrors(siteState) && html`<details class="disclosure"><summary class="link-row"><span class="summary">${t('app-details')}</span></summary><p>${relayErrors(siteState)}</p></details>`}
               </div>`)}
           ${isNsite && html`<${ErrorNotice} error=${site.error} />`}
           <${ChoiceSelect} id=${`host-layout-${connector.id}`} label=${t('app-folder-layout')} value=${layoutKind}
@@ -5124,7 +5130,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
           const uploaded = await new Promise((resolve, reject) => {
             setManualUpload({ feedId, diff, hostName: host.name, batch: true, resolve, reject });
           });
-          if (!uploaded) failure = 'Upload by hand was not completed.';
+          if (!uploaded) throw pageError(t('app-upload-by-hand-was-not'), 'upload_not_completed');
         } else {
           const written = await writeChangeSetFeed(feedId, diff, guidText(guidTexts, feedId, diff.guid_change));
           if (diff.folder_upload) writtenFolders.push(feedId);
@@ -5132,12 +5138,11 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
             setAddressMoves((before) => ({ ...before, [feedId]: written.host_address_move }));
           }
         }
-        if (failure) throw new Error(failure);
         window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feedId } }));
         window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
       } catch (e) {
         if (e.code === 'conflict') mergeIsNecessary(feedId, (feeds || []).find((feed) => feed.id === feedId));
-        failure = e.message === 'Upload by hand was not completed.' ? { text: e.message, details: null } : writeFailParts(e, signErrorText(e.code));
+        failure = e.code === 'upload_not_completed' ? { text: e.text, details: null } : writeFailParts(e, signErrorText(e.code));
         if (['plan_expired', 'diff_not_approved', 'bad_address'].includes(e.code)) await loadDiff(feedId);
       }
       current = finishWrite(current, feedId, failure?.text || null, failure?.details || null, failure?.conflict || null);
@@ -6572,11 +6577,11 @@ function Shell({ vault, onLock, version }) {
     const operation = { undo: async () => {
       try {
         const active = catalogDraft.current;
-        if (active.id !== null && !(await active.draft.flush())) throw new Error(t('app-studio-could-not-save-the-edits'));
+        if (active.id !== null && !(await active.draft.flush())) throw pageError(t('app-studio-could-not-save-the-edits'));
         const sets = await api('/change-sets');
         const current = sets.find((set) => set.id === answer.change_set_id);
         if (!current || current.catalog_steps !== answer.change_set.catalog_steps || current.feeds.some((feed) => feed.written_at != null)) {
-          throw new Error(t('app-studio-cannot-undo-this-catalog'));
+          throw pageError(t('app-studio-cannot-undo-this-catalog'));
         }
         await api('/catalog/undo', { method: 'POST' });
         forget();
@@ -6758,8 +6763,8 @@ function Shell({ vault, onLock, version }) {
 function AuthNotice({ error, importing = false }) {
   if (!error) return null;
   const text = error.code === 'offline' || error.code === 'signer'
-    ? error.message
-    : (importing && importErrorText(error.code, error.message)) || nip46ErrorText(error.code);
+    ? error.text
+    : (importing && importErrorText(error.code, error.details?.cause)) || nip46ErrorText(error.code);
   return html`<div class="notice error" role="alert">${text}</div>`;
 }
 
@@ -7104,7 +7109,7 @@ function RecoveryPage({ onDone, onBack, initialAccount = '' }) {
       value=${account} onInput=${(e) => setAccount(e.target.value)} />
     <${SecretField} id="recovery-key" label=${t('app-recovery-key')} autocomplete="off" required
       value=${key} onInput=${(e) => setKey(e.target.value)} />
-    ${error && html`<div class="notice error" role="alert">${error.code === 'offline' ? error.message : recoveryErrorText(error.code)}</div>`}
+    ${error && html`<div class="notice error" role="alert">${error.code === 'offline' ? error.text : recoveryErrorText(error.code)}</div>`}
     <div class="actions">
       <${SubmitButton} busy=${busy} off=${!account.trim() || !key.trim()}>${busy ? t('app-signing-in') : t('app-sign-in-2')}<//>
     </div>
@@ -7631,7 +7636,7 @@ function LockPanel({ draft, draftState, changed, causes }) {
   const startMenu = lockStartMenu(setting?.start_choices || []);
   return html`<section class="page-section settings-section">
     <h2>${t('app-lock')}</h2><div class="group settings-group">
-    <${ErrorNotice} error=${error} action=${error?.code === 'keyring_failed' ? error.message : undefined} />
+    <${ErrorNotice} error=${error} />
     ${setting && html`<div class="field setting-row"><label for="lock-minutes">${t('app-lock-studio-after')}</label>
       <div class="field-body">
         <span class="hint">${LOCK_HINT}</span>

@@ -67,9 +67,19 @@ each text that is not in the file.
 
 - A core sentence with a date goes to the orchestrator before a change.
 - `tools/control-labels.json` has English labels. The walk opens the page in English.
-- A text in the browser storage or in the collection database keeps its language. Studio stores the names
-  "Main collection" and "Temporary area" in English. The question for the operator: does Studio translate them when
-  it shows them?
-- The core gives the 63 names of the credit roles and the names of their groups in English (ADR 0378 items 14 and 15).
-  The feed value is the English word of the taxonomy, so only the shown name can change. The glossary has no French
-  word for these names. HitIt also shows such roles. The question for the operator: does each app translate them?
+- A text in the browser storage or in the collection database keeps its language.
+
+## Operator Choices Of 2026-12-26
+
+- Credit roles: each app shows the names of the roles and groups in the language of the reader. The feed value stays
+  the English word of the taxonomy (musicindex ADR 0162 R-LANG-10, ADR 0378 items 14 and 15).
+- Stored names: Studio translates "Main collection" and "Temporary area" when it shows them. This applies only while
+  the stored name is the unchanged default. A name that the user changed shows as stored. The choice covers only
+  these two names.
+
+Task 381 builds the two choices. These points stay open:
+
+- The capitals of a listed role in English (R-LANG-10 item 4). The role lines of `people.js`,
+  `peoplepages.js` and `review.js`, and the credit pickers of `editor.js`, wait for this choice. They show the word
+  of the feed.
+- The masculine French form (R-LANG-10 item 9). The French names of the roles are drafts.

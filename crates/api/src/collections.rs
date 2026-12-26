@@ -15,11 +15,15 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use studio_core::account_archive::{LibraryPolicy, Limits};
 use studio_core::collection::Collection;
-use studio_core::collections::{Collections, CollectionsError, CollectionsErrorKind};
-use studio_core::text;
+use studio_core::collections::{
+    CollectionEntry, Collections, CollectionsError, CollectionsErrorKind,
+};
+use studio_core::default_name::DefaultName;
+use studio_core::text::{self, Language};
 use studio_core::vault::VaultFile;
 
 use crate::import::ImportStore;
+use crate::language::RequestLanguage;
 use crate::routes::blocking_unlocked;
 use crate::{ApiError, Work, WorkspaceHandle};
 
@@ -84,13 +88,24 @@ fn api_error(error: &CollectionsError) -> ApiError {
     ApiError::new(status, code, error.message())
 }
 
+/// The default name that an entry of the list can have.
+const MAIN: DefaultName = DefaultName::MainCollection;
+
+fn shown_entry(mut entry: CollectionEntry, language: Language) -> Value {
+    entry.name = MAIN.shown(&entry.name, language);
+    json!(entry)
+}
+
 #[derive(Deserialize)]
 struct NameBody {
     name: String,
 }
 
 /// `GET /api/v1/collections`: the list, with the count of the feeds of each.
-async fn list(State(state): State<CollectionsState>) -> Result<Json<Value>, ApiError> {
+async fn list(
+    State(state): State<CollectionsState>,
+    RequestLanguage(language): RequestLanguage,
+) -> Result<Json<Value>, ApiError> {
     let place = state.place;
     blocking_unlocked(move || {
         let entries = place.collections.list().map_err(|e| api_error(&e))?;
@@ -99,7 +114,7 @@ async fn list(State(state): State<CollectionsState>) -> Result<Json<Value>, ApiE
             let feeds = place.collections.feed_count(&entry.folder).ok();
             rows.push(json!({
                 "folder": entry.folder,
-                "name": entry.name,
+                "name": MAIN.shown(&entry.name, language),
                 "feeds": feeds,
                 "open": entry.folder == place.open,
             }));
@@ -125,15 +140,16 @@ async fn copy_size(State(state): State<CollectionsState>) -> Result<Json<Value>,
 /// `POST /api/v1/collections`: make a new collection.
 async fn create(
     State(state): State<CollectionsState>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<NameBody>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let place = state.place;
     blocking_unlocked(move || {
         let entry = place
             .collections
-            .create(&body.name)
+            .create(&MAIN.to_store(&body.name, language))
             .map_err(|e| api_error(&e))?;
-        Ok((StatusCode::CREATED, Json(json!(entry))))
+        Ok((StatusCode::CREATED, Json(shown_entry(entry, language))))
     })
     .await
 }
@@ -142,6 +158,7 @@ async fn create(
 /// runs stops the copy, because the copy must hold one state of the files.
 async fn copy(
     State(state): State<CollectionsState>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<NameBody>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     if state.work.writes() > 0 {
@@ -155,9 +172,9 @@ async fn copy(
     blocking_unlocked(move || {
         let entry = place
             .collections
-            .copy(&place.source(), &body.name)
+            .copy(&place.source(), &MAIN.to_store(&body.name, language))
             .map_err(|e| api_error(&e))?;
-        Ok((StatusCode::CREATED, Json(json!(entry))))
+        Ok((StatusCode::CREATED, Json(shown_entry(entry, language))))
     })
     .await
 }
@@ -221,15 +238,16 @@ async fn remove(
 async fn rename(
     State(state): State<CollectionsState>,
     Path(folder): Path<String>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<NameBody>,
 ) -> Result<Json<Value>, ApiError> {
     let place = state.place;
     blocking_unlocked(move || {
         let entry = place
             .collections
-            .rename(&folder, &body.name)
+            .rename(&folder, &MAIN.to_store(&body.name, language))
             .map_err(|e| api_error(&e))?;
-        Ok(Json(json!(entry)))
+        Ok(Json(shown_entry(entry, language)))
     })
     .await
 }
@@ -411,6 +429,7 @@ fn fill_from(staged: &std::path::Path, target: &std::path::Path) -> Result<(), C
 /// file stays locked: the user opens it with a method of the file.
 async fn replace_finish(
     State(state): State<CollectionsState>,
+    RequestLanguage(language): RequestLanguage,
     Path(upload): Path<String>,
     Json(body): Json<FolderBody>,
 ) -> Result<Json<Value>, ApiError> {
@@ -430,9 +449,11 @@ async fn replace_finish(
         store.finish(&upload);
         let entry = replaced.map_err(|e| api_error(&e))?;
         let feeds = place.collections.feed_count(&entry.folder).ok();
-        Ok(Json(
-            json!({ "folder": entry.folder, "name": entry.name, "feeds": feeds }),
-        ))
+        Ok(Json(json!({
+            "folder": entry.folder,
+            "name": MAIN.shown(&entry.name, language),
+            "feeds": feeds,
+        })))
     })
     .await
 }

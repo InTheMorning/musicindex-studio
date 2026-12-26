@@ -302,7 +302,10 @@ pub(crate) async fn make_person_feed(
             language,
         )
         .map_err(person_operation_error)?;
-        Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))
+        Ok((
+            StatusCode::CREATED,
+            Json(change_set_json(w, &set, language)),
+        ))
     })
     .await
 }
@@ -353,6 +356,7 @@ pub(crate) struct LinkKnownPersonFeed {
 /// file.
 pub(crate) async fn link_known_person_feed(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Path(id): Path<i64>,
     Json(body): Json<LinkKnownPersonFeed>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
@@ -373,13 +377,17 @@ pub(crate) async fn link_known_person_feed(
             link,
         )
         .map_err(person_operation_error)?;
-        Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))
+        Ok((
+            StatusCode::CREATED,
+            Json(change_set_json(w, &set, language)),
+        ))
     })
     .await
 }
 
 pub(crate) async fn add_person_feed_credit(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Path((id, release)): Path<(i64, i64)>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     blocking(shared, move |w| {
@@ -391,7 +399,10 @@ pub(crate) async fn add_person_feed_credit(
             FeedId(release),
         )
         .map_err(person_operation_error)?;
-        Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))
+        Ok((
+            StatusCode::CREATED,
+            Json(change_set_json(w, &set, language)),
+        ))
     })
     .await
 }
@@ -572,12 +583,47 @@ pub(crate) async fn use_proposals(
 }
 
 /// The role list of a credit (ADR 0112 item 3). It needs no open vault.
-pub(crate) async fn list_roles() -> Json<Value> {
+/// `name` is the value for the feed, and `shown` is the name for the reader
+/// (musicindex ADR 0162 R-LANG-10 item 7).
+pub(crate) async fn list_roles(RequestLanguage(language): RequestLanguage) -> Json<Value> {
     let groups: Vec<Value> = studio_core::roles::groups()
         .iter()
-        .map(|g| json!({ "name": g.name, "roles": g.roles }))
+        .map(|group| {
+            let roles: Vec<Value> = group
+                .roles
+                .iter()
+                .map(|role| json!({ "name": role.name, "shown": role.shown_name(language) }))
+                .collect();
+            json!({ "name": group.name, "shown": group.shown_name(language), "roles": roles })
+        })
         .collect();
     Json(json!({ "groups": groups }))
+}
+
+/// The role and the group of a credit, as the feed gives them.
+#[derive(Deserialize)]
+pub(crate) struct CreditText {
+    #[serde(default)]
+    role: String,
+    #[serde(default)]
+    group: String,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct CreditTexts {
+    credits: Vec<CreditText>,
+}
+
+/// What the role list has for each credit, in the sequence of the request.
+/// The UI makes no comparison of its own (musicindex ADR 0162 R-LANG-10
+/// item 4, ADR 0378 item 17).
+pub(crate) async fn find_roles(Json(body): Json<CreditTexts>) -> Json<Value> {
+    let found: Vec<studio_core::roles::Found> = body
+        .credits
+        .iter()
+        .map(|credit| studio_core::roles::find(&credit.role, &credit.group))
+        .collect();
+    Json(json!({ "found": found }))
 }
 
 pub(crate) async fn change_person(
@@ -1739,6 +1785,7 @@ fn person_snapshot(
 /// file host (ADR 0203 item 26).
 pub(crate) async fn make_changes(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Path(id): Path<i64>,
     Json(body): Json<PersonChanges>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
@@ -1754,7 +1801,10 @@ pub(crate) async fn make_changes(
                 &feeds,
             )?
         };
-        Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))
+        Ok((
+            StatusCode::CREATED,
+            Json(change_set_json(w, &set, language)),
+        ))
     })
     .await
 }

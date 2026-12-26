@@ -1,7 +1,9 @@
 // The role menu of a credit and of the usual role of a person (ADR 0112).
-// No Preact and no browser state. The list is the role list of the core, as
-// `[{ name, roles: [name] }]`. The UI gives only the selected display names.
-// The core writes the form of the wire (ADR 0065).
+// No Preact and no browser state. The core gives the list as
+// `[{ name, shown, roles: [{ name, shown }] }]`. `name` is the English value
+// for the feed, and `shown` is the name for the reader. An option value of
+// the menu holds only `name` (musicindex ADR 0162 R-LANG-10 item 7). The core
+// writes the form of the wire (ADR 0065).
 
 import { t } from './text.js';
 
@@ -11,24 +13,78 @@ export const otherHint = () => t('roles-use-a-role-from-the');
 export const noRoleHint = () => t('roles-apps-show-a-credit-with');
 
 const OTHER = 'other';
-const norm = (text) => String(text ?? '').trim().toLowerCase();
+const trimmed = (text) => String(text ?? '').trim();
 
-// The groups of the list that hold the role, in the sequence of the list.
-const groupsOf = (role, list) => list.filter((g) => g.roles.some((r) => norm(r) === norm(role)));
+// What the core gives for a credit that the list does not have.
+export const NOT_FOUND = { choice: null, group: null };
 
-// The value of the menu: `group|role` of the list entry, `other` for a role
-// that is not of the list, and empty text for no role. A sent group that is
-// not a group of the role gives the first group of the role.
-export function roleChoice(role, group, list) {
-  if (norm(role) === '') return '';
-  const groups = groupsOf(role, list);
-  if (groups.length === 0) return OTHER;
-  const chosen = groups.find((g) => norm(g.name) === norm(group)) || groups[0];
-  const name = chosen.roles.find((r) => norm(r) === norm(role));
-  return `${chosen.name}|${name}`;
+// The key of a credit in the memory of the answers of the core.
+export const creditKey = (role, group) => JSON.stringify([role ?? '', group ?? '']);
+
+// The answers of the core for the credits of the page, by `creditKey`. The
+// core compares the text of a feed with the role list, and this module does
+// not (ADR 0378 item 17). `send(credits)` gives one answer for each credit
+// (`POST /api/v1/roles/find`). All credits of one draw go in one request.
+export function roleFinder(send) {
+  const answers = new Map();
+  const open = new Map();
+  let batch = null;
+  const start = () => {
+    const credits = new Map();
+    const done = Promise.resolve().then(async () => {
+      batch = null;
+      try {
+        const found = await send([...credits.values()]);
+        [...credits.keys()].forEach((key, i) => answers.set(key, found[i]));
+      } finally {
+        for (const key of credits.keys()) open.delete(key);
+      }
+    });
+    return { credits, done };
+  };
+  return {
+    // The entries of the list are answers of the core also, so a selection in
+    // the menu needs no request.
+    addList(list) {
+      for (const g of list) for (const r of g.roles) answers.set(creditKey(r.name, g.name), { choice: { group: g.name, role: r.name }, group: g.name });
+    },
+    // The answer for a credit, or `undefined` before the core answers.
+    get: (role, group) => (trimmed(role) === '' && trimmed(group) === '' ? NOT_FOUND : answers.get(creditKey(role, group))),
+    // A credit that an open request has does not go into a second request.
+    ask(credits) {
+      return Promise.all(credits.map(({ role, group }) => {
+        const key = creditKey(role, group);
+        if (!open.has(key)) {
+          batch ??= start();
+          batch.credits.set(key, { role: role ?? '', group: group ?? '' });
+          open.set(key, batch.done);
+        }
+        return open.get(key);
+      }));
+    },
+  };
 }
 
-// The role and the group, with their display names, for a value of the menu.
+// The value of the menu: `group|role` of the list entry, `other` for a role
+// that is not of the list, and empty text for no role. `found` is the answer
+// of the core for the credit.
+export function roleChoice(role, found) {
+  if (trimmed(role) === '') return '';
+  return found.choice ? `${found.choice.group}|${found.choice.role}` : OTHER;
+}
+
+// The value that the menu shows, or `undefined` while the core has no answer.
+// `own` is the last credit that the menu gave, `{ key, other }`. `other` tells
+// that the user selected "Other role…". For its own credit the menu keeps the
+// field "Other role" until the answer comes. A credit from a different place,
+// such as a selected person, never shows the entry of the credit before it.
+export function menuChoice(role, group, found, own) {
+  const mine = own !== null && own.key === creditKey(role, group);
+  if (mine && (own.other || !found)) return OTHER;
+  return found ? roleChoice(role, found) : undefined;
+}
+
+// The role and the group, with their feed values, for a value of the menu.
 // It gives `null` for `other` and for no value.
 export function fromChoice(value, list) {
   if (!value || value === OTHER) return null;
@@ -36,37 +92,52 @@ export function fromChoice(value, list) {
   if (at < 0) return null;
   const group = value.slice(0, at);
   const role = value.slice(at + 1);
-  return list.some((g) => g.name === group && g.roles.includes(role)) ? { role, group } : null;
+  return list.some((g) => g.name === group && g.roles.some((r) => r.name === role)) ? { role, group } : null;
 }
 
 // The options of the menu: one entry for each group, then "Other role…".
+// The core gives `creditRoles` with the `name` values of the list.
 export function roleOptions(list, creditRoles = []) {
   const inFeeds = [];
   const seen = new Set();
   for (const group of list) {
     for (const role of group.roles) {
-      const pair = creditRoles.find((entry) => norm(entry.group) === norm(group.name) && norm(entry.role) === norm(role));
-      const key = `${norm(group.name)}|${norm(role)}`;
+      const pair = creditRoles.find((entry) => entry.group === group.name && entry.role === role.name);
+      const key = `${group.name}|${role.name}`;
       if (pair && !seen.has(key)) {
         seen.add(key);
-        const multipleGroups = list.filter((entry) => entry.roles.some((name) => norm(name) === norm(role))).length > 1;
-        inFeeds.push([`${group.name}|${role}`, multipleGroups ? `${role} (${group.name})` : role]);
+        const multipleGroups = list.filter((g) => g.roles.some((r) => r.name === role.name)).length > 1;
+        inFeeds.push([`${group.name}|${role.name}`, multipleGroups ? `${role.shown} (${group.shown})` : role.shown]);
       }
     }
   }
   return {
     groups: [
       ...(inFeeds.length ? [{ label: t('roles-in-your-feeds'), options: inFeeds }] : []),
-      ...list.map((g) => ({ label: g.name, options: g.roles.map((r) => [`${g.name}|${r}`, r]) })),
+      ...list.map((g) => ({ label: g.shown, options: g.roles.map((r) => [`${g.name}|${r.name}`, r.shown]) })),
     ],
     other: [OTHER, otherRole()],
   };
 }
 
-// The text of a role and a group for a summary line.
-export function roleSummary(role, group, list) {
-  const choice = roleChoice(role, group, list);
-  const picked = fromChoice(choice, list);
-  if (picked) return `${picked.role} · ${picked.group}`;
-  return [String(role ?? '').trim(), String(group ?? '').trim()].filter(Boolean).join(' · ');
+// The value and the options of the menu "Group" of an other role. `found` is
+// the answer of the core, and it is absent until the core answers. A group
+// that is not of the list is one more option, so the menu shows it as the feed
+// gives it (R-LANG-10 item 6).
+export function groupChoice(group, list, found) {
+  const options = list.map((g) => [g.name, g.shown]);
+  const value = found?.group ?? trimmed(group);
+  const listed = value === '' || options.some(([name]) => name === value);
+  return { value, options: listed ? options : [...options, [value, value]] };
+}
+
+// The text of a role and a group for a summary line. A sent group shows also
+// when it is not a group of the role, because the feed has it. The line shows
+// the text of the feed until the core gives `found`.
+export function roleSummary(role, group, list, found = NOT_FOUND) {
+  const known = list.find((g) => g.name === found.group);
+  const sent = known ? known.shown : trimmed(group);
+  const entry = found.choice && list.find((g) => g.name === found.choice.group);
+  if (entry) return `${entry.roles.find((r) => r.name === found.choice.role).shown} · ${sent || entry.shown}`;
+  return [trimmed(role), sent].filter(Boolean).join(' · ');
 }

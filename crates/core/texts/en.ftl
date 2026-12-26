@@ -766,3 +766,7 @@ desktop-link-not-opened =
 
 # A download.
 desktop-download-failed = The download of the file did not complete.
+
+# The two names that Studio gives without a question to the user.
+name-main-collection = Main collection
+name-temporary-area = Temporary area

@@ -3745,23 +3745,17 @@ fn apply_role_group(current: &Feed, sent: &mut Feed) {
             let Some(role) = entry.value.role.as_deref() else {
                 continue;
             };
-            let groups = roles::groups_of(role);
+            let group = entry.value.group.as_deref().unwrap_or_default();
             // A role that is not of the list keeps its text and its group,
             // in the form of the wire (ADR 0112 item 5).
-            let Some(first) = groups.first() else {
+            let Some(group) = roles::group_of_role(role, group) else {
                 let role = roles::wire(role);
                 let group = entry.value.group.as_deref().map(roles::wire);
                 entry.value.role = Some(role);
                 entry.value.group = group;
                 continue;
             };
-            let group = entry
-                .value
-                .group
-                .as_deref()
-                .and_then(|g| groups.iter().find(|name| roles::is_group(g, name)))
-                .unwrap_or(first);
-            let (role, group) = (roles::wire(role), roles::wire(group));
+            let (role, group) = (roles::wire(role), roles::wire(group.name));
             entry.value.role = Some(role);
             entry.value.group = Some(group);
         }

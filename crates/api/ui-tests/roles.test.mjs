@@ -1,32 +1,90 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { roleChoice, fromChoice, roleOptions, roleSummary } from '../ui/roles.js';
+import { NOT_FOUND, creditKey, roleFinder, menuChoice, roleChoice, fromChoice, groupChoice, roleOptions, roleSummary } from '../ui/roles.js';
 
-const LIST = [
-  { name: 'Music', roles: ['Band', 'Vocalist', 'Musician'] },
-  { name: 'Writing', roles: ['Editor', 'Author'] },
-  { name: 'Video Post-Production', roles: ['Editor'] },
-];
+const list = (shown) => [
+  ['Music', ['Band', 'Vocalist', 'Musician']],
+  ['Writing', ['Editor', 'Author']],
+  ['Video Post-Production', ['Editor']],
+].map(([name, roles]) => ({ name, shown: shown(name), roles: roles.map((role) => ({ name: role, shown: shown(role) })) }));
+const LIST = list((name) => name);
+// The list with the names of a different language.
+const SHOWN = list((name) => `[${name}]`);
 
-test('roleChoice gives the entry of the list with no regard to case', () => {
-  assert.equal(roleChoice('vocalist', 'music', LIST), 'Music|Vocalist');
-  assert.equal(roleChoice('  VOCALIST ', null, LIST), 'Music|Vocalist');
-  assert.equal(roleChoice('Editor', 'video post-production', LIST), 'Video Post-Production|Editor');
+// An answer of `POST /api/v1/roles/find`.
+const found = (group, role) => ({ choice: { group, role }, group });
+
+// A finder whose requests the test answers by hand.
+function heldFinder() {
+  const sent = [];
+  const finder = roleFinder((credits) => new Promise((resolve, reject) => { sent.push({ credits, resolve, reject }); }));
+  return { finder, sent, turn: () => new Promise((resolve) => { setImmediate(resolve); }) };
+}
+
+const VERA = { role: 'editor', group: 'video-post-production' };
+const VERA_FOUND = found('Video Post-Production', 'Editor');
+
+test('the finder sends a feed text to the core and compares nothing', async () => {
+  const { finder, sent, turn } = heldFinder();
+  finder.addList(SHOWN);
+  assert.deepEqual(finder.get('Editor', 'Video Post-Production'), VERA_FOUND, 'A selection in the menu needs no request.');
+  assert.deepEqual(finder.get(null, ' '), NOT_FOUND);
+  for (const [role, group] of [['editor', 'video-post-production'], ['editor', 'Writing'], ['Editor', null], ['Editor', 'Music'], ['', 'music']]) {
+    assert.equal(finder.get(role, group), undefined,
+      'musicindex ADR 0162 R-LANG-10 item 4: the core compares the text of a feed with the list. Send it to POST /roles/find.');
+  }
+  const done = Promise.all([finder.ask([VERA]), finder.ask([{ role: 'Field Recordist', group: null }])]);
+  await turn();
+  assert.deepEqual(sent.map((s) => s.credits), [[VERA, { role: 'Field Recordist', group: '' }]], 'The credits of one draw go in one request.');
+  sent[0].resolve([VERA_FOUND, NOT_FOUND]);
+  await done;
+  assert.deepEqual(finder.get(VERA.role, VERA.group), VERA_FOUND);
+  assert.deepEqual(finder.get('Field Recordist', ''), NOT_FOUND);
 });
 
-test('roleChoice gives the first group for a group that is not a group of the role', () => {
-  assert.equal(roleChoice('Editor', 'Music', LIST), 'Writing|Editor');
-  assert.equal(roleChoice('Editor', '', LIST), 'Writing|Editor');
+test('a credit has one open request, and a failed request can run again', async () => {
+  const { finder, sent, turn } = heldFinder();
+  const first = finder.ask([VERA]);
+  await turn();
+  const second = finder.ask([VERA]);
+  await turn();
+  assert.equal(sent.length, 1, 'ADR 0378 item 17: a second request for the same credit can fail after the first one passes. Use the open request.');
+  sent[0].reject(new Error('no connection'));
+  await assert.rejects(first);
+  await assert.rejects(second);
+  assert.equal(finder.get(VERA.role, VERA.group), undefined);
+  const third = finder.ask([VERA]);
+  await turn();
+  sent[1].resolve([VERA_FOUND]);
+  await third;
+  assert.deepEqual(finder.get(VERA.role, VERA.group), VERA_FOUND);
 });
 
-test('roleChoice gives other for a role not of the list and empty text for no role', () => {
-  assert.equal(roleChoice('Field Recordist', 'music', LIST), 'other');
-  assert.equal(roleChoice('', 'music', LIST), '');
-  assert.equal(roleChoice(null, null, LIST), '');
-  assert.equal(roleChoice('   ', null, LIST), '');
+test('the menu shows no entry of a different credit while the core has no answer', () => {
+  const picked = { key: creditKey('Vocalist', 'Music'), other: false };
+  assert.equal(menuChoice(VERA.role, VERA.group, undefined, picked), undefined,
+    'ADR 0378 item 17: the user must not add a role that the menu does not show. Fix menuChoice in crates/api/ui/roles.js.');
+  assert.equal(menuChoice(VERA.role, VERA.group, undefined, null), undefined);
+  assert.equal(menuChoice(VERA.role, VERA.group, VERA_FOUND, picked), 'Video Post-Production|Editor');
 });
 
-test('fromChoice gives the display names, and null for other', () => {
+test('the menu keeps "Other role…" for its own credit only', () => {
+  const typed = { key: creditKey('Bird caller', 'Music'), other: false };
+  assert.equal(menuChoice('Bird caller', 'Music', undefined, typed), 'other', 'The text field stays until the answer comes.');
+  const other = { key: creditKey('', ''), other: true };
+  assert.equal(menuChoice(null, null, NOT_FOUND, other), 'other');
+  assert.equal(menuChoice(VERA.role, VERA.group, VERA_FOUND, other), 'Video Post-Production|Editor',
+    'A selected person replaces the credit, so the menu shows the role of that person.');
+});
+
+test('roleChoice gives the entry that the core found', () => {
+  assert.equal(roleChoice('editor', found('Video Post-Production', 'Editor')), 'Video Post-Production|Editor',
+    'musicindex ADR 0162 R-LANG-10 item 4: the group video-post-production must not select Writing.');
+  assert.equal(roleChoice('Field Recordist', { choice: null, group: 'Music' }), 'other');
+  for (const role of ['', null, '   ']) assert.equal(roleChoice(role, NOT_FOUND), '');
+});
+
+test('fromChoice gives the feed values, and null for other', () => {
   assert.deepEqual(fromChoice('Music|Vocalist', LIST), { role: 'Vocalist', group: 'Music' });
   assert.deepEqual(fromChoice('Video Post-Production|Editor', LIST), { role: 'Editor', group: 'Video Post-Production' });
   assert.equal(fromChoice('other', LIST), null);
@@ -65,7 +123,33 @@ test('roleOptions omits the person group when no roles were supplied', () => {
 });
 
 test('roleSummary shows the role and the group of the menu', () => {
-  assert.equal(roleSummary('vocalist', null, LIST), 'Vocalist · Music');
+  assert.equal(roleSummary('vocalist', null, LIST, { ...found('Music', 'Vocalist'), group: null }), 'Vocalist · Music');
   assert.equal(roleSummary('Field Recordist', 'Cast', LIST), 'Field Recordist · Cast');
   assert.equal(roleSummary('', '', LIST), '');
+});
+
+test('the menu shows the names of the reader and keeps the English values', () => {
+  const options = roleOptions(SHOWN, [{ group: 'Writing', role: 'Editor' }]);
+  assert.deepEqual(options.groups[0].options, [['Writing|Editor', '[Editor] ([Writing])']]);
+  assert.equal(options.groups[1].label, '[Music]');
+  assert.deepEqual(options.groups[1].options[1], ['Music|Vocalist', '[Vocalist]'],
+    'musicindex ADR 0162 R-LANG-10 item 7: an option value holds only the feed value. Fix roleOptions in crates/api/ui/roles.js.');
+  assert.deepEqual(fromChoice(options.groups[1].options[1][0], SHOWN), { role: 'Vocalist', group: 'Music' });
+});
+
+test('roleSummary shows the names of the reader, and a role of the user as typed', () => {
+  assert.equal(roleSummary('editor', 'video-post-production', SHOWN, found('Video Post-Production', 'Editor')), '[Editor] · [Video Post-Production]');
+  assert.equal(roleSummary('Field Recordist', 'music', SHOWN, { choice: null, group: 'Music' }), 'Field Recordist · [Music]');
+  assert.equal(roleSummary('editor', 'video-post-production', SHOWN), 'editor · video-post-production', 'The line shows the text of the feed until the core answers.');
+  assert.equal(roleSummary('Field Recordist', 'Birds', SHOWN), 'Field Recordist · Birds');
+  assert.equal(roleSummary('editor', 'Birds', SHOWN, { ...found('Writing', 'Editor'), group: null }), '[Editor] · Birds',
+    'musicindex ADR 0162 R-LANG-10 item 6: a group that is not of the list shows as the feed gives it. Fix roleSummary in crates/api/ui/roles.js.');
+});
+
+test('the menu "Group" selects the group of the feed, also when the list does not have it', () => {
+  const list = SHOWN.map((g) => [g.name, g.shown]);
+  assert.deepEqual(groupChoice('video-post-production', SHOWN, { choice: null, group: 'Video Post-Production' }), { value: 'Video Post-Production', options: list });
+  assert.deepEqual(groupChoice('', SHOWN, NOT_FOUND), { value: '', options: list });
+  assert.deepEqual(groupChoice('Music', SHOWN, undefined), { value: 'Music', options: list }, 'A selected group is not a second option before the answer.');
+  assert.deepEqual(groupChoice(' Birds ', SHOWN, NOT_FOUND), { value: 'Birds', options: [...list, ['Birds', 'Birds']] });
 });

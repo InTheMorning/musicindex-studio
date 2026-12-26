@@ -1,165 +1,31 @@
-//! The role list of a credit (ADR 0112).
+//! The credit roles in a feed (ADR 0378 items 14 to 17).
 //!
-//! The core owns the list. The API gives it to the UI. The draft save uses it
-//! to write the group of a role (see `apply_role_group` in the pipeline).
+//! `musicindex_language::credit_roles` owns the role list and the names that
+//! a reader sees (musicindex ADR 0162 R-LANG-10). This module gives the form
+//! of a role in a feed. The draft save uses the list to write the group of a
+//! role (see `apply_role_group` in the pipeline).
 //!
-//! Source of the names: the group "Music" is the group of MSP 2.0. The other
-//! groups and roles are from `taxonomy.json` of the Podcast Taxonomy Project
-//! (podcast-namespace repository, commit
-//! `f593c5da3f6ef680cd80b92d96078795744dac0b`, license CC0 1.0). This file
-//! copies only the names of the groups and the roles.
+//! A feed can give a group with hyphens, for example `video-post-production`.
+//! `find_group` of the crate is the only comparison of a feed group with the
+//! list (R-LANG-10 item 4). The UI gets its result from [`find`].
 
-/// A group of roles.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RoleGroup {
-    /// The display name of the group.
-    pub name: &'static str,
-    /// The display names of the roles, in sequence.
-    pub roles: &'static [&'static str],
-}
+pub use musicindex_language::credit_roles::{find_group, groups, groups_of};
 
-const GROUPS: &[RoleGroup] = &[
-    RoleGroup {
-        name: "Music",
-        roles: &[
-            "Band",
-            "Vocalist",
-            "Guitarist",
-            "Bassist",
-            "Drummer",
-            "Keyboardist",
-            "Musician",
-        ],
-    },
-    RoleGroup {
-        name: "Creative Direction",
-        roles: &[
-            "Director",
-            "Assistant Director",
-            "Executive Producer",
-            "Senior Producer",
-            "Producer",
-            "Associate Producer",
-            "Development Producer",
-            "Creative Director",
-        ],
-    },
-    RoleGroup {
-        name: "Cast",
-        roles: &[
-            "Host",
-            "Co-Host",
-            "Guest Host",
-            "Guest",
-            "Voice Actor",
-            "Narrator",
-            "Announcer",
-            "Reporter",
-        ],
-    },
-    RoleGroup {
-        name: "Writing",
-        roles: &[
-            "Author",
-            "Editorial Director",
-            "Co-Writer",
-            "Writer",
-            "Songwriter",
-            "Guest Writer",
-            "Story Editor",
-            "Managing Editor",
-            "Script Editor",
-            "Script Coordinator",
-            "Researcher",
-            "Editor",
-            "Fact Checker",
-            "Translator",
-            "Transcriber",
-            "Logger",
-        ],
-    },
-    RoleGroup {
-        name: "Audio Production",
-        roles: &[
-            "Studio Coordinator",
-            "Technical Director",
-            "Technical Manager",
-            "Audio Engineer",
-            "Remote Recording Engineer",
-            "Post Production Engineer",
-        ],
-    },
-    RoleGroup {
-        name: "Audio Post-Production",
-        roles: &[
-            "Audio Editor",
-            "Sound Designer",
-            "Foley Artist",
-            "Composer",
-            "Theme Music",
-            "Music Production",
-            "Music Contributor",
-        ],
-    },
-    RoleGroup {
-        name: "Administration",
-        roles: &[
-            "Production Coordinator",
-            "Booking Coordinator",
-            "Production Assistant",
-            "Content Manager",
-            "Marketing Manager",
-            "Sales Representative",
-            "Sales Manager",
-        ],
-    },
-    RoleGroup {
-        name: "Visuals",
-        roles: &["Graphic Designer", "Cover Art Designer"],
-    },
-    RoleGroup {
-        name: "Community",
-        roles: &["Social Media Manager"],
-    },
-    RoleGroup {
-        name: "Misc.",
-        roles: &["Consultant", "Intern"],
-    },
-    RoleGroup {
-        name: "Video Production",
-        roles: &[
-            "Camera Operator",
-            "Lighting Designer",
-            "Camera Grip",
-            "Assistant Camera",
-        ],
-    },
-    RoleGroup {
-        name: "Video Post-Production",
-        roles: &["Editor", "Assistant Editor"],
-    },
-];
+use musicindex_language::Language;
+use musicindex_language::credit_roles::{RoleGroup, role_name};
+use serde::Serialize;
 
-/// The groups in sequence: "Music" first, then the groups of the taxonomy.
-#[must_use]
-pub fn groups() -> &'static [RoleGroup] {
-    GROUPS
-}
-
-fn same(a: &str, b: &str) -> bool {
-    a.trim().eq_ignore_ascii_case(b.trim())
-}
-
-/// The display names of the groups that hold `role`, in the sequence of the
-/// list. The comparison ignores case and the space at each end. A role that
-/// is not of the list gives an empty list.
-#[must_use]
-pub fn groups_of(role: &str) -> Vec<&'static str> {
-    GROUPS
-        .iter()
-        .filter(|g| g.roles.iter().any(|r| same(r, role)))
-        .map(|g| g.name)
-        .collect()
+/// The role of a feed for a sentence. `group` is the group in the feed.
+///
+/// An English sentence shows the role as the feed has it. The letter case of
+/// a listed role in English is an open choice of the operator (musicindex
+/// ADR 0162 R-LANG-10 item 4, task 381).
+pub(crate) fn shown_role(role: &str, group: Option<&str>, language: Language) -> String {
+    if language == Language::En {
+        role.to_owned()
+    } else {
+        role_name(role, group, language)
+    }
 }
 
 /// The form that Studio writes in a feed: lowercase text with no space at
@@ -183,10 +49,65 @@ pub(crate) fn normalize_role(role: Option<&str>) -> Option<String> {
     )
 }
 
-/// Whether `group` is `name`, with no regard to case and to the space at
-/// each end.
-pub(crate) fn is_group(group: &str, name: &str) -> bool {
-    same(group, name)
+/// The group of the list for a role with the group text of a feed. It is the
+/// group that the text names when that group holds the role, else the first
+/// group with the role (R-LANG-10 item 5). A role that is not of the list
+/// gives `None`.
+pub(crate) fn group_of_role(role: &str, group: &str) -> Option<&'static RoleGroup> {
+    let groups = groups_of(role);
+    let named = find_group(group);
+    groups
+        .iter()
+        .find(|entry| named.is_some_and(|named| named.name == entry.name))
+        .or_else(|| groups.first())
+        .copied()
+}
+
+/// The text that is equal for two groups with the same meaning.
+pub(crate) fn group_key(group: Option<&str>) -> Option<String> {
+    let group = group?;
+    find_group(group).map_or_else(
+        || normalize_role(Some(group)),
+        |entry| Some(entry.name.to_owned()),
+    )
+}
+
+/// The entry of the role menu for a credit. Both values are of the list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Choice {
+    /// The English name of the group.
+    pub group: &'static str,
+    /// The English name of the role.
+    pub role: &'static str,
+}
+
+/// What the list has for the role and the group of a credit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Found {
+    /// The entry of the role menu. `None` for a role that is not of the list.
+    pub choice: Option<Choice>,
+    /// The English name of the group that the feed text names.
+    pub group: Option<&'static str>,
+}
+
+/// Find the role and the group of a credit in the list.
+#[must_use]
+pub fn find(role: &str, group: &str) -> Found {
+    let wanted = normalize_role(Some(role));
+    let choice = group_of_role(role, group).and_then(|entry| {
+        let role = entry
+            .roles
+            .iter()
+            .find(|role| normalize_role(Some(role.name)) == wanted)?;
+        Some(Choice {
+            group: entry.name,
+            role: role.name,
+        })
+    });
+    Found {
+        choice,
+        group: find_group(group).map(|entry| entry.name),
+    }
 }
 
 #[cfg(test)]
@@ -194,42 +115,49 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_list_has_the_music_group_and_each_role_of_the_taxonomy() {
-        let all = groups();
+    fn a_role_in_a_sentence_uses_the_feed_group_and_keeps_an_unknown_role() {
+        assert_eq!(shown_role("vocalist", None, Language::En), "vocalist");
         assert_eq!(
-            all[0].name, "Music",
-            "ADR 0112 item 1: the group Music must be first in the list. Move it to the start of GROUPS."
+            shown_role("Field Recordist", Some("music"), Language::Fr),
+            "Field Recordist"
         );
-        assert_eq!(
-            all.len(),
-            12,
-            "ADR 0112 item 1: the list must have Music and the 11 groups of taxonomy.json. Compare GROUPS with the file at the commit that roles.rs names."
-        );
-        let taxonomy: usize = all[1..].iter().map(|g| g.roles.len()).sum();
-        assert_eq!(
-            taxonomy, 63,
-            "ADR 0112 context: taxonomy.json has 63 roles. Compare GROUPS with the file at the commit that roles.rs names."
-        );
-        assert_eq!(all[0].roles.len(), 7);
-        for role in ["Songwriter", "Composer", "Cover Art Designer", "Vocalist"] {
-            assert!(
-                !groups_of(role).is_empty(),
-                "ADR 0112 item 1: the role {role} must be in the list. Add it to GROUPS."
+        for group in groups_of("editor") {
+            let role = group.roles.iter().find(|role| role.name == "Editor");
+            assert_eq!(
+                Some(shown_role("editor", Some(&wire(group.name)), Language::Fr)),
+                role.map(|role| role.shown_name(Language::Fr)),
+                "musicindex ADR 0162 R-LANG-10 item 5: the feed group selects the name of Editor. Give the group to role_name."
             );
         }
     }
 
     #[test]
-    fn editor_is_in_two_groups() {
-        assert_eq!(groups_of("Editor"), ["Writing", "Video Post-Production"]);
-        assert_eq!(groups_of("  editor "), ["Writing", "Video Post-Production"]);
+    fn a_group_with_hyphens_or_no_period_finds_its_menu_entry() {
+        let video = Some("Video Post-Production");
+        for text in ["video-post-production", "video  post production "] {
+            let found = find(" editor ", text);
+            assert_eq!(
+                (found.choice.map(|choice| choice.group), found.group),
+                (video, video),
+                "musicindex ADR 0162 R-LANG-10 item 4: use find_group of musicindex-lib for {text}."
+            );
+        }
+        assert_eq!(find("Field Recordist", "misc").group, Some("Misc."));
+        assert_eq!(find("Field Recordist", "misc").choice, None);
+        let first = find("editor", "Birds");
+        assert_eq!(first.choice.map(|choice| choice.group), Some("Writing"));
+        assert_eq!(first.group, None);
     }
 
     #[test]
-    fn a_role_is_matched_with_no_regard_to_case_and_an_unknown_role_has_no_group() {
-        assert_eq!(groups_of("vOcAlIsT"), ["Music"]);
-        assert_eq!(groups_of("Field Recordist").len(), 0);
-        assert_eq!(groups_of("").len(), 0);
+    fn two_forms_of_a_group_have_the_same_key() {
+        assert_eq!(
+            group_key(Some("audio-production")),
+            group_key(Some("Audio Production"))
+        );
+        assert_eq!(group_key(Some(" My  Group")), group_key(Some("my group")));
+        assert_ne!(group_key(Some("writing")), group_key(Some("music")));
+        assert_eq!(group_key(Some(" ")), None);
     }
 
     #[test]

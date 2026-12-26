@@ -17,6 +17,7 @@ use crate::musicindex::IndexPresence;
 use crate::outside::{self, LastWrittenMove};
 use crate::pipeline::{self, PipelineError, PipelineErrorKind};
 use crate::publisher::{self, PublisherError};
+use crate::text::Language;
 use crate::text::{self, Value};
 
 /// Step 1 of ADR 0131 item 6: the feed asks to be removed. The answer comes
@@ -321,6 +322,7 @@ pub fn delete_names(
     collection: &Collection,
     library: &Library,
     id: FeedId,
+    language: Language,
 ) -> Result<DeleteNames, PublisherError> {
     let row = collection.feed(id)?;
     let (Some(connector_id), Some(path)) = (row.connector_id, row.path.clone()) else {
@@ -330,7 +332,7 @@ pub fn delete_names(
         )
         .into());
     };
-    let host_name = collection.connector(connector_id)?.name;
+    let host_name = collection.connector(connector_id)?.shown_name(language);
     let file_name = path.rsplit_once('/').map_or(path.as_str(), |(_, n)| n);
     let confirm_text = row
         .title

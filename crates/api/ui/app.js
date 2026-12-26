@@ -61,7 +61,7 @@ import { SignerConnect } from './signer.js';
 import { dropHandlers, watchFileDrags, accountDropResult } from './filedrop.js';
 import { badValuesView, guidText, guidTextKey, reviewCheckToken, reviewGuidBlocked } from './review.js';
 import { useDraft, clearHistories } from './draft.js';
-import { roleChoice, fromChoice, roleOptions, rolePlaceholder, otherRole, otherHint, noRoleHint } from './roles.js';
+import { NOT_FOUND, creditKey, roleFinder, menuChoice, fromChoice, roleOptions, groupChoice, rolePlaceholder, otherRole, otherHint, noRoleHint } from './roles.js';
 import { RETRY_DELAYS, findUpload, missingParts, partCount, partRange, receivedBytes } from './upload.js';
 import { canTryAgain, errorStep, noticeParts, pageError, retryHelps, writeFailParts } from './errors.js';
 import {
@@ -1692,7 +1692,7 @@ export function ChoiceSelect({ id, label, value, options, placeholder, hint, onC
   </div>`;
 }
 
-// The role list of the core. The UI reads it one time for each page load and
+// The role list of musicindex-lib, from the core (ADR 0378 item 14). The UI reads it one time for each page load and
 // keeps it in memory (ADR 0112). A failed read gives an empty list, and the
 // menu then offers only "Other role…".
 let roleListRequest = null;
@@ -1700,7 +1700,7 @@ export function useRoleList() {
   const [list, setList] = useState(null);
   useEffect(() => {
     if (roleListRequest === null) {
-      roleListRequest = api('/roles').then((r) => r.groups, () => { roleListRequest = null; return []; });
+      roleListRequest = api('/roles').then((r) => { foundRoles.addList(r.groups); return r.groups; }, () => { roleListRequest = null; return []; });
     }
     let live = true;
     roleListRequest.then((groups) => { if (live) setList(groups); });
@@ -1709,9 +1709,28 @@ export function useRoleList() {
   return list;
 }
 
+const foundRoles = roleFinder(async (credits) => (await api('/roles/find', { method: 'POST', body: { credits } })).found);
+
+// Gives the function that finds a role and a group in the role list. Its
+// result is `undefined` until the core answers. After a failed request, each
+// unknown credit shows as "Other role…" with the text of the feed.
+export function useFoundRoles(credits, list) {
+  const [, setAnswers] = useState(0);
+  const [failed, setFailed] = useState(null);
+  const missing = list && list.length > 0 ? credits.filter((c) => foundRoles.get(c.role, c.group) === undefined) : [];
+  const asked = missing.map((c) => creditKey(c.role, c.group)).join();
+  useEffect(() => {
+    if (missing.length === 0) return undefined;
+    let live = true;
+    foundRoles.ask(missing).then(() => { if (live) setAnswers((n) => n + 1); }, () => { if (live) setFailed(asked); });
+    return () => { live = false; };
+  }, [asked]);
+  return (role, group) => foundRoles.get(role, group) ?? (failed === asked || (list && list.length === 0) ? NOT_FOUND : undefined);
+}
+
 // The role of a credit, or the usual role of a person: a menu of the role
 // list, then "Other role…" with a text field and a group menu (ADR 0112).
-// `onChange(role, group)` gets the display names, or empty text. The text of
+// `onChange(role, group)` gets the feed values, or empty text. The text of
 // "Other role" goes to `onChange` when the field loses the focus, as the
 // other text fields do. `hint` replaces the hint of an empty role. `status`
 // is an optional `{ text, error }` below the menu.
@@ -1719,17 +1738,22 @@ export function useRoleList() {
 // gives it, because only the editor knows the changed place.
 export function RoleMenu({ id, label = t('app-role'), role, group, hint, status, pending = false, changed = false, mark = null, creditRoles = [], onChange }) {
   const list = useRoleList();
-  const [otherPicked, setOtherPicked] = useState(false);
+  const [own, setOwn] = useState(null);
   const [otherText, setOtherText] = useState(role ?? '');
   useEffect(() => { setOtherText(role ?? ''); }, [role]);
-  if (list === null) return html`<${ChoiceSelect} id=${id} label=${label} value="" placeholder=${t('app-loading-the-roles')} options=${[]} onChange=${() => {}} />`;
-  const choice = otherPicked ? 'other' : roleChoice(role, group, list);
+  const found = useFoundRoles([{ role, group }], list)(role, group);
+  const choice = menuChoice(role, group, found, own);
+  if (list === null || choice === undefined) return html`<${ChoiceSelect} id=${id} label=${label} value="" placeholder=${t('app-loading-the-roles')} options=${[]} onChange=${() => {}} />`;
   const options = roleOptions(list, creditRoles);
+  const groups = groupChoice(group, list, found);
+  const give = (nextRole, nextGroup, other = own !== null && own.other) => {
+    setOwn({ key: creditKey(nextRole, nextGroup), other });
+    onChange(nextRole, nextGroup);
+  };
   const pick = (value) => {
-    setOtherPicked(value === 'other');
-    if (value === 'other') return onChange('', group ?? '');
+    if (value === 'other') return give('', group ?? '', true);
     const picked = fromChoice(value, list);
-    onChange(picked ? picked.role : '', picked ? picked.group : '');
+    give(picked ? picked.role : '', picked ? picked.group : '', false);
   };
   return html`<div class=${`field${changed ? ' changed-field' : ''}`}>
       <label for=${id}>${label}</label>
@@ -1746,9 +1770,9 @@ export function RoleMenu({ id, label = t('app-role'), role, group, hint, status,
       </div>
     </div>
     ${choice === 'other' && html`<${Field} id=${`${id}-other`} label=${t('app-other-role')} hint=${otherHint()} value=${otherText}
-      onInput=${(e) => setOtherText(e.target.value)} onChange=${(e) => onChange(e.target.value, group ?? '')} />
-      <${ChoiceSelect} id=${`${id}-group`} label=${t('app-group')} value=${group ?? ''} placeholder=${t('app-no-group')}
-        options=${list.map((g) => [g.name, g.name])} onChange=${(value) => onChange(role ?? '', value)} />`}`;
+      onInput=${(e) => setOtherText(e.target.value)} onChange=${(e) => give(e.target.value, group ?? '')} />
+      <${ChoiceSelect} id=${`${id}-group`} label=${t('app-group')} value=${groups.value} placeholder=${t('app-no-group')}
+        options=${groups.options} onChange=${(value) => give(role ?? '', value)} />`}`;
 }
 
 // The first choice is the type of the host. The form below it follows the

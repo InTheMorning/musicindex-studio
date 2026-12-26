@@ -33,7 +33,7 @@ An account archive moves the collection, library and host secrets between server
 ### Desktop Folders And Start
 
 9. The default data folder holds each collection in `collections/{folder}/`. The file `collections.json` gives the names and identifies the open collection. Studio opens that collection at start. If an existing list has no `main` entry, Studio creates no new `collections/main/`.
-10. The first collection starts in `collections/main/` with the name "Main collection". On a new installation, it is empty. If Studio starts with the earlier layout, it moves the existing collection to this folder. The same rules apply to each collection. The user can rename or delete "Main collection" as items 17 and 20 specify.
+10. The first collection starts in `collections/main/` with the name "Main collection". The stored name stays in English. While the user does not change it, Studio shows it in the language of the request. On a new installation, it is empty. If Studio starts with the earlier layout, it moves the existing collection to this folder. The same rules apply to each collection. The user can rename or delete "Main collection" as items 17 and 20 specify.
 11. Studio holds the data folder lock and makes one rename for each top-level entry of the collection. It updates stored absolute paths into the moved data. If the move fails, Studio stops the start and shows a message. Studio deletes nothing. The next start completes an interrupted move.
 12. `--data-dir` opens that folder as one collection, with no move or collection list. The app keeps the selection for window close in the default data folder. See [ADR 0376](0376-shell-navigation-and-page-fit.md) item 131.
 

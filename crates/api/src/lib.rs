@@ -464,6 +464,7 @@ fn workspace_router_with_shared(
             get(people::linked_page_changes).post(people::save_linked_page_changes),
         )
         .route("/roles", get(people::list_roles))
+        .route("/roles/find", post(people::find_roles))
         .route("/people/export", get(people::export_people))
         .route("/people/suggestions", get(people::list_suggestions))
         .route("/people/match", get(people::person_for_name))

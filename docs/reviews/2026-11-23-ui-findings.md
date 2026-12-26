@@ -3282,3 +3282,12 @@ Cause: with two buttons, the dialog plugin gives the label of the second button 
 Status: corrected on 2026-12-26. The question has the third button "Cancel" ([ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) item 131). "Cancel", Escape and the close button store nothing, and the window stays open. The same window check proved it on Linux. No check ran on Windows or macOS. The source of the dialog library gives the correct result for Windows. It does not prove the result of Escape on macOS, so a check on a Mac is necessary.
 
 Operator choice, open: the question has three buttons and not two.
+
+### Finding 241: a new person from a credit gets a role with no group
+
+Status: open. It is not a part of task 381.
+
+`make_person` in `crates/core/src/people.rs` takes the most frequent role of the selected credits. It does not
+take the group. For the role "Editor" with the group "video post-production", the person has the usual role "editor"
+and no usual group. A subsequent credit of that person then gets the group "writing", because it is the first group
+with that role. The correction keeps the group of the selected role.

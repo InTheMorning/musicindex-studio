@@ -25,6 +25,7 @@ use studio_core::connector::{
     self, ConnectorErrorKind, LocalFolder, S3Bucket, S3Config, S3Credentials, S3UrlStyle,
     SftpConfig, SftpCredentials, SftpHost, SftpLogin,
 };
+use studio_core::default_name::DefaultName;
 use studio_core::discover::{FailKind, PublicFeed, ReadFailure};
 use studio_core::download;
 use studio_core::feed::{Entry, Feed, Recipient};
@@ -601,13 +602,19 @@ fn check_add_test(test: &studio_core::host_test::HostTest, kind: &str) -> Result
     Ok(())
 }
 
+/// A file host with the name that the reader sees.
+fn shown_connector(row: &ConnectorRow, language: Language) -> Result<Value, ApiError> {
+    let mut value = to_json(row)?.0;
+    value["name"] = row.shown_name(language).into();
+    Ok(value)
+}
+
 fn connector_row_json(
     w: &Workspace,
     row: &ConnectorRow,
     language: Language,
 ) -> Result<Value, ApiError> {
-    let mut value =
-        serde_json::to_value(row).map_err(|error| ApiError::internal(error.to_string()))?;
+    let mut value = shown_connector(row, language)?;
     let test = w.collection.connector_test(row.id)?;
     value["last_test"] = to_json(test.map(|test| test.in_language(language)))?.0;
     value["written_feed_count"] =
@@ -1589,7 +1596,7 @@ pub(crate) async fn add_connector(
             NewConnector::Sftp(body) => return add_sftp_connector(w, &body, language),
             NewConnector::Nsite(body) => return add_nsite_connector(w, &body, language),
             NewConnector::Blossom(body) => return add_blossom_connector(w, &body, language),
-            NewConnector::Temporary {} => return add_temporary_connector(w),
+            NewConnector::Temporary {} => return add_temporary_connector(w, language),
             NewConnector::Manual {
                 name,
                 keeps_address_on_replace,
@@ -1714,7 +1721,10 @@ fn folder_address_env<'a>(
 
 /// Add the temporary area of a server (ADR 0122 items 3 and 9). The
 /// account has one area only. The folder is made with the workspace.
-fn add_temporary_connector(w: &Workspace) -> Result<(StatusCode, Json<Value>), ApiError> {
+fn add_temporary_connector(
+    w: &Workspace,
+    language: Language,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
     if w.rules.is_none() {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
@@ -1733,10 +1743,14 @@ fn add_temporary_connector(w: &Workspace) -> Result<(StatusCode, Json<Value>), A
             "the account has a temporary area already",
         ));
     }
-    let id = w
-        .collection
-        .add_connector(connector::TEMPORARY_KIND, "Temporary area", "{}", None)?;
-    Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?))
+    let id = w.collection.add_connector(
+        connector::TEMPORARY_KIND,
+        DefaultName::TemporaryArea.stored(),
+        "{}",
+        None,
+    )?;
+    let row = w.collection.connector(id)?;
+    Ok((StatusCode::CREATED, Json(shown_connector(&row, language)?)))
 }
 
 /// The refusal of a function of the desktop only (ADR 0204 items 46 and 47).
@@ -2103,6 +2117,7 @@ fn change_host_layout(
     w: &Workspace,
     id: ConnectorId,
     layout: &studio_core::host_layout::Layout,
+    language: Language,
 ) -> ApiResult {
     use studio_core::host_layout;
     host_layout::check_change(&w.collection, id, layout).map_err(layout_change_error)?;
@@ -2189,7 +2204,7 @@ fn change_host_layout(
             &json!({"host":id.0,"previous":previous}),
         )?;
         host_layout::select(&w.collection, id, layout).map_err(layout_change_error)?;
-        Ok(Json(change_set_json(w, &set)))
+        Ok(Json(change_set_json(w, &set, language)))
     })
 }
 
@@ -2284,6 +2299,7 @@ pub(crate) struct KeepConnector {
 /// Keep the files of an area without a time limit (ADR 0360 item 9).
 pub(crate) async fn keep_connector(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Path(id): Path<i64>,
     Json(body): Json<KeepConnector>,
 ) -> ApiResult {
@@ -2307,7 +2323,7 @@ pub(crate) async fn keep_connector(
                 text::message("error-temporary-host-expired", &[]),
             ));
         }
-        let name = body.name.trim();
+        let name = DefaultName::TemporaryArea.to_store(body.name.trim(), language);
         if name.is_empty() {
             return Err(invalid_config(text::message("error-host-name", &[])));
         }
@@ -2322,8 +2338,11 @@ pub(crate) async fn keep_connector(
         }
         config["kept"] = Value::Bool(true);
         w.collection
-            .keep_temporary_connector(id, name, &config.to_string())?;
-        to_json(w.collection.connector(id)?)
+            .keep_temporary_connector(id, &name, &config.to_string())?;
+        Ok(Json(shown_connector(
+            &w.collection.connector(id)?,
+            language,
+        )?))
     })
     .await
 }
@@ -2333,8 +2352,13 @@ pub(crate) async fn keep_connector(
 ///
 /// A folder, S3 or SFTP host with written feeds keeps its public address.
 /// An invalid public address gives 422 `invalid_address`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "each changed field of a file host has its own check"
+)]
 pub(crate) async fn update_connector(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Path(id): Path<i64>,
     Json(body): Json<UpdateConnector>,
 ) -> ApiResult {
@@ -2368,7 +2392,7 @@ pub(crate) async fn update_connector(
             ));
         }
         if let Some(layout) = &body.folder_layout {
-            return change_host_layout(w, id, layout);
+            return change_host_layout(w, id, layout, language);
         }
         // The new host key is checked first, so that a refusal changes nothing.
         if let Some(host_key) = &body.host_key {
@@ -2409,11 +2433,16 @@ pub(crate) async fn update_connector(
             connector_base_url(base_url)?;
         }
         if let Some(name) = &body.name {
-            w.collection.set_connector_name(id, name)?;
+            if row.kind == connector::TEMPORARY_KIND {
+                let name = DefaultName::TemporaryArea.to_store(name, language);
+                w.collection.set_connector_name(id, &name)?;
+            } else {
+                w.collection.set_connector_name(id, name)?;
+            }
         }
         let mut linked = Vec::new();
         if let Some(base_url) = &body.base_url {
-            if let Some(mut review) = connector_address_move(w, &row, base_url)? {
+            if let Some(mut review) = connector_address_move(w, &row, base_url, language)? {
                 put_linked_feeds(&mut review, &[]);
                 return Ok(Json(review));
             }
@@ -2439,7 +2468,7 @@ pub(crate) async fn update_connector(
                 w.sync_grant_vaults();
             }
         }
-        let Json(mut data) = to_json(w.collection.connector(id)?)?;
+        let mut data = shown_connector(&w.collection.connector(id)?, language)?;
         if body.base_url.is_some() {
             put_linked_feeds(&mut data, &linked_feed_rows(&w.collection, linked)?);
         }
@@ -2456,6 +2485,7 @@ fn connector_address_move(
     w: &Workspace,
     row: &ConnectorRow,
     base_url: &str,
+    language: Language,
 ) -> Result<Option<Value>, ApiError> {
     let Some(new_url) = connector_base_url(base_url)? else {
         return Ok(None);
@@ -2493,7 +2523,7 @@ fn connector_address_move(
             &operation,
             &ids,
         )?;
-        Ok(Some(change_set_json(w, &set)))
+        Ok(Some(change_set_json(w, &set, language)))
     })
 }
 
@@ -3179,7 +3209,11 @@ pub(crate) async fn feed_copy_preview(
             studio_core::outside::host_for_address(&connectors, &url).is_some(),
             query
                 .connector_id
-                .map(|id| w.collection.connector(ConnectorId(id)).map(|row| row.name))
+                .map(|id| {
+                    w.collection
+                        .connector(ConnectorId(id))
+                        .map(|row| row.shown_name(language))
+                })
                 .transpose()?,
         ))
     })
@@ -4013,6 +4047,7 @@ pub(crate) struct OutsideQuery {
 /// With `local=true`, the route gives only the stored last write and makes no network request.
 pub(crate) async fn outside_check(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Path(id): Path<i64>,
     Query(query): Query<OutsideQuery>,
 ) -> ApiResult {
@@ -4028,10 +4063,15 @@ pub(crate) async fn outside_check(
         })
         .await;
     }
-    outside_full_check(shared, id, query.index).await
+    outside_full_check(shared, id, query.index, language).await
 }
 
-async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiResult {
+async fn outside_full_check(
+    shared: Shared,
+    id: FeedId,
+    ask_index: bool,
+    language: Language,
+) -> ApiResult {
     let (enabled, row, web, index, last_move, mut last_write, hidden) =
         blocking(Arc::clone(&shared), move |w| {
             let enabled = outside::is_on(&w.collection)?;
@@ -4107,7 +4147,7 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
         };
         let index_is_move_source =
             outside::index_is_move_source(reads.index_url.as_deref(), last_move.as_ref());
-        let new_host = result_new_host(w, &result);
+        let new_host = result_new_host(w, &result, language);
         Ok(Json(json!({
             "enabled": true,
             "hidden": files_feed(w, id)?.is_some_and(|feed| feed.hidden()),
@@ -4251,7 +4291,11 @@ fn outside_apply_result(
     }
 }
 
-fn result_new_host(w: &Workspace, result: &outside::OutsideResult) -> Option<String> {
+fn result_new_host(
+    w: &Workspace,
+    result: &outside::OutsideResult,
+    language: Language,
+) -> Option<String> {
     let outside::OutsideResult::Moved { url } = result else {
         return None;
     };
@@ -4260,7 +4304,7 @@ fn result_new_host(w: &Workspace, result: &outside::OutsideResult) -> Option<Str
     connectors
         .into_iter()
         .find(|row| row.id == connector_id)
-        .map(|row| row.name)
+        .map(|row| row.shown_name(language))
 }
 
 /// `POST /feeds/{id}/outside/keep`: "Keep This File Host" (ADR 0259 item 4).
@@ -5671,7 +5715,7 @@ fn credit_response(
         "credits": credits,
         "notice": notice,
         "change_set_id": set.as_ref().map(|set| set.id),
-        "change_set": set.as_ref().map(|set| change_set_json(w, set)),
+        "change_set": set.as_ref().map(|set| change_set_json(w, set, language)),
     })))
 }
 
@@ -5830,7 +5874,7 @@ pub(crate) async fn add_artist_releases(
             "listed": result.listed,
             "notice": notice,
             "change_set_id": set.as_ref().map(|set| set.id),
-            "change_set": set.as_ref().map(|set| change_set_json(w, set)),
+            "change_set": set.as_ref().map(|set| change_set_json(w, set, language)),
         })))
     })
     .await
@@ -5922,7 +5966,7 @@ pub(crate) async fn change_page(
         response["change_set_id"] = json!(set.as_ref().map(|set| set.id));
         response["change_set"] = set
             .as_ref()
-            .map_or(Value::Null, |set| change_set_json(w, set));
+            .map_or(Value::Null, |set| change_set_json(w, set, language));
         Ok(Json(response))
     })
     .await
@@ -5974,11 +6018,14 @@ pub(crate) async fn preview_page_change(
 }
 
 /// Put back the last Catalog change through the core (ADR 0254 item 37).
-pub(crate) async fn undo_catalog(State(shared): State<Shared>) -> ApiResult {
+pub(crate) async fn undo_catalog(
+    State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
+) -> ApiResult {
     blocking(shared, move |w| {
         let set = change_set::undo_catalog_step(&w.collection)?;
         Ok(Json(
-            json!({ "change_set": set.as_ref().map(|set| change_set_json(w, set)) }),
+            json!({ "change_set": set.as_ref().map(|set| change_set_json(w, set, language)) }),
         ))
     })
     .await
@@ -7605,6 +7652,7 @@ fn temporary_upload_session(
     host: &studio_core::collection::ConnectorRow,
     base: &str,
     also: Option<&str>,
+    language: Language,
 ) -> ApiResult {
     let id = feed.id;
     let host_id = host.id;
@@ -7643,7 +7691,7 @@ fn temporary_upload_session(
         .transpose()?;
     Ok(Json(json!({
         "keeps_names": true, "temporary": true, "folder_upload": true,
-        "public_address": base, "connector_id": host_id, "host_name": host.name,
+        "public_address": base, "connector_id": host_id, "host_name": host.shown_name(language),
         "zip_ticket": zip_ticket,
         "rows": files.iter().map(folder_upload_row).collect::<Vec<_>>(),
         "feed": { "path": feed.path },
@@ -7651,8 +7699,13 @@ fn temporary_upload_session(
 }
 
 /// Give the rows of the upload session and the download tickets.
+#[expect(
+    clippy::too_many_lines,
+    reason = "the session answer has one block for each kind of file host"
+)]
 pub(crate) async fn get_manual_upload_session(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     saved: Option<axum::Extension<crate::SavedExports>>,
     reveal: Option<axum::Extension<crate::FolderReveal>>,
     Path(id): Path<i64>,
@@ -7666,7 +7719,14 @@ pub(crate) async fn get_manual_upload_session(
         if let Some(host_id) = feed.connector_id {
             let host = w.collection.connector(host_id)?;
             if let Some(base) = manual_upload::temporary_base(&host) {
-                return temporary_upload_session(w, &feed, &host, &base, query.with.as_deref());
+                return temporary_upload_session(
+                    w,
+                    &feed,
+                    &host,
+                    &base,
+                    query.with.as_deref(),
+                    language,
+                );
             }
             if host.kind == "local" {
                 let config: serde_json::Value = serde_json::from_str(&host.config).map_err(|error| ApiError::internal(error.to_string()))?;
@@ -7683,7 +7743,7 @@ pub(crate) async fn get_manual_upload_session(
                 return Ok(Json(json!({ "keeps_names": true, "local": true, "save_folder": root, "show_folder": reveal.is_some(), "folder_path": path,
                     "public_address": config.get("base_url"), "connector_id": host_id,
                     "folder_upload": manual_upload::folder_destination(&w.collection, &hosts, id)?.is_some(),
-                    "host_name": host.name,
+                    "host_name": host.shown_name(language),
                     "rows": files.iter().map(folder_upload_row).collect::<Vec<_>>(),
                     "feed": { "path": feed.path } })));
             }
@@ -9862,8 +9922,8 @@ pub(crate) async fn add_operation(
 struct Stay {
     name: String,
     reason: &'static str,
-    /// The name of the file host, for a file that is gone from it.
-    host: Option<String>,
+    /// The file host, for a file that is gone from it.
+    host: Option<ConnectorRow>,
 }
 
 impl Stay {
@@ -9921,9 +9981,8 @@ fn gone_stay(w: &Workspace, hosts: &Hosts, file: &LibraryFile) -> Result<Option<
     let Some(host) = download::gone_from_host(&w.collection, hosts, file)? else {
         return Ok(None);
     };
-    let name = w.collection.connector(host)?.name;
     Ok(Some(Stay {
-        host: Some(name),
+        host: Some(w.collection.connector(host)?),
         ..Stay::new(&file.path, "gone_from_host")
     }))
 }
@@ -10278,7 +10337,7 @@ fn files_that_stay(w: &Workspace, hosts: &Hosts, feed_row: &FeedRow) -> Result<u
     )
 }
 
-fn release_move_json(plan: &ReleaseMovePlan) -> Value {
+fn release_move_json(plan: &ReleaseMovePlan, language: Language) -> Value {
     let part = |select: &dyn Fn(&FileMove) -> bool| {
         let chosen: Vec<&FileMove> = plan.files.iter().filter(|f| select(f)).collect();
         json!({
@@ -10312,7 +10371,7 @@ fn release_move_json(plan: &ReleaseMovePlan) -> Value {
         "on_target": plan.on_target,
         "from_connector_ids": from,
         "from_library": plan.library_count(),
-        "stays": plan.stays.iter().map(|s| json!({ "name": s.name, "reason": s.reason, "host": s.host })).collect::<Vec<_>>(),
+        "stays": plan.stays.iter().map(|s| json!({ "name": s.name, "reason": s.reason, "host": s.host.as_ref().map(|host| host.shown_name(language)) })).collect::<Vec<_>>(),
         "default_changes": plan.default_changes,
         "new_files": plan.unwritten.len(),
         "nothing_to_move": !plan.feed_moves && !plan.moves_files() && !plan.default_changes,
@@ -10331,6 +10390,7 @@ pub(crate) struct MovePlanQuery {
 /// The plan of "Move This Release…" (ADR 0148 items 1 to 3).
 pub(crate) async fn release_move_plan_route(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Path(id): Path<i64>,
     Query(query): Query<MovePlanQuery>,
 ) -> ApiResult {
@@ -10339,7 +10399,7 @@ pub(crate) async fn release_move_plan_route(
         let feed_row = w.collection.feed(FeedId(id))?;
         let plan = release_move_plan(w, &hosts, &feed_row, ConnectorId(query.connector_id))?
             .limited(query.what);
-        Ok(Json(release_move_json(&plan)))
+        Ok(Json(release_move_json(&plan, language)))
     })
     .await
 }
@@ -10556,6 +10616,7 @@ fn plan_from_host(
 /// 16 to 19).
 pub(crate) async fn move_all_releases(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<MoveAllReleases>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     blocking(shared, move |w| {
@@ -10620,7 +10681,10 @@ pub(crate) async fn move_all_releases(
             &operation,
             &feed_ids,
         )?;
-        Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))
+        Ok((
+            StatusCode::CREATED,
+            Json(change_set_json(w, &set, language)),
+        ))
     })
     .await
 }
@@ -12140,7 +12204,7 @@ fn catalog_review_json(
     set: &change_set::ChangeSet,
     language: Language,
 ) -> Result<Value, ApiError> {
-    let mut value = change_set_json(w, set);
+    let mut value = change_set_json(w, set, language);
     if !matches!(set.operation, RecipientOperation::Catalog) {
         return Ok(value);
     }
@@ -12219,10 +12283,45 @@ fn catalog_review_json(
     Ok(value)
 }
 
+/// The operation of a change set. A move keeps the stored names of its file
+/// hosts, and the default name of a temporary area shows as a text.
+fn shown_operation(
+    w: &Workspace,
+    operation: &RecipientOperation,
+    language: Language,
+) -> RecipientOperation {
+    let mut shown = operation.clone();
+    if let RecipientOperation::MoveReleases {
+        from,
+        from_name,
+        to,
+        to_name,
+        ..
+    } = &mut shown
+    {
+        for (id, name) in [(*from, from_name), (*to, to_name)] {
+            // A deleted file host has no row. Only an area has this name
+            // without a decision of the user.
+            let is_area = w
+                .collection
+                .connector(ConnectorId(id))
+                .map_or(true, |row| row.kind == connector::TEMPORARY_KIND);
+            if is_area {
+                *name = DefaultName::TemporaryArea.shown(name, language);
+            }
+        }
+    }
+    shown
+}
+
 /// The JSON of a change set: the operation, the recipient and each feed
 /// with its outcome. `blocked` is the cause why Studio cannot write a
 /// changed feed now, or null.
-pub(crate) fn change_set_json(w: &Workspace, set: &change_set::ChangeSet) -> Value {
+pub(crate) fn change_set_json(
+    w: &Workspace,
+    set: &change_set::ChangeSet,
+    language: Language,
+) -> Value {
     let new_person_feed = match &set.operation {
         RecipientOperation::LinkPersonFeed { target, .. } if target.new => target.feed_id,
         _ => None,
@@ -12270,7 +12369,7 @@ pub(crate) fn change_set_json(w: &Workspace, set: &change_set::ChangeSet) -> Val
         "id": set.id,
         "made_at": set.made_at,
         "recipient": set.recipient,
-        "operation": set.operation,
+        "operation": shown_operation(w, &set.operation, language),
         "person_id": set.person.map(|p| p.0),
         "open": set.is_open(),
         "catalog_steps": set.catalog_steps,
@@ -12294,6 +12393,7 @@ pub(crate) struct NewChangeSet {
 /// of the address or of the name (item 12).
 pub(crate) async fn make_change_set(
     State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
     Json(body): Json<NewChangeSet>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     blocking(shared, move |w| {
@@ -12354,7 +12454,10 @@ pub(crate) async fn make_change_set(
                 &feed_ids,
             )?
         };
-        Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))
+        Ok((
+            StatusCode::CREATED,
+            Json(change_set_json(w, &set, language)),
+        ))
     })
     .await
 }
@@ -12494,11 +12597,14 @@ fn check_lnaddress(
 }
 
 /// The open change sets, the oldest first.
-pub(crate) async fn list_change_sets(State(shared): State<Shared>) -> ApiResult {
-    blocking(shared, |w| {
+pub(crate) async fn list_change_sets(
+    State(shared): State<Shared>,
+    RequestLanguage(language): RequestLanguage,
+) -> ApiResult {
+    blocking(shared, move |w| {
         let sets: Vec<Value> = change_set::change_sets(&w.collection)?
             .iter()
-            .map(|set| change_set_json(w, set))
+            .map(|set| change_set_json(w, set, language))
             .collect();
         Ok(Json(json!(sets)))
     })

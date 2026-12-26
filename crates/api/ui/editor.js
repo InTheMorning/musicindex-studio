@@ -11,7 +11,7 @@ import { html, useState, useEffect, useRef, createContext, useContext } from './
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, cancelOnEnter, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, fullFileHint, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, mergeTitle, mergeIntro, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice, diffHasWork, sameDraftText } from './review.js';
-import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
+import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, useFoundRoles, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
 import { cannotOpen, draftOpenFailureTitle, errorLine, errorStep, pageError } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
@@ -367,6 +367,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
   // field shows it with the error, and the credit keeps its name.
   const [refusedNames, setRefusedNames] = useState({});
   const roles = useRoleList();
+  const findRole = useFoundRoles(persons, roles);
   return html`${persons.length === 0 && html`<p class="hint">${t('editor-no-people-yet')}</p>`}
     ${persons.map((p, i) => {
       const change = (name) => (value, undoField) => onChange(setAt(persons, i, set(p, name, value)), undoField);
@@ -378,7 +379,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
       const id = `${prefix}-person-${p._cid}`;
       const hrefProposal = proposalAt(`${proposalPath}/${p._cid}/href`, proposals);
       const npubProposal = proposalAt(`${proposalPath}/${p._cid}/npub`, proposals);
-      const head = creditSummary(p, roleSummary(p.role, p.group, roles || []) || t('editor-host-cast'), !!(hrefProposal || npubProposal));
+      const head = creditSummary(p, roleSummary(p.role, p.group, roles || [], findRole(p.role, p.group)) || t('editor-host-cast'), !!(hrefProposal || npubProposal));
       const summary = html`<${PersonArt} person=${{ name: head.title, img: head.img }} small />
         <span class="title">${head.title}</span><span class="sub">${head.line}</span>`;
       const currentIndex = Math.min(current, Math.max(0, persons.length - 1));
@@ -6556,7 +6557,7 @@ function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
     ref.current.close();
   });
   const stays = plan ? stayRows(plan) : [];
-  const refusal = existsRefusalView(error);
+  const refusal = existsRefusalView(error, connectors);
   const hasOld = plan && plan.from_connector_ids.length > 0;
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="move-release-title" onClose=${() => { setTarget(null); setWhat(MOVE_SCOPES[0].value); onClose(); }}>
     <header>

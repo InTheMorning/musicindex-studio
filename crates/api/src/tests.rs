@@ -18198,8 +18198,96 @@ async fn the_role_list_gives_the_music_group_first() {
         groups[0]["name"], "Music",
         "ADR 0112 item 3: GET /roles must give the group Music first. Check studio_core::roles::groups."
     );
-    assert_eq!(groups[0]["roles"][1], "Vocalist");
+    assert_eq!(
+        groups[0]["roles"][1],
+        json!({ "name": "Vocalist", "shown": "Vocalist" })
+    );
     assert_eq!(groups.len(), 12);
+}
+
+/// musicindex ADR 0162 R-LANG-10 item 4: the role menu gets its entry from
+/// the core.
+#[tokio::test]
+async fn find_roles_gives_the_menu_entry_of_a_group_with_hyphens() {
+    let app = app();
+    let (status, body) = call(
+        &app,
+        "POST",
+        "/api/v1/roles/find",
+        Some(json!({ "credits": [
+            { "role": "Editor", "group": "video-post-production" },
+            { "role": "Field Recordist", "group": "misc" },
+            { "role": "Field Recordist", "group": "Birds" },
+        ] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body["found"],
+        json!([
+            {
+                "choice": { "group": "Video Post-Production", "role": "Editor" },
+                "group": "Video Post-Production",
+            },
+            { "choice": null, "group": "Misc." },
+            { "choice": null, "group": null },
+        ]),
+        "musicindex ADR 0162 R-LANG-10 item 4: the menu must select the group that the feed names. Use roles::find."
+    );
+}
+
+/// musicindex ADR 0162 R-LANG-10 check 7: French labels change no value of a
+/// feed.
+#[tokio::test]
+async fn a_credit_from_the_french_role_list_has_the_english_role_and_group() {
+    async fn french(app: &App, method: &str, path: &str, body: Option<Value>) -> Value {
+        let mut sent = request(method, path, body);
+        sent.headers_mut().insert(
+            header::ACCEPT_LANGUAGE,
+            header::HeaderValue::from_static("fr"),
+        );
+        let (status, body, _) = send(app, sent).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {body}");
+        body
+    }
+    let app = app();
+    let id = set_up(&app).await;
+    let list = french(&app, "GET", "/api/v1/roles", None).await;
+    let group = list["groups"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|group| group["name"] == "Video Post-Production")
+        .unwrap();
+    let role = group["roles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|role| role["name"] == "Editor")
+        .unwrap();
+    for entry in [role, group] {
+        let shown = entry["shown"].as_str().expect("a shown name");
+        assert_ne!(json!(shown), entry["name"], "the label is French");
+    }
+
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let draft = french(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    model["persons"] = json!([{ "name": "Ann", "role": role["name"], "group": group["name"] }]);
+    french(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    let diff = french(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    let unified = diff["unified"].as_str().unwrap();
+    assert!(
+        unified.contains(r#"role="editor""#)
+            && unified.contains(r#"group="video post-production""#),
+        "musicindex ADR 0162 R-LANG-10 items 2 and 7: a feed has only the English role and group. Send `name` of GET /roles, not `shown`: {unified}"
+    );
 }
 
 #[tokio::test]

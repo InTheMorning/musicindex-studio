@@ -199,6 +199,7 @@ fn move_response(
     w: &crate::workspace::Workspace,
     moves: &[host_files::Move],
     change_set: Option<&studio_core::change_set::ChangeSet>,
+    language: Language,
 ) -> Result<serde_json::Value, ApiError> {
     let mut feeds = Vec::new();
     for feed in moves.iter().flat_map(|movement| &movement.feeds) {
@@ -216,7 +217,7 @@ fn move_response(
         };
         feeds.push(json!({ "id": feed.id.0, "title": feed.title, "draft": draft }));
     }
-    let change_set = change_set.map(|set| crate::routes::change_set_json(w, set));
+    let change_set = change_set.map(|set| crate::routes::change_set_json(w, set, language));
     Ok(json!({ "moves": moves, "feeds": feeds, "change_set": change_set }))
 }
 
@@ -302,7 +303,7 @@ async fn move_paths(
         } else {
             None
         };
-        let result = move_response(&w, &moves, change_set.as_ref())?;
+        let result = move_response(&w, &moves, change_set.as_ref(), language)?;
         let row = w.collection.connector(id)?;
         drop(w);
         let outcome = host_files::move_unused(

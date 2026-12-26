@@ -129,6 +129,12 @@ test('the refusal of a different file at the feed path gives "Replace the File" 
   assert.equal(addDisabled(plan, true, null), true);
 });
 
+test('the refusal names the file host as the host list shows it', () => {
+  const view = existsRefusalView(exists, [{ id: 2, name: 'Shown name' }]);
+  assert.match(view.text, /^Shown name has a file at /);
+  assert.match(existsRefusalView(exists, []).text, /^New Host has a file at /);
+});
+
 test('a file that is not a feed has no GUID row, and another error has no refusal view', () => {
   const view = existsRefusalView({ ...exists, details: { ...exists.details, title: null, guid: null } });
   assert.deepEqual(view.facts.map((row) => row.label), ['File', 'Title', 'Size']);

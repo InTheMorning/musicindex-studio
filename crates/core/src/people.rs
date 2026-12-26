@@ -2866,15 +2866,15 @@ pub fn credit_roles(
 ) -> Result<Vec<CreditRole>, CollectionError> {
     // Each pair that a credit of the person has. A credit with a role and no
     // group gives each group of the list that holds the role.
-    let mut found: HashSet<(String, String)> = HashSet::new();
+    let mut found: HashSet<(&'static str, String)> = HashSet::new();
     for row in person_credits(collection, person)? {
         let role = normal_name(&row.role);
         if row.group.trim().is_empty() {
             for group in crate::roles::groups_of(&row.role) {
-                found.insert((normal_name(group), role.clone()));
+                found.insert((group.name, role.clone()));
             }
-        } else {
-            found.insert((normal_name(&row.group), role));
+        } else if let Some(group) = crate::roles::find_group(&row.group) {
+            found.insert((group.name, role));
         }
     }
     Ok(crate::roles::groups()
@@ -2883,10 +2883,10 @@ pub fn credit_roles(
             let found = &found;
             group.roles.iter().filter_map(move |role| {
                 found
-                    .contains(&(normal_name(group.name), normal_name(role)))
+                    .contains(&(group.name, normal_name(role.name)))
                     .then_some(CreditRole {
                         group: group.name,
-                        role,
+                        role: role.name,
                     })
             })
         })
@@ -6360,16 +6360,16 @@ mod tests {
         credit(&collection, 1, "Ann", "Editor", "", "");
         collection
             .db()
-            .execute("UPDATE feed_credits SET grp = 'Writing'", [])
+            .execute("UPDATE feed_credits SET grp = 'video-post-production'", [])
             .unwrap();
         let id = add_person(&collection, &fields("Ann")).unwrap();
         assert_eq!(
             credit_roles(&collection, &person(&collection, id).unwrap()).unwrap(),
             [CreditRole {
-                group: "Writing",
+                group: "Video Post-Production",
                 role: "Editor",
             }],
-            "ADR 0294 item 10: a credit with a group gives only its own pair. Match the group of the credit in credit_roles."
+            "ADR 0294 item 10 and musicindex ADR 0162 R-LANG-10 item 4: a credit with a group gives only its own pair. Use roles::find_group in credit_roles."
         );
     }
 

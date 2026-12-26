@@ -16,6 +16,7 @@ use serde_json::Value;
 use crate::address::{self, Address, AddressSource};
 use crate::announce::{Announcement, AnnouncementState};
 use crate::connector::{KeptBlob, Stamp, Version};
+use crate::default_name::DefaultName;
 use crate::feed::{CreditPlace, Feed, Person, Recipient, RecipientPlace};
 use crate::keysend::{Lookup, LookupStatus};
 use crate::library::Library;
@@ -1266,6 +1267,19 @@ pub struct ConnectorRow {
     pub config: String,
     /// The ID of the vault record that holds the secret, if there is one.
     pub secret_ref: Option<String>,
+}
+
+impl ConnectorRow {
+    /// The name to show. The default name of a temporary area is a text, and
+    /// each other name shows as stored.
+    #[must_use]
+    pub fn shown_name(&self, language: text::Language) -> String {
+        if self.kind == crate::connector::TEMPORARY_KIND {
+            DefaultName::TemporaryArea.shown(&self.name, language)
+        } else {
+            self.name.clone()
+        }
+    }
 }
 
 /// A role of a publisher feed (ADR 0082 item 1). The variants are in the
@@ -4506,14 +4520,15 @@ impl Collection {
             |r| r.get(0),
         )?;
         if users > 0 {
-            let name = self.connector(id)?.name;
+            let host = self.connector(id)?;
+            let name = text::Words::new(|language| host.shown_name(language));
             return Err(CollectionError::with_kind(
                 CollectionErrorKind::InUse,
                 text::message(
                     "error-host-in-use",
                     &[
                         ("count", TextValue::Count(users)),
-                        ("name", TextValue::Text(&name)),
+                        ("name", TextValue::Words(&name)),
                     ],
                 ),
             ));

@@ -611,10 +611,10 @@ fn agreed_role(credits: &[&Credit]) -> (Option<String>, Option<String>) {
         return (None, None);
     };
     let role = roles::normalize_role(first.role.as_deref());
-    let group = roles::normalize_role(first.group.as_deref());
+    let group = roles::group_key(first.group.as_deref());
     if credits.iter().all(|credit| {
         roles::normalize_role(credit.role.as_deref()) == role
-            && roles::normalize_role(credit.group.as_deref()) == group
+            && roles::group_key(credit.group.as_deref()) == group
     }) {
         (role.and(first.role.clone()), group.and(first.group.clone()))
     } else {
@@ -1033,20 +1033,17 @@ fn member_pages(
             });
         let usual_group = role.and_then(|role| {
             if role.eq_ignore_ascii_case(DEFAULT_MEMBER_ROLE) {
-                Some(DEFAULT_MEMBER_GROUP)
+                crate::roles::find_group(DEFAULT_MEMBER_GROUP).map(|entry| entry.name)
             } else {
-                crate::roles::groups_of(role).first().copied()
+                crate::roles::groups_of(role)
+                    .first()
+                    .map(|entry| entry.name)
             }
         });
         let group_hint = group
-            .filter(|group| usual_group.is_none_or(|usual| !crate::roles::is_group(group, usual)))
-            .map(|group| {
-                crate::roles::groups()
-                    .iter()
-                    .find(|known| crate::roles::is_group(group, known.name))
-                    .map_or(group, |known| known.name)
-                    .to_owned()
-            });
+            .map(|group| crate::roles::find_group(group).map_or(group, |known| known.name))
+            .filter(|group| usual_group != Some(*group))
+            .map(str::to_owned);
         member_pages.push(MemberPage {
             feed_id: id,
             title: title(&row, feed.as_ref(), Language::En),
@@ -1613,7 +1610,7 @@ pub fn write_list(
             .filter(|entry| matches.matches(&entry.value))
             .peekable();
         if credits.peek().is_none() {
-            let (role, _) = member_role(person);
+            let (role, group) = member_role(person);
             lines.push(text::text(
                 language,
                 "person-write-page-new-credit",
@@ -1621,7 +1618,10 @@ pub fn write_list(
                     ("page", Value::Text(&page.title)),
                     ("name", Value::Text(&sheet.name)),
                     ("article", Value::Text(article(&role))),
-                    ("role", Value::Text(&role)),
+                    (
+                        "role",
+                        Value::Text(&crate::roles::shown_role(&role, Some(&group), language)),
+                    ),
                 ],
             ));
         } else if credits.any(|entry| link.changes(&entry.value)) {
@@ -1736,7 +1736,11 @@ pub fn section(
     let row = collection.feed(record.feed_id)?;
     let host_name = row
         .connector_id
-        .map(|id| collection.connector(id).map(|host| host.name))
+        .map(|id| {
+            collection
+                .connector(id)
+                .map(|host| host.shown_name(language))
+        })
         .transpose()?;
     let written_at = collection.feed_write(row.id)?.map(|write| write.written_at);
     let rows = collection.feeds()?;
@@ -1918,12 +1922,16 @@ fn credit_offers(
         });
         if let Some(credit) = missing.next() {
             let release = title(&row, Some(&release), language);
-            let role = credit.role.as_deref().and_then(optional_text);
+            let role = credit
+                .role
+                .as_deref()
+                .and_then(optional_text)
+                .map(|role| crate::roles::shown_role(role, credit.group.as_deref(), language));
             let mut values = vec![
                 ("release", Value::Text(&release)),
                 ("name", Value::Text(&person.name)),
             ];
-            let sentence = match role {
+            let sentence = match &role {
                 Some(role) => {
                     values.push(("role", Value::Text(role)));
                     text::text(language, "person-credit-row-role", &values)

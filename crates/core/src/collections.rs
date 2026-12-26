@@ -13,12 +13,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::account_archive::{LibraryPolicy, clear_queues, reset_library_root};
 use crate::collection::{AccountCounts, Collection};
+use crate::default_name::DefaultName;
 use crate::text::{self, Message, Value};
 
 /// The folder of the first collection.
 pub const MAIN_FOLDER: &str = "main";
 /// The name of the first collection (ADR 0149 item 2).
-pub const MAIN_NAME: &str = "Main collection";
+pub const MAIN_NAME: &str = DefaultName::MainCollection.stored();
 /// The file with the list. The move at the first start writes it last, so
 /// the file also tells that the move is complete.
 const LIST_FILE: &str = "collections.json";

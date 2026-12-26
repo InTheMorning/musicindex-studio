@@ -717,6 +717,50 @@ fn a_new_credit_with_a_role_of_the_list_gets_the_wire_role_and_group() {
     );
 }
 
+/// musicindex ADR 0162 R-LANG-10 item 4: MSP 2.0 writes a group with hyphens.
+#[test]
+fn a_credit_with_a_group_with_hyphens_keeps_its_group_at_the_draft_save() {
+    let (collection, id) = draft();
+    let (feed, revision) = pipeline::draft_model(&collection, id).unwrap();
+    let mut model = sent(&feed);
+    model
+        .persons
+        .push(credit("Ann", Some("Editor"), Some("Video Post-Production")));
+    model
+        .persons
+        .push(credit("Bob", Some("Editor"), Some("video-post-production")));
+    pipeline::replace_model(&collection, id, &revision, model).unwrap();
+    let text = draft_text(&collection, id);
+    assert_eq!(
+        text.matches("role=\"editor\" group=\"video post-production\"")
+            .count(),
+        2,
+        "musicindex ADR 0162 R-LANG-10 items 4 and 5: a new credit must keep the group that the feed text names. Use roles::group_of_role in apply_role_group. {text}"
+    );
+
+    // The hosted feed has the form with hyphens, and the user changes Ann only.
+    let mut row = collection.draft(id).unwrap().unwrap();
+    row.draft_xml = text
+        .replace("video post-production", "video-post-production")
+        .into_bytes();
+    collection.save_draft(id, &row).unwrap();
+    let (feed, revision) = pipeline::draft_model(&collection, id).unwrap();
+    let mut model = sent(&feed);
+    let ann = model
+        .persons
+        .iter_mut()
+        .find(|entry| entry.value.name == "Ann")
+        .unwrap();
+    ann.value.role = Some("assistant editor".to_owned());
+    pipeline::replace_model(&collection, id, &revision, model).unwrap();
+    let text = draft_text(&collection, id);
+    assert!(
+        text.contains("role=\"assistant editor\" group=\"video post-production\"")
+            && text.contains("role=\"editor\" group=\"video-post-production\""),
+        "ADR 0378 items 16 and 17: a changed credit gets the group name of the list, and a credit that does not change keeps its bytes. {text}"
+    );
+}
+
 #[test]
 fn a_credit_that_the_user_does_not_change_keeps_its_bytes() {
     let (collection, id) = draft();

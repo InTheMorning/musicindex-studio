@@ -2645,15 +2645,10 @@ pub(crate) fn usual_role_and_group(person: &people::Person) -> (String, String) 
 /// or of a person. A role of the list gets the group when it is a group of
 /// the role, else its first group (ADR 0112 items 4 and 7).
 fn role_and_group(role: &str, group: &str) -> (String, String) {
-    let groups = roles::groups_of(role);
-    let Some(first) = groups.first() else {
-        return (role.to_owned(), group.to_owned());
-    };
-    let chosen = groups
-        .iter()
-        .find(|g| roles::is_group(group, g))
-        .unwrap_or(first);
-    (roles::wire(role), roles::wire(chosen))
+    roles::group_of_role(role, group).map_or_else(
+        || (role.to_owned(), group.to_owned()),
+        |chosen| (roles::wire(role), roles::wire(chosen.name)),
+    )
 }
 
 /// The credit of a person, with the role and the group that it gets.

@@ -17,6 +17,7 @@ pub mod collection;
 pub mod collections;
 pub mod connector;
 pub mod datetime;
+pub mod default_name;
 mod digest;
 pub mod discover;
 pub mod download;

@@ -118,7 +118,7 @@ pub(crate) async fn delete_draft(
         let addresses = studio_core::manual_upload::delete_addresses_with_selection(
             &w.collection, &hosts, id, body.with_files, manual_selection.as_deref(),
         ).map_err(file_selection_error)?;
-        let names = feed_retire::delete_names(&w.collection, &w.library()?, id)?;
+        let names = feed_retire::delete_names(&w.collection, &w.library()?, id, language)?;
         Ok(Some(json!({
             "manual": true,
             "names": names,
@@ -156,7 +156,7 @@ pub(crate) async fn delete_draft(
                 error.into()
             }
         })?;
-        let names = feed_retire::delete_names(&w.collection, &library, id)?;
+        let names = feed_retire::delete_names(&w.collection, &library, id, language)?;
         Ok((started.summary, names, w.collection.draft_operations(id)?))
     })
     .await?;

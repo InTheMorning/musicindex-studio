@@ -177,10 +177,11 @@ export function partMoveNotice(count, toId, fromId, connectors) {
 // The refusal of a move because a different file is at the feed path on the
 // new file host (ADR 0178 items 4 and 5). `error` is an error of the API. The
 // result is `null` for any other error. The core gives the file as the
-// `details` of the error, and these functions give only its words.
+// `details` of the error, and these functions give only its words. The name of
+// the file host comes from `connectors`, because the error has the stored name.
 export const replaceLabel = () => t('releasemove-replace-the-file');
 
-export function existsRefusalView(error) {
+export function existsRefusalView(error, connectors = []) {
   const file = error && error.code === 'file_exists' ? error.details : null;
   if (!file || !file.path) return null;
   // A path and a GUID are addresses, so only they use the code font.
@@ -192,7 +193,7 @@ export function existsRefusalView(error) {
   facts.push({ label: t('releasemove-size'), value: sizeText(file.size) });
   return {
     title: t('releasemove-a-different-file-is-at'),
-    text: t('releasemove-the-host-has-a-file-at', { host: file.host, path: file.path }),
+    text: t('releasemove-the-host-has-a-file-at', { host: connectors.find((c) => c.id === file.connector_id)?.name ?? file.host, path: file.path }),
     facts,
     note: t('releasemove-review-shows-this-replace'),
     replace: replaceLabel(),

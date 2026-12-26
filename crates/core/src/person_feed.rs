@@ -404,9 +404,15 @@ pub fn is_declined(
 }
 
 /// Give the confirmation that the sheet shows and the collection keeps.
+///
+/// The collection keeps the text in the language that the user read.
 #[must_use]
-pub fn confirmation_text(name: &str) -> String {
-    format!("I am {name}, or {name} asked me to keep their feed.")
+pub fn confirmation_text(name: &str, language: Language) -> String {
+    text::text(
+        language,
+        "person-feed-confirmation",
+        &[("name", Value::Text(name))],
+    )
 }
 
 /// The values selected in the person feed sheet.
@@ -1119,6 +1125,7 @@ pub fn make_person_feed(
     person: PersonId,
     request: &MakePersonFeed,
     connector: &dyn Connector,
+    language: Language,
 ) -> Result<ChangeSet, PipelineError> {
     if !request.confirmed {
         return Err(invalid("Confirm permission to keep this person feed."));
@@ -1154,7 +1161,7 @@ pub fn make_person_feed(
             "person",
             &values,
         )?;
-        let confirmation = confirmation_text(&person.name);
+        let confirmation = confirmation_text(&person.name, language);
         set_person_feed(collection, person.id, id, &confirmation)?;
         let row = collection.feed(id)?;
         let (feed, _) = pipeline::draft_model(collection, id)?;
@@ -1942,26 +1949,26 @@ pub struct CreditLinkState {
     /// The words and marker of the link state.
     pub state: LinkStateWords,
     /// The type of page that has the listing.
-    pub source: Option<&'static str>,
+    pub source: Option<String>,
 }
 
-fn source_of(row: &FeedRow, feed: &Feed) -> Option<&'static str> {
+fn source_of(row: &FeedRow, feed: &Feed, language: Language) -> Option<String> {
     let medium = row.medium.as_deref().or(feed.medium.as_deref());
     if is_person_medium(medium) {
-        return Some("person feed");
+        return Some(text::text(language, "person-source-person-feed", &[]));
     }
     match medium {
         Some("publisher") if row.publisher_roles.iter().min() == Some(&PublisherRole::Label) => {
-            Some("label page")
+            Some(text::text(language, "person-source-label-page", &[]))
         }
-        Some("publisher") => Some("artist page"),
+        Some("publisher") => Some(text::text(language, "person-source-artist-page", &[])),
         _ => None,
     }
 }
 
 struct ListingSource<'a> {
     feed: &'a RemoteItem,
-    kind: &'static str,
+    kind: String,
     listings: &'a [Entry<RemoteItem>],
     linked_to_person: bool,
 }
@@ -1995,13 +2002,13 @@ pub(crate) fn listing_names_feed(
     listing.feed_url.is_some() && listing.feed_url == feed.feed_url
 }
 
-fn credit_state(
+fn credit_state<'a>(
     credit: &Credit,
     item_guid: Option<&str>,
     reference: &RemoteItem,
-    sources: &[ListingSource<'_>],
+    sources: &'a [ListingSource<'_>],
     known_guids: &HashSet<String>,
-) -> (LinkState, Option<&'static str>) {
+) -> (LinkState, Option<&'a str>) {
     let guid = credit.feed_guid.as_deref().and_then(optional_text);
     let url = credit.feed_url.as_deref().and_then(optional_text);
     let target =
@@ -2031,16 +2038,16 @@ fn credit_state(
                 && covers(&entry.value, item_guid)
         }) {
             if !has_half_a {
-                return (LinkState::Claim, Some(source.kind));
+                return (LinkState::Claim, Some(&source.kind));
             }
             let role = credit.role.as_deref().and_then(optional_text);
             let listing_role = entry.value.role.as_deref().and_then(optional_text);
             if let Some(role) = roles::normalize_role(role)
                 && Some(role) == roles::normalize_role(listing_role)
             {
-                return (LinkState::Confirmed, Some(source.kind));
+                return (LinkState::Confirmed, Some(&source.kind));
             }
-            claim = Some(source.kind);
+            claim = Some(&source.kind);
         }
     }
     if let Some(source) = claim {
@@ -2104,7 +2111,7 @@ fn states_with_models(
     let sources: Vec<_> = feeds
         .iter()
         .filter_map(|(reference, row, feed)| {
-            let kind = source_of(row, feed)?;
+            let kind = source_of(row, feed, language)?;
             let linked_to_person = Some(row.id) == person_feed
                 || person.members.contains(&row.id)
                 || person.pages.iter().any(|page| {
@@ -2131,7 +2138,7 @@ fn states_with_models(
                 feed_id: row.id,
                 place: item,
                 state: LinkStateWords::new(state, &roles, language),
-                source,
+                source: source.map(str::to_owned),
             });
         }
     }
@@ -2162,7 +2169,7 @@ fn states_with_models(
                     } else {
                         LinkStateWords::new(state, roles, language)
                     },
-                    source,
+                    source: source.map(str::to_owned),
                 });
             }
         }

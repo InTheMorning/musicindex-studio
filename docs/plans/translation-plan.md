@@ -67,7 +67,9 @@ each text that is not in the file.
 
 - A core sentence with a date goes to the orchestrator before a change.
 - `tools/control-labels.json` has English labels. The walk opens the page in English.
-- A text in the browser storage or in the collection database keeps its language. Packet 3 finds each such text.
+- A text in the browser storage or in the collection database keeps its language. Studio stores the names
+  "Main collection" and "Temporary area" in English. The question for the operator: does Studio translate them when
+  it shows them?
 - The core gives the 63 names of the credit roles and the names of their groups in English (ADR 0378 items 14 and 15).
   The feed value is the English word of the taxonomy, so only the shown name can change. The glossary has no French
   word for these names. HitIt also shows such roles. The question for the operator: does each app translate them?

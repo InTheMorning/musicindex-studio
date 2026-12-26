@@ -143,6 +143,7 @@ pub(crate) async fn delete_draft(
             id,
             body.with_files,
             selected_files.as_deref(),
+            language,
         )
         .map_err(|error| {
             if error.to_string().starts_with("ADR 0300 item 21:") {

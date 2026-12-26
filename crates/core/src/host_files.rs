@@ -170,6 +170,7 @@ pub fn check_held(
     collection: &Collection,
     host: ConnectorId,
     paths: &[&str],
+    language: Language,
 ) -> Result<(), PipelineError> {
     let mut feeds = Vec::new();
     for path in paths {
@@ -183,7 +184,7 @@ pub fn check_held(
                 title: row
                     .title
                     .or(row.path)
-                    .unwrap_or_else(|| "Untitled feed".to_owned()),
+                    .unwrap_or_else(|| text::text(language, "untitled-feed", &[])),
             });
         }
     }
@@ -301,6 +302,7 @@ pub fn plan(
             .iter()
             .map(|(from, _)| from.as_str())
             .collect::<Vec<_>>(),
+        language,
     )?;
     let feed_files = collection
         .feeds()?
@@ -316,7 +318,7 @@ pub fn plan(
             title: row
                 .title
                 .or(row.path)
-                .unwrap_or_else(|| "Untitled feed".to_owned()),
+                .unwrap_or_else(|| text::text(language, "untitled-feed", &[])),
         })
         .collect::<Vec<_>>();
     if !feed_files.is_empty() {
@@ -500,6 +502,7 @@ pub fn check_delete(
     hosts: &Hosts,
     id: ConnectorId,
     paths: &[String],
+    language: Language,
 ) -> Result<(), PipelineError> {
     require(actions(&collection.connector(id)?.kind).delete)?;
     let mut feeds = Vec::new();
@@ -510,10 +513,10 @@ pub fn check_delete(
         collection,
         id,
         &paths.iter().map(String::as_str).collect::<Vec<_>>(),
+        language,
     )?;
     for path in paths {
-        // The names go into an error, so they stay English.
-        for feed in uses(collection, hosts, id, path, Language::En)? {
+        for feed in uses(collection, hosts, id, path, language)? {
             if !feeds.contains(&feed) {
                 feeds.push(feed);
             }
@@ -765,11 +768,25 @@ mod tests {
 
         // The file has the GUID of a different feed, so the feed does not use it.
         setup.hosts.insert(setup.host, waiting("first"));
-        check_delete(&setup.collection, &setup.hosts, setup.host, &paths).unwrap();
+        check_delete(
+            &setup.collection,
+            &setup.hosts,
+            setup.host,
+            &paths,
+            Language::En,
+        )
+        .unwrap();
 
         // The file has the GUID of the feed, so it is the feed file.
         setup.hosts.insert(setup.host, waiting("other"));
-        let error = check_delete(&setup.collection, &setup.hosts, setup.host, &paths).unwrap_err();
+        let error = check_delete(
+            &setup.collection,
+            &setup.hosts,
+            setup.host,
+            &paths,
+            Language::En,
+        )
+        .unwrap_err();
         assert_eq!(error.kind(), PipelineErrorKind::FileInUse);
         assert_eq!(error.file_users()[0].id, id);
         // A file host with no first copy makes no such check: the file at the
@@ -777,7 +794,14 @@ mod tests {
         setup
             .hosts
             .insert(setup.host, Box::new(LocalFolder::new(&root, None)));
-        let error = check_delete(&setup.collection, &setup.hosts, setup.host, &paths).unwrap_err();
+        let error = check_delete(
+            &setup.collection,
+            &setup.hosts,
+            setup.host,
+            &paths,
+            Language::En,
+        )
+        .unwrap_err();
         assert_eq!(error.kind(), PipelineErrorKind::FileInUse);
     }
 
@@ -791,6 +815,7 @@ mod tests {
             &setup.hosts,
             setup.host,
             &["unused.txt".to_owned(), "old/song.mp3".to_owned()],
+            Language::En,
         )
         .unwrap_err();
         assert_eq!(error.kind(), PipelineErrorKind::FileInUse);
@@ -819,6 +844,7 @@ mod tests {
                 &setup.hosts,
                 setup.host,
                 &[alias.to_owned()],
+                Language::En,
             )
             .unwrap_err();
             assert_eq!(error.kind(), PipelineErrorKind::InvalidOperation, "{alias}");
@@ -838,6 +864,7 @@ mod tests {
                 &setup.hosts,
                 setup.host,
                 &["Album/album.xml".to_owned()],
+                Language::En,
             )
             .unwrap_err()
             .file_users(),
@@ -861,6 +888,7 @@ mod tests {
             &setup.hosts,
             setup.host,
             &["kept/song.mp3".to_owned()],
+            Language::En,
         )
         .unwrap_err();
         assert_eq!(error.kind(), PipelineErrorKind::FileInUse);

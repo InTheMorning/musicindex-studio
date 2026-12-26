@@ -207,7 +207,7 @@ pub(crate) async fn person_feed_credits(
                     .iter()
                     .filter(|link| same_credit_place(&link.place, &place.place))
                     .filter(|link| {
-                        let key = (link.state.state, link.source);
+                        let key = (link.state.state, link.source.as_deref());
                         let new = !seen.contains(&key);
                         if new {
                             seen.push(key);
@@ -259,7 +259,7 @@ pub(crate) async fn person_feed_sheet(
         let person = people::person(&w.collection, PersonId(id))?;
         let sheet = person_feed::sheet_values(&w.collection, &person, language)?;
         let mut value = json!(sheet);
-        value["confirmation"] = json!(person_feed::confirmation_text(&person.name));
+        value["confirmation"] = json!(person_feed::confirmation_text(&person.name, language));
         Ok(Json(value))
     })
     .await
@@ -284,6 +284,7 @@ pub(crate) async fn person_feed_write_list(
 }
 
 pub(crate) async fn make_person_feed(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<MakePersonFeed>,
@@ -298,6 +299,7 @@ pub(crate) async fn make_person_feed(
             PersonId(id),
             &body,
             connector.as_ref(),
+            language,
         )
         .map_err(person_operation_error)?;
         Ok((StatusCode::CREATED, Json(change_set_json(w, &set))))

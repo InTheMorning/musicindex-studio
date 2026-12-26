@@ -4,6 +4,9 @@
 # Names in place of a name or a title that is absent.
 name-a-track = A track
 name-the-feed = The feed
+# A feed with no title, in a list of titles.
+name-feed-id = feed { $id }
+name-backup-file = backup file
 name-this-recipient = This recipient
 untitled-track = Untitled track
 untitled-episode = Untitled episode
@@ -381,6 +384,14 @@ person-write-page-new-credit = { $article ->
    *[a] { $page }: { $name } as a { $role }
 }
 person-write-page-credit = { $page }: the credit of { $name } gets the address of the person feed.
+
+# The person feed: the statement of the user. The collection keeps it.
+person-feed-confirmation = I am { $name }, or { $name } asked me to keep their feed.
+
+# The page that lists a credit of the person.
+person-source-person-feed = person feed
+person-source-label-page = label page
+person-source-artist-page = artist page
 
 # The person feed: a new credit that the feed can list.
 person-credit-row = { $release } credits { $name }

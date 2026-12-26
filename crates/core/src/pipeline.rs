@@ -40,7 +40,7 @@ use crate::move_link::{
 };
 use crate::nostr_events::npub_text;
 use crate::roles;
-use crate::text::{self, Message, Value};
+use crate::text::{self, Message, Value, Words};
 use crate::xml::{Document, Element, ParseError};
 
 mod check_repair;
@@ -1886,9 +1886,14 @@ pub struct SourceHostValue {
     pub fee: bool,
 }
 
-/// Find the website and recipients that point to the source host.
+/// Find the website and recipients that point to the source host. A percent
+/// is in `language`.
 #[must_use]
-pub fn source_host_values(feed: &Feed, source_address: &str) -> Vec<SourceHostValue> {
+pub fn source_host_values(
+    feed: &Feed,
+    source_address: &str,
+    language: Language,
+) -> Vec<SourceHostValue> {
     let Some(host) = crate::web::host_of(source_address)
         .map(|host| host.strip_prefix("www.").unwrap_or(&host).to_owned())
     else {
@@ -1960,28 +1965,27 @@ pub fn source_host_values(feed: &Feed, source_address: &str) -> Vec<SourceHostVa
             });
         }
     }
-    add_source_host_fees(feed, &host, &mut values);
+    add_source_host_fees(feed, &host, &mut values, language);
     values
 }
 
-fn percent_text(percent: f64) -> String {
+fn percent_text(percent: f64, language: Language) -> String {
     // A split of "-0" gives a negative zero, and its text has a sign.
-    let text = format!("{}", percent.abs());
-    let (whole, fraction) = text.split_once('.').unwrap_or((&text, ""));
-    let mut tenths: u64 = whole.parse::<u64>().expect("percentage is at most 100") * 10;
-    let mut digits = fraction.bytes();
-    tenths += u64::from(digits.next().unwrap_or(b'0') - b'0');
-    if digits.next().is_some_and(|digit| digit >= b'5') {
-        tenths += 1;
-    }
-    format!("{}.{}\u{a0}%", tenths / 10, tenths % 10)
+    musicindex_language::number::percent(percent.abs(), language)
 }
 
 #[cfg(test)]
 mod percent_text_tests {
+    use musicindex_language::Language;
+
+    #[test]
+    fn the_language_gives_the_decimal_sign() {
+        assert_eq!(super::percent_text(2.5, Language::Fr), "2,5\u{a0}%");
+    }
+
     #[test]
     fn a_negative_zero_has_no_sign() {
-        assert_eq!(super::percent_text(-0.0), "0.0\u{a0}%");
+        assert_eq!(super::percent_text(-0.0, Language::En), "0.0\u{a0}%");
     }
 
     #[test]
@@ -1993,7 +1997,7 @@ mod percent_text_tests {
         for case in cases["percent_text_cases"].as_array().unwrap() {
             let percent = case["percent"].as_f64().unwrap();
             assert_eq!(
-                super::percent_text(percent),
+                super::percent_text(percent, Language::En),
                 case["text"].as_str().unwrap(),
                 "musicindex ADR 0082 R-ROUTES-4 item 4: fix percent_text for {percent}"
             );
@@ -2001,7 +2005,12 @@ mod percent_text_tests {
     }
 }
 
-fn add_source_host_fees(feed: &Feed, host: &str, values: &mut Vec<SourceHostValue>) {
+fn add_source_host_fees(
+    feed: &Feed,
+    host: &str,
+    values: &mut Vec<SourceHostValue>,
+    language: Language,
+) {
     // The percent of a split is its share in the total of its block
     // (musicindex ADR 0075 R-VALUE-4).
     let placed = feed
@@ -2048,7 +2057,7 @@ fn add_source_host_fees(feed: &Feed, host: &str, values: &mut Vec<SourceHostValu
             continue;
         };
         let split = percent.map_or_else(String::new, |percent| {
-            format!(" · {}", percent_text(percent))
+            format!(" · {}", percent_text(percent, language))
         });
         let text = format!(
             "{}{split} · {address}",
@@ -4313,7 +4322,36 @@ pub fn diff_at(
     id: FeedId,
     now: u64,
 ) -> Result<Diff, PipelineError> {
-    diff_planned(collection, hosts, library, id, now, false, None)
+    diff_planned(
+        collection,
+        hosts,
+        library,
+        id,
+        now,
+        false,
+        None,
+        Language::En,
+    )
+}
+
+/// The same as [`diff`], with the names in `language`.
+pub(crate) fn diff_in(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    id: FeedId,
+    language: Language,
+) -> Result<Diff, PipelineError> {
+    diff_planned(
+        collection,
+        hosts,
+        library,
+        id,
+        unix_now(),
+        false,
+        None,
+        language,
+    )
 }
 
 /// The same as [`diff_checked`], with the time `now` in seconds after the
@@ -4338,7 +4376,8 @@ pub fn diff_checked_at(
         id,
         now,
         false,
-        Some((streams, language)),
+        Some(streams),
+        language,
     )
 }
 
@@ -4372,8 +4411,34 @@ pub fn changed_live_stream_urls(
         .collect())
 }
 
+/// The diff of a granted write. No person reads it, thus its texts are in
+/// English.
+fn granted_diff(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    id: FeedId,
+    now: u64,
+) -> Result<Diff, PipelineError> {
+    diff_planned(
+        collection,
+        hosts,
+        library,
+        id,
+        now,
+        true,
+        None,
+        Language::En,
+    )
+}
+
 /// The diff of a draft. `granted` is true for the diff of a granted write,
 /// which has its own plan of announcements (ADR 0136 item 6).
+#[expect(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "the function puts the parts of one diff together"
+)]
 fn diff_planned(
     collection: &Collection,
     hosts: &Hosts,
@@ -4381,7 +4446,8 @@ fn diff_planned(
     id: FeedId,
     now: u64,
     granted: bool,
-    streams: Option<(&dyn crate::stream::StreamCheck, Language)>,
+    streams: Option<&dyn crate::stream::StreamCheck>,
+    language: Language,
 ) -> Result<Diff, PipelineError> {
     ensure_manual_self_link(collection, hosts, id)?;
     let feed_row = collection.feed(id)?;
@@ -4391,7 +4457,9 @@ fn diff_planned(
     let (operations, blocked) = if granted {
         (Vec::new(), Vec::new())
     } else {
-        host_operations(collection, library, hosts, &feed_row, &feed, false)?
+        host_operations(
+            collection, library, hosts, &feed_row, &feed, false, language,
+        )?
     };
     let feed_move = feed_move(collection, hosts, &feed_row)?;
     let mut extra = operation_bytes(collection, hosts, &operations)?;
@@ -4451,7 +4519,7 @@ fn diff_planned(
         .to_string();
     let mut review = crate::review::review(&draft.base_xml, &draft.draft_xml);
     name_review_links(collection, &mut review.fields)?;
-    let stream_problems = streams.map_or_else(Vec::new, |(streams, language)| {
+    let stream_problems = streams.map_or_else(Vec::new, |streams| {
         changed_stream_problems(&draft.base_xml, &draft.draft_xml, streams, language)
     });
     let folder_upload = crate::manual_upload::folder_destination(collection, hosts, id)?;
@@ -5358,10 +5426,14 @@ fn upload_files(
 
 /// The title of a feed, for a message that names it. A feed with no title
 /// yet shows its ID instead.
-fn feed_title(row: &FeedRow) -> String {
-    row.title
-        .clone()
-        .unwrap_or_else(|| format!("feed {}", row.id.0))
+fn feed_title(row: &FeedRow, language: Language) -> String {
+    row.title.clone().unwrap_or_else(|| {
+        text::text(
+            language,
+            "name-feed-id",
+            &[("id", Value::Text(&row.id.0.to_string()))],
+        )
+    })
 }
 
 /// True when the hosted XML that Studio last put into the release folder
@@ -5573,7 +5645,15 @@ pub(crate) fn planned_upload_addresses(
     let feed_row = collection.feed(id)?;
     let draft = one_cover(current_draft(collection, id)?)?;
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
-    let (operations, _) = host_operations(collection, library, hosts, &feed_row, &feed, true)?;
+    let (operations, _) = host_operations(
+        collection,
+        library,
+        hosts,
+        &feed_row,
+        &feed,
+        true,
+        Language::En,
+    )?;
     Ok(operations
         .into_iter()
         .filter(|operation| {
@@ -5602,6 +5682,7 @@ fn host_operations(
     feed_row: &FeedRow,
     feed: &Feed,
     stored_only: bool,
+    language: Language,
 ) -> Result<(Vec<HostOperation>, Vec<BlockedDelete>), PipelineError> {
     let draft_operations = collection.draft_operations(feed_row.id)?;
     let confirming: HashSet<_> = draft_operations
@@ -5819,7 +5900,7 @@ fn host_operations(
                                         && movement.path != operation.path
                                 });
                         if !local_move {
-                            referring.push(feed_title(other));
+                            referring.push(feed_title(other, language));
                         }
                     }
                 }
@@ -5828,14 +5909,14 @@ fn host_operations(
                         && (urls.iter().any(|address| address == url)
                             || crate::audio_replace::shared_source(collection, feed_row.id, url)?)
                     {
-                        referring.push(feed_title(feed_row));
+                        referring.push(feed_title(feed_row, language));
                     }
                     for other in &all_feeds {
                         if other.id != feed_row.id
                             && (feed_refers_in_library(library, other, url)
                                 || feed_draft_refers(collection, other, url))
                         {
-                            referring.push(feed_title(other));
+                            referring.push(feed_title(other, language));
                         }
                     }
                 }
@@ -7191,7 +7272,7 @@ fn write_draft_signed_inner(
     let (operations, _blocked) = if matches!(links, LinkCheck::GrantedWrite) {
         (Vec::new(), Vec::new())
     } else {
-        host_operations(collection, library, hosts, &row, &feed, false)?
+        host_operations(collection, library, hosts, &row, &feed, false, Language::En)?
     };
     let feed_move = feed_move(collection, hosts, &row)?;
     let destination_id = feed_move
@@ -8249,7 +8330,7 @@ fn write_granted_with(
         // Step 5: the diff and the write. A plan of an earlier diff does
         // not apply to this draft.
         collection.remove_signing_plan(feed_id)?;
-        let diff = diff_planned(collection, hosts, library, feed_id, now, true, None)?;
+        let diff = granted_diff(collection, hosts, library, feed_id, now)?;
         if !diff.operations.is_empty() || !diff.blocked.is_empty() || diff.feed_move.is_some() {
             return Err(not_covered());
         }
@@ -8748,16 +8829,16 @@ pub(crate) fn check_written_values(
     if !bad.is_empty() {
         // ADR 0245 item 4: the message gives the places in words. The
         // model paths go in the details of the error.
-        let places: Vec<String> = bad
-            .iter()
-            .map(|b| format!("{} ({:?})", b.place, b.value))
-            .collect();
+        let places = Words::new(|language| {
+            feed.bad_addresses(language)
+                .iter()
+                .map(|b| format!("{} ({:?})", b.place, b.value))
+                .collect::<Vec<_>>()
+                .join(", ")
+        });
         let mut error = PipelineError::new(
             PipelineErrorKind::BadAddress,
-            text::message(
-                "error-address-fields",
-                &[("places", Value::Text(&places.join(", ")))],
-            ),
+            text::message("error-address-fields", &[("places", Value::Words(&places))]),
         );
         error.bad_fields = Some(Box::new(BadFields(
             bad.iter().map(|b| b.field.clone()).collect(),
@@ -8767,12 +8848,18 @@ pub(crate) fn check_written_values(
     // ADR 0309 item 3: a support link with no address stops the write.
     let empty = feed.empty_support_addresses(Language::En);
     if !empty.is_empty() {
-        let places: Vec<String> = empty.iter().map(|b| b.place.clone()).collect();
+        let places = Words::new(|language| {
+            feed.empty_support_addresses(language)
+                .into_iter()
+                .map(|b| b.place)
+                .collect::<Vec<_>>()
+                .join(", ")
+        });
         let mut error = PipelineError::new(
             PipelineErrorKind::BadAddress,
             text::message(
                 "error-support-link-empty",
-                &[("places", Value::Text(&places.join(", ")))],
+                &[("places", Value::Words(&places))],
             ),
         );
         error.bad_fields = Some(Box::new(BadFields(

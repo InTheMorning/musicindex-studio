@@ -327,6 +327,7 @@ async fn move_paths(
 }
 
 pub(crate) async fn delete(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<Delete>,
@@ -335,7 +336,7 @@ pub(crate) async fn delete(
         let w = lock_workspace(&shared)?;
         let id = ConnectorId(id);
         let hosts = w.hosts()?;
-        host_files::check_delete(&w.collection, &hosts, id, &body.paths)?;
+        host_files::check_delete(&w.collection, &hosts, id, &body.paths, language)?;
         drop(w);
         let host = hosts.get(id)?;
         let mut files = Vec::new();
@@ -348,7 +349,7 @@ pub(crate) async fn delete(
         // directly before the deletion, with the file hosts of this time:
         // a link of a feed can change while the lock is free.
         let w = lock_workspace(&shared)?;
-        host_files::check_delete(&w.collection, &w.hosts()?, id, &body.paths)?;
+        host_files::check_delete(&w.collection, &w.hosts()?, id, &body.paths, language)?;
         drop(w);
         for (path, stamp) in files {
             host.delete(path, &stamp)?;

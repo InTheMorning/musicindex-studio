@@ -154,6 +154,7 @@ impl Studio {
             self.person,
             request,
             &self.host,
+            Language::En,
         )
         .unwrap()
     }
@@ -215,6 +216,7 @@ fn confirmation_is_required_and_the_record_keeps_the_text_and_time() {
         studio.person,
         &request,
         &studio.host,
+        Language::En,
     )
     .unwrap_err();
     assert!(error.to_string().contains("Confirm permission"));
@@ -509,6 +511,7 @@ fn a_member_group_changes_the_sheet_revision() {
         studio.person,
         &request,
         &studio.host,
+        Language::En,
     )
     .unwrap_err();
     assert_eq!(
@@ -550,6 +553,7 @@ fn busy_feeds_and_failed_starts_get_neither_half() {
         studio.person,
         &request,
         &studio.host,
+        Language::En,
     )
     .unwrap();
     assert_eq!(studio.draft(set.feeds[0].feed_id).remote_items, []);
@@ -641,6 +645,7 @@ fn an_invalid_draft_in_the_middle_rolls_back_the_feed_record_and_drafts() {
         studio.person,
         &studio.request(vec![first, second]),
         &studio.host,
+        Language::En,
     );
     assert!(result.is_err());
     assert_eq!(studio.collection.feeds().unwrap().len(), 2);
@@ -1203,7 +1208,7 @@ fn credit_states_use_both_halves_and_respect_the_scope_and_source() {
     assert!(states.iter().all(|row| row.feed_id == release));
     let states: Vec<_> = states
         .iter()
-        .map(|row| (row.state.label.as_str(), row.source))
+        .map(|row| (row.state.label.as_str(), row.source.as_deref()))
         .collect();
     assert_eq!(
         states,
@@ -1573,6 +1578,7 @@ fn manual_person_feed_creation_and_preview_refuse_an_invalid_path() {
         studio.person,
         &request,
         &host,
+        Language::En,
     )
     .unwrap_err();
     assert_eq!(preview.kind(), PipelineErrorKind::InvalidPath);

@@ -1394,7 +1394,11 @@ fn a_copy_replaces_op3_and_leaves_out_source_host_values() {
     );
     let doc = Document::parse(&source).unwrap();
     let source_feed = Feed::read(&doc).unwrap();
-    let values = pipeline::source_host_values(&source_feed, "https://www.wavlake.com/feed.xml");
+    let values = pipeline::source_host_values(
+        &source_feed,
+        "https://www.wavlake.com/feed.xml",
+        Language::En,
+    );
     assert_eq!(
         values.len(),
         2,
@@ -1425,7 +1429,7 @@ fn a_copy_replaces_op3_and_leaves_out_source_host_values() {
     )
     .unwrap();
     assert!(
-        pipeline::source_host_values(&one_track, "https://www.wavlake.com/feed.xml")
+        pipeline::source_host_values(&one_track, "https://www.wavlake.com/feed.xml", Language::En)
             .iter()
             .all(|value| value.id == "website"),
         "ADR 0291 item 7: one track cannot show a different customValue in each track; fix source_host_values."
@@ -1500,7 +1504,8 @@ fn a_copy_leaves_out_the_fee_of_the_source_host() {
         </channel></rss>"#
     );
     let feed = Feed::read(&Document::parse(&xml).unwrap()).unwrap();
-    let values = pipeline::source_host_values(&feed, "https://feeds.wavlake.com/feed.xml");
+    let values =
+        pipeline::source_host_values(&feed, "https://feeds.wavlake.com/feed.xml", Language::En);
     assert_eq!(values.len(), 1, "ADR 0346: find only the source fee.");
     assert!(values[0].fee);
     assert_eq!(
@@ -1511,13 +1516,14 @@ fn a_copy_leaves_out_the_fee_of_the_source_host() {
     assert_eq!(pipeline::other_recipient_count(&feed, &values), 6);
     for host in ["wavlake.com", "FEEDS.WAVLAKE.COM"] {
         assert_eq!(
-            pipeline::source_host_values(&feed, &format!("https://{host}/feed.xml")).len(),
+            pipeline::source_host_values(&feed, &format!("https://{host}/feed.xml"), Language::En)
+                .len(),
             1
         );
     }
     for host in ["notwavlake.com", "wavlake.com.example", "strike.example"] {
         assert_eq!(
-            pipeline::source_host_values(&feed, &format!("https://{host}/feed.xml")),
+            pipeline::source_host_values(&feed, &format!("https://{host}/feed.xml"), Language::En),
             vec![]
         );
     }
@@ -1570,7 +1576,8 @@ fn a_source_fee_that_matches_both_rules_shows_once() {
         <item><podcast:value><podcast:valueRecipient name="Wavlake" type="node" address="wavlake@wavlake.com" customKey="key" customValue="two" split="10"/><podcast:valueRecipient name="Artist" type="node" address="02bb" split="90"/></podcast:value></item>
         </channel></rss>"#;
     let feed = Feed::read(&Document::parse(xml).unwrap()).unwrap();
-    let values = pipeline::source_host_values(&feed, "https://feeds.wavlake.com/feed.xml");
+    let values =
+        pipeline::source_host_values(&feed, "https://feeds.wavlake.com/feed.xml", Language::En);
     assert_eq!(values.len(), 1, "ADR 0346: show each fee once.");
     assert!(values[0].fee);
     assert_eq!(

@@ -42,6 +42,36 @@ pub enum Value<'a> {
     /// A count of items. It selects the plural form, and it gets the number
     /// signs of the language.
     Count(i64),
+    /// A name that is itself a text, in the language of the message.
+    Words(&'a Words),
+}
+
+/// A value that has its own text in each language, such as the name in place
+/// of an absent title. An error gets its language only when the API gives it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Words {
+    en: String,
+    fr: String,
+    fr_ca: String,
+}
+
+impl Words {
+    /// Make the text of each language with `words`.
+    pub fn new(words: impl Fn(Language) -> String) -> Self {
+        Self {
+            en: words(Language::En),
+            fr: words(Language::Fr),
+            fr_ca: words(Language::FrCa),
+        }
+    }
+
+    fn get(&self, language: Language) -> &str {
+        match language {
+            Language::En => &self.en,
+            Language::Fr => &self.fr,
+            Language::FrCa => &self.fr_ca,
+        }
+    }
 }
 
 impl Value<'_> {
@@ -68,7 +98,14 @@ pub fn text(language: Language, key: &str, values: &[(&'static str, Value<'_>)])
         Language::Fr => &FR,
         Language::FrCa => &FR_CA,
     };
-    let found = translate(selected, &EN, key, values);
+    let values: Vec<_> = values
+        .iter()
+        .map(|(name, value)| match value {
+            Value::Words(words) => (*name, Value::Text(words.get(language))),
+            value => (*name, *value),
+        })
+        .collect();
+    let found = translate(selected, &EN, key, &values);
     debug_assert!(
         found.is_some(),
         "musicindex ADR 0162 R-LANG-8: the message `{key}` has no text, or a value is absent. \
@@ -137,6 +174,7 @@ struct Shown {
 enum OwnedValue {
     Text(String),
     Count(i64),
+    Words(Words),
 }
 
 /// Give a message that the UI shows, from the text `key`.
@@ -152,6 +190,7 @@ pub fn message(key: &'static str, values: &[(&'static str, Value<'_>)]) -> Messa
                     let value = match value {
                         Value::Text(value) => OwnedValue::Text((*value).to_owned()),
                         Value::Count(value) => OwnedValue::Count(*value),
+                        Value::Words(words) => OwnedValue::Words((*words).clone()),
                     };
                     (*name, value)
                 })
@@ -207,6 +246,7 @@ impl Shown {
                 let value = match value {
                     OwnedValue::Text(value) => Value::Text(value),
                     OwnedValue::Count(value) => Value::Count(*value),
+                    OwnedValue::Words(words) => Value::Words(words),
                 };
                 (*name, value)
             })
@@ -266,6 +306,8 @@ fn translate(
         let value = match value {
             Value::Text(value) => FluentValue::from(*value),
             Value::Count(value) => FluentValue::from(*value),
+            // [`text`] selects the language of the words before this step.
+            Value::Words(words) => FluentValue::from(words.get(Language::En)),
         };
         args.set(*name, value);
     }
@@ -306,6 +348,17 @@ mod tests {
         };
         assert_eq!(first_language(["fr"]), expected);
         assert_eq!(first_language(Vec::<String>::new()), Language::En);
+    }
+
+    #[test]
+    fn a_message_gives_its_words_in_the_language_of_the_request() {
+        let words = Words::new(|language| language.tag().to_owned());
+        let message = message("name-feed-number", &[("id", Value::Words(&words))]);
+        assert_eq!(message.as_str(), "Feed en");
+        for language in [Language::En, Language::Fr, Language::FrCa] {
+            let shown = message.shown(language).unwrap();
+            assert!(shown.ends_with(&format!(" {}", language.tag())), "{shown}");
+        }
     }
 
     #[test]

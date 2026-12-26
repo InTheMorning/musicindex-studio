@@ -4,6 +4,7 @@
 
 use std::fs;
 
+use musicindex_language::Language;
 use studio_core::collection::{Collection, ConnectorId, FeedId};
 use studio_core::connector::{
     self, Connector, ConnectorError, Expected, FileList, FileRead, ListedFile, LocalFolder, Stamp,
@@ -385,6 +386,7 @@ fn the_files_option_deletes_its_files_and_keeps_a_file_that_a_different_feed_use
         feed,
         true,
         Some(&[shared_id]),
+        Language::En,
     )
     .unwrap_err();
     assert_eq!(

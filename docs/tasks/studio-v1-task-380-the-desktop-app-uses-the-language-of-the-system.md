@@ -21,6 +21,10 @@ This task moves the texts of the tray, the dialogs and the start errors of the d
 3. The dialogs compare the selected button with the words of the selected language.
 4. A start error is one message with the English cause as a value.
 5. A line for the terminal or the log stays in English (R-LANG-7).
+6. The walk with the test language and the review found texts of the core that did not come from the text file.
+   Examples are the statement of a person feed, the names of the source pages and the places of an incorrect address.
+   Each text is now in the language of the request.
+7. The copy form uses the percent function of `musicindex-lib`. The local copy of its rule is deleted.
 
 ## Acceptance Criteria
 
@@ -43,3 +47,6 @@ Operator choice, 2026-12-26, main session. Each line is open for a reversal:
 - An error of the window build now starts with "Studio could not start.".
 - The lines for the terminal stay in English.
 - On Linux, the tray and the page read the language from different sources. Thus they can select different languages when `LANGUAGE` and `LANG` differ. No test examined this in WebKitGTK.
+- The collection keeps the statement of a person feed in the language that the user read.
+- The page shows "Loading Studio…" in English, because it shows this text before the text file loads.
+- An error about a file with no record can have the name of an untitled feed in the selected language below "Details".

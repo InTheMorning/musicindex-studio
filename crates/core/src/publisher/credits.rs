@@ -17,7 +17,7 @@ use super::{
     roles_from_rel, same_name,
 };
 use crate::discover;
-use crate::text::{self, Message, Value};
+use crate::text::{self, Message, Value, Words};
 use crate::web::Web;
 use musicindex_language::Language;
 
@@ -725,7 +725,7 @@ fn check_artist_releases<'a>(
                 "error-release-in-collection",
                 &[(
                     "title",
-                    Value::Text(&title(row, model.as_ref(), Language::En)),
+                    Value::Words(&Words::new(|language| title(row, model.as_ref(), language))),
                 )],
             )));
         }

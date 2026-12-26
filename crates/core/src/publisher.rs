@@ -20,7 +20,7 @@ use crate::collection::{
 use crate::feed::{Entry, Feed, Publisher, RemoteItem};
 use crate::library::Library;
 use crate::pipeline::{self, PipelineError};
-use crate::text::{self, Message, Value};
+use crate::text::{self, Message, Value, Words};
 
 mod credits;
 pub use credits::{
@@ -633,8 +633,7 @@ pub fn name_on_release(
     };
     check_named(&target, "page")?;
     let (feed, _) = pipeline::draft_model(collection, release)?;
-    if let Some(message) = role_conflict(collection, &feed, Some(&target), requested, Language::En)?
-    {
+    if let Some(message) = role_conflict(collection, &feed, Some(&target), requested)? {
         return Err(PublisherError::new(PublisherErrorKind::RoleTaken, message));
     }
     let base = pipeline::draft_base_model(collection, release)?;
@@ -683,10 +682,8 @@ pub fn remote_role_conflict(
         url: page.feed_url.clone(),
         title: page.title.clone(),
     };
-    Ok(
-        role_conflict(collection, feed, Some(&target), requested, language)?
-            .and_then(|message| message.shown(language)),
-    )
+    Ok(role_conflict(collection, feed, Some(&target), requested)?
+        .and_then(|message| message.shown(language)))
 }
 
 fn selected_link_roles(
@@ -888,13 +885,7 @@ pub fn check_role_available(
         None => None,
     };
     let (feed, _) = pipeline::draft_model(collection, release)?;
-    if let Some(message) = role_conflict(
-        collection,
-        &feed,
-        publisher_party.as_ref(),
-        requested,
-        Language::En,
-    )? {
+    if let Some(message) = role_conflict(collection, &feed, publisher_party.as_ref(), requested)? {
         return Err(PublisherError::new(PublisherErrorKind::RoleTaken, message));
     }
     Ok(())
@@ -905,7 +896,6 @@ fn role_conflict(
     release_feed: &Feed,
     publisher_party: Option<&Party>,
     requested: &[PublisherRole],
-    language: Language,
 ) -> Result<Option<text::Message>, PublisherError> {
     let Some(links) = &release_feed.publisher else {
         return Ok(None);
@@ -923,16 +913,22 @@ fn role_conflict(
                 && publisher_party.is_none_or(|own| !names(&item.value, own))
         });
         if let Some(item) = taken {
-            let page = page_title(collection, &item.value, language)?;
-            let release_title = release_feed
-                .title
-                .clone()
-                .unwrap_or_else(|| text::text(language, "name-this-release", &[]));
+            let page = page_title(collection, &item.value)?;
+            let page = Words::new(|language| {
+                page.clone()
+                    .unwrap_or_else(|| text::text(language, "name-outside-studio", &[]))
+            });
+            let release = Words::new(|language| {
+                release_feed
+                    .title
+                    .clone()
+                    .unwrap_or_else(|| text::text(language, "name-this-release", &[]))
+            });
             return Ok(Some(text::message(
                 "error-role-taken",
                 &[
-                    ("release", Value::Text(&release_title)),
-                    ("page", Value::Text(&page)),
+                    ("release", Value::Words(&release)),
+                    ("page", Value::Words(&page)),
                     ("role", Value::Text(role.as_str())),
                 ],
             )));
@@ -943,14 +939,13 @@ fn role_conflict(
 
 /// The name of the page that a link item names: the title of the item, or
 /// the title of the page in the collection. A page outside Studio with no
-/// title gives its address.
+/// title gives its address, or else `None`.
 fn page_title(
     collection: &Collection,
     item: &RemoteItem,
-    language: Language,
-) -> Result<String, PublisherError> {
+) -> Result<Option<String>, PublisherError> {
     if let Some(title) = item.title.as_deref().filter(|title| !title.is_empty()) {
-        return Ok(title.to_owned());
+        return Ok(Some(title.to_owned()));
     }
     for row in collection.feeds()? {
         if row.medium.as_deref() != Some("publisher") {
@@ -960,14 +955,10 @@ fn page_title(
         if names(item, &page)
             && let Some(title) = page.title
         {
-            return Ok(title);
+            return Ok(Some(title));
         }
     }
-    Ok(item
-        .feed_url
-        .clone()
-        .or_else(|| item.feed_guid.clone())
-        .unwrap_or_else(|| text::text(language, "name-outside-studio", &[])))
+    Ok(item.feed_url.clone().or_else(|| item.feed_guid.clone()))
 }
 
 fn sort_publisher_links(publisher: &mut Publisher) {

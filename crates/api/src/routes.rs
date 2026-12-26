@@ -3229,7 +3229,7 @@ pub(crate) async fn feed_copy_preview(
                 studio_core::web::host_of(&query.url)
                     .map(|host| host.strip_prefix("www.").unwrap_or(&host).to_owned())
             );
-            let source_values = pipeline::source_host_values(&feed.feed, &query.url);
+            let source_values = pipeline::source_host_values(&feed.feed, &query.url, language);
             preview["other_recipients"] =
                 json!(pipeline::other_recipient_count(&feed.feed, &source_values));
             preview["source_values"] = json!(
@@ -5306,6 +5306,7 @@ pub(crate) struct MspImport {
 /// Import MSP 2.0 backups (ADR 0020). Each feed is read-only, and each edit
 /// token goes into the vault. The response contains no edit token.
 pub(crate) async fn import_msp(
+    RequestLanguage(language): RequestLanguage,
     State(shared): State<Shared>,
     Json(body): Json<MspImport>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
@@ -5323,7 +5324,7 @@ pub(crate) async fn import_msp(
                 Ok(backup) => backup,
                 Err(message) => {
                     failed.push(json!({
-                        "source": "backup file",
+                        "source": text::text(language, "name-backup-file", &[]),
                         "kind": FailKind::BadBackup,
                         "title": null,
                         "url": null,

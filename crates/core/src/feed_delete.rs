@@ -11,6 +11,7 @@ use crate::inventory::Hosts;
 use crate::library::Library;
 use crate::pipeline::{self, Diff, HostOperation, OperationKind, PipelineError, PipelineErrorKind};
 use crate::xml::Document;
+use musicindex_language::Language;
 
 /// Why a file stays on the host at a delete (ADR 0131 item 11).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -119,10 +120,19 @@ pub fn start_delete_draft(
     id: FeedId,
     with_files: bool,
 ) -> Result<DeleteDraft, PipelineError> {
-    start_delete_draft_with_selection(collection, hosts, library, id, with_files, None)
+    start_delete_draft_with_selection(
+        collection,
+        hosts,
+        library,
+        id,
+        with_files,
+        None,
+        Language::En,
+    )
 }
 
-/// Start a delete draft with an explicit list of file candidates.
+/// Start a delete draft with an explicit list of file candidates. The names
+/// of the feeds that keep a file are in `language`.
 ///
 /// # Errors
 ///
@@ -135,6 +145,7 @@ pub fn start_delete_draft_with_selection(
     id: FeedId,
     with_files: bool,
     files: Option<&[String]>,
+    language: Language,
 ) -> Result<DeleteDraft, PipelineError> {
     if collection.has_draft_feed_delete(id)? {
         pipeline::discard_draft(collection, id)?;
@@ -184,7 +195,7 @@ pub fn start_delete_draft_with_selection(
                 }
             }
         }
-        let diff = pipeline::diff(collection, hosts, library, id)?;
+        let diff = pipeline::diff_in(collection, hosts, library, id, language)?;
         let mut delete_summary = summary(&diff);
         delete_summary.candidates = delete_summary
             .deletes

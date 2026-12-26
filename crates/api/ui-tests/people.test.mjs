@@ -24,12 +24,17 @@ setRoleNames({
   role: (role, group) => (role.toLowerCase() === 'editor' && group === 'video post-production' ? 'Film editor'
     : role === 'monteur' ? 'Film editor'
     : ROLE_NAMES.find((name) => name.toLowerCase() === role.toLowerCase())),
-  group: (group) => (group === 'video-post-production' ? 'Video Post-Production' : undefined),
+  // The shown name of "Writing" is in a different language than its feed value.
+  group: (group) => ({ 'video-post-production': 'Video Post-Production', writing: 'Écriture' })[group.toLowerCase()],
+  groupValue: (group) => ({ 'video-post-production': 'Video Post-Production', writing: 'Writing' })[group.toLowerCase()],
 });
+
+// The roles of an answer of the core with no group.
+const credited = (...roles) => roles.map((role) => ({ role, group: '' }));
 
 test('Profile has only the feed check row (ADR 0294 items 1 and 2)', () => {
   const person = { feeds: 1, places: [{ feed_id: 4, places: [
-    { kind: 'channel', roles: ['host'] }, { kind: 'item', roles: ['vocalist'] },
+    { kind: 'channel', roles: credited('host') }, { kind: 'item', roles: credited('vocalist') },
   ] }], wallets: [{ recipient_type: 'lnaddress' }, { recipient_type: 'node' }] };
   assert.deepEqual(profileRows(person), [
     { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '1 feed', tab: 'check' },
@@ -277,8 +282,8 @@ test('the body of Make a Person has only the checked items', () => {
 });
 
 const PLACES = [
-  { feed_id: 1, pays: [{ address: 'mk@x.example' }], roles: ['Vocals'] },
-  { feed_id: 2, pays: [], roles: [''] },
+  { feed_id: 1, pays: [{ address: 'mk@x.example' }], roles: credited('Vocals') },
+  { feed_id: 2, pays: [], roles: credited('') },
   { feed_id: 3, pays: [{ address: '02f4c1a9d0e3b27c' }], roles: [] },
 ];
 
@@ -568,7 +573,7 @@ test('the sheet Check gives its rows and menu', () => {
   assert.deepEqual(memberChoices([
     { id: 2, medium: 'publisher', title: 'Zed' }, { id: 1, medium: 'music', title: 'Album' }, { id: 3, medium: 'publisher', title: 'Ann' },
   ]), [['3', 'Ann'], ['2', 'Zed']]);
-  assert.equal(creditItemRow({ roles: ['Vocals'], feeds: [1, 2] }, { 1: 'A', 2: 'B' }).lines[0], 'A, B');
+  assert.equal(creditItemRow({ roles: credited('Vocals'), feeds: [1, 2] }, { 1: 'A', 2: 'B' }).lines[0], 'A, B');
   assert.match(payeeItemRow({ key: { address: 'a@x.fm' }, recipient_type: 'lnaddress', feeds: [1], same_name: false, name: 'MK' }).lines[0], /the name in that feed is "MK"/);
   const state = makePersonStart(SUGGESTION);
   assert.equal(toggledItem(state, 'recipients', 0).recipients[0].checked, !state.recipients[0].checked);
@@ -758,7 +763,7 @@ test('the operation menu labels each feed with its first role (ADR 0203 item 46)
 
 test('the feed rows give the type first, each selected', () => {
   const feeds = [{ id: 2, title: 'Neon Diner', medium: 'music', kind_shown: 'album' }];
-  const rows = feedRows([{ feed_id: 2, pays: [KEY('02ab')], roles: ['Vocals'] }], feeds);
+  const rows = feedRows([{ feed_id: 2, pays: [KEY('02ab')], roles: credited('Vocals') }], feeds);
   assert.equal(rows[0].lines[0], 'Album');
   assert.deepEqual(rows[0].lines.slice(1), ['Pays Node address 02ab', 'Credited as Vocals']);
   assert.ok(rows[0].checked);
@@ -1104,7 +1109,7 @@ test('the rows of Add to a Person give New and Already in, with no check for Alr
     name: 'Mary Kate Ultra',
     credits: [
       { item: { name: 'Mary Kate Ultra', normal: 'mary kate ultra', href: '', npub: 'npub1a', roles: [], feeds: [] }, checked: true },
-      { item: { name: 'MK', normal: 'mk', href: '', npub: '', roles: ['vocals'], feeds: [] }, checked: true },
+      { item: { name: 'MK', normal: 'mk', href: '', npub: '', roles: credited('vocals'), feeds: [] }, checked: true },
     ],
     recipients: [{ item: { key: KEYP('02ab', 'k', 'v'), recipient_type: 'node', feeds: [] }, checked: true }],
     keys: [{ item: 'npub1k', checked: true }, { item: 'npub1z', checked: false }],
@@ -1126,7 +1131,7 @@ test('the rows of Add to a Person give New and Already in, with no check for Alr
 
 test('the rows of More from your feeds give the item, its feeds and its cause', () => {
   const items = [
-    { kind: 'credit', name: 'Hey', href: '', npub: 'npub1k', roles: ['vocals'], feeds: [1, 2], cause: 'same_npub' },
+    { kind: 'credit', name: 'Hey', href: '', npub: 'npub1k', roles: credited('vocals'), feeds: [1, 2], cause: 'same_npub' },
     { kind: 'payee', key: KEYP('a@x.example'), name: 'Hey', recipient_type: 'lnaddress', feeds: [1], cause: 'same_wallet' },
   ];
   const rows = moreRows(items, new Map([[1, 'One'], [2, 'Two']]));
@@ -1154,7 +1159,7 @@ test('the merge sheet gives the links of the other person and the result line', 
     id: 9, name: 'Other', keys: [{ id: 5, npub: 'npub1k' }, { id: 6, npub: 'npub1m' }],
     wallets: [{ id: 8, key: KEYP('b@x.example'), recipient_type: 'lnaddress' }],
     credit_names: [{ id: 10, identity: 'i2', name: 'Vox' }],
-    credit_name_uses: [{ id: 10, feeds: 1, title: 'The Album', roles: ['vocals'] }], support_links: [],
+    credit_name_uses: [{ id: 10, feeds: 1, title: 'The Album', roles: credited('vocals') }], support_links: [],
   };
   const links = mergeLinks(other);
   assert.deepEqual(links.map((l) => l.lines[0] || 'wallet'), ['wallet', 'Nostr key', 'Nostr key', 'Credit name · The Album · vocals']);
@@ -1181,7 +1186,7 @@ import { addWalletSections, walletBodyOf } from '../ui/recipients.js';
 
 const CHECK_SUGGESTION = {
   identity: 'i', name: 'Mary', person_id: null, item_keys: [],
-  credits: [{ name: 'Mary', href: '', npub: 'npub1m', roles: ['vocals'], feeds: [1], same_name: true }],
+  credits: [{ name: 'Mary', href: '', npub: 'npub1m', roles: credited('vocals'), feeds: [1], same_name: true }],
   recipients: [{ key: KEYP('mary@x.example'), recipient_type: 'lnaddress', feeds: [1], same_name: true }],
 };
 const CHECK_PEOPLE = [{ id: 9, name: 'Mary', credit_names: [], keys: [], wallets: [] }, { id: 4, name: 'Anna', credit_names: [], keys: [], wallets: [] }];
@@ -1896,7 +1901,7 @@ test('a feed entry offers the key action only for credits without a key (ADR 027
   const { whereEntries, whereLine, correctStart, writeKeyLabel } = await import('../ui/people.js');
   const feeds = [{ id: 7, title: 'Album', medium: 'music' }];
   const places = [{ feed_id: 7, places: [
-    { kind: 'item', title: 'One', number: 1, no_key: 2, pays: false, percent: null, roles: ['vocalist'] },
+    { kind: 'item', title: 'One', number: 1, no_key: 2, pays: false, percent: null, roles: credited('vocalist') },
     { kind: 'item', title: 'Two', number: 2, no_key: 0, pays: false, percent: null, roles: [] },
   ] }];
   const [entry] = whereEntries(places, feeds, true);
@@ -1919,8 +1924,8 @@ test('a feed entry offers the key action only for credits without a key (ADR 027
 test('a feed row names each role of a credit on one line', async () => {
   const { sheetFeeds } = await import('../ui/people.js');
   const rows = (roles) => sheetFeeds([{ feed_id: 1, roles }], null)[0].lines;
-  assert.deepEqual(rows(['composer', 'guitarist', '']), ['Credited as composer, guitarist']);
-  assert.deepEqual(rows(['']), ['Credited']);
+  assert.deepEqual(rows(credited('composer', 'guitarist', '')), ['Credited as composer, guitarist']);
+  assert.deepEqual(rows(credited('')), ['Credited']);
   assert.deepEqual(rows([]), []);
 });
 
@@ -1938,7 +1943,7 @@ test('the Credited as fold shows separate name and key rows', async () => {
   const person = {
     name: 'HeyCitizen', usual_role: 'Guitarist',
     credit_names: [{ id: 1, name: 'HeyCitizen', normal: 'heycitizen' }, { id: 2, name: 'H. Citizen', normal: 'h. citizen' }],
-    credit_name_uses: [{ id: 1, feeds: 1, credits: 2, roles: ['composer', 'guitarist'] }, { id: 2, feeds: 0, credits: 0, roles: [] }],
+    credit_name_uses: [{ id: 1, feeds: 1, credits: 2, roles: credited('composer', 'guitarist') }, { id: 2, feeds: 0, credits: 0, roles: [] }],
     keys: [{ id: 9, npub }, { id: 10, npub: 'npub1other', evidence: 'user' }],
     key_uses: [{ id: 9, credits: 1 }, { id: 10, credits: 0 }], credits_with_no_key: 2,
   };
@@ -1967,8 +1972,8 @@ test('the Credited as fold shows separate name and key rows', async () => {
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }, { id: 2, name: 'ann lee' }] }).title, 'Credited as ann lee');
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }] }).title, 'Credited as A. Lee');
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ name: 'A. Lee' }, { name: 'ann  lee' }] }).title, 'Credited as ann  lee');
-  assert.equal(roleText(['composer', 'guitarist'], ''), 'composer, guitarist');
-  assert.equal(roleText(['composer'], 'Drummer'), 'composer');
+  assert.equal(roleText(credited('composer', 'guitarist'), '', ''), 'composer, guitarist');
+  assert.equal(roleText(credited('composer'), 'Drummer', ''), 'composer');
   assert.deepEqual(creditNameEdit({ id: 1, name: 'HeyCitizen', npub }).start, { name: 'HeyCitizen', npub: null }, 'ADR 0279 item 3: the credit name form has no href.');
   assert.equal(hasItem({ credit_names: [{ name: 'HeyCitizen', normal: 'heycitizen' }], keys: [] }, 'credits', { name: 'HeyCitizen', normal: 'heycitizen', npub: '' }), true, 'ADR 0279 item 3: match credit names by the API normal form.');
   assert.equal(hasItem({ credit_names: [{ name: 'HeyCitizen', normal: 'heycitizen' }], keys: [{ npub }] }, 'credits', { name: 'HeyCitizen', normal: 'heycitizen', npub }), true);
@@ -2029,7 +2034,7 @@ test('a feed row names the tracks of a payment and of a credit', async () => {
     feed_id: 1,
     pays: [{ address: 'a@b.example' }],
     pay_places: [[{ kind: 'channel' }, track('One')]],
-    roles: ['composer', 'guitarist'],
+    roles: credited('composer', 'guitarist'),
     role_places: [track('One'), track('Two'), track('Three'), track('Four')],
   }], null);
   assert.match(row.lines[0], /^Pays .*a@b\.example · Channel, One$/);
@@ -2178,10 +2183,10 @@ test('showFindEmpty waits for the search of the current text, with the list clos
 // section "Where this person is".
 test('where this person is: the summary in words and one line for each place', () => {
   const places = [
-    { kind: 'channel', pays: true, percent: 15, roles: ['host'] },
+    { kind: 'channel', pays: true, percent: 15, roles: credited('host') },
     { kind: 'item', guid: 'a', title: "It's Christmastime Again!", number: 1, pays: true, percent: 15, roles: [] },
-    { kind: 'item', guid: 'b', title: 'Night Song', number: 2, pays: true, percent: 10, roles: ['vocalist'] },
-    { kind: 'item', guid: 'c', title: 'Low Tide', number: 3, pays: false, percent: null, roles: ['vocalist'] },
+    { kind: 'item', guid: 'b', title: 'Night Song', number: 2, pays: true, percent: 10, roles: credited('vocalist') },
+    { kind: 'item', guid: 'c', title: 'Low Tide', number: 3, pays: false, percent: null, roles: credited('vocalist') },
   ];
   assert.equal(whereSummary(places, 'release'), 'Paid on the release and 2 tracks · Credited as Host and Vocalist on the release and 2 tracks');
   assert.equal(whereSummary([places[3]], 'release'), 'Credited as Vocalist on 1 track');
@@ -2199,7 +2204,7 @@ test('where this person is: the summary in words and one line for each place', (
 // ADR 0203 item 54: a credit row names its release, then each role with its tracks.
 test('a credit of More from your feeds names the release and each role with its tracks', () => {
   const item = {
-    kind: 'credit', name: 'MaryKateUltra', href: '', npub: '', roles: ['host', 'vocalist'], feeds: [7], cause: 'same_name',
+    kind: 'credit', name: 'MaryKateUltra', href: '', npub: '', roles: credited('host', 'vocalist'), feeds: [7], cause: 'same_name',
     feed_places: [{ feed_id: 7, roles: [
       { role: 'host', places: [{ kind: 'channel' }] },
       { role: 'vocalist', places: [{ kind: 'item', title: 'Night Song', number: 3 }, { kind: 'item', title: 'Low Tide', number: 5 }] },
@@ -2236,7 +2241,7 @@ test('the suggestion sheet has "Hide This Suggestion" and no "Not This Person"',
 // ADR 0203 item 54.
 test('a credit row of a suggestion sheet names its release, then each role with its tracks', () => {
   const item = {
-    name: 'Ann Bell', roles: ['producer', 'vocalist'], feeds: [7], same_name: true,
+    name: 'Ann Bell', roles: credited('producer', 'vocalist'), feeds: [7], same_name: true,
     feed_places: [{ feed_id: 7, roles: [
       { role: 'producer', places: [{ kind: 'channel' }] },
       { role: 'vocalist', places: [{ kind: 'item', title: 'Track 2', number: 2 }] },
@@ -2786,7 +2791,7 @@ test('People shows the person dot, the outline and the shared hint', () => {
 });
 
 test('a line in Where this person is shows the link states from the API', () => {
-  const line = whereLine({ kind: 'channel', roles: ['vocalist'], credit_links: [
+  const line = whereLine({ kind: 'channel', roles: credited('vocalist'), credit_links: [
     { state: { label: 'Confirmed', help_text: 'Both feeds have the link.' }, source: 'person feed' },
     { state: { label: 'Name', help_text: 'The credit has a name only.' }, source: null },
   ] }, 'release');
@@ -2832,9 +2837,37 @@ test('a change set for a person feed outside the collection has its own words (A
 
 test('two forms of one role give one name, and the usual role comes first', async () => {
   const { roleText } = await import('../ui/people.js');
-  assert.equal(roleText(['Producer', 'Vocalist', 'vocalist', 'Field Recordist'], ' VOCALIST '), '[Vocalist], Producer, Field Recordist',
+  assert.equal(roleText(credited('Producer', 'Vocalist', 'vocalist', 'Field Recordist'), ' VOCALIST ', ''), '[Vocalist], Producer, Field Recordist',
     'musicindex ADR 0162 R-LANG-10 items 4 and 6: use roleNamesOf in roleText of crates/api/ui/people.js.');
-  assert.equal(roleText(['Film editor'], 'monteur'), 'Film editor', 'musicindex ADR 0162 R-LANG-10 item 2: compare the feed values, not the shown names. Fix roleText in crates/api/ui/people.js.');
+  assert.equal(roleText(credited('Film editor'), 'monteur', ''), 'Film editor', 'musicindex ADR 0162 R-LANG-10 item 2: compare the feed values, not the shown names. Fix roleText in crates/api/ui/people.js.');
+});
+
+test('each role of a person shows the name for its group', async () => {
+  const { roleText } = await import('../ui/people.js');
+  const why = 'musicindex ADR 0162 R-LANG-10 item 5: the group selects the name of a role. Give the group to roleName in crates/api/ui/people.js and roles.js.';
+  const film = { role: 'editor', group: 'video post-production' };
+  const text = { role: 'editor', group: 'writing' };
+  const track = (number) => ({ kind: 'item', title: `T${number}`, number });
+  assert.equal(whereLine({ kind: 'channel', roles: [film, text] }, 'release').detail, 'Film editor · Editor', why);
+  assert.equal(sheetFeeds([{ feed_id: 1, roles: [film, text] }], null)[0].lines[0], 'Credited as Film editor, Editor', why);
+  assert.equal(roleText([film, text], 'editor', 'writing'), '[Editor], Film editor', why);
+  assert.equal(roleText([film, text], 'Editor', 'video post-production'), '[Film editor], Editor', why);
+  assert.equal(roleText([film], 'editor', 'writing'), 'Film editor', why);
+  assert.equal(roleText([film], 'editor', ''), '[Film editor]', why);
+  // The names of a role can be equal in its two groups. The group decides.
+  assert.equal(roleText([{ role: 'editor', group: 'cast' }], 'editor', 'writing'), 'Editor', why);
+  assert.equal(roleText([{ role: 'editor', group: 'Writing' }], 'editor', 'writing'), '[Editor]', why);
+  assert.equal(roleText([{ role: 'editor', group: 'Écriture' }], 'editor', 'writing'), 'Editor',
+    'musicindex ADR 0162 R-LANG-10 item 2: compare the feed values of the groups, not the shown names. Use groupKey in roleText of crates/api/ui/people.js.');
+  assert.equal(roleText([{ role: 'story  editor', group: 'My  Group' }], 'Story Editor', 'my group'), '[story  editor]',
+    'ADR 0379 item 88: the number of spaces has no effect. Use compared of crates/api/ui/roles.js.');
+  const item = (roles) => ({ kind: 'credit', name: 'Ann', href: '', npub: '', roles, feeds: [7], cause: 'same_name', feed_places: [{ feed_id: 7, roles }] });
+  const lines = (roles) => moreRows([item(roles)], { 7: 'One' })[0].lines.slice(0, -2);
+  assert.deepEqual(lines([{ ...film, places: [track(1)] }, { ...text, places: [track(2)] }]),
+    ['Film editor · track 1 "T1"', 'Editor · track 2 "T2"'], why);
+  // Two roles with one shown name give one line, and each place occurs one time.
+  assert.deepEqual(lines([{ ...text, places: [track(2), track(3)] }, { role: 'Editor', group: '', places: [{ kind: 'channel' }, track(2)] }]),
+    ['Editor · the release, track 2 "T2", track 3 "T3"'], why);
 });
 
 test('a person row, a member row and a picker row show the name of the usual role', async () => {

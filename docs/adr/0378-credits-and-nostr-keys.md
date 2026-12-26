@@ -49,7 +49,7 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 
     Each other place that shows a credit also uses the names of the list, in English too (R-LANG-10 item 4). Examples are People, the credit pickers, Review and the merge. A role or a group that is not in the list shows as the feed gives it. When a change has two forms of one name, Review shows the feed values.
 18. A new credit has no role selected. The menu shows "Select a role" and the hint "Apps show a credit with no role as Host." For the People check of a missing role, see [ADR 0332](0332-people.md) item 64.
-19. The menu "Usual role" uses the same list. A person keeps the usual group, also for "Other role…". The menu starts with "In your feeds" when it has entries for that group. See [ADR 0379](0379-the-page-of-a-person.md) item 93. A credit from "Your people" or **Add to All Releases** takes the usual role and group. See [ADR 0332](0332-people.md) items 26 and 87.
+19. The menu "Usual role" uses the same list. A person keeps the usual group, also for "Other role…". A person that starts from credits gets their most frequent role, and the most frequent group of that role. The menu starts with "In your feeds" when it has entries for that group. See [ADR 0379](0379-the-page-of-a-person.md) item 93. A credit from "Your people" or **Add to All Releases** takes the usual role and group. See [ADR 0332](0332-people.md) items 26 and 87.
 
 ### Music Index Values In A Credit
 

@@ -18753,7 +18753,10 @@ async fn a_suggestion_makes_a_person_that_the_feeds_use() {
         .find(|p| p["feed_id"] == json!(credit))
         .unwrap();
     assert_eq!(credited["pays"], json!([]));
-    assert_eq!(credited["roles"], json!(["vocals"]));
+    assert_eq!(
+        credited["roles"],
+        json!([{ "role": "vocals", "group": "" }])
+    );
     let (_, list) = call(&app, "GET", "/api/v1/people", None).await;
     assert_eq!(list[0]["pays"], 1);
     assert_eq!(list[0]["credited"], 1);
@@ -18971,7 +18974,10 @@ async fn the_more_route_gives_the_items_of_the_feeds_that_match_a_person() {
     assert_eq!(items[0]["kind"], "credit");
     assert_eq!(items[0]["name"], "Ann");
     assert_eq!(items[0]["cause"], "same_name");
-    assert_eq!(items[0]["roles"], json!(["vocals"]));
+    assert_eq!(
+        items[0]["roles"],
+        json!([{ "role": "vocals", "group": "" }])
+    );
     let (status, error) = call(&app, "GET", "/api/v1/people/999/more", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{error}");
     assert_eq!(error["error"]["code"], "not_found");

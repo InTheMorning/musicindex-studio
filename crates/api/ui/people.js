@@ -8,7 +8,7 @@ import { shortKey } from './nostrkey.js';
 import { feedKind, isPlaylist, isPublisher, isPodcast, isPersonFeed, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches, ROLES } from './shell.js';
 import { sortKey } from './name-keys.mjs';
 import { placesText, recipientLabel, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
-import { groupName, roleName, roleNamesOf } from './roles.js';
+import { compared, groupKey, groupName, roleName, roleNamesOf } from './roles.js';
 import { nameList, t } from './text.js';
 
 // The People proposals of a draft (ADR 0280 items 2 to 5). These functions
@@ -977,15 +977,20 @@ export const defaultHint = () => t('people-add-a-recipient-uses-default');
 
 // The roles of a credit name, with the usual role of the person first and in
 // brackets, when the credit name has that role (ADR 0140 item 7).
-export function roleText(roles, usual) {
+export function roleText(roles, usualRole, usualGroup) {
   const names = roleNamesOf(roles);
   // The comparison uses the text of the feed. A role of the user can have the
   // text of a shown name in a different language.
-  const wanted = String(usual ?? '').trim().toLowerCase();
-  const role = (roles || []).find((r) => String(r).trim().toLowerCase() === wanted);
-  if (!wanted || role === undefined) return names.join(', ');
-  const found = roleName(role);
-  return [`[${found}]`, ...names.filter((name) => name !== found)].join(', ');
+  const wanted = compared(usualRole);
+  const same = wanted ? (roles || []).filter(({ role }) => compared(role) === wanted) : [];
+  // The group tells two roles with the same text apart. A credit or a person
+  // with no group matches on the role only.
+  const wantedGroup = groupKey(usualGroup);
+  const found = same.find(({ group }) => groupKey(group) === wantedGroup)
+    ?? same.find(({ group }) => !groupKey(group) || !wantedGroup);
+  if (!found) return names.join(', ');
+  const first = roleName(found.role, found.group);
+  return [`[${first}]`, ...names.filter((name) => name !== first)].join(', ');
 }
 
 // The text of an information address, with no scheme and no last slash.
@@ -1007,7 +1012,7 @@ export function creditNameRows(person) {
     const used = use.feeds > 0 ? `${feedCount(use.feeds)} · ${t('people-credits-count', { count: use.credits })}` : t('people-no-feed-yet');
     const attributes = [
       { id: 'feeds', icon: 'disc', label: t('people-used-in'), value: used, sub: [] },
-      ...(use.roles.length > 0 ? [{ id: 'roles', icon: 'tag', label: t('people-roles'), value: roleText(use.roles, person.usual_role), sub: [] }] : []),
+      ...(use.roles.length > 0 ? [{ id: 'roles', icon: 'tag', label: t('people-roles'), value: roleText(use.roles, person.usual_role, person.usual_group), sub: [] }] : []),
     ];
     return {
       key: `c${c.id}`, title: c.name, attributes,
@@ -2659,6 +2664,21 @@ function rolePlaceText(places, kind) {
   return t('people-two-places-and-more', { first: names[0], second: names[1], count: names.length - 2 });
 }
 
+// The places of each shown role name. Two roles of the feed can have one shown
+// name, and a place with the two roles occurs one time (musicindex ADR 0162
+// R-LANG-10). The release comes first, then the tracks in the feed sequence.
+function shownRolePlaces(roles) {
+  const names = new Map();
+  for (const { role, group, places } of roles || []) {
+    const name = roleName(role, group);
+    if (!names.has(name)) names.set(name, new Map());
+    for (const place of places || []) names.get(name).set(JSON.stringify(place), place);
+  }
+  const rank = (place) => (place.kind === 'channel' ? -1 : place.number ?? Infinity);
+  const inOrder = (a, b) => (rank(a) === rank(b) ? 0 : rank(a) - rank(b));
+  return [...names].map(([name, places]) => [name, [...places.values()].sort(inOrder)]);
+}
+
 // The title and the role lines of a credit of "More from your feeds" (ADR 0203
 // item 7). One release is the title. Many releases give the title "N
 // releases", and each line starts with its release.
@@ -2670,8 +2690,8 @@ function creditWhere(item, titles, feeds) {
   const lines = [];
   for (const fp of item.feed_places || []) {
     const kind = releaseCode(byId.get(fp.feed_id));
-    for (const role of fp.roles || []) {
-      const text = `${roleName(role.role)} · ${rolePlaceText(role.places, kind)}`;
+    for (const [name, places] of shownRolePlaces(fp.roles)) {
+      const text = `${name} · ${rolePlaceText(places, kind)}`;
       lines.push(many ? `${titleOf(titles, fp.feed_id)}: ${text}` : text);
     }
   }

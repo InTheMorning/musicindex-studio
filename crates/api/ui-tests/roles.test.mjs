@@ -171,6 +171,7 @@ test('the names of one draw go in one request, then the page draws again', async
   await turn();
   assert.equal(draws, 1);
   assert.deepEqual(draw(), ['[Editor]', undefined, '[Writing]'], 'musicindex ADR 0162 R-LANG-10 items 4 and 6.');
+  assert.equal(names.groupValue('writing'), 'Writing', 'musicindex ADR 0162 R-LANG-10 item 2: a comparison uses the feed value of the group.');
   const video = [{ name: 'Writing', shown: 'Writing', roles: [{ name: 'Editor', shown: 'Text editor' }] },
     { name: 'Video Post-Production', shown: 'Video', roles: [{ name: 'Editor', shown: 'Film editor' }] }];
   const two = roleNames(async () => video, finder, () => {});

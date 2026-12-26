@@ -3285,23 +3285,31 @@ Operator choice, open: the question has three buttons and not two.
 
 ### Finding 241: a new person from a credit gets a role with no group
 
-Status: open. It is not a part of task 381.
+Status: corrected on 2026-12-26.
 
-`make_person` in `crates/core/src/people.rs` takes the most frequent role of the selected credits. It does not
-take the group. For the role "Editor" with the group "video post-production", the person has the usual role "editor"
-and no usual group. A subsequent credit of that person then gets the group "writing", because it is the first group
-with that role. The correction keeps the group of the selected role.
+`make_person` in `crates/core/src/people.rs` took the most frequent role of the selected credits. It did not
+take the group. For the role "Editor" with the group "video post-production", the person had the usual role "editor"
+and no usual group. A subsequent credit of that person then got the group "writing", because it is the first group
+with that role.
+
+Correction: the person also gets the most frequent group of that role.
+The forms of one role or group count together, for example `video-post-production` and "Video Post-Production".
+
+Operator choice, 2026-12-26, main session, open for a reversal: with a tie, a group comes before no group, and then the
+sequence is A to Z. The count did not change: a feed counts one time for each different credit, not for each track.
 
 ### Finding 242: some People answers give a role with no group
 
-Found on 2026-12-26 by the main session in the code, during task 381. Status: open.
+Found on 2026-12-26 by the main session in the code, during task 381. Status: corrected on 2026-12-26.
 
-In `crates/core/src/people.rs`, the feed places, `credit_name_uses` and "More from your feeds" give a list of roles with no
+In `crates/core/src/people.rs`, the feed places, `credit_name_uses` and "More from your feeds" gave a list of roles with no
 group. "Editor" is in two groups. Its English name is equal in the two groups, but its French name can be different. Thus a
-French page can show the name of the first group for an "Editor" of the group "Video Post-Production".
+French page could show the name of the first group for an "Editor" of the group "Video Post-Production".
 
-No user sees this fault now, because the page has only English texts. The correction gives the group with each role.
-Do it before the first French page file.
+No user saw this fault, because the page has only English texts.
+
+Correction: each of these lists gives the group with the role, and the page uses the group for the name. Two roles with one
+shown name give one line with the places of the two roles. The brackets of the usual role also compare the group.
 
 ### Finding 243: a picture address shows one letter on each line
 
@@ -3318,8 +3326,11 @@ Correction: in a group narrower than 560 px, the buttons of an address row go be
 
 ### Finding 244: a long role cuts the name of the person in a credit row
 
-Found on 2026-12-26 in the walk of task 381. Status: open.
+Found on 2026-12-26 in the walk of task 381. Status: corrected on 2026-12-26.
 
-At 390 px, the row of a credit shows the name "Mara Quill" as "Mara…". The role and the group take the width.
-The fault occurs in English and in French. The form of the open row shows the full name.
-A possible correction makes the role line shorter before the name.
+At 390 px, the row of a credit showed the name "Mara Quill" as "Mara…". The role and the group took the width.
+The fault occurred in English and in French.
+
+Correction: in a group narrower than 560 px, the role and the group go on a line below the name. [ADR 0373](../adr/0373-editor-pages-and-fields.md)
+item 17 owns this rule. The rows of the support links, the images, the lyrics files, the content links and the files had the
+same fault. The same rule corrects them.

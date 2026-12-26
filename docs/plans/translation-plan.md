@@ -81,6 +81,4 @@ each text that is not in the file.
 - French role names: a neutral form such as "Vocaliste", or the two forms such as "Invité / Invitée" (R-LANG-10
   item 9). The names come from musicindex-lib `2547789`.
 
-Task 381 builds the four choices. This work stays open:
-
-- [Finding 242](../reviews/2026-11-23-ui-findings.md) needs a correction before the first French page file.
+Task 381 builds the four choices.

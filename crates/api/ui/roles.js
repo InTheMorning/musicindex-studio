@@ -84,8 +84,19 @@ export function groupName(group) {
   return text === '' ? '' : (nameSource?.group(text) ?? text);
 }
 
-// The shown names of a list of roles, each name one time.
-export const roleNamesOf = (roles) => [...new Set((roles || []).map((role) => roleName(role)).filter(Boolean))];
+// The text of a role or a group for a comparison, as `normal_name` of the core:
+// the letter case and the number of spaces have no effect.
+export const compared = (text) => trimmed(text).replace(/\s+/g, ' ').toLowerCase();
+
+// The feed value of a group, for a comparison. It is the `name` of the list for
+// a group of the list, so the language of the reader has no effect on it.
+export function groupKey(group) {
+  const text = trimmed(group);
+  return text === '' ? '' : compared(nameSource?.groupValue(text) ?? text);
+}
+
+// The shown names of a list of `{ role, group }`, each name one time.
+export const roleNamesOf = (roles) => [...new Set((roles || []).map(({ role, group }) => roleName(role, group)).filter(Boolean))];
 
 const entryOf = (list, found) => {
   const group = found?.choice && list.find((g) => g.name === found.choice.group);
@@ -126,12 +137,14 @@ export function roleNames(loadList, finder, changed) {
     }
     return found;
   };
+  const groupOf = (group) => {
+    const found = find('', group);
+    return found && list.find((g) => g.name === found.group);
+  };
   return {
     role: (role, group) => entryOf(list, find(role, group))?.role.shown,
-    group: (group) => {
-      const found = find('', group);
-      return found && list.find((g) => g.name === found.group)?.shown;
-    },
+    group: (group) => groupOf(group)?.shown,
+    groupValue: (group) => groupOf(group)?.name,
   };
 }
 

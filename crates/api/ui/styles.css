@@ -1692,6 +1692,23 @@ select option { background: var(--level-3); color: var(--text); }
   }
   .entry-row > summary > .file-status { grid-column: 3; grid-row: 2; white-space: normal; }
 }
+/* In a group narrower than 560 px, the second value of an entry goes on its
+   own line, so that it does not cut the first value (ADR 0373 item 17). */
+@container (max-width: 559px) {
+  .entry-row > summary:has(> .sub:not(:empty)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .entry-row > summary:has(> .title + .sub:not(:empty)):has(> :first-child:not(.title)) {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+  .entry-row > summary:has(> .sub:not(:empty))::before,
+  .entry-row > summary:has(> .sub:not(:empty)) > :first-child:not(.title) { grid-row: 1 / span 2; }
+  .entry-row > summary > .title + .sub:not(:empty) { grid-row: 2; grid-column: 2; }
+  .entry-row > summary > :first-child:not(.title) ~ .sub:not(:empty) { grid-column: 3; }
+  .entry-row > summary > .title + .sub:not(.mono) { white-space: normal; }
+}
 /* A link row in an open entry, such as "Nostr" (ADR 0074), starts at the
    inner space of the entry, as each field of the entry does. */
 .entry-row > .form > .link-row,

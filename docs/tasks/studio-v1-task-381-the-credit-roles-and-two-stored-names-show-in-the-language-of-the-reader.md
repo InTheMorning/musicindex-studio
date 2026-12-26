@@ -49,7 +49,6 @@ Operator choice, 2026-12-26, main session. Each line is open for a reversal:
 
 - A role line shows the text of the feed until the answer of the core comes. Then the page draws the line again.
 - When a change has two forms of one role or group, Review shows the feed values, because the two names are equal.
-- The People answers with no group use the first group of the role ([finding 242](../reviews/2026-11-23-ui-findings.md)). The English names are equal in each group.
 - A summary line always shows the group of the feed. The group can be unknown, or it can be a group without the role.
 - The menu "Group" of an other role selects the group of the feed. An unknown group is one more option.
 - The name decides if a collection has the default name. The folder cannot, because a replacement gives the collection a new folder. Thus a different collection that the user names "Main collection" also shows translated.

@@ -5,6 +5,7 @@
 //! no feed, and it keeps no secret. A value from a person is a start value
 //! in a feed (ADR 0203 item 3).
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::BuildHasher;
 use std::slice::from_ref;
@@ -1926,8 +1927,8 @@ pub struct SuggestedCredit {
     pub npub: String,
     /// The first `img` that is not empty, or empty text.
     pub img: String,
-    /// The distinct raw roles that are not empty, A to Z.
-    pub roles: Vec<String>,
+    /// The distinct raw roles that are not empty, A to Z, each with its group.
+    pub roles: Vec<CreditRole>,
     /// The feeds that have the credit, by ID.
     pub feeds: Vec<FeedId>,
     /// False when the normal name is not the normal name of the suggestion.
@@ -2120,10 +2121,10 @@ fn selected_website_default<'a>(
 #[derive(Default)]
 struct CreditAgg {
     img: String,
-    roles: BTreeSet<String>,
+    roles: BTreeSet<CreditRole>,
     feeds: BTreeSet<i64>,
     /// The places of each role, by feed.
-    places: BTreeMap<i64, BTreeMap<String, Vec<CreditPlace>>>,
+    places: BTreeMap<i64, BTreeMap<CreditRole, Vec<CreditPlace>>>,
 }
 
 impl CreditAgg {
@@ -2133,12 +2134,13 @@ impl CreditAgg {
         if row.role.is_empty() {
             return;
         }
-        self.roles.insert(row.role.clone());
+        let role = CreditRole::of(&row);
+        self.roles.insert(role.clone());
         let list = self
             .places
             .entry(row.feed_id.0)
             .or_default()
-            .entry(row.role)
+            .entry(role)
             .or_default();
         for place in row.places {
             if !list.contains(&place) {
@@ -2440,9 +2442,9 @@ pub struct FeedPlaces {
     /// Each address of the person in the value blocks of the feed, each one
     /// time. The keys are the keys that the feed has.
     pub pays: Vec<RecipientKey>,
-    /// Each role of a credit of the person in the feed, each one time, A to
-    /// Z. A credit with no role gives empty text.
-    pub roles: Vec<String>,
+    /// Each role of a credit of the person in the feed, with its group, each
+    /// one time, A to Z. A credit with no role gives an empty role.
+    pub roles: Vec<CreditRole>,
     /// The places of each address of `pays`, in the same sequence (ADR 0143).
     /// Each entry has the fields of the place and `percent`, the split of
     /// that address in that place (ADR 0203 item 62).
@@ -2468,9 +2470,9 @@ pub struct PersonPlace {
     /// The sum of the splits of the addresses of the person in the place, in
     /// percent. `None` when no address has a split that is a number.
     pub percent: Option<f64>,
-    /// The roles of the credits of the person in the place, A to Z. A credit
-    /// with no role gives no entry.
-    pub roles: Vec<String>,
+    /// The roles of the credits of the person in the place, A to Z, each with
+    /// its group. A credit with no role gives no entry.
+    pub roles: Vec<CreditRole>,
     /// The credits of the person in this place that have no Nostr key.
     pub no_key: usize,
 }
@@ -2489,7 +2491,7 @@ impl FeedPlaces {
 
     /// Make `places` from `pay_places` and the credits of the person. Each
     /// pair in `credits` is a place and the role of a credit there.
-    fn merge_places(&mut self, credits: &[(CreditPlace, String, bool)]) {
+    fn merge_places(&mut self, credits: &[(CreditPlace, CreditRole, bool)]) {
         let mut merged: Vec<PersonPlace> = Vec::new();
         let mut find = |place: &CreditPlace| -> usize {
             merged
@@ -2524,7 +2526,7 @@ impl FeedPlaces {
         }
         for (index, role) in role_updates {
             let entry = &mut merged[index];
-            if !role.is_empty() && !entry.roles.contains(&role) {
+            if !role.role.is_empty() && !entry.roles.contains(&role) {
                 entry.roles.push(role);
             }
         }
@@ -2597,7 +2599,7 @@ pub fn uses<S: BuildHasher>(
     let npubs: HashSet<&str> = person.keys.iter().map(|k| k.npub.as_str()).collect();
     let person_names = person_normal_names(person);
     let mut credited = BTreeSet::new();
-    let mut credit_places: BTreeMap<i64, Vec<(CreditPlace, String, bool)>> = BTreeMap::new();
+    let mut credit_places: BTreeMap<i64, Vec<(CreditPlace, CreditRole, bool)>> = BTreeMap::new();
     for row in collection.people_credits()? {
         let named = person_names.contains(&normal_name(&row.name));
         let keyed = !row.npub.is_empty() && npubs.contains(row.npub.to_lowercase().as_str());
@@ -2606,11 +2608,12 @@ pub fn uses<S: BuildHasher>(
             let place = places
                 .entry(row.feed_id.0)
                 .or_insert_with(|| FeedPlaces::new(row.feed_id));
-            place.roles.push(row.role.trim().to_owned());
+            let role = CreditRole::of(&row);
+            place.roles.push(role.clone());
             for found in row.places {
                 credit_places.entry(row.feed_id.0).or_default().push((
                     found.clone(),
-                    row.role.trim().to_owned(),
+                    role.clone(),
                     row.npub.is_empty(),
                 ));
                 if !place.role_places.contains(&found) {
@@ -2844,17 +2847,30 @@ pub struct CreditNameUse {
     pub credits: usize,
     /// The title when the credit occurs in one feed.
     pub title: Option<String>,
-    /// Each role of those credits, in sequence, with no empty role.
-    pub roles: Vec<String>,
+    /// Each role of those credits with its group, in sequence, with no empty
+    /// role.
+    pub roles: Vec<CreditRole>,
 }
 
-/// A role-list pair that a credit of a person uses (ADR 0294 item 10).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// A role of a credit and its group. The group selects the shown name of a
+/// role that more than one group of the role list has (musicindex ADR 0162
+/// R-LANG-10 item 5).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub struct CreditRole {
-    /// The role group from the role list.
-    pub group: &'static str,
-    /// The role from the role list.
-    pub role: &'static str,
+    /// The role.
+    pub role: String,
+    /// The group of the role, or empty text.
+    pub group: String,
+}
+
+impl CreditRole {
+    /// The trimmed role and group of a credit, as the feed gives them.
+    fn of(row: &CreditRow) -> Self {
+        Self {
+            role: row.role.trim().to_owned(),
+            group: row.group.trim().to_owned(),
+        }
+    }
 }
 
 /// The role-list pairs of credits of `person`, in role-list order.
@@ -2890,12 +2906,32 @@ pub fn credit_roles(
                 found
                     .contains(&(group.name, normal_name(role.name)))
                     .then_some(CreditRole {
-                        group: group.name,
-                        role: role.name,
+                        role: role.name.to_owned(),
+                        group: group.name.to_owned(),
                     })
             })
         })
         .collect())
+}
+
+/// The text that is equal for each form of one group, for example
+/// `video-post-production` and `Video Post-Production`.
+fn group_key(group: &str) -> String {
+    normal_name(crate::roles::find_group(group).map_or(group, |known| known.name))
+}
+
+/// The key that occurs most, with the first of its texts A to Z. With a tie, a
+/// key that is not empty comes first, then A to Z.
+fn most_frequent<'a>(texts: impl Iterator<Item = (String, &'a str)>) -> Option<(String, &'a str)> {
+    let mut found: BTreeMap<String, (usize, &str)> = BTreeMap::new();
+    for (key, text) in texts {
+        let entry = found.entry(key).or_insert((0, text));
+        *entry = (entry.0 + 1, entry.1.min(text));
+    }
+    found
+        .into_iter()
+        .max_by_key(|(key, (count, _))| (*count, !key.is_empty(), Reverse(key.clone())))
+        .map(|(key, (_, text))| (key, text))
 }
 
 fn credit_name_matches(credit: &CreditName, row: &CreditRow) -> bool {
@@ -2924,7 +2960,7 @@ pub fn credit_name_uses(
                 feeds.insert(row.feed_id.0);
                 credits += row.places.len().max(1);
                 if !row.role.is_empty() {
-                    roles.insert(row.role.clone());
+                    roles.insert(CreditRole::of(row));
                 }
             }
             let title = if feeds.len() == 1 {
@@ -3595,12 +3631,13 @@ pub fn make_person<S: BuildHasher>(
         insert_wallet(&tx, id, key, recipient_type, LinkEvidence::User, lookups)?;
     }
 
-    // The most frequent role of the selected credits. With a tie, the first
-    // role A to Z. The picture comes from the first selected credit that has
-    // a correct web address (ADR 0245 items 9 and 14).
+    // The usual role is the most frequent role of the selected credits. The
+    // usual group is the most frequent group of that role. The picture comes
+    // from the first selected credit that has a correct web address (ADR 0245
+    // items 9 and 14).
     let rows = collection.people_credits()?;
     let websites = selected_websites(&request.websites);
-    let mut roles: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut roles: Vec<(&str, &str)> = Vec::new();
     let mut img = String::new();
     for (name, credit_href, npub) in &request.credits {
         let selected = (name.trim(), credit_href.trim(), npub.trim());
@@ -3609,23 +3646,27 @@ pub fn make_person<S: BuildHasher>(
             .filter(|r| (r.name.as_str(), r.href.as_str(), r.npub.as_str()) == selected)
         {
             if !row.role.is_empty() {
-                *roles.entry(row.role.as_str()).or_default() += 1;
+                roles.push((row.role.as_str(), row.group.trim()));
             }
             if img.is_empty() && is_web_address(row.img.trim()) {
                 img.clone_from(&row.img);
             }
         }
     }
-    let usual_role = roles
-        .iter()
-        .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
-        .map(|(role, _)| (*role).to_owned())
-        .unwrap_or_default();
+    let (role_key, usual_role) =
+        most_frequent(roles.iter().map(|(role, _)| (normal_name(role), *role))).unwrap_or_default();
+    let (_, usual_group) = most_frequent(
+        roles
+            .iter()
+            .filter(|(role, _)| normal_name(role) == role_key)
+            .map(|(_, group)| (group_key(group), *group)),
+    )
+    .unwrap_or_default();
     let default_website = selected_website_default(&websites, &request.credits)
         .map_or_else(String::new, str::to_owned);
     tx.execute(
-        "UPDATE people SET usual_role = ?2, img = ?3, href = ?4 WHERE id = ?1",
-        params![id.0, usual_role, img, default_website],
+        "UPDATE people SET usual_role = ?2, usual_group = ?5, img = ?3, href = ?4 WHERE id = ?1",
+        params![id.0, usual_role, img, default_website, usual_group],
     )?;
     let picture_source = credit_picture_source(collection, &rows, &request.credits, &img)?;
     add_person_value(&tx, id, "picture", &img, picture_source.as_ref(), None)?;
@@ -3768,8 +3809,9 @@ pub enum MoreItem {
         href: String,
         /// The trimmed `npub`, or empty text.
         npub: String,
-        /// The distinct raw roles that are not empty, A to Z.
-        roles: Vec<String>,
+        /// The distinct raw roles that are not empty, A to Z, each with its
+        /// group.
+        roles: Vec<CreditRole>,
         /// The feeds that have the credit, by ID.
         feeds: Vec<FeedId>,
         /// For each feed of `feeds`, the places of each role of the credit
@@ -3805,15 +3847,16 @@ pub struct FeedRoles {
 /// One role of a credit and the places where the credit has it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RolePlaces {
-    /// The raw role text.
-    pub role: String,
+    /// The raw role text and its group.
+    #[serde(flatten)]
+    pub role: CreditRole,
     /// The places of the role, in the sequence of the feed.
     pub places: Vec<CreditPlace>,
 }
 
 /// The places of the roles of a credit, by feed, as the list of the
 /// answer (ADR 0203 item 54).
-fn feed_roles(places: BTreeMap<i64, BTreeMap<String, Vec<CreditPlace>>>) -> Vec<FeedRoles> {
+fn feed_roles(places: BTreeMap<i64, BTreeMap<CreditRole, Vec<CreditPlace>>>) -> Vec<FeedRoles> {
     places
         .into_iter()
         .map(|(feed, roles)| FeedRoles {
@@ -6295,10 +6338,10 @@ mod tests {
                     credits: 4,
                     title: None,
                     roles: vec![
-                        "composer".into(),
-                        "guitarist".into(),
-                        "mixer".into(),
-                        "writer".into()
+                        role("composer", ""),
+                        role("guitarist", ""),
+                        role("mixer", ""),
+                        role("writer", "")
                     ]
                 },
                 CreditNameUse {
@@ -6344,16 +6387,16 @@ mod tests {
             credit_roles(&collection, &person(&collection, id).unwrap()).unwrap(),
             [
                 CreditRole {
-                    group: "Music",
-                    role: "Vocalist",
+                    role: "Vocalist".to_owned(),
+                    group: "Music".to_owned(),
                 },
                 CreditRole {
-                    group: "Writing",
-                    role: "Editor",
+                    role: "Editor".to_owned(),
+                    group: "Writing".to_owned(),
                 },
                 CreditRole {
-                    group: "Video Post-Production",
-                    role: "Editor",
+                    role: "Editor".to_owned(),
+                    group: "Video Post-Production".to_owned(),
                 },
             ],
             "ADR 0294 items 10 and 11: return each listed pair once in role-list order, ignoring case and unknown roles. Match credits to roles::groups()."
@@ -6372,8 +6415,8 @@ mod tests {
         assert_eq!(
             credit_roles(&collection, &person(&collection, id).unwrap()).unwrap(),
             [CreditRole {
-                group: "Video Post-Production",
-                role: "Editor",
+                role: "Editor".to_owned(),
+                group: "Video Post-Production".to_owned(),
             }],
             "ADR 0294 item 10 and musicindex ADR 0162 R-LANG-10 item 4: a credit with a group gives only its own pair. Use roles::find_group in credit_roles."
         );
@@ -6812,6 +6855,13 @@ mod tests {
                 [id],
             )
             .unwrap();
+    }
+
+    fn role(role: &str, group: &str) -> CreditRole {
+        CreditRole {
+            role: role.to_owned(),
+            group: group.to_owned(),
+        }
     }
 
     fn credit(
@@ -7333,7 +7383,7 @@ mod tests {
             .iter()
             .find(|c| c.name == "Ann Lee" && c.npub == "npub1aaa")
             .unwrap();
-        assert_eq!(first.roles, ["artist"]);
+        assert_eq!(first.roles, [role("artist", "")]);
         assert_eq!(first.img, "https://img.example/img.png");
         assert_eq!(list[0].credit_feeds, 4);
     }
@@ -8569,7 +8619,10 @@ mod tests {
         let list = suggest(&collection);
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].credits.len(), 1);
-        assert_eq!(list[0].credits[0].roles, ["artist", "writer"]);
+        assert_eq!(
+            list[0].credits[0].roles,
+            [role("artist", ""), role("writer", "")]
+        );
         assert_eq!(list[0].credits[0].feeds, [FeedId(1), FeedId(2)]);
         assert_eq!((list[0].credit_feeds, list[0].payee_feeds), (2, 2));
     }
@@ -8602,7 +8655,7 @@ mod tests {
             places[i]
                 .roles
                 .iter()
-                .map(|r| r.role.as_str())
+                .map(|r| r.role.role.as_str())
                 .collect::<Vec<_>>()
         };
         assert_eq!(
@@ -8773,6 +8826,107 @@ mod tests {
         assert_eq!(p.wallets[0].recipient_type, "node");
         assert_eq!(p.members, [FeedId(2)]);
         assert_eq!(suggest(&collection), Vec::new());
+    }
+
+    #[test]
+    fn each_role_of_a_person_keeps_its_group() {
+        let owner = "musicindex ADR 0162 R-LANG-10 item 5: the group selects the name of a role. \
+                     Keep the group in CreditRole::of.";
+        let mut collection = Collection::open_in_memory().unwrap();
+        record(
+            &mut collection,
+            "<podcast:person role=\"Editor\" group=\"writing\">Ann</podcast:person>\
+             <item><guid>t1</guid><title>One</title>\
+             <podcast:person role=\"Editor\" group=\"video-post-production\">Ann</podcast:person></item>",
+        );
+        let both = [
+            role("Editor", "video-post-production"),
+            role("Editor", "writing"),
+        ];
+        let list = suggest(&collection);
+        assert_eq!(list[0].credits[0].roles, both, "{owner}");
+        let json = serde_json::to_value(&list[0].credits[0].feed_places[0].roles).unwrap();
+        assert_eq!(json[0]["role"], "Editor", "{owner}");
+        assert_eq!(json[0]["group"], "video-post-production", "{owner}");
+        assert_eq!(json[0]["places"][0]["kind"], "item", "{owner}");
+        assert_eq!(json[1]["group"], "writing", "{owner}");
+        assert_eq!(json[1]["places"][0]["kind"], "channel", "{owner}");
+
+        let ann = add_person(&collection, &fields("Ann")).unwrap();
+        let MoreItem::Credit { roles, .. } = &more(&collection, ann)[0] else {
+            panic!("the first item is a credit");
+        };
+        assert_eq!(*roles, both, "{owner}");
+
+        add_credit_name(&collection, ann, "Ann", "").unwrap();
+        let p = person(&collection, ann).unwrap();
+        let found = uses(&collection, &p, &HashMap::new()).unwrap();
+        assert_eq!(found.places[0].roles, both, "{owner}");
+        assert_eq!(found.places[0].places[0].roles, both[1..], "{owner}");
+        assert_eq!(found.places[0].places[1].roles, both[..1], "{owner}");
+        let names = credit_name_uses(&collection, &p).unwrap();
+        assert_eq!(names[0].roles, both, "{owner}");
+    }
+
+    #[test]
+    fn a_made_person_keeps_the_most_frequent_group_of_the_usual_role() {
+        let owner =
+            "ADR 0378 item 19: a person keeps the usual group. Set usual_group in make_person.";
+        let made = |groups: &[&str]| {
+            let collection = Collection::open_in_memory().unwrap();
+            // The group of a role that is less frequent has no effect.
+            let editors = groups.iter().map(|group| ("editor", *group));
+            let others = groups[1..].iter().map(|_| ("mixer", "audio production"));
+            for (index, (role, group)) in (1_i64..).zip(editors.chain(others)) {
+                credit(&collection, index, "Ann", role, "", "");
+                collection
+                    .db()
+                    .execute(
+                        "UPDATE feed_credits SET grp = ?2 WHERE feed_id = ?1",
+                        params![index, group],
+                    )
+                    .unwrap();
+            }
+            let new = MakePerson {
+                name: "Ann".into(),
+                credits: vec![("Ann".into(), String::new(), String::new())],
+                recipients: Vec::new(),
+                keys: Vec::new(),
+                websites: Vec::new(),
+                member_of: None,
+            };
+            let id = make_person(&collection, &new, &HashMap::new()).unwrap();
+            let p = person(&collection, id).unwrap();
+            assert_eq!(p.usual_role, "editor", "{owner}");
+            p.usual_group
+        };
+        assert_eq!(
+            made(&["writing", "video-post-production", "writing"]),
+            "writing",
+            "{owner}"
+        );
+        // With a tie, a given group comes before no group, then A to Z.
+        assert_eq!(made(&["", "writing"]), "writing", "{owner}");
+        assert_eq!(
+            made(&["writing", "video-post-production"]),
+            "video-post-production",
+            "{owner}"
+        );
+        assert_eq!(made(&["", "", "writing"]), "", "{owner}");
+        // The letter case has no effect on the sequence A to Z.
+        assert_eq!(made(&["writing", "art"]), "art", "{owner}");
+        // The forms of one group count together.
+        assert_eq!(
+            made(&[
+                "video-post-production",
+                "video-post-production",
+                "writing",
+                "Writing",
+                "WRITING"
+            ]),
+            "WRITING",
+            "{owner}"
+        );
     }
 
     #[test]
@@ -9894,10 +10048,10 @@ mod tests {
             summary,
             [
                 // The channel: ann-b has 1 of 4 shares, and has the role Mixer.
-                (None, true, Some(25.0), vec!["Mixer".to_owned()]),
+                (None, true, Some(25.0), vec![role("Mixer", "")]),
                 // Item 1 is first in the file: only ann-a is there, and Ann
                 // has the role Vocals.
-                (Some(1), true, Some(25.0), vec!["Vocals".to_owned()]),
+                (Some(1), true, Some(25.0), vec![role("Vocals", "")]),
                 // Item 2: ann-a (1 of 4) and ann-b (3 of 4) are in one place.
                 (Some(2), true, Some(100.0), Vec::new()),
             ],
@@ -9997,7 +10151,7 @@ mod tests {
         let place = &found.places[0].places[0];
         assert!(!place.pays);
         assert_eq!(place.percent, None);
-        assert_eq!(place.roles, ["Mixer"]);
+        assert_eq!(place.roles, [role("Mixer", "")]);
     }
 
     #[test]
@@ -10026,7 +10180,7 @@ mod tests {
         let roles: Vec<_> = feed_places[0]
             .roles
             .iter()
-            .map(|r| (r.role.as_str(), r.places.len()))
+            .map(|r| (r.role.role.as_str(), r.places.len()))
             .collect();
         // ADR 0203 item 54: A to Z, each role with its places.
         assert_eq!(roles, [("Mixer", 2), ("Vocals", 2)]);

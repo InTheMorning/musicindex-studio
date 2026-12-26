@@ -14,9 +14,9 @@ directories = "6"
 studio-core = { path = "crates/core" }
 studio-api = { path = "crates/api" }
 # The build values of musicindex ADR 0083 R-VERSION-8.
-musicindex-build-info = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "f8c8d8d45278fa0c34d774a8bc2c5073e7676b23" }
+musicindex-build-info = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "25477894a279ea63985e569240c4a8e0658c6c98" }
 # The language of a shown text (musicindex ADR 0162).
-musicindex-language = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "f8c8d8d45278fa0c34d774a8bc2c5073e7676b23" }
+musicindex-language = { git = "https://github.com/InTheMorning/musicindex-lib", rev = "25477894a279ea63985e569240c4a8e0658c6c98" }
 # The messages of the shown texts, as in musicindex-language.
 fluent-bundle = "0.16"
 unic-langid = "0.9"

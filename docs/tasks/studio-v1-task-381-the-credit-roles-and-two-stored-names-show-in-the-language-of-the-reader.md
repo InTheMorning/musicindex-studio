@@ -17,7 +17,7 @@ The role menus show each role and group in the language of the reader, and a fee
 
 ## Work
 
-1. Pin musicindex-lib `f8c8d8d`. Delete the role list of the core and its messages.
+1. Pin musicindex-lib `2547789`. It has the neutral French names of R-LANG-10 item 9. Delete the role list of the core and its messages.
 2. `GET /api/v1/roles` gives `name` and `shown` for each group and each role.
 3. A role in a sentence of the core uses the group of the feed for its name.
 4. The API gives the shown name of a collection and of a temporary area in the language of the request.

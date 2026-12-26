@@ -79,10 +79,8 @@ each text that is not in the file.
 - Listed roles in English: each place shows the name of the list, for example "Vocalist" for `vocalist`
   (R-LANG-10 item 4). A role that is not in the list shows as the feed gives it.
 - French role names: a neutral form such as "Vocaliste", or the two forms such as "Invité / Invitée" (R-LANG-10
-  item 9).
+  item 9). The names come from musicindex-lib `2547789`.
 
-Task 381 builds the first three choices. This work stays open:
+Task 381 builds the four choices. This work stays open:
 
-- The neutral French names wait for a new pin of musicindex-lib. Some names become longer. Thus the role menus get a fit
-  check in French after the pin.
 - [Finding 242](../reviews/2026-11-23-ui-findings.md) needs a correction before the first French page file.

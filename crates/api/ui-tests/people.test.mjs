@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {
-  peopleExportNotice, changeSetView, peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonStart, makePersonBody, sheetFeeds,
+  peopleExportNotice, changeSetView, peopleSections, peopleEmpty, peopleServerNote, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonStart, makePersonBody, sheetFeeds,
   checkedIds, toggledRow, reviewLabel, operationBody, addResultLine, pendingTabCount,
   lookupAddress, showFindEmpty, feedWords,
   addressMenu, recipientAddressMenu,
@@ -11,7 +11,7 @@ import {
   nicknameBody, afterNicknameSave,
   addressErrorView,
   profileRows, linkSection, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
-  personFeedSection, personFeedSheet, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker, PEOPLE_FEED_HINT,
+  personFeedSection, personFeedSheet, previewPersonFeedReleases, personFeedBody, personFeedReview, unreadReleasesHint, personMarker, peopleFeedHint,
 } from '../ui/people.js';
 import { shortKey } from '../ui/nostrkey.js';
 import { pageSequence, tierError } from '../ui/pages.js';
@@ -143,11 +143,11 @@ test('with no person, the suggestions come before the people', () => {
 
 test('a section with no data is left out, but people always shows', () => {
   assert.deepEqual(peopleSections({}), ['search', 'actions', 'people']);
-  assert.equal(PEOPLE_EMPTY, 'No people yet. Check a suggestion above, or add a person.');
+  assert.equal(peopleEmpty(), 'No people yet. Check a suggestion above, or add a person.');
 });
 
 test('ADR 0108 item 3: the People page of a server starts with the line about the operator, and the desktop has none', () => {
-  assert.equal(PEOPLE_SERVER_NOTE, 'The operator of this server can read the people that you keep.');
+  assert.equal(peopleServerNote(), 'The operator of this server can read the people that you keep.');
   assert.deepEqual(peopleSections({ server: true }), ['note', 'search', 'actions', 'people'],
     'ADR 0108 item 3: a server shows the line first. Fix peopleSections in crates/api/ui/people.js.');
   assert.ok(!peopleSections({ server: false }).includes('note'),
@@ -620,7 +620,7 @@ test('a key makes a menu value and back', () => {
 
 test('the lines of an address follow ADR 0203 item 83', () => {
   assert.deepEqual(memberLine({ address: 'a@x.example', recipient_type: 'lnaddress' }),
-    { label: 'LNURL address', address: 'a@x.example', account: null });
+    { label: 'LNURL address', type: 'lnaddress', address: 'a@x.example', account: null });
   assert.equal(memberText({ address: '02ab', recipient_type: 'node', provider: 'fountain.fm', custom_value: 'acct1' }), 'fountain.fm node · account acct1');
   assert.equal(memberText({ address: 'a@x.example' }), 'LNURL address a@x.example');
   assert.equal(memberText({ address: `03d55f4d${'0'.repeat(54)}aa67`, recipient_type: 'node' }), 'Node address 03d55f4d00…0000aa67');
@@ -720,7 +720,7 @@ test('the lines of each finding and the group of each state (ADR 0203 items 64 t
   assert.deepEqual(findingLine({ kind: 'credit_key', role: 'Host', npub: 'npub1abcdefghijklmnop' }, 'Ann', profiles),
     { text: 'Nostr key of City Radio · not the key of Ann', error: true });
   assert.equal(findingLine({ kind: 'credit_details', role: 'Host', img: true, href: true }, 'Ann').text,
-    'The picture and information address in the credit differs from Ann');
+    'The picture and the information address in the credit differ from Ann');
   assert.equal(findingLine({ kind: 'credit_details', role: 'Host', img: false, href: true }, 'Ann').text,
     'The information address in the credit differs from Ann');
   assert.equal(findingLine({ kind: 'credit_role' }, 'Ann').error, true);
@@ -915,7 +915,7 @@ test('a default address that is not a wallet row gets the type of its form', () 
   assert.equal(recipientFromPerson(node).recipient_type, 'node');
 });
 
-import { creditPickRows, creditFromPerson, supportPickRows, fundingFromLink, addPickLabel, nostrPickRows } from '../ui/people.js';
+import { creditPickRows, creditFromPerson, supportPickRows, fundingFromLink, nostrPickRows } from '../ui/people.js';
 
 const CREDIT_SRC = [
   { id: 1, name: 'Mary Kate', nickname: 'MK', usual_role: 'Vocals', img: 'https://x/mk.jpg', href: 'https://x', keys: [{ npub: 'npub1mku7abcdefghijklmnopq2xh' }, { npub: 'npub1second' }],
@@ -977,7 +977,7 @@ test('personKeys gives each address of each wallet of a person, and no payee', a
 
 // ---- Task 067d: profiles, members and delete ----
 import {
-  resolveBody, profileMap, keyRow, keyWarning, withProfiles, profileAddressNote, keyItemRow, NO_PROFILE, NIP05_OK,
+  resolveBody, profileMap, keyRow, keyWarning, withProfiles, profileAddressNote, keyItemRow, noProfile, nip05Ok,
 } from '../ui/people.js';
 import { CONFIRMS } from '../ui/confirms.js';
 
@@ -993,7 +993,7 @@ test('a key row shows the profile name, the short key and NIP-05 checked', () =>
   const row = keyRow(NPUB, profilesOf({ name: 'Mary Kate', nip05_ok: true }), 'Mary Kate');
   assert.equal(row.title, 'Mary Kate');
   assert.equal(row.lines.length, 2);
-  assert.equal(row.lines[1], NIP05_OK);
+  assert.equal(row.lines[1], nip05Ok());
   assert.equal(row.warning, null);
   assert.deepEqual(keyRow(NPUB, profilesOf({ name: 'Mary Kate' }), 'Mary Kate').lines.slice(1), []);
 });
@@ -1007,9 +1007,9 @@ test('a key row shows the short key while the profiles load or when they fail', 
 
 test('a key with no profile says so and has no warning', () => {
   const row = keyRow(NPUB, profilesOf({ name: null }), 'Mary Kate');
-  assert.deepEqual(row.lines, [NO_PROFILE]);
+  assert.deepEqual(row.lines, [noProfile()]);
   assert.equal(row.warning, null);
-  assert.equal(NO_PROFILE, 'No Nostr profile found');
+  assert.equal(noProfile(), 'No Nostr profile found');
 });
 
 test('the warning of ADR 0203 item 58 shows for a different profile name only', () => {
@@ -1164,7 +1164,7 @@ test('the merge sheet gives the links of the other person and the result line', 
 import {
   NEW_PERSON, SELECT_PERSON, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson, checkSheetLabel, checkSheetReady,
   walletToPersonStart, walletToPersonReady, walletToPersonLabel, correctCount, correctButtonLabel, correctFeedIds,
-  correctStart, correctKeyStart, correctOptions, shownCorrection, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, cachedCorrectionRows, correctPlaceLine, CORRECT_EMPTY, correctEmptyText,
+  correctStart, correctKeyStart, correctOptions, shownCorrection, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, cachedCorrectionRows, correctPlaceLine, correctEmpty, correctEmptyText,
 } from '../ui/people.js';
 import { addWalletSections, walletBodyOf } from '../ui/recipients.js';
 
@@ -1274,7 +1274,7 @@ test('the correction rows show each selected action at its core place', () => {
   assert.equal(correctPlaceLine({ kind: 'channel' }, 'other_payees', 'Ann'), 'Release: replace the address named "Ann"');
   assert.deepEqual(cachedCorrectionRows({ feeds: [] }, fields, {}, 'Ann'), [],
     'ADR 0294 item 21: no possible correction gives no feed row. Fix cachedCorrectionRows.');
-  assert.equal(CORRECT_EMPTY, 'Each selected feed is correct.');
+  assert.equal(correctEmpty(), 'Each selected feed is correct.');
 });
 
 test('the change line of a correction names the selected changes', () => {
@@ -1301,8 +1301,8 @@ test('an option of the correction sheet stays after the user clears it (UI findi
   assert.deepEqual(ids([2]), ['role'], owner);
   const options = [{ id: 'key' }];
   assert.equal(correctEmptyText({ key: false, picture: true }, options), 'Select a change to see its feeds.', 'ADR 0294 item 21: the feeds are not correct while no shown change is selected.');
-  assert.equal(correctEmptyText({ key: true }, options), CORRECT_EMPTY);
-  assert.equal(correctEmptyText({ key: false }, []), CORRECT_EMPTY);
+  assert.equal(correctEmptyText({ key: true }, options), correctEmpty());
+  assert.equal(correctEmptyText({ key: false }, []), correctEmpty());
 });
 
 test('the sheet Add to a Person of a payee asks for a person first', () => {
@@ -1560,6 +1560,7 @@ test('a fill sends no request (ADR 0117 item 15)', () => {
 
 test('the source line of a filled field names the kind of the row (ADR 0117 item 14)', () => {
   assert.equal(fillSource({ title: 'DuhLaurien', kind: { type: 'role', roles: ['artist'] } }), 'From Music Index: the artist feed DuhLaurien');
+  assert.equal(fillSource({ title: 'Cloud Host', kind: { type: 'role', roles: ['hosting'] } }), 'From Music Index: the publisher feed Cloud Host');
   assert.equal(fillSource({ title: 'Duh Trio', kind: { type: 'inferred_artist' } }), 'From Music Index: the artist feed Duh Trio');
   assert.equal(fillSource({ title: null, kind: { type: 'no_role' } }), 'From Music Index: the feed Untitled feed');
   assert.equal(musicindexFeedUrl('a b'), 'https://musicindex.org/#feed=a%20b');
@@ -1569,7 +1570,7 @@ test('the source line of a filled field names the kind of the row (ADR 0117 item
 // The credit of a member (ADR 0118 items 2, 4, 6, 9 and 10, task 081b).
 import {
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation,
-  REMOVE_CREDIT_OPERATION, feedWord, memberSectionNote, memberRowLine, LINK_HINT, linkChoices, linkRows,
+  REMOVE_CREDIT_OPERATION, feedWord, memberSectionNote, memberRowLine, linkHint, linkChoices, linkRows,
   creditPosition, afterCredits,
 } from '../ui/people.js';
 
@@ -1625,7 +1626,7 @@ test('creditOffers ignores the rows of other persons', () => {
 });
 
 test('the texts of the credit sheets and of the links (ADR 0132 items 2 and 10)', () => {
-  assert.equal(LINK_HINT, 'Add the details of this person to your artist or label page. After Save, you can add a credit to each new feed. A read-only link shows the changes of a page on Music Index here. The links stay in Studio.');
+  assert.equal(linkHint(), 'Add the details of this person to your artist or label page. After Save, you can add a credit to each new feed. A read-only link shows the changes of a page on Music Index here. The links stay in Studio.');
   assert.equal(creditAddTitle('Sam', 'Band'), 'Add Sam to the Credits of Band?');
   assert.equal(creditRemoveTitle('Sam', 'Band'), 'Remove Sam from the Credits of Band?');
   assert.equal(creditAddNote('Sam', 'Band'), 'Sam is part of Band in Studio. The credits of the feed can also show it, so that apps and musicindex.org can find Sam.');
@@ -1671,17 +1672,17 @@ test('feedWord and memberRowLine give the words of the members list', () => {
 
 // ---- Task 084b: the entries of the check (ADR 0203) ----
 import {
-  releaseWord, checkSummary, placeText, differenceBlocks, openLabel, useValuesLabel,
+  releaseCode, checkSummary, placeText, differenceBlocks, openLabel, useValuesLabel,
 } from '../ui/people.js';
 
 test('the word of a release and the summary of an entry (ADR 0203 items 67 and 69)', () => {
-  assert.equal(releaseWord({ medium: 'music', kind_shown: 'single' }), 'release',
-    'ADR 0274 item 2: a sentence names a music feed "release". Fix releaseWord in crates/api/ui/people.js.');
-  assert.equal(releaseWord({ medium: 'musicl' }), 'playlist');
-  assert.equal(releaseWord({ medium: 'podcast' }), 'podcast');
+  assert.equal(releaseCode({ medium: 'music', kind_shown: 'single' }), 'release',
+    'ADR 0274 item 2: a sentence names a music feed "release". Fix releaseCode in crates/api/ui/people.js.');
+  assert.equal(releaseCode({ medium: 'musicl' }), 'playlist');
+  assert.equal(releaseCode({ medium: 'podcast' }), 'podcast');
   assert.equal(checkSummary({ findings: [{ kind: 'credit_role' }] }, { medium: 'podcast' }), 'Podcast · 1 credit differs');
-  assert.equal(releaseWord({ medium: 'publisher', publisher_roles: ['artist'] }), 'artist page');
-  assert.equal(releaseWord({ medium: 'publisher', publisher_roles: ['label'] }), 'label page');
+  assert.equal(releaseCode({ medium: 'publisher', publisher_roles: ['artist'] }), 'artist');
+  assert.equal(releaseCode({ medium: 'publisher', publisher_roles: ['label'] }), 'label');
   const album = { medium: 'music', kind_shown: 'album' };
   const two = { findings: [{ kind: 'credit_details' }, { kind: 'credit_key' }] };
   assert.equal(checkSummary(two, album), 'Album · 2 credits differ');
@@ -1690,7 +1691,7 @@ test('the word of a release and the summary of an entry (ADR 0203 items 67 and 6
   assert.equal(checkSummary({ findings: [{ kind: 'credit_role' }, { kind: 'other_wallet' }] }, { medium: 'publisher', publisher_roles: ['label'] }),
     'Label page · 1 credit and 1 payment differ');
   assert.equal(openLabel({ medium: 'music', kind_shown: 'single' }), 'Open the Release',
-    'ADR 0274 item 2: a button names a music feed "release". Fix releaseWord in crates/api/ui/people.js.');
+    'ADR 0274 item 2: a button names a music feed "release". Fix releaseCode in crates/api/ui/people.js.');
   assert.equal(checkSummary(two, { medium: 'music', kind_shown: 'single' }), 'Single · 2 credits differ',
     'musicindex ADR 0080 R-WORD-1. Use kind_shown in checkSummary.');
   assert.equal(checkSummary(two, { medium: 'music' }), '2 credits differ',
@@ -2101,9 +2102,10 @@ test('the line after a fill names the filled fields, and the next edit clears it
     'ADR 0182 item 20: a fill with no filled field gives no line. Fix creditFillNote in crates/api/ui/people.js.');
 });
 
-test('addPickLabel uses title case and the plural', () => {
-  assert.equal(addPickLabel(1, 'Person', 'People'), 'Add 1 Person');
-  assert.equal(addPickLabel(2, 'Person', 'People'), 'Add 2 People');
+test('the button of the added items uses title case and the plural', async () => {
+  const { addItemsLabel: itemsLabel } = await import('../ui/people.js');
+  assert.equal(itemsLabel(1), 'Add 1 Item');
+  assert.equal(itemsLabel(2), 'Add 2 Items');
 });
 
 test('a row of the copy sheet names a shared node and its account, and the footer has no zero', async () => {
@@ -2237,7 +2239,7 @@ test('a credit row of a suggestion sheet names its release, then each role with 
   assert.equal(other.lines.at(-1), 'Credited as "A. Bell"');
 });
 
-import { pickLink, pageSuggestions, READ_ONLY_LINK, PAGE_MISSING } from '../ui/people.js';
+import { pickLink, pageSuggestions, readOnlyLink, pageMissing } from '../ui/people.js';
 
 test('person picture and website lists track pending values and defaults (ADR 0196 items 7 and 12)', () => {
   const person = { ...MK, img: 'https://img.example/default.png', href: 'https://site.example',
@@ -2341,8 +2343,8 @@ test('a read-only row says "Read only", and a page that Music Index does not kno
   const values = { ...saved, pages: [...saved.pages, { feed_guid: 'g-2', title: 'Zed' }] };
   const rows = linkRows(values, saved, PAGE_FEEDS, [], [{ feed_guid: 'g-ann', missing: true }]);
   assert.deepEqual(rows.map((r) => [r.title, r.line]), [
-    ['Ann Bell Music', `${READ_ONLY_LINK} · ${PAGE_MISSING}`],
-    ['Zed', `${READ_ONLY_LINK} · Not saved yet`],
+    ['Ann Bell Music', `${readOnlyLink()} · ${pageMissing()}`],
+    ['Zed', `${readOnlyLink()} · Not saved yet`],
   ]);
   assert.equal(rows[0].page, 'g-ann');
 });
@@ -2419,9 +2421,9 @@ test('the picture and website groups replace the scalar fields (ADR 0196 items 9
   const source = shownSource('peoplepages.js');
   assert.equal(source.includes('id="person-img"'), false, 'ADR 0196 item 9: remove the old picture field. Fix PersonFields in crates/api/ui/peoplepages.js.');
   assert.equal(source.includes('id="person-href"'), false, 'ADR 0196 item 9: remove the old website field. Fix PersonFields in crates/api/ui/peoplepages.js.');
-  const remove = source.indexOf('class="button destructive" type="button" aria-label=${`Remove ${item.value}`}');
-  const makeDefault = source.indexOf('class="button action" type="button" aria-label=${`Make Default: ${item.value}`}');
-  const edit = source.indexOf('class="button action" type="button" aria-label=${`Edit ${item.value}`}');
+  const remove = source.indexOf('class="button destructive" type="button" aria-label="Remove ${item.value}"');
+  const makeDefault = source.indexOf('class="button action" type="button" aria-label="Make Default: ${item.value}"');
+  const edit = source.indexOf('class="button action" type="button" aria-label="Edit ${item.value}"');
   assert.ok(remove >= 0 && edit > remove && makeDefault > edit, 'ADR 0281 item 20: value rows show Remove, Edit, then Make Default. Fix the value rows in crates/api/ui/peoplepages.js.');
 });
 
@@ -2471,7 +2473,7 @@ test('"Add All Suggestions" shows only with a suggestion, and the other recipien
   assert.deepEqual(addAllPageSuggestions(only, values).wallets, []);
 });
 
-import { linkFillLabel, linkRow, LINK_READ_ONLY_LINE, LINK_OWN_LINE } from '../ui/people.js';
+import { linkFillLabel, linkRow, linkReadOnlyLine, linkOwnLine } from '../ui/people.js';
 
 test('the primary button of the sheet "From Music Index" says what it does (ADR 0163 item 9)', () => {
   assert.equal(linkFillLabel(true, 2), 'Link and Fill 2 Fields');
@@ -2515,11 +2517,11 @@ test('the main button of the sheet "From Music Index" waits for the values of th
 test('the row "Link this page" has three states (ADR 0163 items 5 to 7)', () => {
   const own = savedValues({ ...MK, members: [] });
   const outside = linkRow({ feed_guid: 'g-ann' }, PAGE_FEEDS, own);
-  assert.deepEqual(outside, { selectable: true, selected: true, line: LINK_READ_ONLY_LINE, already: false });
-  assert.equal(LINK_READ_ONLY_LINE, 'Read only. Subsequent changes of this page show on this person.');
+  assert.deepEqual(outside, { selectable: true, selected: true, line: linkReadOnlyLine(), already: false });
+  assert.equal(linkReadOnlyLine(), 'Read only. Subsequent changes of this page show on this person.');
   const collection = linkRow({ feed_guid: 'AAAA-1111' }, PAGE_FEEDS, own);
-  assert.deepEqual(collection, { selectable: true, selected: true, line: LINK_OWN_LINE, already: false });
-  assert.equal(LINK_OWN_LINE, 'Your page. The details of this person go to this page.');
+  assert.deepEqual(collection, { selectable: true, selected: true, line: linkOwnLine(), already: false });
+  assert.equal(linkOwnLine(), 'Your page. The details of this person go to this page.');
   assert.equal(linkRow({ feed_guid: 'aaaa-1111' }, PAGE_FEEDS, savedValues(MK)).already, true);
   assert.equal(linkRow({ feed_guid: 'aaaa-1111' }, PAGE_FEEDS, savedValues(MK)).selectable, false);
   assert.equal(linkRow({ feed_guid: 'g-ann' }, PAGE_FEEDS, { ...own, pages: [PAGE] }).already, true);
@@ -2632,7 +2634,7 @@ test('A saved People export gives a notice and a folder action', () => {
 test('the pending link uses a normal Remove button', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = shownSource('peoplepages.js');
-  assert.match(source, /class="button" type="button" aria-label=\$\{`Remove the link to/);
+  assert.match(source, /class="button" type="button" aria-label="Remove the link to/);
 });
 
 test('a reopened Fill sheet starts with wallets and keys clear', () => {
@@ -2769,7 +2771,7 @@ test('person feed changes show their operation and return to Credits after Disca
 test('People shows the person dot, the outline and the shared hint', () => {
   assert.deepEqual(personMarker({ kind: 'person_feed' }), { dot: 'person', className: 'people-page-marker' });
   assert.deepEqual(personMarker({ kind: 'no_person_feed' }), { dot: null, className: 'people-page-marker outline' });
-  assert.equal(PEOPLE_FEED_HINT, 'An artist or label page is a feed of releases. A person feed is the feed of one person, with links to each feed that credits that person. A person with an artist page needs no person feed: credits can point to the page.');
+  assert.equal(peopleFeedHint(), 'An artist or label page is a feed of releases. A person feed is the feed of one person, with links to each feed that credits that person. A person with an artist page needs no person feed: credits can point to the page.');
 });
 
 test('a line in Where this person is shows the link states from the API', () => {

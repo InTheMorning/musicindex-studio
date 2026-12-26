@@ -5,7 +5,7 @@ import { html, useState, useRef, useEffect, useLayoutEffect } from './vendor/htm
 import { useSheet } from './editor.js';
 import { api, ErrorNotice, Field, Icon } from './app.js';
 import { LookupRow, PersonArt, useLookup } from './peoplepages.js';
-import { foldStartsOpen, lookupGroups, feedWords, FIND_ONE_EMPTY, FIND_WAIT, FIND_ONE_HINT, showFindEmpty } from './people.js';
+import { foldStartsOpen, lookupGroups, feedWords, findOneEmpty, findWait, findOneHint, showFindEmpty } from './people.js';
 import { listRows, markedRow, nameRequest, applyRow, searchQuery, submittedSearch, listKey, NAME_PAUSE } from './fieldlist.js';
 import { onPageListKey } from './listkeys.js';
 import { searchFeedTitle, searchFeedWords } from './addfeeds.js';
@@ -311,12 +311,12 @@ export function PickFillRow({ title, line, lead, after, taken, selected, onSelec
 // box. `selected` has the GUIDs, and `toggle` gets the GUID and the row.
 // `lines` gives more lines of a row. A row with a text from `tag` shows that tag
 // and cannot be selected.
-export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, feedDisabled = () => false, renderFeed = null, selection = null, noun = 'Feed', emptyText = FIND_ONE_EMPTY }) {
+export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, feedDisabled = () => false, renderFeed = null, selection = null, noun = 'Feed', emptyText = findOneEmpty() }) {
   const words = feedWords(noun);
   const { rows, feeds, note, error } = search;
   const searching = query.trim() !== '';
   return html`<${ErrorNotice} error=${error} />
-    ${searching && rows === null && html`<p class="empty" role="status">${FIND_WAIT}</p>`}
+    ${searching && rows === null && html`<p class="empty" role="status">${findWait()}</p>`}
     ${note && html`<p class="hint" role="status">${note.message}</p>`}
     ${feeds.length === 0 && !note && showFindEmpty({ ...search, query, listOpen }) && html`<p class="empty">${emptyText}</p>`}
     ${rows !== null && lookupGroups(rows).map((group) => html`<section class="page-section" key=${group.level}>
@@ -391,7 +391,7 @@ function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }
     <div class="body">
       ${options === null && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-one-query" label=${t('pickers-name')} type="search" value=${query}
         ...${fields.input}>${fields.list}<//></div>
-      <p class="hint">${FIND_ONE_HINT}</p></section>`}
+      <p class="hint">${findOneHint()}</p></section>`}
       <${ErrorNotice} error=${problem} />
       ${none && html`<p class="hint" role="status">${empty}</p>`}
       ${options === null && html`<${SearchResults} query=${fields.query} search=${search} listOpen=${fields.open} onPick=${open} />`}

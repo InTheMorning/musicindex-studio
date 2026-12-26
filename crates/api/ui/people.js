@@ -5,11 +5,10 @@
 
 import { displayDateTime } from './datetime.js';
 import { shortKey } from './nostrkey.js';
-import { titleCase } from './casing.js';
-import { feedKind, isPlaylist, isPublisher, isPodcast, isPersonFeed, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches } from './shell.js';
+import { feedKind, isPlaylist, isPublisher, isPodcast, isPersonFeed, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches, ROLES } from './shell.js';
 import { sortKey } from './name-keys.mjs';
 import { placesText, recipientLabel, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
-import { t } from './text.js';
+import { nameList, t } from './text.js';
 
 // The People proposals of a draft (ADR 0280 items 2 to 5). These functions
 // have no Preact and no browser state (ADR 0042), and they know no feed rule.
@@ -130,7 +129,7 @@ export function proposalUnder(prefix, proposals) {
 
 // A summary line with the words "From People" when its entry holds a proposal.
 export function fromPeopleSummary(summary, hasProposal) {
-  return hasProposal ? `${summary} · From People` : summary;
+  return hasProposal ? `${summary} · ${t('people-from-people')}` : summary;
 }
 
 // The actions of one saved wallet address (ADR 0207 items 53 and 54).
@@ -150,14 +149,13 @@ export function recipientAddressMenu(recipient) {
   return items;
 }
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const feedCount = (n) => plural(n, 'feed', 'feeds');
+const feedCount = (n) => t('people-feeds-count', { count: n });
 
 // The text of the empty list of people (ADR 0203 item 37).
-export const PEOPLE_EMPTY = 'No people yet. Check a suggestion above, or add a person.';
+export const peopleEmpty = () => t('people-no-people-yet');
 
 // The line at the top of the People page on a server (ADR 0108 item 3).
-export const PEOPLE_SERVER_NOTE = 'The operator of this server can read the people that you keep.';
+export const peopleServerNote = () => t('people-the-operator-can-read');
 
 // The IDs of the sections of the People page, in the sequence of ADR 0203
 // item 2. A section with no data is left out, but `people` always shows,
@@ -179,17 +177,26 @@ export function peopleSections({ people = [], suggestions = [], changes = [], pa
 // The title of a feed from a Map or from a plain object, or a fallback.
 const titleOf = (titles, id) => {
   const found = titles instanceof Map ? titles.get(id) : (titles || {})[id];
-  return found || `Feed ${id}`;
+  return found || t('people-feed-number', { id: String(id) });
 };
 
 // The text of one address. An address with "@" is a Lightning address. The
 // other addresses are Lightning node keys (ADR 0203 item 83). This gives a
 // display value only. `type` is the recipient type, when the caller has it.
 export function addressText(key, type = '') {
-  const address = key.address || '';
-  const isAddress = type ? type === 'lnaddress' : address.includes('@');
-  return isAddress ? `LNURL address ${address}` : `Node address ${shortKey(address)}`;
+  return t('people-address-of-type', { type: addressType(key, type), address: addressPart(key, type) });
 }
+
+const addressType = (key, type) => ((type ? type === 'lnaddress' : (key.address || '').includes('@')) ? 'lnaddress' : 'node');
+
+// The address of `addressText` with no label.
+export function addressPart(key, type = '') {
+  const address = key.address || '';
+  return addressType(key, type) === 'lnaddress' ? address : shortKey(address);
+}
+
+// The line "Pays …" of one address.
+const paysText = (key, type = '') => t('people-pays-address', { type: addressType(key, type), address: addressPart(key, type) });
 
 // The second line of a suggestion row: the first evidence.
 const EVIDENCE = {
@@ -202,8 +209,8 @@ const EVIDENCE = {
 // item 2). A count of 0 is left out.
 export function suggestionRow(suggestion) {
   const counts = [];
-  if (suggestion.credit_feeds > 0) counts.push(`Credit in ${feedCount(suggestion.credit_feeds)}`);
-  if (suggestion.payee_feeds > 0) counts.push(`Payee in ${feedCount(suggestion.payee_feeds)}`);
+  if (suggestion.credit_feeds > 0) counts.push(t('people-credit-in-feeds', { count: suggestion.credit_feeds }));
+  if (suggestion.payee_feeds > 0) counts.push(t('people-payee-in-feeds', { count: suggestion.payee_feeds }));
   const lines = [];
   if (counts.length > 0) lines.push(counts.join(' · '));
   const first = (suggestion.evidence || [])[0];
@@ -232,7 +239,7 @@ function feedsOf(person) {
   return ids.size;
 }
 
-export const PEOPLE_FEED_HINT = 'An artist or label page is a feed of releases. A person feed is the feed of one person, with links to each feed that credits that person. A person with an artist page needs no person feed: credits can point to the page.';
+export const peopleFeedHint = () => t('people-an-artist-or-label-page');
 
 export function personMarker(marker) {
   return {
@@ -245,18 +252,20 @@ export function personFeedSection(name, section) {
   if (section?.kind !== 'person_feed') {
     return {
       title: t('people-no-person-feed'),
-      line: `Your releases credit ${name} by name only. A person feed lists each release that credits this person, so apps can show these credits as confirmed and open one page for the person.`,
+      line: t('people-your-releases-credit', { name: String(name) }),
       buttons: [{ action: 'make', label: t('people-make-a-person-feed'), className: 'button primary' }],
     };
   }
   const pages = section.pages.map((page) => page.title || page.url || page.guid || t('people-untitled-page'));
-  const written = section.written_at == null ? t('people-not-written-yet') : `written ${displayDateTime(section.written_at * 1000)}`;
-  const releases = `lists ${section.release_count} ${section.release_count === 1 ? 'release' : 'releases'}`;
+  const written = section.written_at == null ? t('people-not-written-yet')
+    : t('people-written-at', { date: displayDateTime(section.written_at * 1000) });
+  const releases = pages.length
+    ? t('people-lists-releases-and-pages', { count: section.release_count, pages: nameList(pages) })
+    : t('people-lists-releases', { count: section.release_count });
   return {
-    title: `${name} · person feed`,
+    title: t('people-name-person-feed', { name: String(name) }),
     dot: 'person',
-    line: [section.host_name && `On ${section.host_name}`, written,
-      pages.length ? `${releases} and ${joinList(pages)}` : releases].filter(Boolean).join(' · '),
+    line: [section.host_name && t('people-on-host', { host: section.host_name }), written, releases].filter(Boolean).join(' · '),
     buttons: [
       { action: 'open', label: t('people-open-the-feed'), className: 'button' },
       { action: 'versions', label: t('people-versions'), className: 'button' },
@@ -264,9 +273,9 @@ export function personFeedSection(name, section) {
   };
 }
 
-export const PERSON_FEED_CONFIRM_HINT = 'Each person keeps one person feed. Do not make a second feed for a person who has one.';
+export const personFeedConfirmHint = () => t('people-each-person-keeps-one-feed');
 
-export const KNOWN_FEED_NO_ANSWER = 'Music Index did not answer. Studio could not look for a person feed that exists.';
+export const knownFeedNoAnswer = () => t('people-music-index-did-not-answer');
 
 // The warning of the sheet "Make a Person Feed" for a person feed that Music
 // Index already has (ADR 0335 item 20). `known` is null when Music Index did
@@ -277,15 +286,15 @@ export function knownPersonFeeds(known, anyway = false) {
     const name = title || t('people-untitled-feed');
     return {
       guid,
-      text: `Music Index already has a person feed for this key or website: ${name} on ${host}.`,
+      text: t('people-music-index-has-a-feed', { name, host: String(host) }),
       label: t('people-link-this-feed'),
-      name: `Link This Feed: ${name} on ${host}`,
+      name: t('people-link-this-feed-of', { name, host: String(host) }),
       primary: !anyway,
     };
   });
   const showForm = anyway || lines.length === 0;
   return {
-    hint: known === null ? KNOWN_FEED_NO_ANSWER : null,
+    hint: known === null ? knownFeedNoAnswer() : null,
     lines,
     anyway: showForm ? null : t('people-make-a-new-feed-anyway'),
     showForm,
@@ -304,16 +313,16 @@ export function personFeedSheet(values) {
     ] },
     { title: t('people-member-of'), rows: values.member_pages.map((page) =>
       row('member_pages', page.title, page.feed_id, [page.role, page.group_hint].filter(Boolean).join(' · ') || null)) },
-    { title: `Credits it lists · ${values.release_count}`, rows: values.releases.map((release) =>
+    { title: t('people-credits-it-lists', { count: values.release_count }), rows: values.releases.map((release) =>
       row('releases', release.title, release.feed_id, releaseCreditHint(release.points_elsewhere), !release.points_elsewhere)) },
-    { title: t('people-payment'), rows: values.payment ? [row('payment', `Tips go to ${values.payment.address}`, true, personFeedPayment(values))] : [] },
+    { title: t('people-payment'), rows: values.payment ? [row('payment', t('people-tips-go-to', { address: String(values.payment.address) }), true, personFeedPayment(values))] : [] },
   ].filter((group) => group.rows.length);
 }
 
 function personFeedPayment({ payment, payment_type }) {
   if (!payment_type || payment_type === 'lnaddress') return null;
   const type = payment_type === 'node' ? t('people-node-address-2') : payment_type;
-  return payment.custom_value ? `${type} · account ${payment.custom_value}` : type;
+  return payment.custom_value ? `${type} · ${t('people-account-value', { account: String(payment.custom_value) })}` : type;
 }
 
 function releaseCreditHint(pointsElsewhere) {
@@ -340,8 +349,7 @@ export function previewPersonFeedReleases(groups, releases) {
 // no copy. The person feed cannot list them until Studio reads their files.
 export function unreadReleasesHint(titles = []) {
   if (!titles.length) return null;
-  const [these, them] = titles.length === 1 ? ['this release', 'it'] : ['these releases', 'each one'];
-  return `Studio cannot read a copy of ${these}: ${titles.join(', ')}. To list ${titles.length === 1 ? 'it' : 'them'}, open ${them} and then make the person feed.`;
+  return t('people-studio-cannot-read-releases', { count: titles.length, titles: titles.join(', ') });
 }
 
 export function personFeedBody(groups, { confirmed, host, path, revision }) {
@@ -365,8 +373,8 @@ export function personRow(person) {
   if (person.usual_role && person.usual_role.trim()) lines.push(person.usual_role);
   const wallets = (person.wallets || []).length;
   if (person.default_address) {
-    const more = wallets >= 2 ? ` · ${wallets} wallets` : '';
-    lines.push(`Pays ${addressText(person.default_address, defaultType(person))}${more}`);
+    const more = wallets >= 2 ? ` · ${t('people-wallets-count', { count: wallets })}` : '';
+    lines.push(`${paysText(person.default_address, defaultType(person))}${more}`);
   } else {
     lines.push(t('people-no-payment-address'));
   }
@@ -450,10 +458,10 @@ export function personPageLinkModel(person, feeds, linked = []) {
   const other = pages.filter((page) => !keys.has(sortKey(page.title)));
   return {
     matchingTitle: t('people-pages-with-this-name'),
-    emptyText: `No page has the name "${person?.name || ''}".`,
+    emptyText: t('people-no-page-has-the-name', { name: String(person?.name || '') }),
     matching,
     other,
-    otherTitle: `Other pages in your collection (${other.length})`,
+    otherTitle: t('people-other-pages-in-your-collection', { count: other.length }),
   };
 }
 
@@ -515,7 +523,7 @@ export function websiteRows(credits, selected, person, previous = []) {
     const website = credit.website;
     if (!website || !counts.has(website) || rows.some((row) => row.website === website)) continue;
     const count = counts.get(website);
-    rows.push({ website, count, title: website, line: `${count} ${count === 1 ? 'credit' : 'credits'}`, checked: old.has(website) ? old.get(website) : true });
+    rows.push({ website, count, title: website, line: t('people-credits-count', { count }), checked: old.has(website) ? old.get(website) : true });
   }
   return rows;
 }
@@ -526,10 +534,10 @@ export function sheetFeeds(places, titles) {
   return (places || []).map((place) => {
     // Each line names the tracks, or the channel (ADR 0143).
     const where = (places) => ((places || []).length > 0 ? ` · ${placeText(places)}` : '');
-    const lines = (place.pays || []).map((key, i) => `Pays ${addressText(key)}${where((place.pay_places || [])[i])}`);
+    const lines = (place.pays || []).map((key, i) => `${paysText(key)}${where((place.pay_places || [])[i])}`);
     const roles = (place.roles || []).filter((role) => role !== '');
-    if (roles.length > 0) lines.push(`Credited as ${roles.join(', ')}${where(place.role_places)}`);
-    else if ((place.roles || []).length > 0) lines.push(`Credited${where(place.role_places)}`);
+    if (roles.length > 0) lines.push(`${t('people-credited-as-roles', { roles: roles.join(', ') })}${where(place.role_places)}`);
+    else if ((place.roles || []).length > 0) lines.push(`${t('people-credited')}${where(place.role_places)}`);
     return { id: place.feed_id, title: titleOf(titles, place.feed_id), lines, checked: true };
   });
 }
@@ -541,7 +549,7 @@ export const checkedIds = (rows) => rows.filter((r) => r.checked).map((r) => r.i
 export const toggledRow = (rows, id) => rows.map((r) => (r.id === id ? { ...r, checked: !r.checked } : r));
 
 // The text of the primary button of a sheet (ADR 0203 item 79).
-export const reviewLabel = (n) => `Review in ${plural(n, 'Feed', 'Feeds')}`;
+export const reviewLabel = (n) => t('people-review-in-feeds', { count: n });
 
 // The `PersonOperation` for the route (task 064). The core checks each value.
 export function operationBody(kind, fields) {
@@ -566,9 +574,7 @@ export function operationBody(kind, fields) {
   }
 }
 
-const PART_TEXT = { payee: 'get the payee', credit: 'get the credit', support_link: 'get the support link' };
 const PART_ORDER = ['payee', 'credit', 'support_link'];
-const ALREADY = ['have it already', 'have both already', 'have all already'];
 
 // The parts of an outcome, from the top level or the `parts` list.
 const partsOf = (outcome) => outcome.parts || [];
@@ -580,10 +586,10 @@ const causeName = (cause) => (typeof cause === 'string' ? cause : (cause && caus
 export function addResultLine(outcomes) {
   const selected = PART_ORDER.filter((p) => outcomes.some((o) => partsOf(o).some((x) => x.part === p)));
   const pieces = [];
-  if (outcomes.length > 0) pieces.push(plural(outcomes.length, 'release', 'releases'));
+  if (outcomes.length > 0) pieces.push(t('people-releases-count', { count: outcomes.length }));
   for (const part of selected) {
     const n = outcomes.filter((o) => partsOf(o).some((x) => x.part === part && x.changed)).length;
-    if (n > 0) pieces.push(`${n} ${PART_TEXT[part]}`);
+    if (n > 0) pieces.push(t('people-releases-get-part', { count: n, part }));
   }
   const already = outcomes.filter((o) => {
     const parts = partsOf(o);
@@ -592,7 +598,7 @@ export function addResultLine(outcomes) {
       return x && !x.changed && causeName(x.cause).startsWith('has_');
     });
   }).length;
-  if (selected.length > 0 && already > 0) pieces.push(`${already} ${ALREADY[selected.length - 1]}`);
+  if (selected.length > 0 && already > 0) pieces.push(t('people-releases-have-already', { count: already, parts: selected.length }));
   return pieces.join(' · ');
 }
 
@@ -664,9 +670,11 @@ export function changeTitle(operation) {
   switch (operation && operation.kind) {
     case 'move_pages': {
       const names = operation.page_names || [];
-      const role = operation.role === 'artist' ? 'artists' : 'labels';
-      const moved = operation.release_title || (names.length === 1 ? names[0] : `${names.length} ${role}`);
-      return `Move ${moved} to ${operation.target_name}`;
+      const target = String(operation.target_name);
+      const moved = operation.release_title || (names.length === 1 ? names[0] : null);
+      if (moved !== null) return t('people-move-to-target', { moved: String(moved), target });
+      const role = operation.role === 'artist' ? 'artist' : 'label';
+      return t('people-move-pages-to-target', { count: names.length, role, target });
     }
     // The change set of the Catalog (ADR 0254 item 34).
     case 'catalog': return t('people-changes-in-the-catalog');
@@ -697,9 +705,9 @@ export function changeTitle(operation) {
 export function changeRow(set, people = [], payees = []) {
   let who = '';
   if (set.operation && set.operation.kind === 'move_pages') {
-    return { title: changeTitle(set.operation), text: `${feedCount(set.remaining_write_count)} to write` };
+    return { title: changeTitle(set.operation), text: t('people-feeds-to-write', { count: set.remaining_write_count ?? 0 }) };
   } else if (set.operation && set.operation.kind === 'move_releases') {
-    who = `${set.operation.from_name} to ${set.operation.to_name}`;
+    who = t('people-from-name-to-name', { from: String(set.operation.from_name), to: String(set.operation.to_name) });
   } else if (set.person_id != null) {
     const person = people.find((p) => p.id === set.person_id);
     who = person ? person.name : t('people-a-person');
@@ -709,7 +717,7 @@ export function changeRow(set, people = [], payees = []) {
     const found = payees.find((r) => r.address === key.address && same(r.custom_key, key.custom_key) && same(r.custom_value, key.custom_value));
     who = found && found.name && found.name.trim() !== '' ? found.name : key.address || t('people-a-wallet');
   }
-  return { title: `${changeTitle(set.operation)} · ${who}`, text: `${feedCount(set.remaining_write_count)} to write` };
+  return { title: `${changeTitle(set.operation)} · ${who}`, text: t('people-feeds-to-write', { count: set.remaining_write_count ?? 0 }) };
 }
 
 // The view of a change set. A move belongs to File hosts (ADR 0148 item 17).
@@ -766,8 +774,8 @@ const firstRole = (feed) => feedKind(feed).label?.split(' · ')[0] || '';
 
 // ---- The profiles of Nostr keys (ADR 0203 items 38, 57 and 58) ----
 
-export const NO_PROFILE = 'No Nostr profile found';
-export const NIP05_OK = 'NIP-05 checked';
+export const noProfile = () => t('people-no-nostr-profile-found');
+export const nip05Ok = () => t('people-nip-05-checked');
 
 // The body of `POST /nostr/resolve`: each key one time, 50 keys at most.
 export const resolveBody = (npubs) => ({ npubs: [...new Set((npubs || []).filter(Boolean))].slice(0, 50) });
@@ -790,7 +798,7 @@ export function keyWarning(npub, profiles, name) {
   // A name of symbols only has an identity key and no match form, so the
   // identity key of the profile name also counts.
   if (found === '' || wanted === '' || [nameMatchKey(found), sortKey(found)].some((key) => key.includes(wanted))) return null;
-  return `The profile name is not "${name}". Check this key.`;
+  return t('people-the-profile-name-is-not', { name: String(name) });
 }
 
 // The row of a Nostr key: the profile name and the short key, or the short
@@ -802,10 +810,10 @@ export function keyRow(npub, profiles, name = '') {
   const profile = profileOf(npub, profiles);
   if (!profile) return { title: short, short, mono: true, picture: null, lines: [], warning: null };
   if (!profileName(npub, profiles)) {
-    return { title: short, short, mono: true, picture: profile.picture || null, lines: [NO_PROFILE], warning: null };
+    return { title: short, short, mono: true, picture: profile.picture || null, lines: [noProfile()], warning: null };
   }
   const lines = [short];
-  if (profile.nip05_ok) lines.push(NIP05_OK);
+  if (profile.nip05_ok) lines.push(nip05Ok());
   return { title: profile.name.trim(), short, mono: false, picture: profile.picture || null, lines, warning: keyWarning(npub, profiles, name) };
 }
 
@@ -813,7 +821,7 @@ export function keyRow(npub, profiles, name = '') {
 export function profileAddressNote(npub, profiles) {
   const short = shortKey(npub);
   const name = profileName(npub, profiles);
-  return `From the Nostr profile ${name ? `${name} (${short})` : short} · keysend checked`;
+  return name ? t('people-profile-address-of-name', { name, short }) : t('people-profile-address-of-key', { short });
 }
 
 // The row of a credit in the sheet "Check: {name}".
@@ -825,7 +833,7 @@ export function creditItemRow(item, titles, feeds = null) {
   const lines = [...where.lines];
   // A credit with no places in the index names its roles.
   if (lines.length === 0 && (item.roles || []).length > 0) lines.push(item.roles.map(capital).join(', '));
-  if (item.same_name === false) lines.push(`Credited as "${item.name}"`);
+  if (item.same_name === false) lines.push(t('people-credited-as-quoted', { name: String(item.name) }));
   return { title: where.title, lines };
 }
 
@@ -833,7 +841,7 @@ export function creditItemRow(item, titles, feeds = null) {
 export function payeeItemRow(item) {
   const count = (item.feeds || []).length;
   const lines = [feedCount(count)];
-  if (item.same_name === false) lines[0] += ` · the name in that feed is "${item.name}"`;
+  if (item.same_name === false) lines[0] += ` · ${t('people-the-name-in-that-feed', { name: String(item.name) })}`;
   return { title: addressText(item.key, item.recipient_type), lines };
 }
 
@@ -883,32 +891,37 @@ export function keyFromValue(value) {
 const isLnaddress = (m) => (m.recipient_type ? m.recipient_type === 'lnaddress' : (m.address || '').includes('@'));
 
 // The parts of the line of one address (ADR 0203 item 83). `full` shows a
-// node key in full. A node of a shared provider names the provider.
+// node key in full. A node of a shared provider names the provider. `type` is
+// the code of the label "LNURL address" or "Node address".
 export function memberLine(member, full = true) {
   const account = member.custom_value || null;
-  const label = isLnaddress(member) && member.canUse ? t('people-can-use') : null;
+  const canUse = isLnaddress(member) && member.canUse;
   const suffix = Number(member.feeds) > 0 && member.showFeedCount
-    ? ` · ${member.feeds} ${member.feeds === 1 ? 'feed pays' : 'feeds pay'} this` : null;
+    ? ` · ${t('people-feeds-pay-this', { count: Number(member.feeds) })}` : null;
   const withSuffix = (line) => suffix ? { ...line, suffix } : line;
-  if (isLnaddress(member)) return withSuffix({ label: label || 'LNURL address', address: member.address, account: null });
-  if (member.provider) return withSuffix({ label: `${member.provider} node`, address: full ? member.address : null, account });
+  if (canUse) return withSuffix({ label: t('people-can-use'), address: member.address, account: null });
+  if (isLnaddress(member)) return withSuffix({ label: t('people-lnurl-address'), type: 'lnaddress', address: member.address, account: null });
+  if (member.provider) return withSuffix({ label: t('people-provider-node', { provider: String(member.provider) }), address: full ? member.address : null, account });
   // The account names the wallet on a shared node, so the line keeps it.
-  return withSuffix({ label: 'Node address', address: full ? member.address : shortKey(member.address), account });
+  return withSuffix({ label: t('people-node-address-2'), type: 'node', address: full ? member.address : shortKey(member.address), account });
 }
 
 export function closedNodeWarning(member) {
   if (member.node_closed !== true) return null;
-  return `This ${member.provider ? `${member.provider} ` : ''}node is no longer available. Payments to it do not arrive. The artist needs a new wallet to get payments.`;
+  return member.provider
+    ? t('people-this-provider-node-is-closed', { provider: String(member.provider) })
+    : t('people-this-node-is-closed');
 }
 
 // One line of text for an address, for a select menu.
 // A line of a payee with " · fee" when `GET /recipients` marks the member
 // as a fee in one or more feeds (the mockups of ADR 0203).
-export const withFee = (text, member) => `${text}${member && member.fee ? ' · fee' : ''}`;
+export const withFee = (text, member) => (member && member.fee ? `${text} · ${t('people-fee')}` : `${text}`);
 
 export function memberText(member) {
   const { label, address, account, suffix } = memberLine(member, false);
-  return `${label}${address ? ` ${address}` : ''}${account ? ` · account ${account}` : ''}${suffix || ''}`;
+  const first = address ? t('people-label-and-address', { label, address }) : label;
+  return `${[first, account && t('people-account-value', { account: String(account) })].filter(Boolean).join(' · ')}${suffix || ''}`;
 }
 
 const sameParts = (a, b) => a.address === b.address && (a.custom_key || '') === (b.custom_key || '')
@@ -951,7 +964,7 @@ export function defaultFirst(groups, value) {
     .map((g) => ({ ...g, members: [...g.members].sort((x, y) => rank(x) - rank(y)) }))
     .sort((x, y) => rank(x.members[0]) - rank(y.members[0]));
 }
-export const DEFAULT_HINT = '"Add a Recipient" uses the default address of this person.';
+export const defaultHint = () => t('people-add-a-recipient-uses-default');
 
 // The roles of a credit name, with the usual role of the person first and in
 // brackets, when the credit name has that role (ADR 0140 item 7).
@@ -979,7 +992,7 @@ export function creditNameRows(person) {
   const uses = new Map((person.credit_name_uses || []).map((u) => [u.id, u]));
   return (person.credit_names || []).map((c) => {
     const use = uses.get(c.id) || { feeds: 0, credits: 0, roles: [] };
-    const used = use.feeds > 0 ? `${feedCount(use.feeds)} · ${plural(use.credits, 'credit', 'credits')}` : t('people-no-feed-yet');
+    const used = use.feeds > 0 ? `${feedCount(use.feeds)} · ${t('people-credits-count', { count: use.credits })}` : t('people-no-feed-yet');
     const attributes = [
       { id: 'feeds', icon: 'disc', label: t('people-used-in'), value: used, sub: [] },
       ...(use.roles.length > 0 ? [{ id: 'roles', icon: 'tag', label: t('people-roles'), value: roleText(use.roles, person.usual_role), sub: [] }] : []),
@@ -997,14 +1010,14 @@ export function creditNameRows(person) {
 export function keyRows(person, profiles = null) {
   const uses = new Map((person.key_uses || []).map((use) => [use.id, use]));
   const noKey = person.credits_with_no_key || 0;
-  const noKeyLine = `${plural(noKey, 'credit', 'credits')} with a name of this person ${noKey === 1 ? 'has' : 'have'} no key`;
+  const noKeyLine = t('people-credits-with-no-key', { count: noKey });
   return (person.keys || []).map((key) => {
     const use = uses.get(key.id) || { credits: 0 };
     const row = keyRow(key.npub, profiles, person.name);
     return {
       key: `k${key.id}`, title: row.mono ? t('people-nostr-key') : row.title,
       attributes: [
-        { id: 'feeds', icon: 'disc', label: t('people-used-in'), value: use.credits > 0 ? plural(use.credits, 'credit', 'credits') : t('people-no-credit-yet'), sub: noKey > 0 ? [noKeyLine] : [] },
+        { id: 'feeds', icon: 'disc', label: t('people-used-in'), value: use.credits > 0 ? t('people-credits-count', { count: use.credits }) : t('people-no-credit-yet'), sub: noKey > 0 ? [noKeyLine] : [] },
         nostrAttribute(row, [keyEvidenceText(key.evidence)].filter(Boolean)),
       ],
       picture: row.picture, warning: row.warning, npub: key.npub, keyId: key.id,
@@ -1018,13 +1031,15 @@ export function creditFoldSummary(person) {
   const names = person.credit_names || [];
   const name = sortKey(person.name ?? '');
   const first = names.find((c) => sortKey(c.name ?? '') === name) || names.find((c) => c.name);
-  return { title: `Credited as ${first ? first.name : person.name}`, line: names.length > 0 ? plural(names.length, 'name', 'names') : '' };
+  return {
+    title: t('people-credited-as-name', { name: String(first ? first.name : person.name) }),
+    line: names.length > 0 ? t('people-names-count', { count: names.length }) : '',
+  };
 }
 export function creditFoldHint(person) {
-  const base = t('people-how-studio-recognizes-this-person');
   const hasBracketedRole = creditNameRows(person).some((row) => row.attributes.some((attribute) =>
     attribute.id === 'roles' && attribute.value.startsWith('[')));
-  return hasBracketedRole ? `${base} Brackets mark the usual role.` : base;
+  return hasBracketedRole ? t('people-how-studio-recognizes-with-brackets') : t('people-how-studio-recognizes-this-person');
 }
 
 // The text of the count of feeds of an address.
@@ -1052,7 +1067,7 @@ export function checkRow(person) {
     // The row gives only the state of the check. The section "Where this
     // person is" lists the feeds (ADR 0203 item 63).
     lines: [
-      bad > 0 ? { text: `${bad === 1 ? '1 feed needs' : `${bad} feeds need`} a correction`, error: true } : { text: t('people-each-feed-is-correct'), error: false },
+      bad > 0 ? { text: t('people-feeds-need-a-correction', { count: bad }), error: true } : { text: t('people-each-feed-is-correct'), error: false },
     ],
     count: feedCount(feedsOf(person)),
   };
@@ -1065,57 +1080,59 @@ export function profileRows(person) {
 
 // ---- The section "Where this person is" (ADR 0203) ----
 
-// The places of a list in words: "the album", "12 tracks", or both.
-function whereText(places, word) {
+// The values that say where the places of a list are: the channel ("the
+// album"), the tracks ("12 tracks"), or both.
+function whereValues(places, kind) {
   const channel = places.some((p) => p.kind === 'channel');
-  const items = places.filter((p) => p.kind !== 'channel').length;
-  return joinList([channel && `the ${word}`, items > 0 && plural(items, 'track', 'tracks')].filter(Boolean));
+  const count = places.filter((p) => p.kind !== 'channel').length;
+  const tracksOrBoth = count > 0 ? 'both' : 'channel';
+  return { where: channel ? tracksOrBoth : 'tracks', count, kind };
 }
 
 // The summary line of a feed: where it pays and where it credits the person,
 // for example "Paid on the album and 12 tracks · Credited as vocalist on 2
 // tracks" (ADR 0203 item 60).
-export function whereSummary(places, word) {
+export function whereSummary(places, kind) {
   const list = places || [];
   const paid = list.filter((p) => p.pays);
   const credited = list.filter((p) => (p.roles || []).length > 0);
   const roles = [...new Set(credited.flatMap((p) => p.roles))];
   const parts = [
-    paid.length > 0 && `Paid on ${whereText(paid, word)}`,
-    credited.length > 0 && `Credited as ${joinList(roles)} on ${whereText(credited, word)}`,
+    paid.length > 0 && t('people-paid-on', whereValues(paid, kind)),
+    credited.length > 0 && t('people-credited-as-on', { roles: nameList(roles), ...whereValues(credited, kind) }),
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : t('people-in-this-feed');
 }
 
 // The name of a place: the type of the feed for the channel, or the number
 // and the title of the track.
-function placeName(place, word) {
-  if (place.kind === 'channel') return capital(word);
+function placeName(place, kind) {
+  if (place.kind === 'channel') return t('people-kind-title', { kind });
   const title = (place.title || '').trim() || t('people-untitled-track');
   return place.number ? `${place.number} ${title}` : title;
 }
 
 // The line of one place: its name, the split of the person and the roles of
 // the person there (ADR 0203 item 61).
-export function whereLine(place, word) {
-  const split = place.pays ? (place.percent === null || place.percent === undefined ? t('people-paid') : `${percentText(place.percent)} split`) : null;
+export function whereLine(place, kind) {
+  const split = place.pays ? (place.percent === null || place.percent === undefined ? t('people-paid') : t('people-percent-split', { percent: percentText(place.percent) })) : null;
   const detail = [split, ...(place.roles || []).map(capital), place.no_key > 0 && t('people-no-nostr-key')].filter(Boolean).join(' · ');
   const links = (place.credit_links || []).map(({ state, source }) => ({
     text: [state.label, source].filter(Boolean).join(' · '),
     help: state.help_text,
   }));
-  return { label: placeName(place, word), detail, ...(links.length ? { links } : {}) };
+  return { label: placeName(place, kind), detail, ...(links.length ? { links } : {}) };
 }
 
 // The label of the button that writes the key of the person in the credits
 // of one feed that have no key (ADR 0272 item 5).
 export function writeKeyLabel(count) {
-  return `Write the Key in ${count} ${count === 1 ? 'Credit' : 'Credits'}…`;
+  return t('people-write-the-key-in-credits', { count });
 }
 
 // The remove button of a row of the fold "Credited as" names the person and
 // has the normal style (ADR 0272 items 2 and 3).
-export const creditRemoveButton = (person) => ({ label: `Remove from ${person.nickname || person.name}`, className: 'button' });
+export const creditRemoveButton = (person) => ({ label: t('people-remove-from-name', { name: String(person.nickname || person.name) }), className: 'button' });
 
 // The entries of the section: one for each feed in `places` of
 // `GET /people/{id}`. `feeds` is the feed list of the shell.
@@ -1123,14 +1140,14 @@ export function whereEntries(places, feeds, hasKey = false) {
   const byId = new Map((feeds || []).map((f) => [f.id, f]));
   return (places || []).map((fp) => {
     const feed = byId.get(fp.feed_id);
-    const word = releaseWord(feed);
+    const kind = releaseCode(feed);
     const list = fp.places || [];
     const noKey = list.reduce((count, place) => count + (place.no_key || 0), 0);
     return {
       id: fp.feed_id,
-      title: feed ? feed.title || t('people-untitled-feed') : `Feed ${fp.feed_id}`,
-      summary: whereSummary(list, word),
-      lines: list.map((place) => whereLine(place, word)),
+      title: feed ? feed.title || t('people-untitled-feed') : t('people-feed-number', { id: String(fp.feed_id) }),
+      summary: whereSummary(list, kind),
+      lines: list.map((place) => whereLine(place, kind)),
       noKey,
       writeKey: hasKey && noKey > 0 ? writeKeyLabel(noKey) : null,
     };
@@ -1158,12 +1175,12 @@ export function levelRows(ids, feeds) {
   return (ids || []).filter((id) => !(byId.has(id) && isPublisher(byId.get(id)))).map((id) => {
     const feed = byId.get(id);
     const type = feed && feedKind(feed).label;
-    return { id, title: feed ? feed.title || t('people-untitled-feed') : `Feed ${id}`, lines: type ? [type] : [], checked: true };
+    return { id, title: feed ? feed.title || t('people-untitled-feed') : t('people-feed-number', { id: String(id) }), lines: type ? [type] : [], checked: true };
   });
 }
 
 // The heading of the list of feeds in a sheet.
-export const feedsHeading = (rows) => `Feeds · ${checkedIds(rows).length} of ${rows.length} selected`;
+export const feedsHeading = (rows) => t('people-feeds-selected', { selected: checkedIds(rows).length, total: rows.length });
 
 export const SHEET_TITLES = {
   get use_address() { return t('people-use-this-address'); },
@@ -1172,10 +1189,10 @@ export const SHEET_TITLES = {
   get remove() { return t('people-remove-from-feeds'); },
 };
 
-export const addIntro = (name) => `Studio adds ${name} to each release of the artist or label that you select.`;
-export const useHint = (name) => `Each address of ${name} in the selected feeds changes to this address. The names and the splits do not change.`;
-export const renameHint = 'Studio changes the person and the selected names. You see each feed in the review before Studio writes it.';
-export const removeHint = (name) => `Studio removes ${name} from the selected feeds. Studio changes the splits of the other recipients, and their total does not change.`;
+export const addIntro = (name) => t('people-studio-adds-to-each-release', { name: String(name) });
+export const useHint = (name) => t('people-each-address-changes', { name: String(name) });
+export const renameHint = () => t('people-studio-changes-the-person');
+export const removeHint = (name) => t('people-studio-removes-from-feeds', { name: String(name) });
 
 // The start values of the fields of a sheet.
 export function sheetStart(kind, person, groups) {
@@ -1216,7 +1233,7 @@ export function sheetReady(kind, fields, ids) {
 export const supportChoices = (person) => (person.support_links || []).map((l) => [String(l.id), l.label || l.url]);
 
 // The text of the primary button while the request runs.
-export const BUSY_REVIEW = 'Making the Changes…';
+export const busyReview = () => t('people-making-the-changes');
 
 // The forms that add a link to a person (ADR 0203 item 44). `fields` gives
 // the id, the label, the kind and the start value of each field.
@@ -1228,8 +1245,8 @@ export const LINK_FORMS = {
     get editButton() { return t('people-save-the-wallet'); },
     fields: [
       { id: 'recipient_type', get label() { return t('people-type'); }, select: true, start: 'lnaddress' },
-      { id: 'address_lnaddress', label: 'LNURL address', required: true, type: 'lnaddress' },
-      { id: 'address_node', label: 'Node address', required: true, type: 'node' },
+      { id: 'address_lnaddress', get label() { return t('people-lnurl-address'); }, required: true, type: 'lnaddress' },
+      { id: 'address_node', get label() { return t('people-node-address-2'); }, required: true, type: 'node' },
       { id: 'custom_key', get label() { return t('people-custom-key-optional'); }, node: true, get hint() { return t('people-some-nodes-need-a-custom'); } },
       { id: 'custom_value', get label() { return t('people-account-optional'); }, node: true },
     ],
@@ -1240,7 +1257,7 @@ export const LINK_FORMS = {
     get editTitle() { return t('people-edit-a-credit-name'); },
     get editButton() { return t('people-save-the-credit-name'); },
     fields: [
-      { id: 'name', label: 'Name', required: true },
+      { id: 'name', get label() { return t('people-name'); }, required: true },
     ],
     // The Nostr key is a NostrRow of editor.js, not a field (ADR 0123 item 5).
     nostrKey: true,
@@ -1252,7 +1269,7 @@ export const LINK_FORMS = {
     get editButton() { return t('people-save-the-link'); },
     fields: [
       { id: 'label', get label() { return t('people-label'); } },
-      { id: 'url', label: 'Address', required: true },
+      { id: 'url', get label() { return t('people-address'); }, required: true },
     ],
   },
 };
@@ -1329,7 +1346,7 @@ export function walletEdit(group, member) {
 
 // The warning of the sheet "Edit a Wallet" (ADR 0141 item 7).
 export const walletEditNote = (others) => (others.length === 0 ? null
-  : `This wallet also holds ${others.join(', ')}. A saved change replaces the wallet and removes ${others.length === 1 ? 'that address' : 'those addresses'} from this person. This changes no feed.`);
+  : t('people-this-wallet-also-holds', { addresses: others.join(', '), count: others.length }));
 
 export const linkReady = (kind, values) => linkFields(kind, values).every((f) => !f.required || String(values[f.id] ?? '').trim() !== '');
 
@@ -1443,7 +1460,7 @@ export function pendingTabCount(keys, tab) {
 }
 
 // The status of the toolbar of the page (ADR 0116 item 3).
-export const pendingStatus = (count) => (count === 0 ? t('people-no-changes') : plural(count, 'change not saved', 'changes not saved'));
+export const pendingStatus = (count) => (count === 0 ? t('people-no-changes') : t('people-changes-not-saved', { count }));
 
 // The body of `POST /people/{id}/save` (packet 079a). It holds only the parts
 // with a pending change. It gives null when no control has a change.
@@ -1479,10 +1496,9 @@ export function addressErrorView(error) {
   // The field error uses the words of the feed finding, not the field name
   // of the API (ADR 0245 items 3 and 9). The status line names the list.
   const message = repair
-    ? `${repair.replace(/^https:\/\//, '')} has no https://. Studio cannot save it.`
+    ? t('people-has-no-https', { address: repair.replace(/^https:\/\//, '') })
     : t('people-an-address-is-not-correct');
-  const list = kind === 'picture' ? t('people-pictures') : t('people-websites');
-  return { message, status: `Studio could not save. See ${list}.`, kind, repair };
+  return { message, status: t('people-studio-could-not-save-see', { kind }), kind, repair };
 }
 
 // The body of PATCH /people/{id} for an immediate nickname save.
@@ -1532,10 +1548,10 @@ export function removePersonValue(values, kind, value) {
 
 // The source line of a picture or a website (ADR 0196 item 9).
 export function personValueLine(source, profile = null, profiles = null) {
-  if (profile) return `From the Nostr profile of ${profileName(profile, profiles) || shortKey(profile)}`;
+  if (profile) return t('people-from-the-profile-of', { name: profileName(profile, profiles) || shortKey(profile) });
   if (!source) return t('people-added-in-studio');
   const title = source.title || t('people-untitled-feed');
-  return source.host ? `From "${title}" on ${source.host}` : `From "${title}"`;
+  return source.host ? t('people-from-title-on-host', { title, host: String(source.host) }) : t('people-from-title', { title });
 }
 
 // The values after an immediate nickname save. Other shown fields can stay pending.
@@ -1546,25 +1562,25 @@ export const afterNicknameSave = (saved, shown, nickname) => ({
 
 // The names of the controls in the text of the leave sheet.
 const LEAVE_NAMES = {
-  name: 'the name',
-  nickname: 'the nickname',
-  usual_role: 'the usual role',
-  img: 'the picture address',
-  href: 'the information address',
-  picture: 'a picture',
-  website: 'a website',
-  default_address: 'the default address',
-  member: 'the artists and labels',
-  page: 'the artists and labels',
-  wallet: 'a wallet',
-  npub: 'a Nostr key',
+  get name() { return t('people-leave-the-name'); },
+  get nickname() { return t('people-leave-the-nickname'); },
+  get usual_role() { return t('people-leave-the-usual-role'); },
+  get img() { return t('people-leave-the-picture-address'); },
+  get href() { return t('people-leave-the-information-address'); },
+  get picture() { return t('people-leave-a-picture'); },
+  get website() { return t('people-leave-a-website'); },
+  get default_address() { return t('people-leave-the-default-address'); },
+  get member() { return t('people-leave-the-artists-and-labels'); },
+  get page() { return t('people-leave-the-artists-and-labels'); },
+  get wallet() { return t('people-leave-a-wallet'); },
+  get npub() { return t('people-leave-a-nostr-key'); },
 };
 
 // The text of the leave sheet. It names each control with a pending change
 // (ADR 0116 item 8).
 export function leaveText(name, keys) {
-  const changes = plural(keys.length, 'change', 'changes');
-  return `${name} has ${changes} that ${keys.length === 1 ? 'is' : 'are'} not saved: ${joinList([...new Set(keys.map((key) => LEAVE_NAMES[key]))])}.`;
+  const names = nameList([...new Set(keys.map((key) => LEAVE_NAMES[key]))]);
+  return t('people-has-changes-not-saved', { name: String(name), count: keys.length, names });
 }
 
 // The line of the usual role of a person, and the publisher feeds of which
@@ -1594,11 +1610,11 @@ export function profileLine(person, titles, feeds = []) {
 export function findPageButton(profile, pages = [], name = '') {
   return profile.members.length > 0 || (pages || []).length > 0
     ? { label: t('people-find-another-page'), inRoleLine: true }
-    : { label: `Find a Page for ${name}`, inRoleLine: false };
+    : { label: t('people-find-a-page-for', { name: String(name) }), inRoleLine: false };
 }
 
 // The hint of the links of a person (ADR 0132 item 2, ADR 0146 item 1).
-export const LINK_HINT = 'Add the details of this person to your artist or label page. After Save, you can add a credit to each new feed. A read-only link shows the changes of a page on Music Index here. The links stay in Studio.';
+export const linkHint = () => t('people-add-the-details-to-your-page');
 
 // The optional parts of the linked-pages section (ADR 0272 item 12).
 export const linkSection = (rows) => ({ heading: Boolean(rows.length), hint: Boolean(rows.length), empty: false });
@@ -1635,17 +1651,17 @@ export function linkRows(values, saved, feeds, linkedCredits = [], suggestions =
     page: p.feed_guid,
     title: p.title || t('people-untitled-feed'),
     dot: 'feed',
-    line: [READ_ONLY_LINK, !guidsOf(saved.pages).includes(p.feed_guid) ? t('people-not-saved-yet') : '',
-      missing.has(p.feed_guid) ? PAGE_MISSING : ''].filter((text) => text).join(' · '),
-    hostLine: hosts.has(p.feed_guid) ? `On ${hosts.get(p.feed_guid)}` : t('people-host-not-known'),
+    line: [readOnlyLink(), !guidsOf(saved.pages).includes(p.feed_guid) ? t('people-not-saved-yet') : '',
+      missing.has(p.feed_guid) ? pageMissing() : ''].filter((text) => text).join(' · '),
+    hostLine: hosts.has(p.feed_guid) ? t('people-on-host', { host: hosts.get(p.feed_guid) }) : t('people-host-not-known'),
   }));
   return [...rows, ...pages].sort((x, y) => compareNames(x.title, y.title));
 }
 
 // The words of a read-only link and of a page that Music Index does not know
 // now (ADR 0159 items 5 and 10).
-export const READ_ONLY_LINK = 'Read only';
-export const PAGE_MISSING = 'Music Index does not know this page now';
+export const readOnlyLink = () => t('people-read-only');
+export const pageMissing = () => t('people-music-index-does-not-know');
 
 // The change that a selection in the sheet makes (ADR 0159 items 5 and 6). A
 // result with the GUID of a feed of the collection is a link of ADR 0132, as
@@ -1678,19 +1694,19 @@ export function pageSuggestions(suggestions, values) {
   for (const s of suggestions || []) {
     if (s.missing || !shown.has(s.feed_guid)) continue;
     const title = s.title || t('people-untitled-feed');
-    if (s.picture && !(values.pictures || []).some((item) => item.value === s.picture)) out.img.push({ value: s.picture, source: { feed_guid: s.feed_guid, title: s.title || '', host: s.host || null }, line: `New picture from "${title}"${s.host ? ` on ${s.host}` : ''}`, guid: s.feed_guid, button: t('people-add'), ariaLabel: `Add ${s.picture}` });
-    if (s.website && !(values.websites || []).some((item) => item.value === s.website)) out.href.push({ value: s.website, source: { feed_guid: s.feed_guid, title: s.title || '', host: s.host || null }, line: `New website from "${title}"${s.host ? ` on ${s.host}` : ''}`, guid: s.feed_guid, button: t('people-add'), ariaLabel: `Add ${s.website}` });
-    if (s.npub && !(values.keys || []).includes(s.npub)) out.keys.push({ value: s.npub, line: `New Nostr key on "${title}"`, guid: s.feed_guid, button: t('people-add'), ariaLabel: `Add ${s.npub}` });
+    if (s.picture && !(values.pictures || []).some((item) => item.value === s.picture)) out.img.push({ value: s.picture, source: { feed_guid: s.feed_guid, title: s.title || '', host: s.host || null }, line: s.host ? t('people-new-picture-from-on-host', { title, host: String(s.host) }) : t('people-new-picture-from', { title }), guid: s.feed_guid, button: t('people-add'), ariaLabel: t('people-add-value', { value: String(s.picture) }) });
+    if (s.website && !(values.websites || []).some((item) => item.value === s.website)) out.href.push({ value: s.website, source: { feed_guid: s.feed_guid, title: s.title || '', host: s.host || null }, line: s.host ? t('people-new-website-from-on-host', { title, host: String(s.host) }) : t('people-new-website-from', { title }), guid: s.feed_guid, button: t('people-add'), ariaLabel: t('people-add-value', { value: String(s.website) }) });
+    if (s.npub && !(values.keys || []).includes(s.npub)) out.keys.push({ value: s.npub, line: t('people-new-nostr-key-on', { title }), guid: s.feed_guid, button: t('people-add'), ariaLabel: t('people-add-value', { value: String(s.npub) }) });
     for (const w of s.wallets || []) {
       if (pendingWallets.includes(String(w.key.address).toLowerCase())) continue;
-      out.wallets.push({ value: w.key.address, line: `New wallet on "${title}"`, guid: s.feed_guid, key: w.key, recipient_type: w.recipient_type, recipient_name: w.name, button: t('people-add'), ariaLabel: `Add ${w.key.address}` });
+      out.wallets.push({ value: w.key.address, line: t('people-new-wallet-on', { title }), guid: s.feed_guid, key: w.key, recipient_type: w.recipient_type, recipient_name: w.name, button: t('people-add'), ariaLabel: t('people-add-value', { value: String(w.key.address) }) });
     }
     const recipients = [];
     for (const w of s.other_recipients || []) {
       if (pendingWallets.includes(String(w.key.address).toLowerCase())) continue;
-      recipients.push({ value: w.key.address, line: `Other recipient on "${title}"`, guid: s.feed_guid, key: w.key, recipient_type: w.recipient_type, recipient_name: w.name, button: t('people-add'), ariaLabel: `Add ${w.key.address}` });
+      recipients.push({ value: w.key.address, line: t('people-other-recipient-on', { title }), guid: s.feed_guid, key: w.key, recipient_type: w.recipient_type, recipient_name: w.name, button: t('people-add'), ariaLabel: t('people-add-value', { value: String(w.key.address) }) });
     }
-    if (recipients.length > 0) out.otherRecipients.push({ title: `${recipients.length} other ${recipients.length === 1 ? 'recipient' : 'recipients'} on ${title}`, rows: recipients });
+    if (recipients.length > 0) out.otherRecipients.push({ title: t('people-other-recipients-on', { count: recipients.length, title }), rows: recipients });
   }
   return out;
 }
@@ -1730,7 +1746,8 @@ export const linkedPageSelection = (people) => people.flatMap((person) => linked
 
 // The values of one person in the review sheet (ADR 0182 item 19).
 export function linkedPageChangeLines(person) {
-  const sourceLine = (item) => item.source ? `From "${item.source.title}" on ${item.source.host}` : '';
+  const sourceLine = (item) => (item.source
+    ? t('people-from-title-on-host', { title: String(item.source.title), host: String(item.source.host) }) : '');
   return [...(person.pictures || []).map((item) => ({ kind: 'picture', label: t('people-picture'), value: item.value, source: sourceLine(item) })),
     ...(person.websites || []).map((item) => ({ kind: 'website', label: t('people-website'), value: item.value, source: sourceLine(item) })),
     ...(person.keys || []).map((value) => ({ kind: 'key', label: t('people-nostr-key'), value })),
@@ -1770,7 +1787,7 @@ export function creditOffers(before, after, feeds, members, personId) {
 }
 
 // The position of a credit sheet, with two or more sheets (ADR 0132 item 11).
-export const creditPosition = (index, total) => (total >= 2 ? `${index + 1} of ${total}.` : '');
+export const creditPosition = (index, total) => (total >= 2 ? t('people-position-of-total', { position: index + 1, total }) : '');
 
 // The view after the last credit sheet (ADR 0132 item 12). `made` holds the ID
 // of each change set of the sheets. The People page holds "Changes to write".
@@ -1780,13 +1797,13 @@ export function afterCredits(made) {
 }
 
 // The title of the sheet that adds a credit (ADR 0118 item 4).
-export const creditAddTitle = (name, feed) => `Add ${name} to the Credits of ${feed}?`;
+export const creditAddTitle = (name, feed) => t('people-add-to-the-credits-of', { name, feed });
 
 // The title of the sheet that removes a credit (ADR 0118 item 6).
-export const creditRemoveTitle = (name, feed) => `Remove ${name} from the Credits of ${feed}?`;
+export const creditRemoveTitle = (name, feed) => t('people-remove-from-the-credits-of', { name, feed });
 
 // The note of the sheet that adds a credit (ADR 0118 item 4).
-export const creditAddNote = (name, feed) => `${name} is part of ${feed} in Studio. The credits of the feed can also show it, so that apps and musicindex.org can find ${name}.`;
+export const creditAddNote = (name, feed) => t('people-is-part-of-in-studio', { name, feed });
 
 // The note about the public data of a credit (ADR 0118 item 4). It names the
 // Nostr key only when the person has one.
@@ -1795,7 +1812,7 @@ export const creditPublicNote = (hasKey) => (hasKey
   : t('people-the-feed-is-public-the-name'));
 
 // The text of the sheet that removes a credit (ADR 0118 item 6).
-export const creditRemoveNote = (name) => `The feed then does not name ${name}. Studio shows the review first.`;
+export const creditRemoveNote = (name) => t('people-the-feed-then-does-not', { name });
 
 // The body of the operation `credit_feed` of `POST /people/{id}/changes`.
 export const creditOperation = (role, group) => ({ kind: 'credit_feed', role, group });
@@ -1803,14 +1820,14 @@ export const creditOperation = (role, group) => ({ kind: 'credit_feed', role, gr
 // The body of the operation that removes the credit of a person (ADR 0118 item 6).
 export const REMOVE_CREDIT_OPERATION = { kind: 'remove', payee: false, credit: true };
 
-// The word of a feed in the note of its members: the first role in lowercase,
-// or "feed" with no role (ADR 0118 item 10).
-export const feedWord = (feed) => ((feed.publisher_roles || []).length > 0
-  ? firstRole(feed).toLowerCase() || 'feed'
-  : 'feed');
+// The role code of a feed for the note of its members: the first known role,
+// or "feed" with no role (ADR 0118 item 10). Only a publisher feed has
+// `role_kind`.
+export const feedWord = (feed) => (feed.role_kind && ROLES.find((role) => (feed.publisher_roles || []).includes(role))) || 'feed';
 
 // The note of the section "People" of a publisher feed (ADR 0132 item 10).
-export const memberSectionNote = (word) => `The people that are part of this ${word}. A person that is not in the credits is only in Studio.`;
+// `role` is the code of `feedWord`.
+export const memberSectionNote = (role) => t('people-the-people-that-are-part', { role });
 
 // The second line of a member row: its usual role, then whether the channel
 // of the feed has a credit of the person (ADR 0118 item 9).
@@ -1829,38 +1846,33 @@ export const DETAIL_HEADINGS = {
 
 // The collapsed line of a list of N values. `field` is `img` or `href`, and
 // the line names the kind of value.
-export const detailCollapsedLine = (count, field) => {
-  const [one, many] = field === 'img' ? ['picture', 'pictures'] : ['website', 'websites'];
-  return `${count} other ${count === 1 ? one : many} in your feeds and profiles`;
-};
+export const detailCollapsedLine = (count, field) => (field === 'img'
+  ? t('people-other-pictures-in-your-feeds', { count })
+  : t('people-other-websites-in-your-feeds', { count }));
 
 // The line of one source of a suggestion. `field` is `img` or `href`.
 // `profiles` is the `profileMap` or null, `titles` maps a feed ID to its
-// title, and `feeds` is the feed list. The word of a feed is its first role in
-// lowercase, or "feed" with no role.
-export function detailSourceText(source, field, profiles, titles, feeds = []) {
+// title, and `feeds` is the feed list. The line of a feed names its first
+// role, when it has one. `place` is `later` for a source after the first,
+// which starts with a lowercase letter.
+export function detailSourceText(source, field, profiles, titles, feeds = [], place = 'first') {
   const byId = new Map((feeds || []).map((f) => [f.id, f]));
   if (source.kind === 'profile') {
-    return `From the Nostr profile ${profileName(source.npub, profiles) || shortKey(source.npub)}`;
+    return t('people-from-the-nostr-profile', { place, profile: profileName(source.npub, profiles) || shortKey(source.npub) });
   }
   if (source.kind === 'credit') {
     const ids = source.feed_ids || [];
     const names = ids.map((id) => titleOf(titles, id)).join(', ');
-    return ids.length === 1 ? `In the credit of 1 feed: ${names}` : `In the credits of ${ids.length} feeds: ${names}`;
+    return t('people-in-the-credit-of-feeds', { place, count: ids.length, names });
   }
   const feed = byId.get(source.feed_id);
-  const role = feed && (feed.publisher_roles || []).length > 0 ? firstRole(feed).toLowerCase() : '';
-  const what = field === 'img' ? 'The image' : 'The link';
-  return `${what} of the ${role ? `${role} feed` : 'feed'} ${titleOf(titles, source.feed_id)}`;
+  const role = feed ? feedWord(feed) : 'feed';
+  return t('people-the-value-of-the-member-feed', { place, field, role, title: titleOf(titles, source.feed_id) });
 }
 
-// The source line of a suggestion. Two or more sources join with " · ". A
-// source after the first starts with a lowercase letter.
+// The source line of a suggestion. Two or more sources join with " · ".
 export function detailSourceLine(sources, field, profiles, titles, feeds = []) {
-  return (sources || []).map((s, i) => {
-    const text = detailSourceText(s, field, profiles, titles, feeds);
-    return i === 0 ? text : text.charAt(0).toLowerCase() + text.slice(1);
-  }).join(' · ');
+  return (sources || []).map((s, i) => detailSourceText(s, field, profiles, titles, feeds, i === 0 ? 'first' : 'later')).join(' · ');
 }
 
 // The list of suggestions for one field, as `{ state, heading, collapsedLine,
@@ -1882,20 +1894,20 @@ export function detailList(field, current, detail, profiles, titles, feeds = [],
 
 // ---- The page "Check your feeds" (ADR 0203 items 64, 65, 66, 63 and 70) ----
 
-export const CHECK_GROUPS = [
-  ['needs_correction', 'Needs a correction'],
-  ['not_default', 'Not your default address'],
-  ['correct', 'Correct'],
+const checkGroupTitles = () => [
+  ['needs_correction', t('people-needs-a-correction')],
+  ['not_default', t('people-not-your-default-address-2')],
+  ['correct', t('people-correct')],
 ];
 
 // The intro of the page.
-export const checkIntro = (name) => `Studio compares each feed with ${name}: the Nostr key and the picture of each credit, and the address of each payment.`;
+export const checkIntro = (name) => t('people-studio-compares-each-feed-with', { name });
 
 // The groups of the check, in the sequence of ADR 0203 item 66. A group with
 // no feed is left out.
 export function checkGroups(check) {
   const feeds = (check && check.feeds) || [];
-  return CHECK_GROUPS.map(([state, title]) => ({ state, title, feeds: feeds.filter((f) => f.state === state) }))
+  return checkGroupTitles().map(([state, title]) => ({ state, title, feeds: feeds.filter((f) => f.state === state) }))
     .filter((g) => g.feeds.length > 0);
 }
 
@@ -1907,19 +1919,20 @@ export function findingLine(finding, name, profiles = null, state = 'needs_corre
     case 'credit_key': {
       if (!finding.npub) return { text: t('people-no-nostr-key-in-the'), error: true };
       const who = profileName(finding.npub, profiles) || shortKey(finding.npub);
-      return { text: `Nostr key of ${who} · not the key of ${name}`, error: true };
+      return { text: t('people-nostr-key-of-not-the', { who, name }), error: true };
     }
     case 'credit_details': {
-      const text = [finding.img && 'picture', finding.href && 'information address'].filter(Boolean).join(' and ');
-      return { text: `The ${text} in the credit differs from ${name}`, error: true };
+      let part = 'picture';
+      if (finding.href) part = finding.img ? 'both' : 'address';
+      return { text: t('people-the-value-in-the-credit-differs', { part, name }), error: true };
     }
     case 'credit_role': return { text: t('people-no-role-in-the-credit'), error: true };
     case 'not_default': {
       // In its own group, the line says that the wallet is the same.
       const tail = state === 'not_default' ? t('people-the-same-wallet-as-your') : t('people-not-your-default-address');
-      return { text: `Pays ${addressText(finding.key)} · ${tail}`, error: false };
+      return { text: `${t('people-pays-the-address', { address: addressText(finding.key) })} · ${tail}`, error: false };
     }
-    case 'other_wallet': return { text: `Pays ${addressText(finding.key)} · not a wallet of ${name}`, error: true };
+    case 'other_wallet': return { text: t('people-pays-not-a-wallet-of', { address: addressText(finding.key), name }), error: true };
     default: return { text: '', error: false };
   }
 }
@@ -1937,26 +1950,26 @@ export const checkKeys = (check) => [...new Set(((check && check.feeds) || [])
 
 // ---- The entries of the check (ADR 0203, task 084b) ----
 
-export const CHECK_TITLE = 'Check your feeds';
+export const checkTitle = () => t('people-check-your-feeds');
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-// The word for a feed in a sentence: "release", "playlist", "podcast", "artist page" or
-// "label page" (ADR 0203 item 69, ADR 0274). A feed with no known type is a
-// release.
-export function releaseWord(feed) {
+// The code of a feed for a sentence: "release", "playlist", "podcast",
+// "person", "artist" or "label" (ADR 0203 item 69, ADR 0274). A feed with no
+// known type is a release.
+export function releaseCode(feed) {
   if (isPlaylist(feed || {})) return 'playlist';
   if (isPodcast(feed || {})) return 'podcast';
-  if (isPersonFeed(feed)) return 'person feed';
+  if (isPersonFeed(feed)) return 'person';
   if (!isPublisher(feed || {})) return 'release';
-  return (feed.publisher_roles || []).includes('label') ? 'label page' : 'artist page';
+  return (feed.publisher_roles || []).includes('label') ? 'label' : 'artist';
 }
 
 // The label of the button that opens the feed in the editor (ADR 0203 item 69).
-export const openLabel = (feed) => `Open the ${titleCase(releaseWord(feed))}`;
+export const openLabel = (feed) => t('people-open-the', { kind: releaseCode(feed) });
 
 // The label of the button that corrects one feed (ADR 0203 item 69).
-export const useValuesLabel = (name) => `Use ${name}'s Values`;
+export const useValuesLabel = (name) => t('people-use-s-values', { name });
 
 // The type and the count of an entry of the check, for example "Album · 2
 // credits differ" (ADR 0203 item 67). The count uses the findings of the core.
@@ -1964,14 +1977,14 @@ export function checkSummary(entry, feed) {
   const findings = (entry && entry.findings) || [];
   const credits = findings.filter((f) => f.kind.startsWith('credit_')).length;
   const payments = findings.filter((f) => f.kind === 'not_default' || f.kind === 'other_wallet').length;
-  const counted = [credits > 0 && plural(credits, 'credit', 'credits'), payments > 0 && plural(payments, 'payment', 'payments')].filter(Boolean);
-  // One difference takes the singular verb, and more than one takes the plural.
-  const verb = counted.length === 1 && credits + payments === 1 ? 'differs' : 'differ';
-  const differ = counted.length > 0 ? `${joinList(counted)} ${verb}` : '';
+  let parts = '';
+  if (credits > 0) parts = payments > 0 ? 'both' : 'credits';
+  else if (payments > 0) parts = 'payments';
+  const differ = parts ? t('people-the-items-that-differ', { parts, credits, payments }) : '';
   // The type part is a property: the type label of a release, when the core
   // gives `kind_shown` (ADR 0274 item 3).
-  const word = releaseWord(feed);
-  const type = word === 'release' ? feedKind({ ...feed, medium: 'music' }).label : capital(word);
+  const kind = releaseCode(feed);
+  const type = kind === 'release' ? feedKind({ ...feed, medium: 'music' }).label : t('people-kind-title', { kind });
   return [type, differ].filter(Boolean).join(' · ');
 }
 
@@ -1980,7 +1993,7 @@ export function checkSummary(entry, feed) {
 export function placeText(places) {
   const names = (places || []).map((p) => (p.kind === 'channel' ? t('people-channel') : (p.title || '').trim() || t('people-untitled-item')));
   if (names.length <= 3) return names.join(', ');
-  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+  return t('people-two-places-and-more', { first: names[0], second: names[1], count: names.length - 2 });
 }
 
 // The text of a value, or "None" for a missing value.
@@ -1994,7 +2007,7 @@ const keyName = (npub, profiles) => profileName(npub, profiles) || shortKey(npub
 // one block for each. `person` gives the keys and the usual role of the person.
 // The core gives each value. The function only chooses the text.
 export function differenceBlocks(entry, name, feed, profiles = null, person = {}) {
-  const feedLine = `In the ${releaseWord(feed)}`;
+  const feedLine = t('people-in-the-release-kind', { kind: releaseCode(feed) });
   const blocks = [];
   for (const f of (entry && entry.findings) || []) {
     const role = String(f.role || '').trim();
@@ -2012,7 +2025,7 @@ export function differenceBlocks(entry, name, feed, profiles = null, person = {}
       }
       case 'credit_details': {
         const parts = [
-          { changed: f.img, part: 'picture', feedValue: f.feed_img, personValue: f.person_img },
+          { changed: f.img, part: t('people-picture-part'), feedValue: f.feed_img, personValue: f.person_img },
           { changed: f.href, part: t('people-information-address'), feedValue: f.feed_href, personValue: f.person_href },
         ];
         for (const p of parts.filter((x) => x.changed)) {
@@ -2033,7 +2046,7 @@ export function differenceBlocks(entry, name, feed, profiles = null, person = {}
         break;
       case 'not_default':
       case 'other_wallet': {
-        const what = f.kind === 'other_wallet' ? `Payment · not a wallet of ${name}` : t('people-payment-not-the-default-address');
+        const what = f.kind === 'other_wallet' ? t('people-payment-not-a-wallet-of', { name }) : t('people-payment-not-the-default-address');
         blocks.push({
           place: t('people-payments'),
           what,
@@ -2049,55 +2062,57 @@ export function differenceBlocks(entry, name, feed, profiles = null, person = {}
 }
 
 // The lines of the sections "Change your feeds" (ADR 0203 item 49).
-export const CHANGE_ROWS = [
-  ['use_address', 'Pay a different address of this person in your feeds.'],
-  ['rename', 'Change the name of this person in the payments and the credits.'],
-  ['add_to_releases', 'Add this person to each release of an artist or label.'],
-  ['remove', 'Remove this person from the payments or the credits of your feeds.'],
+export const changeRows = () => [
+  ['use_address', t('people-pay-a-different-address-of')],
+  ['rename', t('people-change-the-name-of-this')],
+  ['add_to_releases', t('people-add-this-person-to-each')],
+  ['remove', t('people-remove-this-person-from-the')],
 ];
-export const CHANGE_NOTE = 'Each operation shows the feeds and a review before Studio writes.';
+export const changeNote = () => t('people-each-operation-shows-the-feeds');
 
-const joinList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
 // The line under the title of the review of a change set of a person
 // (ADR 0203 item 79, task 065 item 6). `set` is a change set with a
 // `person_id`, and `name` is the name of the person now.
 export function changeLine(set, name) {
   const op = set.operation || {};
-  const who = name || 'the person';
-  const n = (set.feeds || []).length;
+  const values = { named: name ? 'yes' : 'no', who: name || '' };
+  const count = (set.feeds || []).length;
   switch (op.kind) {
     case 'use_address': {
       const { label, address } = memberLine({ address: op.address, recipient_type: op.recipient_type, custom_value: op.custom_value }, false);
-      const target = op.recipient_type === 'node' && op.custom_value ? `${label} ${address} with account ${op.custom_value}` : `${label} ${address}`;
-      return `Use ${target} for ${who}`;
+      return op.recipient_type === 'node' && op.custom_value
+        ? t('people-use-with-account-for', { ...values, label, address, account: op.custom_value })
+        : t('people-use-the-address-for', { ...values, label, address });
     }
     case 'rename_person': {
-      const parts = [op.payment && 'payment name', op.credit && 'credit name'].filter(Boolean);
-      const to = who === op.name ? `Rename to ${op.name}` : `Rename ${who} to ${op.name}`;
-      return `${to} in ${feedCount(n)}${parts.length > 0 ? ` (${joinList(parts)})` : ''}`;
+      let parts = op.credit ? 'credit' : 'none';
+      if (op.payment) parts = op.credit ? 'both' : 'payment';
+      // `same`: the person already has the new name.
+      const same = name === op.name ? 'yes' : 'no';
+      return t('people-rename-in-feeds', { ...values, same, name: op.name, count, parts });
     }
     case 'add_to_releases': {
       const parts = [];
-      if (op.payee) parts.push(`a payee with ${percentText(op.payee.percent)}`);
-      if (op.credit) parts.push('a credit');
-      if (op.support_link) parts.push('a support link');
-      return `Add ${who} as ${joinList(parts)} in ${feedCount(n)}`;
+      if (op.payee) parts.push(t('people-a-payee-with', { percent: percentText(op.payee.percent) }));
+      if (op.credit) parts.push(t('people-a-credit'));
+      if (op.support_link) parts.push(t('people-a-support-link'));
+      return t('people-add-as-in', { ...values, parts: nameList(parts), count });
     }
-    case 'credit_feed': return `Add ${who} as a credit in ${feedCount(n)}`;
+    case 'credit_feed': return t('people-add-as-a-credit-in', { ...values, count });
     case 'link_person_feed': {
-      const review = `and review ${feedCount(set.changed_feed_count)}.`;
-      if (op.target.feed_id === null) return `Link the credits of ${who} to the person feed ${review}`;
-      return op.target.new ? `Make the person feed of ${who} ${review}` : `Add the release to the person feed of ${who} ${review}`;
+      const review = { ...values, count: set.changed_feed_count };
+      if (op.target.feed_id === null) return t('people-link-the-credits-of-to', review);
+      return op.target.new ? t('people-make-the-person-feed-of', review) : t('people-add-the-release-to-the', review);
     }
     case 'remove_person': {
-      const parts = [op.payee && 'a payee', op.credit && 'a credit'].filter(Boolean);
-      return `Remove ${who} as ${joinList(parts)} from ${feedCount(n)}`;
+      const parts = [op.payee && t('people-a-payee'), op.credit && t('people-a-credit')].filter(Boolean);
+      return t('people-remove-as-from', { ...values, parts: nameList(parts), count });
     }
     case 'correct': {
-      const parts = [op.npub && 'the Nostr key', op.payment && 'the payment address', op.img && 'the picture', op.href && 'the website',
-        op.role && 'the role', op.other_payees && 'the payees with this name'].filter(Boolean);
-      return `Correct ${joinList(parts)} of ${who} in ${feedCount(n)}`;
+      const parts = [op.npub && t('people-the-nostr-key'), op.payment && t('people-the-payment-address'), op.img && t('people-the-picture'),
+        op.href && t('people-the-website'), op.role && t('people-the-role'), op.other_payees && t('people-the-payees-with-this-name')].filter(Boolean);
+      return t('people-correct-of-in', { ...values, parts: nameList(parts), count });
     }
     default: return '';
   }
@@ -2109,10 +2124,10 @@ export function changeLine(set, name) {
 // correct. The preview of the core leaves out a feed with no change.
 export const correctCount = (check) => ((check && check.feeds) || []).filter((f) => f.state !== 'correct').length;
 
-export const correctButtonLabel = (n) => `Correct ${plural(n, 'Feed', 'Feeds')}`;
-export const correctTitle = (name) => `Correct the Feeds: ${name}`;
-export const CORRECT_EMPTY = 'Each selected feed is correct.';
-export const CORRECT_NO_CHANGE = 'Select a change to see its feeds.';
+export const correctButtonLabel = (count) => t('people-correct-count-feeds', { count });
+export const correctTitle = (name) => t('people-correct-the-feeds-of', { name });
+export const correctEmpty = () => t('people-each-selected-feed-is-correct');
+export const correctNoChange = () => t('people-select-a-change-to-see');
 
 // The IDs of the feeds that the preview covers: each feed that is not correct.
 export const correctFeedIds = (check) => ((check && check.feeds) || []).filter((f) => f.state !== 'correct').map((f) => f.feed_id);
@@ -2154,11 +2169,9 @@ export function correctKeyStart(person, fields, profiles) {
 // findings `other_wallet` of the check, and the address is the default
 // address of the person. The texts are display values only.
 export function otherPayeesLine(name, defaultAddress, count) {
-  const to = defaultAddress ? addressText(defaultAddress).replace(/^(LNURL address|Node address) /, '') : 'the default address';
-  const head = count === 1 ? `1 payment to the name "${name}" goes to an address that is not in this person. Studio replaces it`
-    : count > 1 ? `${count} payments to the name "${name}" go to an address that is not in this person. Studio replaces them`
-      : `A payment to the name "${name}" can go to an address that is not in this person. Studio replaces it`;
-  return `${head} with ${to}. Select this only when that address is yours too.`;
+  const known = defaultAddress ? 'yes' : 'no';
+  const address = defaultAddress ? addressPart(defaultAddress) : '';
+  return t('people-payments-to-the-name-go', { count, name, known, address });
 }
 
 // The number of the findings `other_wallet` in the check of a person.
@@ -2167,7 +2180,7 @@ export const otherWalletCount = (check) => ((check && check.feeds) || [])
 
 // The text of the sheet with no feed row.
 export const correctEmptyText = (fields, options) => (
-  options.length > 0 && !options.some((option) => fields[option.id]) ? CORRECT_NO_CHANGE : CORRECT_EMPTY);
+  options.length > 0 && !options.some((option) => fields[option.id]) ? correctNoChange() : correctEmpty());
 
 // The changes of the sheet: only a kind with a place in a selected feed (ADR
 // 0294 item 15). `selectedIds` is null before the feed rows are known.
@@ -2175,15 +2188,14 @@ export function correctOptions(person, fields, profiles = null, check = null, po
   const can = Object.fromEntries(((possible && possible.feeds) || [])
     .filter((feed) => selectedIds === null || selectedIds.includes(feed.feed_id))
     .flatMap((feed) => (feed.changes || []).map((change) => [change.kind, true])));
-  const profile = profileName(fields.npub, profiles);
-  const who = profile ? `the Nostr key of ${profile}` : `the Nostr key ${shortKey(fields.npub || '')}`;
+  const warning = keyWarning(fields.npub, profiles, person.name);
   const all = [
-    ['key', t('people-nostr-key'), [t('people-put-their-nostr-key-into'), keyWarning(fields.npub, profiles, person.name)].filter(Boolean).join('. ')],
+    ['key', t('people-nostr-key'), warning ? t('people-put-their-nostr-key-with-warning', { warning }) : t('people-put-their-nostr-key-into')],
     ['payment', t('people-payment-address'), t('people-pay-their-default-address-in')],
     ['picture', t('people-picture'), t('people-put-their-picture-into-each')],
     ['website', t('people-website'), t('people-put-their-website-into-each')],
     ['role', t('people-role'), t('people-give-their-usual-role-to')],
-    ['other_payees', `Replace other addresses named "${person.name}"`, otherPayeesLine(person.name, person.default_address, otherWalletCount(check))],
+    ['other_payees', t('people-replace-other-addresses-named', { name: person.name }), otherPayeesLine(person.name, person.default_address, otherWalletCount(check))],
   ];
   return all.filter(([id]) => can[id]).map(([id, label, line]) => ({ id, label, line }));
 }
@@ -2216,17 +2228,16 @@ export function correctBody(fields) {
 // The action words of each kind of change (ADR 0294 items 17 and 19).
 const CORRECTION_ACTION = {
   get key() { return t('people-put-their-nostr-key'); }, get payment() { return t('people-pay-their-default-address'); }, get picture() { return t('people-put-their-picture'); },
-  get website() { return t('people-put-their-website'); }, get role() { return t('people-give-their-usual-role'); }, other_payees: 'replace the address named',
+  get website() { return t('people-put-their-website'); }, get role() { return t('people-give-their-usual-role'); },
 };
 
 // Give the action line for one place and correction kind.
 export function correctPlaceLine(place, kind, name = '') {
-  const action = CORRECTION_ACTION[kind];
+  const action = kind === 'other_payees' ? t('people-replace-the-address-named', { name }) : CORRECTION_ACTION[kind];
   if (!action) return '';
-  const suffix = kind === 'other_payees' ? ` "${name}"` : '';
-  if (place.kind === 'channel') return `Release: ${action}${suffix}`;
-  if (place.kind === 'live_item') return `Live show "${place.title}": ${action}${suffix}`;
-  if (place.kind === 'item') return `Track ${place.number} "${place.title}": ${action}${suffix}`;
+  if (place.kind === 'channel') return t('people-release-action', { action });
+  if (place.kind === 'live_item') return t('people-live-show-action', { title: String(place.title), action });
+  if (place.kind === 'item') return t('people-track-action', { number: String(place.number), title: String(place.title), action });
   return '';
 }
 
@@ -2267,7 +2278,7 @@ export function recipientPickRows(people, recipients) {
     const start = recipientFromPerson(person);
     const found = (recipients || []).flatMap((e) => e.addresses || []).find((m) => sameKey(m, start));
     const member = { ...start, provider: found ? found.provider : null };
-    return { id: person.id, name: displayName(person), img: person.img, line: `Adds ${memberText(member)}`, identity: recipientIdentity(start), recipient: start, person };
+    return { id: person.id, name: displayName(person), img: person.img, line: t('people-adds-the-member', { member: memberText(member) }), identity: recipientIdentity(start), recipient: start, person };
   });
   const payees = (recipients || []).filter((e) => e.saved_id === null || e.saved_id === undefined).flatMap((entry) => {
     const members = entry.addresses || [];
@@ -2327,9 +2338,6 @@ export function supportPickRows(people, fundings) {
     taken: urls.has(String(link.url ?? '').trim()), funding: fundingFromLink(link), person,
   })));
 }
-
-// The footer button of a picker. `one` and `many` are the nouns.
-export const addPickLabel = (n, one, many) => `Add ${n} ${n === 1 ? one : many}`;
 
 // A list of a sheet with this number of rows or more starts closed (ADR 0145
 // item 2).
@@ -2398,7 +2406,7 @@ export function nostrPictureProposal(picture, profile) {
 // filled field, it gives null.
 export function creditFillNote(rows, after) {
   const names = (rows || []).filter((row) => row.action === 'fill').map((row) => CREDIT_FIELD_LABELS[row.id] || row.id);
-  return names.length ? { text: `Filled from Music Index: ${names.join(', ')}`, values: JSON.stringify(after) } : null;
+  return names.length ? { text: t('people-filled-from-music-index', { names: names.join(', ') }), values: JSON.stringify(after) } : null;
 }
 
 // The text of the line while the credit has the values of the fill. The next
@@ -2433,11 +2441,11 @@ export const recipientChoices = (values) => (values.routes || []).filter((r) => 
 });
 
 // The footer button of the sheet "Copy from a Feed" (ADR 0145 item 13).
-export const addRecipientsLabel = (n) => (n === 0 ? t('people-add-recipients') : addPickLabel(n, t('people-recipient'), t('people-recipients')));
+export const addRecipientsLabel = (count) => (count === 0 ? t('people-add-recipients') : t('people-add-count-recipients', { count }));
 
 // The heading of the recipients of a track. A single has one track with the
 // title of its feed, and the back row already names that title.
-export const trackHeading = (track, feed) => (track === feed ? t('people-recipients-of-this-track') : `Recipients of ${track}`);
+export const trackHeading = (track, feed) => (track === feed ? t('people-recipients-of-this-track') : t('people-recipients-of', { track }));
 
 
 // The filter checks the name, the Nostr key or the other text of the row.
@@ -2473,10 +2481,10 @@ export function personChoices(people, exceptId = null) {
 
 // The title of the sheet that adds a payee with no person to a person
 // (ADR 0203 item 80).
-export const addToTitle = (name) => `Add to a Person: ${name}`;
+export const addToTitle = (name) => t('people-add-to-a-person', { name });
 // The hint under a person of the sheet "Check: {name}" (ADR 0203 item 39).
-export const ADD_TO_HINT = 'Studio adds the selected items to the person. Studio changes no feed.';
-export const addItemsLabel = (n) => addPickLabel(n, t('people-item'), t('people-items'));
+export const addToHint = () => t('people-studio-adds-the-selected-items');
+export const addItemsLabel = (count) => t('people-add-count-items', { count });
 
 const trimmed = (text) => String(text ?? '').trim();
 const sameCreditName = (c, item) => c.normal !== undefined && item.normal !== undefined && c.normal === item.normal;
@@ -2505,7 +2513,7 @@ export function hasItem(person, group, item) {
 export function addToRows(state, person, titles = null, profiles = null, feeds = null) {
   const status = (group, r, i, row) => {
     const already = hasItem(person, group, r.item);
-    const flag = already ? `Already in ${person.name}` : t('people-new');
+    const flag = already ? t('people-already-in', { name: person.name }) : t('people-new');
     // A new person has no flag: no item is in it yet.
     return { group, index: i, already, checked: !already && r.checked, ...row, lines: person ? [...row.lines, flag] : row.lines };
   };
@@ -2546,17 +2554,17 @@ export const NEW_PERSON = 'new';
 // The value of the placeholder "Select a person" (ADR 0218 item 10).
 export const SELECT_PERSON = '';
 
-export const checkSheetTitle = (name) => `Check: ${name}`;
+export const checkSheetTitle = (name) => t('people-check-the-name', { name });
 
 // The hint of the menu "Person" when it shows the person with the name of
 // the suggestion (ADR 0203 item 39).
-export const MATCH_HINT = 'You have a person with this name. Studio adds the selected items to it.';
+export const matchHint = () => t('people-you-have-a-person-with');
 
 // The hint under the menu of the link of a new person (ADR 0132 item 10).
-export const NEW_MEMBER_HINT = 'The artist or label page of this person. Studio changes no feed.';
+export const newMemberHint = () => t('people-the-artist-or-label-page');
 
 // The hint under the items of a new person.
-export const NEW_PERSON_HINT = 'Select the items that are this person. Studio changes no feed.';
+export const newPersonHint = () => t('people-select-the-items-that-are');
 
 // ADR 0272 items 7 and 8: no person starts this sheet on "A new person".
 export function checkSheetStart(suggestion, profiles = null, people = []) {
@@ -2571,7 +2579,7 @@ export const checkSheetChoices = (people) => [[NEW_PERSON, t('people-a-new-perso
 
 // The hint of the menu: the text for the person that matches the suggestion.
 export const checkSheetHint = (suggestion, personId) => (
-  suggestion.person_id !== null && suggestion.person_id !== undefined && String(suggestion.person_id) === personId ? MATCH_HINT : undefined);
+  suggestion.person_id !== null && suggestion.person_id !== undefined && String(suggestion.person_id) === personId ? matchHint() : undefined);
 
 // The person of the menu, or null for "A new person" and "Select a person".
 export const checkSheetPerson = (state, people) => (state.personId === NEW_PERSON || state.personId === SELECT_PERSON ? null
@@ -2589,7 +2597,7 @@ export const checkSheetReady = (state, person) => (person ? addSelectedCount(sta
 
 // ---- The sheet "Add to a Person: {name}" of a payee (ADR 0203 item 80) ----
 
-export const WALLET_TO_PERSON_HINT = 'Studio keeps this wallet with the person. Studio changes no feed.';
+export const walletToPersonHint = () => t('people-studio-keeps-this-wallet-with');
 
 // ADR 0272 item 9: this sheet starts on "A new person" when none exists.
 export function walletToPersonStart(name, people = [], matchingPersonId = null) {
@@ -2605,7 +2613,7 @@ export const walletToPersonReady = (state) => state.personId !== SELECT_PERSON &
 // The label of the primary button.
 export const walletToPersonLabel = (state) => (state.personId === NEW_PERSON ? t('people-make-the-person') : t('people-add-the-wallet'));
 
-export const MORE_HINT = 'Studio found these items with the name, a wallet or a Nostr key of this person. Add the items that are this person.';
+export const moreHint = () => t('people-studio-found-these-items-with');
 
 const CAUSES = {
   get same_name() { return t('people-the-name-is-the-name'); },
@@ -2621,12 +2629,14 @@ export const causeText = (cause) => CAUSES[cause] || '';
 // with the warning of item 18 for the name `name` of the person.
 // The places of a role in words: "the album", or "track 3 "Night Song"". More
 // than three places give the first two and "and N more" (ADR 0203 item 68).
-function rolePlaceText(places, word) {
-  const names = (places || []).map((p) => (p.kind === 'channel'
-    ? `the ${word}`
-    : `${p.number ? `track ${p.number} ` : ''}"${(p.title || '').trim() || 'Untitled track'}"`));
+function rolePlaceText(places, kind) {
+  const names = (places || []).map((p) => {
+    if (p.kind === 'channel') return t('people-the-release-kind', { kind });
+    const title = (p.title || '').trim() || t('people-untitled-track');
+    return p.number ? t('people-track-number-and-title', { number: String(p.number), title }) : t('people-title-in-quotes', { title });
+  });
   if (names.length <= 3) return names.join(', ');
-  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+  return t('people-two-places-and-more', { first: names[0], second: names[1], count: names.length - 2 });
 }
 
 // The title and the role lines of a credit of "More from your feeds" (ADR 0203
@@ -2636,12 +2646,12 @@ function creditWhere(item, titles, feeds) {
   const byId = new Map((feeds || []).map((f) => [f.id, f]));
   const feedIds = item.feeds || [];
   const many = feedIds.length > 1;
-  const title = feedIds.length === 1 ? titleOf(titles, feedIds[0]) : `${feedIds.length} releases`;
+  const title = feedIds.length === 1 ? titleOf(titles, feedIds[0]) : t('people-count-releases', { count: feedIds.length });
   const lines = [];
   for (const fp of item.feed_places || []) {
-    const word = releaseWord(byId.get(fp.feed_id));
+    const kind = releaseCode(byId.get(fp.feed_id));
     for (const role of fp.roles || []) {
-      const text = `${capital(role.role)} · ${rolePlaceText(role.places, word)}`;
+      const text = `${capital(role.role)} · ${rolePlaceText(role.places, kind)}`;
       lines.push(many ? `${titleOf(titles, fp.feed_id)}: ${text}` : text);
     }
   }
@@ -2654,26 +2664,27 @@ export function moreRows(items, titles = null, profiles = null, name = '', feedL
   return (items || []).map((item) => {
     const feeds = (item.feeds || []).map((id) => titleOf(titles, id)).join(', ');
     if (item.kind === 'credit') {
-      const roles = (item.roles || []).length > 0 ? item.roles.join(', ') : t('people-credit');
+      const roles = (item.roles || []).join(', ');
+      const hasRoles = (item.roles || []).length > 0 ? 'yes' : 'no';
       const key = `c\u0000${item.name}\u0000${item.href}\u0000${item.npub}`;
-      const nameLine = item.name ? [`Credited as "${item.name}"`] : [];
+      const nameLine = item.name ? [t('people-credited-as', { name: item.name })] : [];
       const where = creditWhere(item, titles, feedList);
       if (item.npub) {
         const row = keyRow(item.npub, profiles, name);
-        const lines = [...row.lines, `Nostr key in the credit ${roles}`, ...where.lines, ...nameLine, causeText(item.cause)];
+        const lines = [...row.lines, t('people-nostr-key-in-the-credit', { hasRoles, roles }), ...where.lines, ...nameLine, causeText(item.cause)];
         return { ...row, key, lines, npub: item.npub, body: moreItemBody(item) };
       }
       const lines = [...where.lines, ...nameLine, causeText(item.cause)];
       return { key, title: where.title, lines, npub: null, body: moreItemBody(item) };
     }
-    const lines = [...(item.name ? [`The name in that feed is "${item.name}"`] : []), feeds || feedCount(0), causeText(item.cause)];
+    const lines = [...(item.name ? [t('people-the-name-in-that-feed-is', { name: item.name })] : []), feeds || feedCount(0), causeText(item.cause)];
     return { key: `p${keyParts(item.key)}`, title: addressText(item.key, item.recipient_type), lines, npub: null, body: moreItemBody(item) };
   });
 }
 
 // The label of the button that adds a row of "More from your feeds". A row with
 // a key warning also has "Correct the Feeds" (ADR 0138 item 1).
-export const moreAddLabel = (row, person) => (row.warning ? t('people-add-anyway') : `Add to ${person.nickname || person.name}`);
+export const moreAddLabel = (row, person) => (row.warning ? t('people-add-anyway') : t('people-add-to', { name: person.nickname || person.name }));
 
 // The body of `POST /people/{id}/items` for one item of "More from your feeds".
 export function moreItemBody(item) {
@@ -2683,9 +2694,9 @@ export function moreItemBody(item) {
 
 // ---- The sheet "Merge with a Person" ----
 
-export const mergeTitle = (name) => `Merge with ${name}`;
-export const mergeHint = (name) => `Studio moves each item of the selected person to ${name}, then deletes that person. Studio changes no feed.`;
-export const NO_OTHER_TEXT = 'No other person yet. Make a second person first.';
+export const mergeTitle = (name) => t('people-merge-with', { name });
+export const mergeHint = (name) => t('people-studio-moves-each-item-of', { name });
+export const noOtherText = () => t('people-no-other-person-yet');
 
 // The links of the selected person: wallets, Nostr keys, credit names and
 // support links, one row each.
@@ -2697,7 +2708,7 @@ export function mergeLinks(other, profiles = null) {
     ...(other.credit_names || []).map((c) => {
       const use = (other.credit_name_uses || []).find((u) => u.id === c.id);
       const line = use?.feeds === 1 ? [t('people-credit-name-2'), use.title, (use.roles || []).join(', ')].filter(Boolean).join(' · ')
-        : use?.feeds > 1 ? `Credit name · ${use.feeds} feeds` : t('people-credit-name-2');
+        : use?.feeds > 1 ? `${t('people-credit-name-2')} · ${feedCount(use.feeds)}` : t('people-credit-name-2');
       return { key: `c${c.id}`, title: c.name || t('people-credit-name-2'), lines: [line] };
     }),
     ...(other.support_links || []).map((l) => ({ key: `s${l.id}`, title: l.label || l.url, lines: [t('people-support-link')] })),
@@ -2709,14 +2720,14 @@ export function mergeLinks(other, profiles = null) {
 export function mergeResult(keep, other) {
   const union = (listOf, idOf) => new Set([...listOf(keep), ...listOf(other)].map(idOf)).size;
   const counts = [
-    [union((p) => p.keys || [], (k) => k.npub), t('people-nostr-key'), t('people-nostr-keys')],
-    [union((p) => p.wallets || [], (w) => keyParts(w.key || {})), 'wallet', 'wallets'],
-    [union((p) => p.credit_names || [], (c) => c.identity), 'credit name', 'credit names'],
-    [union((p) => p.support_links || [], (l) => `${l.label}\u0000${l.url}`), 'support link', 'support links'],
-  ].filter(([n]) => n > 0).map(([n, one, many]) => plural(n, one, many));
+    [union((p) => p.keys || [], (k) => k.npub), (count) => t('people-count-nostr-keys', { count })],
+    [union((p) => p.wallets || [], (w) => keyParts(w.key || {})), (count) => t('people-count-wallets', { count })],
+    [union((p) => p.credit_names || [], (c) => c.identity), (count) => t('people-count-credit-names', { count })],
+    [union((p) => p.support_links || [], (l) => `${l.label}\u0000${l.url}`), (count) => t('people-count-support-links', { count })],
+  ].filter(([n]) => n > 0).map(([n, text]) => text(n));
   return {
     title: keep.name,
-    lines: [...(counts.length > 0 ? [counts.join(' · ')] : []), `Name, picture and default address stay as in ${keep.name}`],
+    lines: [...(counts.length > 0 ? [counts.join(' · ')] : []), t('people-name-picture-and-default-address', { name: keep.name })],
   };
 }
 
@@ -2730,19 +2741,19 @@ export const mergeBody = (otherId) => ({ other: Number(otherId) });
 export const lookupAddress = (path, text, plain) => `${path}?q=${encodeURIComponent(text)}${plain ? '&plain=true' : ''}`;
 
 // The text of the search sheet (ADR 0117 item 2, ADR 0163 item 2).
-export const FIND_HINT = 'Studio searches the artist and label feeds on musicindex.org. Select a page to link it and to fill the fields.';
-export const FIND_ONE_HINT = 'Studio searches the feeds on musicindex.org.';
-export const FIND_ONE_EMPTY = 'No feed on Music Index has this name.';
-export const FIND_EMPTY = 'No artist or label feed on Music Index has this name.';
-// FIND_EMPTY shows only when a request ran and gave no rows (ADR 0151 item 9).
+export const findHint = () => t('people-studio-searches-the-artist-and');
+export const findOneHint = () => t('people-studio-searches-the-feeds-on');
+export const findOneEmpty = () => t('people-no-feed-on-music-index');
+export const findEmpty = () => t('people-no-artist-or-label-feed');
+// `findEmpty` shows only when a request ran and gave no rows (ADR 0151 item 9).
 // The request is for the text that the field holds, and the field list is
 // closed (ADR 0168 item 3). `searchedFor` is the text of the last finished
 // search.
 export const showFindEmpty = ({ rows, error, searched, query, searchedFor, listOpen = false }) => searched === true
   && searchedFor === query.trim() && !listOpen && rows !== null && rows.length === 0 && !error;
-export const FIND_WAIT = 'Searching…';
+export const findWait = () => t('people-searching');
 // The note of the sheet "From Music Index" (ADR 0163 item 10).
-export const FILL_NOTE = 'Studio puts the values in the fields and the page in the links. Select Save to keep them. Studio changes no feed.';
+export const fillNote = () => t('people-studio-puts-the-values-in');
 
 // The levels of the search sheet, in sequence (ADR 0117 item 4, ADR 0333
 // item 4).
@@ -2766,7 +2777,7 @@ export const lookupGroups = (rows) => LOOKUP_LEVELS
 export function lookupKind(row) {
   const kind = row.kind || {};
   const link = row.link || null;
-  const count = row.releases == null ? '' : ` · ${plural(row.releases, 'release', 'releases')}`;
+  const count = row.releases == null ? '' : ` · ${t('people-count-releases', { count: row.releases })}`;
   switch (kind.type) {
     case 'role': return { dot: kind.dot || 'feed', text: `${link?.row_text ?? ''}${count}`, help: link?.help_text ?? null };
     case 'inferred_artist': return { dot: 'artist hollow', text: `${link?.row_text ?? ''}${count}`, help: link?.help_text ?? null };
@@ -2775,26 +2786,24 @@ export function lookupKind(row) {
   }
 }
 
-const VALUE_WORDS = [['picture', 'a picture'], ['website', 'a website'], ['wallet', 'a wallet'], ['npub', 'a Nostr key']];
+const VALUE_WORDS = {
+  get picture() { return t('people-a-picture'); }, get website() { return t('people-a-website'); },
+  get wallet() { return t('people-a-wallet-2'); }, get npub() { return t('people-a-nostr-key'); },
+};
 
 // The host of a row, then the values that it has (ADR 0117 item 7). The
 // result is `null` for a row with no detail.
 export function hasLine(row) {
   const has = row.has || {};
-  const words = VALUE_WORDS.filter(([key]) => has[key]).map(([, word]) => word);
-  const parts = [row.host, words.length > 0 ? joinList(words) : null].filter(Boolean);
+  const words = Object.keys(VALUE_WORDS).filter((key) => has[key]).map((key) => VALUE_WORDS[key]);
+  const parts = [row.host, words.length > 0 ? nameList(words) : null].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 // The start value, the state and the words of each value of a feed (ADR 0117
 // items 9 to 12).
-export const ALREADY_VALUE = 'Already the value of this person';
-const ALREADY_WALLET = 'Already a wallet of this person';
-const NO_KEY = 'This feed gives no Nostr key. Use “Add a Nostr Key” to search the Nostr profiles.';
-const NO_ADDRESS = 'This wallet has no address, so Studio cannot save it.';
-const PAYS_CHECK = 'A feed can pay a band member, a collaborator or an app. Add this wallet only when this recipient is this person.';
-const NO_RECIPIENT_NAME = 'The feed gives no name for this recipient.';
-const WALLET_WORDS = { lnaddress: 'LNURL address', get node() { return t('people-node-address-2'); } };
+export const alreadyValue = () => t('people-already-the-value-of-this');
+const WALLET_WORDS = { get lnaddress() { return t('peoplepages-lnurl-address'); }, get node() { return t('people-node-address-2'); } };
 const KEYSEND_WORDS = { get found() { return t('people-checked-with-keysend'); }, get no_data() { return t('people-no-keysend-data'); }, get failed() { return t('people-the-keysend-check-failed'); } };
 
 // A value of another person has the name of that person (ADR 0203 item 9).
@@ -2811,13 +2820,13 @@ export function fillRows(values, pending) {
   const title = String(values.title ?? '').trim();
   if (title !== '') {
     const same = title === String(pending.name ?? '').trim();
-    rows.push({ id: 'name', title: t('people-name'), value: title, lines: [same ? ALREADY_VALUE : t('people-the-title-of-the-page')], selectable: !same, selected: !same });
+    rows.push({ id: 'name', title: t('people-name'), value: title, lines: [same ? alreadyValue() : t('people-the-title-of-the-page')], selectable: !same, selected: !same });
   }
   const picture = values.picture;
   if (picture && isWebAddress(picture.value)) {
     const current = picture.state === 'current';
     rows.push({
-      id: 'img', title: t('people-picture'), value: picture.value, lines: current ? [ALREADY_VALUE] : [],
+      id: 'img', title: t('people-picture'), value: picture.value, lines: current ? [alreadyValue()] : [],
       selectable: !current, selected: !current && pending.img === '', art: picture.value,
     });
   }
@@ -2825,7 +2834,7 @@ export function fillRows(values, pending) {
   if (website && isWebAddress(website.value)) {
     const current = website.state === 'current';
     rows.push({
-      id: 'href', title: t('people-information-address-2'), value: website.value, lines: [current ? ALREADY_VALUE : t('people-the-link-of-the-feed')],
+      id: 'href', title: t('people-information-address-2'), value: website.value, lines: [current ? alreadyValue() : t('people-the-link-of-the-feed')],
       selectable: !current, selected: !current && pending.href === '',
     });
   }
@@ -2835,13 +2844,13 @@ export function fillRows(values, pending) {
     const name = otherName(state);
     const selectable = !!wallet.key && !owned && name === null;
     let status;
-    if (owned) status = ALREADY_WALLET;
-    else if (name !== null) status = `A wallet of ${name}`;
-    else if (!wallet.key) status = NO_ADDRESS;
-    const split = /^\d+$/.test(wallet.split || '') ? ` · share ${wallet.split}` : '';
-    const lines = [wallet.name ? `Paid to: ${wallet.name}` : NO_RECIPIENT_NAME, `The value block of the feed${split}`];
+    if (owned) status = t('people-already-a-wallet-of-this');
+    else if (name !== null) status = t('people-a-wallet-of', { name });
+    else if (!wallet.key) status = t('people-this-wallet-has-no-address');
+    const block = [t('people-the-value-block-of-the'), /^\d+$/.test(wallet.split || '') && t('people-share-of-the-split', { split: wallet.split })];
+    const lines = [wallet.name ? t('people-paid-to', { name: wallet.name }) : t('people-the-feed-gives-no-name'), block.filter(Boolean).join(' · ')];
     if (wallet.lookup) lines.push(KEYSEND_WORDS[wallet.lookup]);
-    lines.push(selectable ? PAYS_CHECK : status);
+    lines.push(selectable ? t('people-a-feed-can-pay-a') : status);
     rows.push({
       id: `wallet:${index}`, title: t('people-wallet'), value: wallet.value, lines: [WALLET_WORDS[wallet.recipient_type] || t('people-wallet'), ...lines],
       selectable, selected: false,
@@ -2851,13 +2860,13 @@ export function fillRows(values, pending) {
   });
   const npub = values.npub;
   if (!npub) {
-    rows.push({ id: 'npub', title: t('people-nostr-key'), value: null, lines: [NO_KEY], selectable: false, selected: false });
+    rows.push({ id: 'npub', title: t('people-nostr-key'), value: null, lines: [t('people-this-feed-gives-no-nostr')], selectable: false, selected: false });
   } else {
     const current = npub.state === 'current';
     const name = otherName(npub.state);
     let lines = [];
-    if (current) lines = [ALREADY_VALUE];
-    else if (name !== null) lines = [`A Nostr key of ${name}`];
+    if (current) lines = [alreadyValue()];
+    else if (name !== null) lines = [t('people-a-nostr-key-of', { name })];
     rows.push({
       id: 'npub', title: t('people-nostr-key'), value: npub.value, mono: true, npub: npub.value, lines,
       // A key of a different person has no check box, as a wallet of a
@@ -2878,24 +2887,24 @@ export function splitFillRows(rows, title) {
     main,
     other,
     tail,
-    title: other.length === 1 ? `1 other recipient on ${title}` : `${other.length} other recipients on ${title}`,
+    title: t('people-other-recipients-on', { count: other.length, title }),
   };
 }
 
 // The text of the Fill button, for the number of selected rows (ADR 0117 item 13).
-export const fillLabel = (count) => `Fill ${plural(count, 'Field', 'Fields')}`;
+export const fillLabel = (count) => t('people-fill-count-fields', { count });
 
 // The words of the primary button of the sheet "From Music Index" (ADR 0163
 // item 9). `link` is true when the box "Link this page" is selected. Nothing
 // selected gives null: the button is not available.
 export const linkFillLabel = (link, count) => {
-  if (link) return count > 0 ? `Link and Fill ${plural(count, 'Field', 'Fields')}` : t('people-link');
+  if (link) return count > 0 ? t('people-link-and-fill-count-fields', { count }) : t('people-link');
   return count > 0 ? fillLabel(count) : null;
 };
 
 // The status of the sheet "From Music Index" while Studio reads the values
 // of the page. The keysend check of each wallet can take some seconds.
-export const VALUES_WAIT = 'Reading the page on Music Index…';
+export const valuesWait = () => t('people-reading-the-page-on-music');
 
 // The main button of the sheet "From Music Index". While the values load,
 // the button is not available, so that a click cannot link the page before
@@ -2906,9 +2915,9 @@ export const linkFillButton = ({ loading, error, link, count }) => {
 };
 
 // The words of the row "Link this page" (ADR 0163 items 6 and 7).
-export const LINK_READ_ONLY_LINE = 'Read only. Subsequent changes of this page show on this person.';
-export const LINK_OWN_LINE = 'Your page. The details of this person go to this page.';
-export const ALREADY_LINKED = 'Already linked';
+export const linkReadOnlyLine = () => t('people-read-only-subsequent-changes-of');
+export const linkOwnLine = () => t('people-your-page-the-details-of');
+export const alreadyLinked = () => t('people-already-linked');
 
 // The row "Link this page" of the sheet "From Music Index" (ADR 0163 items
 // 5 to 7). A page that the person has gives no check box. Other pages start
@@ -2920,7 +2929,7 @@ export function linkRow(row, feeds, values) {
   return {
     selectable: !already,
     selected: !already,
-    line: own ? LINK_OWN_LINE : LINK_READ_ONLY_LINE,
+    line: own ? linkOwnLine() : linkReadOnlyLine(),
     already,
   };
 }
@@ -2964,7 +2973,9 @@ export function fillSource(row) {
   const kind = row.kind || {};
   const word = kind.type === 'role' ? ((kind.roles || [])[0] || '').toLowerCase() : (kind.type === 'inferred_artist' ? 'artist' : '');
   const title = row.title || t('people-untitled-feed');
-  return word ? `From Music Index: the ${word} feed ${title}` : `From Music Index: the feed ${title}`;
+  // A known role is a code of the message. A different word is a value of the feed.
+  const known = ROLES.includes(word) ? 'yes' : 'no';
+  return word ? t('people-from-music-index-the-role-feed', { known, role: word, word, title }) : t('people-from-music-index-the-feed', { title });
 }
 
 // The link of a feed on musicindex.org (ADR 0117 item 8).
@@ -2974,7 +2985,7 @@ export const musicindexFeedUrl = (guid) => `https://musicindex.org/#feed=${encod
 // "Release" (ADR 0231 item 3).
 export function feedWords(noun = 'Feed') {
   return {
-    group: `${noun}s`,
+    group: t('people-feed-group-heading', { noun }),
   };
 }
 

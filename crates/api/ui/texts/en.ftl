@@ -2581,6 +2581,247 @@ pages-account = Account
 
 ## people.js
 
+people-from-people = From People
+people-feeds-count =
+    { $count ->
+        [one] { $count } feed
+       *[other] { $count } feeds
+    }
+people-no-people-yet = No people yet. Check a suggestion above, or add a person.
+people-the-operator-can-read = The operator of this server can read the people that you keep.
+people-feed-number = Feed { $id }
+people-address-of-type =
+    { $type ->
+        [lnaddress] LNURL address { $address }
+       *[node] Node address { $address }
+    }
+people-pays-address =
+    { $type ->
+        [lnaddress] Pays LNURL address { $address }
+       *[node] Pays Node address { $address }
+    }
+people-credit-in-feeds =
+    { $count ->
+        [one] Credit in { $count } feed
+       *[other] Credit in { $count } feeds
+    }
+people-payee-in-feeds =
+    { $count ->
+        [one] Payee in { $count } feed
+       *[other] Payee in { $count } feeds
+    }
+people-an-artist-or-label-page = An artist or label page is a feed of releases. A person feed is the feed of one person, with links to each feed that credits that person. A person with an artist page needs no person feed: credits can point to the page.
+people-your-releases-credit = Your releases credit { $name } by name only. A person feed lists each release that credits this person, so apps can show these credits as confirmed and open one page for the person.
+people-written-at = written { $date }
+people-lists-releases =
+    { $count ->
+        [one] lists { $count } release
+       *[other] lists { $count } releases
+    }
+people-lists-releases-and-pages =
+    { $count ->
+        [one] lists { $count } release and { $pages }
+       *[other] lists { $count } releases and { $pages }
+    }
+people-name-person-feed = { $name } · person feed
+people-on-host = On { $host }
+people-each-person-keeps-one-feed = Each person keeps one person feed. Do not make a second feed for a person who has one.
+people-music-index-did-not-answer = Music Index did not answer. Studio could not look for a person feed that exists.
+people-music-index-has-a-feed = Music Index already has a person feed for this key or website: { $name } on { $host }.
+people-link-this-feed-of = Link This Feed: { $name } on { $host }
+people-credits-it-lists = Credits it lists · { $count }
+people-tips-go-to = Tips go to { $address }
+people-account-value = account { $account }
+people-studio-cannot-read-releases =
+    { $count ->
+        [one] Studio cannot read a copy of this release: { $titles }. To list it, open it and then make the person feed.
+       *[other] Studio cannot read a copy of these releases: { $titles }. To list them, open each one and then make the person feed.
+    }
+people-wallets-count =
+    { $count ->
+        [one] { $count } wallet
+       *[other] { $count } wallets
+    }
+people-no-page-has-the-name = No page has the name "{ $name }".
+people-other-pages-in-your-collection = Other pages in your collection ({ $count })
+people-credits-count =
+    { $count ->
+        [one] { $count } credit
+       *[other] { $count } credits
+    }
+people-credited-as-roles = Credited as { $roles }
+people-credited = Credited
+people-review-in-feeds =
+    { $count ->
+        [one] Review in { $count } Feed
+       *[other] Review in { $count } Feeds
+    }
+people-releases-count =
+    { $count ->
+        [one] { $count } release
+       *[other] { $count } releases
+    }
+people-releases-get-part =
+    { $part ->
+        [payee] { $count } get the payee
+        [credit] { $count } get the credit
+       *[support_link] { $count } get the support link
+    }
+# `$parts` is the count of the selected parts.
+people-releases-have-already =
+    { $parts ->
+        [1] { $count } have it already
+        [2] { $count } have both already
+       *[other] { $count } have all already
+    }
+people-move-to-target = Move { $moved } to { $target }
+people-move-pages-to-target = Move { $count } { role-nouns } to { $target }
+people-feeds-to-write =
+    { $count ->
+        [one] { $count } feed to write
+       *[other] { $count } feeds to write
+    }
+people-from-name-to-name = { $from } to { $to }
+people-no-nostr-profile-found = No Nostr profile found
+people-nip-05-checked = NIP-05 checked
+people-the-profile-name-is-not = The profile name is not "{ $name }". Check this key.
+people-profile-address-of-name = From the Nostr profile { $name } ({ $short }) · keysend checked
+people-profile-address-of-key = From the Nostr profile { $short } · keysend checked
+people-credited-as-quoted = Credited as "{ $name }"
+people-the-name-in-that-feed = the name in that feed is "{ $name }"
+people-feeds-pay-this =
+    { $count ->
+        [one] { $count } feed pays this
+       *[other] { $count } feeds pay this
+    }
+people-lnurl-address = LNURL address
+people-provider-node = { $provider } node
+people-this-node-is-closed = This node is no longer available. Payments to it do not arrive. The artist needs a new wallet to get payments.
+people-this-provider-node-is-closed = This { $provider } node is no longer available. Payments to it do not arrive. The artist needs a new wallet to get payments.
+people-fee = fee
+# The label of an address line, then the address.
+people-label-and-address = { $label } { $address }
+people-add-a-recipient-uses-default = "Add a Recipient" uses the default address of this person.
+people-credits-with-no-key =
+    { $count ->
+        [one] { $count } credit with a name of this person has no key
+       *[other] { $count } credits with a name of this person have no key
+    }
+people-credited-as-name = Credited as { $name }
+people-names-count =
+    { $count ->
+        [one] { $count } name
+       *[other] { $count } names
+    }
+people-how-studio-recognizes-with-brackets = How Studio recognizes this person in your feeds. A credit with one of these names, or with a Nostr key of the tab Profile, counts as this person. This changes no feed. Brackets mark the usual role.
+people-feeds-need-a-correction =
+    { $count ->
+        [one] { $count } feed needs a correction
+       *[other] { $count } feeds need a correction
+    }
+# The type of a feed at the start of a line.
+people-kind-title =
+    { $kind ->
+        [playlist] Playlist
+        [podcast] Podcast
+        [person] Person feed
+        [artist] Artist page
+        [label] Label page
+       *[release] Release
+    }
+# `$where` says if the places are the feed, its tracks or the two.
+people-paid-on =
+    { $where ->
+        [channel] Paid on the { people-release-word }
+        [both] Paid on the { people-release-word } and { $count ->
+            [one] { $count } track
+           *[other] { $count } tracks
+        }
+       *[tracks] Paid on { $count ->
+            [one] { $count } track
+           *[other] { $count } tracks
+        }
+    }
+# `$where` says if the places are the feed, its tracks or the two.
+people-credited-as-on =
+    { $where ->
+        [channel] Credited as { $roles } on the { people-release-word }
+        [both] Credited as { $roles } on the { people-release-word } and { $count ->
+            [one] { $count } track
+           *[other] { $count } tracks
+        }
+       *[tracks] Credited as { $roles } on { $count ->
+            [one] { $count } track
+           *[other] { $count } tracks
+        }
+    }
+people-percent-split = { $percent } split
+people-write-the-key-in-credits =
+    { $count ->
+        [one] Write the Key in { $count } Credit…
+       *[other] Write the Key in { $count } Credits…
+    }
+people-remove-from-name = Remove from { $name }
+people-feeds-selected = Feeds · { $selected } of { $total } selected
+people-studio-adds-to-each-release = Studio adds { $name } to each release of the artist or label that you select.
+people-each-address-changes = Each address of { $name } in the selected feeds changes to this address. The names and the splits do not change.
+people-studio-changes-the-person = Studio changes the person and the selected names. You see each feed in the review before Studio writes it.
+people-studio-removes-from-feeds = Studio removes { $name } from the selected feeds. Studio changes the splits of the other recipients, and their total does not change.
+people-making-the-changes = Making the Changes…
+people-address = Address
+people-this-wallet-also-holds =
+    { $count ->
+        [one] This wallet also holds { $addresses }. A saved change replaces the wallet and removes that address from this person. This changes no feed.
+       *[other] This wallet also holds { $addresses }. A saved change replaces the wallet and removes those addresses from this person. This changes no feed.
+    }
+people-changes-not-saved =
+    { $count ->
+        [one] { $count } change not saved
+       *[other] { $count } changes not saved
+    }
+people-has-no-https = { $address } has no https://. Studio cannot save it.
+people-studio-could-not-save-see =
+    { $kind ->
+        [picture] Studio could not save. See Pictures.
+       *[website] Studio could not save. See Websites.
+    }
+people-from-the-profile-of = From the Nostr profile of { $name }
+people-from-title-on-host = From "{ $title }" on { $host }
+people-from-title = From "{ $title }"
+people-leave-the-name = the name
+people-leave-the-nickname = the nickname
+people-leave-the-usual-role = the usual role
+people-leave-the-picture-address = the picture address
+people-leave-the-information-address = the information address
+people-leave-a-picture = a picture
+people-leave-a-website = a website
+people-leave-the-default-address = the default address
+people-leave-the-artists-and-labels = the artists and labels
+people-leave-a-wallet = a wallet
+people-leave-a-nostr-key = a Nostr key
+people-has-changes-not-saved =
+    { $count ->
+        [one] { $name } has { $count } change that is not saved: { $names }.
+       *[other] { $name } has { $count } changes that are not saved: { $names }.
+    }
+people-find-a-page-for = Find a Page for { $name }
+people-add-the-details-to-your-page = Add the details of this person to your artist or label page. After Save, you can add a credit to each new feed. A read-only link shows the changes of a page on Music Index here. The links stay in Studio.
+people-read-only = Read only
+people-music-index-does-not-know = Music Index does not know this page now
+people-new-picture-from = New picture from "{ $title }"
+people-new-picture-from-on-host = New picture from "{ $title }" on { $host }
+people-new-website-from = New website from "{ $title }"
+people-new-website-from-on-host = New website from "{ $title }" on { $host }
+people-add-value = Add { $value }
+people-new-nostr-key-on = New Nostr key on "{ $title }"
+people-new-wallet-on = New wallet on "{ $title }"
+people-other-recipient-on = Other recipient on "{ $title }"
+people-other-recipients-on =
+    { $count ->
+        [one] { $count } other recipient on { $title }
+       *[other] { $count } other recipients on { $title }
+    }
+people-position-of-total = { $position } of { $total }.
 people-make-default = Make Default
 people-edit = Edit
 people-copy = Copy
@@ -2668,7 +2909,6 @@ people-this-changes-the-credits-that = This changes the credits that Studio coun
 people-this-changes-no-feed = This changes no feed.
 people-no-changes = No changes
 people-an-address-is-not-correct = An address is not correct. It must start with https:// and have no space.
-people-pictures = Pictures
 people-websites = Websites
 people-this-address-is-already-in = This address is already in the list.
 people-added-in-studio = Added in Studio
@@ -2718,10 +2958,7 @@ people-group = Group
 people-picture-address = Picture address
 people-from-the-nostr-profile-2 = From the Nostr profile:
 people-add-recipients = Add Recipients
-people-recipients = Recipients
 people-recipients-of-this-track = Recipients of this track
-people-item = Item
-people-items = Items
 people-new = New
 people-credits = Credits
 people-payment-addresses = Payment addresses
@@ -2735,7 +2972,6 @@ people-the-wallet-is-a-wallet = The wallet is a wallet of this person
 people-add-anyway = Add Anyway
 people-credit-name-2 = Credit name
 people-support-link = Support link
-people-nostr-keys = Nostr keys
 people-confirmed = Confirmed
 people-the-feed-and-its-releases = The feed and its releases name each other and give the role.
 people-two-way-links = Two-way links
@@ -2751,6 +2987,315 @@ people-information-address-2 = Information address
 people-the-link-of-the-feed = The link of the feed
 people-link = Link
 people-fill = Fill
+people-add-to-the-credits-of = Add { $name } to the Credits of { $feed }?
+people-remove-from-the-credits-of = Remove { $name } from the Credits of { $feed }?
+people-is-part-of-in-studio = { $name } is part of { $feed } in Studio. The credits of the feed can also show it, so that apps and musicindex.org can find { $name }.
+people-the-feed-then-does-not = The feed then does not name { $name }. Studio shows the review first.
+people-the-people-that-are-part =
+    The people that are part of this { $role ->
+        [feed] feed
+       *[other] { role-noun }
+    }. A person that is not in the credits is only in Studio.
+people-other-pictures-in-your-feeds =
+    { $count ->
+        [one] { $count } other picture in your feeds and profiles
+       *[other] { $count } other pictures in your feeds and profiles
+    }
+people-other-websites-in-your-feeds =
+    { $count ->
+        [one] { $count } other website in your feeds and profiles
+       *[other] { $count } other websites in your feeds and profiles
+    }
+# `$place` is `later` for a source after the first source of the line.
+people-from-the-nostr-profile =
+    { $place ->
+        [later] from the Nostr profile { $profile }
+       *[first] From the Nostr profile { $profile }
+    }
+people-in-the-credit-of-feeds =
+    { $place ->
+        [later]
+            { $count ->
+                [one] in the credit of 1 feed: { $names }
+               *[other] in the credits of { $count } feeds: { $names }
+            }
+       *[first]
+            { $count ->
+                [one] In the credit of 1 feed: { $names }
+               *[other] In the credits of { $count } feeds: { $names }
+            }
+    }
+# The picture or the website of a feed of the person.
+people-the-value-of-the-member-feed =
+    { $place ->
+        [later]
+            { $field ->
+                [img] the image
+               *[href] the link
+            }
+       *[first]
+            { $field ->
+                [img] The image
+               *[href] The link
+            }
+    } of the { $role ->
+        [feed] feed
+       *[other] { role-noun } feed
+    } { $title }
+people-needs-a-correction = Needs a correction
+people-not-your-default-address-2 = Not your default address
+people-correct = Correct
+people-studio-compares-each-feed-with = Studio compares each feed with { $name }: the Nostr key and the picture of each credit, and the address of each payment.
+people-nostr-key-of-not-the = Nostr key of { $who } · not the key of { $name }
+people-the-value-in-the-credit-differs =
+    { $part ->
+        [address] The information address in the credit differs from { $name }
+        [both] The picture and the information address in the credit differ from { $name }
+       *[picture] The picture in the credit differs from { $name }
+    }
+people-pays-the-address = Pays { $address }
+people-pays-not-a-wallet-of = Pays { $address } · not a wallet of { $name }
+# The word of a feed in a sentence.
+people-release-word =
+    { $kind ->
+        [playlist] playlist
+        [podcast] podcast
+        [person] person feed
+        [label] label page
+        [artist] artist page
+       *[release] release
+    }
+people-the-release-kind =
+    the { $kind ->
+        [playlist] playlist
+        [podcast] podcast
+        [person] person feed
+        [label] label page
+        [artist] artist page
+       *[release] release
+    }
+people-in-the-release-kind =
+    In the { $kind ->
+        [playlist] playlist
+        [podcast] podcast
+        [person] person feed
+        [label] label page
+        [artist] artist page
+       *[release] release
+    }
+people-open-the =
+    Open the { $kind ->
+        [playlist] Playlist
+        [podcast] Podcast
+        [person] Person Feed
+        [label] Label Page
+        [artist] Artist Page
+       *[release] Release
+    }
+people-use-s-values = Use { $name }'s Values
+people-the-items-that-differ =
+    { $parts ->
+        [credits]
+            { $credits ->
+                [one] { $credits } credit differs
+               *[other] { $credits } credits differ
+            }
+        [payments]
+            { $payments ->
+                [one] { $payments } payment differs
+               *[other] { $payments } payments differ
+            }
+       *[both]
+            { $credits ->
+                [one] { $credits } credit
+               *[other] { $credits } credits
+            } and { $payments ->
+                [one] { $payments } payment
+               *[other] { $payments } payments
+            } differ
+    }
+people-two-places-and-more = { $first }, { $second } and { $count } more
+people-track-number-and-title = track { $number } "{ $title }"
+people-title-in-quotes = "{ $title }"
+people-picture-part = picture
+people-payment-not-a-wallet-of = Payment · not a wallet of { $name }
+people-pay-a-different-address-of = Pay a different address of this person in your feeds.
+people-change-the-name-of-this = Change the name of this person in the payments and the credits.
+people-add-this-person-to-each = Add this person to each release of an artist or label.
+people-remove-this-person-from-the = Remove this person from the payments or the credits of your feeds.
+people-each-operation-shows-the-feeds = Each operation shows the feeds and a review before Studio writes.
+# The person of a change line. `$who` is the name, when the person has one.
+people-change-who =
+    { $named ->
+        [yes] { $who }
+       *[no] the person
+    }
+people-change-feed-count =
+    { $count ->
+        [one] { $count } feed
+       *[other] { $count } feeds
+    }
+people-use-the-address-for = Use { $label } { $address } for { people-change-who }
+people-use-with-account-for = Use { $label } { $address } with account { $account } for { people-change-who }
+people-rename-in-feeds =
+    { $same ->
+        [yes] Rename to { $name }
+       *[no] Rename { people-change-who } to { $name }
+    } in { people-change-feed-count }{ $parts ->
+        [payment] { " " }(payment name)
+        [credit] { " " }(credit name)
+        [both] { " " }(payment name and credit name)
+       *[none] { "" }
+    }
+people-a-payee-with = a payee with { $percent }
+people-a-credit = a credit
+people-a-support-link = a support link
+people-a-payee = a payee
+# `$parts` is a list such as "a payee and a credit".
+people-add-as-in = Add { people-change-who } as { $parts } in { people-change-feed-count }
+people-add-as-a-credit-in = Add { people-change-who } as a credit in { people-change-feed-count }
+people-link-the-credits-of-to = Link the credits of { people-change-who } to the person feed and review { people-change-feed-count }.
+people-make-the-person-feed-of = Make the person feed of { people-change-who } and review { people-change-feed-count }.
+people-add-the-release-to-the = Add the release to the person feed of { people-change-who } and review { people-change-feed-count }.
+people-remove-as-from = Remove { people-change-who } as { $parts } from { people-change-feed-count }
+people-the-nostr-key = the Nostr key
+people-the-payment-address = the payment address
+people-the-picture = the picture
+people-the-website = the website
+people-the-role = the role
+people-the-payees-with-this-name = the payees with this name
+people-correct-of-in = Correct { $parts } of { people-change-who } in { people-change-feed-count }
+people-correct-count-feeds =
+    { $count ->
+        [one] Correct { $count } Feed
+       *[other] Correct { $count } Feeds
+    }
+people-correct-the-feeds-of = Correct the Feeds: { $name }
+people-each-selected-feed-is-correct = Each selected feed is correct.
+people-select-a-change-to-see = Select a change to see its feeds.
+# `$known` says if the person has a default address.
+people-payments-to-the-name-go =
+    { $count ->
+        [1] { $count } payment to the name "{ $name }" goes to an address that is not in this person. Studio replaces it
+        [0] A payment to the name "{ $name }" can go to an address that is not in this person. Studio replaces it
+       *[other] { $count } payments to the name "{ $name }" go to an address that is not in this person. Studio replaces them
+    } with { $known ->
+        [yes] { $address }
+       *[no] the default address
+    }. Select this only when that address is yours too.
+people-put-their-nostr-key-with-warning = Put their Nostr key into each credit. { $warning }
+people-replace-other-addresses-named = Replace other addresses named "{ $name }"
+people-replace-the-address-named = replace the address named "{ $name }"
+# `$action` says what the correction does in this place.
+people-release-action = Release: { $action }
+people-live-show-action = Live show "{ $title }": { $action }
+people-track-action = Track { $number } "{ $title }": { $action }
+people-adds-the-member = Adds { $member }
+people-add-count-recipients =
+    { $count ->
+        [one] Add { $count } Recipient
+       *[other] Add { $count } Recipients
+    }
+people-add-count-items =
+    { $count ->
+        [one] Add { $count } Item
+       *[other] Add { $count } Items
+    }
+people-recipients-of = Recipients of { $track }
+people-add-to-a-person = Add to a Person: { $name }
+people-studio-adds-the-selected-items = Studio adds the selected items to the person. Studio changes no feed.
+people-already-in = Already in { $name }
+people-check-the-name = Check: { $name }
+people-you-have-a-person-with = You have a person with this name. Studio adds the selected items to it.
+people-the-artist-or-label-page = The artist or label page of this person. Studio changes no feed.
+people-select-the-items-that-are = Select the items that are this person. Studio changes no feed.
+people-studio-keeps-this-wallet-with = Studio keeps this wallet with the person. Studio changes no feed.
+people-studio-found-these-items-with = Studio found these items with the name, a wallet or a Nostr key of this person. Add the items that are this person.
+people-count-releases =
+    { $count ->
+        [one] { $count } release
+       *[other] { $count } releases
+    }
+people-credited-as = Credited as "{ $name }"
+people-nostr-key-in-the-credit =
+    Nostr key in the credit { $hasRoles ->
+        [yes] { $roles }
+       *[no] Credit
+    }
+people-the-name-in-that-feed-is = The name in that feed is "{ $name }"
+people-add-to = Add to { $name }
+people-merge-with = Merge with { $name }
+people-studio-moves-each-item-of = Studio moves each item of the selected person to { $name }, then deletes that person. Studio changes no feed.
+people-no-other-person-yet = No other person yet. Make a second person first.
+people-count-nostr-keys =
+    { $count ->
+        [one] { $count } Nostr key
+       *[other] { $count } Nostr keys
+    }
+people-count-wallets =
+    { $count ->
+        [one] { $count } wallet
+       *[other] { $count } wallets
+    }
+people-count-credit-names =
+    { $count ->
+        [one] { $count } credit name
+       *[other] { $count } credit names
+    }
+people-count-support-links =
+    { $count ->
+        [one] { $count } support link
+       *[other] { $count } support links
+    }
+people-name-picture-and-default-address = Name, picture and default address stay as in { $name }
+people-studio-searches-the-artist-and = Studio searches the artist and label feeds on musicindex.org. Select a page to link it and to fill the fields.
+people-studio-searches-the-feeds-on = Studio searches the feeds on musicindex.org.
+people-no-feed-on-music-index = No feed on Music Index has this name.
+people-no-artist-or-label-feed = No artist or label feed on Music Index has this name.
+people-searching = Searching…
+people-studio-puts-the-values-in = Studio puts the values in the fields and the page in the links. Select Save to keep them. Studio changes no feed.
+people-a-picture = a picture
+people-a-website = a website
+people-a-wallet-2 = a wallet
+people-a-nostr-key = a Nostr key
+people-already-the-value-of-this = Already the value of this person
+people-already-a-wallet-of-this = Already a wallet of this person
+people-this-feed-gives-no-nostr = This feed gives no Nostr key. Use “Add a Nostr Key” to search the Nostr profiles.
+people-this-wallet-has-no-address = This wallet has no address, so Studio cannot save it.
+people-a-feed-can-pay-a = A feed can pay a band member, a collaborator or an app. Add this wallet only when this recipient is this person.
+people-the-feed-gives-no-name = The feed gives no name for this recipient.
+people-a-wallet-of = A wallet of { $name }
+people-share-of-the-split = share { $split }
+people-paid-to = Paid to: { $name }
+people-the-value-block-of-the = The value block of the feed
+people-a-nostr-key-of = A Nostr key of { $name }
+people-fill-count-fields =
+    { $count ->
+        [one] Fill { $count } Field
+       *[other] Fill { $count } Fields
+    }
+people-link-and-fill-count-fields =
+    { $count ->
+        [one] Link and Fill { $count } Field
+       *[other] Link and Fill { $count } Fields
+    }
+people-reading-the-page-on-music = Reading the page on Music Index…
+people-read-only-subsequent-changes-of = Read only. Subsequent changes of this page show on this person.
+people-your-page-the-details-of = Your page. The details of this person go to this page.
+people-already-linked = Already linked
+# A known role is `$role`. A different word of a feed is `$word`.
+people-from-music-index-the-role-feed =
+    From Music Index: the { $known ->
+        [yes] { role-noun }
+       *[no] { $word }
+    } feed { $title }
+people-from-music-index-the-feed = From Music Index: the feed { $title }
+people-feed-group-heading =
+    { $noun ->
+        [Release] Releases
+       *[Feed] Feeds
+    }
+people-filled-from-music-index = Filled from Music Index: { $names }
 
 ## peoplepages.js
 
@@ -2898,7 +3443,6 @@ peoplepages-studio-could-not-check-the = Studio could not check the addresses an
 peoplepages-type = Type
 peoplepages-custom-key-optional = Custom key (optional)
 peoplepages-account-optional = Account (optional)
-peoplepages-change-address = Change Address
 peoplepages-studio-looks-for-lnurl-addresses = Studio looks for LNURL addresses of this wallet…
 peoplepages-lnurl-address = LNURL address
 peoplepages-the-address-must-pay-the-same = The address must pay the same wallet. Studio checks it.
@@ -2910,6 +3454,47 @@ peoplepages-loading-the-feeds = Loading the feeds…
 peoplepages-no-feed-uses-this-wallet-add = No feed uses this wallet. Add to All Releases puts it in feeds.
 peoplepages-working = Working…
 peoplepages-loading = Loading…
+peoplepages-use = Use { $type }
+# The accessible name of a button: its label and the item of its row.
+peoplepages-label-of = { $label }: { $title }
+peoplepages-edit-item = Edit { $item }
+peoplepages-add-item = Add { $item }
+peoplepages-remove-item = Remove { $item }
+peoplepages-make-default-item = Make Default: { $item }
+peoplepages-check = Check
+peoplepages-the-linked-pages-have-no = The linked pages have no new values for your people.
+peoplepages-open-item = Open { $name }
+peoplepages-remove-the-link-to = Remove the link to { $title }
+peoplepages-fill-from-a-feed = Fill From a Feed
+peoplepages-find-an-artist-or-label-page = Find an artist or label page
+peoplepages-your-artist-and-label-pages = Your artist and label pages
+peoplepages-already-in-people = Already in People
+peoplepages-feeds-to-write = Feeds to write · { $count }
+peoplepages-link-to-a-page = Link { $name } to a page
+peoplepages-find-a-page-for = Find a page for { $name }
+peoplepages-find-a-page-for-button = Find a Page for { $name }
+peoplepages-from-music-index = From Music Index: { $title }
+peoplepages-actions-for = Actions for { $address }
+peoplepages-new-credits-to-add = New credits to add · { $count }
+peoplepages-a-release-credits = A release credits { $name }, but the person feed does not list it.
+peoplepages-remove-the-support-link = Remove the support link { $name }
+peoplepages-edit-the-support-link = Edit the support link { $name }
+peoplepages-is-merged-into = { $merged } is merged into { $name }.
+# Stands for the title of a feed that Studio does not have.
+peoplepages-this-feed = this feed
+# The heading of the links of a person, before a merge.
+peoplepages-has = { $name } has
+peoplepages-feed-number = Feed { $id }
+peoplepages-applying = Applying…
+peoplepages-apply-to-the-drafts = Apply to the Drafts
+peoplepages-address-line = Address · <address>{ $address }</address>
+peoplepages-new-address-line = New address · <address>{ $address }</address>
+peoplepages-node-address = Node address
+peoplepages-use-change-address = Use <strong>Change Address</strong> with the new address of the artist.
+# A part of the line of a wallet.
+peoplepages-account = · account { $account }
+peoplepages-other-address = Other address
+peoplepages-no-lnurl-address-must-pay = Studio found no LNURL address for this wallet. The address must pay the same wallet. Studio checks it.
 
 ## picker.js
 
@@ -3001,6 +3586,95 @@ recipients-an-lnurl-address-for-example = An LNURL address, for example name@exa
 recipients-the-public-key-of-the = The public key of the Lightning node, 66 hexadecimal characters.
 recipients-no-address-yet = No address yet
 recipients-payees-with-no-person = Payees with no person
+# A recipient and the percentage of the recipient.
+recipients-part = { $name } { $percent }
+recipients-part-fee = { $name } { $percent } (fee)
+recipients-part-share = { $name } { $percent } (share { $share })
+recipients-part-share-fee = { $name } { $percent } (share { $share }, fee)
+# $fees is a list of names with percentages.
+recipients-fee-line =
+    { $count ->
+        [one] Fee: { $fees }. The fee comes out of the payment, not on top of it.
+       *[other] Fees: { $fees }. The fees come out of the payment, not on top of it.
+    }
+# The part of the share bar that holds the small shares.
+recipients-others = { $count } others
+# Each of the three texts is a part of the list in the next message.
+recipients-in-your-feeds = in your feeds
+recipients-in-a-nostr-profile = in a Nostr profile
+recipients-at-the-node-provider = at the node provider
+recipients-studio-found-this-address = Studio found this address { $sources }. It pays the same wallet.
+recipients-no-payment-details = Studio found no payment details for this address at { $domain }. Some apps cannot pay it.
+recipients-count-feeds =
+    { $count ->
+        [one] { $count } feed
+       *[other] { $count } feeds
+    }
+recipients-count-tracks =
+    { $count ->
+        [one] { $count } track
+       *[other] { $count } tracks
+    }
+recipients-count-live-items =
+    { $count ->
+        [one] { $count } live item
+       *[other] { $count } live items
+    }
+recipients-count-files =
+    { $count ->
+        [one] { $count } file
+       *[other] { $count } files
+    }
+recipients-read-only = Read-only
+recipients-studio-cannot-start-the-change-reason = Studio cannot start the change: { $reason }
+# The first word of the line of a feed in a review. " · " and the details follow.
+recipients-moves = Moves
+recipients-changed = Changed
+recipients-not-changed = Not changed
+recipients-give-the-feeds-the-address = Give the feeds the public address { $to } in place of { $from }. The files stay at their paths.
+recipients-move-the-releases = Move the releases from { $from } to { $to }. The old files stay until you review their deletion.
+recipients-change-the-address-of =
+    { $named ->
+        [no] Change the address of the recipient to { $address }.
+       *[yes] Change the address of { $who } to { $address }.
+    }
+recipients-rename-to =
+    { $named ->
+        [no] Rename the recipient to { $name }.
+       *[yes] Rename { $who } to { $name }.
+    }
+recipients-remove-recipient =
+    { $named ->
+        [no] Remove the recipient.
+       *[yes] Remove { $who }.
+    }
+recipients-add-with =
+    { $named ->
+        [no] Add the recipient with { $percent }.
+       *[yes] Add { $who } with { $percent }.
+    }
+recipients-replaces-the-node-key =
+    { $named ->
+        [no] Studio replaces the node key of the recipient with { $address } in the selected feeds.
+       *[yes] Studio replaces the node key of { $who } with { $address } in the selected feeds.
+    }
+recipients-write-feeds =
+    { $count ->
+        [one] Write { $count } Feed
+       *[other] Write { $count } Feeds
+    }
+recipients-lnurl-address-type = LNURL Address
+recipients-node-address-type = Node Address
+recipients-most-wallets-do-not-need-it = Most wallets do not need it. Copy it from your wallet when it gives one.
+recipients-studio-removes-from-each = Studio removes { $title } from each value block of the selected feeds. Studio changes the splits of the other recipients, and their total does not change.
+recipients-feeds-pay-already =
+    { $count ->
+        [one] { $count } feed pays this address already.
+       *[other] { $count } feeds pay this address already.
+    }
+recipients-add-to-a-person = Add to a Person
+recipients-keep-this-wallet-with-a-person = Keep this wallet with a person, new or one that you have.
+recipients-the-percent-is-the-share = The percent is the share in the source. One recipient copied into an empty block starts at 100.
 
 ## releasemove.js
 
@@ -3588,6 +4262,52 @@ values-this-track-has-no-recipients = This track has no recipients.
 values-payments = Payments
 values-these-recipients-get-the-payments = These recipients get the payments for each track that has no recipients of its own.
 values-use-the-release-recipients = Use the Release Recipients
+# A recipient and the percentage of the recipient.
+values-part = { $name } { $percent }
+values-part-fee = { $name } { $percent } (fee)
+values-shares-list = Shares: { $list }
+# The part of the legend that stands for $count more recipients.
+values-more = { $count } more { $percent }
+values-actions-for = Actions for { $name }
+values-actions-for-recipient = Actions for recipient
+values-percent-fee = { $percent } fee
+values-of-this-block = { $percent } of this block
+values-shares-of = { $shares } shares of { $total }
+values-remove-name = Remove { $name }
+values-remove-this-recipient = Remove this recipient
+values-lnurl-address = LNURL address
+values-node-address = Node address
+values-fill-from-a-feed = Fill From a Feed
+values-fill-the-form-from-a-feed = Fill the form from a feed.
+values-copy-from-a-feed = Copy from a Feed
+values-select-many-recipients = Select many recipients of a different feed.
+values-your-people = Your people
+values-payees-with-no-person = Payees with no person
+values-recipient = Recipient
+# The button that shows the selected recipients.
+values-selected = { $count } Selected
+values-value-time-splits =
+    { $count ->
+        [one] This payment block has { $count } value time split. Studio keeps it with no change.
+       *[other] This payment block has { $count } value time splits. Studio keeps them with no change.
+    }
+values-more-payment-blocks =
+    { $count ->
+        [one] This feed has { $count } more payment block here. Studio keeps it with no change.
+       *[other] This feed has { $count } more payment blocks here. Studio keeps them with no change.
+    }
+values-uses-the-release-recipients =
+    { $kind ->
+        [show] This show uses the release recipients.
+       *[track] This track uses the release recipients.
+    }
+values-give-this-show-its-own = Give This Show Its Own Recipients
+values-give-this-track-its-own = Give This Track Its Own Recipients
+values-replace-the-release-recipients =
+    { $kind ->
+        [show] These recipients replace the release recipients for this show only.
+       *[track] These recipients replace the release recipients for this track only.
+    }
 
 ## vaultlock.js
 

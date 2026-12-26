@@ -3,7 +3,7 @@
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
 import { TextField, set, setAt, withCids, startOpen, openOnce, useSheet } from './editor.js';
 import { CONFIRMS } from './confirms.js';
-import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, CUSTOM_KEY_HINT, percentages, feeLine, isFee, shares, shareParts, partDetail, splitOrder, recipientFields, recipientFromFields, setPercent, startSplits, copyRecipientNote } from './recipients.js';
+import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, customKeyHint, percentages, feeLine, isFee, shares, shareParts, partDetail, splitOrder, recipientFields, recipientFromFields, setPercent, startSplits, copyRecipientNote } from './recipients.js';
 import { recipientPickRows, recipientChoices, recipientIdentity, personKeys, memberText, addRecipientsLabel, trackHeading, recipientAddressMenu } from './people.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, SearchResults, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, TypePanel, UseTypeButton, useLookup } from './peoplepages.js';
@@ -34,15 +34,16 @@ const shortName = (name) => (name.includes('@') ? name.split('@')[0] : name);
 export function ShareStack({ recipients, focusable = true }) {
   const { all, shown, legend } = shareParts(recipients);
   if (shown.length === 0) return null;
-  const label = all.map((p) => `${p.name} ${percentText(p.percent)}${p.fee ? ' (fee)' : ''}`).join(', ');
+  const part = (p) => ({ name: p.name, percent: percentText(p.percent) });
+  const label = all.map((p) => (p.fee ? t('values-part-fee', part(p)) : t('values-part', part(p)))).join(', ');
   const tip = (p) => (p.other ? p.members.map(partDetail).join(', ') : partDetail(p));
   return html`<span class="share-preview">
-    <span class="share-stack" role="group" aria-label=${`Shares: ${label}`}>
+    <span class="share-stack" role="group" aria-label=${t('values-shares-list', { list: label })}>
       ${shown.map((p) => html`<span class=${p.other ? 'other' : p.fee ? 'fee' : ''} style=${{ flexGrow: p.percent }}
         data-tip=${tip(p)} tabindex=${focusable ? '0' : null} role="img" aria-label=${tip(p)}></span>`)}
     </span>
     <span class="share-legend" aria-hidden="true">
-      ${legend.map((p, i) => html`${i > 0 ? ' · ' : ''}<span class="part">${p.more ? `${p.more} more` : shortName(p.name)} ${percentText(p.percent)}</span>`)}
+      ${legend.map((p, i) => html`${i > 0 ? ' · ' : ''}<span class="part">${p.more ? t('values-more', { count: p.more, percent: percentText(p.percent) }) : t('values-part', { name: shortName(p.name), percent: percentText(p.percent) })}</span>`)}
     </span>
   </span>`;
 }
@@ -58,8 +59,9 @@ function fresh(value) {
 // each track. It does not show the payment type or the suggested amount.
 // Studio keeps the values of the fields that the editor does not show.
 
-const TYPES = WALLET_TYPES.map(([value, label]) => ({ value, label,
-  get hint() { return ADDRESS_HINTS[value]; } }));
+const TYPES = WALLET_TYPES.map((type) => ({ value: type[0],
+  get label() { return type[1]; },
+  get hint() { return ADDRESS_HINTS[type[0]]; } }));
 
 // One load of `GET /recipients` for the page. Each `Recipients` shares it. The
 // map goes from the lowercase address to its keysend lookup. A failed load
@@ -119,7 +121,7 @@ function RecipientAddressActions({ recipient, onChange }) {
     });
   };
   return html`<${ErrorNotice} error=${error} /><${AddressRow} member=${recipient}
-    menuItems=${items} Icon=${Icon} CopyButtonComponent=${CopyButton} menuLabel=${`Actions for ${recipient.address || recipient.name || 'recipient'}`} onSelect=${select} />`;
+    menuItems=${items} Icon=${Icon} CopyButtonComponent=${CopyButton} menuLabel=${recipient.address || recipient.name ? t('values-actions-for', { name: recipient.address || recipient.name }) : t('values-actions-for-recipient')} onSelect=${select} />`;
 }
 
 // Recipients returns its rows with no wrapper div, so that each recipient
@@ -212,7 +214,7 @@ function Recipients({ id, recipients, defaultType, onChange, openAdd = false, on
           <span class="title-cell"><span class="title">${r.name || r.address || t('values-new-recipient')}</span>
             ${r.address && wrongAddresses.has(r.address) && html`<span class="state-mark warning" role="img" aria-label=${t('values-wrong-address-type')} title=${t('values-wrong-address-type')}><${Icon} name="alert" /></span>`}</span>
           <${Meter} percent=${percent[i]} />
-          <span class="share">${percent[i] === null ? '—' : percentText(percent[i])}${isFee(r) ? ' fee' : ''}</span>
+          <span class="share">${isFee(r) ? t('values-percent-fee', { percent: percentText(percent[i]) }) : percentText(percent[i])}</span>
           <span class="mono address" title=${r.address || null}>${r.address ? (r.recipient_type === 'lnaddress' ? r.address : shortKey(r.address)) : t('values-no-address')}</span>
         </summary>
         <div class="form">
@@ -234,8 +236,8 @@ function Recipients({ id, recipients, defaultType, onChange, openAdd = false, on
             ${percentErrors[r._cid] && html`<span class="field-error">${percentErrors[r._cid]}</span>`}
             ${shares(r) === null ? html`<span class="field-error">${t('values-give-a-split')}</span>`
               : recipients.length === 1 ? html`<span class="hint">${t('values-one-recipient-gets-each-payment')}</span>`
-                : mode === 'shares' ? html`<span class="hint">${percentText(percent[i])} of this block</span>`
-                  : html`<span class="hint">${shares(r)} shares of ${recipients.reduce((sum, item) => sum + (shares(item) ?? 0), 0)}</span>`}
+                : mode === 'shares' ? html`<span class="hint">${t('values-of-this-block', { percent: percentText(percent[i]) })}</span>`
+                  : html`<span class="hint">${t('values-shares-of', { shares: String(shares(r)), total: String(recipients.reduce((sum, item) => sum + (shares(item) ?? 0), 0)) })}</span>`}
           </div>
         </div>
         <label class="check"><input type="checkbox" checked=${isFee(r)}
@@ -243,7 +245,7 @@ function Recipients({ id, recipients, defaultType, onChange, openAdd = false, on
           ${t('values-fee')}</label>
         <${RecipientAddressActions} recipient=${r} onChange=${() => setSheet({ cid: r._cid })} />
         <div class="actions"><button class="button destructive" type="button"
-          aria-label=${`Remove ${r.name || r.address || 'this recipient'}`} onClick=${() => onChange(recipients.filter((_, k) => k !== i))}>${t('values-remove')}</button></div>
+          aria-label=${r.name || r.address ? t('values-remove-name', { name: r.name || r.address }) : t('values-remove-this-recipient')} onClick=${() => onChange(recipients.filter((_, k) => k !== i))}>${t('values-remove')}</button></div>
         </div>
       </details>`;
   };
@@ -328,22 +330,22 @@ function RecipientForm({ recipient, recipients, onSave, onCopy, onCancel }) {
       fields=${html`<div class="group rows">
         <${Choice} id="recipient-type" label=${t('values-type')} value=${fields.recipient_type} options=${TYPES} onChange=${set('recipient_type')} />
         <${TypePanel} type=${fields.recipient_type} />
-        <${TextField} id="recipient-address" label=${fields.recipient_type === 'lnaddress' ? 'LNURL address' : 'Node address'} required
+        <${TextField} id="recipient-address" label=${fields.recipient_type === 'lnaddress' ? t('values-lnurl-address') : t('values-node-address')} required
           hint=${fields.recipient_type === 'lnaddress' && address && lookups && lookups.get(address.toLowerCase()) === 'none'
             ? lookupHint(address) : type ? type.hint : ''}
           error=${problem ? problem.reason : null} value=${fields[addressId] ?? ''} onChange=${set(addressId)}>
           <${UseTypeButton} problem=${problem} onUse=${(next) => setFields((current) => takeOtherType(current, 'recipient_type', next))} /></${TextField}>
         <${TextField} id="recipient-name" label=${t('values-name')} required value=${fields.name} onChange=${set('name')} />
         ${fields.recipient_type !== 'lnaddress' && html`
-          <${TextField} id="recipient-key" label=${t('values-custom-key-optional')} hint=${CUSTOM_KEY_HINT} value=${fields.custom_key} onChange=${set('custom_key')} />
+          <${TextField} id="recipient-key" label=${t('values-custom-key-optional')} hint=${customKeyHint()} value=${fields.custom_key} onChange=${set('custom_key')} />
           <${TextField} id="recipient-account" label=${t('values-account-optional')} hint=${t('values-the-account-on-that-node')} value=${fields.custom_value} onChange=${set('custom_value')} />`}
       </div>${taken && html`<p class="field-error">${t('values-this-address-is-already-in')}</p>`}`}
       notice=${html`<${ErrorNotice} error=${loading.error} />
         ${list === null && !loading.error && html`<p class="hint" role="status">${t('values-loading-your-people')}</p>`}`}
       musicindex=${recipient
-        ? { title: 'Fill From a Feed', summary: 'Fill the form from a feed.', onOpen: () => setFinding(true) }
-        : { title: 'Copy from a Feed', summary: 'Select many recipients of a different feed.', onOpen: onCopy }}
-      lists=${list === null ? [] : [{ title: 'Your people', rows: list.people.map(pickRow) }, { title: 'Payees with no person', rows: list.payees.map(pickRow) }]} />
+        ? { title: t('values-fill-from-a-feed'), summary: t('values-fill-the-form-from-a-feed'), onOpen: () => setFinding(true) }
+        : { title: t('values-copy-from-a-feed'), summary: t('values-select-many-recipients'), onOpen: onCopy }}
+      lists=${list === null ? [] : [{ title: t('values-your-people'), rows: list.people.map(pickRow) }, { title: t('values-payees-with-no-person'), rows: list.payees.map(pickRow) }]} />
     <footer><${SubmitButton} off=${address === '' || !String(fields.name ?? '').trim() || taken || !!problem} form="recipient-form">${recipient ? t('values-use-this-address') : t('values-add-the-recipient')}<//></footer>
     <${FindOneSheet} open=${finding} title=${t('values-fill-this-recipient-from-a')} start=${fields.name} choices=${recipientChoices} empty=${t('values-this-feed-has-no-payment')}
       onPick=${(route) => setFields((current) => ({ ...current, ...recipientFields(route) }))} onClose=${() => setFinding(false)} />`;
@@ -417,8 +419,8 @@ function copyRows(recipients, taken, selected, toggle, from) {
   const percent = percentages(recipients);
   return recipients.map((r, i) => {
     const key = identityOf(r);
-    return html`<${PickRow} key=${key} name=${r.name || r.address || 'Recipient'} line=${memberText(r)}
-      share=${`${percentText(percent[i])}${isFee(r) ? ' fee' : ''}`}
+    return html`<${PickRow} key=${key} name=${r.name || r.address || t('values-recipient')} line=${memberText(r)}
+      share=${isFee(r) ? t('values-percent-fee', { percent: percentText(percent[i]) }) : percentText(percent[i])}
       checked=${selected.has(key)} taken=${taken.has(key)} onToggle=${() => toggle(r, from)} />`;
   });
 }
@@ -528,7 +530,7 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
         <section class="page-section"><h2>${feedName}</h2>
           ${feedData.recipients.length === 0 && html`<p class="hint">${t('values-this-feed-has-no-recipients')}</p>`}
           ${feedData.recipients.length > 0 && html`<div class="group rows">${copyRows(feedData.recipients, taken, indexSelected, toggleIndex, feedName)}</div>`}
-          <p class="hint">${copyRecipientNote}</p></section>`}
+          <p class="hint">${copyRecipientNote()}</p></section>`}
       ${view === 'track' && trackData && html`<div class="group rows">
           <button class="link-row" type="button" onClick=${backToFeed}>
             <span class="go" aria-hidden="true">‹</span><span class="title">${feedName}</span></button>
@@ -536,19 +538,19 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
         <section class="page-section"><h2>${trackHeading(trackName, feedName)}</h2>
           ${trackData.recipients.length === 0 && html`<p class="hint">${t('values-this-track-has-no-recipients')}</p>`}
           ${trackData.recipients.length > 0 && html`<div class="group rows">${copyRows(trackData.recipients, taken, indexSelected, toggleIndex, trackPlace)}</div>`}
-          <p class="hint">${copyRecipientNote}</p></section>`}
+          <p class="hint">${copyRecipientNote()}</p></section>`}
     </div>
     <footer class="pick-footer">
       ${showSelected && selectedRows.length > 0 && html`<div class="group rows pick-selected" id="picker-selected">
         ${selectedRows.map((row) => html`<${PickRow} key=${`s-${row.key}`}
-          name=${row.recipient.name || row.recipient.address || 'Recipient'} line=${memberText(row.recipient)}
+          name=${row.recipient.name || row.recipient.address || t('values-recipient')} line=${memberText(row.recipient)}
           note=${row.from} checked=${true} taken=${false} onToggle=${row.clear} />`)}
       </div>`}
       <div class="pick-footer-row">
         ${total > 0 && html`<button class="button" type="button"
           aria-expanded=${showSelected ? 'true' : 'false'} aria-controls="picker-selected"
           onClick=${() => setShowSelected(!showSelected)}>
-          ${total} Selected <span class="pick-arrow" aria-hidden="true">${showSelected ? '▼' : '▲'}</span></button>`}
+          ${t('values-selected', { count: total })} <span class="pick-arrow" aria-hidden="true">${showSelected ? '▼' : '▲'}</span></button>`}
         <span class="spacer"></span>
         <button class="button" type="button" onClick=${() => ref.current.close()}>${t('values-cancel')}</button>
         <button class="button primary" type="button" disabled=${total === 0} onClick=${add}>
@@ -576,8 +578,8 @@ function Payments({ id, blocks, onChange, openAdd = false, onAddOpened, onEmptyC
   return html`<${Recipients} id=${id} recipients=${block.recipients}
       defaultType=${block.method === 'lnaddress' ? 'lnaddress' : 'node'} onChange=${change('recipients')}
       openAdd=${openAdd} onAddOpened=${onAddOpened} onEmptyClose=${onEmptyClose} wrongAddresses=${wrongAddresses} />
-    ${splits > 0 && html`<p class="hint">This payment block has ${splits} value time split${splits === 1 ? '' : 's'}. Studio keeps ${splits === 1 ? 'it' : 'them'} with no change.</p>`}
-    ${blocks.length > 1 && html`<p class="hint">This feed has ${blocks.length - 1} more payment block${blocks.length === 2 ? '' : 's'} here. Studio keeps ${blocks.length === 2 ? 'it' : 'them'} with no change.</p>`}`;
+    ${splits > 0 && html`<p class="hint">${t('values-value-time-splits', { count: splits })}</p>`}
+    ${blocks.length > 1 && html`<p class="hint">${t('values-more-payment-blocks', { count: blocks.length - 1 })}</p>`}`;
 }
 
 // The Payments page of an album or a publisher feed: a section, not a
@@ -633,11 +635,11 @@ export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track',
       ${blocks.length === 0 && adding
         ? html`<${Payments} id=${`${id}-pay`} blocks=${temporary} onChange=${saveTemporary} openAdd=${true} onEmptyClose=${() => setAdding(false)} />`
         : blocks.length === 0
-        ? html`<p class="hint">This ${noun} uses the release recipients.</p>
+        ? html`<p class="hint">${t('values-uses-the-release-recipients', { kind: noun })}</p>
           <div class="actions"><button class="button" type="button" onClick=${copy}>
-            Give This ${noun.charAt(0).toUpperCase() + noun.slice(1)} Its Own Recipients</button></div>`
+            ${noun === 'show' ? t('values-give-this-show-its-own') : t('values-give-this-track-its-own')}</button></div>`
         : html`<div class="actions"><button class="button" type="button" onClick=${useAlbum}>${t('values-use-the-release-recipients')}</button></div>
-          <p class="hint">These recipients replace the release recipients for this ${noun} only.</p>
+          <p class="hint">${t('values-replace-the-release-recipients', { kind: noun })}</p>
           <${Payments} id=${`${id}-pay`} blocks=${blocks} onChange=${onChange} />`}
     </div>
   </section>`;

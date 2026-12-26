@@ -46,7 +46,7 @@ Choices of this plan:
 | 5 | Each complete UI text with no value, in all modules (approximately 3,400 places). A script moves them. | A script puts the English texts back into the source and compares it with the old source. Full walk. |
 | 6 | The remaining texts of the shell, the small shared modules, and the add, move, copy, delete and upload pages. | Walk of the page group |
 | 7 | The remaining texts of `people.js`, `peoplepages.js`, `recipients.js` and `values.js`. | Walk of the page group |
-| 8 | The remaining texts of the Review, Feed Check and Inbox modules. | Walk of the page group |
+| 8 | The remaining texts of the Review, Feed Check and Inbox modules, and of `writeresult.js`, `outsidecheck.js` and `confirms.js`. | Walk of the page group |
 | 9 | The remaining texts of `editor.js`. | Walk of the page group |
 | 10 | The remaining texts of `app.js`, and the desktop tray. | Full fit walk, and a walk with a test language |
 

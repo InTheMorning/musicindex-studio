@@ -24,7 +24,7 @@ test('each module that sends a Music Index search renders the hits with SearchRe
 test('FindForm uses the shared search results and its own empty text', async () => {
   const source = shownSource('peoplepages.js');
   const form = source.slice(source.indexOf('function FindForm(')).split('\n}\n')[0];
-  assert.match(form, /<\$\{SearchResults\}[^>]*emptyText=\$\{FIND_EMPTY\}/);
+  assert.match(form, /<\$\{SearchResults\}[^>]*emptyText=\$\{findEmpty\(\)\}/);
   assert.doesNotMatch(form, /lookupGroups\(|<\$\{LookupRow\}/);
 });
 

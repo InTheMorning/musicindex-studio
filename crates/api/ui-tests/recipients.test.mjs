@@ -5,7 +5,7 @@ import {
   isFee,
   recipientRow, rowLines, placesText, useRow, outcomeText, causeText, blockedText,
   initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, setAfterWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError, requiredWritePending, pendingWriteDependencies,
-  walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, CUSTOM_KEY_HINT, shareParts, percentages, feeLine, percentText, startSplits,
+  walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, customKeyHint, shareParts, percentages, feeLine, percentText, startSplits,
 } from '../ui/recipients.js';
 import { memberLine } from '../ui/people.js';
 import { shownSource } from './shown.mjs';
@@ -227,8 +227,8 @@ const wallet = {
 test('a wallet of two addresses gives its title, row and lines', () => {
   assert.equal(recipientTitle(wallet), 'No name');
   assert.deepEqual(addressLines(wallet), [
-    { label: 'LNURL address', address: 'tj@getalby.com', account: null },
-    { label: 'Node address', address: '02ab12cd34ef5678', account: '01abc' }],
+    { label: 'LNURL address', type: 'lnaddress', address: 'tj@getalby.com', account: null },
+    { label: 'Node address', type: 'node', address: '02ab12cd34ef5678', account: '01abc' }],
   'ADR 0207 item 41: the header shows the full key and the account.');
   assert.equal(lnaddressOf(wallet), 'tj@getalby.com');
   assert.equal(nodeOf(wallet), '02ab12cd34ef5678');
@@ -267,7 +267,7 @@ test('a wallet puts paid addresses first and names an unused Lightning address',
     'Can use free@example.com',
   ], 'ADR 0290 items 11 to 13: sort paid members first and label unused Lightning addresses. Fix membersOf and memberText.');
   assert.deepEqual(addressLines(entry), [
-    { label: 'LNURL address', address: 'paid@example.com', account: null, suffix: ' · 1 feed pays this' },
+    { label: 'LNURL address', type: 'lnaddress', address: 'paid@example.com', account: null, suffix: ' · 1 feed pays this' },
     { label: 'fountain.fm node', address: '02paid', account: null, suffix: ' · 7 feeds pay this' },
     { label: 'Can use', address: 'free@example.com', account: null },
   ], 'ADR 0290 items 11 to 14: use the same order and count text in the wallet page head. Fix addressLines.');
@@ -321,7 +321,7 @@ test('the operation form starts at the member of the wallet with the type of the
 test('an entry with no addresses gives one line', () => {
   const entry = { name: null, address: '03cd', recipient_type: 'node' };
   assert.equal(recipientTitle(entry), '03cd');
-  assert.deepEqual(addressLines(entry), [{ label: 'Node address', address: '03cd', account: null }]);
+  assert.deepEqual(addressLines(entry), [{ label: 'Node address', type: 'node', address: '03cd', account: null }]);
   assert.equal(lnaddressOf(entry), null);
   assert.equal(nodeOf(entry), null);
 });
@@ -375,7 +375,7 @@ test('the address lines of a row and of a header are one function (ADR 0203 item
 
 test('the type menu of a wallet sheet gives Node Address and LNURL Address (ADR 0203 item 82)', () => {
   assert.deepEqual(WALLET_TYPES, [['lnaddress', 'LNURL Address'], ['node', 'Node Address']]);
-  assert.equal(CUSTOM_KEY_HINT, 'Most wallets do not need it. Copy it from your wallet when it gives one.');
+  assert.equal(customKeyHint(), 'Most wallets do not need it. Copy it from your wallet when it gives one.');
 });
 
 test('the page of a wallet has the five operations, the last one destructive (ADR 0203 item 74)', () => {
@@ -533,7 +533,7 @@ test('split display accepts decimal text only, and a recipient with no split has
 test('the copy sheet explains the first recipient split', async () => {
   const { copyRecipientNote, startSplits } = await import('../ui/recipients.js');
   assert.equal(startSplits([], [{ split: '' }])[0].split, '100');
-  assert.match(copyRecipientNote, /empty block.*100/);
+  assert.match(copyRecipientNote(), /empty block.*100/);
 });
 
 test('a new person feed writes first and a failure holds the other writes', () => {

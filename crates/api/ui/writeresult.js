@@ -1,4 +1,4 @@
-import { isPodcast } from './shell.js';
+import { isPodcast, roleWord } from './shell.js';
 import { feedWord } from './people.js';
 import { t } from './text.js';
 
@@ -96,8 +96,8 @@ export function typeWord(feed) {
   if (medium === 'musicl') return 'Playlist';
   if (isPodcast(feed)) return 'Podcast';
   if (medium === 'publisher') {
-    const word = feedWord(feed);
-    return word.charAt(0).toUpperCase() + word.slice(1);
+    const role = feedWord(feed);
+    return role === 'feed' ? 'Feed' : roleWord(role);
   }
   return 'Feed';
 }

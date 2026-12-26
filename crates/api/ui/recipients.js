@@ -5,7 +5,7 @@
 
 import { shortKey } from './nostrkey.js';
 import { typeWord } from './writeresult.js';
-import { decimal, t } from './text.js';
+import { decimal, nameList, t } from './text.js';
 import { closedNodeWarning, memberLine, memberText, withFee, reviewLabel, checkedIds, payeesWithNoPerson } from './people.js';
 
 // Run due Lightning address lookups after the page reads the cached recipients (ADR 0201).
@@ -17,8 +17,6 @@ export async function refreshLookups(api) {
     return false;
   }
 }
-
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // ---- Shares and percentages ----
 // A split is a number of shares, not a percentage. Each recipient gets its
@@ -55,10 +53,11 @@ export const shares = (r) => {
 // the raw share. A fee part also has the word "fee". A part with no valid
 // share, such as the only recipient of a block, shows no share.
 export function partDetail(part) {
-  const notes = [];
-  if (part.share !== null && part.share !== undefined) notes.push(`share ${part.share}`);
-  if (part.fee) notes.push('fee');
-  return `${part.name} ${percentText(part.percent)}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+  const values = { name: part.name, percent: percentText(part.percent) };
+  if (part.share === null || part.share === undefined) return part.fee ? t('recipients-part-fee', values) : t('recipients-part', values);
+  // A split is text, as the feed gives it, with no digit groups.
+  const share = String(part.share);
+  return part.fee ? t('recipients-part-share-fee', { ...values, share }) : t('recipients-part-share', { ...values, share });
 }
 
 // The recipients of an add, with their start splits. An add to an empty block
@@ -124,11 +123,10 @@ export function setPercent(recipients, index, percent) {
 export function feeLine(recipients) {
   const percent = percentages(recipients);
   const fees = recipients
-    .map((r, i) => (isFee(r) ? `${r.name || r.address || 'Recipient'} ${percentText(percent[i])}` : null))
+    .map((r, i) => (isFee(r) ? t('recipients-part', { name: r.name || r.address || t('recipients-recipient'), percent: percentText(percent[i]) }) : null))
     .filter((text) => text !== null);
   if (fees.length === 0) return null;
-  const it = fees.length === 1 ? 'The fee comes' : 'The fees come';
-  return `${fees.length === 1 ? 'Fee' : 'Fees'}: ${fees.join(', ')}. ${it} out of the payment, not on top of it.`;
+  return t('recipients-fee-line', { count: fees.length, fees: fees.join(', ') });
 }
 
 // The parts of the share bar (ADR 0133). "Other" holds at most MAX_OTHER
@@ -159,7 +157,7 @@ export function shareParts(recipients) {
   const shown = parts.filter((p) => named.has(p));
   const other = parts.filter((p) => !named.has(p));
   if (other.length > 0) {
-    shown.push({ name: `${other.length} others`, percent: other.reduce((sum, p) => sum + p.percent, 0), other: true, members: other });
+    shown.push({ name: t('recipients-others', { count: other.length }), percent: other.reduce((sum, p) => sum + p.percent, 0), other: true, members: other });
   }
   return { all: parts, shown, legend: shareLegend(parts, shown) };
 }
@@ -276,14 +274,17 @@ export function startType(entry, kind) {
 // The value of the option "Other address" of the suggestion menu.
 export const OTHER_ADDRESS = '';
 
-const SOURCE_TEXTS = { collection: 'in your feeds', nostr: 'in a Nostr profile', provider: 'at the node provider' };
+const SOURCE_TEXTS = {
+  get collection() { return t('recipients-in-your-feeds'); },
+  get nostr() { return t('recipients-in-a-nostr-profile'); },
+  get provider() { return t('recipients-at-the-node-provider'); },
+};
 
 // The hint of a suggestion: where Studio found it.
 function sourceHint(sources) {
   const from = (sources || []).map((k) => SOURCE_TEXTS[k]).filter(Boolean);
   if (from.length === 0) return t('recipients-this-address-pays-the-same');
-  const text = from.length === 1 ? from[0] : `${from.slice(0, -1).join(', ')} and ${from[from.length - 1]}`;
-  return `Studio found this address ${text}. It pays the same wallet.`;
+  return t('recipients-studio-found-this-address', { sources: nameList(from) });
 }
 
 // The Lightning address field of the sheet "Use the Lightning address"
@@ -308,7 +309,7 @@ export function suggestionField(suggestions) {
 // The hint of a Lightning address that has no keysend data.
 export function lookupHint(address) {
   const domain = (address || '').split('@').slice(1).join('@');
-  return `Studio found no payment details for this address at ${domain}. Some apps cannot pay it.`;
+  return t('recipients-no-payment-details', { domain });
 }
 
 // Round the shortest decimal text of the percentage. A half rounds up.
@@ -330,7 +331,7 @@ export function recipientRow(recipient) {
   const unusedSaved = !(recipient.feeds > 0) && recipient.saved_id != null;
   return {
     title: recipientTitle(recipient),
-    count: unusedSaved ? t('recipients-saved-not-used') : plural(recipient.feeds || 0, 'feed', 'feeds'),
+    count: unusedSaved ? t('recipients-saved-not-used') : t('recipients-count-feeds', { count: recipient.feeds || 0 }),
     lines: rowLines(recipient),
     warning: closedNodeWarning(membersOf(recipient).find((m) => m.node_closed === true) || {}),
   };
@@ -341,8 +342,8 @@ export function recipientRow(recipient) {
 export function placesText(use) {
   const parts = [];
   if (use.channel) parts.push(t('recipients-channel'));
-  if (use.items > 0) parts.push(plural(use.items, 'track', 'tracks'));
-  if (use.live_items > 0) parts.push(plural(use.live_items, 'live item', 'live items'));
+  if (use.items > 0) parts.push(t('recipients-count-tracks', { count: use.items }));
+  if (use.live_items > 0) parts.push(t('recipients-count-live-items', { count: use.live_items }));
   return parts.join(' · ');
 }
 
@@ -352,7 +353,7 @@ export function useRow(use) {
   const places = placesText(use);
   return {
     title: use.title && use.title.trim() !== '' ? use.title : t('recipients-untitled-feed'),
-    text: use.writable ? places : `${places} · Read-only`,
+    text: use.writable ? places : `${places} · ${t('recipients-read-only')}`,
   };
 }
 
@@ -375,7 +376,7 @@ const CAUSES = {
 export function causeText(cause) {
   const value = cause && cause.cause;
   if (value === 'cannot_start') {
-    return cause.reason ? `Studio cannot start the change: ${cause.reason}` : t('recipients-studio-cannot-start-the-change-2');
+    return cause.reason ? t('recipients-studio-cannot-start-the-change-reason', { reason: cause.reason }) : t('recipients-studio-cannot-start-the-change-2');
   }
   return CAUSES[value] || t('recipients-studio-did-not-change-this');
 }
@@ -386,13 +387,13 @@ export function outcomeText(outcome, operation) {
   if (outcome && outcome.outcome === 'changed' && operation && operation.kind === 'move_releases') {
     const parts = [];
     if (outcome.channel) parts.push(t('recipients-feed-file'));
-    if (outcome.items > 0) parts.push(plural(outcome.items, 'file', 'files'));
-    return { changed: true, text: `Moves · ${parts.join(' · ')}` };
+    if (outcome.items > 0) parts.push(t('recipients-count-files', { count: outcome.items }));
+    return { changed: true, text: `${t('recipients-moves')} · ${parts.join(' · ')}` };
   }
   if (outcome && outcome.outcome === 'changed') {
-    return { changed: true, text: `Changed · ${placesText(outcome)}` };
+    return { changed: true, text: `${t('recipients-changed')} · ${placesText(outcome)}` };
   }
-  return { changed: false, text: `Not changed · ${causeText(outcome && outcome.cause)}` };
+  return { changed: false, text: `${t('recipients-not-changed')} · ${causeText(outcome && outcome.cause)}` };
 }
 
 const BLOCKED = {
@@ -407,15 +408,19 @@ export function blockedText(blocked) {
 
 // The line under the title of the review.
 export function operationLine(operation, recipientName) {
-  const who = recipientName || 'the recipient';
+  // `named` selects "the recipient" for a recipient with no name.
+  const who = { named: recipientName ? 'yes' : 'no', who: recipientName || '' };
   switch (operation && operation.kind) {
-    case 'move_releases': if (operation.from != null && operation.from === operation.to) return `Give the feeds the public address ${operation.to_name} in place of ${operation.from_name}. The files stay at their paths.`;
-      return `Move the releases from ${operation.from_name} to ${operation.to_name}. The old files stay until you review their deletion.`;
-    case 'change_address': return `Change the address of ${who} to ${operation.address}.`;
-    case 'rename': return `Rename ${who} to ${operation.name}.`;
-    case 'remove': return `Remove ${who}.`;
-    case 'add': return `Add ${who} with ${percentText(operation.percent)}.`;
-    case 'use_lnaddress': return `Studio replaces the node key of ${who} with ${operation.address} in the selected feeds.`;
+    case 'move_releases': {
+      const names = { from: operation.from_name, to: operation.to_name };
+      return operation.from != null && operation.from === operation.to
+        ? t('recipients-give-the-feeds-the-address', names) : t('recipients-move-the-releases', names);
+    }
+    case 'change_address': return t('recipients-change-the-address-of', { ...who, address: operation.address });
+    case 'rename': return t('recipients-rename-to', { ...who, name: operation.name });
+    case 'remove': return t('recipients-remove-recipient', who);
+    case 'add': return t('recipients-add-with', { ...who, percent: percentText(operation.percent) });
+    case 'use_lnaddress': return t('recipients-replaces-the-node-key', { ...who, address: operation.address });
     default: return '';
   }
 }
@@ -528,7 +533,7 @@ export function retryStatuses(statuses) {
 }
 
 export function writeLabel(count) {
-  return `Write ${plural(count, 'Feed', 'Feeds')}`;
+  return t('recipients-write-feeds', { count });
 }
 
 // The change set after a write. `read` gets it from the API. The core closes
@@ -575,7 +580,12 @@ export function walletActions(entry) {
 }
 
 // The menu of the type of an address (ADR 0203 item 82).
-export const WALLET_TYPES = [['lnaddress', 'LNURL Address'], ['node', 'Node Address']];
+// The label of a pair is a getter, so that no text is read when the module loads.
+const walletType = (type, label) => Object.defineProperty([type], 1, { enumerable: true, get: label });
+export const WALLET_TYPES = [
+  walletType('lnaddress', () => t('recipients-lnurl-address-type')),
+  walletType('node', () => t('recipients-node-address-type')),
+];
 
 const LNURL_ADDRESS = /^[^@\s/]+@[^@\s/]+$/;
 export const NODE_ADDRESS = /^[0-9a-fA-F]{66}$/;
@@ -594,9 +604,9 @@ export function addressProblem(type, address) {
 }
 
 // The hint of the custom key (ADR 0203 item 82).
-export const CUSTOM_KEY_HINT = 'Most wallets do not need it. Copy it from your wallet when it gives one.';
+export const customKeyHint = () => t('recipients-most-wallets-do-not-need-it');
 
-export const removeWalletHint = (title) => `Studio removes ${title} from each value block of the selected feeds. Studio changes the splits of the other recipients, and their total does not change.`;
+export const removeWalletHint = (title) => t('recipients-studio-removes-from-each', { title });
 
 // The rows of the feeds that use a wallet, from `POST /recipients/uses`.
 // Each row starts selected (ADR 0203 item 74).
@@ -617,7 +627,7 @@ export function walletSheet(kind, uses) {
   const rows = kind === 'add' ? [] : walletFeedRows(kind === 'use_lnaddress' ? list.filter((use) => use.node) : list);
   const alreadyPaying = kind === 'use_lnaddress' ? list.filter((use) => !use.node).length : 0;
   const note = alreadyPaying > 0
-    ? `${alreadyPaying} ${alreadyPaying === 1 ? 'feed pays' : 'feeds pay'} this address already.`
+    ? t('recipients-feeds-pay-already', { count: alreadyPaying })
     : undefined;
   return { title: WALLET_TITLES[kind], rows, button: reviewLabel(checkedIds(rows).length), ...(note ? { note } : {}) };
 }
@@ -705,8 +715,8 @@ export function walletSheetReady(kind, fields, ids) {
 
 // ---- A payee with no person (ADR 0203 item 80, task 075c) ----
 
-export const PERSON_SECTION_TITLE = 'Add to a Person';
-export const PERSON_SECTION_LINE = 'Keep this wallet with a person, new or one that you have.';
+export const personSectionTitle = () => t('recipients-add-to-a-person');
+export const personSectionLine = () => t('recipients-keep-this-wallet-with-a-person');
 
 // The body of `POST /people/{id}/wallets` for a payee: its first member, the
 // Lightning address first. The core finds the wallet of the key.
@@ -760,4 +770,4 @@ export function addWalletSections(recipients) {
   ];
 }
 
-export const copyRecipientNote = 'The percent is the share in the source. One recipient copied into an empty block starts at 100.';
+export const copyRecipientNote = () => t('recipients-the-percent-is-the-share');

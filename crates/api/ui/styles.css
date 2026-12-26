@@ -3128,6 +3128,11 @@ span.row-preview .mark {
   .row-menu-icon { display: block; }
   .row-menu-text { display: none; }
 }
+/* In a wider window, the group beside the sidebar can also be narrow. */
+@container (max-width: 559px) {
+  .address-row:not(:has(> .row-menu-wrap)) { flex-wrap: wrap; }
+  .address-row:not(:has(> .row-menu-wrap)) > .text { flex: 1 1 100%; }
+}
 .copy-button { flex: none; color: var(--muted); }
 /* The version line of Settings (musicindex ADR 0083 R-VERSION-4). In a
    narrow window, the line breaks into two lines. */

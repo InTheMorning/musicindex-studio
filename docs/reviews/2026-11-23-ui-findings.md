@@ -3302,3 +3302,24 @@ French page can show the name of the first group for an "Editor" of the group "V
 
 No user sees this fault now, because the page has only English texts. The correction gives the group with each role.
 Do it before the first French page file.
+
+### Finding 243: a picture address shows one letter on each line
+
+Found on 2026-12-26 in the walk of task 381. Status: corrected on 2026-12-26.
+
+On the page of a person, a picture row has three buttons. In a window 761 px wide, the buttons took the full width of the
+row. Thus the address and "Added in Studio" had one letter on each line. A website row had the same fault.
+
+Cause: the buttons went to their own line only in a window of 760 px or less. The sidebar makes the row narrow in a wider
+window also.
+
+Correction: in a group narrower than 560 px, the buttons of an address row go below the text. The walk examined the page at
+390, 761, 1000 and 1280 px. The other rows with two or more buttons do not have the fault.
+
+### Finding 244: a long role cuts the name of the person in a credit row
+
+Found on 2026-12-26 in the walk of task 381. Status: open.
+
+At 390 px, the row of a credit shows the name "Mara Quill" as "Mara…". The role and the group take the width.
+The fault occurs in English and in French. The form of the open row shows the full name.
+A possible correction makes the role line shorter before the name.

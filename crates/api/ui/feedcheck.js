@@ -38,10 +38,8 @@ export const COPY_SHEET_TEXT = {
 // The texts of the sheet of **Show the Ways** (ADR 0175 item 5).
 export const WAYS_SHEET_TEXT = {
   get title() { return t('feedcheck-music-index-has-another-address'); },
-  get lead() { return t('feedcheck-music-index-reads-this-feed'); },
-  get noPointer() { return t('feedcheck-studio-does-not-put-a'); },
   ways: [
-    { get title() { return t('feedcheck-a-redirect-at-the-old'); }, get text() { return t('feedcheck-ask-the-old-host-for'); } },
+    { get title() { return t('feedcheck-a-redirect-at-the-old'); } },
     { get title() { return t('feedcheck-a-request-to-the-operator'); }, get text() { return t('feedcheck-send-the-two-addresses-and'); } },
   ],
 };

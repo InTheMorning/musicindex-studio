@@ -1237,6 +1237,143 @@ duration-the-feed-has-the-duration = The feed has the duration “{ $duration }�
 
 ## editor.js
 
+editor-studio-deletes-files = Studio deletes { $files ->
+        [one] { $files } file
+       *[other] { $files } files
+    }. { $stays ->
+        [one] { $stays } file stays
+       *[other] { $stays } files stay
+    }: { $pointers ->
+        [one] { $pointers } pointer file
+       *[other] { $pointers } pointer files
+    }, and { $used ->
+        [one] { $used } file that another feed uses
+       *[other] { $used } files that another feed uses
+    }.
+editor-show-the-files = Show the files ({ $count })
+editor-links-to-this-feed = “{ $title }” links to this feed.
+editor-type-the-title-of-the = Type the title of the feed: { $title }
+# `$name` is `none` when the feed has no title.
+editor-studio-cannot-change-page =
+    { $name ->
+        [none] Studio cannot change this page. It is read-only.
+       *[given] Studio cannot change { $title }. It is read-only.
+    }
+# `$name` is `none` when the feed has no title.
+editor-page-has-changes-to-write =
+    { $name ->
+        [none] This page has changes to write. Write or discard them first.
+       *[given] { $title } has changes to write. Write or discard them first.
+    }
+editor-release-count =
+    { $count ->
+        [one] { $count } release
+       *[other] { $count } releases
+    }
+editor-no-release-on-music-index = No release on Music Index has this name.
+editor-on-this-page = On this page
+editor-the-rss-image-tag = The RSS image tag has a different address: <address>{ $url }</address>. A write gives it the address of this field.
+editor-lock-owner-email = Lock owner email: { $email }
+editor-rules-for-one-platform = Rules for one platform: { $platforms }
+editor-hide-from = Hide from <platform>{ $platform }</platform>
+editor-artist = Artist
+editor-author = Author
+editor-drag = Drag { $title }
+editor-more-for = More for { $title }
+editor-add-name = Add { $name }
+editor-this-track = this track
+editor-no-purpose = No purpose
+editor-studio-cannot-read-this-image = Studio cannot read this image. Type the dimensions.
+editor-a-short-text-for-people = A short text for people who cannot see the image.
+editor-purpose = Purpose
+editor-other-purpose-in-the-feed = Other purpose in the feed: <code>{ $tokens }</code>. Studio keeps it.
+editor-width = Width
+editor-height = Height
+editor-ratio = Ratio
+editor-type = Type
+editor-for-example-image-png = For example image/png.
+editor-this-image = this image
+editor-new-lyrics-file = New lyrics file
+editor-lyrics-file-address = Lyrics file address
+editor-captions = Captions
+editor-these-are-captions = These are captions
+editor-apps-show-the-lines = Apps show the lines at their times while the track plays. Use this for a timed file: .srt or .vtt.
+editor-this-lyrics-file = this lyrics file
+# `$disc` is `none` when the track has no disc.
+editor-track-and-disc =
+    { $disc ->
+        [none] Track { $track }
+       *[given] Track { $track } · Disc { $name }
+    }
+editor-studio-writes-this-as-season = Studio writes this as <code>podcast:season</code>. The Podcasting 2.0 namespace defines it for the seasons of a podcast, so apps can show it as a season.
+editor-artwork-of = Artwork of { $name }
+editor-track-of = Track { $number } of { $count }
+editor-this-content-link = this content link
+editor-live-value-address = Live value address { $address }
+editor-remove-the-grant-of = Remove the grant of { $name }
+editor-live-value-address-of-app = Live value address: { $address }
+editor-use-name = Use { $name }
+editor-studio-also-changed-the-draft = Studio also changed the draft of { $title }. Open it to examine and write it.
+editor-close-the-notice-about = Close the notice about { $title }
+editor-select-the-role-of-this = Select the role of this feed first.
+editor-roles-on = Roles on { $title }
+editor-address-has-a-space = Address has a space. { $address }
+editor-ask-to-confirm-name = Ask to Confirm: { $title }
+editor-downloading-percent = Downloading { $percent }%
+editor-size-of-size = { $done } of { $total }
+editor-copy-count =
+    { $count ->
+        [one] { $count } copy
+       *[other] { $count } copies
+    }
+# `$feed` is the size that the feed gives, and `$file` is the size of the file.
+editor-the-feed-gives-size = The feed gives { $feed }. The file is { $file }.
+editor-copy-to-pending = Copy to { $host } pending
+editor-copy-to = Copy to { $host }
+editor-select-file-again = Select { $path } again
+editor-adding-percent = Adding… { $percent }%
+editor-pointer-to-the-new-address = Pointer to the new address
+editor-the-feed-file = The feed file
+editor-remove-it-from-the-feed = Remove it from the feed first
+editor-new-file = New file: <path>{ $path }</path> ({ $size })
+editor-missing-file = Missing: <path>{ $path }</path>
+editor-changed-file = Changed: <path>{ $path }</path> ({ $size })
+editor-changed-file-was = Changed: <path>{ $path }</path> ({ $size }, was { $was })
+editor-move-release = Move { $title }
+editor-this-release = This Release
+editor-label-and-value = { $label }: <value>{ $value }</value>
+editor-move-all-releases-from = Move All Releases from { $host }
+editor-new-folder-in = New folder in { $folder }
+editor-in-folder = In { $folder }
+# `$at` and `$before` are `url` when Studio knows the address.
+editor-the-feed-moves-to =
+    { $at ->
+        [none] The feed moves to { $host } when you write.
+       *[url] The feed moves to { $host } when you write, at <url>{ $url }</url>.
+    } { $before ->
+        [none] The address from before gets { $method ->
+            [redirect] a redirect
+           *[pointer] a pointer file
+        }.
+       *[url] The address from before, <from>{ $from }</from>, gets { $method ->
+            [redirect] a redirect
+           *[pointer] a pointer file
+        }.
+    }
+editor-the-feed-file-names = The feed file names the new feed address <address>{ $url }</address>.
+editor-downloading-files =
+    { $count ->
+        [one] Downloading { $count } file…
+       *[other] Downloading { $count } files…
+    }
+editor-files-not-in-the-library =
+    { $count ->
+        [one] { $count } file is not in the library ({ $size }).
+       *[other] { $count } files are not in the library ({ $size }).
+    }
+editor-music-index-reads-this-feed = Music Index reads this feed at <address>{ $url }</address>. Studio does not put a pointer file at that address. Use one of these ways.
+editor-ask-the-old-host-for = Ask the old host for an HTTP 301 redirect from the old address to <address>{ $url }</address>.
+editor-feed-check-of = Feed Check: { $title }
 editor-use = Use
 editor-from-people = From People
 editor-remove = Remove
@@ -1729,6 +1866,88 @@ editor-studio-could-not-save-the-change = Studio could not save the change.
 editor-your-release-folder-has-a = Your release folder has a copy of this feed that Studio wrote and you did not upload. The hosted file is different.
 editor-keep-my-copy = Keep My Copy
 editor-use-the-hosted-file = Use the Hosted File
+editor-this-is-not-a-full = This is not a full web address. Start it with https://.
+editor-use-value = Use { $value }
+editor-position-of-name = Position of { $name }
+editor-remove-name = Remove { $name }
+editor-move-up-name = Move Up: { $name }
+editor-move-down-name = Move Down: { $name }
+editor-fill-the-form-from-a = Fill the form from a feed.
+editor-fill-empty-fields-and-review = Fill empty fields and review other values.
+editor-fill-the-address-from-the = Fill the address from the website of a feed.
+editor-credit = Credit
+editor-support-link = Support link
+editor-use-the-nostr-key-value = Use the Nostr key { $key }
+# A name that replaces an empty name, for example in "Remove this person".
+editor-this-person = this person
+editor-this-support-link = this support link
+editor-this-feed = this feed
+editor-confirmed-at = Confirmed at <domain>{ $domain }</domain>
+# The accessible name of a button of a file field. $button is the text of the button.
+editor-button-of-field =
+    { $button }: { $field ->
+        [cover] the cover image
+        [track-image] the track image
+        [live-image] the image of the show
+        [track-audio] the audio file
+        [lyrics] the lyrics file
+       *[artwork] the image
+    }
+editor-choose-field =
+    Choose… { $field ->
+        [cover] the cover image
+        [track-image] the track image
+        [live-image] the image of the show
+        [track-audio] the audio file
+        [lyrics] the lyrics file
+       *[artwork] the image
+    }
+editor-sending-percent = Sending… { $percent }%
+editor-was-address = Was: <code>{ $address }</code>
+editor-studio-converts-this-wav-file = Studio converts this WAV file to MP3 and FLAC. Each app plays the MP3 file. An app that offers a choice can also play the lossless FLAC file.
+editor-studio-makes-an-mp3-file = Studio makes an MP3 file from this FLAC file. Each app plays the MP3 file. An app that offers a choice can also play the lossless FLAC file.
+editor-apple-podcasts-asks-for-jpeg = Apple Podcasts asks for JPEG or PNG art. Other apps show this GIF image.
+editor-on-the-file-host-already = On the file host already
+editor-try-again-name = Try again: { $name }
+editor-progress-of-name = Progress of { $name }
+editor-standard-plays-in-each-app = Standard: plays in each app
+editor-track-file = Track file
+editor-add-count-tracks =
+    { $count ->
+        [one] + Add { $count } Track
+       *[other] + Add { $count } Tracks
+    }
+editor-your-edit-value = Your edit: { $value }
+editor-hosted-file-value = Hosted file: { $value }
+editor-redirects-to = Redirects to <address>{ $url }</address>
+editor-the-feed-names-self = The feed names <self>{ $selfUrl }</self>. Its address is <draft>{ $draftUrl }</draft>.
+editor-file-operations = File operations ({ $count })
+editor-the-release-is-written = The release is written. Its address is now in “{ $title }”, so “{ $title }” has a new change. Open it and select <strong>{ editor-review }</strong>.
+editor-open-title = Open { $title }
+editor-examine-the-changes-again = Examine the changes again.
+editor-title-also-changed = { $title } also changed.
+editor-load-the-draft-again-to = Load the draft again to continue. Studio then discards the changes that this window made since the last save.
+editor-title-and-text = <strong>{ $title }:</strong> { $text }
+# A level such as "Warning" and a text of one row of Review.
+editor-level-line = { $level }: { $text }
+editor-old-address = Old address: <code>{ $address }</code>
+editor-the-old-files-stay-on = <strong>The old files stay on { $name }.</strong> Studio cannot change or delete them. If { $name } can replace a file, save the pointer file and upload it in place of the old feed file. The pointer file tells apps the new address.
+# A name that replaces the name of a file host that Studio does not find.
+editor-file-host-2 = file host
+editor-count-files =
+    { $count ->
+        [one] { $count } file
+       *[other] { $count } files
+    }
+editor-of-match = { $matched } of { $count } match
+editor-upload-status =
+    { $status ->
+        [accepted] accepted
+       *[checked] checked
+    }
+editor-old-audio-file = Old audio file: <address>{ $address }</address>
+editor-before-each-write = Before each write, Studio keeps the file that the write replaces.
+editor-before-each-write-draft = Before each write, Studio keeps the file that the write replaces. To go back, put an earlier version in the draft, examine the changes and write them.
 
 ## errors.js
 
@@ -1798,10 +2017,7 @@ feedcheck-a-copy-pays-other-people = A Copy Pays Other People
 feedcheck-music-index-has-a-copy = Music Index has a copy of this feed at a different address. The copy has the same GUID, and its payments go to other people.
 feedcheck-only-the-operator-of-music = Only the operator of Music Index can remove the copy. Studio does not send this report. Copy it and send it to the operator.
 feedcheck-music-index-has-another-address = Music Index Has Another Address
-feedcheck-music-index-reads-this-feed = Music Index reads this feed at
-feedcheck-studio-does-not-put-a = Studio does not put a pointer file at that address. Use one of these ways.
 feedcheck-a-redirect-at-the-old = A redirect at the old host
-feedcheck-ask-the-old-host-for = Ask the old host for an HTTP 301 redirect from the old address to
 feedcheck-a-request-to-the-operator = A request to the operator of Music Index
 feedcheck-send-the-two-addresses-and = Send the two addresses and the GUID to the operator of Music Index.
 feedcheck-upload-the-file = Upload the File

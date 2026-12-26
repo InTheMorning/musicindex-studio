@@ -9,7 +9,7 @@ When a check passes, record the result in its owner and remove the item here in 
 ## State On 2026-12-21
 
 - On 2026-12-23, the main session deleted the files of the closed tasks. It put each open human check of these tasks in this list.
-- The tag `v0.1.0-rc.43` is on `f415404`, and the operator deployed it on the server on 2026-12-20. Thus each server check below can run now.
+- On 2026-12-26, three UI files of the server were equal to the files of the tag `v0.1.0-rc.45`. Thus the server runs rc.45, and Server items 1 to 25 can run now. Items 26 to 28 need rc.46.
 - On 2026-12-21, a review of the documents added the open checks of tasks 318, 323 to 325, 333, 335, 336, 357 and 358 and of the candidates rc.41 and rc.43. Their owners gave these checks as open, and this list did not have them.
 - On 2026-12-11, the agent compared the older human tests with the current UI and the later records. The section "Older Checks" gives the result. Eight of the older steps needed no person. The agent did them on the same day, and each one passed ([agent checks of the older steps](../reviews/2026-12-11-agent-checks-of-older-steps.md)).
 - On the same day, the agent closed the check of task 308 and the Blossom part of task 310 ([agent checks of tasks 308 and 310](../reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)). The agent also tried Server items 6 to 9 in an iOS simulator. The simulator could not connect to the test server, so these items stay open for the iPhone.
@@ -139,6 +139,12 @@ When a check passes, record the result in its owner and remove the item here in 
     - Change a field. **Undo**, **Redo** and the draft status show. Open **⋯** and select **Versions**. The sheet "Earlier versions" opens.
     - After the week, decide if this bar stays for all users or if the trial goes.
     - Owner: [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) item 37.
+26. rc.46 step 1 (after the deploy): sign in to the server and open Overview. The collection opens with no error, and each release is there.
+    - Owner: [the checks of rc.46](../reviews/2026-12-26-rc46-checks.md).
+27. rc.46 step 2 (task 319, after the deploy): make a person feed on a real file host, and examine it on Music Index.
+    - Owner: [the checks of rc.46](../reviews/2026-12-26-rc46-checks.md) and [task 319](../tasks/studio-v1-task-319-a-person-feed-from-the-page-of-a-person.md).
+28. rc.46 step 3 (task 369, after the deploy): add a release of a different owner to an artist page, and examine the link in the Inbox.
+    - Owner: [the checks of rc.46](../reviews/2026-12-26-rc46-checks.md) and [task 369](../tasks/studio-v1-task-369-a-one-way-link-to-a-release-on-music-index.md).
 
 ## Outside Services
 
@@ -196,6 +202,7 @@ These checks need a device that the operator does not have:
 - Android.
 - A second Apple device.
 - macOS and Windows installers.
+- Finding 240 on macOS and Windows: press Escape at the question "Keep Studio running in the tray?". Studio must stay open. Owner: [the UI findings](../reviews/2026-11-23-ui-findings.md).
 
 This check needs an account that the operator does not have:
 

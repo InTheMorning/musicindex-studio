@@ -100,6 +100,9 @@
 // findings of this run to ui-gate.json in the out dir. After the last case of a
 // walk, tools/ui-gate-merge.mjs reads these files and names each baseline entry
 // that no case found.
+// The script also writes the shown texts and names of each checked page and
+// sheet to ui-texts.json, from the accessibility tree. Compare this file with
+// the file of an earlier run to find a changed text (musicindex ADR 0162).
 // The script prints each result and each console error. It exits with status 1
 // when the fit check has a finding, after the last step and its screenshot.
 // DRIVE_UI_PORT sets the DevTools port. The default is 9333.
@@ -140,22 +143,56 @@ await new Promise((r) => ws.addEventListener('open', r));
 let id = 0;
 const pending = new Map();
 const logs = [];
+// The API requests that have no answer yet. An event stream has no end, so it
+// does not count. The checks of all feeds after the start also do not count.
+const background = /\/api\/v1\/(inbox\/refresh|feeds\/\d+\/outside)$/;
+const openRequests = new Map();
 ws.addEventListener('message', (m) => {
   const msg = JSON.parse(m.data);
   if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
   if (msg.method === 'Runtime.exceptionThrown') logs.push('EXCEPTION ' + JSON.stringify(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
   if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') logs.push('CONSOLE ' + msg.params.args.map((a) => a.value || a.description).join(' '));
+  if (msg.method === 'Network.requestWillBeSent' && msg.params.type !== 'EventSource' && msg.params.request.url.includes('/api/') && !background.test(msg.params.request.url)) openRequests.set(msg.params.requestId, msg.params.request.url);
+  if (msg.method === 'Network.loadingFinished' || msg.method === 'Network.loadingFailed') openRequests.delete(msg.params.requestId);
   if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') logs.push('LOG ' + msg.params.entry.text + (msg.params.entry.url ? ' ' + msg.params.entry.url.replace(/[#?].*$/, '') : ''));
 });
 const send = (method, params = {}) => new Promise((r) => { const n = ++id; pending.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
 await send('Runtime.enable');
 await send('Log.enable');
 await send('Page.enable');
+await send('Network.enable');
 await send('Accessibility.enable');
 const evaluate = async (expression) => {
   const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
   if (r.result.exceptionDetails) throw new Error(expression + ' -> ' + JSON.stringify(r.result.exceptionDetails));
   return r.result.result.value;
+};
+// Load an address. A busy computer can need some seconds, and the storage of
+// the page has no access before the page is there.
+const load = async (address) => {
+  await send('Page.navigate', { url: 'about:blank' });
+  openRequests.clear();
+  await send('Page.navigate', { url: address });
+  await pageReady();
+};
+const pageReady = async () => {
+  for (const start = Date.now(); ; await sleep(50)) {
+    if (await evaluate(`location.protocol.startsWith('http') && document.readyState === 'complete' && Boolean(document.body?.innerText.trim())`)) return;
+    if (Date.now() - start > 30000) throw new Error('The page did not load in 30 s.');
+  }
+};
+// Wait until the page has no open API request for 300 ms, at most 20 seconds
+// (ADR 0376 item 145). A check of a page that still loads proves nothing.
+const waitForAnswers = async (place) => {
+  let quiet = Date.now();
+  for (const start = quiet; Date.now() - quiet < 300; await sleep(50)) {
+    if (!openRequests.size) continue;
+    quiet = Date.now();
+    if (quiet - start > 20000) {
+      console.log(`slow page: ${place} waits for ${[...openRequests.values()].map((url) => url.replace(/^.*\/api\//, '/')).join(', ')}`);
+      return;
+    }
+  }
 };
 const shot = async (name) => {
   const r = await send('Page.captureScreenshot', { format: 'png' });
@@ -348,10 +385,13 @@ const uiGate = [];
 // place and width, and one time for each place and width where it shows.
 const uiCounts = new Map();
 const uiReport = [];
+const uiTexts = {};
 const uiKey = (f) => f.fault === 'axe' ? `axe:${f.rule}:${f.report ? 'report' : 'fault'}` : f.fault;
 let uiPlace = null;
 const uiChecks = async (place, width) => {
   const tree = (await send('Accessibility.getFullAXTree')).result;
+  uiTexts[`${place} at ${width} px`] = [...new Set(tree.nodes.filter((node) => !node.ignored)
+    .flatMap((node) => [node.name?.value, node.description?.value]).filter((text) => typeof text === 'string' && text.trim()))];
   if (!await evaluate('typeof axe !== "undefined"')) await evaluate(`${axeSource}\n;1`);
   const axe = await evaluate(`(${axeRun})()`);
   const found = [
@@ -402,8 +442,10 @@ const fit = async (sheet = null, widths = fitWidths, panel = 'dialog[open], .sor
     controls: inSheet('button, a, input, select, textarea, [role=button], [role=radio], [role=tab]'),
   });
   for (const width of widths) {
+    await waitForAnswers(sheet ?? uiPlace ?? 'the page');
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await sleep(500);
+    await waitForAnswers(sheet ?? uiPlace ?? 'the page');
     const sheetFound = sheet === null ? [] : await evaluate(`(${sheetFits})(${JSON.stringify({ panels: panel })})`);
     // edgeCuts opens each disclosure, so it runs last.
     const found = [
@@ -438,14 +480,10 @@ const walkSheets = async (path, data = 'walk') => {
       // narrow width, so its entry opens at the width of the check.
       if (entry.openAtWidth) await runStep({ size: [width, start ? start[1] : 800], touch: start ? start[2] : undefined });
       else if (start) await runStep({ size: [start[0], start[1]], touch: start[2] });
-      await send('Page.navigate', { url: 'about:blank' });
-      await sleep(200);
-      await send('Page.navigate', { url });
-      await sleep(800);
+      await load(url);
       // Each pass starts at Overview (ADR 0376 item 149).
       await evaluate(`sessionStorage.removeItem('studio-nav'); 1`);
-      await send('Page.reload', {});
-      await sleep(1500);
+      await load(url);
       await evaluate(helpers);
       await waitForLoad(entry.name);
       try {
@@ -493,6 +531,7 @@ const waitForLoad = async (name) => {
     check();
   })`);
   if (ms > 3000) console.log(`slow load: ${ms} ms before "${name}"`);
+  await waitForAnswers(name);
 };
 // Open each page in the list (ADR 0376 item 144).
 // A page that does not open gives a finding.
@@ -503,15 +542,11 @@ const walkPages = async (path, data = 'walk') => {
     for (const theme of ['dark', 'light']) {
       for (const width of fitWidths) {
         await runStep({ size: [w, h] });
-        await send('Page.navigate', { url: 'about:blank' });
-        await sleep(200);
-        await send('Page.navigate', { url });
-        await sleep(800);
+        await load(url);
         // The app restores its navigation from sessionStorage. Each entry
         // starts at Overview, so the state of one entry does not move the next.
         await evaluate(`sessionStorage.removeItem('studio-nav'); localStorage.setItem('studio-theme', '${theme}'); 1`);
-        await send('Page.reload', {});
-        await sleep(1500);
+        await load(url);
         await evaluate(helpers);
         await waitForLoad(entry.name);
         try {
@@ -541,8 +576,8 @@ const walkPages = async (path, data = 'walk') => {
     }
   }
 };
-await send('Page.navigate', { url });
-await sleep(1500);
+await load(url);
+await sleep(1000);
 await evaluate(helpers);
 async function runStep(step) {
   if (step.wait) await sleep(step.wait);
@@ -624,6 +659,7 @@ for (const f of baselineFindings(uiGate, uiBaseline)) {
   else fitFindings.push(`${fitMessage(f, f.width, f.place)}\nThe baseline list tools/ui-baseline.json does not have this finding (musicindex ADR 0148 R-UICHECK-4 item 5).`);
 }
 writeFileSync(`${out}/ui-gate.json`, JSON.stringify(baselineEntries(uiGate, 'TODO'), null, 2) + '\n');
+writeFileSync(`${out}/ui-texts.json`, JSON.stringify(uiTexts, null, 1) + '\n');
 writeFileSync(`${out}/ui-report.txt`, [...new Set(uiReport)].join('\n\n') + '\n');
 console.log('UI checks (musicindex ADR 0148) =>', JSON.stringify(counts));
 if (fitFindings.length) {

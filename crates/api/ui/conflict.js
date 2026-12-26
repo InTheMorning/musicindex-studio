@@ -8,10 +8,10 @@ export function conflictNotice(given, merging = false) {
   const details = given || {};
   const lines = [];
   if (Number.isFinite(details.draft_started)) {
-    lines.push(`Draft started ${localTime(details.draft_started)}`);
+    lines.push(t('conflict-draft-started', { time: localTime(details.draft_started) }));
   }
   if (Number.isFinite(details.file_changed)) {
-    lines.push(`File changed ${localTime(details.file_changed)}`);
+    lines.push(t('conflict-file-changed', { time: localTime(details.file_changed) }));
   }
   return {
     heading: t('conflict-the-hosted-file-changed-after'),

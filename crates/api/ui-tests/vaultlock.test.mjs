@@ -45,7 +45,7 @@ test('Lock gives the credential rows for each shell and recovery state', () => {
 });
 
 test('desktop locked requests read the keyring before the unlock sheet', async () => {
-  const { lockedVaultUnlock, KEYRING_UNLOCK_NOTICE } = await import('../ui/vaultlock.js');
+  const { lockedVaultUnlock, keyringUnlockNotice } = await import('../ui/vaultlock.js');
   const calls = [];
   let fails = false;
   const unlock = lockedVaultUnlock({
@@ -57,7 +57,7 @@ test('desktop locked requests read the keyring before the unlock sheet', async (
   assert.deepEqual(calls, ['device']);
   fails = true;
   assert.equal(await unlock(), true);
-  assert.deepEqual(calls, ['device', 'device', KEYRING_UNLOCK_NOTICE]);
+  assert.deepEqual(calls, ['device', 'device', keyringUnlockNotice()]);
   calls.length = 0;
   const askUnlock = lockedVaultUnlock({
     desktop: () => true,

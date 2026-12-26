@@ -77,6 +77,10 @@ export const decimal = (value, digits) => new FluentNumber(value,
 // Some texts as one list, such as "A, B, and C".
 export const listText = (texts) => new Intl.ListFormat(language).format(texts);
 
+// Some names as one list with no comma before "and", such as "A, B and C".
+// Only English has the two forms.
+export const nameList = (names) => new Intl.ListFormat(baseOf(language) === 'en' ? 'en-GB' : language).format(names);
+
 // `<` of a string value, so a title such as "<b>" is not an element.
 const LESS = '\u0001';
 

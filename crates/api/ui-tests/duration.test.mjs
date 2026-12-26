@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { readDuration, durationText, DURATION_ERROR, unreadDurationHint } from '../ui/duration.js';
+import { readDuration, durationText, durationError, unreadDurationHint } from '../ui/duration.js';
 import { shownSource } from './shown.mjs';
 
 test('readDuration reads each form', () => {
@@ -26,7 +26,7 @@ test('durationText gives M:SS, H:MM:SS or an empty text', () => {
 });
 
 test('the texts of the field', () => {
-  assert.equal(DURATION_ERROR, 'Type the duration as minutes and seconds, for example 4:21.');
+  assert.equal(durationError(), 'Type the duration as minutes and seconds, for example 4:21.');
   assert.match(unreadDurationHint('soon'), /“soon”/);
 });
 

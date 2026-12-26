@@ -4,8 +4,6 @@
 
 import { t } from './text.js';
 
-const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
-
 // The lines of one app row (screens 7 and 8). `app` is an object of
 // `GET /api/v1/apps`. `timeText(seconds)` gives a time in the language of
 // the user. `clockText(seconds)` gives the time of the day only.
@@ -21,15 +19,18 @@ export function appRowLines(app, timeText, clockText) {
   if (app.state === 'waiting') {
     return {
       key: t('apps-no-key-yet'),
-      status: `Waiting for the app. The pairing text works until ${clockText(app.code_expires_at)}.`,
+      status: t('apps-waiting-for-the-app', { time: clockText(app.code_expires_at) }),
       address: null,
       connectAgain: false,
     };
   }
   const shows = app.shows || [];
-  const parts = [shows.length === 0 ? t('apps-no-feed-grant-yet') : plural(shows.length, 'feed grant', 'feed grants')];
+  const parts = [shows.length === 0 ? t('apps-no-feed-grant-yet') : t('apps-feed-grant-count', { count: shows.length })];
   if (app.last_used_at) {
-    parts.push(`Last used ${timeText(app.last_used_at)}${app.last_address ? ` from ${app.last_address}` : ''}`);
+    const time = timeText(app.last_used_at);
+    parts.push(app.last_address
+      ? t('apps-last-used-from', { time, address: app.last_address })
+      : t('apps-last-used', { time }));
   } else if (shows.length > 0) {
     parts.push(t('apps-not-used-yet'));
   }
@@ -55,7 +56,7 @@ export function pairingPhase(polled) {
 export function pairingNotice(made, phase) {
   if (phase === 'connected') {
     return {
-      title: `${made.name} is connected`,
+      title: t('apps-is-connected', { name: made.name }),
       hint: t('apps-compare-the-key-with-the'),
       text: null,
       copy: false,
@@ -63,14 +64,14 @@ export function pairingNotice(made, phase) {
   }
   if (phase === 'ended') {
     return {
-      title: `The pairing text of “${made.name}” ended`,
+      title: t('apps-the-pairing-text-ended', { name: made.name }),
       hint: t('apps-the-15-minutes-ended-or'),
       text: null,
       copy: false,
     };
   }
   return {
-    title: `The pairing text of “${made.name}”`,
+    title: t('apps-the-pairing-text-of', { name: made.name }),
     hint: t('apps-select-copy-then-give-the'),
     text: made.pairingText,
     copy: true,
@@ -102,16 +103,16 @@ export function feedGrantChoices(apps = [], grants = []) {
     }));
 }
 
-export const FEED_GRANT_PERMISSIONS = [
-  'List the live shows of this feed.',
-  'Make planned live shows.',
-  'Change planned or live shows and their payment recipients.',
-  'Start planned shows and end live shows.',
-  'Set, change or remove the live values of planned or live shows.',
-  'Delete planned or ended shows.',
+export const feedGrantPermissions = () => [
+  t('apps-list-the-live-shows-of'),
+  t('apps-make-planned-live-shows'),
+  t('apps-change-planned-or-live-shows'),
+  t('apps-start-planned-shows-and-end'),
+  t('apps-set-change-or-remove-the'),
+  t('apps-delete-planned-or-ended-shows'),
 ];
 
-export const PAIRING_NEXT = 'To allow live show changes, open the Live Shows tab of a feed.';
+export const pairingNext = () => t('apps-to-allow-live-show-changes');
 
 // The notice at the top of each editor page of a feed whose active grant a
 // draft with changes blocks (screens 9 and 10, ADR 0110 item 42).
@@ -119,7 +120,7 @@ export const PAIRING_NEXT = 'To allow live show changes, open the Live Shows tab
 export function draftBlockedNotice(blocked) {
   const app = blocked.app_name || t('apps-the-app');
   return {
-    title: `The feed grant of ${app} cannot be used while this draft has changes`,
+    title: t('apps-the-feed-grant-cannot-be-used', { app }),
     text: t('apps-write-or-discard-the-draft'),
   };
 }

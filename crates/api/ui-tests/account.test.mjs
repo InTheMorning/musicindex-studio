@@ -7,9 +7,9 @@ import {
   accountName, deleteConfirmation, recoveryAccount, addMethodChoices, recoveryErrorText,
   toBase64Url, fromBase64Url, creationOptions, requestOptions, registrationPayload,
   assertionPayload, prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
-  nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
+  nip46State, nip46ErrorText, isBunkerAddress, qrSource, unlockAgainText, needsRecentUnlock,
   signerFailText, otherSignInMethods, accountPassphraseRow,
-  signInRecovery, finishNostrSignIn, REPLACED_RECOVERY_TEXT,
+  signInRecovery, finishNostrSignIn, replacedRecoveryText,
 } from '../ui/account.js';
 import { readFileSync } from 'node:fs';
 import { shownSource } from './shown.mjs';
@@ -366,7 +366,7 @@ test('qrSource gives a data address for SVG text and nothing for no text', () =>
 });
 
 test('the answer unlock_required asks for a recent unlock and the sheet says why', () => {
-  assert.equal(UNLOCK_AGAIN_TEXT, 'Unlock Studio again to change how you sign in.');
+  assert.equal(unlockAgainText(), 'Unlock Studio again to change how you sign in.');
   assert.equal(needsRecentUnlock({ status: 401, code: 'unlock_required' }), true,
     'ADR 0106 item 4: 401 unlock_required must open the unlock sheet. Fix needsRecentUnlock in account.js.');
   assert.equal(needsRecentUnlock({ status: 401, code: 'session_required' }), false);
@@ -379,8 +379,8 @@ test('app.js sends a request again after an unlock that unlock_required asked fo
   const text = shownSource('app.js');
   assert.doesNotMatch(text, /serverMode && needsRecentUnlock/,
     'ADR 0106 item 7: the desktop must ask for the unlock too. Do not limit unlock_required to serverMode in withUnlock.');
-  assert.match(text, /needsRecentUnlock\(error\)[^\n]*askUnlock\(UNLOCK_AGAIN_TEXT\)\) continue/,
-    'ADR 0106 item 4: withUnlock in app.js must handle unlock_required like vault_locked. Call askUnlock(UNLOCK_AGAIN_TEXT) and continue.');
+  assert.match(text, /needsRecentUnlock\(error\)[^\n]*askUnlock\(unlockAgainText\(\)\)\) continue/,
+    'ADR 0106 item 4: withUnlock in app.js must handle unlock_required like vault_locked. Call askUnlock(unlockAgainText()) and continue.');
   assert.match(text, /reason=\$\{unlockAsk\.reason\}/,
     'ADR 0106 item 4: the unlock sheet must show the reason text.');
 });
@@ -447,7 +447,7 @@ test('a vault failure opens recovery with the identity of the attempt', () => {
   assert.equal(signInRecovery({ code: 'sign_in_failed' }), null);
   assert.equal(signInRecovery(null), null);
   assert.match(authErrorText(error.code), /does not open the vault/);
-  assert.equal(REPLACED_RECOVERY_TEXT, 'Your first recovery key does not open this vault.');
+  assert.equal(replacedRecoveryText(), 'Your first recovery key does not open this vault.');
 });
 
 test('a passkey vault failure uses the account from the checked assertion', () => {
@@ -532,7 +532,7 @@ test('the export after a new vault keeps the asset choice and can start again', 
   }
   const app = shownSource('app.js');
   const sheet = app.slice(app.indexOf('function ExportSheet('), app.indexOf('function ScalePanel('));
-  assert.match(sheet, /extra=\$\{assetChoice\} onWork=\$\{setMaking\} onDone=\$\{vaultMade\}/);
+  assert.match(sheet, /extra=\$\{assetField\} onWork=\$\{setMaking\} onDone=\$\{vaultMade\}/);
   // The real functions of the sheet. The user changes the check box while the
   // vault request runs, and the first export fails.
   const fix = 'ADR 0385 item 28: a failed export starts again without a second vault. Fix ExportSheet in app.js.';
@@ -545,7 +545,7 @@ test('the export after a new vault keeps the asset choice and can start again', 
     let cursor = 0;
     const useRef = (initial) => (refs[cursor++] ||= { current: initial });
     return new Function('useRef', 'run', 'api', 'saveTicket', 'setRecoveryKey', 'setDone', 'folder', 'facts', 'include', 'setFacts', 'factsWithVault', 'ref',
-      `${sheet.slice(sheet.indexOf('const exporting ='), sheet.indexOf('const assetChoice ='))} return { send, vaultMade };`)(
+      `${sheet.slice(sheet.indexOf('const exporting ='), sheet.indexOf('const assetField ='))} return { send, vaultMade };`)(
       useRef, async (work) => { try { await work(); } catch { /* The sheet shows the error. */ } },
       async (path, options) => {
         sent.push([path, options.body.include_assets]);
@@ -568,5 +568,5 @@ test('the export after a new vault keeps the asset choice and can start again', 
   assert.match(sheet, /const held = making \|\| Boolean\(recoveryKey && !kept\);/, held);
   assert.match(sheet, /onCancel=\$\{\(event\) => \{ if \(held\) event\.preventDefault\(\); \}\}/, held);
   assert.equal(sheet.split('disabled=${held}').length, 4, held);
-  assert.match(sheet, /in a safe place<\/label>\s*\$\{assetChoice\}/);
+  assert.match(sheet, /in a safe place<\/label>\s*\$\{assetField\}/);
 });

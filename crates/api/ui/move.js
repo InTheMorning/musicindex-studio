@@ -5,21 +5,13 @@
 // `movable`, and the UI only shows them (ADR 0065).
 import { sizeText } from './assets.js';
 import { npubOf } from './signing.js';
-import { t } from './text.js';
-
-// The count with its noun, such as "1 draft" or "3 drafts".
-function counted(count, one, many) {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-  'August', 'September', 'October', 'November', 'December'];
+import { longDate } from './datetime.js';
+import { nameList, t } from './text.js';
 
 // The date of a time in seconds, such as "1 November 2026", in the local time
 // of the browser (ADR 0093).
 export function fullDay(seconds) {
-  const time = new Date(seconds * 1000);
-  return `${time.getDate()} ${MONTHS[time.getMonth()]} ${time.getFullYear()}`;
+  return longDate(new Date(seconds * 1000));
 }
 
 // The sheet title: the Account panel of a server, or Settings of the desktop.
@@ -30,22 +22,21 @@ export function exportTitle(server, collection = false) {
 
 // The size of an archive, such as "about 3.4 MB". The numbers are estimates.
 export function aboutSize(bytes) {
-  return `about ${sizeText(bytes)}`;
+  return t('move-about-size', { size: sizeText(bytes) });
 }
 
 // The names of the ways that open the vault on a different server.
 const VAULT_WAYS = {
-  passphrase: 'your passphrase',
-  recovery: 'your recovery key',
-  nostr: 'your Nostr signer',
+  get passphrase() { return t('move-your-passphrase'); },
+  get recovery() { return t('move-your-recovery-key'); },
+  get nostr() { return t('move-your-nostr-signer'); },
 };
 
 // The text of the row "Vault". `methods` is the list of `export-facts`.
 function vaultText(methods) {
   const ways = methods.filter((m) => Object.hasOwn(VAULT_WAYS, m)).map((m) => VAULT_WAYS[m]);
   if (ways.length === 0) return t('move-does-not-open-on-a');
-  const last = ways.pop();
-  return `Opens with ${ways.length ? `${ways.join(', ')} and ` : ''}${last}`;
+  return t('move-opens-with', { ways: nameList(ways) });
 }
 
 export const EXPORT_NOTICE = {
@@ -63,7 +54,7 @@ export const EXPORT_WARNING_DESKTOP = {
   get text() { return t('move-make-a-recovery-key-first'); },
 };
 
-export const ASSET_CHOICE = 'Include the audio and images';
+export const assetChoice = () => t('move-include-the-audio-and-images');
 
 // The facts after the user made a vault with a passphrase in the sheet.
 export function factsWithVault(facts, recovery) {
@@ -101,10 +92,10 @@ export function exportView(facts, { server, includeAssets = true, collection = f
   const rows = [
     {
       label: t('move-feeds-and-drafts'),
-      summary: [counted(facts.feeds, 'feed', 'feeds'), counted(facts.drafts, 'draft', 'drafts'),
-        counted(facts.versions, 'version', 'versions')].join(' · '),
+      summary: [t('move-feed-count', { count: facts.feeds ?? 0 }), t('move-draft-count', { count: facts.drafts ?? 0 }),
+        t('move-version-count', { count: facts.versions ?? 0 })].join(' · '),
     },
-    { label: t('move-people'), summary: counted(facts.people, 'person', 'people') },
+    { label: t('move-people'), summary: t('move-person-count', { count: facts.people ?? 0 }) },
     { label: t('move-vault'), summary: vaultText(facts.methods || []) },
     choice
       ? { label: t('move-audio-and-images'), summary: facts.asset_bytes > 0 ? aboutSize(facts.asset_bytes) : t('move-no-audio-and-no-images') }
@@ -117,11 +108,11 @@ export function exportView(facts, { server, includeAssets = true, collection = f
     notice: EXPORT_NOTICE,
     error: false,
     rows,
-    checkbox: choice ? ASSET_CHOICE : null,
+    checkbox: choice ? assetChoice() : null,
     hint: server
       ? t('move-the-export-changes-nothing-this')
       : t('move-the-export-changes-nothing-your'),
-    size: `The file is ${aboutSize(bytes)}.`,
+    size: t('move-the-file-is-about', { size: sizeText(bytes) }),
     primary: title,
   };
 }
@@ -133,16 +124,15 @@ export const EXPORT_DONE = {
 };
 
 // The text above the recovery key in the export sheet.
-export const RECOVERY_KEY_TEXT = 'Studio shows this key one time only. With it, you can open the vault on a different server or in a different Studio.';
+export const recoveryKeyText = () => t('move-studio-shows-this-key-one');
 
 // The notice of the Account panel after an import (ADR 0262 item 14,
 // screen 8). `origin` is the address of this server. The session has the
 // flag `imported` until the user adds a passkey or closes the notice.
 export function importedNotice({ origin, passkeys }) {
-  const address = `Each connected app must use the address of this server: ${origin}.`;
   return {
     strong: t('move-this-account-came-from-a'),
-    text: passkeys ? `Add a passkey for this server. ${address}` : address,
+    text: passkeys ? t('move-add-a-passkey-for-this', { origin }) : t('move-each-connected-app-must-use', { origin }),
   };
 }
 
@@ -153,26 +143,27 @@ export function showsImportNotice(session) {
 
 // The text of the progress row while Studio sends the file.
 export function sendingText(sent, size) {
-  return `Sending… ${sizeText(sent)} of ${sizeText(size)}`;
+  return t('move-sending', { sent: sizeText(sent), size: sizeText(size) });
 }
 
-export const CHECKING_TEXT = 'Checking the file…';
+export const checkingText = () => t('move-checking-the-file');
 
 // The facts rows of the page that opens the vault (screen 6). `check` is the
 // answer of the check route.
 export function importFacts(check) {
   const account = check.account || {};
   const key = (account.nostr_keys || [])[0];
-  const name = account.email || (key ? npubOf(key) : null) || 'No email address';
+  const name = account.email || (key ? npubOf(key) : null);
   const counts = check.counts || {};
   const day = fullDay(check.exported_at);
   return [
-    { label: 'Account', summary: name },
-    { label: t('move-exported'), summary: `${day} from Studio ${check.studio_version}` },
+    // An `identifier` is an address or a key, which can break in the row.
+    { label: t('move-account'), summary: name || t('move-no-email-address'), ...(name && { identifier: true }) },
+    { label: t('move-exported'), summary: t('move-day-from-studio', { day, version: String(check.studio_version) }) },
     {
       label: t('move-content'),
-      summary: [counted(counts.feeds, 'feed', 'feeds'), counted(counts.drafts, 'draft', 'drafts'),
-        counted(counts.people, 'person', 'people')].join(' · '),
+      summary: [t('move-feed-count', { count: counts.feeds ?? 0 }), t('move-draft-count', { count: counts.drafts ?? 0 }),
+        t('move-person-count', { count: counts.people ?? 0 })].join(' · '),
     },
   ];
 }
@@ -277,6 +268,6 @@ export function importSelectText(server) {
     : t('move-select-the-file-that-export-account');
 }
 
-export const IMPORT_HINT = 'The import changes no feed and writes nothing to your file hosts.';
+export const importHint = () => t('move-the-import-changes-no-feed');
 
-export const DESKTOP_IMPORT_HINT = 'Import the file of "Export Account" from a server, to keep your drafts, people and vault.';
+export const desktopImportHint = () => t('move-import-the-file-of-export');

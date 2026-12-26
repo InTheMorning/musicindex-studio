@@ -2,9 +2,11 @@
 // has no Preact (ADR 0042). When the trial ends, delete it with its switch or
 // with the bar that it replaces.
 
+import { t } from './text.js';
+
 export const QUIET_BAR_KEY = 'studio-quiet-bar';
-export const QUIET_BAR_LABEL = 'Quieter editor bar';
-export const QUIET_BAR_HINT = 'Undo, Redo and the draft status show only when there is a change. Versions is in the menu ⋯ of the page. This setting is for this device only.';
+export const quietBarLabel = () => t('quietbar-quieter-editor-bar');
+export const quietBarHint = () => t('quietbar-undo-redo-and-the-draft');
 
 export const quietBarOn = (storage = localStorage) => storage.getItem(QUIET_BAR_KEY) === 'on';
 

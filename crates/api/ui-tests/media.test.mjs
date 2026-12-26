@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { playerMark, playerProgress, HTTP_NOTICE, PLAYER_ERROR, DIRECT_PLAYER_ERROR, canPlay, heldMap, imageSource, isPlaceholderAddress, mediaSource, playerError, playerNotice, plainAddress, playWasReplaced } from '../ui/media.js';
+import { playerMark, playerProgress, httpNotice, playerFailedText, directPlayerErrorText, canPlay, heldMap, imageSource, isPlaceholderAddress, mediaSource, playerError, playerNotice, plainAddress, playWasReplaced } from '../ui/media.js';
 import { shownSource } from './shown.mjs';
 
 // ADR 0109 item 5 and the acceptance criteria: the source of an image and of
@@ -43,7 +43,7 @@ test('ADR 0109 item 4: an http address gives no source and the player notice', (
   const source = mediaSource('http://host.example/a.mp3', held);
   assert.deepEqual(source, { kind: 'none', reason: 'http' });
   assert.equal(playerNotice(source), 'This file uses http. Studio cannot play it here.');
-  assert.equal(HTTP_NOTICE, 'This file uses http. Studio cannot play it here.');
+  assert.equal(httpNotice(), 'This file uses http. Studio cannot play it here.');
   assert.equal(canPlay(source), false);
 });
 
@@ -75,10 +75,10 @@ test('heldMap ignores a bad row', () => {
 test('a file from its host names the browser setting in the player error, and a held file does not', () => {
   const held = new Map([['https://music.example/held.mp3', 7]]);
   const direct = mediaSource('https://files.example/a.mp3', held);
-  assert.equal(playerError(direct), DIRECT_PLAYER_ERROR);
-  assert.equal(DIRECT_PLAYER_ERROR, 'Studio cannot play this file. Your browser can block audio from other sites.');
-  assert.equal(playerError(mediaSource('https://music.example/held.mp3', held)), PLAYER_ERROR);
-  assert.equal(PLAYER_ERROR, 'Studio cannot play this file.');
+  assert.equal(playerError(direct), directPlayerErrorText());
+  assert.equal(directPlayerErrorText(), 'Studio cannot play this file. Your browser can block audio from other sites.');
+  assert.equal(playerError(mediaSource('https://music.example/held.mp3', held)), playerFailedText());
+  assert.equal(playerFailedText(), 'Studio cannot play this file.');
 });
 
 test('ADR 0122 item 14: a placeholder address plays only from the file that Studio holds', () => {

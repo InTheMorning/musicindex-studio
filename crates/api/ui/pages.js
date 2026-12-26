@@ -128,7 +128,7 @@ export function pageSequence(name, options = {}) {
 // and 2. Each section of `studio-settings` names its tab.
 export function settingsTabs(options = {}) {
   const order = options.server ? ['general', 'account', 'nostr', 'apps', 'data'] : ['general', 'nostr', 'apps', 'data'];
-  return sectionTabs('studio-settings', order, { general: t('pages-general'), account: 'Account', nostr: 'Nostr', apps: t('pages-apps'), data: t('pages-data') }, options);
+  return sectionTabs('studio-settings', order, { general: t('pages-general'), account: t('pages-account'), nostr: 'Nostr', apps: t('pages-apps'), data: t('pages-data') }, options);
 }
 
 // The track tabs follow the sequence of pageSequence('track') (ADR 0281 item 1).

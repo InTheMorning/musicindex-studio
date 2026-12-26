@@ -1,6 +1,8 @@
 // The model of an upload in parts (ADR 0059 items 1 to 6, ADR 0042). It has
 // no Preact and no browser state. `app.js` does the requests.
 
+import { t } from './text.js';
+
 // The size of a part, as the start route gives it, in bytes.
 export const PART_SIZE = 8 * 1024 * 1024;
 
@@ -73,7 +75,7 @@ export function sharedTitles(titles) {
 }
 
 // The text of a shared title in "Add tracks".
-export const sharedTitleText = ({ title, count }) => `${count} tracks have the title "${title}". Change the title of a track after the add.`;
+export const sharedTitleText = ({ title, count }) => t('upload-tracks-have-the-title', { count, title: String(title) });
 
 // The import sequence puts numbered tracks before tracks without a number.
 export function orderedAudioRows(rows) {

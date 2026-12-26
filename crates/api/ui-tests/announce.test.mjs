@@ -1,7 +1,7 @@
 // The announcement models (ADR 0042). Each test checks one text of task 031d.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from '../ui/announce.js';
+import { announceSkipLine, announceStatus, announceHint, isWaiting, announceFooterLabel } from '../ui/announce.js';
 import { localTime } from '../ui/outsidecheck.js';
 
 test('the hint of the announcement choice gives the send time after a wait of Music Index (ADR 0190 items 6 and 7)', () => {
@@ -24,7 +24,7 @@ const entry = (fields) => ({
 
 test('the footer of the review sheet gives the label and the cause of no podping (ADR 0303 item 19)', () => {
   const fix = 'ADR 0303 item 19. Fix announceSkipLine in crates/api/ui/announce.js.';
-  assert.equal(ANNOUNCE_FOOTER_LABEL, 'Send a podping', 'ADR 0303 item 19: use the footer label.');
+  assert.equal(announceFooterLabel(), 'Send a podping', 'ADR 0303 item 19: use the footer label.');
   assert.equal(announceSkipLine({ announcements: [], announce_skip: 'no_address' }), 'No podping: this feed has no public address.', fix);
   assert.equal(announceSkipLine({ announcements: [], announce_skip: 'no_address' }, true), 'Studio announces the address that you paste.',
     'ADR 0293 item 27: a feed on a manual file host announces the pasted address. Fix announceSkipLine in announce.js.');

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, deletePoints, retireBlockShown, deletedNotice, manualDeleteView, retireCheckWindow, deleteFileList, DELETE_SHEET_TITLE, DELETE_CONFIRM_LABEL } from '../ui/feeddelete.js';
+import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, deletePoints, retireBlockShown, deletedNotice, manualDeleteView, retireCheckWindow, deleteFileList } from '../ui/feeddelete.js';
 import { readFileSync } from 'node:fs';
 import { shownSource } from './shown.mjs';
 
@@ -52,20 +52,17 @@ test('the last sheet gives the three state points of ADR 0131 item 10', () => {
   assert.deepEqual(DELETE_POINTS, [
     { mark: '✓', text: 'Music Index does not hold this feed' },
     { mark: '✓', text: 'Studio keeps a copy of the feed' },
-    { mark: '↺', text: 'You can put the file back later with', button: 'Put the File Back', after: 'on this feed' },
+    { mark: '↺', text: ['You can put the file back later with ', { strong: 'Put the File Back' }, ' on this feed'] },
   ], 'ADR 0131 item 10: three state points. Fix DELETE_POINTS in crates/api/ui/feeddelete.js.');
   assert.deepEqual(deletePoints(false), DELETE_POINTS);
   assert.deepEqual(deletePoints(true), DELETE_POINTS.slice(1), 'ADR 0200 item 6: a failed check says nothing about Music Index. Fix deletePoints in crates/api/ui/feeddelete.js.');
 });
 
-test('ADR 0300 items 4, 10 and 11 give the final sheet and the pre-write steps', () => {
-  assert.equal(DELETE_SHEET_TITLE, 'Delete the Feed', 'ADR 0300 item 4: use the final sheet title in feeddelete.js.');
-  assert.equal(DELETE_CONFIRM_LABEL, 'Delete the Feed', 'ADR 0300 item 4: use the final button label in feeddelete.js.');
+test('ADR 0300 items 10 and 11 give the pre-write steps', () => {
   const steps = retireSteps(state({ ask: 'draft_only' }));
   assert.equal(steps[0].done, false, 'ADR 0300 item 10: do not mark the draft as written. Fix retireSteps.');
   assert.equal(steps[0].text, 'Not written yet.', 'ADR 0300 item 10: show the pre-write text. Fix retireSteps.');
-  assert.deepEqual(steps[0].buttons, ['Stop Retiring', 'Review'], 'ADR 0300 item 11: put Review last. Fix retireSteps.');
-  assert.equal(steps[0].button, 'Review', 'ADR 0300 item 11: make Review the primary action. Fix retireSteps.');
+  assert.deepEqual(steps[0].buttons, ['stop', 'review'], 'ADR 0300 item 11: put Review last. Fix retireSteps.');
   assert.equal(steps[1].text, 'Waits for step 1.', 'ADR 0300 item 10: name the step dependency. Fix retireSteps.');
   assert.equal(steps[2].title, 'Delete the feed', 'ADR 0300 item 4: use the final step title. Fix retireSteps.');
   assert.equal(retireSteps(state({ removal_done: true }))[2].button, 'Delete the Feed', 'ADR 0300 item 4: use the final button label. Fix retireSteps.');
@@ -242,7 +239,7 @@ test('ADR 0303 item 19 puts the podping choice in the footer and refused deletes
     'ADR 0303 item 19: the review sheet has no row Announce. Remove it from crates/api/ui/editor.js.');
   assert.ok(footer.includes('skip=${announceSkipLine(diff, manualHost)}'),
     'ADR 0303 item 19: the footer gives the cause of no podping in the position of the check box. Fix ReviewSheet in crates/api/ui/editor.js.');
-  assert.ok(footer.includes('<${AnnounceFooterChoice}') && editor.includes('<span>${ANNOUNCE_FOOTER_LABEL}</span>'),
+  assert.ok(footer.includes('<${AnnounceFooterChoice}') && editor.includes('<span>${announceFooterLabel()}</span>'),
     'ADR 0303 item 19: put the labeled choice in the footer. Fix ReviewSheet in crates/api/ui/editor.js.');
   const blocked = editor.slice(editor.indexOf('function BlockedDeleteRow'), editor.indexOf('// Each host operation', editor.indexOf('function BlockedDeleteRow')));
   assert.ok(blocked.includes('role="status"') && !blocked.includes('role="alert"') && !blocked.includes('class="host-op-row error"'),
@@ -269,7 +266,7 @@ test('ADR 0198 reads the retire state again after a write', () => {
     'ADR 0198 item 6: the Retire block must read its state again after a write. Add the version of the feed and host_deleted to the dependencies of the retire state effect in FeedDelete.');
   assert.ok(editor.includes('if (request === retireRequest.current) showRetire(state);'),
     'ADR 0198 item 6: a late answer must not show the state before the write. Set the retire state only from the answer of the last request.');
-  assert.ok(editor.includes("row.button === 'Check Again' && html`<button class=\"button\" type=\"button\" disabled=${action.busy} onClick=${loadRetire}>${row.button}</button>`") && !editor.includes('setRetire(await api('),
+  assert.ok(editor.includes("row.action === 'check' && html`<button class=\"button\" type=\"button\" disabled=${action.busy} onClick=${loadRetire}>${row.button}</button>`") && !editor.includes('setRetire(await api('),
     'ADR 0299 item 109: Check Again must use loadRetire on step 2. Do not set the retire state directly from an API answer.');
 });
 

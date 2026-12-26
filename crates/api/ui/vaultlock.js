@@ -3,20 +3,20 @@
 
 import { t } from './text.js';
 
-export const LOCK_HINT = 'Studio closes the vault after this time with no use of a file host key. A longer time keeps the key in memory for longer.';
+export const lockHint = () => t('vaultlock-studio-closes-the-vault');
 // The hint of "At start" (ADR 0235 item 1).
-export const START_HINT = 'With "Unlock on this computer", the keyring of this computer keeps a key that opens the vault. The passphrase still opens it on each computer.';
+export const startHint = () => t('vaultlock-the-keyring-keeps-a-key');
 
 export function lockChoiceText(minutes) {
   if (minutes === 0) return t('vaultlock-never');
   if (minutes === 60) return t('vaultlock-1-hour');
-  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+  return t('vaultlock-minutes', { count: minutes });
 }
 
 export function unlockView(mode = 'passphrase', desktop = true) {
   const recovery = mode === 'recovery';
   return {
-    label: recovery ? 'Recovery key' : 'Passphrase',
+    label: recovery ? t('vaultlock-recovery-key') : t('vaultlock-passphrase'),
     button: recovery ? t('vaultlock-unlock-with-the-recovery-key') : t('vaultlock-unlock'),
     path: recovery ? '/vault/unlock-recovery' : '/vault/unlock',
     field: recovery ? 'recovery_key' : 'passphrase',
@@ -42,7 +42,7 @@ export function lockCredentialRows(hasRecoveryKey, desktop = true) {
   ];
 }
 
-export const KEYRING_UNLOCK_NOTICE = 'Studio could not open the vault from the keyring of this computer. Enter the passphrase.';
+export const keyringUnlockNotice = () => t('vaultlock-studio-could-not-open-the');
 
 // Parallel requests share the keyring read and the unlock sheet.
 export function lockedVaultUnlock({ desktop, unlockDevice, ask }) {
@@ -51,7 +51,7 @@ export function lockedVaultUnlock({ desktop, unlockDevice, ask }) {
     if (!pending) pending = (async () => {
       if (desktop()) {
         try { await unlockDevice(); return true; }
-        catch (error) { return ask(error?.code === 'device_unlock_off' ? undefined : KEYRING_UNLOCK_NOTICE); }
+        catch (error) { return ask(error?.code === 'device_unlock_off' ? undefined : keyringUnlockNotice()); }
       }
       return ask();
     })().finally(() => { pending = null; });

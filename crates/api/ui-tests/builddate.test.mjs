@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildDateNotices, NO_SERVER_TITLE, LATER_BASE_TITLE, CLOCK_AHEAD_TITLE,
+  buildDateNotices, noServerTitle, laterBaseTitle, clockAheadTitle,
 } from '../ui/builddate.js';
 import { keyWord } from '../ui/review.js';
 
@@ -23,10 +23,10 @@ test('each state gives its notice, and a set date gives none', () => {
   assert.deepEqual(buildDateNotices(null), [], owner);
   assert.deepEqual(buildDateNotices(none), [], owner);
   assert.deepEqual(buildDateNotices({ ...none, set: true }), [], owner);
-  assert.equal(buildDateNotices({ ...none, no_server: true })[0].title, NO_SERVER_TITLE, owner);
-  assert.equal(buildDateNotices({ ...none, clock_ahead_seconds: 600 })[0].title, CLOCK_AHEAD_TITLE, owner);
+  assert.equal(buildDateNotices({ ...none, no_server: true })[0].title, noServerTitle(), owner);
+  assert.equal(buildDateNotices({ ...none, clock_ahead_seconds: 600 })[0].title, clockAheadTitle(), owner);
   const later = buildDateNotices({ ...none, later_base: 'Mon, 01 Jan 2099 00:00:00 +0000' })[0];
-  assert.equal(later.title, LATER_BASE_TITLE, owner);
+  assert.equal(later.title, laterBaseTitle(), owner);
   assert.equal(later.value, 'Mon, 01 Jan 2099 00:00:00 +0000', owner);
 });
 

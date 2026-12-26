@@ -11,7 +11,7 @@ export function AddressRow({ member, count, note, tag, mark, pending, action, me
   const { label, address, account } = member.address ? memberLine(member, true) : { label: t('addressrow-no-address'), address: null, account: null };
   return html`<div class=${`link-row static address-row${pending ? ' pending' : ''}`}><span class="text"><span class="label">${label}${!menuItems && tag}</span>
       ${address && html`<span class="summary mono address-text" data-fit-allow-break title=${address}>${label === 'LNURL address' ? address : shortKey(address)}</span>`}
-      ${account && html`<span class="summary">Account ${account}</span>`}
+      ${account && html`<span class="summary">${t('addressrow-account', { account: String(account) })}</span>`}
       ${note && html`<span class="summary">${note}</span>`}
       ${menuItems && html`<span class="summary address-status">${tag}${count}</span>`}</span>
     ${!menuItems && count && html`<span class="count">${count}</span>`}${!menuItems && mark}

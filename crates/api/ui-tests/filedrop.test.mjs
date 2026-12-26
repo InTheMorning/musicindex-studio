@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   hasFiles, dropHandlers, watchFileDrags, accountDropResult, FILE_DRAG_ATTRIBUTE,
-  ACCOUNT_DROP_ONE, ACCOUNT_DROP_KIND,
+  accountDropOne, accountDropKind,
 } from '../ui/filedrop.js';
 import { shownSource } from './shown.mjs';
 
@@ -135,9 +135,9 @@ test('a file drag that a target took keeps the effect of the target', () => {
 test('the account drop takes one .tar file', () => {
   const file = { name: 'studio.TAR' };
   assert.deepEqual(accountDropResult([file]), { file });
-  assert.deepEqual(accountDropResult([file, file]), { error: ACCOUNT_DROP_ONE });
-  assert.deepEqual(accountDropResult([]), { error: ACCOUNT_DROP_ONE });
-  assert.deepEqual(accountDropResult([{ name: 'a.zip' }]), { error: ACCOUNT_DROP_KIND });
+  assert.deepEqual(accountDropResult([file, file]), { error: accountDropOne() });
+  assert.deepEqual(accountDropResult([]), { error: accountDropOne() });
+  assert.deepEqual(accountDropResult([{ name: 'a.zip' }]), { error: accountDropKind() });
 });
 
 // Finding 43 of docs/reviews/2026-11-23-ui-findings.md: task 268c gave

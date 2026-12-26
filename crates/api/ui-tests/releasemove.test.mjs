@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { outcomeText, operationLine } from '../ui/recipients.js';
 import { changeTitle, changeRow, afterDiscard } from '../ui/people.js';
-import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, waitingView, readyNotice, partMoveNotice, existsRefusalView, addDisabled, replacesCopyNote, replaceWarning, REPLACE_LABEL, indexNeedsRead, INDEX_READ_AGAIN_MAX } from '../ui/releasemove.js';
+import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, waitingView, readyNotice, partMoveNotice, existsRefusalView, addDisabled, replacesCopyNote, replaceWarning, replaceLabel, indexNeedsRead, INDEX_READ_AGAIN_MAX } from '../ui/releasemove.js';
 
 const hosts = [{ id: 1, name: 'Old Host' }, { id: 2, name: 'New Host' }];
 const empty = { count: 0, bytes: 0 };
@@ -119,7 +119,7 @@ const exists = {
 test('the refusal of a different file at the feed path gives "Replace the File" and no add (ADR 0178 items 5 and 8)', () => {
   const view = existsRefusalView(exists);
   assert.equal(view.replace, 'Replace the File');
-  assert.equal(REPLACE_LABEL, 'Replace the File');
+  assert.equal(replaceLabel(), 'Replace the File');
   assert.match(view.text, /^New Host has a file at TestAlbum\/test\.xml/);
   assert.deepEqual(view.facts.map((row) => row.label), ['File', 'Title', 'GUID', 'Size']);
   assert.equal(view.facts[1].value, 'Other Album');

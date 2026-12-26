@@ -1,6 +1,8 @@
 // The drop of a file from the computer (ADR 0125). This module has no Preact
 // and no browser state, so the Node tests examine it.
 
+import { t } from './text.js';
+
 // The attribute of the root element while a file drag is over the window.
 export const FILE_DRAG_ATTRIBUTE = 'data-file-drag';
 // A drag that leaves the window gives a `dragleave` with no related target.
@@ -9,8 +11,8 @@ export const FILE_DRAG_ATTRIBUTE = 'data-file-drag';
 // during a drag.
 export const FILE_DRAG_END_MS = 5000;
 
-export const ACCOUNT_DROP_ONE = 'Drop one account file only';
-export const ACCOUNT_DROP_KIND = 'Select a .tar account file';
+export const accountDropOne = () => t('filedrop-drop-one-account-file-only');
+export const accountDropKind = () => t('filedrop-select-a-tar-account-file');
 
 export function hasFiles(event) {
   return Array.from((event.dataTransfer && event.dataTransfer.types) || []).includes('Files');
@@ -73,7 +75,7 @@ export function watchFileDrags(win, root) {
 
 // The result of a drop on "Import an account".
 export function accountDropResult(files) {
-  if (files.length !== 1) return { error: ACCOUNT_DROP_ONE };
-  if (!/\.tar$/i.test(files[0].name)) return { error: ACCOUNT_DROP_KIND };
+  if (files.length !== 1) return { error: accountDropOne() };
+  if (!/\.tar$/i.test(files[0].name)) return { error: accountDropKind() };
   return { file: files[0] };
 }

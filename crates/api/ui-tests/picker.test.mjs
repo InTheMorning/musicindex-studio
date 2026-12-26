@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText,
-  replacedAddresses, selectedFacts, uploadOptions, kindOfFile, NO_ADDRESS_TEXT, TRACK_FILES_ACCEPT,
+  replacedAddresses, selectedFacts, uploadOptions, kindOfFile, noAddressText, TRACK_FILES_ACCEPT,
 } from '../ui/picker.js';
 import { shownSource } from './shown.mjs';
 
@@ -80,8 +80,8 @@ test('canSelect refuses a file with no address and gives the reason', () => {
   assert.equal(canSelect({ address: null }), false);
   assert.equal(canSelect({ address: '' }), false);
   assert.equal(canSelect({}), false);
-  assert.equal(reasonText({ address: null }), NO_ADDRESS_TEXT);
-  assert.equal(NO_ADDRESS_TEXT, 'This file has no public address');
+  assert.equal(reasonText({ address: null }), noAddressText());
+  assert.equal(noAddressText(), 'This file has no public address');
   assert.equal(reasonText({ address: A }), '');
 });
 

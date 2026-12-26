@@ -2,7 +2,7 @@
 // and no browser state. The Node tests in `ui-tests/datetime.test.mjs`
 // examine it. The time zone is the zone of the process that runs it.
 
-import { textLanguage } from './text.js';
+import { t, textLanguage } from './text.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -92,7 +92,7 @@ export function minuteOptions() {
 
 // The hint for a date that the core cannot read.
 export function unreadDateHint(text) {
-  return `The feed has the date “${text}”. Studio cannot read it. Select a time to replace it.`;
+  return t('datetime-the-feed-has-the-date', { date: String(text) });
 }
 
 const DATE_PARTS = { day: 'numeric', month: 'short', year: 'numeric' };
@@ -122,6 +122,12 @@ export function displayDate(value, locale = textLanguage()) {
   return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(locale, DATE_PARTS) : null;
 }
 
+// A date with the full month name. English writes the day before the month.
+export function longDate(date, locale = textLanguage()) {
+  const language = locale.split('-')[0] === 'en' ? 'en-GB' : locale;
+  return date.toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 // The text of a date with its time, with the same date parts as
 // `displayDate`. The style "medium" is not sufficient: it gives a month
 // number in some languages. A date text with no time gives only its date.
@@ -143,4 +149,4 @@ export function clockTime(value, { seconds = false } = {}, locale = textLanguage
   return new Date(value).toLocaleTimeString(locale, { ...TIME_PARTS, ...(seconds && SECOND_PART) });
 }
 
-export const TRACK_PUBLICATION_NOTE = 'This is the release date of the track. Some apps sort the tracks by this date.';
+export const trackPublicationNote = () => t('datetime-this-is-the-release-date');

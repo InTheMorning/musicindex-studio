@@ -3,6 +3,8 @@
 // The functions are edit aids. The core makes the `itunes:duration` text
 // (ADR 0065).
 
+import { t } from './text.js';
+
 const DIGITS = /^[0-9]+$/;
 
 // The number of seconds in the text of a user, or null. The forms are
@@ -42,9 +44,9 @@ export function durationText(seconds) {
   return `${minutes}:${rest}`;
 }
 
-export const DURATION_ERROR = 'Type the duration as minutes and seconds, for example 4:21.';
+export const durationError = () => t('duration-type-the-duration-as-minutes');
 
 // The hint for a duration that the core cannot read.
 export function unreadDurationHint(text) {
-  return `The feed has the duration “${text}”. Studio cannot read it. Type a duration to replace it.`;
+  return t('duration-the-feed-has-the-duration', { duration: String(text) });
 }

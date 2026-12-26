@@ -115,7 +115,7 @@ test('screen 5: the progress text of the upload', () => {
 
 test('screen 6: the facts of the file', () => {
   assert.deepEqual(importFacts(check()), [
-    { label: 'Account', summary: 'heycitizen@example.com' },
+    { label: 'Account', summary: 'heycitizen@example.com', identifier: true },
     { label: 'Exported', summary: '1 November 2026 from Studio 0.1.0-rc.10' },
     { label: 'Content', summary: '12 feeds · 3 drafts · 18 people' },
   ]);

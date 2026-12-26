@@ -122,20 +122,22 @@ const SIGN_MESSAGES = {
 // it, the text names the feed of the Review.
 export function signErrorText(code, writtenFeeds = [], failedTitle = null) {
   if (code === 'signer_refused' && writtenFeeds.length > 0) {
-    const failed = failedTitle ? `“${failedTitle}”` : 'this feed';
-    return `Your signer did not sign. Studio did not write ${failed}. Studio wrote: ${writtenFeeds.map((feed) => feed.title || 'Untitled feed').join(', ')}.`;
+    const written = writtenFeeds.map((feed) => feed.title || t('signing-untitled-feed')).join(', ');
+    return t('signing-studio-did-not-write', {
+      which: failedTitle ? 'named' : 'this', title: String(failedTitle || ''), written,
+    });
   }
   return SIGN_MESSAGES[code] || null;
 }
 
 // The summary line of the Review sheet.
 export function signSummary(count) {
-  return `This write signs ${count} ${count === 1 ? 'event' : 'events'} with your signer.`;
+  return t('signing-this-write-signs-events', { count });
 }
 
 // The label of the write button while the signer works.
 export function signProgressLabel(progress) {
-  return `Signing ${progress.done} of ${progress.total}…`;
+  return t('signing-signing-progress', { done: progress.done, total: progress.total });
 }
 
 // The addresses of a text area: one address on each line. Empty lines go out.

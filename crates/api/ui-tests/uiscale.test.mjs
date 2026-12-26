@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { UI_SCALES, DEFAULT_SCALE, normalizeScale, windowUnitZoom } from '../ui/uiscale.js';
+import { uiScales, DEFAULT_SCALE, normalizeScale, windowUnitZoom } from '../ui/uiscale.js';
 
 const css = readFileSync(new URL('../ui/styles.css', import.meta.url), 'utf8');
 const owner = 'ADR 0134: each UI scale level has the factor of HitIt in styles.css, in a block with no coarse pointer.';
@@ -15,7 +15,7 @@ test('a level that is not known gives the default', () => {
 
 test('each level has the factor of HitIt, and touch has no factor', () => {
   const factors = { 'x-small': '0.85', small: '0.92', large: '1.12', 'x-large': '1.25' };
-  assert.deepEqual(UI_SCALES.map(([id]) => id), ['x-small', 'small', 'medium', 'large', 'x-large'], owner);
+  assert.deepEqual(uiScales().map(([id]) => id), ['x-small', 'small', 'medium', 'large', 'x-large'], owner);
   const start = css.indexOf('@media not (pointer: coarse) {\n  /* ADR 0134');
   assert.ok(start >= 0, owner);
   const block = css.slice(start, css.indexOf('\n}', start));

@@ -52,11 +52,8 @@ const WRONG_KIND_TEXT = {
   get lyrics() { return t('picker-select-a-lyrics-file'); },
 };
 
-// The text of each drop error (ADR 0062 item 20).
-const TOO_MANY_TEXT = 'Drop one file only';
-
 // The reason that a host file cannot be selected (ADR 0062 item 9).
-export const NO_ADDRESS_TEXT = 'This file has no public address';
+export const noAddressText = () => t('picker-this-file-has-no-public');
 
 const SOURCE_RELEASE = { id: 'release', get label() { return t('picker-this-release'); } };
 const SOURCE_COMPUTER = { id: 'computer', get label() { return t('picker-this-computer'); } };
@@ -126,7 +123,7 @@ export function canSelect(file) {
 // The reason text of a file that the user cannot select. A file that the
 // user can select gives an empty text.
 export function reasonText(file) {
-  return canSelect(file) ? '' : NO_ADDRESS_TEXT;
+  return canSelect(file) ? '' : noAddressText();
 }
 
 // The kind of a file by its name, else by its media type. An unknown file
@@ -154,7 +151,7 @@ export function addsAsTrackFile(file) {
 // The text for the files of a drop that "Add tracks" cannot use (ADR 0125
 // item 4).
 export function refusedText(names) {
-  return `Studio cannot use ${names.join(', ')}. Drop music and image files.`;
+  return t('picker-studio-cannot-use', { names: names.join(', ') });
 }
 
 // Does the field accept the file that Studio received? `facts.kind` is the
@@ -175,7 +172,7 @@ export function wrongKindText(field) {
 // gives the code `wrong_kind`. A drop with no file gives `{ action: 'none' }`.
 export function dropResult(field, files) {
   if (!files || files.length === 0) return { action: 'none' };
-  if (files.length > 1) return { action: 'error', code: 'too_many', text: TOO_MANY_TEXT };
+  if (files.length > 1) return { action: 'error', code: 'too_many', text: t('picker-drop-one-file-only') };
   const [file] = files;
   if (kindOfFile(file) !== fieldKind(field)) {
     return { action: 'error', code: 'wrong_kind', text: wrongKindText(field) };

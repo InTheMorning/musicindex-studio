@@ -6,22 +6,22 @@ import { t } from './text.js';
 
 export function hostLinkNotice(name, feeds) {
   if (!feeds?.length) return null;
-  return `Studio can now write ${kindsText(feeds)} through “${name}”.`;
+  return t('hostcard-studio-can-now-write', { feeds: kindsText(feeds), name });
 }
 
 // Display values for the file host card (ADR 0339 items 22 to 30).
-export const LAYOUT_OPTIONS = [
-  ['artist_release', 'A folder for each artist · artist/release/'],
-  ['release', 'One folder for each release · release/'],
-  ['flat', 'All files in one folder · /'],
+const fixedLayouts = () => [
+  ['artist_release', t('hostcard-a-folder-for-each-artist')],
+  ['release', t('hostcard-one-folder-for-each-release')],
+  ['flat', t('hostcard-all-files-in-one-folder')],
 ];
 
 export function layoutOptions(connector) {
   const found = connector.folder_layout?.kind === 'found' ? connector.folder_layout : connector.found_layout;
   return [
-    ...(found?.kind === 'found' ? [['found', `Found on this host · ${found.media}/ · feed file ${found.feed_inside ? 'inside the release folder' : 'next to the release folder'}`]] : []),
+    ...(found?.kind === 'found' ? [['found', t('hostcard-found-on-this-host', { folder: found.media, place: found.feed_inside ? 'inside' : 'next' })]] : []),
     ...(connector.folder_layout?.kind === 'mixed' ? [['mixed', t('hostcard-mixed-each-release-stays-where')]] : []),
-    ...LAYOUT_OPTIONS,
+    ...fixedLayouts(),
   ];
 }
 
@@ -31,10 +31,9 @@ const testControls = { get edit() { return t('hostcard-edit'); }, get enter_key(
 export function hostTestModel(test, formatDate = (date) => displayDate(date)) {
   if (!test?.rows?.length) return null;
   const date = formatDate(new Date(test.tested_at * 1000));
-  const summary = test.fixes === 0 ? t('hostcard-each-check-passed')
-    : test.fixes === 1 ? '1 check needs a fix' : `${test.fixes} checks need a fix`;
+  const summary = test.fixes === 0 ? t('hostcard-each-check-passed') : t('hostcard-checks-need-a-fix', { count: test.fixes });
   return {
-    line: `Tested ${date}: ${summary}`,
+    line: t('hostcard-tested', { date, summary }),
     rows: test.rows.map((row) => ({ ...row, status: testLevels[row.level], button: testControls[row.control] })),
   };
 }

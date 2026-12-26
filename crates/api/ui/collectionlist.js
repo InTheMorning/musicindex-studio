@@ -8,7 +8,7 @@ import { t } from './text.js';
 export function collectionMark(collections) {
   const list = collections || [];
   const open = list.find((c) => c.open);
-  return open && list.length > 1 ? `Collection: ${open.name}` : null;
+  return open && list.length > 1 ? t('collectionlist-collection', { name: open.name }) : null;
 }
 
 // ADR 0241 item 5: give the rows for the Switch Collection sheet.
@@ -26,7 +26,7 @@ export function switchCollectionRows(collections) {
 // count gives null: Studio could not read the count of a busy collection.
 function feedsText(collection) {
   if (!Number.isFinite(collection.feeds)) return null;
-  return collection.feeds === 1 ? '1 feed' : `${collection.feeds} feeds`;
+  return t('collectionlist-feeds', { count: collection.feeds });
 }
 
 // The menu entries of one row of "Collections" (ADR 0183 items 2 and 3).
@@ -60,14 +60,12 @@ export function collectionSectionActions() {
   ];
 }
 
-const GOES = 'the feeds, the drafts, the versions, the people and the vault';
-
 // The words of the sheets of a row (ADR 0176 items 5 to 9). `kind` is
 // `rename`, `replace` or `delete`. The sheets of replace and delete give the
 // name, the count of feeds and the parts that go, and they offer the export.
 export function collectionAction(kind, collection) {
   const name = collection.name;
-  const count = feedsText(collection);
+  const count = feedsText(collection) === null ? null : collection.feeds;
   switch (kind) {
     case 'rename': return {
       title: t('collectionlist-rename-collection'),
@@ -80,11 +78,14 @@ export function collectionAction(kind, collection) {
       file: false,
     };
     case 'replace': return {
-      title: `Replace “${name}” with a File`,
+      title: t('collectionlist-replace-with-a-file-2', { name }),
       start: null,
       lines: [
-        `${count ? `${name} holds ${count} now. ` : ''}Studio reads the file first, and a file that is not good changes nothing.`,
-        `After a good read, ${GOES} of the file take the place of the current ones. Nothing changes on a file host.`,
+        [
+          count === null ? '' : t('collectionlist-holds-now', { name, count }),
+          t('collectionlist-studio-reads-the-file-first'),
+        ].filter(Boolean).join(' '),
+        t('collectionlist-after-a-good-read'),
         t('collectionlist-the-vault-of-the-file'),
       ],
       primary: t('collectionlist-replace-collection'),
@@ -94,10 +95,13 @@ export function collectionAction(kind, collection) {
       file: true,
     };
     default: return {
-      title: `Delete “${name}”?`,
+      title: t('collectionlist-delete-2', { name }),
       start: null,
       lines: [
-        `${count ? `${name} holds ${count}. ` : ''}Studio removes ${GOES} from this computer. You cannot get them back.`,
+        [
+          count === null ? '' : t('collectionlist-holds', { name, count }),
+          t('collectionlist-studio-removes-from-this-computer'),
+        ].filter(Boolean).join(' '),
         t('collectionlist-nothing-changes-on-a-file'),
       ],
       primary: t('collectionlist-delete-collection'),
@@ -111,7 +115,7 @@ export function collectionAction(kind, collection) {
 
 // The text of a closed collection whose vault no different Studio can open.
 // The recovery key belongs to the vault that is open.
-export const CLOSED_EXPORT_HINT = 'Open this collection, make a recovery key there, and export it again.';
+export const closedExportHint = () => t('collectionlist-open-this-collection-make-a');
 
 // The words of a sheet that makes a collection (ADR 0149 items 7 to 11).
 // `open` is the name of the open collection, and `size` is the text of the
@@ -119,12 +123,12 @@ export const CLOSED_EXPORT_HINT = 'Open this collection, make a recovery key the
 export function collectionSheet(kind, open, size) {
   switch (kind) {
     case 'copy': return {
-      title: `Copy ${open}`,
-      start: `${open} copy`,
-      lines: [`The copy needs ${size} on this computer. It holds the feeds, the drafts, the versions, the people, the library and the vault. It holds no connected app and no queued announcement.`],
+      title: t('collectionlist-copy-2', { name: open }),
+      start: t('collectionlist-copy-name', { name: open }),
+      lines: [t('collectionlist-the-copy-needs', { size })],
       warning: {
         strong: t('collectionlist-this-copy-can-write-to'),
-        text: `A write from the copy changes the real feed. The passphrase of the copy is the passphrase of ${open}.`,
+        text: t('collectionlist-a-write-from-the-copy', { name: open }),
       },
       primary: t('collectionlist-copy-and-open'),
       busy: t('collectionlist-copying'),
@@ -148,5 +152,5 @@ export function collectionSheet(kind, open, size) {
   }
 }
 
-export const COLLECTIONS_HINT = 'Each collection has its own feeds, library and vault. Only the open collection runs, so a connected app can write only to it. Open restarts Studio.';
-export const OPENING_TEXT = 'Studio restarts on this collection…';
+export const collectionsHint = () => t('collectionlist-each-collection-has-its-own');
+export const openingText = () => t('collectionlist-studio-restarts-on-this-collection');

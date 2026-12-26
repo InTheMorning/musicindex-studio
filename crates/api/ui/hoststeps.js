@@ -68,7 +68,7 @@ export const S3_PROVIDERS = {
     ]; },
   },
   other: {
-    name: 'Other S3 provider',
+    get name() { return t('hoststeps-other-s3-provider'); },
     endpointPlaceholder: 'https://s3.example.com',
     region: 'auto',
     checked: '2026-12-19',
@@ -87,7 +87,7 @@ export const S3_PROVIDERS = {
 
 export const HOST_STEPS = {
   sftp: {
-    name: 'SFTP server',
+    get name() { return t('hoststeps-sftp-server'); },
     checked: '2026-12-19',
     get sources() { return [
       [t('hoststeps-sftp-commands'), 'https://man.openbsd.org/sftp'],
@@ -105,7 +105,7 @@ export const HOST_STEPS = {
     ]; },
   },
   nsite: {
-    name: 'nsite site',
+    get name() { return t('hoststeps-nsite-site'); },
     checked: '2026-12-19',
     get sources() { return [
       [t('hoststeps-browser-signer'), 'https://github.com/nostr-protocol/nips/blob/master/07.md'],
@@ -123,7 +123,7 @@ export const HOST_STEPS = {
     ]; },
   },
   manual: {
-    name: 'Upload it yourself',
+    get name() { return t('hoststeps-upload-it-yourself'); },
     checked: '2026-12-19',
     get sources() { return [[t('hoststeps-example-file-manager'), 'https://docs.cpanel.net/cpanel/files/file-manager/']]; },
     get steps() { return [

@@ -1,5 +1,5 @@
 import { outsideReviewPath } from './outsidecheck.js';
-import { clockTime, displayDate, displayDateTime, TRACK_PUBLICATION_NOTE } from './datetime.js';
+import { clockTime, displayDate, displayDateTime, trackPublicationNote } from './datetime.js';
 import { missingFileFinding, addressLine, keptOperations } from './fileaddress.js';
 import { SaveNotice } from './savenoticeview.js';
 import { uploadSheetModel, folderUploadView, uploadProgress } from './manualupload.js';
@@ -27,16 +27,16 @@ import { editorBarParts, quietBarOn } from './quietbar.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
-import { feedGrantRows, feedGrantChoices, FEED_GRANT_PERMISSIONS, draftBlockedNotice } from './apps.js';
+import { feedGrantRows, feedGrantChoices, feedGrantPermissions, draftBlockedNotice } from './apps.js';
 import { subscribeFilePicker, checkRows, unreadableRows, hasFeedGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
 import { plainAddress } from './media.js';
 import { addressBreaks, addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
 import { versionLabel, lockLine, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
-import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, returnWarning, REPLACES_POINTER_NOTE } from './movelink.js';
+import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, returnWarning, replacesPointerNote } from './movelink.js';
 import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary, remoteFeedFromPick, pickFromCollectionFeed, addRecommended, removeRecommended, recommendedRow, recommendedMark } from './playlist.js';
 import { moveTo, trackMenu, trackArt } from './order.js';
-import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
+import { announceSkipLine, announceStatus, announceHint, isWaiting, announceFooterLabel } from './announce.js';
 import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice, signerNeed } from './signing.js';
 import { SignerConnect } from './signer.js';
 import { progressPercent, sharedTitles, sharedTitleText, orderedAudioRows, importPlace, defaultImageUse, importNameParts, guessKind, fieldImportPlace, importRows, requestImportNames } from './upload.js';
@@ -52,16 +52,16 @@ import { releaseCreditFields, NEW_PAGE_PREFIX, pageSheet, pageNow, pageChoiceRow
 import { nextStep, firstStart, releaseAdd, releaseArtistChoices, FIRST_STEPS, HOST_STEP } from './welcome.js';
 import {
   fileState, fileStatus, canDownloadToDevice, canCopyFile, missingCount, missingNotice, reviewNotice,
-  SERVER_NOTICE, ADD_TRACKS_NOTICE, ENTRY_TEXT, sizeText,
+  SERVER_NOTICE, addTracksNotice, ENTRY_TEXT, sizeText,
 } from './assets.js';
 import { isExplicit } from './explicit.js';
 import { op3Hint, op3Page } from './op3.js';
 import { shortKey, keyRowView, feedKey, withFeedKey, sourceText, withPersonKey } from './nostrkey.js';
 import { usesAlbumCredits, withTrackCredits, withAlbumCredits, usesAlbumFundings, withTrackFundings, withAlbumFundings, creditNameChange, creditSummary } from './credits.js';
 import { readDuration, durationText } from './duration.js';
-import { mediaSource, metadataRead, playerNotice, canPlay, playerError, isPlaceholderAddress, PLAYER_STARTING, PLAYER_STARTING_DELAY_MS, playerMark, playWasReplaced, playerProgress } from './media.js';
+import { mediaSource, metadataRead, playerNotice, canPlay, playerError, isPlaceholderAddress, playerStartingText, PLAYER_STARTING_DELAY_MS, playerMark, playWasReplaced, playerProgress } from './media.js';
 import { shortType as formatLabel, propertiesSummary, propertiesOpen, propertyRows, propertiesNotice, trackAudioNotice, needsMetadataRead, clockText } from './audio.js';
-import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, deleteAllLabel, DELETE_NOTE_ON, DELETE_NOTE_OFF, waitLabel, waitingView, readyNotice, partMoveNotice, existsRefusalView, addDisabled, replacesCopyNote, replaceWarning, indexNeedsRead, INDEX_READ_AGAIN_MS } from './releasemove.js';
+import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, deleteAllLabel, deleteNote, waitLabel, waitingView, readyNotice, partMoveNotice, existsRefusalView, addDisabled, replacesCopyNote, replaceWarning, indexNeedsRead, INDEX_READ_AGAIN_MS } from './releasemove.js';
 import { PURPOSES, purposeTokens, withPurpose, imageFacts, artworkSummary, artworkPreview } from './artwork.js';
 import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText, wrongKindText, replacedAddresses, selectedFacts, selectedFactsRequest, pickerListNotices, uploadOptions, TRACK_FILES_ACCEPT } from './picker.js';
 import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, deletePoints, operationNote, refusedDelete, manualDeleteView, retireCheckWindow, deleteFileList } from './feeddelete.js';
@@ -626,7 +626,7 @@ function AudioPlayer({ id, url, pick }) {
       <div class="player">
         <button id=${`${id}-play`} class="button icon-button" type="button" disabled=${!usable}
           aria-busy=${starting ? 'true' : undefined}
-          aria-label=${starting ? PLAYER_STARTING : playing ? t('editor-pause') : t('editor-play')} onClick=${toggle}>${mark === 'wait'
+          aria-label=${starting ? playerStartingText() : playing ? t('editor-pause') : t('editor-play')} onClick=${toggle}>${mark === 'wait'
             ? html`<span class="player-wait" aria-hidden="true"></span>`
             : html`<${Icon} name=${mark} />`}</button>
         <input class="player-bar" type="range" min="0" max=${known ? length : 0} step="any" value=${position}
@@ -634,7 +634,7 @@ function AudioPlayer({ id, url, pick }) {
           aria-label=${t('editor-position')} disabled=${!known}
           onInput=${(e) => { audio.current.currentTime = Number(e.currentTarget.value); setPosition(Number(e.currentTarget.value)); }} />
         ${slowStart
-          ? html`<span class="player-time" role="status">${PLAYER_STARTING}</span>`
+          ? html`<span class="player-time" role="status">${playerStartingText()}</span>`
           : html`<span class="player-time">${clockText(position)} / ${clockText(length)}</span>`}
       </div>
       ${error && html`<span class="field-error" role="alert">${error}</span>`}
@@ -1070,7 +1070,7 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
     setAddressBusy(true);
     setAddressError(null);
     try {
-      if (button === 'Move the File') {
+      if (button === 'move') {
         const plan = { replaced: undefined };
         const redo = async () => { plan.replaced = (await send('POST')).replaced; };
         await redo();
@@ -1083,7 +1083,7 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
           moveStep.current = null;
         }
         if (current(ticket)) {
-          if (button === 'Undo') onChange(state.old, null);
+          if (button === 'undo') onChange(state.old, null);
           addressChanged();
         }
       }
@@ -1410,8 +1410,8 @@ function FileAddressLine({ pick, fields, value, onChange }) {
       <span class=${line.level === 'warning' ? 'field-warning' : 'hint'}>
         ${line.level === 'warning' && html`<${Icon} name="alert" />`}${line.text}</span>
       <div class="actions">${line.buttons.map((button) => html`<button type="button"
-        class=${`button${button === 'Move the File' ? ' action' : ''}`} disabled=${pick.addressBusy}
-        aria-label=${`${button}: ${pick.noun}`} onClick=${() => pick.addressAction(button, onChange)}>${button}</button>`)}</div>
+        class=${`button${button.id === 'move' ? ' action' : ''}`} disabled=${pick.addressBusy}
+        aria-label=${`${button.label}: ${pick.noun}`} onClick=${() => pick.addressAction(button.id, onChange)}>${button.label}</button>`)}</div>
     </div>`}
     ${pick.addressError && html`<${ErrorNotice} error=${pick.addressError} action=${t('editor-studio-could-not-change-the')} />`}`;
 }
@@ -1827,7 +1827,7 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
         <label for="import-input" class="button action">${t('editor-choose-music-and-image-files')}</label>
         ${refused.length > 0 && html`<p class="field-error" role="alert">${refusedText(refused)}</p>`}
       </div>
-      ${!assetMode().holdAssets && html`<div class="notice" role="status">${ADD_TRACKS_NOTICE}</div>`}
+      ${!assetMode().holdAssets && html`<div class="notice" role="status">${addTracksNotice()}</div>`}
       ${rows.length === 0 && html`<button class="button link" type="button" onClick=${onAddress}>${t('editor-the-audio-is-already-online')}</button>`}
       ${rows.length === 0 && html`<p class="hint">${t('editor-select-the-files-to-import')}</p>`}
       ${rows.length > 0 && html`<div class="group rows">
@@ -2109,7 +2109,7 @@ function FeedMoveRow({ move, connectors, onUndo, busy, fromConnectorId = null, a
       ${move.from_url && pair(t('editor-from'), move.from_url, fromConnectorId)}
       ${pair(t('editor-to'), move.url, move.connector_id)}
       ${!addressMove && html`<span class="review-note">${moveNote(move.method)}</span>`}
-      ${move.replaces_pointer && html`<span class="review-note">${REPLACES_POINTER_NOTE}</span>`}
+      ${move.replaces_pointer && html`<span class="review-note">${replacesPointerNote()}</span>`}
       ${replacesCopyNote(move) && html`<span class="review-note">${replacesCopyNote(move)}</span>`}
     </span>
     ${onUndo && html`<button class="button" type="button" disabled=${busy} onClick=${onUndo}>${t('editor-undo')}</button>`}
@@ -2262,7 +2262,7 @@ function AnnounceFooterChoice({ choice, skip, writing }) {
   return html`<div class="announce-footer-row">
     <div>
       <label class="check"><input type="checkbox" checked=${choice.enabled} disabled=${choice.busy || writing} onChange=${(e) => choice.change(e.target.checked)} />
-        <span>${ANNOUNCE_FOOTER_LABEL}</span></label>
+        <span>${announceFooterLabel()}</span></label>
       <p class="hint">${t('editor-tells-podcast-apps-that-the')}</p>
     </div>
   </div>`;
@@ -3894,10 +3894,10 @@ function FeedDelete({ feed, draft, onListChanged }) {
       ${steps.map((row) => html`<div class=${`delete-step${row.done ? ' done' : ''}`} key=${row.number}>
           <span class="num">${row.done ? '✓' : row.number}</span><span class="text"><span class="label">${row.title}</span><span class="summary">${row.text}</span>
             ${row.note && html`<span class="summary" role="status">${row.note}</span>`}</span>
-          ${row.button === 'Delete the Feed' && html`<button class="button destructive" type="button" disabled=${action.busy} onClick=${openFinal}>${row.button}</button>`}
-          ${row.button === 'Check Again' && html`<button class="button" type="button" disabled=${action.busy} onClick=${loadRetire}>${row.button}</button>`}
-          ${row.buttons?.includes('Stop Retiring') && html`<button class="button" type="button" disabled=${action.busy} onClick=${stopRetire}>${t('editor-stop-retiring')}</button>`}
-          ${row.buttons?.includes('Review') && html`<button class="button primary" type="button" disabled=${action.busy} onClick=${() => window.dispatchEvent(new Event(OPEN_REVIEW))}>${t('editor-review')}</button>`}
+          ${row.action === 'delete' && html`<button class="button destructive" type="button" disabled=${action.busy} onClick=${openFinal}>${row.button}</button>`}
+          ${row.action === 'check' && html`<button class="button" type="button" disabled=${action.busy} onClick=${loadRetire}>${row.button}</button>`}
+          ${row.buttons?.includes('stop') && html`<button class="button" type="button" disabled=${action.busy} onClick=${stopRetire}>${t('editor-stop-retiring')}</button>`}
+          ${row.buttons?.includes('review') && html`<button class="button primary" type="button" disabled=${action.busy} onClick=${() => window.dispatchEvent(new Event(OPEN_REVIEW))}>${t('editor-review')}</button>`}
         </div>`)}
       <${ErrorNotice} error=${action.error} />`}
     ${showDeleteAction && html`<div class="actions"><button class="button destructive" type="button"
@@ -3921,7 +3921,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
       <header><h2 id="delete-feed-title">${t('editor-delete-the-feed')}</h2><button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => finalRef.current.close()}>✕</button></header>
       <div class="body">
         ${preview && html`<div class="group rows"><div class="facts delete-facts"><span class="label">${t('editor-file-host')}</span><span>${preview.names.host_name}</span><span class="label">${t('editor-path')}</span><span class="mono" data-fit-allow-break>${preview.names.path}</span></div></div>`}
-        <ul class="delete-points">${deletePoints(!preview && Boolean(action.error)).map((point) => html`<li key=${point.text}><span class="mark" aria-hidden="true">${point.mark}</span><span>${point.text}${point.button && html` <strong>${point.button}</strong> ${point.after}`}</span></li>`)}</ul>
+        <ul class="delete-points">${deletePoints(!preview && Boolean(action.error)).map((point) => html`<li key=${String(point.text)}><span class="mark" aria-hidden="true">${point.mark}</span><span>${[point.text].flat().map((part) => (part.strong ? html`<strong>${part.strong}</strong>` : part))}</span></li>`)}</ul>
         <${DomainLine} domain=${feed.address_host} />
         ${manualDelete && html`<p class="notice" role="status">${manualDelete.text}</p>
           <ul class="delete-points">${manualDelete.addresses.map((address) => html`<li key=${address}><span class="mark" aria-hidden="true">•</span><span class="mono" data-fit-allow-break>${address}</span></li>`)}</ul>`}
@@ -5266,7 +5266,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
           // row (UI finding 111). The core gives the release date.
           pub_date: () => html`<${DateTimeField} id=${`${id}-date`} label=${t('editor-publication-date')} changed=${isChangedField(`${changedPath}/pub_date`, changedPlaces)}
               value=${item.pub_date_time} sourceText=${item.pub_date} onChange=${change('pub_date_time')} releaseDate=${feed.release_date || null}
-              note=${TRACK_PUBLICATION_NOTE}>
+              note=${trackPublicationNote()}>
             ${isChangedField(`${changedPath}/pub_date`, changedPlaces) && html`<${ChangedMark} path=${`${changedPath}/pub_date`} label=${t('editor-publication-date')} target=${`${id}-date`} />`}<//>`,
           artwork: () => {
             const imagesPath = `${changedPath}/images`;
@@ -5520,7 +5520,7 @@ function FeedConnectedApps({ feed, model, connectors, draft }) {
       <${ChoiceSelect} id="feed-grant-app" label=${t('editor-app')} value=${selected} options=${choices.map((app) => [app.value, app.text])} disabled=${busy} onChange=${setSelected} />
       ${choice && html`<p class="hint" data-fit-allow-break>Live value address: ${choice.origin}</p>`}
       <div class="live-line"><p>${t('editor-this-app-can-do-these')}</p>
-      <ul>${FEED_GRANT_PERMISSIONS.map((text) => html`<li key=${text}>${text}</li>`)}</ul></div>
+      <ul>${feedGrantPermissions().map((text) => html`<li key=${text}>${text}</li>`)}</ul></div>
       <p class="hint">${t('editor-the-feed-grant-stays-until')}</p>
       <${ErrorNotice} error=${error} />
     </div></form>
@@ -5848,8 +5848,8 @@ function RoleMoveSheet({ move, busy, error, onApply, onClose }) {
       <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${busy}
         onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body"><div class="form">
-      ${move.sheet.lines.map((line, index) => html`<p class="hint" key=${index}>${line === 'Undo in the bar puts back the role.'
-        ? html`<strong>${t('editor-undo')}</strong> in the bar puts back the role.` : line}</p>`)}
+      ${move.sheet.lines.map((line, index) => html`<p class="hint" key=${index}>${[line].flat().map((part) => (part.strong
+        ? html`<strong>${part.strong}</strong>` : part))}</p>`)}
       <${ErrorNotice} error=${error} action=${t('editor-studio-could-not-change-the-role')} />
       <div class="actions"><button class="button" type="button" disabled=${busy}
         onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
@@ -6598,7 +6598,7 @@ function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
       ${hasOld && html`<div class="group move-group">
         <div class="move-check"><label class="check"><input type="checkbox" checked=${deleteLater}
             onChange=${(e) => setDeleteLater(e.target.checked)} /> ${deleteLabel(plan, connectors)}</label>
-          <p class="hint">${deleteLater ? DELETE_NOTE_ON : DELETE_NOTE_OFF}</p></div>
+          <p class="hint">${deleteNote(deleteLater)}</p></div>
         <div class="field"><label for="move-release-wait">${t('editor-keep-the-old-files-for')}</label>
           <select id="move-release-wait" class="button" value=${wait} disabled=${!deleteLater}
             onChange=${(e) => setWait(Number(e.target.value))}>
@@ -6644,7 +6644,7 @@ export function MoveAllSheet({ open, connector, connectors, onMoved, onClose }) 
       <div class="group move-group">
         <div class="move-check"><label class="check"><input type="checkbox" checked=${deleteLater}
             onChange=${(e) => setDeleteLater(e.target.checked)} /> ${deleteAllLabel(connector.name)}</label>
-          <p class="hint">${deleteLater ? DELETE_NOTE_ON : DELETE_NOTE_OFF}</p></div>
+          <p class="hint">${deleteNote(deleteLater)}</p></div>
         <div class="field"><label for=${`move-all-wait-${connector.id}`}>${t('editor-keep-the-old-files-for')}</label>
           <select id=${`move-all-wait-${connector.id}`} class="button" value=${wait} disabled=${!deleteLater}
             onChange=${(e) => setWait(Number(e.target.value))}>

@@ -10,8 +10,8 @@ const DeleteUndoContext = createContext(null);
 
 // The status texts of the bar (ADR 0320 items 6 and 11).
 export const undoNoticeText = Object.freeze({
-  personDeleted: (name) => `${name} is deleted.`,
-  feedRemoved: (title) => `${title} is removed from your collection.`,
+  personDeleted: (name) => t('undonotice-is-deleted', { name: String(name) }),
+  feedRemoved: (title) => t('undonotice-is-removed', { title: String(title) }),
 });
 
 // The model of the bar: the status text, and if **Undo** and **Redo** work.

@@ -67,7 +67,7 @@ export function trackRow(remoteItem) {
 export function tracksSummary(remoteItems) {
   const n = remoteItems.length;
   if (n === 0) return t('playlist-no-tracks');
-  return n === 1 ? '1 track' : `${n} tracks`;
+  return t('playlist-tracks', { count: n });
 }
 
 // A feed of the collection (`GET /feeds`) as a pick of the sheet

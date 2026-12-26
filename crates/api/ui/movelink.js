@@ -64,7 +64,7 @@ export const STAGE_TEXT = {
 };
 
 // The state of a feed that the user uploads by hand.
-export const UPLOADED_TEXT = 'Studio did not record a write. A file that you uploaded stays on the file host.';
+export const uploadedText = () => t('movelink-studio-did-not-record-a');
 
 // The label and the route of each repair (ADR 0126 item 20). The keys are
 // the variants of `Repair`.
@@ -73,24 +73,18 @@ export const REPAIRS = {
   remove_tag: { get label() { return t('movelink-remove-the-tag'); }, route: 'remove-tag' },
 };
 
-export const REFUSAL_TITLE = 'Studio refuses this write.';
-export const NOTICE_TITLE = 'The self link names a different address.';
-export const NOTICE_WHY = 'The self link is where this feed says that it lives. The draft did not change it. An app that follows it can read the file at that address, not this feed.';
-export const NOTICE_END = 'Studio can still write the feed. To correct the self link, use the public address.';
-export const REPLACES_POINTER_NOTE = 'The pointer file at the new address becomes the feed.';
+export const replacesPointerNote = () => t('movelink-the-pointer-file-at-the');
 
 // The warning of a return to an earlier address (ADR 0128 items 7 and 8, ADR
 // 0190 items 2 to 5). The text comes from the state of the route
 // `GET /feeds/{id}/return-wait`. Stophammer owns the values of the wait, so
 // the text gives no table of waits.
-export const RETURN_TITLE = 'This is a return to an earlier address.';
-export const RETURN_FOLLOWS = 'Music Index follows this return at once. Each return in one day makes the wait for the next return longer.';
-export const RETURN_UNKNOWN = 'Music Index can wait before it follows a return, and the wait grows with each return. After the wait, send the podping again.';
-export const RETURN_TOO_FAR = 'Send the podping again after that time.';
+export const returnFollowsText = () => t('movelink-music-index-follows-this-return');
+export const returnUnknownText = () => t('movelink-music-index-can-wait-before');
 
 // The text of a wait until a Unix time (ADR 0190 item 2).
 export function returnWaitsText(until) {
-  return `Music Index waits until ${localTime(until)} before it follows this return. Studio sends the podping after that time.`;
+  return t('movelink-music-index-waits-until', { time: localTime(until) });
 }
 
 // The warning for a feed move of the core and the state of the wait, or
@@ -100,15 +94,16 @@ export function returnWaitsText(until) {
 export function returnWarning(move, wait) {
   if (!move || !move.replaces_pointer) return null;
   if (wait && wait.state === 'waits' && Number.isFinite(wait.until)) {
-    const text = returnWaitsText(wait.until);
-    return { title: RETURN_TITLE, text: wait.too_far ? `${text} ${RETURN_TOO_FAR}` : text, tone: 'warning' };
+    const text = wait.too_far
+      ? t('movelink-music-index-waits-until-too-far', { time: localTime(wait.until) })
+      : returnWaitsText(wait.until);
+    return { title: returnTitle(), text, tone: 'warning' };
   }
-  if (wait && wait.state === 'follows') return { title: RETURN_TITLE, text: RETURN_FOLLOWS, tone: 'plain' };
-  return { title: RETURN_TITLE, text: RETURN_UNKNOWN, tone: 'warning' };
+  if (wait && wait.state === 'follows') return { title: returnTitle(), text: returnFollowsText(), tone: 'plain' };
+  return { title: returnTitle(), text: returnUnknownText(), tone: 'warning' };
 }
 
-const UNKNOWN_CONDITION = 'A link of the draft is not correct.';
-const UNKNOWN_HOP = 'Studio cannot use this address.';
+const returnTitle = () => t('movelink-this-is-a-return-to');
 
 // The repair buttons for a list of repair names from the core. A name that
 // this module does not know gives no button.
@@ -127,17 +122,17 @@ export function repairRoute(id) {
 export function refusalView(refusal, uploaded = false) {
   if (!refusal) return null;
   return {
-    title: REFUSAL_TITLE,
+    title: t('movelink-studio-refuses-this-write'),
     source: Object.hasOwn(SOURCE_TEXT, refusal.source) ? SOURCE_TEXT[refusal.source] : '',
-    text: Object.hasOwn(CONDITION_TEXT, refusal.condition) ? CONDITION_TEXT[refusal.condition] : UNKNOWN_CONDITION,
+    text: Object.hasOwn(CONDITION_TEXT, refusal.condition) ? CONDITION_TEXT[refusal.condition] : t('movelink-a-link-of-the-draft'),
     danger: Object.hasOwn(DANGER_TEXT, refusal.source) ? DANGER_TEXT[refusal.source] : '',
     next: Object.hasOwn(NEXT_TEXT, refusal.source) ? NEXT_TEXT[refusal.source] : '',
     indexLimit: refusal.condition === 'index_guid' ? t('movelink-if-that-entry-is-out') : '',
-    state: uploaded ? UPLOADED_TEXT : Object.hasOwn(STAGE_TEXT, refusal.stage) ? STAGE_TEXT[refusal.stage] : '',
+    state: uploaded ? uploadedText() : Object.hasOwn(STAGE_TEXT, refusal.stage) ? STAGE_TEXT[refusal.stage] : '',
     hops: (refusal.hops || []).map((hop) => ({
       url: hop.url,
       finalUrl: hop.final_url || null,
-      why: Object.hasOwn(HOP_TEXT, hop.result) ? HOP_TEXT[hop.result] : UNKNOWN_HOP,
+      why: Object.hasOwn(HOP_TEXT, hop.result) ? HOP_TEXT[hop.result] : t('movelink-studio-cannot-use-this-address'),
     })),
     repairs: repairButtons(refusal.repairs),
   };
@@ -155,11 +150,11 @@ export function noticeViews(report) {
   return (report.notices || [])
     .filter((notice) => notice.notice === 'self_link_differs')
     .map((notice) => ({
-      title: NOTICE_TITLE,
+      title: t('movelink-the-self-link-names-a'),
       selfUrl: notice.self_url,
       draftUrl: notice.draft_url,
-      why: NOTICE_WHY,
-      end: NOTICE_END,
+      why: t('movelink-the-self-link-is-where'),
+      end: t('movelink-studio-can-still-write-the'),
       repairs: repairButtons((report.repairs || []).filter((id) => id === 'use_public_address')),
     }));
 }

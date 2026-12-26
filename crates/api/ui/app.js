@@ -6,11 +6,11 @@ import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef
 import { requestFilePicker, releaseChecklist, feedCheckRow, narrowFeedCheckLine, narrowReleaseChecklistLine, repairAddresses, OPEN_ACTIONS } from './feedcheck.js';
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
-import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
-import { QUIET_BAR_LABEL, QUIET_BAR_HINT, quietBarOn, storeQuietBar } from './quietbar.js';
-import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
+import { uiScales, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
+import { quietBarLabel, quietBarHint, quietBarOn, storeQuietBar } from './quietbar.js';
+import { lockHint, startHint, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { filesOf, pageLanguage, setTexts, textLanguage, t } from './text.js';
-import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
+import { serverFilesRows, sizeText, serverFilesNote } from './assets.js';
 import { failedLine, hostOf } from './failures.js';
 import { mergeIsNecessary, OPEN_REVIEW, OPEN_VERSIONS, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, VersionsSheet, useOpenVersions, OpenChangeSetContext, useSheet, DiffView, OutsideReview, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, useAnnounceChoice, InvalidValues, GuidChangePanel, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, LinkRefusal, HostAddressReview, HostOperations, breakableText } from './editor.js';
 import { removeLabel, folderWriteReview } from './writeresult.js';
@@ -24,12 +24,12 @@ import {
   recoveryAccount, addMethodChoices, recoveryErrorText,
   toBase64Url, creationOptions, requestOptions, registrationPayload, assertionPayload,
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
-  nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
+  nip46State, nip46ErrorText, isBunkerAddress, qrSource, unlockAgainText, needsRecentUnlock,
   signerFailText, signInRows, otherSignInMethods, accountPassphraseRow,
-  checkedNostrWrapper, finishNostrSignIn, signInRecovery, REPLACED_RECOVERY_TEXT,
+  checkedNostrWrapper, finishNostrSignIn, signInRecovery, replacedRecoveryText,
   strengthAdvice, nip46WaitText,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, makeHostSelection, releaseFindSummary, foundPageAction, foundPageInCollection, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, IMPORT_TITLES, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, hiddenFeedSelection, bringFilesLabel, missingRecipientLine, copyNoticeText, openReleaseLinkError } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, makeHostSelection, releaseFindSummary, foundPageAction, foundPageInCollection, foundPageValues, foundPages, foundIndexPage, findLabel, makeTypes, releaseKinds, makeFields, makeTitle, IMPORT_TITLES, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, hiddenFeedSelection, bringFilesLabel, missingRecipientLine, copyNoticeText, openReleaseLinkError } from './addfeeds.js';
 import { conflictNotice } from './conflict.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
@@ -37,7 +37,7 @@ import { hostCardModel, hostLinkNotice, hostTestModel, layoutOptions, hostFilesT
 import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields, sftpLoginOptions } from './hoststeps.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, suggestedHostAddress, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
-import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
+import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, pairingNext } from './apps.js';
 import { CONFIRMS, askSheetOnEscape, confirmButtons, cancelOnEnter } from './confirms.js';
 import { changeTitle, afterDiscard, changeLine, changeSetView } from './people.js';
 import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, lockStartMenu, SETTING_TABS } from './settingsdraft.js';
@@ -52,21 +52,21 @@ import { InboxPage } from './inboxpage.js';
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
 import { addressDifferenceRows, checkingMark, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, reloadChecksIndex, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, conflictFeedView, mergeFeedView, canRefreshFeed, followMoveReview } from './outsidecheck.js';
-import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
+import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, closedExportHint, collectionsHint, openingText } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime, clockTime } from './datetime.js';
-import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
+import { durationText, readDuration, durationError, unreadDurationHint } from './duration.js';
 import { coverOf } from './cover.js';
 import { heldMap, imageSource } from './media.js';
 import { SignerConnect } from './signer.js';
 import { dropHandlers, watchFileDrags, accountDropResult } from './filedrop.js';
 import { badValuesView, guidText, guidTextKey, reviewCheckToken, reviewGuidBlocked } from './review.js';
 import { useDraft, clearHistories } from './draft.js';
-import { roleChoice, fromChoice, roleOptions, ROLE_PLACEHOLDER, OTHER_ROLE, OTHER_HINT, NO_ROLE_HINT } from './roles.js';
+import { roleChoice, fromChoice, roleOptions, rolePlaceholder, otherRole, otherHint, noRoleHint } from './roles.js';
 import { RETRY_DELAYS, findUpload, missingParts, partCount, partRange, receivedBytes } from './upload.js';
 import { canTryAgain, errorStep, noticeParts, pageError, retryHelps, writeFailParts } from './errors.js';
 import {
-  exportView, exportTitle, factsWithVault, ASSET_CHOICE, EXPORT_DONE, RECOVERY_KEY_TEXT, importedNotice, showsImportNotice, sendingText, CHECKING_TEXT,
-  importFacts, importOpenView, importErrorText, importSelectText, IMPORT_HINT, DESKTOP_IMPORT_HINT,
+  exportView, exportTitle, factsWithVault, assetChoice, EXPORT_DONE, recoveryKeyText, importedNotice, showsImportNotice, sendingText, checkingText,
+  importFacts, importOpenView, importErrorText, importSelectText, importHint, desktopImportHint,
 } from './move.js';
 import {
   mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, isPersonFeed, noFileNotice, trackKey, isTrack,
@@ -197,7 +197,7 @@ async function withUnlock(work) {
       if (error.details?.release_id != null) throw error;
       if (!serverMode && vaultStepFor(error) && attempt === 0 && await askUnlock(null, 'create')) continue;
       if (error.status === 423 && error.code === 'vault_locked' && attempt === 0 && await unlockLockedVault()) continue;
-      if (needsRecentUnlock(error) && attempt === 0 && await askUnlock(UNLOCK_AGAIN_TEXT)) continue;
+      if (needsRecentUnlock(error) && attempt === 0 && await askUnlock(unlockAgainText())) continue;
       if (serverMode && error.status === 401 && (error.code === 'session_required' || error.code === 'session_ended') && onSessionLost) {
         onSessionLost();
       }
@@ -768,7 +768,7 @@ export function DurationField({ id, value, onChange, sourceText = null, label = 
       setTyped(text);
       if (text.trim() === '') { setError(null); onChange(null); return; }
       const seconds = readDuration(text);
-      if (seconds == null) { setError(DURATION_ERROR); return; }
+      if (seconds == null) { setError(durationError()); return; }
       setError(null);
       onChange(seconds);
     }}
@@ -1734,18 +1734,18 @@ export function RoleMenu({ id, label = t('app-role'), role, group, hint, status,
   return html`<div class=${`field${changed ? ' changed-field' : ''}`}>
       <label for=${id}>${label}</label>
       <div class="field-body">
-        ${choice === '' && (hint || NO_ROLE_HINT) && html`<span class="hint" id=${`${id}-hint`}>${hint || NO_ROLE_HINT}</span>`}
+        ${choice === '' && (hint || noRoleHint()) && html`<span class="hint" id=${`${id}-hint`}>${hint || noRoleHint()}</span>`}
         <select id=${id} value=${choice} class=${pending ? 'pending' : undefined} aria-describedby=${choice === '' ? `${id}-hint` : undefined} onChange=${(e) => pick(e.target.value)}>
-          <option value="">${ROLE_PLACEHOLDER}</option>
+          <option value="">${rolePlaceholder()}</option>
           ${options.groups.map((g) => html`<optgroup label=${g.label}>
             ${g.options.map(([value, text]) => html`<option value=${value}>${text}</option>`)}</optgroup>`)}
-          <option value=${options.other[0]}>${OTHER_ROLE}</option>
+          <option value=${options.other[0]}>${otherRole()}</option>
         </select>
         ${changed && mark}
         ${status && status.text && html`<span class=${status.error ? 'field-error' : 'hint'} role="status">${status.text}</span>`}
       </div>
     </div>
-    ${choice === 'other' && html`<${Field} id=${`${id}-other`} label=${t('app-other-role')} hint=${OTHER_HINT} value=${otherText}
+    ${choice === 'other' && html`<${Field} id=${`${id}-other`} label=${t('app-other-role')} hint=${otherHint()} value=${otherText}
       onInput=${(e) => setOtherText(e.target.value)} onChange=${(e) => onChange(e.target.value, group ?? '')} />
       <${ChoiceSelect} id=${`${id}-group`} label=${t('app-group')} value=${group ?? ''} placeholder=${t('app-no-group')}
         options=${list.map((g) => [g.name, g.name])} onChange=${(value) => onChange(role ?? '', value)} />`}`;
@@ -2286,9 +2286,9 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     return html`<${PickerLayout} id="make-release-form" formClass="form" onSubmit=${submit}
         lead=${html`<${ParentCard} card=${card} onChange=${() => setChoosing(true)} />`}
         musicindexFirst=${true}
-        musicindex=${{ title: find.button, summary: releaseFindSummary, onOpen: () => setFinding(true) }}
+        musicindex=${{ title: find.button, summary: releaseFindSummary(), onOpen: () => setFinding(true) }}
         fields=${html`<div class="form">${titleField}
-          <${ChoiceSelect} id="make-kind" label=${t('app-kind')} value=${releaseKind} options=${RELEASE_KINDS}
+          <${ChoiceSelect} id="make-kind" label=${t('app-kind')} value=${releaseKind} options=${releaseKinds()}
             hint=${t('app-studio-shows-this-kind-the')} onChange=${setReleaseKind} />
           ${authorField}${hostField}${feedFile}</div>`}
         notice=${submitRow} lists=${[]} />
@@ -2297,7 +2297,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   }
   return html`<form class="form" onSubmit=${submit}>
     <div class="group rows">${findRow}</div>
-    ${makeTypeVisible(type, start.role) && html`<${ChoiceSelect} id="make-type" label=${t('app-type')} value=${type} options=${MAKE_TYPES} onChange=${setType} />`}
+    ${makeTypeVisible(type, start.role) && html`<${ChoiceSelect} id="make-type" label=${t('app-type')} value=${type} options=${makeTypes()} onChange=${setType} />`}
     ${hostField}
     ${titleField}
     ${authorField}
@@ -3740,7 +3740,7 @@ function FilesOnServerPanel() {
   if (storage === undefined) return null;
   return html`<section class="page-section settings-section">
     <h2>${t('app-files-on-this-server')}</h2><div class="group settings-group">
-    <p class="hint">${SERVER_FILES_NOTE}</p>
+    <p class="hint">${serverFilesNote()}</p>
     <div class="group rows">
       ${serverFilesRows(storage, sizeText).map((row) => html`<div class="link-row static" key=${row.label}>
         <span class="text"><span class="label">${row.label}</span><span class="summary">${row.summary}</span></span>
@@ -3986,7 +3986,7 @@ function ConnectedAppsPanel() {
       ${notice.text && html`<${SecretInput} id="app-pairing-text" name="the pairing text" class="mono token-field" readonly
         aria-label=${t('app-pairing-text')} value=${notice.text} />`}
       <p class="hint">${notice.hint}</p>
-      <p class="hint">${PAIRING_NEXT}</p>
+      <p class="hint">${pairingNext()}</p>
       <div class="actions">
         ${notice.copy && html`<button class="button" type="button" onClick=${copy}>${copied ? t('app-copied') : t('app-copy-2')}</button>`}
         <button class="button" type="button" disabled=${busy} onClick=${done}>${t('app-done')}</button>
@@ -5625,7 +5625,7 @@ function SwitchCollectionSheet({ open, collections, go, onClose, onDone }) {
             : html`<button class="button action" type="button" disabled=${busy || opening} onClick=${() => choose(row.folder)}>${t('app-open')}</button>`}
         </div>`)}
       </div>
-      ${opening && html`<p class="hint" role="status">${OPENING_TEXT}</p>`}
+      ${opening && html`<p class="hint" role="status">${openingText()}</p>`}
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
@@ -5943,7 +5943,7 @@ function WelcomePage({ connectors, feeds, onAdded, onEditHost, onConnect }) {
         <button class="button link" type="button" onClick=${() => setSheet('msp')}>${WELCOME.mspButton}</button></p>
       ${canImport && html`<p class="welcome-import">${WELCOME.importBefore}
         <button class="button link" type="button" onClick=${() => setImporting(true)}>${WELCOME.importButton}</button></p>
-        <p class="hint">${DESKTOP_IMPORT_HINT}</p>`}
+        <p class="hint">${desktopImportHint()}</p>`}
     </section>
     ${(sheet === 'music' || sheet === 'label' || sheet === 'hosting') && html`<${StartSheet} key=${sheet} path=${sheet}
       connectors=${connectors} feeds=${feeds} onAdded=${onAdded} onEditHost=${onEditHost} onClose=${() => setSheet(null)} />`}
@@ -7157,7 +7157,7 @@ function AddMethodPage() {
     await reload();
   });
   const byPasskey = () => run(async () => {
-    await registerPasskey('Passkey 1');
+    await registerPasskey(defaultPasskeyName([]));
     await reload();
   });
   const signOut = () => run(() => signOutSession(reload));
@@ -7271,7 +7271,7 @@ function SignedOut({ session, onSignedIn }) {
   };
   if (recoveryKey) {
     return html`<main class="center"><div class="card"><${Brand} />
-      ${recoveryReplaced && html`<p role="status">${REPLACED_RECOVERY_TEXT}</p>`}
+      ${recoveryReplaced && html`<p role="status">${replacedRecoveryText()}</p>`}
       <${ShowRecoveryKey} recoveryKey=${recoveryKey} onDone=${onSignedIn} /></div></main>`;
   }
   return page === 'sign_in'
@@ -7542,8 +7542,8 @@ function ExportSheet({ onClose, folder = null }) {
     setFacts((old) => factsWithVault(old, Boolean(key)));
     if (key) setRecoveryKey(key); else send();
   };
-  const assetChoice = facts?.holds_assets && html`<label class="check"><input type="checkbox" checked=${include}
-    onChange=${(e) => setInclude(e.target.checked)} /> ${ASSET_CHOICE}</label>`;
+  const assetField = facts?.holds_assets && html`<label class="check"><input type="checkbox" checked=${include}
+    onChange=${(e) => setInclude(e.target.checked)} /> ${assetChoice()}</label>`;
   const title = view ? view.title : exportTitle(serverMode, hasCollections);
   let body = null;
   let footer = html`<button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('app-cancel')}</button>`;
@@ -7552,14 +7552,14 @@ function ExportSheet({ onClose, folder = null }) {
     footer = html`<button class="button primary" type="button" onClick=${() => ref.current.close()}>${t('app-close')}</button>`;
   } else if (recoveryKey) {
     body = html`<div class="form">
-      <p>${RECOVERY_KEY_TEXT}</p>
+      <p>${recoveryKeyText()}</p>
       <${SecretText} id="export-recovery-key" className="recovery" label=${t('app-recovery-key')} name="recovery key" value=${recoveryKey} />
       <label class="check"><input type="checkbox" checked=${kept} onChange=${(e) => setKept(e.target.checked)} />
         ${t('app-i-wrote-down-the-recovery')}</label>
-      ${assetChoice}</div>`;
+      ${assetField}</div>`;
     footer = html`<button class="button primary" type="button" disabled=${busy || !kept} onClick=${send}>${t('app-continue')}</button>`;
   } else if (view?.screen === 'no-vault') {
-    body = html`<${CreateVault} heading=${t('app-make-a-vault')} text=${view.intro} buttonLabel=${view.primary} extra=${assetChoice} onWork=${setMaking} onDone=${vaultMade} />`;
+    body = html`<${CreateVault} heading=${t('app-make-a-vault')} text=${view.intro} buttonLabel=${view.primary} extra=${assetField} onWork=${setMaking} onDone=${vaultMade} />`;
   } else if (view?.screen === 'closed-no-vault') {
     body = html`<p>${view.intro}</p>`;
     footer = html`<button class="button" type="button" onClick=${() => ref.current.close()}>${t('app-close')}</button>`;
@@ -7568,9 +7568,9 @@ function ExportSheet({ onClose, folder = null }) {
       <div class=${`notice${view.error ? ' error' : ''}`} role="status"><strong>${view.notice.strong}</strong> ${view.notice.text}</div>
       ${view.rows.length > 0 && html`<div class="group rows">${view.rows.map((row) => html`<div key=${row.label} class="link-row static">
         <span class="text"><span class="label">${row.label}</span><span class="summary">${row.summary}</span></span></div>`)}</div>`}
-      ${view.checkbox && assetChoice}
+      ${view.checkbox && assetField}
       ${view.size && html`<p class="hint">${view.size}</p>`}
-      <p class="hint">${folder && view.screen === 'warn' ? CLOSED_EXPORT_HINT : view.hint}</p>`;
+      <p class="hint">${folder && view.screen === 'warn' ? closedExportHint() : view.hint}</p>`;
     footer = html`<button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('app-cancel')}</button>
       ${!(folder && view.screen === 'warn') && html`<button class="button primary" type="button" disabled=${busy}
         onClick=${view.screen === 'warn' ? makeKey : send}>${view.primary}</button>`}`;
@@ -7609,15 +7609,15 @@ function ScalePanel({ draft, draftState, changed }) {
       <div class="field-body">
         <span class="hint">${t('app-the-size-of-studio-on')}</span>
         <select id="ui-scale" class="button" value=${level} onChange=${(e) => change(e.target.value)}>
-          ${UI_SCALES.map(([id, name]) => html`<option value=${id}>${name}</option>`)}
+          ${uiScales().map(([id, name]) => html`<option value=${id}>${name}</option>`)}
         </select>
         <${SettingsUndo} pending=${changed('scale')} label=${t('app-ui-scale')} target="ui-scale" onUndo=${() => change(draftState.saved.scale)} />
       </div>
     </div>`}
     <label class="check"><input id="quiet-bar" type="checkbox" checked=${quiet} onChange=${(e) => changeQuiet(e.target.checked)} />
-      ${QUIET_BAR_LABEL}</label>
-    <${SettingsUndo} pending=${changed('quietBar')} label=${QUIET_BAR_LABEL} target="quiet-bar" onUndo=${() => changeQuiet(draftState.saved.quietBar)} />
-    <p class="hint">${QUIET_BAR_HINT}</p>
+      ${quietBarLabel()}</label>
+    <${SettingsUndo} pending=${changed('quietBar')} label=${quietBarLabel()} target="quiet-bar" onUndo=${() => changeQuiet(draftState.saved.quietBar)} />
+    <p class="hint">${quietBarHint()}</p>
   </div></section>`;
 }
 
@@ -7639,7 +7639,7 @@ function LockPanel({ draft, draftState, changed, causes }) {
     <${ErrorNotice} error=${error} />
     ${setting && html`<div class="field setting-row"><label for="lock-minutes">${t('app-lock-studio-after')}</label>
       <div class="field-body">
-        <span class="hint">${LOCK_HINT}</span>
+        <span class="hint">${lockHint()}</span>
         <select id="lock-minutes" class="button" disabled=${busy} value=${String(setting.minutes)} onChange=${(e) => change(e.target.value)}>
           ${setting.choices.map((minutes) => html`<option value=${String(minutes)}>${lockChoiceText(minutes)}</option>`)}
         </select>
@@ -7648,7 +7648,7 @@ function LockPanel({ draft, draftState, changed, causes }) {
       </div>
     </div>`}
     ${setting && startMenu && html`<div class="field setting-row"><label for="lock-start">${t('app-at-start')}</label><div class="field-body">
-      <span class="hint">${START_HINT}</span>
+      <span class="hint">${startHint()}</span>
       <select id="lock-start" class="button" disabled=${busy} value=${setting.start} onChange=${(e) => { draft('start', setting.start, e.target.value); setSetting({ ...setting, start: e.target.value }); }}>
         ${startMenu.map((choice) => html`<option value=${choice.value}>${choice.label}</option>`)}
       </select><${SettingsUndo} pending=${changed('start')} label=${t('app-at-start')} target="lock-start" onUndo=${() => { const value = draftState.saved.start; setSetting({ ...setting, start: value }); draft('start', value, value); }} />${causes.start && html`<span class="field-error">${causes.start}</span>`}
@@ -8082,7 +8082,7 @@ function CollectionSheet({ kind, openName, onDone, onClose }) {
   const { busy, error, run } = useAction();
   useEffect(() => {
     if (kind === null) return;
-    setName(kind === 'copy' ? `${openName} copy` : '');
+    setName(collectionSheet(kind, openName, '').start);
     setSize(null);
     if (kind === 'copy') api('/collections/copy-size').then((r) => setSize(sizeText(r.size)), () => {});
   }, [kind]);
@@ -8194,7 +8194,7 @@ function CollectionsPanel() {
   });
   return html`<section class="page-section settings-section">
     <h2>${t('app-collections')}</h2><div class="group settings-group collections-group">
-    <p class="hint">${COLLECTIONS_HINT}</p>
+    <p class="hint">${collectionsHint()}</p>
     <div class="group collection-rows">
       ${list.map((collection) => {
         const row = collectionRow(collection);
@@ -8214,7 +8214,7 @@ function CollectionsPanel() {
         </div>`;
       })}
     </div>
-    ${opening && html`<p class="hint" role="status">${OPENING_TEXT}</p>`}
+    ${opening && html`<p class="hint" role="status">${openingText()}</p>`}
     <${ErrorNotice} error=${error} />
     <div class="actions">
       ${collectionSectionActions().map((entry) => html`<button class="button action" type="button"
@@ -8424,7 +8424,7 @@ function ImportFlow({ signup, onDone, onBack }) {
   }
 
   if (!check) {
-    const row = sending && { label: sending.name, summary: sending.checking ? CHECKING_TEXT : sendingText(sending.sent, sending.size) };
+    const row = sending && { label: sending.name, summary: sending.checking ? checkingText() : sendingText(sending.sent, sending.size) };
     return html`<${ImportShell} title=${t('app-import-an-account-2')} intro=${importSelectText(server)} onClose=${onBack}>
       <div class="form">
         ${needInvite && html`<${Field} id="import-invite" label=${t('app-invite-code')} autocomplete="off" required mark=${false}
@@ -8439,7 +8439,7 @@ function ImportFlow({ signup, onDone, onBack }) {
         ${row && html`<div class="group rows"><div class="link-row static">
           <span class="text"><span class="label">${row.label}</span><span class="summary">${row.summary}</span></span></div></div>`}
         <${AuthNotice} error=${pick.error} importing=${true} />
-        <p class="hint">${IMPORT_HINT}</p>
+        <p class="hint">${importHint()}</p>
         <button class="button link" type="button" onClick=${onBack}>${server ? t('app-back-to-sign-up') : t('app-cancel')}</button>
       </div>
     <//>`;
@@ -8448,7 +8448,7 @@ function ImportFlow({ signup, onDone, onBack }) {
   return html`<${ImportShell} title=${t('app-open-the-vault-of-the')} intro=${view.intro} onClose=${leave}>
     <form class="form" onSubmit=${submit}>
       <div class="group rows">${importFacts(check).map((fact) => html`<div key=${fact.label} class="link-row static">
-        <span class="text"><span class="label">${fact.label}</span><span class="summary" data-fit-allow-break=${fact.label === 'Account' && fact.summary !== 'No email address' || undefined}>${fact.summary}</span></span></div>`)}</div>
+        <span class="text"><span class="label">${fact.label}</span><span class="summary" data-fit-allow-break=${fact.identifier || undefined}>${fact.summary}</span></span></div>`)}</div>
       ${view.needsEmail && html`<${Field} id="import-email" label=${t('app-email-address')} type="email" autocomplete="username" required mark=${requiredFieldCount > 1}
         value=${email} onInput=${(e) => setEmail(e.target.value)} />`}
       ${view.secret === 'passphrase' && html`<${SecretField} id="import-passphrase" label=${t('app-passphrase')} autocomplete="current-password" required mark=${requiredFieldCount > 1} autofocus

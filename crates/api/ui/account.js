@@ -10,7 +10,6 @@ export function signInRows({ signer = false, remote = false, passkey = false } =
   return ['email', ...(methods.length ? ['or', ...methods] : [])];
 }
 
-const OTHER_SIGN_IN_TEXT = 'Did you make your account in a different way?';
 const SIGN_IN_LABELS = {
   get email() { return t('account-sign-in-with-email'); },
   get signer() { return t('account-sign-in-with-a-signer'); },
@@ -20,7 +19,7 @@ const SIGN_IN_LABELS = {
 
 export function otherSignInMethods(methods = [], attempted = 'email') {
   return {
-    text: OTHER_SIGN_IN_TEXT,
+    text: t('account-did-you-make-your-account'),
     buttons: [...new Set(methods)].filter((id) => id !== attempted && Object.hasOwn(SIGN_IN_LABELS, id))
       .map((id) => ({ id, label: SIGN_IN_LABELS[id] })),
   };
@@ -77,7 +76,7 @@ export function signInEvent(origin, challenge, createdAt) {
 // keeps the first 200 characters of the error.
 export function signerFailText(text, error) {
   const said = String(error?.message ?? (typeof error === 'string' ? error : '')).trim().slice(0, 200);
-  return said ? `${text} The signer said: ${said}` : text;
+  return said ? t('account-the-signer-said', { text, said }) : text;
 }
 
 // An email address in lowercase with no space at the start or the end.
@@ -110,7 +109,7 @@ const AUTH_ERRORS = {
   get unlock_required() { return t('account-this-change-needs-a-new'); },
 };
 
-export const REPLACED_RECOVERY_TEXT = 'Your first recovery key does not open this vault.';
+export const replacedRecoveryText = () => t('account-your-first-recovery-key-does');
 
 // The recovery sign-in uses the public identity from the sign-in.
 export function signInRecovery(error, account = '') {
@@ -135,7 +134,7 @@ export async function finishNostrSignIn(result, signer, send) {
 
 // The text of the unlock sheet after the answer 401 `unlock_required`
 // (ADR 0106 item 4).
-export const UNLOCK_AGAIN_TEXT = 'Unlock Studio again to change how you sign in.';
+export const unlockAgainText = () => t('account-unlock-studio-again-to-change');
 
 // True for the answer that asks for a recent unlock (ADR 0106 item 2).
 export function needsRecentUnlock(error) {
@@ -378,7 +377,8 @@ export function passkeyBrowserCode(error) {
 export function defaultPasskeyName(list) {
   const names = new Set((list || []).map((item) => item.name));
   for (let n = (list || []).length + 1; ; n += 1) {
-    if (!names.has(`Passkey ${n}`)) return `Passkey ${n}`;
+    const name = t('account-passkey-number', { number: String(n) });
+    if (!names.has(name)) return name;
   }
 }
 

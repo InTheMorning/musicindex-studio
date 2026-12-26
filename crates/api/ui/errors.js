@@ -92,7 +92,7 @@ export const OPEN_ERRORS = new Set(['folder_copy_not_uploaded', 'folder_not_read
 export const cannotOpen = (draft) => draft?.status === 'load_failed' || OPEN_ERRORS.has(draft?.error?.code);
 // A draft that did not load can hold edits, so no text says that it has none.
 export const draftOpenFailureTitle = (draft, music = false) => (draft?.error?.code === 'feed_file_missing'
-  ? `Studio could not open the ${music ? 'release' : 'feed'} file.`
+  ? t('errors-studio-could-not-open-the-file', { kind: music ? 'release' : 'feed' })
   : t('errors-studio-could-not-open-the'));
 
 // The text of a failed write of one feed, and the raw text for the closed
@@ -109,6 +109,6 @@ export function writeFailParts(error, signText) {
   // This step says that Studio wrote the files, so the first sentence is not true for it.
   else if (error.code === 'write_not_verified') text = step;
   // A failed check after the write also comes here, and the files are then on the file host.
-  else text = `Studio did not finish the write of this feed. ${step}`;
+  else text = t('errors-studio-did-not-finish-the-write', { step: String(step) });
   return { text, details: details === text ? null : details, ...(error.code === 'conflict' ? { conflict: error.details || {} } : {}) };
 }

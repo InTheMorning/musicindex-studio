@@ -23,8 +23,8 @@ export function fileState(file, { holdAssets = true } = {}) {
 // The status line of a file, or `null` when `fileState` gives no state.
 export function fileStatus(file, { holdAssets = true } = {}) {
   switch (fileState(file, { holdAssets })) {
-    case 'removed': return `Removed from this server on ${displayDate(file.removed_at * 1000)}`;
-    case 'pending': return `Waits for the write · Studio removes it on ${displayDate(file.expires_at * 1000)}`;
+    case 'removed': return t('assets-removed-from-this-server-on', { date: displayDate(file.removed_at * 1000) });
+    case 'pending': return t('assets-waits-for-the-write', { date: displayDate(file.expires_at * 1000) });
     case 'server_only': return t('assets-on-this-server-only');
     case 'on_host': return t('assets-on-its-file-host');
     default: return null;
@@ -50,9 +50,7 @@ export function missingCount(files) {
 }
 
 export function missingNotice(count) {
-  return count === 1
-    ? { strong: t('assets-1-file-of-this-draft'), text: t('assets-studio-cannot-write-until-you') }
-    : { strong: `${count} files of this draft are missing.`, text: t('assets-studio-cannot-write-until-you-add') };
+  return { strong: t('assets-files-of-this-draft-missing', { count }), text: t('assets-studio-cannot-write-until-you', { count }) };
 }
 
 // The notice at the top of the Files page (ADR 0105 item 17).
@@ -62,31 +60,29 @@ export const SERVER_NOTICE = {
 };
 
 // The notice of the sheet "Add tracks" (ADR 0105 item 9).
-export const ADD_TRACKS_NOTICE = 'This server keeps the files only until you write, for a maximum of 7 days. Then Studio removes them. Keep your own copies.';
+export const addTracksNotice = () => t('assets-this-server-keeps-the-files');
 
 // The notice of the review sheet (ADR 0105 item 19). `count` is the number
 // of files that the write sends.
 export function reviewNotice(count) {
-  return count === 1
-    ? 'After the write, Studio removes its copy of this file from this server. Keep your own copy.'
-    : `After the write, Studio removes its copies of these ${count} files from this server. Keep your own copies.`;
+  return t('assets-after-the-write', { count });
 }
 
 // The texts of the open entry of a file, by state. `date` is the text of
 // the date, `host` is the name of the file host.
 export const ENTRY_TEXT = {
   pending: (date, host) => [
-    `Studio keeps this file on this server until you write. If you do not write by ${date}, Studio removes the file, and you must add it again.`,
-    `Studio sends this file to ${host} when you write. Then Studio removes its copy from this server.`,
+    t('assets-studio-keeps-this-file-on', { date }),
+    t('assets-studio-sends-this-file-to', { host }),
   ],
-  on_host: (host) => `This server keeps no copy. A move to a different file host reads the file from ${host}.`,
+  on_host: (host) => t('assets-this-server-keeps-no-copy', { host }),
   server_only: (host) => ({
     strong: t('assets-no-file-host-has-this'),
-    text: `This server keeps it until a file host has a copy. Write the draft to send it to ${host}, or download it to your computer.`,
+    text: t('assets-this-server-keeps-it-until', { host }),
   }),
   removed: (days = 7) => ({
     strong: t('assets-studio-removed-this-file'),
-    text: `The draft waited more than ${days} days. Add the file again to write the draft.`,
+    text: t('assets-the-draft-waited-more-than', { days }),
   }),
 };
 
@@ -119,8 +115,8 @@ export function serverFilesRows(storage, size) {
     { label: t('assets-audio-and-images'), summary: t('assets-kept-until-the-write-for') },
     { label: t('assets-feed-xml-drafts-and-versions'), summary: t('assets-kept') },
   ];
-  if (storage) rows.push({ label: t('assets-space-in-use'), summary: `${size(storage.used)} of ${size(storage.limit)}` });
+  if (storage) rows.push({ label: t('assets-space-in-use'), summary: t('assets-used-of-limit', { used: size(storage.used), limit: size(storage.limit) }) });
   return rows;
 }
 
-export const SERVER_FILES_NOTE = 'The operator of this server set it to keep no audio and no images. Your file hosts and your own computer keep your files.';
+export const serverFilesNote = () => t('assets-the-operator-of-this-server');

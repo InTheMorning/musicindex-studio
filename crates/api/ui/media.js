@@ -3,8 +3,10 @@
 // do the requests. The core owns each feed rule (ADR 0065): this module only
 // chooses where the browser loads a file from.
 
+import { t } from './text.js';
+
 // The notice of the player for a file on an `http` address (ADR 0109 item 4).
-export const HTTP_NOTICE = 'This file uses http. Studio cannot play it here.';
+export const httpNotice = () => t('media-this-file-uses-http');
 
 const OP3_PREFIX = 'https://op3.dev/e';
 
@@ -79,17 +81,17 @@ export function imageSource(url, held) {
 // The notice below the player: the http text for an `http` address, else
 // nothing.
 export function playerNotice(source) {
-  return source.kind === 'none' && source.reason === 'http' ? HTTP_NOTICE : null;
+  return source.kind === 'none' && source.reason === 'http' ? httpNotice() : null;
 }
 
 // The error of the player when the browser does not play the file. A file
 // from its host is a load from a different site, and a browser setting can
 // block it, so the text names that cause. A file that Studio holds loads
 // from Studio, so the setting has no effect on it.
-export const PLAYER_ERROR = 'Studio cannot play this file.';
+export const playerFailedText = () => t('media-studio-cannot-play-this-file');
 // The text in the place of the time, until the audio starts. A slow start is
 // not an error (human test of 0.1.0-rc.18).
-export const PLAYER_STARTING = 'Starting…';
+export const playerStartingText = () => t('media-starting');
 // A shorter start shows no starting state, so a quick start does not flicker.
 export const PLAYER_STARTING_DELAY_MS = 400;
 
@@ -114,10 +116,10 @@ export function playWasReplaced(error) {
   return Boolean(error) && error.name === 'AbortError';
 }
 
-export const DIRECT_PLAYER_ERROR = 'Studio cannot play this file. Your browser can block audio from other sites.';
+export const directPlayerErrorText = () => t('media-your-browser-can-block-audio');
 
 export function playerError(source) {
-  return source && source.kind === 'direct' ? DIRECT_PLAYER_ERROR : PLAYER_ERROR;
+  return source && source.kind === 'direct' ? directPlayerErrorText() : playerFailedText();
 }
 
 // Can the player play this source?

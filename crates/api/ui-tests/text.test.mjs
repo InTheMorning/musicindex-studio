@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { TEXT_FILES, filesOf, pageLanguage, setTexts, t, textLanguage, tNodes } from '../ui/text.js';
+import { TEXT_FILES, filesOf, listText, nameList, pageLanguage, setTexts, t, textLanguage, tNodes } from '../ui/text.js';
 
 const UI = new URL('../ui/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, UI), 'utf8');
@@ -47,6 +47,22 @@ test('a message with an element gives its parts, and a value never makes an elem
     assert.deepEqual(tNodes('guide', { link: (words) => ({ words }) }, { title: '<link>A</link>' }),
       ['Read ', { words: 'the guide of <link>A</link>' }, ' now.']);
     assert.throws(() => tNodes('guide', {}, { title: 'A' }), /<link>/);
+  });
+});
+
+test('a list of texts and a list of names follow the language', () => {
+  withTexts('en-US', [['en', '']], () => {
+    assert.equal(listText(['A', 'B', 'C']), 'A, B, and C');
+    assert.deepEqual([[], ['A'], ['A', 'B'], ['A', 'B', 'C']].map(nameList), ['', 'A', 'A and B', 'A, B and C']);
+  });
+  withTexts('fr', [['fr', '']], () => assert.equal(nameList(['A', 'B', 'C']), 'A, B et C'));
+});
+
+test('a message with a different message gives it the same values', () => {
+  assert.equal(t('role-word', { role: 'hosting' }), 'Publisher');
+  assert.deepEqual(['artist', 'author', 'label'].map((role) => t('role-noun-a', { role })), ['an artist', 'an author', 'a label']);
+  withTexts('en', [['en', 'noun = { $role ->\n    [label] label\n   *[artist] artist\n }\nmake = Make a { noun } page']], () => {
+    assert.equal(t('make', { role: 'label' }), 'Make a label page');
   });
 });
 
@@ -104,6 +120,8 @@ test('the UI code uses each English key, and each key of the code has an English
     assert.doesNotMatch(code, /(?<![\w.$])t =>|\((?:[^()]*, *)?t(?: *,[^()]*)?\) *(?:=>|\{)|\b(?:const|let|var|function) t\b/,
       `ADR 0162: ${file} has a local name \`t\`, which hides the text function. Use a different name.`);
   }
+  // A message can use a different message, such as `{ role-noun }`.
+  for (const [, key] of english.matchAll(/\{ ([a-z][\w-]*) \}/g)) used.add(key);
   const keys = keysOf(english);
   assert.deepEqual([...used].filter((key) => !keys.includes(key)), [], 'ADR 0162 R-LANG-8: `en` has no text for these keys. Add them to texts/en.ftl.');
   assert.deepEqual(keys.filter((key) => !used.has(key)), [], 'ADR 0162 R-LANG-8: no UI file uses these keys. Remove them from texts/en.ftl.');

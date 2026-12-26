@@ -84,7 +84,7 @@ export function artworkSummary(subject, kind) {
   else first = coverOf(subject) ? t('artwork-cover') : t('artwork-no-cover');
   const count = (subject.images || []).length;
   if (count === 0) return first;
-  return `${first} · ${count === 1 ? '1 more image' : `${count} more images`}`;
+  return `${first} · ${t('artwork-more-images', { count })}`;
 }
 
 // The address of the preview of the row "Artwork" (ADR 0147 item 2). A track

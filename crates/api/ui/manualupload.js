@@ -3,11 +3,11 @@
 import { t } from './text.js';
 
 export const MANUAL_UPLOAD_TEXT = {
-  title: (host) => `Upload it yourself · ${host}`,
-  progress: (done, count) => `${done} of ${count}`,
-  upload: (host) => `Upload it to ${host}, then paste its address:`,
-  different: (host) => `The file at this address is not the same file. ${host} can change a file.`,
-  plannedAddress: (address) => `Upload the file to this planned address: ${address}`,
+  title: (host) => t('manualupload-upload-it-yourself', { host }),
+  progress: (done, count) => t('manualupload-done-of-count', { done, count }),
+  upload: (host) => t('manualupload-upload-it-to', { host }),
+  different: (host) => t('manualupload-not-the-same-file', { host }),
+  plannedAddress: (address) => t('manualupload-upload-to-the-planned-address', { address }),
   get readFailed() { return t('manualupload-studio-could-not-read-this'); },
   get feedDifferent() { return t('manualupload-the-file-at-this-address-is'); },
   get review() { return t('manualupload-review-the-feed'); },
@@ -15,9 +15,9 @@ export const MANUAL_UPLOAD_TEXT = {
   get changedHint() { return t('manualupload-the-draft-changed-after-review'); },
   get reviewHint() { return t('manualupload-each-file-is-on-the'); },
   get filesNotChecked() { return t('manualupload-check-each-file-row-before'); },
-  addressBefore: (address) => `Before: ${address}`,
-  addressNow: (address) => `Now: ${address}`,
-  newAddress: (host) => `If ${host} can replace the earlier upload, do that and paste its address.`,
+  addressBefore: (address) => t('manualupload-before', { address }),
+  addressNow: (address) => t('manualupload-now', { address }),
+  newAddress: (host) => t('manualupload-replace-the-earlier-upload', { host }),
   get pasteAgain() { return t('manualupload-paste-again'); },
   get useNewAddress() { return t('manualupload-use-the-new-address'); },
 };
@@ -50,7 +50,7 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
   const all = rows.map((row) => ({ ...row, kind: row.kind || 'file', label: row.path,
     replacement: row.replaces ? {
       address: row.replaces,
-      text: `If ${host} can replace the file, upload the new file to that address. Paste its address.`,
+      text: t('manualupload-replace-the-file', { host }),
     } : null,
     text: row.kind === 'pointer_file' ? (row.matches === true ? t('manualupload-points-to-the-new-address') : t('manualupload-old-file-at-this-address'))
       : row.kind === 'written_file' ? (row.matches === true ? t('manualupload-uploaded')
@@ -89,10 +89,10 @@ export function uploadSheetModel(view = {}, desktop = false) {
     folderUpload,
     autoCheck: localUpload,
     showCheckCount: !localUpload,
-    title: localUpload ? `Upload ${(view.rows || []).length} ${(view.rows || []).length === 1 ? 'file' : 'files'} to ${view.host_name}` : null,
+    title: localUpload ? t('manualupload-upload-files-to', { count: (view.rows || []).length, host: String(view.host_name) }) : null,
     checkLabel: localUpload ? t('manualupload-check-the-addresses') : t('manualupload-check'),
     folderLabel: folderUpload ? t('manualupload-show-the-folder') : t('manualupload-show-in-folder'),
-    save: desktop ? (keepsNames && view.show_folder ? t('manualupload-show-in-folder') : `Save ${count} ${count === 1 ? 'File' : 'Files'}`) : t('manualupload-download-as-zip'),
+    save: desktop ? (keepsNames && view.show_folder ? t('manualupload-show-in-folder') : t('manualupload-save-files', { count })) : t('manualupload-download-as-zip'),
     saveFolder: desktop,
     download: !desktop && Boolean(view.zip_ticket),
     showFolder: desktop && Boolean(view.show_folder),

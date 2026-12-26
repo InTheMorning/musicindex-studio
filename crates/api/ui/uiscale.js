@@ -2,20 +2,25 @@
 // `theme.js` sets the stored level before the first paint, and `styles.css`
 // gives each level its factor.
 
+import { t } from './text.js';
+
 export const SCALE_KEY = 'studio-ui-scale';
 export const DEFAULT_SCALE = 'medium';
 
-export const UI_SCALES = [
-  ['x-small', 'Extra small'],
-  ['small', 'Small'],
-  ['medium', 'Medium'],
-  ['large', 'Large'],
-  ['x-large', 'Extra large'],
-];
+const SCALE_LABELS = {
+  'x-small': () => t('uiscale-extra-small'),
+  small: () => t('uiscale-small'),
+  medium: () => t('uiscale-medium'),
+  large: () => t('uiscale-large'),
+  'x-large': () => t('uiscale-extra-large'),
+};
+
+// The levels, as `[id, label]`.
+export const uiScales = () => Object.entries(SCALE_LABELS).map(([id, label]) => [id, label()]);
 
 // A level that is not known gives the default.
 export function normalizeScale(level) {
-  return UI_SCALES.some(([id]) => id === level) ? level : DEFAULT_SCALE;
+  return Object.hasOwn(SCALE_LABELS, level) ? level : DEFAULT_SCALE;
 }
 
 // The zoom that the engine gives a unit of the window: the zoom of the page,

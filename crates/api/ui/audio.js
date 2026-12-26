@@ -50,7 +50,8 @@ export function propertyRows(enclosure, duration) {
   return rows;
 }
 
-// The facts that Studio could not read. `errors` lists any invalid fields.
+// The code of the facts that Studio could not read, such as `size-type`, or
+// null. `errors` lists any invalid fields.
 function unreadFacts(enclosure, duration, errors) {
   const { length, media_type: mediaType } = enclosure || {};
   const list = errors || [];
@@ -58,19 +59,17 @@ function unreadFacts(enclosure, duration, errors) {
   if (isEmpty(length) || list.includes('length')) wrong.push('size');
   if (isEmpty(mediaType) || list.includes('media_type')) wrong.push('type');
   if (duration && duration.failed && duration.seconds == null) wrong.push('duration');
-  if (wrong.length === 0) return null;
-  const names = wrong.length > 1 ? `${wrong.slice(0, -1).join(', ')} and ${wrong[wrong.length - 1]}` : wrong[0];
-  return `Studio could not read the ${names}.`;
+  return wrong.length === 0 ? null : wrong.join('-');
 }
 
 export function propertiesNotice(enclosure, duration, errors) {
   const facts = unreadFacts(enclosure, duration, errors);
-  return facts && `${facts} To type a value, select Advanced.`;
+  return facts && t('audio-could-not-read-properties', { facts });
 }
 
 export function trackAudioNotice(enclosure, duration) {
   const facts = unreadFacts(enclosure, duration);
-  return facts && `${facts} To type a value, open the track. Then select Properties and Advanced.`;
+  return facts && t('audio-could-not-read-track', { facts });
 }
 
 const isEmpty = (value) => value === null || value === undefined || String(value).trim() === '';

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, searchFeedWords, searchFeedTitle, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, searchFeedWords, searchFeedTitle, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, makeTypes, releaseKinds, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 import { shownSource } from './shown.mjs';
@@ -107,11 +107,11 @@ test('a publisher form with a start role hides the Type menu (ADR 0243 item 15)'
   assert.equal(makeTypeVisible('album', 'artist'), true, owner);
 });
 
-test('MAKE_TYPES leaves out album, and release fields have a kind menu', () => {
+test('makeTypes leaves out album, and release fields have a kind menu', () => {
   const owner = 'ADR 0256 items 2, 6 and 12: keep Album out of Type and give the release fields and Kind values. Fix addfeeds.js and app.js.';
-  assert.deepEqual(MAKE_TYPES.map(([id]) => id), ['publisher', 'show', 'playlist'], owner);
-  for (const [id] of MAKE_TYPES) assert.ok(makeFields(id).button, owner);
-  assert.deepEqual(RELEASE_KINDS, [['', 'From the tracks'], ['album', 'Album'], ['ep', 'EP'], ['single', 'Single']], owner);
+  assert.deepEqual(makeTypes().map(([id]) => id), ['publisher', 'show', 'playlist'], owner);
+  for (const [id] of makeTypes()) assert.ok(makeFields(id).button, owner);
+  assert.deepEqual(releaseKinds(), [['', 'From the tracks'], ['album', 'Album'], ['ep', 'EP'], ['single', 'Single']], owner);
   assert.deepEqual(makeFields('album'), { medium: 'music', titleLabel: 'Title', authorLabel: 'Artist name', role: false, button: 'Make the Release', busyLabel: 'Making the Release…' }, owner);
   const source = shownSource('app.js');
   assert.match(source, /body\.kind = releaseKind \|\| null/, owner);

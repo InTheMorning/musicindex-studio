@@ -123,11 +123,11 @@ test('no module formats a date with a style that can give a month number', () =>
 });
 
 test('the track date field explains the publication date and the sort order', async () => {
-  const { TRACK_PUBLICATION_NOTE } = await import('../ui/datetime.js');
-  assert.equal(TRACK_PUBLICATION_NOTE,
+  const { trackPublicationNote } = await import('../ui/datetime.js');
+  assert.equal(trackPublicationNote(),
     'This is the release date of the track. Some apps sort the tracks by this date.');
   const editor = shownSource('editor.js');
-  assert.match(editor, /note=\$\{TRACK_PUBLICATION_NOTE\}/);
+  assert.match(editor, /note=\$\{trackPublicationNote\(\)\}/);
 });
 
 test('each date, time, list and number uses the language of the page', () => {

@@ -41,26 +41,26 @@ const PATHS = {
     role: 'artist',
     get steps() { return [t('welcome-your-name'), t('welcome-where-it-lives')]; },
     get sheet() { return t('welcome-your-artist-page'); },
-    nameLabel: 'Artist name',
+    get nameLabel() { return t('welcome-artist-name'); },
     get hint() { return t('welcome-a-band-is-one-artist'); },
-    page: 'artist page',
+    page: 'artist',
   },
   label: {
     role: 'label',
     get steps() { return [t('welcome-label-name'), t('welcome-where-it-lives'), t('welcome-your-first-artist')]; },
     get sheet() { return t('welcome-your-label-page'); },
-    nameLabel: 'Label name',
+    get nameLabel() { return t('welcome-label-name'); },
     hint: null,
-    page: 'label page',
+    page: 'label',
   },
   // ADR 0240 item 3: the third path makes a hosting page.
   hosting: {
     role: 'hosting',
     get steps() { return [t('welcome-your-name'), t('welcome-where-it-lives'), t('welcome-your-first-artist-or-label')]; },
     get sheet() { return t('welcome-your-publisher-page'); },
-    nameLabel: 'Your name',
+    get nameLabel() { return t('welcome-your-name'); },
     hint: null,
-    page: 'publisher page',
+    page: 'publisher',
   },
 };
 
@@ -77,7 +77,7 @@ export function pathTexts(path) {
     sheet,
     nameLabel,
     hint,
-    where: `Studio does not keep your music. It puts your ${page} and your songs on a file host that you choose. You can move them later.`,
+    where: t('welcome-studio-does-not-keep-your', { page }),
   };
 }
 
@@ -95,7 +95,7 @@ export function hostStepModel(connectors, serverMode, path = 'music') {
 export function HOST_ROWS(serverMode) {
   return [
     ...(serverMode ? [{ type: 'temporary', icon: 'circle-dashed', title: t('welcome-try-it-here-temporary'), line: HOST_STEP.temporary }] : []),
-    { type: 'upload', icon: 'upload', title: t('welcome-upload-it-yourself'), line: `${serverMode ? '' : 'A local folder on this computer. '}For Bandzoogle, Squarespace, a hosting file manager or any site with no API` },
+    { type: 'upload', icon: 'upload', title: t('welcome-upload-it-yourself'), line: serverMode ? t('welcome-for-sites-with-no-api') : t('welcome-a-local-folder-and-sites') },
     { type: 'nsite', icon: 'nostr', title: t('welcome-nostr-site-nsite'), line: t('welcome-a-site-on-nostr-its') },
     { type: 's3', icon: 'cloud', title: t('welcome-s3-or-cloudflare-r2'), line: t('welcome-a-storage-bucket-at-amazon') },
     { type: 'sftp', icon: 'hard-drive', title: t('welcome-sftp-server'), line: t('welcome-your-own-server-or-web') },
@@ -128,10 +128,10 @@ export function uploadHostModel(serverMode, keepsNames) {
 
 export function firstPageModel(path, name, role = 'artist', childName = '') {
   return {
-    question: path === 'label' ? `Which artist releases music on ${name}?` : t('welcome-who-do-you-publish-first'),
+    question: path === 'label' ? t('welcome-which-artist-releases-music-on', { name: String(name) }) : t('welcome-who-do-you-publish-first'),
     role: path === 'label' ? 'artist' : role,
     chooseRole: path === 'hosting',
-    nameLabel: path === 'label' || role === 'artist' ? 'Artist name' : 'Label name',
+    nameLabel: path === 'label' || role === 'artist' ? t('welcome-artist-name') : t('welcome-label-name'),
     hint: path === 'label' ? t('welcome-their-page-goes-on-the') : t('welcome-their-page-goes-on-the-same'),
     disabled: !childName.trim(),
   };

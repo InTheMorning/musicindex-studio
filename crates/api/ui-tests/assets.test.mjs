@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   canCopyFile, fileState, fileStatus, canDownloadToDevice, missingCount, missingNotice,
-  reviewNotice, serverFilesRows, sizeText, SERVER_NOTICE, ADD_TRACKS_NOTICE,
+  reviewNotice, serverFilesRows, sizeText, SERVER_NOTICE, addTracksNotice,
 } from '../ui/assets.js';
 
 // The browser time is the time of the process. A local noon avoids a change
@@ -73,7 +73,7 @@ test('the notice of missing files counts the removed files that the draft uses',
 
 test('the texts of the notices', () => {
   assert.equal(SERVER_NOTICE.strong, 'This server keeps no audio and no images.');
-  assert.match(ADD_TRACKS_NOTICE, /maximum of 7 days/);
+  assert.match(addTracksNotice(), /maximum of 7 days/);
   assert.equal(reviewNotice(2), 'After the write, Studio removes its copies of these 2 files from this server. Keep your own copies.');
   assert.equal(reviewNotice(1), 'After the write, Studio removes its copy of this file from this server. Keep your own copy.');
 });

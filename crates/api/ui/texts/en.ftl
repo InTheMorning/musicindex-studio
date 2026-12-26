@@ -19,6 +19,59 @@ size-in-bytes =
 # A share of a payment. The space before the sign does not break.
 percent = { $value }{ "\u00A0" }%
 
+## The roles of a page. A message can use one of these messages, for example
+## `{ role-noun }`. It then gets the same `$role`.
+
+role-word =
+    { $role ->
+        [label] Label
+        [hosting] Publisher
+        [curator] Curator
+        [producer] Producer
+        [host] Host
+        [author] Author
+        [network] Network
+        [sponsor] Sponsor
+       *[artist] Artist
+    }
+role-noun =
+    { $role ->
+        [label] label
+        [hosting] publisher
+        [curator] curator
+        [producer] producer
+        [host] host
+        [author] author
+        [network] network
+        [sponsor] sponsor
+       *[artist] artist
+    }
+# With its article.
+role-noun-a =
+    { $role ->
+        [label] a label
+        [hosting] a publisher
+        [curator] a curator
+        [producer] a producer
+        [host] a host
+        [author] an author
+        [network] a network
+        [sponsor] a sponsor
+       *[artist] an artist
+    }
+role-nouns =
+    { $role ->
+        [label] labels
+        [hosting] publishers
+        [curator] curators
+        [producer] producers
+        [host] hosts
+        [author] authors
+        [network] networks
+        [sponsor] sponsors
+       *[artist] artists
+    }
+
 ## account.js
 
 account-sign-in-with-email = Sign in with Email
@@ -65,6 +118,13 @@ account-the-vault-has-no-key = The vault has no key for this signer.
 account-something-went-wrong-try-again = Something went wrong. Try again.
 account-the-account-or-the-recovery = The account or the recovery key is not correct.
 account-waiting-for-the-signer-the = Waiting for the signer… The time limit is 5 minutes.
+account-did-you-make-your-account = Did you make your account in a different way?
+# `$text` says what the signer did not do. `$said` is the error of the signer.
+account-the-signer-said = { $text } The signer said: { $said }
+account-your-first-recovery-key-does = Your first recovery key does not open this vault.
+account-unlock-studio-again-to-change = Unlock Studio again to change how you sign in.
+# The first name of a new passkey.
+account-passkey-number = Passkey { $number }
 
 ## addfeeds.js
 
@@ -121,12 +181,130 @@ addfeeds-make-a-new-show = Make a new show
 addfeeds-make-a-new-playlist = Make a new playlist
 addfeeds-new-release = New release
 addfeeds-untitled-page = Untitled page
+addfeeds-playlist = Playlist
+addfeeds-makes-a-new-page-from-it = Makes a new { role-noun } page from it
+addfeeds-make-it-a-page =
+    Make It { $role ->
+        [artist] an
+       *[other] a
+    } { role-word } Page
+addfeeds-make-this-a-page = Make { $title } { role-noun-a } page
+addfeeds-studio-gives-this-feed-the-role = Studio gives this feed the role { role-noun }.
+addfeeds-make-a-new-role-page = Make a New { role-word } Page
+addfeeds-names-this-publisher-feed = { $title } names this publisher feed. Use it as the { role-noun } page, or make a new { role-noun } page.
+addfeeds-makes-a-new-page-from = Makes a new { role-noun } page from { $title }.
+addfeeds-names-no-publisher-feed = { $title } names no publisher feed and no { role-noun }. Go back and select a different result, or type the name.
+addfeeds-leave-out-the-website = Leave out the website { $text }
+addfeeds-leave-out-the-recipient = Leave out the recipient { $text } in { $count } tracks
+addfeeds-values-point-to =
+    { $count ->
+        [one] { $count } value points to { $host }
+       *[other] { $count } values point to { $host }
+    }
+addfeeds-count-tracks =
+    { $count ->
+        [one] { $count } track
+       *[other] { $count } tracks
+    }
+addfeeds-count-payment-recipients =
+    { $count ->
+        [one] { $count } payment recipient
+       *[other] { $count } payment recipients
+    }
+addfeeds-count-linked-feeds =
+    { $count ->
+        [one] { $count } linked feed
+       *[other] { $count } linked feeds
+    }
+addfeeds-the-description-and-the-artwork = the description and the artwork
+# $contents is a list, such as "2 tracks and 1 payment recipient".
+addfeeds-copies-from = Copies { $contents } from { $title }.
+addfeeds-selected-feeds-not-in-this-list =
+    { $count ->
+        [one] { $count } selected feed is not in this list
+       *[other] { $count } selected feeds are not in this list
+    }
+addfeeds-studio-could-not-read-the-file-of = Studio could not read the feed file of { $title }. No tracks and no payment recipients are copied.
+addfeeds-studio-could-not-read-the-found-feed = Studio could not read the feed file of the found feed. No tracks and no payment recipients are copied.
+# $step is the text of the error.
+addfeeds-studio-did-not-download-the-files-of = Studio did not download the files of { $title }. { $step }
+addfeeds-studio-did-not-download-the-files-of-the-copy = Studio did not download the files of the copy. { $step }
+addfeeds-bring-audio =
+    { $audio ->
+        [one] Bring the audio file to my file host
+       *[other] Bring the { $audio } audio files to my file host
+    }
+addfeeds-bring-images =
+    { $images ->
+        [one] Bring the cover to my file host
+       *[other] Bring the { $images } images to my file host
+    }
+addfeeds-bring-audio-and-images =
+    { $audio ->
+        [one]
+            { $images ->
+                [one] Bring the audio file and the cover to my file host
+               *[other] Bring the audio file and the { $images } images to my file host
+            }
+       *[other]
+            { $images ->
+                [one] Bring the { $audio } audio files and the cover to my file host
+               *[other] Bring the { $audio } audio files and the { $images } images to my file host
+            }
+    }
+addfeeds-studio-downloads-them-now-with-size = Studio downloads them now ({ $size }). The first write puts them on "{ $host }".
+addfeeds-studio-downloads-them-now = Studio downloads them now. The first write puts them on "{ $host }".
+addfeeds-type-the-name-of-the-host = Type the name of the person who hosts { $name }.
+addfeeds-does-not-name-its-role = { $name } does not name its { role-noun }. Type the name.
+addfeeds-takes-the-role-of = Takes the { role-noun } of { $name }. Links { $name } to this page.
+addfeeds-only-the-name-is-copied = Studio could not read the feed file of { $name }. Only the name is copied.
+addfeeds-artist-or-label = Artist or label
+addfeeds-album = Album
+addfeeds-ep = EP
+addfeeds-single = Single
+addfeeds-from-the-tracks-with-kind = From the tracks ({ $label })
+addfeeds-title = Title
+addfeeds-artist-name = Artist name
+addfeeds-name = Name
+addfeeds-show-title = Show title
+addfeeds-playlist-name = Playlist name
+addfeeds-author = Author
+addfeeds-add-a-file-host = + Add a File Host
+addfeeds-did-not-look-in-folders =
+    { $count ->
+        [one] Studio did not look in { $count } folder, because it is too deep below the start folder:
+       *[other] Studio did not look in { $count } folders, because they are too deep below the start folder:
+    }
+addfeeds-did-not-look-in-or-more-folders = Studio did not look in { $count } or more folders, because they are too deep below the start folder:
+addfeeds-and-more = and { $count } more
+addfeeds-to-see-the-feeds-in-it = To see the feeds in it, select { $action } and give the folder that holds the feeds.
+addfeeds-to-see-the-feeds-in-them = To see the feeds in them, select { $action } and give the folder that holds the feeds.
+addfeeds-studio-cannot-read-folders =
+    { $count ->
+        [one] Studio cannot read { $count } folder. Studio did not look in it:
+       *[other] Studio cannot read { $count } folders. Studio did not look in them:
+    }
+addfeeds-feeds-stay-read-only =
+    { $count ->
+        [one] { $count } feed stays read-only. Studio did not find it in this folder.
+       *[other] { $count } feeds stay read-only. Studio did not find them in this folder.
+    }
+addfeeds-make-a-new-page =
+    { $role ->
+        [artist] Make a new artist page
+        [label] Make a new label page
+        [hosting] Make a new publisher page
+       *[other] Make a new artist or label page
+    }
+addfeeds-new-release-for = New release for { $parent }
+addfeeds-fill-the-form-from-a-release = Fill the form from a release.
 
 ## addressrow.js
 
 addressrow-no-address = No address
 addressrow-the-address = the address
 addressrow-actions = Actions
+addressrow-account = Account { $account }
 
 ## announce.js
 
@@ -139,6 +317,12 @@ announce-no-podping-this-write-deletes = No podping: this write deletes the feed
 announce-no-podping-this-feed-is = No podping: this feed is hidden.
 announce-no-podping-this-write-does = No podping: this write does not change the feed.
 announce-no-announcement-yet = No announcement yet.
+announce-studio-sends-it-at = Studio sends it at { $time }, after the wait of Music Index.
+announce-send-a-podping = Send a podping
+announce-waiting-studio-sends-it-at = Waiting. Studio sends it at { $time }.
+announce-waiting-studio-tries-again-at = Waiting. Studio tries again at { $time }. Last error: { $error }
+announce-sent-at = Sent at { $time }.
+announce-failed-at = Failed at { $time }: { $error }
 
 ## app.js
 
@@ -698,6 +882,25 @@ apps-removed-app = Removed app
 apps-remove = Remove
 apps-the-app = The app
 apps-write-or-discard-the-draft = Write or discard the draft to allow live show changes. Select Review to write it.
+apps-waiting-for-the-app = Waiting for the app. The pairing text works until { $time }.
+apps-feed-grant-count =
+    { $count ->
+        [one] { $count } feed grant
+       *[other] { $count } feed grants
+    }
+apps-last-used = Last used { $time }
+apps-last-used-from = Last used { $time } from { $address }
+apps-is-connected = { $name } is connected
+apps-the-pairing-text-ended = The pairing text of “{ $name }” ended
+apps-the-pairing-text-of = The pairing text of “{ $name }”
+apps-list-the-live-shows-of = List the live shows of this feed.
+apps-make-planned-live-shows = Make planned live shows.
+apps-change-planned-or-live-shows = Change planned or live shows and their payment recipients.
+apps-start-planned-shows-and-end = Start planned shows and end live shows.
+apps-set-change-or-remove-the = Set, change or remove the live values of planned or live shows.
+apps-delete-planned-or-ended-shows = Delete planned or ended shows.
+apps-to-allow-live-show-changes = To allow live show changes, open the Live Shows tab of a feed.
+apps-the-feed-grant-cannot-be-used = The feed grant of { $app } cannot be used while this draft has changes
 
 ## artwork.js
 
@@ -705,14 +908,26 @@ artwork-own-image = Own image
 artwork-uses-the-release-cover = Uses the release cover
 artwork-cover = Cover
 artwork-no-cover = No cover
+artwork-more-images =
+    { $count ->
+        [one] { $count } more image
+       *[other] { $count } more images
+    }
 
 ## assets.js
 
 assets-on-this-server-only = On this server only
 assets-on-its-file-host = On its file host
-assets-1-file-of-this-draft = 1 file of this draft is missing.
-assets-studio-cannot-write-until-you = Studio cannot write until you add it again.
-assets-studio-cannot-write-until-you-add = Studio cannot write until you add them again.
+assets-files-of-this-draft-missing =
+    { $count ->
+        [one] { $count } file of this draft is missing.
+       *[other] { $count } files of this draft are missing.
+    }
+assets-studio-cannot-write-until-you =
+    { $count ->
+        [one] Studio cannot write until you add it again.
+       *[other] Studio cannot write until you add them again.
+    }
 assets-this-server-keeps-no-audio = This server keeps no audio and no images.
 assets-after-each-write-studio-removes = After each write, Studio removes its copies. Your file hosts and your own computer keep your files.
 assets-no-file-host-has-this = No file host has this file.
@@ -722,6 +937,25 @@ assets-kept-until-the-write-for = Kept until the write, for a maximum of 7 days
 assets-feed-xml-drafts-and-versions = Feed XML, drafts and versions
 assets-kept = Kept
 assets-space-in-use = Space in use
+assets-removed-from-this-server-on = Removed from this server on { $date }
+assets-waits-for-the-write = Waits for the write · Studio removes it on { $date }
+assets-this-server-keeps-the-files = This server keeps the files only until you write, for a maximum of 7 days. Then Studio removes them. Keep your own copies.
+assets-after-the-write =
+    { $count ->
+        [one] After the write, Studio removes its copy of this file from this server. Keep your own copy.
+       *[other] After the write, Studio removes its copies of these { $count } files from this server. Keep your own copies.
+    }
+assets-studio-keeps-this-file-on = Studio keeps this file on this server until you write. If you do not write by { $date }, Studio removes the file, and you must add it again.
+assets-studio-sends-this-file-to = Studio sends this file to { $host } when you write. Then Studio removes its copy from this server.
+assets-this-server-keeps-no-copy = This server keeps no copy. A move to a different file host reads the file from { $host }.
+assets-this-server-keeps-it-until = This server keeps it until a file host has a copy. Write the draft to send it to { $host }, or download it to your computer.
+assets-the-draft-waited-more-than =
+    { $days ->
+        [one] The draft waited more than { $days } days. Add the file again to write the draft.
+       *[other] The draft waited more than { $days } days. Add the file again to write the draft.
+    }
+assets-used-of-limit = { $used } of { $limit }
+assets-the-operator-of-this-server = The operator of this server set it to keep no audio and no images. Your file hosts and your own computer keep your files.
 
 ## audio.js
 
@@ -729,10 +963,38 @@ audio-missing = Missing
 audio-size = Size
 audio-type = Type
 audio-duration = Duration
+# The facts of an audio file that Studio could not read.
+audio-could-not-read =
+    { $facts ->
+        [size] Studio could not read the size.
+        [type] Studio could not read the type.
+        [duration] Studio could not read the duration.
+        [size-type] Studio could not read the size and type.
+        [size-duration] Studio could not read the size and duration.
+        [type-duration] Studio could not read the type and duration.
+       *[size-type-duration] Studio could not read the size, type and duration.
+    }
+audio-could-not-read-properties = { audio-could-not-read } To type a value, select Advanced.
+audio-could-not-read-track = { audio-could-not-read } To type a value, open the track. Then select Properties and Advanced.
+
+## builddate.js
+
+builddate-the-build-date-does-not = The build date does not change.
+builddate-studio-could-not-check-the = Studio could not check the time with a server. A later write sets the date.
+builddate-the-build-date-of-this = The build date of this feed is in the future.
+# The date follows this text.
+builddate-an-index-refuses-an-earlier = An index refuses an earlier date, so Studio keeps this date. The date is:
+builddate-the-clock-of-this-computer = The clock of this computer is ahead.
+builddate-studio-uses-the-time-of = Studio uses the time of a server for the build date.
 
 ## changemark.js
 
 changemark-not-saved-undo = Not saved. Undo
+changemark-changes-not-saved =
+    { $count ->
+        [one] { $label }, { $count } change not saved
+       *[other] { $label }, { $count } changes not saved
+    }
 
 ## collectionlist.js
 
@@ -765,6 +1027,34 @@ collectionlist-make-and-open = Make and Open
 collectionlist-making = Making…
 collectionlist-new-collection-2 = New Collection
 collectionlist-a-new-collection-has-its = A new collection has its own feeds, its own library and its own vault, with its own passphrase.
+collectionlist-collection = Collection: { $name }
+collectionlist-feeds =
+    { $count ->
+        [one] { $count } feed
+       *[other] { $count } feeds
+    }
+collectionlist-replace-with-a-file-2 = Replace “{ $name }” with a File
+collectionlist-holds-now =
+    { $count ->
+        [one] { $name } holds { $count } feed now.
+       *[other] { $name } holds { $count } feeds now.
+    }
+collectionlist-studio-reads-the-file-first = Studio reads the file first, and a file that is not good changes nothing.
+collectionlist-after-a-good-read = After a good read, the feeds, the drafts, the versions, the people and the vault of the file take the place of the current ones. Nothing changes on a file host.
+collectionlist-delete-2 = Delete “{ $name }”?
+collectionlist-holds =
+    { $count ->
+        [one] { $name } holds { $count } feed.
+       *[other] { $name } holds { $count } feeds.
+    }
+collectionlist-studio-removes-from-this-computer = Studio removes the feeds, the drafts, the versions, the people and the vault from this computer. You cannot get them back.
+collectionlist-open-this-collection-make-a = Open this collection, make a recovery key there, and export it again.
+collectionlist-copy-2 = Copy { $name }
+collectionlist-copy-name = { $name } copy
+collectionlist-the-copy-needs = The copy needs { $size } on this computer. It holds the feeds, the drafts, the versions, the people, the library and the vault. It holds no connected app and no queued announcement.
+collectionlist-a-write-from-the-copy = A write from the copy changes the real feed. The passphrase of the copy is the passphrase of { $name }.
+collectionlist-each-collection-has-its-own = Each collection has its own feeds, library and vault. Only the open collection runs, so a connected app can write only to it. Open restarts Studio.
+collectionlist-studio-restarts-on-this-collection = Studio restarts on this collection…
 
 ## confirms.js
 
@@ -821,16 +1111,72 @@ confirms-write-with-an-older-studio = Write with an older Studio?
 confirms-a-newer-studio-wrote-this = A newer Studio wrote this feed. A write from here can use older rules.
 confirms-write-anyway = Write Anyway
 confirms-cancel = Cancel
+confirms-your-releases-feeds-and-drafts =
+    { $grants ->
+        [yes] Your releases, feeds and drafts stay. The keys of your file hosts are lost. Each file host asks for its key again. Studio keeps the old vault file, in case you find the passphrase. Each connected app must connect again.
+       *[no] Your releases, feeds and drafts stay. The keys of your file hosts are lost. Each file host asks for its key again. Studio keeps the old vault file, in case you find the passphrase.
+    }
+confirms-restore-the-hosted-copy-of = Restore the hosted copy of “{ $name }”?
+confirms-forget-the-file = Forget the file “{ $name }”?
+confirms-delete-the-old-files-before =
+    { $count ->
+        [one] Delete the old file before the move is ready?
+       *[other] Delete the { $count } old files before the move is ready?
+    }
+confirms-an-app-that-still-uses = An app that still uses an old address gets an error. You review each deletion, and { $host } keeps the files until you write.
+confirms-remove-from-your-collection = Remove “{ $name }” from your collection?
+confirms-the-feed-file-on-its =
+    { $final ->
+        [yes] The feed file on its file host does not change. You can add the feed again later. This cannot be undone.
+       *[no] The feed file on its file host does not change. You can add the feed again later.
+    }
+confirms-discard = Discard “{ $name }”?
+confirms-remove-the-app = Remove the app “{ $name }”?
+confirms-remove-the-file-host = Remove the file host “{ $name }”?
+confirms-remove-the-grant-of = Remove the grant of “{ $name }”?
+confirms-remove-2 = Remove “{ $title }”?
+confirms-untitled-show = Untitled show
+confirms-studio-removes-the-show-from =
+    { $live ->
+        [yes] Studio removes the show from the draft. The feed changes at the next write. Apps lose the stream of this show at that write.
+       *[no] Studio removes the show from the draft. The feed changes at the next write.
+    }
+confirms-studio-downloads-the-file-size = Studio downloads the file ({ $size }) first. The copy goes into the draft now, and the write waits for the download.
+confirms-studio-downloads-the-file-first = Studio downloads the file first. The copy goes into the draft now, and the write waits for the download.
+confirms-delete-from-people = Delete { $name } from People?
+confirms-the-person-is-the-page = The person is "{ $person }". The page is "{ $page }". Studio links the page and puts its title in the field Name.
+confirms-remove-the-recipients-of-this =
+    { $kind ->
+        [show] Remove the recipients of this show?
+       *[track] Remove the recipients of this track?
+    }
+confirms-then-uses-the-recipients-of =
+    { $kind ->
+        [show] The show then uses the recipients of the release.
+       *[track] The track then uses the recipients of the release.
+    }
+confirms-a-newer-studio-wrote-feeds =
+    { $count ->
+        [one] A newer Studio wrote this feed: { $names }. A write from here can use older rules.
+       *[other] A newer Studio wrote these feeds: { $names }. A write from here can use older rules.
+    }
 
 ## conflict.js
 
 conflict-the-hosted-file-changed-after = The hosted file changed after your draft started. Studio did not write.
 conflict-the-change-can-come-from = The change can come from a different collection, a different Studio version, a different tool or a different person.
+conflict-draft-started = Draft started { $time }
+conflict-file-changed = File changed { $time }
 
 ## credits.js
 
 credits-new-person = New person
 credits-a-credit-needs-a-name = A credit needs a name.
+
+## datetime.js
+
+datetime-the-feed-has-the-date = The feed has the date “{ $date }”. Studio cannot read it. Select a time to replace it.
+datetime-this-is-the-release-date = This is the release date of the track. Some apps sort the tracks by this date.
 
 ## draft.js
 
@@ -844,6 +1190,11 @@ draft-this-field-is-not-in = This field is not in the draft.
 draft-studio-could-not-put-back = Studio could not put back this field. Load the draft again, then retry Undo.
 draft-studio-could-not-find-this = Studio could not find this field in the draft. Load the draft again, then retry Undo.
 draft-studio-could-not-undo-this = Studio could not undo this action.
+
+## duration.js
+
+duration-type-the-duration-as-minutes = Type the duration as minutes and seconds, for example 4:21.
+duration-the-feed-has-the-duration = The feed has the duration “{ $duration }”. Studio cannot read it. Type a duration to replace it.
 
 ## editor.js
 
@@ -1376,6 +1727,12 @@ errors-studio-cannot-read-music-index = Studio cannot read Music Index now. Try 
 errors-try-again-if-the-error = Try again. If the error stays, restart Studio.
 errors-studio-could-not-open-the = Studio could not open the draft.
 errors-the-hosted-file-changed-after = The hosted file changed after the draft started. Studio did not write this feed.
+errors-studio-could-not-open-the-file =
+    Studio could not open the { $kind ->
+        [release] release
+       *[feed] feed
+    } file.
+errors-studio-did-not-finish-the-write = Studio did not finish the write of this feed. { $step }
 
 ## failures.js
 
@@ -1389,6 +1746,8 @@ failures-music-index-does-not-know = Music Index does not know this feed.
 failures-studio-could-not-get-the = Studio could not get the address of this feed from Music Index. Try again later.
 failures-the-file-is-not-an = The file is not an MSP 2.0 backup.
 failures-studio-could-not-read-the = Studio could not read the feed.
+failures-studio-cannot-connect-to-the-site = Studio on a server cannot connect to { $site }, because it is not a public address.
+failures-studio-cannot-connect-to-this = Studio on a server cannot connect to this address, because it is not a public address.
 
 ## feedcheck.js
 
@@ -1485,16 +1844,10 @@ feeddelete-review-and-write-to-stop = Review and write to stop.
 feeddelete-review-and-write-to-start = Review and write to start.
 feeddelete-ready-to-delete-the-file = Ready to delete the file
 feeddelete-waiting-for-music-index = Waiting for Music Index
-feeddelete-music-index-does-not-hold-this = Music Index does not hold this feed.
-feeddelete-music-index-holds-this-feed = Music Index holds this feed with a different GUID.
-feeddelete-this-feed-has-no-guid = This feed has no GUID. Studio did not send a request.
 feeddelete-not-written-yet = Not written yet.
 feeddelete-hide-from-apps-is-off = Hide from apps is off in the draft. The last write still hides the feed.
 feeddelete-hide-from-apps-is-not = Hide from apps is not on in the draft or last write.
 feeddelete-waits-for-step-1 = Waits for step 1.
-feeddelete-music-index-reads-the-feed = Music Index reads the feed after the podping. Studio checks again by itself for 10 minutes.
-feeddelete-music-index-reads-the-feed-after = Music Index reads the feed after the podping.
-feeddelete-studio-cannot-check-podcast-index = Studio cannot check Podcast Index.
 feeddelete-the-feed-asks-to-be = The feed asks to be removed
 feeddelete-music-index-removes-the-entry = Music Index removes the entry
 feeddelete-music-index-removed-the-entry = Music Index removed the entry. You can delete the file now.
@@ -1510,14 +1863,69 @@ feeddelete-studio-deletes-it-after-the = Studio deletes it after the feed is wri
 feeddelete-studio-makes-sure-that-the = Studio makes sure that the file host gives this file.
 feeddelete-the-old-copy-stays-studio = The old copy stays. Studio asks you before it deletes this file.
 feeddelete-this-write-deletes-the-feed = This write deletes the feed file.
+feeddelete-these-files-are-still-on = These files are still on { $host }. Delete them by hand, then select I Deleted These Files again.
+feeddelete-delete-these-files-by-hand = Delete these files by hand on { $host }.
+feeddelete-music-index-reads-this-feed-from = Music Index reads this feed from { $address }. This file is a leftover copy.
+feeddelete-keep-the-domain = Keep the domain { $host }.
+feeddelete-you-can-put-the-file = You can put the file back later with <button>Put the File Back</button> on this feed
+feeddelete-checked-at = Checked at { $time }
+# The first step of a retire. `$timed` says that the step has a write time.
+feeddelete-written =
+    { $timed ->
+        [yes]
+            { $podping ->
+                [yes] Written at { $time }, with a podping.
+               *[no] Written at { $time }.
+            }
+       *[no]
+            { $podping ->
+                [yes] Written, with a podping.
+               *[no] Written.
+            }
+    }
+# The second step of a retire. `$window` says that Studio checks by itself.
+# `$answer` is the answer of the last check of Music Index.
+feeddelete-check-answer =
+    { $window ->
+        [yes] Music Index reads the feed after the podping. Studio checks again by itself for 10 minutes.
+       *[no] Music Index reads the feed after the podping.
+    } { $answer ->
+        [leftover] Music Index reads this feed from { $address }. This file is a leftover copy. Studio cannot check Podcast Index.
+        [removed] Music Index does not hold this feed. Studio cannot check Podcast Index.
+        [other-guid] Music Index holds this feed with a different GUID. Studio cannot check Podcast Index.
+        [failed] Studio could not read { $address }. Studio cannot check Podcast Index.
+        [no-guid] This feed has no GUID. Studio did not send a request. Studio cannot check Podcast Index.
+       *[none] Studio cannot check Podcast Index.
+    }
+feeddelete-check-again = Check Again
+feeddelete-delete-the-feed-button = Delete the Feed
+feeddelete-delete-feed-files =
+    { $count ->
+        [one] Delete the Feed File
+       *[other] Delete { $count } Files
+    }
+feeddelete-delete-files =
+    { $count ->
+        [one] Delete { $count } File
+       *[other] Delete { $count } Files
+    }
+feeddelete-these-feeds-use-the-file = Studio does not delete this file. These feeds use it: { $feeds }
 
 ## feedfacts.js
 
 feedfacts-this-feed-asks-other-platforms = This feed asks other platforms not to import it.
 feedfacts-this-feed-has-a-lock = This feed has a lock tag that does not stop an import.
-feedfacts-1-address-has-a-space = 1 address has a space. Apps can fail on it.
-feedfacts-correct-the-address = Correct the Address
 feedfacts-this-is-the-address-of = This is the address of this feed.
+feedfacts-addresses-have-a-space =
+    { $count ->
+        [one] { $count } address has a space. Apps can fail on it.
+       *[other] { $count } addresses have a space. Apps can fail on them.
+    }
+feedfacts-correct-the-addresses =
+    { $count ->
+        [one] Correct the Address
+       *[other] Correct All { $count }
+    }
 
 ## fieldlist.js
 
@@ -1531,6 +1939,14 @@ fileaddress-studio-moves-the-file-to = Studio moves the file to this address wit
 fileaddress-keep-it-there = Keep It There
 fileaddress-no-file-at-this-address = No file at this address. Apps get an error.
 fileaddress-move-the-file-to-the = Move the file to the new address?
+fileaddress-was = Was: { $address }
+fileaddress-move-the-file = Move the File
+fileaddress-undo = Undo
+
+## filedrop.js
+
+filedrop-drop-one-account-file-only = Drop one account file only
+filedrop-select-a-tar-account-file = Select a .tar account file
 
 ## hostcard.js
 
@@ -1563,6 +1979,24 @@ hostcard-rename = Rename…
 hostcard-move-to-folder = Move to Folder…
 hostcard-download = Download
 hostcard-delete = Delete…
+# $feeds counts the feeds, for example "2 releases and 1 artist".
+hostcard-studio-can-now-write = Studio can now write { $feeds } through “{ $name }”.
+hostcard-a-folder-for-each-artist = A folder for each artist · artist/release/
+hostcard-one-folder-for-each-release = One folder for each release · release/
+hostcard-all-files-in-one-folder = All files in one folder · /
+# `$folder` is the media folder of the host.
+hostcard-found-on-this-host =
+    Found on this host · { $folder }/ · feed file { $place ->
+        [inside] inside the release folder
+       *[next] next to the release folder
+    }
+hostcard-checks-need-a-fix =
+    { $count ->
+        [one] { $count } check needs a fix
+       *[other] { $count } checks need a fix
+    }
+# $summary is `hostcard-each-check-passed` or `hostcard-checks-need-a-fix`.
+hostcard-tested = Tested { $date }: { $summary }
 
 ## hostpicker.js
 
@@ -1655,6 +2089,10 @@ hoststeps-in-cpanel-open-file-manager = In cPanel, open **File Manager**. In **S
 hoststeps-open-a-file-from-that = Open a file from that folder in a browser. Copy its HTTPS address without the file name.
 hoststeps-if-your-site-keeps-folder = If your site keeps folder and file names, paste that address into **Public address of the folder (recommended)**.
 hoststeps-if-your-site-renames-files = If your site renames files, paste each public file address into Studio after you upload the file.
+hoststeps-other-s3-provider = Other S3 provider
+hoststeps-sftp-server = SFTP server
+hoststeps-nsite-site = nsite site
+hoststeps-upload-it-yourself = Upload it yourself
 
 ## inbox.js
 
@@ -1734,6 +2172,10 @@ live-type-not-given = type not given
 live-the-stream-is-not-live = The stream is not live.
 live-socket-io-address = Socket.IO address
 live-music-index-address = Music Index address
+live-status-starts = { $status } · starts { $time }
+# `$change` says what did not happen. `$cause` says why.
+live-change-and-cause = { $change }: { $cause }
+live-stream-checked = Live · { $type } · checked { $time }
 
 ## manualupload.js
 
@@ -1761,6 +2203,32 @@ manualupload-unzip-it-and-upload-the = Unzip it and upload the folder to your si
 manualupload-upload-the-files-to-your = Upload the files to your site, then paste their addresses.
 manualupload-add-the-public-address-of = Add the public address of the folder to check your upload.
 manualupload-this-address-matches-no-file = This address matches no file of this release
+manualupload-upload-it-yourself = Upload it yourself · { $host }
+manualupload-done-of-count = { $done } of { $count }
+manualupload-upload-it-to = Upload it to { $host }, then paste its address:
+manualupload-not-the-same-file = The file at this address is not the same file. { $host } can change a file.
+manualupload-upload-to-the-planned-address = Upload the file to this planned address: { $address }
+manualupload-before = Before: { $address }
+manualupload-now = Now: { $address }
+manualupload-replace-the-earlier-upload = If { $host } can replace the earlier upload, do that and paste its address.
+manualupload-replace-the-file = If { $host } can replace the file, upload the new file to that address. Paste its address.
+manualupload-upload-files-to =
+    { $count ->
+        [one] Upload { $count } file to { $host }
+       *[other] Upload { $count } files to { $host }
+    }
+manualupload-save-files =
+    { $count ->
+        [one] Save { $count } File
+       *[other] Save { $count } Files
+    }
+
+## media.js
+
+media-this-file-uses-http = This file uses http. Studio cannot play it here.
+media-studio-cannot-play-this-file = Studio cannot play this file.
+media-starting = Starting…
+media-your-browser-can-block-audio = Studio cannot play this file. Your browser can block audio from other sites.
 
 ## move.js
 
@@ -1833,6 +2301,47 @@ move-the-passphrase-or-the-key = The passphrase or the key does not open the vau
 move-sign-up-needs-an-invite = Sign-up needs an invite code that nobody used.
 move-select-the-file-that-export = Select the file that "Export Account" made on a different server, or that Studio desktop made.
 move-select-the-file-that-export-account = Select the file that "Export Account" made on a server, or that "Export Studio" made on a different computer.
+# The size of the audio and image files, for example "about 12 MB".
+move-about-size = about { $size }
+move-the-file-is-about = The file is about { $size }.
+# The ways that open the vault, in the message `move-opens-with`.
+move-your-passphrase = your passphrase
+move-your-recovery-key = your recovery key
+move-your-nostr-signer = your Nostr signer
+# `$ways` is a list of the three messages above.
+move-opens-with = Opens with { $ways }
+move-include-the-audio-and-images = Include the audio and images
+move-feed-count =
+    { $count ->
+        [one] { $count } feed
+       *[other] { $count } feeds
+    }
+move-draft-count =
+    { $count ->
+        [one] { $count } draft
+       *[other] { $count } drafts
+    }
+move-version-count =
+    { $count ->
+        [one] { $count } version
+       *[other] { $count } versions
+    }
+move-person-count =
+    { $count ->
+        [one] { $count } person
+       *[other] { $count } people
+    }
+move-studio-shows-this-key-one = Studio shows this key one time only. With it, you can open the vault on a different server or in a different Studio.
+move-each-connected-app-must-use = Each connected app must use the address of this server: { $origin }.
+move-add-a-passkey-for-this = Add a passkey for this server. Each connected app must use the address of this server: { $origin }.
+move-sending = Sending… { $sent } of { $size }
+move-checking-the-file = Checking the file…
+move-account = Account
+move-no-email-address = No email address
+# The date of an export and the version of the Studio that made the file.
+move-day-from-studio = { $day } from Studio { $version }
+move-the-import-changes-no-feed = The import changes no feed and writes nothing to your file hosts.
+move-import-the-file-of-export = Import the file of "Export Account" from a server, to keep your drafts, people and vault.
 
 ## movelink.js
 
@@ -1872,6 +2381,19 @@ movelink-the-feed-stays-at-its = The feed stays at its address. The new file sta
 movelink-use-the-public-address = Use the Public Address
 movelink-remove-the-tag = Remove the Tag
 movelink-if-that-entry-is-out = If that entry is out of date, the operator of Music Index must correct it first.
+movelink-studio-did-not-record-a = Studio did not record a write. A file that you uploaded stays on the file host.
+movelink-studio-refuses-this-write = Studio refuses this write.
+movelink-the-self-link-names-a = The self link names a different address.
+movelink-the-self-link-is-where = The self link is where this feed says that it lives. The draft did not change it. An app that follows it can read the file at that address, not this feed.
+movelink-studio-can-still-write-the = Studio can still write the feed. To correct the self link, use the public address.
+movelink-the-pointer-file-at-the = The pointer file at the new address becomes the feed.
+movelink-this-is-a-return-to = This is a return to an earlier address.
+movelink-music-index-follows-this-return = Music Index follows this return at once. Each return in one day makes the wait for the next return longer.
+movelink-music-index-can-wait-before = Music Index can wait before it follows a return, and the wait grows with each return. After the wait, send the podping again.
+movelink-music-index-waits-until = Music Index waits until { $time } before it follows this return. Studio sends the podping after that time.
+movelink-music-index-waits-until-too-far = Music Index waits until { $time } before it follows this return. Studio sends the podping after that time. Send the podping again after that time.
+movelink-a-link-of-the-draft = A link of the draft is not correct.
+movelink-studio-cannot-use-this-address = Studio cannot use this address.
 
 ## movepages.js
 
@@ -1905,9 +2427,6 @@ movepages-new = New
 movepages-labels = Labels
 movepages-publishers = Publishers
 movepages-untitled-release = Untitled release
-movepages-artist = Artist
-movepages-label = Label
-movepages-publisher = Publisher
 movepages-nothing-changes-select-a-different = Nothing changes. Select a different one or a release.
 movepages-no-role = No role
 movepages-publish = Publish
@@ -1920,12 +2439,79 @@ movepages-you-selected-the-publisher = You selected the publisher.
 movepages-untitled-feed = Untitled feed
 movepages-what-changes = What changes
 movepages-feeds-that-studio-writes = Feeds that Studio writes
+movepages-which-label-releases = Which label releases { $name }?
+movepages-make-independent = Make { $name } independent
+movepages-who-publishes = Who publishes { $name }?
+movepages-published-by = Published by { $title }
+movepages-count-pages =
+    { $count ->
+        [one] { $count } page
+       *[other] { $count } pages
+    }
+movepages-plus-make-a-new-page = + Make a new { role-noun } page
+movepages-plus-make-a-new-page-named = + Make a new { role-noun } page "{ $name }"
+# The place of a page when no page is above it.
+movepages-place-self-published = self-published
+movepages-place-none = none
+# The names of the pages above, now and after a change.
+movepages-place-change =
+    { $part ->
+        [artist] Artist
+        [label] Label
+       *[publisher] Publisher
+    }: { $now } → { $after }
+movepages-after-place-change =
+    After: { $part ->
+        [artist] Artist
+        [label] Label
+       *[publisher] Publisher
+    }: { $now } → { $after }
+movepages-changes-releases =
+    { $count ->
+        [one] Changes { $count } release.
+       *[other] Changes { $count } releases.
+    }
+movepages-pages-keep =
+    { $count ->
+        [one] { $names } keeps its { role-noun }.
+       *[other] { $names } keep their { role-noun }.
+    }
+movepages-sign-an-artist-to = Sign an artist to { $title }
+movepages-publish-an-artist-on = Publish an artist on { $title }
+movepages-publish-a-label-on = Publish a label on { $title }
+movepages-a-page-with-no-role-gets = A page with no role gets the role { role-word }.
+movepages-all-releases-then-come-out-on = All releases of the selected { role-nouns } then come out on { $title }.
+movepages-all-releases-are-then-published-by = All releases of the selected { role-nouns } are then published by { $title }.
+movepages-for-some-releases-use-change-label = For only some releases, use Change label… in the ⋯ menu of the { role-noun }.
+movepages-for-some-releases-use-change-publisher = For only some releases, use Change publisher… in the ⋯ menu of the { role-noun }.
+movepages-new-page-choice = New { role-word } Page…
+movepages-also-linked-in-the-file = Also linked in the file: { $names }.
+movepages-apps-show-as-the-artist = Apps show “{ $name }” as the artist. The release stays on the artist page above.
+movepages-changes-not-written =
+    { $count ->
+        [one] { $count } change not written
+       *[other] { $count } changes not written
+    }
+movepages-releases-of =
+    { $count ->
+        [one] { $count } release of { $title }
+       *[other] { $count } releases of { $title }
+    }
 
 ## nostrkey.js
 
 nostrkey-not-set = Not set
 nostrkey-in-your-feeds = In your feeds
 nostrkey-nostr-search = Nostr search
+nostrkey-in-music-index-feeds =
+    { $count ->
+        [one] In { $count } Music Index feed
+       *[other] In { $count } Music Index feeds
+    }
+
+## op3.js
+
+op3-tracks-use-op3 = { $prefixed } of { $tracks } tracks use OP3
 
 ## order.js
 
@@ -1986,6 +2572,7 @@ pages-more = More
 pages-profile = Profile
 pages-payment = Payment
 pages-settings = Settings
+pages-account = Account
 
 ## people.js
 
@@ -2330,6 +2917,9 @@ picker-file-hosts = File Hosts
 picker-select-a-file-of-the = Select a file of the right kind
 picker-no-file-of-this-kind = No file of this kind is here.
 picker-the-list-stops-at-the = The list stops at the limit of Studio. The file host has more files.
+picker-drop-one-file-only = Drop one file only
+picker-this-file-has-no-public = This file has no public address
+picker-studio-cannot-use = Studio cannot use { $names }. Drop music and image files.
 
 ## pickers.js
 
@@ -2345,6 +2935,16 @@ pickers-back = Back
 playlist-untitled-track = Untitled track
 playlist-no-tracks = No tracks
 playlist-recommended = Recommended
+playlist-tracks =
+    { $count ->
+        [one] { $count } track
+       *[other] { $count } tracks
+    }
+
+## quietbar.js
+
+quietbar-quieter-editor-bar = Quieter editor bar
+quietbar-undo-redo-and-the-draft = Undo, Redo and the draft status show only when there is a change. Versions is in the menu ⋯ of the page. This setting is for this device only.
 
 ## recipients.js
 
@@ -2405,6 +3005,7 @@ releasemove-media-files-only = Media files only
 releasemove-feed-file = Feed file
 releasemove-not-on-a-file-host = Not on a file host
 releasemove-media-files = Media files
+# The next two messages are the source of a move. The page shows "The library → a host name".
 releasemove-the-library = The library
 releasemove-their-addresses = Their addresses
 releasemove-studio-downloads-them-first = Studio downloads them first
@@ -2424,9 +3025,111 @@ releasemove-not-a-feed-that-studio = Not a feed that Studio can read
 releasemove-size = Size
 releasemove-a-different-file-is-at = A different file is at the feed path.
 releasemove-this-move-replaces-a-different = This move replaces a different file.
+# The name of a file host that is not in Studio. The page shows it alone, before "→", or in place of a name in a sentence.
+releasemove-a-removed-file-host = a removed file host
+# The source of a move, before "→ a host name".
+releasemove-count-file-hosts =
+    { $count ->
+        [one] { $count } file host
+       *[other] { $count } file hosts
+    }
+# The source of a move, before "→ a host name".
+releasemove-its-address = its address
+releasemove-stays-cannot-keep-a-feed-file = Stays. { $host } cannot keep a feed file.
+releasemove-count-audio-files =
+    { $count ->
+        [one] { $count } audio file
+       *[other] { $count } audio files
+    }
+releasemove-count-images =
+    { $count ->
+        [one] { $count } image
+       *[other] { $count } images
+    }
+releasemove-count-other-files =
+    { $count ->
+        [one] { $count } other file
+       *[other] { $count } other files
+    }
+releasemove-count-files =
+    { $count ->
+        [one] { $count } file
+       *[other] { $count } files
+    }
+releasemove-count-new-files =
+    { $count ->
+        [one] { $count } new file
+       *[other] { $count } new files
+    }
+releasemove-count-files-not-in-the-library =
+    { $count ->
+        [one] { $count } file not in the library
+       *[other] { $count } files not in the library
+    }
+releasemove-already-on = Already on { $host }
+releasemove-studio-uploads-them-at-the-write = Studio uploads them to { $host } at the write
+releasemove-not-on-the-host-studio-cannot = Not on { $host }. Studio cannot download it.
+releasemove-not-on-its-file-host-studio = Not on its file host. Studio cannot download it.
+releasemove-delete-the-files-on = Delete the files on { $host } when the move is complete
+releasemove-delete-the-files-on-the-hosts-from-before = Delete the files on the file hosts from before when the move is complete
+releasemove-delete-the-files-on-after-each-move = Delete the files on { $host } when each move is complete
+releasemove-studio-asks-you-first = Studio asks you first. The feed pointer file always stays.
+releasemove-the-old-files-stay = The old files stay, and Studio does not ask again.
+# The waiting time in days. The choices are 7, 30 and 90 days.
+releasemove-wait-days = { $days } days
+releasemove-move-to = Move to { $host }
+releasemove-waiting-files-stay =
+    { $count ->
+        [one] Waiting. { $count } file stays on { $host } until the checks pass.
+       *[other] Waiting. { $count } files stay on { $host } until the checks pass.
+    }
+releasemove-the-files-are-on =
+    { $count ->
+        [one] ✓ The file is on { $host }
+       *[other] ✓ All { $count } are on { $host }
+    }
+releasemove-days-passed = { $passed } of { $days } days
+releasemove-the-move-is-complete = The move to { $host } is complete.
+releasemove-old-files-are-ready =
+    { $count ->
+        [one] { $count } old file is ready to delete from { $host }.
+       *[other] { $count } old files are ready to delete from { $host }.
+    }
+releasemove-the-feed-moves-files-stay =
+    { $count ->
+        [one] The feed moves to { $to }. { $count } file stays on { $from }.
+       *[other] The feed moves to { $to }. { $count } files stay on { $from }.
+    }
+releasemove-the-feed-moves-files-stay-before =
+    { $count ->
+        [one] The feed moves to { $to }. { $count } file stays on the file host from before.
+       *[other] The feed moves to { $to }. { $count } files stay on the file host from before.
+    }
+releasemove-the-feed-still-works =
+    { $count ->
+        [one] The feed still works while { $from } keeps this file.
+       *[other] The feed still works while { $from } keeps these files.
+    }
+releasemove-the-feed-still-works-before =
+    { $count ->
+        [one] The feed still works while the file host from before keeps this file.
+       *[other] The feed still works while the file host from before keeps these files.
+    }
+releasemove-replace-the-file = Replace the File
+releasemove-review-shows-this-replace = Review shows this replace before the write. Nothing changes on a file host until you write.
+releasemove-the-host-has-a-file-at = { $host } has a file at { $path }. It is not a copy of this feed.
+releasemove-replaces-an-old-copy = Replaces an old copy of this feed
+releasemove-the-write-replaces-the-feed = The write replaces the feed "{ $title }" at { $path }.
+releasemove-the-write-replaces-the-file = The write replaces the file { $path }. It is not a feed that Studio can read.
 
 ## required.js
 
+# `$label` is the label of the field. `$name` is the label with a small first letter.
+required-add =
+    { $article ->
+        [an] Add an { $name }.
+       *[a] Add a { $name }.
+    }
 required-add-a-value = Add a value.
 
 ## review.js
@@ -2465,14 +3168,28 @@ review-each-nostr-key-starts-with = Each Nostr key starts with npub1.
 
 rolemoves-untitled-feed = Untitled feed
 rolemoves-change-roles = Change Roles
+rolemoves-in-the-catalog-moves = In the Catalog, { $name } moves from “{ $from }” to “{ $to }”.
+rolemoves-is-no-longer-below = { $feed } is no longer below { $parent }.
+rolemoves-is-now-below = { $feed } is now below { $parent }.
+# <button> is the name of the button Undo.
+rolemoves-undo-in-the-bar-puts = <button>Undo</button> in the bar puts back the role.
+rolemoves-make-a = Make { $name } { role-noun-a }?
+rolemoves-change-the-roles-of = Change the roles of { $name }?
+rolemoves-make = Make { role-word }
 
 ## roles.js
 
 roles-in-your-feeds = In your feeds
+roles-select-a-role = Select a role
+roles-other-role = Other role…
+roles-use-a-role-from-the = Use a role from the menu when one fits. Apps know those roles.
+roles-apps-show-a-credit-with = Apps show a credit with no role as Host.
 
 ## savenotice.js
 
 savenotice-show-in-folder = Show in Folder
+savenotice-studio-saved = Studio saved { $name }.
+savenotice-studio-copied-files = Studio copied { $count } files.
 
 ## savenoticeview.js
 
@@ -2580,6 +3297,164 @@ shell-these-releases-have-no-artist = These releases have no artist page.
 shell-these-playlists-have-no-curator = These playlists have no curator page.
 shell-studio-edits-albums-playlists-and = Studio edits albums, playlists, and artist and label feeds. It shows only the facts of these feeds.
 shell-you-can-add-these-feeds = You can add these feeds as read-only or connect their file host.
+shell-playlist = Playlist
+shell-album = Album
+shell-ep = EP
+shell-single = Single
+shell-studio-found-these-roles =
+    { $count ->
+        [one] Studio found this role in the feed: { $label }.
+       *[other] Studio found these roles in the feed: { $label }.
+    }
+shell-studio-found-these-roles-to-confirm =
+    { $count ->
+        [one] Studio found this role in the feed: { $label }. Select the roles to confirm them.
+       *[other] Studio found these roles in the feed: { $label }. Select the roles to confirm them.
+    }
+shell-releases-keep-their-page =
+    { $count ->
+        [one] { $count } release keeps its { role-noun } page.
+       *[other] { $count } releases keep their { role-noun } page.
+    }
+shell-count-tracks =
+    { $count ->
+        [one] { $count } track
+       *[other] { $count } tracks
+    }
+shell-count-releases =
+    { $count ->
+        [one] { $count } release
+       *[other] { $count } releases
+    }
+shell-count-pages =
+    { $count ->
+        [one] { $count } page
+       *[other] { $count } pages
+    }
+shell-count-publishers =
+    { $count ->
+        [one] { $count } publisher
+       *[other] { $count } publishers
+    }
+shell-count-labels =
+    { $count ->
+        [one] { $count } label
+       *[other] { $count } labels
+    }
+shell-count-curators =
+    { $count ->
+        [one] { $count } curator
+       *[other] { $count } curators
+    }
+shell-count-artists =
+    { $count ->
+        [one] { $count } artist
+       *[other] { $count } artists
+    }
+shell-count-albums =
+    { $count ->
+        [one] { $count } album
+       *[other] { $count } albums
+    }
+shell-count-eps =
+    { $count ->
+        [one] { $count } EP
+       *[other] { $count } EPs
+    }
+shell-count-singles =
+    { $count ->
+        [one] { $count } single
+       *[other] { $count } singles
+    }
+shell-count-playlists =
+    { $count ->
+        [one] { $count } playlist
+       *[other] { $count } playlists
+    }
+shell-count-feeds =
+    { $count ->
+        [one] { $count } feed
+       *[other] { $count } feeds
+    }
+shell-count-podcasts =
+    { $count ->
+        [one] { $count } podcast
+       *[other] { $count } podcasts
+    }
+# The count of release types that the line does not name, for example "2 albums · 1 EP · 1 more".
+shell-more-kinds = { $count } more
+shell-the-file-host-has-no-file =
+    { $kind ->
+        [podcast] The file host has no file for this podcast yet.
+        [playlist] The file host has no file for this playlist yet.
+        [feed] The file host has no file for this feed yet.
+       *[release] The file host has no file for this release yet.
+    }
+shell-this-feed-has-the-type = This feed has the type “{ $type }”. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed.
+shell-this-feed-has-no-type = This feed has no type. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed.
+shell-this-feed-has-the-tag = This feed has { $tag }. Studio reads only <podcast:medium>.
+shell-this-line-has-the-tag = Line { $line } has { $tag }. Studio reads only <podcast:medium>.
+shell-misspelled-tag = misspelled tag { $tag }
+shell-head-read-only = read-only
+shell-publishers = Publishers
+shell-labels = Labels
+shell-curators = Curators
+shell-artists = Artists
+shell-other-roles = Other roles
+shell-independent-self-published = Independent, self-published
+shell-independent-published-by = Independent, published by { $publishers }
+shell-on-labels-self-published = On { $labels }, self-published
+shell-on-labels-published-by = On { $labels }, published by { $publishers }
+shell-published-by = Published by { $publishers }
+shell-move-to-the-top = Move to the Top
+shell-move-up = Move Up
+shell-move-down = Move Down
+shell-move-to-the-bottom = Move to the Bottom
+shell-also-on = Also on { $names }
+shell-also-published-by = Also published by { $names }
+shell-artist-line = Artist: { $artist }
+shell-curator-line = Curator: { $curator }
+shell-does-not-list-it-yet = ⚠ { $title } does not list it yet
+shell-count-not-written = { $count } not written
+shell-studio-cannot-write-releases =
+    { $count ->
+        [one] Studio cannot write { $count } release of this group. That release stays here.
+       *[other] Studio cannot write { $count } releases of this group. Those releases stay here.
+    }
+shell-the-owner-of-one-release = The owner of { $title } must confirm this link. Until then, apps show a claim.
+shell-add-releases-to = Add releases to { $title }
+shell-add-releases =
+    { $count ->
+        [one] Add { $count } Release
+       *[other] Add { $count } Releases
+    }
+shell-the-selected-releases-go-on = The selected releases go on { $title }.
+shell-all = All
+shell-playlists = Playlists
+shell-releases-have-no-artist =
+    { $count ->
+        [one] { $count } release has no artist yet.
+       *[other] { $count } releases have no artist yet.
+    }
+shell-playlists-have-no-curator =
+    { $count ->
+        [one] { $count } playlist has no curator yet.
+       *[other] { $count } playlists have no curator yet.
+    }
+shell-feeds-are-not-written =
+    { $count ->
+        [one] { $count } feed is not written.
+       *[other] { $count } feeds are not written.
+    }
+shell-pages-and-releases-are-not-written =
+    { $count ->
+        [one] { $count } page or release is not written.
+       *[other] { $count } pages and releases are not written.
+    }
+shell-feed-files-have-the-same-guid = { $count } feed files have the same GUID as another feed file.
+shell-nothing-has = Nothing has “{ $search }”.
+shell-not-written-count = Not written ({ $count })
+shell-studio-can-read-these-feeds-only = { $service }: Studio can read these feeds only.
 
 ## signer.js
 
@@ -2610,10 +3485,37 @@ signing-the-signer-gave-no-answer = The signer gave no answer in time. Open the 
 signing-studio-cannot-reach-the-relay = Studio cannot reach the relay of the signer. Try again later.
 signing-the-signer-refused-the-request = The signer refused the request. Allow the request in the signer app and try again.
 signing-the-signer-gave-an-answer = The signer gave an answer that Studio does not accept. Use a different signer.
+signing-untitled-feed = Untitled feed
+# `$written` is the list of the feeds that Studio wrote.
+signing-studio-did-not-write =
+    { $which ->
+        [named] Your signer did not sign. Studio did not write “{ $title }”. Studio wrote: { $written }.
+       *[this] Your signer did not sign. Studio did not write this feed. Studio wrote: { $written }.
+    }
+signing-this-write-signs-events =
+    { $count ->
+        [one] This write signs { $count } event with your signer.
+       *[other] This write signs { $count } events with your signer.
+    }
+signing-signing-progress = Signing { $done } of { $total }…
+
+## uiscale.js
+
+uiscale-extra-small = Extra small
+uiscale-small = Small
+uiscale-medium = Medium
+uiscale-large = Large
+uiscale-extra-large = Extra large
 
 ## undonotice.js
 
 undonotice-studio-could-not-undo-this = Studio could not undo this action.
+undonotice-is-deleted = { $name } is deleted.
+undonotice-is-removed = { $title } is removed from your collection.
+
+## upload.js
+
+upload-tracks-have-the-title = { $count } tracks have the title "{ $title }". Change the title of a track after the add.
 
 ## values.js
 
@@ -2684,6 +3586,14 @@ vaultlock-the-vault-has-no-recovery = The vault has no recovery key.
 vaultlock-make-a-new-recovery-key = Make a New Recovery Key
 vaultlock-make-a-recovery-key = Make a Recovery Key
 vaultlock-the-old-key-stops-working = The old key stops working.
+vaultlock-studio-closes-the-vault = Studio closes the vault after this time with no use of a file host key. A longer time keeps the key in memory for longer.
+vaultlock-the-keyring-keeps-a-key = With "Unlock on this computer", the keyring of this computer keeps a key that opens the vault. The passphrase still opens it on each computer.
+vaultlock-minutes =
+    { $count ->
+        [one] { $count } minute
+       *[other] { $count } minutes
+    }
+vaultlock-studio-could-not-open-the = Studio could not open the vault from the keyring of this computer. Enter the passphrase.
 
 ## welcome.js
 
@@ -2745,6 +3655,16 @@ welcome-make-a-release-on-your = Make a release on your label. Drop the songs in
 welcome-make-a-page-for-an-artist = Make a page for an artist on your publisher page. Their releases go on it.
 welcome-add-a-label = Add a label
 welcome-make-a-page-for-a = Make a page for a label on your publisher page. Its artists go on it.
+welcome-artist-name = Artist name
+welcome-studio-does-not-keep-your =
+    { $page ->
+        [artist] Studio does not keep your music. It puts your artist page and your songs on a file host that you choose. You can move them later.
+        [label] Studio does not keep your music. It puts your label page and your songs on a file host that you choose. You can move them later.
+       *[publisher] Studio does not keep your music. It puts your publisher page and your songs on a file host that you choose. You can move them later.
+    }
+welcome-for-sites-with-no-api = For Bandzoogle, Squarespace, a hosting file manager or any site with no API
+welcome-a-local-folder-and-sites = A local folder on this computer. For Bandzoogle, Squarespace, a hosting file manager or any site with no API
+welcome-which-artist-releases-music-on = Which artist releases music on { $name }?
 
 ## writeresult.js
 

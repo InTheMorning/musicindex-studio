@@ -1,6 +1,6 @@
 // The model of the add forms (ADR 0297, ADR 0042). These functions have no
 // Preact and no browser state. `app.js` shows their rows and forms.
-import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole, nameMatches, nameMatchKey, releaseKindLabel, feedCover } from './shell.js';
+import { feedKind, kindGlow, publisherArt, headingIndex, pageStepState, pageHasHost, hasRole, nameMatches, nameMatchKey, releaseKindLabel, feedCover } from './shell.js';
 import { foldMarks } from './name-keys.mjs';
 import { errorStep } from './errors.js';
 import { hostOf } from './failures.js';
@@ -26,7 +26,7 @@ export function addMenuEntries(release, head = null) {
     ...(below ? [] : [{ id: 'release', label: t('addfeeds-release'), open: 'album', start: release ? release.start : {} }]),
     ...roleEntries,
     { id: 'show', label: t('addfeeds-show'), open: 'show', start: {} },
-    { id: 'playlist', label: 'Playlist', open: 'playlist', start: {} },
+    { id: 'playlist', label: t('addfeeds-playlist'), open: 'playlist', start: {} },
   ];
 }
 
@@ -75,7 +75,7 @@ export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role
       ...row,
       roleLabel: row.link?.role_text || t('addfeeds-no-role'),
       action: row.yours === true ? 'add' : 'make-page',
-      line: row.yours === true ? null : `Makes a new ${roleWord(role).toLocaleLowerCase()} page from it`,
+      line: row.yours === true ? null : t('addfeeds-makes-a-new-page-from-it', { role }),
     });
   }
   const releaseRows = (indexFeeds || []).map((row) => {
@@ -100,21 +100,20 @@ export function searchFeedTitle(row) {
 
 // The type and artist of a feed in the search results (musicindex ADR 0080 R-WORD-1).
 export function searchFeedWords(row) {
-  const kindLabel = row.kind_shown === 'playlist' ? 'Playlist' : releaseKindLabel(row.kind_shown);
+  const kindLabel = row.kind_shown === 'playlist' ? t('addfeeds-playlist') : releaseKindLabel(row.kind_shown);
   return { kindLabel, line: [kindLabel, row.artist].filter(Boolean).join(' · ') };
 }
 
 export function pageStepButton(role) {
-  return `Make It ${role === 'artist' ? 'an' : 'a'} ${roleWord(role)} Page`;
+  return t('addfeeds-make-it-a-page', { role });
 }
 
 // The step sheet shows only missing parts (ADR 0350 items 9 and 10).
 export function makePageStep(feed, role, hostGroups = []) {
-  const lower = roleWord(role).toLocaleLowerCase();
   const connect = { id: 'connect', label: t('addfeeds-connect-the-file-host-of'), icon: 'plus' };
   return {
-    title: `Make ${feed.title} ${role === 'artist' ? 'an' : 'a'} ${lower} page`,
-    roleLine: !hasRole(feed) ? `Studio gives this feed the role ${lower}.` : null,
+    title: t('addfeeds-make-this-a-page', { title: String(feed.title), role }),
+    roleLine: !hasRole(feed) ? t('addfeeds-studio-gives-this-feed-the-role', { role }) : null,
     hostPicker: !pageHasHost(feed),
     connect,
     hostGroups: [...hostGroups, { rows: [connect] }],
@@ -132,12 +131,11 @@ export function foundReleaseStep(role, found = {}, pages = [], feeds = []) {
   const title = found.title || '';
   const page = (pages || []).find((item) => item && item.feed_guid);
   const collectionPage = page && foundPageInCollection(page, feeds);
-  const lowerRole = roleWord(role).toLocaleLowerCase();
-  const makeButton = `Make a New ${roleWord(role)} Page`;
+  const makeButton = t('addfeeds-make-a-new-role-page', { role });
   const startTitle = page ? (page.title || collectionPage?.title || page.indexTitle || '')
     : role === 'artist' ? (found.artist || found.author || '') : '';
   if (page) return {
-    line: `${title} names this publisher feed. Use it as the ${lowerRole} page, or make a new ${lowerRole} page.`,
+    line: t('addfeeds-names-this-publisher-feed', { title, role }),
     card: {
       ...page,
       title: startTitle,
@@ -155,10 +153,9 @@ export function foundReleaseStep(role, found = {}, pages = [], feeds = []) {
     typeName: false,
     back: { label: t('addfeeds-results'), summary: title },
   };
-  const roleName = lowerRole;
   return startTitle
-    ? { line: `Makes a new ${roleName} page from ${title}.`, card: null, makeNew: true, button: makeButton, startTitle, typeName: false, back: { label: t('addfeeds-results'), summary: title } }
-    : { line: `${title} names no publisher feed and no ${roleName}. Go back and select a different result, or type the name.`, card: null, makeNew: false, button: t('addfeeds-type-the-name'), typeName: true, back: { label: t('addfeeds-results'), summary: title } };
+    ? { line: t('addfeeds-makes-a-new-page-from', { role, title }), card: null, makeNew: true, button: makeButton, startTitle, typeName: false, back: { label: t('addfeeds-results'), summary: title } }
+    : { line: t('addfeeds-names-no-publisher-feed', { title, role }), card: null, makeNew: false, button: t('addfeeds-type-the-name'), typeName: true, back: { label: t('addfeeds-results'), summary: title } };
 }
 
 // The two import rows in the Music Index sheet (ADR 0297 item 3).
@@ -194,8 +191,8 @@ export function addFoundValues(row, preview = {}, values = {}) {
 // names its recipient on a second line (ADR 0346 item 3).
 export function copyValueLabel(value) {
   if (value.fee) return { label: t('addfeeds-leave-out-the-fee'), line: value.text };
-  if (value.kind === 'website') return { label: `Leave out the website ${value.text}`, line: null };
-  return { label: `Leave out the recipient ${value.text} in ${value.track_count} tracks`, line: null };
+  if (value.kind === 'website') return { label: t('addfeeds-leave-out-the-website', { text: value.text }), line: null };
+  return { label: t('addfeeds-leave-out-the-recipient', { text: value.text, count: value.track_count }), line: null };
 }
 
 export function sourceHostValueIds(values) {
@@ -216,26 +213,26 @@ export function missingRecipientLine(preview, leaveOut) {
 
 // The title of the group of the source host values (ADR 0291 item 9).
 export function sourceHostTitle(count, host) {
-  return count === 1 ? `1 value points to ${host}` : `${count} values point to ${host}`;
+  return t('addfeeds-values-point-to', { count, host });
 }
 
 // The line of a copy (ADR 0381 item 59). Only a page takes the links of a page.
 export function copyLine(preview, isPage = false) {
   const parts = [
-    [preview.tracks, 'track', 'tracks'],
-    [preview.recipients, 'payment recipient', 'payment recipients'],
-    [isPage ? preview.linked_feeds : 0, 'linked feed', 'linked feeds'],
+    [preview.tracks, (count) => t('addfeeds-count-tracks', { count })],
+    [preview.recipients, (count) => t('addfeeds-count-payment-recipients', { count })],
+    [isPage ? preview.linked_feeds : 0, (count) => t('addfeeds-count-linked-feeds', { count })],
   ].filter(([count]) => count > 0)
-    .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
-  const contents = parts.length ? listText(parts) : 'the description and the artwork';
-  return `Copies ${contents} from ${preview.title || ''}.`;
+    .map(([count, text]) => text(count));
+  const contents = parts.length ? listText(parts) : t('addfeeds-the-description-and-the-artwork');
+  return t('addfeeds-copies-from', { contents, title: preview.title || '' });
 }
 
 export function hiddenFeedSelection(selected, rows) {
   const visible = new Set(rows.map((row) => row.feed_guid));
   const count = selected.filter((guid) => !visible.has(guid)).length;
   if (!count) return null;
-  return count === 1 ? '1 selected feed is not in this list' : `${count} selected feeds are not in this list`;
+  return t('addfeeds-selected-feeds-not-in-this-list', { count });
 }
 
 // The link error of a new release, or null when the artist page has the
@@ -259,9 +256,18 @@ export function openReleaseLinkError(shown, feeds) {
 // files (ADR 0363 item 77).
 export function copyNoticeText({ copyFailed = false, copyTitle = null, title = null, filesRefusal = null }) {
   const lines = [];
-  if (copyFailed) lines.push(`Studio could not read the feed file of ${copyTitle || title || 'the found feed'}. No tracks and no payment recipients are copied.`);
+  if (copyFailed) {
+    const source = copyTitle || title;
+    lines.push(source
+      ? t('addfeeds-studio-could-not-read-the-file-of', { title: source })
+      : t('addfeeds-studio-could-not-read-the-found-feed'));
+  }
   if (filesRefusal) {
-    lines.push(`Studio did not download the files of ${title || copyTitle || 'the copy'}. ${errorStep(filesRefusal)}`);
+    const copy = title || copyTitle;
+    const step = errorStep(filesRefusal);
+    lines.push(copy
+      ? t('addfeeds-studio-did-not-download-the-files-of', { title: copy, step })
+      : t('addfeeds-studio-did-not-download-the-files-of-the-copy', { step }));
   }
   return lines.length > 0 ? lines.join(' ') : null;
 }
@@ -272,14 +278,17 @@ export function bringFilesLabel(preview) {
   const audio = Number(preview?.audio_files) || 0;
   const images = Number(preview?.images) || 0;
   if ((!audio && !images) || !preview?.file_host) return null;
-  const parts = [];
-  if (audio > 0) parts.push(audio === 1 ? 'the audio file' : `the ${audio} audio files`);
-  if (images > 0) parts.push(images === 1 ? 'the cover' : `the ${images} images`);
-  const megabytes = Number.isSafeInteger(preview.total_length) && preview.total_length > 0
-    ? ` (${megabytesText(preview.total_length / 1e6)})` : '';
+  let label;
+  if (audio > 0 && images > 0) label = t('addfeeds-bring-audio-and-images', { audio, images });
+  else if (audio > 0) label = t('addfeeds-bring-audio', { audio });
+  else label = t('addfeeds-bring-images', { images });
+  const host = preview.file_host;
+  const sized = Number.isSafeInteger(preview.total_length) && preview.total_length > 0;
   return {
-    label: `Bring ${parts.join(' and ')} to my file host`,
-    line: `Studio downloads them now${megabytes}. The first write puts them on "${preview.file_host}".`,
+    label,
+    line: sized
+      ? t('addfeeds-studio-downloads-them-now-with-size', { size: megabytesText(preview.total_length / 1e6), host })
+      : t('addfeeds-studio-downloads-them-now', { host }),
   };
 }
 
@@ -293,13 +302,14 @@ export function foundPageValues(role, found = {}, row = {}) {
   const read = !found.failed;
   const title = role === 'artist' ? ((read ? found.author : '') || row.artist || '') : '';
   const name = found.title || '';
-  const roleName = roleWord(role).toLocaleLowerCase();
-  const ask = role === 'hosting' ? `Type the name of the person who hosts ${name}.` : `${name} does not name its ${roleName}. Type the name.`;
+  const ask = role === 'hosting'
+    ? t('addfeeds-type-the-name-of-the-host', { name })
+    : t('addfeeds-does-not-name-its-role', { name, role });
   return {
     title,
     website: role === 'artist' && read ? found.link || '' : '',
     copiesRecipients: role === 'artist' && read && found.recipients > 0,
-    line: read ? `Takes the ${roleName} of ${name}. Links ${name} to this page.` : `Studio could not read the feed file of ${name}. Only the name is copied.`,
+    line: read ? t('addfeeds-takes-the-role-of', { name, role }) : t('addfeeds-only-the-name-is-copied', { name }),
     emptyLine: title === '' ? ask : '',
   };
 }
@@ -337,17 +347,17 @@ export function findLabel(type, role, isRelease = false) {
 }
 
 // The values of the select menu "Type" in the form that makes a feed.
-export const MAKE_TYPES = [
-  ['publisher', 'Artist or label'],
-  ['show', 'Show'],
-  ['playlist', 'Playlist'],
+export const makeTypes = () => [
+  ['publisher', t('addfeeds-artist-or-label')],
+  ['show', t('addfeeds-show')],
+  ['playlist', t('addfeeds-playlist')],
 ];
 
-export const RELEASE_KINDS = [
-  ['', 'From the tracks'],
-  ['album', 'Album'],
-  ['ep', 'EP'],
-  ['single', 'Single'],
+export const releaseKinds = () => [
+  ['', t('addfeeds-from-the-tracks-2')],
+  ['album', t('addfeeds-album')],
+  ['ep', t('addfeeds-ep')],
+  ['single', t('addfeeds-single')],
 ];
 
 // The menu "Kind": the first option names the kind that the tracks give now.
@@ -356,15 +366,15 @@ export const RELEASE_KINDS = [
 export function releaseKindOptions(kindFromTracks, trackCount) {
   const label = releaseKindLabel(kindFromTracks);
   const first = trackCount === 0 ? t('addfeeds-from-the-tracks-no-tracks')
-    : trackCount && label ? `From the tracks (${label})` : t('addfeeds-from-the-tracks-2');
-  return [['', first], ...RELEASE_KINDS.slice(1)];
+    : trackCount && label ? t('addfeeds-from-the-tracks-with-kind', { label }) : t('addfeeds-from-the-tracks-2');
+  return [['', first], ...releaseKinds().slice(1)];
 }
 
 const FIELDS = {
-  album: { medium: 'music', titleLabel: 'Title', authorLabel: 'Artist name', role: false, get button() { return t('addfeeds-make-the-release'); }, get busyLabel() { return t('addfeeds-making-the-release'); } },
-  publisher: { medium: 'publisher', titleLabel: 'Name', authorLabel: null, role: true, get button() { return t('addfeeds-make-the-page'); }, get busyLabel() { return t('addfeeds-making-the-page'); } },
-  show: { medium: 'music', titleLabel: 'Show title', authorLabel: 'Artist name', role: false, get button() { return t('addfeeds-make-the-show'); }, get busyLabel() { return t('addfeeds-making-the-show'); } },
-  playlist: { medium: 'musicL', titleLabel: 'Playlist name', authorLabel: 'Author', role: false, get button() { return t('addfeeds-make-the-playlist'); }, get busyLabel() { return t('addfeeds-making-the-playlist'); } },
+  album: { medium: 'music', get titleLabel() { return t('addfeeds-title'); }, get authorLabel() { return t('addfeeds-artist-name'); }, role: false, get button() { return t('addfeeds-make-the-release'); }, get busyLabel() { return t('addfeeds-making-the-release'); } },
+  publisher: { medium: 'publisher', get titleLabel() { return t('addfeeds-name'); }, authorLabel: null, role: true, get button() { return t('addfeeds-make-the-page'); }, get busyLabel() { return t('addfeeds-making-the-page'); } },
+  show: { medium: 'music', get titleLabel() { return t('addfeeds-show-title'); }, get authorLabel() { return t('addfeeds-artist-name'); }, role: false, get button() { return t('addfeeds-make-the-show'); }, get busyLabel() { return t('addfeeds-making-the-show'); } },
+  playlist: { medium: 'musicL', get titleLabel() { return t('addfeeds-playlist-name'); }, get authorLabel() { return t('addfeeds-author'); }, role: false, get button() { return t('addfeeds-make-the-playlist'); }, get busyLabel() { return t('addfeeds-making-the-playlist'); } },
 };
 
 // The medium, the labels and the button of the form for one type. `role` is
@@ -380,22 +390,22 @@ export function makeTypeVisible(type, startRole = null) {
 }
 
 // The deep folder report of a search (ADR 0322 items 1 to 4).
-const DEEP_FOLDER_ACTION = '+ Add a File Host';
 export function deepFolderReport(result = {}) {
   const count = result.deep_folder_count || 0;
   if (count === 0) return null;
   const paths = result.deep_folders || [];
-  const folders = result.file_limit_reached ? `${count} or more folders`
-    : `${count} folder${count === 1 ? '' : 's'}`;
   const one = count === 1 && !result.file_limit_reached;
+  const action = t('addfeeds-add-a-file-host');
   return {
-    heading: `Studio did not look in ${folders}, because ${one ? 'it is' : 'they are'} too deep below the start folder:`,
+    heading: result.file_limit_reached
+      ? t('addfeeds-did-not-look-in-or-more-folders', { count })
+      : t('addfeeds-did-not-look-in-folders', { count }),
     paths,
-    more: count > paths.length ? `and ${count - paths.length} more` : null,
+    more: count > paths.length ? t('addfeeds-and-more', { count: count - paths.length }) : null,
     // Edit cannot change the folder of a host, so the next step is a new
     // host on the folder that holds the feeds (ADR 0322 item 2).
-    action: DEEP_FOLDER_ACTION,
-    hint: `To see the feeds in ${one ? 'it' : 'them'}, select ${DEEP_FOLDER_ACTION} and give the folder that holds the feeds.`,
+    action,
+    hint: one ? t('addfeeds-to-see-the-feeds-in-it', { action }) : t('addfeeds-to-see-the-feeds-in-them', { action }),
   };
 }
 
@@ -405,9 +415,9 @@ export function skippedFolderReport(result = {}) {
   if (!count) return null;
   const paths = result.skipped_folders || [];
   return {
-    heading: `Studio cannot read ${count} folder${count === 1 ? '' : 's'}. Studio did not look in ${count === 1 ? 'it' : 'them'}:`,
+    heading: t('addfeeds-studio-cannot-read-folders', { count }),
     paths,
-    more: count > paths.length ? `and ${count - paths.length} more` : null,
+    more: count > paths.length ? t('addfeeds-and-more', { count: count - paths.length }) : null,
   };
 }
 
@@ -415,9 +425,7 @@ export function skippedFolderReport(result = {}) {
 export function folderMatchReport(result = {}) {
   const notFound = result.not_found || [];
   return {
-    heading: notFound.length === 0 ? null
-      : notFound.length === 1 ? '1 feed stays read-only. Studio did not find it in this folder.'
-        : `${notFound.length} feeds stay read-only. Studio did not find them in this folder.`,
+    heading: notFound.length === 0 ? null : t('addfeeds-feeds-stay-read-only', { count: notFound.length }),
     notFound,
     truncated: result.truncated === true,
     truncatedText: result.truncated === true
@@ -429,8 +437,6 @@ export function folderMatchReport(result = {}) {
 // The title of the sheet that makes a page or a release (ADR 0164 item 7, ADR
 // 0230 item 8). It follows the type, and the role of a publisher page. A
 // release names its parent, when it has one. It does not use the word "feed".
-const PAGE_WORDS = { artist: 'artist page', label: 'label page', hosting: 'publisher page' };
-
 export const IMPORT_TITLES = {
   get folder() { return t('addfeeds-add-from-a-file-host-folder'); },
   get msp() { return t('addfeeds-add-from-msp-2-0-backups'); },
@@ -438,10 +444,10 @@ export const IMPORT_TITLES = {
 
 export function makeTitle(type, role, parent, importMode = null) {
   if (importMode) return IMPORT_TITLES[importMode];
-  if (type === 'publisher') return `Make a new ${PAGE_WORDS[role] || 'artist or label page'}`;
+  if (type === 'publisher') return t('addfeeds-make-a-new-page', { role: role || 'none' });
   if (type === 'show') return t('addfeeds-make-a-new-show');
   if (type === 'playlist') return t('addfeeds-make-a-new-playlist');
-  return parent ? `New release for ${parent}` : t('addfeeds-new-release');
+  return parent ? t('addfeeds-new-release-for', { parent }) : t('addfeeds-new-release');
 }
 
 // The parent card of the form that makes a release (ADR 0261 items 9 and 10):
@@ -515,7 +521,7 @@ export function toggleSelection(feeds, chosen, path) {
   return [...chosen.filter((item) => !others.includes(item)), path];
 }
 
-export const releaseFindSummary = 'Fill the form from a release.';
+export const releaseFindSummary = () => t('addfeeds-fill-the-form-from-a-release');
 
 export function makeHostSelection(connectors, preferred) {
   const host = connectors.find((entry) => entry.id === preferred) || connectors[0];

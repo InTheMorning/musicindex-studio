@@ -3,7 +3,7 @@
 // and no browser state. `editor.js` shows the sheets.
 import { writableIds } from './recipients.js';
 import { isEditable, isPublisher, isPlaylist, isPodcast, roleWord, headingIndex, placeText, feedKind, byName, compareNames, nameMatches, hasRole as hasAnyRole } from './shell.js';
-import { t } from './text.js';
+import { nameList, t } from './text.js';
 
 // The prefix of the value that opens the form of a new page (ADR 0240 item
 // 14). The rest of the value is the role of the new page.
@@ -42,19 +42,19 @@ function ancestors(feeds, page) {
 // the hint. The `action` is the name that the route of packet 251c reads.
 const PAGE_SHEETS = {
   sign_to_label: {
-    question: (name) => `Which label releases ${name}?`, get button() { return t('movepages-sign'); }, pick: 'label', get search() { return t('movepages-search-for-a-label'); },
+    question: (name) => t('movepages-which-label-releases', { name }), get button() { return t('movepages-sign'); }, pick: 'label', get search() { return t('movepages-search-for-a-label'); },
     get list() { return t('movepages-releases-on-the-new-label'); }, get none() { return t('movepages-select-a-label'); }, keeps: 'label',
   },
   change_label: {
-    question: (name) => `Which label releases ${name}?`, get button() { return t('movepages-change-label'); }, pick: 'label', get search() { return t('movepages-search-for-a-label'); },
+    question: (name) => t('movepages-which-label-releases', { name }), get button() { return t('movepages-change-label'); }, pick: 'label', get search() { return t('movepages-search-for-a-label'); },
     get list() { return t('movepages-releases-on-the-new-label'); }, get none() { return t('movepages-select-a-label'); }, keeps: 'label',
   },
   go_independent: {
-    question: (name) => `Make ${name} independent`, get button() { return t('movepages-go-independent'); }, pick: null, search: null,
+    question: (name) => t('movepages-make-independent', { name }), get button() { return t('movepages-go-independent'); }, pick: null, search: null,
     get list() { return t('movepages-releases-with-no-label-after'); }, none: '', keeps: 'label',
   },
   change_publisher: {
-    question: (name) => `Who publishes ${name}?`, get button() { return t('movepages-change-publisher'); }, pick: 'hosting', get search() { return t('movepages-search-for-a-publisher'); },
+    question: (name) => t('movepages-who-publishes', { name }), get button() { return t('movepages-change-publisher'); }, pick: 'hosting', get search() { return t('movepages-search-for-a-publisher'); },
     get list() { return t('movepages-releases-that-change-publisher'); }, get none() { return t('movepages-select-a-publisher'); }, keeps: 'publisher',
   },
 };
@@ -157,10 +157,8 @@ export function pageSheet(page, action) {
 // page with the role hosting and no publisher above it publishes its own
 // releases, as in the place text of the core.
 export function pageNow(page, feeds) {
-  return placeText(page, feeds) || (hasRole(page, 'hosting') ? `Published by ${pageTitle(page)}` : t('movepages-self-published'));
+  return placeText(page, feeds) || (hasRole(page, 'hosting') ? t('movepages-published-by', { title: pageTitle(page) }) : t('movepages-self-published'));
 }
-
-const countWords = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // The groups of a page sheet start with New (ADR 0267 item 2).
 // The existing pages follow in title sequence. The search filters these pages only.
@@ -175,7 +173,7 @@ export function pageChoiceRows(feeds, page, action, query = '') {
       id: feed.id,
       title: pageTitle(feed),
       dot: feedKind(feed).dot,
-      sub: sheet.pick === 'label' ? pageNow(feed, feeds) : countWords((feed.child_ids || []).length, 'page', 'pages'),
+      sub: sheet.pick === 'label' ? pageNow(feed, feeds) : t('movepages-count-pages', { count: (feed.child_ids || []).length }),
       now: above.has(feed.id),
     }));
   if (sheet.pick === 'hosting') {
@@ -185,7 +183,7 @@ export function pageChoiceRows(feeds, page, action, query = '') {
     if (nameMatches([label], query)) rows.unshift({ id: null, title: label, dot: null, sub: '', now: none });
   }
   return [
-    { title: t('movepages-new'), rows: [{ id: `${NEW_PAGE_PREFIX}${sheet.pick}`, make: true, title: `+ Make a new ${sheet.pick === 'label' ? 'label' : 'publisher'} page` }] },
+    { title: t('movepages-new'), rows: [{ id: `${NEW_PAGE_PREFIX}${sheet.pick}`, make: true, title: t('movepages-plus-make-a-new-page', { role: sheet.pick }) }] },
     { title: sheet.pick === 'label' ? t('movepages-labels') : t('movepages-publishers'), rows },
   ];
 }
@@ -248,16 +246,14 @@ export function leaveAllBody(page) {
   return pageChangeBody('leave_all', null, [...(page.release_ids || [])]);
 }
 
-function andNames(names) {
-  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
-
-function placePartWord(part) {
-  return part === 'artist' ? t('movepages-artist') : part === 'label' ? t('movepages-label') : t('movepages-publisher');
-}
-
 function placeNames(names, part) {
-  return names.length ? andNames(names) : part === 'publisher' ? 'self-published' : 'none';
+  if (names.length) return nameList(names);
+  return part === 'publisher' ? t('movepages-place-self-published') : t('movepages-place-none');
+}
+
+// The values of a message about one change of a place.
+function placeValues(change, now, after) {
+  return { part: change.part, now: placeNames(now, change.part), after: placeNames(after, change.part) };
 }
 
 // The result part of the sheet (ADR 0254 item 25). The texts come from the
@@ -275,12 +271,14 @@ export function pageSheetResult(page, action, selected, preview) {
   if (result.nothing_changes) return { ...none, hint: t('movepages-nothing-changes-select-a-different') };
   const kept = result.kept_release_titles || [];
   const placeChanges = (result.place_changes || []).map((change) =>
-    `${placePartWord(change.part)}: ${placeNames(change.now || [], change.part)} → ${placeNames(change.after || [], change.part)}`);
+    t('movepages-after-place-change', placeValues(change, change.now || [], change.after || [])));
   return {
     hint: null,
-    after: placeChanges.length ? placeChanges.map((line) => `After: ${line}`) : null,
-    changes: (page.release_ids || []).length > 0 ? `Changes ${countWords(result.changed_releases, 'release', 'releases')}.` : null,
-    keeps: kept.length > 0 ? `${andNames(kept)} ${kept.length === 1 ? 'keeps its' : 'keep their'} ${sheet.keeps}.` : null,
+    after: placeChanges.length ? placeChanges : null,
+    changes: (page.release_ids || []).length > 0 ? t('movepages-changes-releases', { count: result.changed_releases }) : null,
+    keeps: kept.length > 0
+      ? t('movepages-pages-keep', { count: kept.length, names: nameList(kept), role: sheet.keeps === 'publisher' ? 'hosting' : sheet.keeps })
+      : null,
     ready: true,
   };
 }
@@ -288,7 +286,6 @@ export function pageSheetResult(page, action, selected, preview) {
 // The Add sheet shows writable pages and starts with no selection (ADR 0254 items 18 to 21).
 // Each page below the sheet page has no row, because the core refuses it.
 export function gatherPagesModel(feeds, level, role, selected = [], query = '') {
-  const word = role === 'artist' ? t('movepages-artist') : t('movepages-label');
   const signing = headingIndex(level) === LABEL_RANK;
   const text = query.trim();
   const rows = (feeds || []).filter((feed) => isPublisher(feed) && feed.connector_id
@@ -305,17 +302,33 @@ export function gatherPagesModel(feeds, level, role, selected = [], query = '') 
       noRole: !hasAnyRole(feed),
     }));
   const count = rows.filter((row) => row.checked).length;
+  const owner = pageTitle(level);
+  const publishTitle = role === 'artist'
+    ? t('movepages-publish-an-artist-on', { title: owner })
+    : t('movepages-publish-a-label-on', { title: owner });
+  let result = null;
+  let hint = null;
+  if (count) {
+    result = signing
+      ? t('movepages-all-releases-then-come-out-on', { role, title: owner })
+      : t('movepages-all-releases-are-then-published-by', { role, title: owner });
+    hint = signing
+      ? t('movepages-for-some-releases-use-change-label', { role })
+      : t('movepages-for-some-releases-use-change-publisher', { role });
+  }
   return {
-    title: `${signing ? 'Sign an artist to' : `Publish ${role === 'artist' ? 'an artist' : 'a label'} on`} ${pageTitle(level)}`,
+    title: signing ? t('movepages-sign-an-artist-to', { title: owner }) : publishTitle,
     rows: rows.filter((row) => nameMatches([row.title], text)),
     selectedIds: rows.filter((row) => row.checked).map((row) => row.id),
     count,
     button: signing ? t('movepages-sign') : t('movepages-publish'),
     ready: count > 0,
-    note: rows.some((row) => row.checked && row.noRole) ? `A page with no role gets the role ${word}.` : null,
-    result: count ? `All releases of the selected ${role === 'artist' ? 'artists' : 'labels'} ${signing ? 'then come out on' : 'are then published by'} ${pageTitle(level)}.` : null,
-    hint: count ? `For only some releases, use ${signing ? 'Change label…' : 'Change publisher…'} in the ⋯ menu of the ${role}.` : null,
-    newLabel: `+ Make a new ${role} page${text ? ` "${text}"` : ''}`,
+    note: rows.some((row) => row.checked && row.noRole) ? t('movepages-a-page-with-no-role-gets', { role }) : null,
+    result,
+    hint,
+    newLabel: text
+      ? t('movepages-plus-make-a-new-page-named', { role, name: text })
+      : t('movepages-plus-make-a-new-page', { role }),
   };
 }
 
@@ -335,10 +348,10 @@ export function releaseCreditFields(credits, feeds) {
       role, label: roleWord(role), value, changed: credits.changed_roles?.includes(role) === true,
       placeholder: role === 'artist' && !selected ? t('movepages-select-an-artist-page') : null,
       options: [...pages, ...(role === 'artist' ? [] : [['', role === 'label' ? t('movepages-independent-no-label') : t('movepages-self-published')]]),
-        [`${NEW_PAGE_PREFIX}${role}`, `New ${roleWord(role)} Page…`]],
+        [`${NEW_PAGE_PREFIX}${role}`, t('movepages-new-page-choice', { role })]],
       hint: role === 'artist' ? t('movepages-for-two-artists-write-both')
         : role === 'hosting' && !credits.publisher_follows ? t('movepages-you-selected-the-publisher') : null,
-      otherHint: others.length ? `Also linked in the file: ${others.map((page) => page.title).join(', ')}.` : null,
+      otherHint: others.length ? t('movepages-also-linked-in-the-file', { names: others.map((page) => page.title).join(', ') }) : null,
     };
   });
   return {
@@ -349,13 +362,13 @@ export function releaseCreditFields(credits, feeds) {
     alias: credits.alias || '',
     aliasOpen: credits.alias !== null,
     aliasPlaceholder: credits.artist?.title || '',
-    aliasHint: `Apps show “${credits.alias ?? credits.artist?.title ?? ''}” as the artist. The release stays on the artist page above.`,
+    aliasHint: t('movepages-apps-show-as-the-artist', { name: credits.alias ?? credits.artist?.title ?? '' }),
   };
 }
 
 // The count uses the feed rows that a write sends (ADR 0267 item 7).
 export function catalogChangeCount(set) {
-  return set?.open ? `${countWords(writableIds(set).length, 'change', 'changes')} not written` : null;
+  return set?.open ? t('movepages-changes-not-written', { count: writableIds(set).length }) : null;
 }
 
 // The group "What changes" of the Catalog Review (ADR 0290 items 15 to 20).
@@ -369,9 +382,7 @@ export function catalogReview(set) {
     id: row.feed_id,
     title: [row.title || t('movepages-untitled-feed'), feedKind(row).label].filter(Boolean).join(' · '),
     artistTitle: row.title || t('movepages-untitled-feed'),
-    placeChanges: (row.place_changes || []).map((change) => {
-      return `${placePartWord(change.part)}: ${placeNames(change.now, change.part)} → ${placeNames(change.after, change.part)}`;
-    }),
+    placeChanges: (row.place_changes || []).map((change) => t('movepages-place-change', placeValues(change, change.now, change.after))),
     releases: [],
   }));
   const byId = new Map(rows.map((row) => [row.id, row]));
@@ -387,7 +398,7 @@ export function catalogReview(set) {
   });
   for (const row of rows) {
     if (row.releases.length > 0) {
-      row.foldTitle = `${row.releases.length} ${row.releases.length === 1 ? 'release' : 'releases'} of ${row.artistTitle}`;
+      row.foldTitle = t('movepages-releases-of', { count: row.releases.length, title: row.artistTitle });
     }
   }
   return {

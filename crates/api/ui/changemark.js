@@ -37,7 +37,7 @@ export function changeCountText(path, changedPlaces) {
 
 export function changeCountName(label, count) {
   if (!count) return label;
-  return `${label}, ${count} change${count === 1 ? '' : 's'} not saved`;
+  return t('changemark-changes-not-saved', { label, count });
 }
 
 export function changeCountLabel(label, count) {

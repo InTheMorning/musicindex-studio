@@ -20,9 +20,7 @@ export const hasSpace = (url) => typeof url === 'string' && url.includes(' ');
 
 // The notice at the top of a list of releases, for `count` such addresses.
 export function spaceNotice(count) {
-  return count === 1
-    ? { text: t('feedfacts-1-address-has-a-space'), action: t('feedfacts-correct-the-address') }
-    : { text: `${count} addresses have a space. Apps can fail on them.`, action: `Correct All ${count}` };
+  return { text: t('feedfacts-addresses-have-a-space', { count }), action: t('feedfacts-correct-the-addresses', { count }) };
 }
 
 // The tag `itunes:new-feed-url` of the feed file, for the Feed facts and the

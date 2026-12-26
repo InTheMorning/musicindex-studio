@@ -12,7 +12,9 @@ export const FAIL_TEXT = {
   gone: () => t('failures-the-address-gives-no-file'),
   server_error: () => t('failures-the-site-gave-an-error'),
   unreachable: () => t('failures-studio-could-not-connect-to'),
-  not_public: (site) => `Studio on a server cannot connect to ${site || 'this address'}, because it is not a public address.`,
+  not_public: (site) => (site
+    ? t('failures-studio-cannot-connect-to-the-site', { site })
+    : t('failures-studio-cannot-connect-to-this')),
   too_large: () => t('failures-the-file-is-too-large'),
   invalid_address: () => t('failures-the-address-is-not-a'),
   unknown_guid: () => t('failures-music-index-does-not-know'),

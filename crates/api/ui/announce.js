@@ -14,14 +14,14 @@ export function announceHint(enabled, wait, folder = false) {
   if (!enabled) return t('announce-no-index-learns-about-this');
   if (folder) return t('announce-studio-sends-it-when-check');
   if (wait && wait.state === 'waits' && Number.isFinite(wait.until) && !wait.too_far) {
-    return `Studio sends it at ${localTime(wait.until + 30)}, after the wait of Music Index.`;
+    return t('announce-studio-sends-it-at', { time: localTime(wait.until + 30) });
   }
   return t('announce-studio-sends-it-30-seconds');
 }
 
 // The label of the check box in the footer of the review sheet (ADR 0303
 // item 19).
-export const ANNOUNCE_FOOTER_LABEL = 'Send a podping';
+export const announceFooterLabel = () => t('announce-send-a-podping');
 
 // The cause of no podping, or null. The footer of the review sheet shows it
 // in the position of the check box (ADR 0303 item 19). `diff` is the diff of
@@ -43,12 +43,12 @@ function entryText(entry, timeText) {
   switch (entry.state) {
     case 'waiting':
     case 'sending':
-      if (!entry.attempts) return `Waiting. Studio sends it at ${timeText(entry.next_at)}.`;
-      return `Waiting. Studio tries again at ${timeText(entry.next_at)}. Last error: ${entry.last_error}`;
+      if (!entry.attempts) return t('announce-waiting-studio-sends-it-at', { time: timeText(entry.next_at) });
+      return t('announce-waiting-studio-tries-again-at', { time: timeText(entry.next_at), error: String(entry.last_error) });
     case 'sent':
-      return `Sent at ${timeText(entry.finished_at)}.`;
+      return t('announce-sent-at', { time: timeText(entry.finished_at) });
     case 'failed':
-      return `Failed at ${timeText(entry.finished_at)}: ${entry.last_error}`;
+      return t('announce-failed-at', { time: timeText(entry.finished_at), error: String(entry.last_error) });
     default:
       return '';
   }

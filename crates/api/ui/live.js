@@ -78,7 +78,7 @@ export function nextAction(status) {
 // it, so that this module has no date formatting that depends on the browser.
 export function showSummary(live, timeText) {
   const label = statusLabel(live.status);
-  return timeText ? `${label} · starts ${timeText}` : label;
+  return timeText ? t('live-status-starts', { status: label, time: timeText }) : label;
 }
 
 // A feed grant has no time limit (ADR 0328 item 4).
@@ -129,7 +129,7 @@ export function grantWriteText(write, timeText, liveItems = []) {
   if (write.cause) {
     const what = REFUSED_TEXT[write.change] || t('live-change-not-made');
     const why = CAUSE_TEXT[write.cause] || t('live-studio-refused-the-change');
-    return `${who} · ${what}: ${why} · ${timeText(write.written_at)}`;
+    return `${who} · ${t('live-change-and-cause', { change: what, cause: why })} · ${timeText(write.written_at)}`;
   }
   return `${who} · ${WRITE_TEXT[write.change] || write.change} · ${timeText(write.written_at)}`;
 }
@@ -222,7 +222,7 @@ export function checkLine(result, checkedAt) {
   if (!result) return null;
   if (result.live) {
     const type = result.fill_label || result.server_type || t('live-type-not-given');
-    return { warning: false, text: `Live · ${type} · checked ${checkedAt}` };
+    return { warning: false, text: t('live-stream-checked', { type, time: checkedAt }) };
   }
   return { warning: true, text: result.cause || t('live-the-stream-is-not-live') };
 }

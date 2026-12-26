@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { isTitleCase } from '../ui/casing.js';
 import {
-  CONDITION_TEXT, HOP_TEXT, STAGE_TEXT, UPLOADED_TEXT, SOURCE_TEXT, DANGER_TEXT, NEXT_TEXT, REPAIRS, refusalView, refusalOfError, noticeViews, blocksWrite,
-  repairButtons, repairRoute, REPLACES_POINTER_NOTE, returnWarning, returnWaitsText,
-  RETURN_FOLLOWS, RETURN_UNKNOWN, RETURN_TOO_FAR,
+  CONDITION_TEXT, HOP_TEXT, STAGE_TEXT, uploadedText, SOURCE_TEXT, DANGER_TEXT, NEXT_TEXT, REPAIRS, refusalView, refusalOfError, noticeViews, blocksWrite,
+  repairButtons, repairRoute, replacesPointerNote, returnWarning, returnWaitsText,
+  returnFollowsText, returnUnknownText,
 } from '../ui/movelink.js';
 
 const source = readFileSync(new URL('../../core/src/move_link.rs', import.meta.url), 'utf8');
@@ -76,7 +76,7 @@ test('a refusal gives the title, the condition, the state, each hop and the repa
   assert.equal(view.title, 'Studio refuses this write.');
   assert.equal(view.text, CONDITION_TEXT.loop);
   assert.equal(view.state, STAGE_TEXT[1]);
-  assert.equal(refusalView({ condition: 'index_guid', stage: 1 }, true).state, UPLOADED_TEXT);
+  assert.equal(refusalView({ condition: 'index_guid', stage: 1 }, true).state, uploadedText());
   assert.deepEqual(view.hops.map((h) => [h.url, h.finalUrl, h.why]), [
     ['https://c.example/a.xml', null, HOP_TEXT.feed],
     ['https://c.example/a.xml', 'https://d.example/a.xml', HOP_TEXT.revisited],
@@ -124,7 +124,7 @@ test('only a refusal of the check blocks the write', () => {
 });
 
 test('the move row says that a pointer file becomes the feed', () => {
-  assert.equal(REPLACES_POINTER_NOTE, 'The pointer file at the new address becomes the feed.');
+  assert.equal(replacesPointerNote(), 'The pointer file at the new address becomes the feed.');
   assert.deepEqual(repairButtons(undefined), []);
 });
 
@@ -135,11 +135,11 @@ test('only a return gets the warning, and each state of the wait gives its text 
   const waits = returnWarning(move, { state: 'waits', until, too_far: false });
   assert.equal(waits.text, returnWaitsText(until), owner);
   assert.match(waits.text, /^Music Index waits until .+ before it follows this return\. Studio sends the podping after that time\.$/, owner);
-  assert.equal(returnWarning(move, { state: 'waits', until, too_far: true }).text, `${returnWaitsText(until)} ${RETURN_TOO_FAR}`, owner);
-  assert.equal(returnWarning(move, { state: 'follows', until: null, too_far: false }).text, RETURN_FOLLOWS, owner);
-  assert.equal(returnWarning(move, { state: 'unknown', until: null, too_far: false }).text, RETURN_UNKNOWN, owner);
-  assert.equal(returnWarning(move, null).text, RETURN_UNKNOWN, owner);
-  assert.equal(returnWarning(move, { state: 'other' }).text, RETURN_UNKNOWN, owner);
+  assert.equal(returnWarning(move, { state: 'waits', until, too_far: true }).text, `${returnWaitsText(until)} Send the podping again after that time.`, owner);
+  assert.equal(returnWarning(move, { state: 'follows', until: null, too_far: false }).text, returnFollowsText(), owner);
+  assert.equal(returnWarning(move, { state: 'unknown', until: null, too_far: false }).text, returnUnknownText(), owner);
+  assert.equal(returnWarning(move, null).text, returnUnknownText(), owner);
+  assert.equal(returnWarning(move, { state: 'other' }).text, returnUnknownText(), owner);
   for (const wait of [null, { state: 'waits', until, too_far: true }, { state: 'follows' }, { state: 'unknown' }]) {
     assert.doesNotMatch(returnWarning(move, wait).text, /do not need to do more/, owner);
   }

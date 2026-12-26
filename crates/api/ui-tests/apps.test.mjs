@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONFIRMS, confirmButtons } from '../ui/confirms.js';
 import {
-  appRowLines, pairingPhase, pairingNotice, doneRemovesApp, feedGrantRows, feedGrantChoices, PAIRING_NEXT, FEED_GRANT_PERMISSIONS, draftBlockedNotice,
+  appRowLines, pairingPhase, pairingNotice, doneRemovesApp, feedGrantRows, feedGrantChoices, pairingNext, feedGrantPermissions, draftBlockedNotice,
 } from '../ui/apps.js';
 import { shownSource } from './shown.mjs';
 
@@ -116,16 +116,16 @@ test('Review has no grant control and approval uses the feed grant routes', () =
 });
 
 test('the pairing notice directs the user to the Live Shows tab of a feed', () => {
-  assert.equal(PAIRING_NEXT, 'To allow live show changes, open the Live Shows tab of a feed.');
+  assert.equal(pairingNext(), 'To allow live show changes, open the Live Shows tab of a feed.');
   const app = shownSource('app.js');
-  assert.match(app, /\$\{PAIRING_NEXT\}/);
+  assert.match(app, /\$\{pairingNext\(\)\}/);
   assert.match(app, /api\(`\/apps\/\$\{app.id\}\/grants`\)/);
 });
 
 test('the approval names each permitted operation, including payments and deletion', () => {
-  assert.equal(FEED_GRANT_PERMISSIONS.length, 6);
-  assert.ok(FEED_GRANT_PERMISSIONS.some((text) => text.includes('payment recipients')));
-  assert.ok(FEED_GRANT_PERMISSIONS.some((text) => text.includes('Delete planned or ended')));
+  assert.equal(feedGrantPermissions().length, 6);
+  assert.ok(feedGrantPermissions().some((text) => text.includes('payment recipients')));
+  assert.ok(feedGrantPermissions().some((text) => text.includes('Delete planned or ended')));
 });
 
 test('the draft notice names the feed grant and app', () => {

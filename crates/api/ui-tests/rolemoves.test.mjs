@@ -20,7 +20,7 @@ test('ADR 0345 item 127 names a first-class role change and its Catalog moves', 
       'In the Catalog, TestLabel moves from “Labels” to “Publishers”.',
       'TestLabel is no longer below TestPublisher.',
       'TestLabel is now below TestArtist.',
-      'Undo in the bar puts back the role.',
+      [{ strong: 'Undo' }, ' in the bar puts back the role.'],
     ],
     action: 'Make Publisher',
   }, 'ADR 0345 item 127: show the role change and each Catalog move. Fix roleMovesModel in crates/api/ui/rolemoves.js.');

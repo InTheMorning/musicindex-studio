@@ -6,7 +6,7 @@
 import { displayDateTime } from './datetime.js';
 import { shortKey } from './nostrkey.js';
 import { titleCase } from './casing.js';
-import { feedKind, isPublisher, isPodcast, isPersonFeed, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches } from './shell.js';
+import { feedKind, isPlaylist, isPublisher, isPodcast, isPersonFeed, isReadOnly, compareNames, letterGroups, nameMatchKey, nameMatches } from './shell.js';
 import { sortKey } from './name-keys.mjs';
 import { placesText, recipientLabel, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
 import { t } from './text.js';
@@ -1945,7 +1945,7 @@ const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 // "label page" (ADR 0203 item 69, ADR 0274). A feed with no known type is a
 // release.
 export function releaseWord(feed) {
-  if (feedKind(feed || {}).label === 'Playlist') return 'playlist';
+  if (isPlaylist(feed || {})) return 'playlist';
   if (isPodcast(feed || {})) return 'podcast';
   if (isPersonFeed(feed)) return 'person feed';
   if (!isPublisher(feed || {})) return 'release';

@@ -6,7 +6,6 @@ export function missingRequired(value, visited) {
 
 export function requiredError(label) {
   if (typeof label !== 'string') return t('required-add-a-value');
-  const value = label.charAt(0).toLowerCase() + label.slice(1);
-  const article = /^[aeiou]/i.test(value) ? 'an' : 'a';
-  return `Add ${article} ${value}.`;
+  const name = label.charAt(0).toLowerCase() + label.slice(1);
+  return t('required-add', { article: /^[aeiou]/i.test(name) ? 'an' : 'a', label, name });
 }

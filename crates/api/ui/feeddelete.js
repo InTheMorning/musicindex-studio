@@ -4,7 +4,7 @@
 // The goals of the choice sheet (ADR 0300 items 1 to 3). `action` is the
 // stable key of a row, so the sheet does not compare titles.
 import { clockTime } from './datetime.js';
-import { t } from './text.js';
+import { t, tNodes } from './text.js';
 
 const DELETE_CHOICES = [
   {
@@ -39,8 +39,8 @@ export function deleteChoices(state) {
 export function manualDeleteView(host, addresses, checked = false) {
   return {
     text: checked
-      ? `These files are still on ${host}. Delete them by hand, then select I Deleted These Files again.`
-      : `Delete these files by hand on ${host}.`,
+      ? t('feeddelete-these-files-are-still-on', { host })
+      : t('feeddelete-delete-these-files-by-hand', { host }),
     addresses: Array.isArray(addresses) ? addresses : [],
   };
 }
@@ -50,7 +50,7 @@ export function manualDeleteView(host, addresses, checked = false) {
 export function leftoverLine(state) {
   const removal = state?.removal;
   if (removal?.answer !== 'leftover_copy' || !removal.index_url) return null;
-  return `Music Index reads this feed from ${removal.index_url}. This file is a leftover copy.`;
+  return t('feeddelete-music-index-reads-this-feed-from', { address: removal.index_url });
 }
 
 // The domain line (ADR 0131 items 15 and 16): the title, then the text. The
@@ -59,7 +59,7 @@ export function leftoverLine(state) {
 export function domainLine(host, deleted = false) {
   if (typeof host !== 'string' || host.length === 0) return null;
   return {
-    title: `Keep the domain ${host}.`,
+    title: t('feeddelete-keep-the-domain', { host }),
     text: deleted
       ? t('feeddelete-if-it-expires-its-new')
       : t('feeddelete-if-it-expires-its-new-owner'),
@@ -67,11 +67,12 @@ export function domainLine(host, deleted = false) {
 }
 
 // The state points of the last sheet (ADR 0131 item 10). The third point
-// gives the button name apart, so that the sheet shows it in bold.
+// is a list of parts. The part `{ strong }` is the button name, which the sheet
+// shows in bold.
 export const DELETE_POINTS = [
   { mark: '✓', get text() { return t('feeddelete-music-index-does-not-hold'); } },
   { mark: '✓', get text() { return t('feeddelete-studio-keeps-a-copy-of'); } },
-  { mark: '↺', text: 'You can put the file back later with', button: 'Put the File Back', after: 'on this feed' },
+  { mark: '↺', get text() { return tNodes('feeddelete-you-can-put-the-file', { button: (words) => ({ strong: words }) }); } },
 ];
 
 // After a failed check, the sheet says nothing about Music Index (ADR 0200
@@ -79,9 +80,6 @@ export const DELETE_POINTS = [
 export function deletePoints(failed) {
   return failed ? DELETE_POINTS.slice(1) : DELETE_POINTS;
 }
-
-export const DELETE_SHEET_TITLE = 'Delete the Feed';
-export const DELETE_CONFIRM_LABEL = 'Delete the Feed';
 
 // The Retire block shows when the feed asks to be removed, until the delete
 // (ADR 0299 item 109).
@@ -101,10 +99,11 @@ export function deletedNotice(feed) {
   };
 }
 
-const step = (number, title, text, done, button = null) => ({ number, title, text, done, button });
+// `button` is the label of the button of a step, and `action` is its code.
+const step = (number, title, text, done, button = null, action = null) => ({ number, title, text, done, button, action });
 
 export function retireCheckedLine(time) {
-  return time ? `Checked at ${time}` : null;
+  return time ? t('feeddelete-checked-at', { time }) : null;
 }
 
 // The state line of the head of the Retire block (ADR 0299 item 109).
@@ -115,16 +114,16 @@ export function retireHeadLine(state) {
   return t('feeddelete-waiting-for-music-index');
 }
 
-// The answer of the last Music Index check, as one line of step 2
-// (ADR 0299 items 109 and 110). The core gives each answer.
-function removalLine(state) {
+// The code of the answer of the last Music Index check in step 2 (ADR 0299
+// items 109 and 110), with its address. The core gives each answer.
+function checkAnswer(state) {
   const removal = state.removal || {};
-  if (removal.answer === 'leftover_copy') return leftoverLine(state);
-  if (removal.answer === 'removed') return t('feeddelete-music-index-does-not-hold-this');
-  if (removal.answer === 'held_with_other_guid') return t('feeddelete-music-index-holds-this-feed');
-  if (removal.answer === 'not_known_failed') return `Studio could not read ${removal.address}.`;
-  if (removal.answer === 'not_known_no_guid') return t('feeddelete-this-feed-has-no-guid');
-  return null;
+  if (removal.answer === 'leftover_copy') return removal.index_url ? { answer: 'leftover', address: removal.index_url } : { answer: 'none' };
+  if (removal.answer === 'removed') return { answer: 'removed' };
+  if (removal.answer === 'held_with_other_guid') return { answer: 'other-guid' };
+  if (removal.answer === 'not_known_failed') return { answer: 'failed', address: String(removal.address) };
+  if (removal.answer === 'not_known_no_guid') return { answer: 'no-guid' };
+  return { answer: 'none' };
 }
 
 // The text of step 1 (ADR 0300 items 10 and 12). The core gives the write
@@ -132,8 +131,11 @@ function removalLine(state) {
 function askLine(state) {
   if (state.ask === 'draft_only') return t('feeddelete-not-written-yet');
   if (state.ask === 'written') {
-    const at = state.hide_written_at ? ` at ${clockTime(state.hide_written_at * 1000, { seconds: true })}` : '';
-    return `Written${at}${state.hide_podping ? ', with a podping.' : '.'}`;
+    return t('feeddelete-written', {
+      timed: state.hide_written_at ? 'yes' : 'no',
+      time: state.hide_written_at ? clockTime(state.hide_written_at * 1000, { seconds: true }) : '',
+      podping: state.hide_podping ? 'yes' : 'no',
+    });
   }
   if (state.ask === 'written_cleared') return t('feeddelete-hide-from-apps-is-off');
   return t('feeddelete-hide-from-apps-is-not');
@@ -144,23 +146,18 @@ export function retireSteps(state, checkedAt, now = null) {
   const deleted = state.delete === 'done';
   const beforeWrite = state.ask === 'draft_only';
   const window = retireCheckWindow(state.hide_written_at, now, removed);
-  const answer = removalLine(state);
   const checkText = beforeWrite
     ? t('feeddelete-waits-for-step-1')
-    : [
-      window
-        ? t('feeddelete-music-index-reads-the-feed')
-        : t('feeddelete-music-index-reads-the-feed-after'),
-      answer,
-      t('feeddelete-studio-cannot-check-podcast-index'),
-    ].filter(Boolean).join(' ');
-  const buttons = beforeWrite ? ['Stop Retiring', 'Review'] : state.ask === 'written' ? ['Stop Retiring'] : [];
+    : t('feeddelete-check-answer', { window: window ? 'yes' : 'no', address: '', ...checkAnswer(state) });
+  // Codes. The page gives the label of each button.
+  const buttons = beforeWrite ? ['stop', 'review'] : state.ask === 'written' ? ['stop'] : [];
   return [
-    { ...step(1, t('feeddelete-the-feed-asks-to-be'), askLine(state), state.ask === 'written', buttons.at(-1) ?? null), buttons },
-    { ...step(2, t('feeddelete-music-index-removes-the-entry'), checkText, removed, 'Check Again'), note: retireCheckedLine(checkedAt), nextCheckAt: window?.nextCheckAt ?? null },
+    { ...step(1, t('feeddelete-the-feed-asks-to-be'), askLine(state), state.ask === 'written'), buttons },
+    { ...step(2, t('feeddelete-music-index-removes-the-entry'), checkText, removed, t('feeddelete-check-again'), 'check'), note: retireCheckedLine(checkedAt), nextCheckAt: window?.nextCheckAt ?? null },
     step(3, t('feeddelete-delete-the-feed'), removed
       ? t('feeddelete-music-index-removed-the-entry')
-      : t('feeddelete-wait-until-music-index-removes'), deleted, removed && !deleted ? 'Delete the Feed' : null),
+      : t('feeddelete-wait-until-music-index-removes'), deleted,
+      removed && !deleted ? t('feeddelete-delete-the-feed-button') : null, removed && !deleted ? 'delete' : null),
   ];
 }
 
@@ -202,7 +199,7 @@ export function deleteWrite(diff) {
   if (operations.some((op) => op.deletes_feed_file)) {
     const deletes = operations.filter((op) => op.kind === 'delete');
     return {
-      label: deletes.length === 1 ? 'Delete the Feed File' : `Delete ${deletes.length} Files`,
+      label: t('feeddelete-delete-feed-files', { count: deletes.length }),
       destructive: true,
       cancel: t('feeddelete-cancel-the-delete'),
     };
@@ -210,7 +207,7 @@ export function deleteWrite(diff) {
   if (operations.length === 0 || diff.changed !== false || diff.feed_move || operations.some((op) => op.kind !== 'delete' || op.deletes_feed_file)) return null;
   const deletes = operations;
   return {
-    label: `Delete ${deletes.length} ${deletes.length === 1 ? 'File' : 'Files'}`,
+    label: t('feeddelete-delete-files', { count: deletes.length }),
     destructive: true,
     cancel: null,
   };
@@ -222,7 +219,7 @@ export function refusedDelete(blocked) {
     tone: 'warning',
     text: blocked.pointer
       ? t('feeddelete-studio-does-not-delete-this')
-      : `Studio does not delete this file. These feeds use it: ${blocked.feed_titles.join(', ')}`,
+      : t('feeddelete-these-feeds-use-the-file', { feeds: blocked.feed_titles.join(', ') }),
   };
 }
 

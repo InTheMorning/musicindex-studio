@@ -2,11 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { leftPanel } from '../ui/shell.js';
+import { leftPanel, HEADING_ROLES, catalogHeading } from '../ui/shell.js';
 import { shownSource } from './shown.mjs';
 
 const appText = shownSource('app.js');
-const shellText = shownSource('shell.js');
 
 const panel = (extra) => leftPanel({
   view: { name: 'overview' }, feeds: [], model: null, vaultOpen: false, ...extra,
@@ -41,9 +40,9 @@ test('a destination row of app.js shows no type dot', () => {
 });
 
 test('no destination label is the same as a role heading', () => {
-  const headings = [...shellText.matchAll(/\['[a-z]+', '([A-Za-z ]+)'\]/g)].map((m) => m[1]);
+  const headings = HEADING_ROLES.map(catalogHeading);
   assert.ok(headings.includes('Publishers'),
-    'ADR 0092 item 1: this test cannot find the role headings in shell.js. Update the pattern of this test.');
+    'ADR 0092 item 1: catalogHeading does not give the role headings. Correct catalogHeading in crates/api/ui/shell.js.');
   const labels = [
     ...panel({ vaultOpen: true }).top,
     ...panel({ vaultOpen: true }).bottom,

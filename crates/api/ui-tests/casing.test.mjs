@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { titleCase, isTitleCase } from '../ui/casing.js';
 import { CONFIRMS } from '../ui/confirms.js';
-import { makeFields, MAKE_TYPES } from '../ui/addfeeds.js';
+import { makeFields, makeTypes } from '../ui/addfeeds.js';
 import { nextAction } from '../ui/live.js';
 import { sources } from '../ui/picker.js';
 import { signProgressLabel } from '../ui/signing.js';
@@ -235,7 +235,7 @@ test('each button label in the UI templates is in title case', () => {
 test('each label that a model gives to a button is in title case', () => {
   const labels = [];
   for (const [name, entry] of Object.entries(CONFIRMS)) labels.push([entry('X', 'track').action, `CONFIRMS.${name}`]);
-  for (const [type] of MAKE_TYPES) {
+  for (const [type] of makeTypes()) {
     const fields = makeFields(type);
     labels.push([fields.button, `makeFields(${type})`], [fields.busyLabel, `makeFields(${type})`]);
   }

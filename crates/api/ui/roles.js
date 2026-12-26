@@ -5,10 +5,10 @@
 
 import { t } from './text.js';
 
-export const ROLE_PLACEHOLDER = 'Select a role';
-export const OTHER_ROLE = 'Other role…';
-export const OTHER_HINT = 'Use a role from the menu when one fits. Apps know those roles.';
-export const NO_ROLE_HINT = 'Apps show a credit with no role as Host.';
+export const rolePlaceholder = () => t('roles-select-a-role');
+export const otherRole = () => t('roles-other-role');
+export const otherHint = () => t('roles-use-a-role-from-the');
+export const noRoleHint = () => t('roles-apps-show-a-credit-with');
 
 const OTHER = 'other';
 const norm = (text) => String(text ?? '').trim().toLowerCase();
@@ -59,7 +59,7 @@ export function roleOptions(list, creditRoles = []) {
       ...(inFeeds.length ? [{ label: t('roles-in-your-feeds'), options: inFeeds }] : []),
       ...list.map((g) => ({ label: g.name, options: g.roles.map((r) => [`${g.name}|${r}`, r]) })),
     ],
-    other: [OTHER, OTHER_ROLE],
+    other: [OTHER, otherRole()],
   };
 }
 

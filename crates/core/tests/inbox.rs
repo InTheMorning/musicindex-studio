@@ -2262,7 +2262,7 @@ fn inbox_stranger_facts_proof_and_artist_fold_survive_the_snapshot() {
         [
             "Feed on 127.0.0.1. You have no feed on that host.",
             "No website, no Nostr key, no person in common with you",
-            "Its value block pays 1 addresses that are not yours",
+            "Its value block pays 1 address that is not yours",
         ]
     );
     assert_eq!(link.proof, "Its hosted file lists your release.");

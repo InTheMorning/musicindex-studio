@@ -174,7 +174,7 @@ inbox-fact-nothing-in-common = No website, no Nostr key, no person in common wit
 inbox-fact-nostr-key = Has a Nostr key of { $name } from your People list
 inbox-fact-credit = Credits { $name } from your People list
 inbox-fact-pays-others = { $count ->
-    [one] Its value block pays { $count } addresses that are not yours
+    [one] Its value block pays { $count } address that is not yours
    *[other] Its value block pays { $count } addresses that are not yours
  }
 inbox-fact-pays = Its value block pays { $names }
@@ -339,7 +339,10 @@ on-site-not-checked = Not checked
 on-site-different = Different on the site
 
 # The backup of a file host: the warnings about the list of files.
-backup-list-limit = Studio found more than { $count } files. The backup has only the first { $count }.
+backup-list-limit = { $count ->
+    [one] Studio found more than { $count } file. The backup has only the first { $count }.
+   *[other] Studio found more than { $count } files. The backup has only the first { $count }.
+}
 backup-folders-not-read = { $count ->
     [one] Studio cannot read { $count } folder. The backup does not have the files in it.
    *[other] Studio cannot read { $count } folders. The backup does not have the files in them.
@@ -347,7 +350,10 @@ backup-folders-not-read = { $count ->
 
 # A new folder for a folder file host: what the move does.
 folder-move-no-files = The folder has no files. Nothing moves.
-folder-move-files = Studio moves { $count } files to this folder. The public addresses stay the same.
+folder-move-files = { $count ->
+    [one] Studio moves { $count } file to this folder. The public address stays the same.
+   *[other] Studio moves { $count } files to this folder. The public addresses stay the same.
+}
 
 # People: the markers of the pages of a person.
 person-marker-label-page = Label page: { $title }

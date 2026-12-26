@@ -815,7 +815,7 @@ mod tests {
         let plan = from_list(list, Vec::new(), None);
         assert_eq!(
             plan.warning(Language::En).as_deref(),
-            Some("Studio found more than 1 files. The backup has only the first 1.")
+            Some("Studio found more than 1 file. The backup has only the first 1.")
         );
     }
 
@@ -933,7 +933,7 @@ mod tests {
             .warning(Language::En)
             .unwrap();
         assert!(
-            warning.starts_with("Studio found more than 1 files."),
+            warning.starts_with("Studio found more than 1 file."),
             "{warning}"
         );
         assert!(

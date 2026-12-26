@@ -118,9 +118,9 @@ export const pairingNext = () => t('apps-to-allow-live-show-changes');
 // draft with changes blocks (screens 9 and 10, ADR 0110 item 42).
 // `blocked` is `grant_blocked_by_draft` of the feed state.
 export function draftBlockedNotice(blocked) {
-  const app = blocked.app_name || t('apps-the-app');
+  const app = blocked.app_name;
   return {
-    title: t('apps-the-feed-grant-cannot-be-used', { app }),
+    title: app ? t('apps-the-feed-grant-cannot-be-used', { app }) : t('apps-a-feed-grant-cannot-be-used'),
     text: t('apps-write-or-discard-the-draft'),
   };
 }

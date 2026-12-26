@@ -195,7 +195,11 @@ addfeeds-names-this-publisher-feed = { $title } names this publisher feed. Use i
 addfeeds-makes-a-new-page-from = Makes a new { role-noun } page from { $title }.
 addfeeds-names-no-publisher-feed = { $title } names no publisher feed and no { role-noun }. Go back and select a different result, or type the name.
 addfeeds-leave-out-the-website = Leave out the website { $text }
-addfeeds-leave-out-the-recipient = Leave out the recipient { $text } in { $count } tracks
+addfeeds-leave-out-the-recipient =
+    { $count ->
+        [one] Leave out the recipient { $text } in { $count } track
+       *[other] Leave out the recipient { $text } in { $count } tracks
+    }
 addfeeds-values-point-to =
     { $count ->
         [one] { $count } value points to { $host }
@@ -880,7 +884,6 @@ apps-the-15-minutes-ended-or = The 15 minutes ended, or the pairing text was rem
 apps-select-copy-then-give-the = Select Copy, then give the text to the app in the next 15 minutes, for example with musicindex-live-publisher studio connect. Select Done after the app says that it is connected. Done before that ends the pairing text.
 apps-removed-app = Removed app
 apps-remove = Remove
-apps-the-app = The app
 apps-write-or-discard-the-draft = Write or discard the draft to allow live show changes. Select Review to write it.
 apps-waiting-for-the-app = Waiting for the app. The pairing text works until { $time }.
 apps-feed-grant-count =
@@ -900,6 +903,8 @@ apps-start-planned-shows-and-end = Start planned shows and end live shows.
 apps-set-change-or-remove-the = Set, change or remove the live values of planned or live shows.
 apps-delete-planned-or-ended-shows = Delete planned or ended shows.
 apps-to-allow-live-show-changes = To allow live show changes, open the Live Shows tab of a feed.
+# The next message is for an app with no name.
+apps-a-feed-grant-cannot-be-used = The feed grant of the app cannot be used while this draft has changes
 apps-the-feed-grant-cannot-be-used = The feed grant of { $app } cannot be used while this draft has changes
 
 ## artwork.js
@@ -951,7 +956,7 @@ assets-this-server-keeps-no-copy = This server keeps no copy. A move to a differ
 assets-this-server-keeps-it-until = This server keeps it until a file host has a copy. Write the draft to send it to { $host }, or download it to your computer.
 assets-the-draft-waited-more-than =
     { $days ->
-        [one] The draft waited more than { $days } days. Add the file again to write the draft.
+        [one] The draft waited more than { $days } day. Add the file again to write the draft.
        *[other] The draft waited more than { $days } days. Add the file again to write the draft.
     }
 assets-used-of-limit = { $used } of { $limit }
@@ -3076,7 +3081,11 @@ releasemove-delete-the-files-on-after-each-move = Delete the files on { $host } 
 releasemove-studio-asks-you-first = Studio asks you first. The feed pointer file always stays.
 releasemove-the-old-files-stay = The old files stay, and Studio does not ask again.
 # The waiting time in days. The choices are 7, 30 and 90 days.
-releasemove-wait-days = { $days } days
+releasemove-wait-days =
+    { $days ->
+        [one] { $days } day
+       *[other] { $days } days
+    }
 releasemove-move-to = Move to { $host }
 releasemove-waiting-files-stay =
     { $count ->
@@ -3088,7 +3097,11 @@ releasemove-the-files-are-on =
         [one] ✓ The file is on { $host }
        *[other] ✓ All { $count } are on { $host }
     }
-releasemove-days-passed = { $passed } of { $days } days
+releasemove-days-passed =
+    { $days ->
+        [one] { $passed } of { $days } day
+       *[other] { $passed } of { $days } days
+    }
 releasemove-the-move-is-complete = The move to { $host } is complete.
 releasemove-old-files-are-ready =
     { $count ->
@@ -3189,7 +3202,11 @@ roles-apps-show-a-credit-with = Apps show a credit with no role as Host.
 
 savenotice-show-in-folder = Show in Folder
 savenotice-studio-saved = Studio saved { $name }.
-savenotice-studio-copied-files = Studio copied { $count } files.
+savenotice-studio-copied-files =
+    { $count ->
+        [one] Studio copied { $count } file.
+       *[other] Studio copied { $count } files.
+    }
 
 ## savenoticeview.js
 
@@ -3451,7 +3468,11 @@ shell-pages-and-releases-are-not-written =
         [one] { $count } page or release is not written.
        *[other] { $count } pages and releases are not written.
     }
-shell-feed-files-have-the-same-guid = { $count } feed files have the same GUID as another feed file.
+shell-feed-files-have-the-same-guid =
+    { $count ->
+        [one] { $count } feed file has the same GUID as another feed file.
+       *[other] { $count } feed files have the same GUID as another feed file.
+    }
 shell-nothing-has = Nothing has “{ $search }”.
 shell-not-written-count = Not written ({ $count })
 shell-studio-can-read-these-feeds-only = { $service }: Studio can read these feeds only.

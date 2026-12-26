@@ -132,6 +132,7 @@ test('the draft notice names the feed grant and app', () => {
   const n = draftBlockedNotice({ app_name: 'HitIt' });
   assert.equal(n.title, 'The feed grant of HitIt cannot be used while this draft has changes');
   assert.equal(n.text, 'Write or discard the draft to allow live show changes. Select Review to write it.');
+  assert.equal(draftBlockedNotice({ app_name: null }).title, 'The feed grant of the app cannot be used while this draft has changes');
 });
 
 test('feed grant removal names the app and keeps Cancel as the safe action', () => {

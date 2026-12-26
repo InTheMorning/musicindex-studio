@@ -17,6 +17,7 @@ test('ADR 0291 items 7 and 9: the copy form names each value of the source host'
   const owner = 'ADR 0291 items 7 and 9: the copy form names each source-host value. Fix crates/api/ui/addfeeds.js.';
   assert.deepEqual(copyValueLabel({ kind: 'website', text: 'https://wavlake.com' }), { label: 'Leave out the website https://wavlake.com', line: null }, owner);
   assert.deepEqual(copyValueLabel({ kind: 'recipient', text: 'Wavlake', track_count: 9 }), { label: 'Leave out the recipient Wavlake in 9 tracks', line: null }, owner);
+  assert.deepEqual(copyValueLabel({ kind: 'recipient', text: 'Wavlake', track_count: 1 }), { label: 'Leave out the recipient Wavlake in 1 track', line: null }, owner);
   assert.deepEqual(sourceHostValueIds([{ id: 'website' }, { id: 'recipient:x' }]), ['website', 'recipient:x'], owner);
 });
 

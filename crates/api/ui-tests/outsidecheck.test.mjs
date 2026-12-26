@@ -35,15 +35,21 @@ test('The notice of a move names the address and has Keep This File Host (ADR 02
   assert.equal(notice.keep, true);
   assert.equal(notice.difference, true);
   assert.equal(outsideNotice({ state: 'moved', new_url: 'https://x/a.xml', connected: false }).difference, false);
-  assert.deepEqual(outsideNotice({ state: 'changed' }).buttons, ['Take the New File', 'Show What Changed']);
+  assert.deepEqual(outsideNotice({ state: 'changed' }).buttons, ['take', 'compare']);
   assert.equal(outsideNotice({ state: null }), null);
 });
 
 test('The changed notice selects buttons from draft_edited and names its writer (ADR 0269 items 2, 5 and 6)', () => {
   const clean = outsideNotice({ state: 'changed', draft_edited: false, writer: { text: 'Music Index Studio 0.1.0', written_at: 1 } });
   const edited = outsideNotice({ state: 'changed', draft_edited: true });
-  assert.deepEqual(clean.buttons, ['Take the New File', 'Show What Changed'], 'ADR 0269 item 5: a clean draft gets two buttons. Select them from draft_edited.');
-  assert.deepEqual(edited.buttons, ['Merge My Edits…', 'Take the New File, Discard My Edits…', 'Keep My Draft'], 'ADR 0269 item 6: an edited draft gets three buttons. Select them from draft_edited.');
+  assert.deepEqual(clean.buttons, ['take', 'compare'], 'ADR 0269 item 5: a clean draft gets two buttons. Select them from draft_edited.');
+  assert.deepEqual(edited.buttons, ['merge', 'take_discard', 'keep'], 'ADR 0269 item 6: an edited draft gets three buttons. Select them from draft_edited.');
+  const app = shownSource('app.js');
+  for (const [id, text] of [['take', 'Take the New File'], ['compare', 'Show What Changed'], ['merge', 'Merge My Edits…'], ['take_discard', 'Take the New File, Discard My Edits…']]) {
+    assert.match(app, new RegExp(`includes\\('${id}'\\) && html\`<button[^\\n]*>${text}</button>`),
+      `ADR 0269 items 5 and 6: give the button \`${id}\` the text "${text}" in OutsideNotices of app.js.`);
+  }
+  assert.match(app, /notice\.buttons \? 'Keep My Draft'/, 'ADR 0269 item 6: the third button of an edited draft is Keep My Draft. Fix OutsideNotices in app.js.');
   assert.match(clean.writer, /^Written by Music Index Studio 0\.1\.0 on /, 'ADR 0269 item 2: show the writer and date. Format the date in outsideWriterLine.');
   assert.equal(outsideWriterLine({ text: 'MSP 2.0' }), 'Written by MSP 2.0');
   assert.equal(outsideWriterLine(null), 'Written by an unknown app');

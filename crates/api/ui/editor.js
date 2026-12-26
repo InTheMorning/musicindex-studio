@@ -10,7 +10,7 @@ import { uploadSheetModel, folderUploadView, uploadProgress } from './manualuplo
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, cancelOnEnter, fileHasSource } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, FULL_FILE_HINT, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice, diffHasWork, SAME_DRAFT } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, fullFileHint, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, mergeTitle, mergeIntro, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice, diffHasWork, sameDraftText } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
 import { cannotOpen, draftOpenFailureTitle, errorLine, errorStep, pageError } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
@@ -65,7 +65,7 @@ import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, deleteAllLa
 import { PURPOSES, purposeTokens, withPurpose, imageFacts, artworkSummary, artworkPreview } from './artwork.js';
 import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText, wrongKindText, replacedAddresses, selectedFacts, selectedFactsRequest, pickerListNotices, uploadOptions, TRACK_FILES_ACCEPT } from './picker.js';
 import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, deletePoints, operationNote, refusedDelete, manualDeleteView, retireCheckWindow, deleteFileList } from './feeddelete.js';
-import { folderWriteReview, writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
+import { folderWriteReview, writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeCode, reviewRemoveLabel, discardFailureTitle, alsoWriteHint } from './writeresult.js';
 import { undoKey } from './undohistory.js';
 import { changedFieldButton, changeCount, changeCountForPaths, changeCountName, changeCountLabel } from './changemark.js';
 import { roleMovesModel } from './rolemoves.js';
@@ -1964,7 +1964,7 @@ export function DiffView({ diff, fullFile = false }) {
           ${VIEWS.map((v) => html`<button class="segment" type="button" aria-pressed=${view === v} tabIndex=${view === v ? 0 : -1}
             onClick=${() => chooseView(v)}>${VIEW_LABELS[v]}</button>`)}
         </div>
-        <span class="hint" id=${`${idRef.current}-hint`}>${fullFile && view === 'detailed' ? FULL_FILE_HINT : VIEW_HINTS[view]}</span>
+        <span class="hint" id=${`${idRef.current}-hint`}>${fullFile && view === 'detailed' ? fullFileHint() : VIEW_HINTS[view]}</span>
       </div>
       ${view === 'detailed' && !fullFile && html`<button class="button" type="button" onClick=${() => setWhole(!whole)}>${whole ? t('editor-show-only-the-changes') : t('editor-show-the-whole-file')}</button>`}
     </div>
@@ -1986,7 +1986,7 @@ export function DiffView({ diff, fullFile = false }) {
 function MergePanel({ merge, feeds, busy, onChoose, onApply }) {
   const rows = mergeRows(merge.plan, feeds, merge.link_role_values);
   return html`<div class="merge-panel">
-    <div class="notice" role="status"><strong>${MERGE_TITLE}</strong>${MERGE_INTRO}</div>
+    <div class="notice" role="status"><strong>${mergeTitle()}</strong>${mergeIntro()}</div>
     <${MergeFieldList} title=${MERGE_HEADINGS.kept} items=${rows.kept} value="mine" />
     <${MergeFieldList} title=${MERGE_HEADINGS.incoming} items=${rows.incoming} value="hosted" />
     ${rows.conflicts.length > 0 && html`<section class="page-section"><h2>${MERGE_HEADINGS.conflicts}</h2>
@@ -2282,7 +2282,7 @@ export async function removeFeedFromCollection(feed, deleteUndo, onRemoved) {
   const name = feed.title || feed.path || 'this feed';
   const info = await api(`/feeds/${feed.id}/remove-info`);
   const confirmation = neverWritten(feed)
-    ? CONFIRMS.discardFeed(name, typeWord(feed))
+    ? CONFIRMS.discardFeed(name, typeCode(feed))
     : CONFIRMS.removeFeed(name, info.pending);
   if (!await askConfirm(confirmation)) return false;
   const result = await api(`/feeds/${feed.id}`, { method: 'DELETE' });
@@ -3081,7 +3081,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
         : html`<p class="field-warning" role="status" key=${problem.guid + problem.text}><strong>${problem.title}:</strong> ${problem.text}</p>`)}
       ${diff && (diff.changed
         ? html`<${DiffView} diff=${diff} />`
-        : !deleted && !hasWork && !pageRefusal && !linkedStop && !addressPanel && html`<p>${SAME_DRAFT}</p>`)}
+        : !deleted && !hasWork && !pageRefusal && !linkedStop && !addressPanel && html`<p>${sameDraftText()}</p>`)}
       ${deleted && html`<div class="notice" role="status"><p>${t('editor-the-feed-file-is-deleted')}</p>
         <div class="actions"><button class="button action" type="button" disabled=${busy} onClick=${() => run(async () => { await restoreDeletedFile(feedId, onListChanged); await refreshReviewDiff(); })}>${t('editor-put-the-file-back')}</button></div></div>`}
       ${diff && hasWork && folderReview.rows.length > 0 && html`<section class="group rows">
@@ -3102,7 +3102,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
           ${row.diff.changed && html`<${DiffView} diff=${row.diff} />`}
           <${HostOperations} diff=${row.diff} connectors=${connectors} fromConnectorId=${feeds.find((item) => item.id === row.id)?.connector_id} />
         </div>`)}
-        <p class="hint">${ALSO_WRITE_HINT}</p>
+        <p class="hint">${alsoWriteHint()}</p>
       </div>`}
       ${diff && html`<${ErrorNotice} error=${alsoError} action=${t('editor-studio-could-not-examine-the')} onRetry=${() => setAlsoReload((n) => n + 1)} />`}
       ${diff && missingFileRows(diff.missing_files).map((row) => html`<div class=${`notice missing-file${row.warning ? ' warning' : ''}`} role="status">
@@ -3457,7 +3457,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
           ${['checked', 'accepted'].includes(row.status) && html`<span class="upload-row-done" role="status">✓ ${row.status}</span>`}</div>
         ${!sheet.keepsNames && addressNotice}
             ${row.status === 'ready' && row.ticket && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => save(row)}>${t('editor-save-file')}</button></div>`}
-            <p class="hint">${sameDraft ? SAME_DRAFT : row.text}</p>
+            <p class="hint">${sameDraft ? sameDraftText() : row.text}</p>
             ${row.status === 'review_required' && newDiff && diffHasWork(newDiff) && html`<${DiffView} diff=${newDiff} />`}
             ${row.status === 'review_required' && html`<${InvalidValues} view=${newBad} busy=${busy}
               onOpen=${(target) => { ref.current.close(); (onOpen || nav?.go)?.(target); }} />`}

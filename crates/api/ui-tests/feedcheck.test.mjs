@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import {
   checkCount, checkRows, unreadableRows, repairLabel, hasFeedGrant, checkTexts,
   PAGE_FINDING_TEXT, pageRefusalView, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView,
-  addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView, ADDRESS_WRITE_LINE,
+  addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView, addressWriteLine,
   releaseChecklist, narrowFeedCheckLine, narrowReleaseChecklistLine, wrongAddressSet, refusalPageCandidates,
-  CHECK_NONE, CHECK_GRANT, CHECK_READ_ONLY, CHECK_UNREADABLE, RELEASE_KINDS, feedCheckRow,
+  checkNone, checkGrant, checkReadOnly, checkUnreadable, RELEASE_KINDS, feedCheckRow,
   COPY_SHEET_TEXT, WAYS_SHEET_TEXT,
   durationRow, pubDateRow, withDurations,
 } from '../ui/feedcheck.js';
@@ -439,9 +439,9 @@ test('the refusal panel of Review links a page (ADR 0218 items 1 to 6)', () => {
 test('each address that a read did not reach gives a notice', () => {
   const rows = unreadableRows(check([], { unreadable: ['https://a.example/x.mp3', 'https://b.example/y.mp3'] }));
   assert.deepEqual(rows.map((r) => r.title), ['https://a.example/x.mp3', 'https://b.example/y.mp3'], 'ADR 0174 item 16');
-  assert.equal(rows[0].reason, CHECK_UNREADABLE);
+  assert.equal(rows[0].reason, checkUnreadable());
   assert.equal(rows[0].level, 'Not read');
-  assert.equal(CHECK_UNREADABLE, 'Studio could not read this address.');
+  assert.equal(checkUnreadable(), 'Studio could not read this address.');
   assert.deepEqual(unreadableRows(null), []);
 });
 
@@ -449,16 +449,16 @@ test('the texts of the page follow items 19 to 21', () => {
   const owner = 'ADR 0174 items 19 to 21: check checkTexts in feedcheck.js.';
   const rows = check([finding('no_self_link', 'add_the_link')]);
   assert.deepEqual(checkTexts(rows), { readOnly: null, grant: null, none: null, reading: null }, owner);
-  assert.equal(checkTexts(check([])).none, CHECK_NONE, owner);
-  assert.equal(checkTexts(rows, { grant: true }).grant, CHECK_GRANT, owner);
-  assert.equal(checkTexts(check([finding('no_self_link', null)], { read_only: true })).readOnly, CHECK_READ_ONLY, owner);
+  assert.equal(checkTexts(check([])).none, checkNone(), owner);
+  assert.equal(checkTexts(rows, { grant: true }).grant, checkGrant(), owner);
+  assert.equal(checkTexts(check([finding('no_self_link', null)], { read_only: true })).readOnly, checkReadOnly(), owner);
   assert.equal(checkTexts(check([], { read_only: true }), { grant: true }).grant, null, owner);
   assert.equal(checkTexts(null).none, null, owner);
   assert.equal(checkTexts(check([], { unreadable: ['https://a.example/x.mp3'] })).none, null, 'ADR 0302 item 73: a "Not read" row is a row of the sheet. Check checkTexts in feedcheck.js.');
-  assert.equal(checkTexts(check([finding('no_cover', 'add_a_cover')]), { release: true }).none, CHECK_NONE, 'ADR 0302 item 51: the sheet of a release has no finding of the release list.');
+  assert.equal(checkTexts(check([finding('no_cover', 'add_a_cover')]), { release: true }).none, checkNone(), 'ADR 0302 item 51: the sheet of a release has no finding of the release list.');
   assert.equal('lead' in checkTexts(check([finding('no_self_link', 'add_the_link')])), false, 'ADR 0302 item 21: the sheet has no lead text.');
   assert.notEqual(checkTexts(null).reading, null, owner);
-  assert.equal(CHECK_NONE, 'Studio found no problem in this feed.');
+  assert.equal(checkNone(), 'Studio found no problem in this feed.');
 });
 
 test('a feed grant is active until it ends', () => {
@@ -483,7 +483,7 @@ test('the address panel for one feed gives the texts of ADR 0245 items 6 and 7',
   assert.equal(view.title, '1 feed has addresses that are not full', owner);
   assert.equal(view.button, 'Add https:// in 1 Feed', owner);
   assert.equal(view.write, 'Repair these addresses first.', owner);
-  assert.equal(ADDRESS_WRITE_LINE, view.write, owner);
+  assert.equal(addressWriteLine(), view.write, owner);
   assert.deepEqual(view.rows.map((row) => [row.feedTitle, row.place, row.address, row.newAddress]), [
     ['Bloodshot Lies - The Album', 'Credit · The Doerfels · Information address', 'www.doerfelverse.com', 'https://www.doerfelverse.com'],
   ], owner);

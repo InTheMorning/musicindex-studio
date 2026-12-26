@@ -30,10 +30,11 @@ export const CONFIRMS = {
     t('confirms-remove-from-your-collection', { name }),
     t('confirms-the-feed-file-on-its', { final: cannotUndo ? 'yes' : 'no' }),
     t('confirms-remove-from-collection')),
-  discardFeed: (name, type = 'Feed') => destructive(
+  // `kind` is a code of `typeCode` of writeresult.js.
+  discardFeed: (name, kind = 'feed') => destructive(
     t('confirms-discard', { name }),
-    `Studio has not written this ${type.toLowerCase()}. Nothing on the file host changes.`,
-    `Discard the ${type.charAt(0).toUpperCase()}${type.slice(1)}`),
+    t('confirms-studio-has-not-written-this', { kind }),
+    t('confirms-discard-the', { kind })),
   removeApp: (name) => destructive(
     t('confirms-remove-the-app', { name }),
     t('confirms-the-grants-of-the-app'),

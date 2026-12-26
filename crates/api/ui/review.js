@@ -20,7 +20,7 @@ const rowText = (row) => row.parts.map((part) => part.text).join('');
 export function audioReplacementRows(paths = []) {
   return paths.map((path) => ({
     level: t('review-warning'),
-    title: `Replaces the audio file at the same address: ${path}`,
+    title: t('review-replaces-the-audio-file-at', { path }),
     text: t('review-apps-and-caches-can-play'),
   }));
 }
@@ -31,13 +31,13 @@ export const VIEW_HINTS = {
   get simplified() { return t('review-what-changes-in-words-with'); },
   get detailed() { return t('review-the-changed-lines-of-the'); },
 };
-export const FULL_FILE_HINT = 'The full XML of the new feed, as the file host gets it.';
+export const fullFileHint = () => t('review-the-full-xml-of-the');
 export const CONTEXT_LINES = 3;
 
 // The notice for a generator from another tool (ADR 0291 item 16).
 export function replacedGeneratorNotice(text) {
   return typeof text === 'string' && text.length > 0
-    ? `Studio replaces the generator "${text}". Copy it into the description if you want to keep the credit.`
+    ? t('review-studio-replaces-the-generator', { text })
     : null;
 }
 
@@ -49,7 +49,7 @@ export function streamProblemRows(problems, liveItems = []) {
     return {
       ...problem,
       title: live && live.item.title || t('review-untitled-show'),
-      button: refusal && problem.server_type_label && problem.server_type ? `Use ${problem.server_type_label}` : null,
+      button: refusal && problem.server_type_label && problem.server_type ? t('review-use', { type: problem.server_type_label }) : null,
       blocksWrite: refusal,
     };
   });
@@ -88,6 +88,9 @@ export function localTime(text, zone) {
   return displayDateTime(time, undefined, { seconds: true, zone });
 }
 
+// The times of one line or of one live item as one range.
+const timeRange = (times) => times.reduce((start, end) => t('review-time-range', { start, end }));
+
 // The present parts of a live item that Review names when it is added or removed.
 export function liveParts(value, zone) {
   if (!value || typeof value !== 'object') return [];
@@ -96,7 +99,7 @@ export function liveParts(value, zone) {
   const times = ['start', 'end']
     .filter((key) => typeof value[key] === 'string' && value[key])
     .map((key) => localTime(value[key], zone) ?? value[key]);
-  if (times.length) parts.push(times.join(' to '));
+  if (times.length) parts.push(timeRange(times));
   return parts;
 }
 
@@ -109,7 +112,7 @@ export function localTimeNote(row, zone) {
     .filter((match) => match[1] || LIVE_LINE.test(text))
     .map((match) => localTime(match[1] || match[2], zone))
     .filter(Boolean);
-  return times.length > 0 ? `Local time: ${times.join(' to ')}` : null;
+  return times.length > 0 ? t('review-local-time', { time: timeRange(times) }) : null;
 }
 
 // The rows with the context around each changed row. With `whole`, each row
@@ -177,54 +180,38 @@ export function stripIndent(parts, count) {
 }
 
 export function moreLabel(count) {
-  return count === 1 ? 'Show 1 more line' : `Show ${count} more lines`;
+  return t('review-show-more-lines', { count });
 }
 
 // ---- What changes (ADR 0114 items 1 to 5, task 077c) ----
 
-// One word for each key of the serialized model, in the words of the editor.
-export const KEY_WORDS = {
-  alternate_enclosures: 'Alternate files', atom_links: 'Atom links', author: 'Author', bitrate: 'Bitrate',
-  blocks: 'podcast:block tags', content_links: 'Content links', default: 'Default', description: 'Description',
-  duration: 'Duration', duration_seconds: 'Duration', email: 'Email', enclosure: 'Audio file', end: 'End',
-  episode: 'Episode', explicit: 'Explicit', field: 'Field', fundings: 'Support links', guid: 'GUID',
-  hidden: 'Hide from apps', image: 'Image', images: 'Images', item: 'Live item', items: 'Tracks', itunes_block: 'itunes:block tag',
-  itunes_episode: 'itunes:episode tag', keywords: 'Keywords', language: 'Language', length: 'Size',
-  license: 'License', link: 'Link', live_items: 'Live items', live_values: 'Live payments', locked: 'Locked',
-  managing_editor: 'Managing editor', media_type: 'File type', medium: 'Medium', method: 'Method',
-  name: 'Name', new_feed_url: 'New feed address', op3: 'OP3', owner: 'Owner', persons: 'Credits',
-  podcast_guid: 'Podcast GUID', podroll: 'Recommended music (podroll)', pub_date: 'Publication date',
-  pub_date_time: 'Publication date', recipients: 'Recipients', rel: 'Relation',
-  remote_items: 'Remote items', remote_percentage: 'Remote percentage', remote_start_time: 'Remote start time',
-  rss_image: 'RSS image', season: 'Disc', sources: 'Sources', start: 'Start', start_time: 'Start time',
-  status: 'Status', suggested: 'Suggested', time_splits: 'Time splits', title: 'Title',
-  transcripts: 'Transcripts', txts: 'Text channels', url: 'Address', value: 'Value', value_type: 'Value type',
-  values: 'Payments', web_master: 'Webmaster', last_build_date: 'Build date', generator: 'Generator', publisher: 'Artist or label',
-  // Keys of the entries that the list above does not name.
-  npub: 'Nostr key', role: 'Role', group: 'Group', href: 'Website', img: 'Picture',
-  alt: 'Description', aspect_ratio: 'Aspect ratio', width: 'Width', height: 'Height', id: 'ID', identifier: 'Name',
-  item_guid: 'Track GUID', custom_key: 'Custom key', custom_value: 'Custom value', uri: 'Address',
-  content_type: 'File type', protocol: 'Protocol', label: 'Label',
-  address: 'Address', recipient_type: 'Type', feed_url: 'Address', feed_guid: 'Feed GUID', split: 'Split', fee: 'Fee', type: 'Type', purpose: 'Purpose', text: 'Text',
-};
+// The word of a key of the serialized model, in the words of the editor. A
+// key with no word shows as it is.
+export const keyWord = (key) => (key ? t('review-key-word', { key }) : key);
+// The same word in the middle of a sentence.
+const keyWordInSentence = (key) => t('review-key-word-in-sentence', { key });
 
-export const keyWord = (key) => KEY_WORDS[key] || key;
-
-// The words of a path. The path of a live item starts with `item.`, and the
-// word drops that prefix. A number in a path is a position and has no word.
-export function pathWord(path) {
-  const parts = String(path || '').split('.').filter((p) => p !== '' && !/^\d+$/.test(p));
-  if (parts[0] === 'item' && parts.length > 1) parts.shift();
-  return parts.map(keyWord).join(' · ');
+// The path of a live item starts with `item.`, and the words drop that
+// prefix. A number in a path is a position and has no word.
+function pathKeys(path) {
+  const keys = String(path || '').split('.').filter((p) => p !== '' && !/^\d+$/.test(p));
+  if (keys[0] === 'item' && keys.length > 1) keys.shift();
+  return keys;
 }
 
-// A word in the middle of a sentence starts with a small letter, except a
-// word that starts with a name or an abbreviation, such as "Nostr key".
-const KEEP_CAPITAL = /^(Nostr|GUID|OP3|RSS|Apple|Atom|Podcast GUID)\b/;
-export const inSentence = (word) => (KEEP_CAPITAL.test(word) ? word : word.charAt(0).toLowerCase() + word.slice(1));
+export const pathWord = (path) => pathKeys(path).map(keyWord).join(' · ');
+// Only the first word of a path uses `keyWordInSentence`.
+export const pathWordInSentence = (path) => pathKeys(path)
+  .map((key, i) => (i ? keyWord(key) : keyWordInSentence(key))).join(' · ');
 
 const lastKey = (path) => String(path || '').split('.').pop();
-const plural = (n, one, many) => (n === 1 ? one : many);
+
+const labelValue = (label, value) => t('review-label-value', { label, value });
+// A name or a title, then a role or a short key.
+const withDetail = (text, detail) => t('review-text-and-detail', { text, detail });
+// A label or a text of a row that adds or removes something.
+const changeWith = (op, value) => t('review-change-with-value', { op, value });
+const shareAmount = (entry) => t('review-share', { split: String(entry.split ?? '—') });
 
 // The keys of the changes of a field view, for `useProfiles`.
 export function changeKeys(groups) {
@@ -241,7 +228,7 @@ export function changeKeys(groups) {
 export function pendingText(text) {
   if (typeof text !== 'string' || !text.startsWith('pending:')) return text;
   const name = text.split('/').pop() || text.slice('pending:'.length);
-  return `${name}, at its address after the upload`;
+  return t('review-at-its-address', { name });
 }
 
 // A short word for an object that a change adds or removes.
@@ -256,11 +243,11 @@ function brief(value) {
 
 // The text of a value. A key shows its profile name and its short key.
 export function valueText(value, path, profiles, short = false) {
-  if (value === null || value === undefined || value === '') return 'none';
+  if (value === null || value === undefined || value === '') return t('review-none');
   if (lastKey(path) === 'npub' && typeof value === 'string') {
     const name = profileName(value, profiles);
     if (short) return name || shortKey(value);
-    return name ? `${name} (${shortKey(value)})` : shortKey(value);
+    return name ? withDetail(name, shortKey(value)) : shortKey(value);
   }
   // A node address shows as a short key, as in an added recipient. The view
   // "Detailed" shows it in full (UI finding 150).
@@ -288,7 +275,8 @@ const typeWord = (type) => (WALLET_TYPES.find(([key]) => key === type) || [null,
 function recipientText(recipient, amount) {
   const address = !recipient.address ? t('review-no-address')
     : recipient.recipient_type === 'node' ? shortKey(recipient.address) : recipient.address;
-  return `${address} · ${typeWord(recipient.recipient_type)} · ${amount}${isFee(recipient) ? ' fee' : ''}`;
+  const fee = isFee(recipient) ? 'yes' : 'no';
+  return t('review-recipient', { address, type: typeWord(recipient.recipient_type), amount, fee });
 }
 
 // The rows of one change. A change that adds or removes a payment block with
@@ -297,10 +285,9 @@ function recipientText(recipient, amount) {
 function rowsOf(group, change, profiles) {
   const value = change.op === 'added' ? change.new : change.op === 'removed' ? change.old : null;
   if (!isBlock(value) || value.recipients.length === 0) return [changeRow(group, change, profiles)];
-  const verb = change.op === 'added' ? t('review-added') : t('review-removed');
   const percent = percentages(value.recipients);
   return value.recipients.map((recipient, i) => ({
-    label: `${verb}: ${recipientLabel(recipient) || 'No name'}`,
+    label: changeWith(change.op, recipientLabel(recipient) || t('review-no-name')),
     text: recipientText(recipient, percentText(percent[i])),
     warning: null,
   }));
@@ -324,22 +311,22 @@ export function changeRow(group, change, profiles, zone) {
   const valuePath = field && !change.path ? group.name : change.path;
   let text;
   if (change.op === 'changed') {
-    const oldText = isPlaceholder(valuePath, change.old) ? 'none' : valueText(change.old, valuePath, profiles);
+    const oldText = isPlaceholder(valuePath, change.old) ? t('review-none') : valueText(change.old, valuePath, profiles);
     text = isPlaceholder(valuePath, change.new)
       ? t('review-set-when-the-feed-has')
-      : `${oldText} → ${valueText(change.new, valuePath, profiles)}`;
+      : t('review-old-and-new', { old: oldText, new: valueText(change.new, valuePath, profiles) });
   } else {
     const verb = change.op === 'added' ? t('review-added') : t('review-removed');
     const value = change.op === 'added' ? change.new : change.old;
     const isWholeLiveItem = group.kind === 'live' && !change.entry && !change.path;
     const parts = isWholeLiveItem ? liveParts(value, zone) : [];
     const shown = brief(value);
-    text = isRecipient(value) ? `${verb}: ${recipientText(value, `share ${value.split ?? '—'}`)}`
+    text = isRecipient(value) ? changeWith(change.op, recipientText(value, shareAmount(value)))
       : parts.length
-      ? `${verb}: ${parts.join(', ')}`
-      : shown && !change.entry && !isWholeLiveItem ? `${verb}: ${shown}` : verb;
+      ? changeWith(change.op, parts.join(', '))
+      : shown && !change.entry && !isWholeLiveItem ? changeWith(change.op, shown) : verb;
   }
-  if (lead) text = `${lead}: ${text}`;
+  if (lead) text = labelValue(lead, text);
   let warning = null;
   if (lastKey(change.path) === 'npub' && typeof change.new === 'string') {
     const who = change.name || (group.kind === 'credits' ? group.name : null);
@@ -351,8 +338,8 @@ export function changeRow(group, change, profiles, zone) {
 export function groupLabel(group) {
   switch (group.kind) {
     case 'field': return null;
-    case 'credits': return `Credits · ${group.name}`;
-    case 'track': return `Track ${group.position}`;
+    case 'credits': return t('review-credits-of', { name: group.name });
+    case 'track': return t('review-track-number', { position: String(group.position) });
     case 'live': return t('review-live-item');
     default: return keyWord(group.name);
   }
@@ -385,11 +372,10 @@ export function fieldRows(groups, profiles) {
     const noun = group.kind === 'credits' ? 'credits' : 'entries';
     const summaryFor = (indexes) => {
       const change = group.changes[indexes[0]];
-      const word = inSentence(pathWord(change.path));
-      const value = valueText(change.new, change.path, profiles, true);
+      const values = { count: indexes.length, noun, word: pathWordInSentence(change.path) };
       return change.new === null || change.new === undefined || change.new === ''
-        ? `${indexes.length} ${noun} lose the ${word}`
-        : `${indexes.length} ${noun} get the ${word} ${value}`;
+        ? t('review-entries-lose-the', values)
+        : t('review-entries-get-the', { ...values, value: valueText(change.new, change.path, profiles, true) });
     };
     const otherSet = sets
       .filter((indexes) => !equalSets.includes(indexes))
@@ -420,7 +406,7 @@ export function fieldRows(groups, profiles) {
         : change.entry ? `entry:${change.entry}` : `change:${i}`;
       if (!seen.has(identity)) {
         seen.add(identity);
-        names.push(entryWord(group, change) || `Entry ${names.length + 1}`);
+        names.push(entryWord(group, change) || t('review-entry-number', { number: String(names.length + 1) }));
       }
     });
     // The collapsed line of ADR 0114 item 2 for the set with more than one old value.
@@ -428,16 +414,16 @@ export function fieldRows(groups, profiles) {
     if (otherSet && otherSet.length > 2) {
       const rest = otherSet.slice(2).map((i) => group.changes[i]);
       const restNames = rest.map((c) => c.entry).filter(Boolean);
-      const moreNoun = group.kind === 'credits' ? plural(rest.length, 'credit', 'credits') : plural(rest.length, 'entry', 'entries');
+      const count = t('review-more-entries', { count: rest.length, noun });
       more = {
-        summary: `${rest.length} more ${moreNoun}${restNames.length === rest.length ? `: ${restNames.join(', ')}` : ''}`,
+        summary: restNames.length === rest.length ? labelValue(count, restNames.join(', ')) : count,
         rows: rest.flatMap(rowsFor),
       };
     }
     const summarized = [...equalSets.flat(), ...(otherSet || [])];
     return {
       label, summaries, summary: summaries[0] || null, rows, more,
-      fold: equalSets.length ? { summary: `Show the ${names.length} ${noun}`, names } : null,
+      fold: equalSets.length ? { summary: t('review-show-the-entries', { count: names.length, noun }), names } : null,
     };
   });
 }
@@ -445,12 +431,13 @@ export function fieldRows(groups, profiles) {
 // The guard row of ADR 0114 item 4, or null with no uncovered change.
 export function guardRow(uncovered) {
   if (!uncovered || uncovered < 1) return null;
-  return uncovered === 1
-    ? { title: t('review-1-more-change-in-the'), text: t('review-this-list-does-not-show') }
-    : { title: `${uncovered} more changes in the XML`, text: t('review-this-list-does-not-show-them') };
+  return {
+    title: t('review-more-changes-in-the-xml', { count: uncovered }),
+    text: t('review-the-list-hides-changes', { count: uncovered }),
+  };
 }
 
-export const SAME_DRAFT = 'The draft is the same as the hosted file.';
+export const sameDraftText = () => t('review-the-draft-is-the-same');
 
 // True when a write of the diff does something on the file host.
 export function diffHasWork(diff) {
@@ -461,8 +448,8 @@ export function diffHasWork(diff) {
 // each field and its side, and applies the choices. This model only gives
 // the words. ----
 
-export const MERGE_TITLE = 'The hosted file changed outside Studio.';
-export const MERGE_INTRO = 'Studio can apply your edits to the new file. Nothing changes on a file host until you write.';
+export const mergeTitle = () => t('review-the-hosted-file-changed');
+export const mergeIntro = () => t('review-studio-can-apply-your-edits');
 export const MERGE_HEADINGS = {
   get kept() { return t('review-your-edits-stay'); },
   get incoming() { return t('review-new-from-the-hosted-file'); },
@@ -481,7 +468,7 @@ const mergeWord = (key, name) => (name === 'href' && key !== 'persons' ? t('revi
 function mergeFieldTexts(entry, key, context, used = []) {
   return Object.entries(entry).filter(([name]) => name !== 'key' && !used.includes(name)).flatMap(([name, value]) => {
     const text = mergeDataText(name, value, context);
-    return text ? [`${mergeWord(key, name)}: ${text}`] : [];
+    return text ? [labelValue(mergeWord(key, name), text)] : [];
   });
 }
 
@@ -496,23 +483,23 @@ function mergeEntryParts(entry, key, context) {
   if (key === 'remote_items') {
     const feed = entryFeed(context.feeds, entry)?.title;
     const name = entry.title || feed || entry.feed_url || entry.feed_guid;
-    const track = !entry.title && entry.item_guid ? `${keyWord('item_guid')}: ${entry.item_guid}` : null;
+    const track = !entry.title && entry.item_guid ? labelValue(keyWord('item_guid'), entry.item_guid) : null;
     const text = [name, track].filter(Boolean).join(' · ');
     const role = entry.rel && relWords(entry.rel, context);
     const shown = entry.title ? ['title'] : feed ? [] : entry.feed_url ? ['feed_url'] : ['feed_guid'];
-    return { text: [text, role && (text ? `(${role})` : role)].filter(Boolean).join(' ') || t('review-no-name'),
+    return { text: (text && role ? withDetail(text, role) : text || role) || t('review-no-name'),
       used: [...shown, 'rel', ...(track ? ['item_guid'] : [])] };
   }
   if (key === 'atom_links') return { text: pendingText(entry.href) || t('review-no-address'), used: ['href'] };
   if (isRecipient(entry)) {
     const used = ['name', 'address', 'recipient_type', 'split', 'fee'];
-    return { text: [`${recipientLabel(entry) || 'No name'}: ${recipientText(entry, `share ${entry.split ?? '—'}`)}`,
+    return { text: [labelValue(recipientLabel(entry) || t('review-no-name'), recipientText(entry, shareAmount(entry))),
       ...mergeFieldTexts(entry, key, context, used)].join(' · '), used: Object.keys(entry) };
   }
   const field = ['name', 'title', 'url', 'address', 'role', 'guid'].find((name) => typeof entry[name] === 'string' && entry[name]);
   if (!field) return { text: mergeFieldTexts(entry, key, context).join(', ') || t('review-no-name'), used: Object.keys(entry) };
   const name = pendingText(entry[field]);
-  return entry.role && field !== 'role' ? { text: `${name} (${entry.role})`, used: [field, 'role'] } : { text: name, used: [field] };
+  return entry.role && field !== 'role' ? { text: withDetail(name, entry.role), used: [field, 'role'] } : { text: name, used: [field] };
 }
 
 // The texts of an entry, from the shortest to the longest. The last one gives
@@ -542,7 +529,7 @@ const mergeScalar = (key, value, context) => (context.full && key !== 'recipient
 const isObject = (value) => Boolean(value) && typeof value === 'object';
 function mergeDataText(key, value, context, other = null) {
   if (value == null) return null;
-  if (value === '') return context.full ? 'empty' : null;
+  if (value === '') return context.full ? t('review-empty') : null;
   if (Array.isArray(value)) {
     const others = Array.isArray(other) ? other.filter(isObject) : [];
     return value.map((entry) => (isObject(entry) ? mergeEntryText(entry, key, context, others) : mergeScalar(key, entry, context)))
@@ -556,8 +543,12 @@ function mergeDataText(key, value, context, other = null) {
 
 // A whole track shows its title, or that it is gone.
 const mergeValue = (field, value, other, context) => {
-  if (!field.key) return value ? `${context.full ? 'Title: ' : ''}${value.title || 'Track'}` : t('review-no-track');
-  return mergeDataText(field.key, value, context, other) ?? (context.full ? t('review-not-set') : 'none');
+  if (!field.key) {
+    if (!value) return t('review-no-track');
+    const title = value.title || t('review-track-word');
+    return context.full ? labelValue(keyWord('title'), title) : title;
+  }
+  return mergeDataText(field.key, value, context, other) ?? (context.full ? t('review-not-set') : t('review-none'));
 };
 
 // The rows of a plan of the core, with the words of each value. `roles` gives
@@ -760,10 +751,10 @@ export function badFieldNotice(bad = [], shown = new Set()) {
   const rows = bad.filter((entry) => !entry.hosted && !shown.has(entry.field));
   if (!rows.length) return null;
   const keys = rows.filter((entry) => entry.key).length;
-  const what = !keys ? 'an address' : keys === rows.length ? 'a Nostr key' : 'an address or a Nostr key';
+  const what = !keys ? 'address' : keys === rows.length ? 'key' : 'both';
   return {
     rows,
-    title: `Studio cannot write while ${what} is not correct.`,
+    title: t('review-cannot-write-while', { what }),
     text: [t('review-correct-the-fields-with-red'), keys < rows.length && t('review-each-address-starts-with-https'),
       keys > 0 && t('review-each-nostr-key-starts-with')].filter(Boolean).join(' '),
   };

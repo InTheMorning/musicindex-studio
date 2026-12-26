@@ -30,7 +30,7 @@ test('each changed line is one row with its sign', () => {
 
 test('ADR 0306 item 10: Review names a credit href Website', () => {
   assert.equal(keyWord('href'), 'Website',
-    'ADR 0306 item 10: name the credit href Website in Review. Fix KEY_WORDS in crates/api/ui/review.js.');
+    'ADR 0306 item 10: name the credit href Website in Review. Fix review-key-word in crates/api/ui/texts/en.ftl.');
 });
 
 test('a changed line with a time has the local time, and each other line has none', () => {
@@ -99,7 +99,7 @@ test('Use server type changes only the matching live item in the draft model', (
 
 // ---- What changes (task 077c) ----
 import { readFileSync } from 'node:fs';
-import { fieldRows, guardRow, changeRow, KEY_WORDS, pathWord, inSentence, mergeRows, mergeReady } from '../ui/review.js';
+import { fieldRows, guardRow, changeRow, pathWord, pathWordInSentence, mergeRows, mergeReady } from '../ui/review.js';
 import { shortKey } from '../ui/nostrkey.js';
 import { shownSource } from './shown.mjs';
 
@@ -312,22 +312,32 @@ test('the guard row counts the uncovered changes', () => {
   assert.match(guardRow(3).text, /does not show them/);
 });
 
-test('the word table has a word for each key of the feed model', () => {
+// The variants of a message of a key word, from the text file.
+function keyVariants(id) {
+  const file = readFileSync(new URL('../ui/texts/en.ftl', import.meta.url), 'utf8');
+  const message = file.split(`\n${id} =\n`)[1].split('\n    }')[0];
+  return new Map([...message.matchAll(/^\s+\[(\w+)\] (.*)$/gm)].map((m) => [m[1], m[2]]));
+}
+
+test('the word messages have a word for each key of the feed model', () => {
   const source = readFileSync(new URL('../../core/src/feed.rs', import.meta.url), 'utf8');
   const keys = new Set();
   for (const block of source.matchAll(/pub struct (\w+)[^{]*\{([\s\S]*?)\n\}/g)) {
     for (const m of block[2].matchAll(/^\s*pub (\w+):/gm)) keys.add(m[1]);
   }
   assert.ok(keys.size > 40);
-  const missing = [...keys].filter((k) => !(k in KEY_WORDS));
-  assert.deepEqual(missing, []);
+  for (const id of ['review-key-word', 'review-key-word-in-sentence']) {
+    const words = keyVariants(id);
+    const missing = [...keys].filter((k) => !words.has(k));
+    assert.deepEqual(missing, [], `${id} has no variant for a key. Add the variant in ui/texts/en.ftl.`);
+  }
 });
 
 test('the simplified view names a change of Hide from apps', () => {
   const [group] = fieldRows([{ kind: 'field', name: 'hidden', changes: [{ op: 'changed', path: '', old: 'No', new: 'Yes' }] }], null);
   assert.equal(group.rows[0].label, 'Hide from apps');
   assert.equal(group.rows[0].text, 'No → Yes');
-  assert.ok(Object.values(KEY_WORDS).every((word) => !word.includes('Apple Podcasts') && word !== 'Blocks'));
+  assert.ok([...keyVariants('review-key-word').values()].every((word) => !word.includes('Apple Podcasts') && word !== 'Blocks'));
 });
 
 test('the simplified view gives no heading row with no text above a remote item', () => {
@@ -340,9 +350,10 @@ test('the simplified view gives no heading row with no text above a remote item'
 });
 
 test('a word in a summary line keeps sentence case', () => {
-  assert.equal(inSentence('Nostr key'), 'Nostr key');
-  assert.equal(inSentence('Picture'), 'picture');
-  assert.equal(inSentence('Website'), 'website');
+  assert.equal(pathWordInSentence('npub'), 'Nostr key');
+  assert.equal(pathWordInSentence('img'), 'picture');
+  assert.equal(pathWordInSentence('href'), 'website');
+  assert.equal(pathWordInSentence('id'), 'ID');
   const change = (entry) => ({ op: 'changed', path: 'img', entry, old: null, new: 'https://a.example/p.jpg' });
   const [group] = fieldRows([{ kind: 'credits', name: 'Ann', changes: ['a', 'b', 'c'].map(change) }], null);
   assert.equal(group.summary, '3 credits get the picture https://a.example/p.jpg');
@@ -418,11 +429,11 @@ test('ADR 0228 items 14 to 16: the Review sheet orders the diff, the file operat
 });
 
 test('ADR 0247 item 8: Review names the GUID of a link', () => {
-  assert.equal(keyWord('feed_guid'), 'Feed GUID', 'ADR 0247 item 8: add feed_guid to KEY_WORDS in review.js');
+  assert.equal(keyWord('feed_guid'), 'Feed GUID', 'ADR 0247 item 8: add feed_guid to review-key-word in ui/texts/en.ftl');
 });
 
 test('ADR 0265 item 12: the field name of generator is Generator', () => {
-  assert.equal(keyWord('generator'), 'Generator', 'ADR 0265 item 12: the field view names the tag "Generator". Add generator to KEY_WORDS in ui/review.js.');
+  assert.equal(keyWord('generator'), 'Generator', 'ADR 0265 item 12: the field view names the tag "Generator". Add generator to review-key-word in ui/texts/en.ftl.');
   assert.equal(keyWord('podroll'), 'Recommended music (podroll)', 'ADR 0268 item 13: show the review word for podroll.');
 });
 
@@ -486,7 +497,7 @@ test('a changed recipient shows a short node address and the words of its type (
   const address = changeRow(group, { op: 'changed', path: 'recipients.address', entry: 'Ann', old: node, new: 'ann@a.example' }, null);
   assert.equal(address.text, `Recipients · Address: ${shortKey(node)} → ann@a.example`, 'UI finding 150: show a node address with shortKey in valueText of review.js.');
   const type = changeRow(group, { op: 'changed', path: 'recipients.recipient_type', entry: 'Ann', old: 'node', new: 'lnaddress' }, null);
-  assert.equal(type.text, 'Recipients · Type: Node Address → LNURL Address', 'UI finding 151: give recipient_type a word in KEY_WORDS, and its value a word in valueText of review.js.');
+  assert.equal(type.text, 'Recipients · Type: Node Address → LNURL Address', 'UI finding 151: give recipient_type a word in review-key-word, and its value a word in valueText of review.js.');
 });
 
 test('missing file Review rows keep the core text and level (ADR 0352)', async () => {

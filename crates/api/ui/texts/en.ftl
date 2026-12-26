@@ -1165,6 +1165,40 @@ confirms-a-newer-studio-wrote-feeds =
         [one] A newer Studio wrote this feed: { $names }. A write from here can use older rules.
        *[other] A newer Studio wrote these feeds: { $names }. A write from here can use older rules.
     }
+# `$kind` is a code of `typeCode` in writeresult.js. A person feed has the code `person`.
+confirms-studio-has-not-written-this =
+    Studio has not written this { $kind ->
+        [release] release
+        [playlist] playlist
+        [podcast] podcast
+        [artist] artist
+        [label] label
+        [publisher] publisher
+        [curator] curator
+        [producer] producer
+        [host] host
+        [author] author
+        [network] network
+        [sponsor] sponsor
+       *[feed] feed
+    }. Nothing on the file host changes.
+# `$kind` is a code of `typeCode` in writeresult.js. A person feed has the code `person`.
+confirms-discard-the =
+    Discard the { $kind ->
+        [release] Release
+        [playlist] Playlist
+        [podcast] Podcast
+        [artist] Artist
+        [label] Label
+        [publisher] Publisher
+        [curator] Curator
+        [producer] Producer
+        [host] Host
+        [author] Author
+        [network] Network
+        [sponsor] Sponsor
+       *[feed] Feed
+    }
 
 ## conflict.js
 
@@ -1823,14 +1857,125 @@ feedcheck-tracks = Tracks
 feedcheck-cover-image = Cover image
 feedcheck-audio-file-of-each-track = Audio file of each track
 feedcheck-payment-recipient = Payment recipient
-feedcheck-the-feed-file-is-deleted = The feed file is deleted. Put the file back to check this release.
-feedcheck-studio-could-not-check-this = Studio could not check this release.
+# `line` is the closed line of a narrow page, with no period at its end.
+feedcheck-the-feed-file-is-deleted =
+    { $form ->
+        [line] The feed file is deleted. Put the file back to check this release
+       *[title] The feed file is deleted. Put the file back to check this release.
+    }
+feedcheck-studio-could-not-check-this =
+    { $form ->
+        [line] Studio could not check this release
+       *[title] Studio could not check this release.
+    }
 feedcheck-checking-this-release = Checking this release…
-feedcheck-this-release-has-each-thing = This release has each thing it needs.
+feedcheck-this-release-has-each-thing =
+    { $form ->
+        [line] This release has each thing it needs
+       *[title] This release has each thing it needs.
+    }
 feedcheck-show-what-to-do = Show What to Do
 feedcheck-show-the-ways = Show the Ways
 feedcheck-read-the-durations = Read the Durations
 feedcheck-not-read = Not read
+feedcheck-studio-found-no-problem = Studio found no problem in this feed.
+feedcheck-this-feed-has-no-file-host = This feed has no file host, so Studio shows the findings and does not repair them.
+feedcheck-this-feed-has-a-feed-grant = This feed has a feed grant. Studio refuses a granted change while the draft has changes. A repair adds a change to the draft.
+feedcheck-studio-could-not-read-this = Studio could not read this address.
+feedcheck-studio-is-reading-the-addresses = Studio is reading the addresses of this feed.
+feedcheck-the-link-has-no-role = The link to { $title } has no role.
+feedcheck-music-index-does-not-list =
+    { $titled ->
+        [no] Music Index does not list Untitled feed: it has no track and no payment split.
+       *[yes] Music Index does not list { $title }: it has no track and no payment split.
+    }
+feedcheck-has-no-other-artist-page = { $title } has no other artist page.
+feedcheck-has-no-other-page = { $title } has no other artist, label or publisher page.
+feedcheck-link-a-page-to-first = Link a page to { $title } first.
+feedcheck-payments-from-other-feeds-stop = Payments from other music feeds that name { $guid } stop.
+feedcheck-the-address-served-the-guid = The address served the GUID { $known }. It then serves { $new }.
+feedcheck-payments-that-name-stop = Payments that name { $guid } stop.
+feedcheck-music-index-holds-at-this-address = Music Index holds { $known } at this address. This feed has { $new }.
+feedcheck-known-and-new-guid = Known: { $known } → New: { $new }
+# `$word` is the title of the feed, or CHANGE. The user types it.
+feedcheck-type-to-change-the-guid = Type { $word } to change the GUID
+feedcheck-repair-these-addresses-first = Repair these addresses first.
+feedcheck-addresses-that-are-not-full =
+    { $count ->
+        [one] { $count } feed has addresses that are not full
+       *[other] { $count } feeds have addresses that are not full
+    }
+feedcheck-add-https-in-feeds =
+    { $count ->
+        [one] Add https:// in { $count } Feed
+       *[other] Add https:// in { $count } Feeds
+    }
+feedcheck-use-the-people-values-in =
+    { $count ->
+        [one] Use the People Values in { $count } Feed
+       *[other] Use the People Values in { $count } Feeds
+    }
+feedcheck-feeds-that-differ-from-people =
+    { $count ->
+        [one] { $count } feed differs from People
+       *[other] { $count } feeds differ from People
+    }
+feedcheck-count-keys =
+    { $count ->
+        [one] { $count } key
+       *[other] { $count } keys
+    }
+feedcheck-count-websites =
+    { $count ->
+        [one] { $count } website
+       *[other] { $count } websites
+    }
+feedcheck-count-findings =
+    { $count ->
+        [one] { $count } finding
+       *[other] { $count } findings
+    }
+feedcheck-count-addresses-not-read =
+    { $count ->
+        [one] { $count } address not read
+       *[other] { $count } addresses not read
+    }
+feedcheck-feed-check-with-state = Feed check · { $text }
+feedcheck-feed-check-detail = Feed check: { $text }
+feedcheck-tracks-have-no-audio-file =
+    { $count ->
+        [one] { $count } track has no audio file
+       *[other] { $count } tracks have no audio file
+    }
+feedcheck-this-release-needs =
+    { $count ->
+        [one] This release needs { $count } thing
+       *[other] This release needs { $count } things
+    }
+feedcheck-write = Write { $title }…
+feedcheck-use-the-guid-of = Use the GUID of { $title }
+# `$guid` is the short form of a GUID.
+feedcheck-put-back-guid = Put Back { $guid }
+feedcheck-studio-read-durations =
+    { $count ->
+        [one] Studio read { $count } duration.
+       *[other] Studio read { $count } durations.
+    }
+feedcheck-files-did-not-load =
+    { $count ->
+        [one] { $count } file did not load.
+       *[other] { $count } files did not load.
+    }
+feedcheck-tracks-have-no-duration =
+    { $count ->
+        [one] { $count } track has no duration
+       *[other] { $count } tracks have no duration
+    }
+feedcheck-tracks-have-no-date =
+    { $count ->
+        [one] { $count } track has no date
+       *[other] { $count } tracks have no date
+    }
 
 ## feeddelete.js
 
@@ -2112,6 +2257,23 @@ inbox-one-of-your-feeds-lists = One of your feeds lists another of your feeds, b
 inbox-accept-the-link = Accept the Link
 inbox-send-again = Send Again
 inbox-send-the-request = Send the Request
+inbox-no-link-waits-for-your = No link waits for your side.
+inbox-asked-by-on = Asked by { $way } on { $time }
+inbox-confirmed-on = Confirmed on { $time }
+inbox-accept-all = Accept All { $count }…
+inbox-declined = Declined: { $count }
+inbox-confirmed-count = Confirmed: { $count }
+inbox-accept-links =
+    { $count ->
+        [one] Accept { $count } Link
+       *[other] Accept { $count } Links
+    }
+inbox-review-in-feeds =
+    { $count ->
+        [one] Review in { $count } Feed
+       *[other] Review in { $count } Feeds
+    }
+inbox-sent-on-you-can-send = Sent on { $sent }. You can send again on { $again }.
 
 ## inboxpage.js
 
@@ -2138,6 +2300,15 @@ inboxpage-sending = Sending…
 inboxpage-open-an-email = Open an Email
 inboxpage-open-the-website = Open the Website
 inboxpage-studio-found-no-contact = Studio found no email and no website of the owner.
+inboxpage-studio-read-it-at = Studio read it at { $time }.
+inboxpage-last-read = Last read: { $time }
+# The two words in <strong> are the texts of the buttons Accept and Decline.
+inboxpage-accept-writes-the-link-back = <strong>Accept</strong> writes the link back after Review. <strong>Decline</strong> writes nothing. No payment changes.
+inboxpage-roles-for = Roles for { $title }
+inboxpage-review-title = Review: { $title }
+inboxpage-ask-title-to-confirm = Ask { $title } to Confirm
+inboxpage-from-sender = From { $page } ({ $sender })
+inboxpage-to-receiver = To { $receiver }
 
 ## live.js
 
@@ -2536,7 +2707,6 @@ outsidecheck-public-feed-differs = Public feed differs
 outsidecheck-a-different-studio-moved-this = A different Studio moved this feed.
 outsidecheck-new-address = New address
 outsidecheck-the-old-address-has-a = The old address has a pointer file.
-outsidecheck-keep-my-draft = Keep My Draft
 outsidecheck-written-by-an-unknown-app = Written by an unknown app
 outsidecheck-a-connected-file-host-gives = A connected file host gives the address of this feed. Use it to edit the feed here.
 outsidecheck-use-this-file-host = Use This File Host
@@ -2557,7 +2727,64 @@ outsidecheck-untitled-feed = Untitled feed
 outsidecheck-changes-not-written = Changes not written
 outsidecheck-checking = Checking
 outsidecheck-not-checked = Not checked
-outsidecheck-open-the-release-and-examine = Open the release and examine its address.
+outsidecheck-address-difference =
+    { $cause ->
+        [different_files] The two addresses give different files. Open the release and examine its address.
+        [read_failed] Studio could not read { $address }. Open the release and examine its address.
+       *[other] Open the release and examine its address.
+    }
+outsidecheck-check-for-outside-changes = Check for outside changes
+outsidecheck-when-a-page-opens-studio = When a page opens, Studio reads the public address of the feed, and a feed page also asks Music Index. The file hosts and Music Index can see these requests. Studio writes nothing because of this check.
+outsidecheck-no-date = no date
+outsidecheck-the-public-feed-is =
+    { $direction ->
+        [newer] The public feed is newer than the copy in Studio.
+        [older] The public feed is older than the copy in Studio.
+       *[differs] The public feed is different from the copy in Studio.
+    }
+outsidecheck-you-have-edits = You have edits that are not written.
+outsidecheck-public-and-studio-dates = Public feed: { $public }. Copy in Studio: { $studio }.
+# `$writer` is the name of the app that wrote the feed.
+outsidecheck-written-by =
+    { $dated ->
+        [yes] Written by { $writer } on { $date }
+       *[no] Written by { $writer }
+    }
+# `$writer` and `$current` are version numbers of Studio.
+outsidecheck-a-newer-studio-wrote-this = A newer Studio wrote this feed ({ $writer }). This Studio is { $current }. A write from here can use older rules.
+outsidecheck-count-releases =
+    { $count ->
+        [one] { $count } release
+       *[other] { $count } releases
+    }
+outsidecheck-count-playlists =
+    { $count ->
+        [one] { $count } playlist
+       *[other] { $count } playlists
+    }
+outsidecheck-count-podcasts =
+    { $count ->
+        [one] { $count } podcast
+       *[other] { $count } podcasts
+    }
+outsidecheck-count-person-feeds =
+    { $count ->
+        [one] { $count } person feed
+       *[other] { $count } person feeds
+    }
+outsidecheck-count-pages =
+    { $count ->
+        [one] { $count } page
+       *[other] { $count } pages
+    }
+# `$feeds` is a list of counts, such as "2 releases and 1 page".
+outsidecheck-changed-outside-studio-and-here = { $feeds } changed outside Studio and here. Select the values to keep.
+outsidecheck-you-moved-this-feed-at = You moved this feed at { $time }. Music Index reads the new address after it gets the podping.
+outsidecheck-studio-asks-music-index-if = Studio asks Music Index if it has your write of { $time }. This can take a few seconds.
+outsidecheck-music-index-has-your-write = Music Index has your write of { $time }.
+outsidecheck-music-index-has-not-read = Music Index has not read your write of { $time } yet.
+outsidecheck-check-again = Check Again
+outsidecheck-you-wrote-this-feed-at = You wrote this feed at { $time }. Music Index reads it after it gets the podping.
 
 ## pages.js
 
@@ -3834,9 +4061,6 @@ review-removed = Removed
 review-entry = Entry
 review-set-when-the-feed-has = Set when the feed has a public address
 review-live-item = Live item
-review-1-more-change-in-the = 1 more change in the XML
-review-this-list-does-not-show = This list does not show it. Select the detailed view to see each changed line.
-review-this-list-does-not-show-them = This list does not show them. Select the detailed view to see each changed line.
 review-your-edits-stay = Your edits stay
 review-new-from-the-hosted-file = New from the hosted file
 review-both-changed-select-one = Both changed. Select one
@@ -3850,6 +4074,309 @@ review-choose-a-file = Choose a File…
 review-correct-the-fields-with-red = Correct the fields with red text.
 review-each-address-starts-with-https = Each address starts with https:// or http://.
 review-each-nostr-key-starts-with = Each Nostr key starts with npub1.
+review-replaces-the-audio-file-at = Replaces the audio file at the same address: { $path }
+review-the-full-xml-of-the = The full XML of the new feed, as the file host gets it.
+review-studio-replaces-the-generator = Studio replaces the generator "{ $text }". Copy it into the description if you want to keep the credit.
+# `$type` is the label of a server type of a live stream.
+review-use = Use { $type }
+review-time-range = { $start } to { $end }
+# `$time` is one time, or a range of `review-time-range`.
+review-local-time = Local time: { $time }
+review-show-more-lines =
+    { $count ->
+        [one] Show { $count } more line
+       *[other] Show { $count } more lines
+    }
+# The label of a changed field. `$key` is its key in the feed model.
+review-key-word =
+    { $key ->
+        [alternate_enclosures] Alternate files
+        [atom_links] Atom links
+        [author] Author
+        [bitrate] Bitrate
+        [blocks] podcast:block tags
+        [content_links] Content links
+        [default] Default
+        [description] Description
+        [duration] Duration
+        [duration_seconds] Duration
+        [email] Email
+        [enclosure] Audio file
+        [end] End
+        [episode] Episode
+        [explicit] Explicit
+        [field] Field
+        [fundings] Support links
+        [guid] GUID
+        [hidden] Hide from apps
+        [image] Image
+        [images] Images
+        [item] Live item
+        [items] Tracks
+        [itunes_block] itunes:block tag
+        [itunes_episode] itunes:episode tag
+        [keywords] Keywords
+        [language] Language
+        [length] Size
+        [license] License
+        [link] Link
+        [live_items] Live items
+        [live_values] Live payments
+        [locked] Locked
+        [managing_editor] Managing editor
+        [media_type] File type
+        [medium] Medium
+        [method] Method
+        [name] Name
+        [new_feed_url] New feed address
+        [op3] OP3
+        [owner] Owner
+        [persons] Credits
+        [podcast_guid] Podcast GUID
+        [podroll] Recommended music (podroll)
+        [pub_date] Publication date
+        [pub_date_time] Publication date
+        [recipients] Recipients
+        [rel] Relation
+        [remote_items] Remote items
+        [remote_percentage] Remote percentage
+        [remote_start_time] Remote start time
+        [rss_image] RSS image
+        [season] Disc
+        [sources] Sources
+        [start] Start
+        [start_time] Start time
+        [status] Status
+        [suggested] Suggested
+        [time_splits] Time splits
+        [title] Title
+        [transcripts] Transcripts
+        [txts] Text channels
+        [url] Address
+        [value] Value
+        [value_type] Value type
+        [values] Payments
+        [web_master] Webmaster
+        [last_build_date] Build date
+        [generator] Generator
+        [publisher] Artist or label
+        [npub] Nostr key
+        [role] Role
+        [group] Group
+        [href] Website
+        [img] Picture
+        [alt] Description
+        [aspect_ratio] Aspect ratio
+        [width] Width
+        [height] Height
+        [id] ID
+        [identifier] Name
+        [item_guid] Track GUID
+        [custom_key] Custom key
+        [custom_value] Custom value
+        [uri] Address
+        [content_type] File type
+        [protocol] Protocol
+        [label] Label
+        [address] Address
+        [recipient_type] Type
+        [feed_url] Address
+        [feed_guid] Feed GUID
+        [split] Split
+        [fee] Fee
+        [type] Type
+        [purpose] Purpose
+        [text] Text
+       *[other] { $key }
+    }
+# The same word in the middle of a sentence.
+review-key-word-in-sentence =
+    { $key ->
+        [alternate_enclosures] alternate files
+        [atom_links] Atom links
+        [author] author
+        [bitrate] bitrate
+        [blocks] podcast:block tags
+        [content_links] content links
+        [default] default
+        [description] description
+        [duration] duration
+        [duration_seconds] duration
+        [email] email
+        [enclosure] audio file
+        [end] end
+        [episode] episode
+        [explicit] explicit
+        [field] field
+        [fundings] support links
+        [guid] GUID
+        [hidden] hide from apps
+        [image] image
+        [images] images
+        [item] live item
+        [items] tracks
+        [itunes_block] itunes:block tag
+        [itunes_episode] itunes:episode tag
+        [keywords] keywords
+        [language] language
+        [length] size
+        [license] license
+        [link] link
+        [live_items] live items
+        [live_values] live payments
+        [locked] locked
+        [managing_editor] managing editor
+        [media_type] file type
+        [medium] medium
+        [method] method
+        [name] name
+        [new_feed_url] new feed address
+        [op3] OP3
+        [owner] owner
+        [persons] credits
+        [podcast_guid] Podcast GUID
+        [podroll] recommended music (podroll)
+        [pub_date] publication date
+        [pub_date_time] publication date
+        [recipients] recipients
+        [rel] relation
+        [remote_items] remote items
+        [remote_percentage] remote percentage
+        [remote_start_time] remote start time
+        [rss_image] RSS image
+        [season] disc
+        [sources] sources
+        [start] start
+        [start_time] start time
+        [status] status
+        [suggested] suggested
+        [time_splits] time splits
+        [title] title
+        [transcripts] transcripts
+        [txts] text channels
+        [url] address
+        [value] value
+        [value_type] value type
+        [values] payments
+        [web_master] webmaster
+        [last_build_date] build date
+        [generator] generator
+        [publisher] artist or label
+        [npub] Nostr key
+        [role] role
+        [group] group
+        [href] website
+        [img] picture
+        [alt] description
+        [aspect_ratio] aspect ratio
+        [width] width
+        [height] height
+        [id] ID
+        [identifier] name
+        [item_guid] track GUID
+        [custom_key] custom key
+        [custom_value] custom value
+        [uri] address
+        [content_type] file type
+        [protocol] protocol
+        [label] label
+        [address] address
+        [recipient_type] type
+        [feed_url] address
+        [feed_guid] feed GUID
+        [split] split
+        [fee] fee
+        [type] type
+        [purpose] purpose
+        [text] text
+       *[other] { $key }
+    }
+# A label of a field or of a row, then its value.
+review-label-value = { $label }: { $value }
+# A name or a title, then a role or a short key.
+review-text-and-detail = { $text } ({ $detail })
+# `$value` is the thing that a change adds or removes.
+review-change-with-value =
+    { $op ->
+        [added] Added: { $value }
+       *[removed] Removed: { $value }
+    }
+review-old-and-new = { $old } → { $new }
+# The part of a payment that a recipient gets.
+review-share = share { $split }
+# A recipient of a payment. `$amount` is a percentage or a `review-share`.
+review-recipient =
+    { $fee ->
+        [yes] { $address } · { $type } · { $amount } fee
+       *[no] { $address } · { $type } · { $amount }
+    }
+review-at-its-address = { $name }, at its address after the upload
+# A field with no value.
+review-none = none
+# A value that is a text with no characters.
+review-empty = empty
+review-credits-of = Credits · { $name }
+review-track-number = Track { $position }
+# A track with no title.
+review-track-word = Track
+# The count is 3 or more.
+review-entries-get-the =
+    { $noun ->
+        [credits] { $count } credits get the { $word } { $value }
+       *[entries] { $count } entries get the { $word } { $value }
+    }
+# The count is 3 or more.
+review-entries-lose-the =
+    { $noun ->
+        [credits] { $count } credits lose the { $word }
+       *[entries] { $count } entries lose the { $word }
+    }
+review-entry-number = Entry { $number }
+review-more-entries =
+    { $noun ->
+        [credits]
+            { $count ->
+                [one] { $count } more credit
+               *[other] { $count } more credits
+            }
+       *[entries]
+            { $count ->
+                [one] { $count } more entry
+               *[other] { $count } more entries
+            }
+    }
+review-show-the-entries =
+    { $noun ->
+        [credits]
+            { $count ->
+                [one] Show the { $count } credit
+               *[other] Show the { $count } credits
+            }
+       *[entries]
+            { $count ->
+                [one] Show the { $count } entry
+               *[other] Show the { $count } entries
+            }
+    }
+review-more-changes-in-the-xml =
+    { $count ->
+        [one] { $count } more change in the XML
+       *[other] { $count } more changes in the XML
+    }
+review-the-list-hides-changes =
+    { $count ->
+        [one] This list does not show it. Select the detailed view to see each changed line.
+       *[other] This list does not show them. Select the detailed view to see each changed line.
+    }
+review-the-draft-is-the-same = The draft is the same as the hosted file.
+review-the-hosted-file-changed = The hosted file changed outside Studio.
+review-studio-can-apply-your-edits = Studio can apply your edits to the new file. Nothing changes on a file host until you write.
+review-cannot-write-while =
+    { $what ->
+        [address] Studio cannot write while an address is not correct.
+        [key] Studio cannot write while a Nostr key is not correct.
+       *[both] Studio cannot write while an address or a Nostr key is not correct.
+    }
 
 ## rolemoves.js
 
@@ -4418,3 +4945,99 @@ writeresult-remove-from-collection = Remove from Collection
 writeresult-discard-the-draft = Discard the Draft
 writeresult-studio-could-not-discard-the = Studio could not discard the draft.
 writeresult-write-to-the-folder = Write to the Folder
+writeresult-is-written-to = { $title } is written to { $name }.
+writeresult-a-link-is-written-on = A link is written on its two feeds.
+# `$name` is `none` when the reviewed feed has no title.
+writeresult-changes-the-role-of-on =
+    { $name ->
+        [none] Changes the role of this feed on { $title }.
+       *[given] Changes the role of { $reviewed } on { $title }.
+    }
+# `$name` is `none` when the reviewed feed has no title.
+writeresult-changes-the-role-of-the-link =
+    { $name ->
+        [none] Changes the role of the link to this feed on { $title }.
+       *[given] Changes the role of the link to { $target } on { $title }.
+    }
+# `$name` is `none` when the reviewed feed has no title.
+writeresult-adds-as-the-artist-or =
+    { $name ->
+        [none] Adds this feed as the artist or label of { $title }.
+       *[given] Adds { $reviewed } as the artist or label of { $title }.
+    }
+# `$name` is `none` when the reviewed feed has no title.
+writeresult-removes-from-the-artist-or =
+    { $name ->
+        [none] Removes this feed from the artist or label of { $title }.
+       *[given] Removes { $reviewed } from the artist or label of { $title }.
+    }
+# `$name` is `none` when the reviewed feed has no title.
+writeresult-adds-the-link-to-on =
+    { $place ->
+        [artist-page]
+            { $name ->
+                [none] Adds the link to this feed on the artist page.
+               *[given] Adds the link to { $target } on the artist page.
+            }
+       *[feed]
+            { $name ->
+                [none] Adds the link to this feed on { $title }.
+               *[given] Adds the link to { $target } on { $title }.
+            }
+    }
+# `$name` is `none` when the reviewed feed has no title.
+writeresult-removes-the-link-to-from =
+    { $place ->
+        [artist-page]
+            { $name ->
+                [none] Removes the link to this feed from the artist page.
+               *[given] Removes the link to { $target } from the artist page.
+            }
+       *[feed]
+            { $name ->
+                [none] Removes the link to this feed from { $title }.
+               *[given] Removes the link to { $target } from { $title }.
+            }
+    }
+writeresult-also-write = Also write { $title }
+# `$kind` is a code of `typeCode` in writeresult.js. A person feed has the code `person`.
+writeresult-type-word =
+    { $kind ->
+        [release] Release
+        [playlist] Playlist
+        [podcast] Podcast
+        [artist] Artist
+        [label] Label
+        [publisher] Publisher
+        [curator] Curator
+        [producer] Producer
+        [host] Host
+        [author] Author
+        [network] Network
+        [sponsor] Sponsor
+       *[feed] Feed
+    }
+# `$kind` is a code of `typeCode` in writeresult.js. A person feed has the code `person`.
+writeresult-discard-the =
+    Discard the { $kind ->
+        [release] Release
+        [playlist] Playlist
+        [podcast] Podcast
+        [artist] Artist
+        [label] Label
+        [publisher] Publisher
+        [curator] Curator
+        [producer] Producer
+        [host] Host
+        [author] Author
+        [network] Network
+        [sponsor] Sponsor
+       *[feed] Feed
+    }…
+writeresult-studio-could-not-write = Studio could not write { $title }.
+writeresult-upload-number = Upload { $number }
+writeresult-studio-writes-feeds-to-folder =
+    { $count ->
+        [one] Studio writes { $count } feed to a folder
+       *[other] Studio writes { $count } feeds to a folder
+    }

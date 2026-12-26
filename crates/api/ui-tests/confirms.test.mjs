@@ -133,7 +133,7 @@ test('Remove from Collection warns when pending files or host operations cannot 
 });
 
 test('ADR 0285 item 5 confirms the discard of a release that was never written', () => {
-  assert.deepEqual(CONFIRMS.discardFeed('Songs', 'Release'), {
+  assert.deepEqual(CONFIRMS.discardFeed('Songs', 'release'), {
     title: 'Discard “Songs”?',
     text: 'Studio has not written this release. Nothing on the file host changes.',
     action: 'Discard the Release',

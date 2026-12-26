@@ -51,7 +51,7 @@ const settingsHistory = makeHistory();
 import { InboxPage } from './inboxpage.js';
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { addressDifferenceRows, checkingMark, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, reloadChecksIndex, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, conflictFeedView, mergeFeedView, canRefreshFeed, followMoveReview } from './outsidecheck.js';
+import { addressDifferenceRows, checkingMark, OUTSIDE_LIMIT, outsideSettingLabel, outsideSettingHint, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, musicIndexLineEmpty, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, reloadChecksIndex, limiter, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, conflictFeedView, mergeFeedView, canRefreshFeed, followMoveReview } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, closedExportHint, collectionsHint, openingText } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions, displayDate, displayDateTime, clockTime } from './datetime.js';
 import { durationText, readDuration, durationError, unreadDurationHint } from './duration.js';
@@ -7984,10 +7984,10 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged, 
         ${notice.follow && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${follow}>${t('app-follow-the-move')}</button>`}
         ${notice.back && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${moveBack}>${t('app-move-it-back')}</button>`}
         ${notice.difference && html`<button class="button action" type="button" onClick=${openMerge}>${t('app-show-the-difference')}</button>`}
-        ${notice.buttons?.includes('Take the New File') && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${takeNewFile}>${t('app-take-the-new-file')}</button>`}
-        ${notice.buttons?.includes('Show What Changed') && html`<button class="button" type="button" disabled=${busy || sending} onClick=${() => setComparing(feed.id)}>${t('app-show-what-changed')}</button>`}
-        ${notice.buttons?.includes('Merge My Edits…') && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${openMerge}>${t('app-merge-my-edits')}</button>`}
-        ${notice.buttons?.includes('Take the New File, Discard My Edits…') && html`<button class="button" type="button" disabled=${busy || sending} onClick=${takeNewFile}>${t('app-take-the-new-file-discard')}</button>`}
+        ${notice.buttons?.includes('take') && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${takeNewFile}>${t('app-take-the-new-file')}</button>`}
+        ${notice.buttons?.includes('compare') && html`<button class="button" type="button" disabled=${busy || sending} onClick=${() => setComparing(feed.id)}>${t('app-show-what-changed')}</button>`}
+        ${notice.buttons?.includes('merge') && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${openMerge}>${t('app-merge-my-edits')}</button>`}
+        ${notice.buttons?.includes('take_discard') && html`<button class="button" type="button" disabled=${busy || sending} onClick=${takeNewFile}>${t('app-take-the-new-file-discard')}</button>`}
         ${notice.keep && html`<button class="button" type="button" disabled=${busy || sending} onClick=${keep}>${notice.buttons ? t('app-keep-my-draft') : t('app-keep-this-file-host-2')}</button>`}
       </div>
       <${ErrorNotice} error=${error} />
@@ -8036,9 +8036,9 @@ function OutsidePanel({ draft, draftState, changed, causes }) {
   return html`<section class="page-section settings-section">
     <h2>${t('app-outside-changes')}</h2><div class="group settings-group">
     <label class="check"><input id="outside-check" type="checkbox" checked=${enabled} onChange=${(e) => change(e.target.checked)} />
-      ${OUTSIDE_SETTING_LABEL}</label>
-    <${SettingsUndo} pending=${changed('outside')} label=${OUTSIDE_SETTING_LABEL} target="outside-check" onUndo=${() => change(draftState.saved.outside)} />
-    <p class="hint">${OUTSIDE_SETTING_HINT}</p>
+      ${outsideSettingLabel()}</label>
+    <${SettingsUndo} pending=${changed('outside')} label=${outsideSettingLabel()} target="outside-check" onUndo=${() => change(draftState.saved.outside)} />
+    <p class="hint">${outsideSettingHint()}</p>
     ${causes.outside && html`<span class="field-error">${causes.outside}</span>`}
   </div></section>`;
 }

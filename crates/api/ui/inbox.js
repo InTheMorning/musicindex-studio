@@ -3,8 +3,6 @@ import { displayDateTime } from './datetime.js';
 import { linkRoleChoices } from './shell.js';
 import { t } from './text.js';
 
-export const INBOX_EMPTY = 'No link waits for your side.';
-
 // The link kinds of a person feed outside the collection (ADR 0335 item 13).
 const PERSON_KINDS = ['credit_names_person', 'person_lists_release'];
 // Accept of these kinds writes the release. The kind names the missing side.
@@ -30,8 +28,8 @@ export function claimLine(link) {
 }
 
 const askedLine = (link) => (link.requested_at
-  ? `Asked by ${link.requested_way} on ${displayDateTime(link.requested_at * 1000)}` : null);
-const confirmedLine = (link) => `Confirmed on ${displayDateTime(link.confirmed_at * 1000)}`;
+  ? t('inbox-asked-by-on', { way: link.requested_way, time: displayDateTime(link.requested_at * 1000) }) : null);
+const confirmedLine = (link) => t('inbox-confirmed-on', { time: displayDateTime(link.confirmed_at * 1000) });
 
 // The state of the link of a release that a page lists and the collection does
 // not have (ADR 0383 item 73, ADR 0386 item 22). The kind of an Inbox link names
@@ -62,7 +60,7 @@ export function inboxView(data) {
     const accepted = entries.filter((row) => row.accept);
     return { ...group, heading: `${group.title} · ${entries.length}`, rows: entries,
       foldOpen: group.relation === 'stranger', accepted,
-      acceptAll: group.own && entries.length >= 2 ? `Accept All ${accepted.length}…` : null };
+      acceptAll: group.own && entries.length >= 2 ? t('inbox-accept-all', { count: accepted.length }) : null };
   }).filter((group) => group.rows.length > 0);
   const declined = data?.not_shown || [];
   return {
@@ -70,7 +68,7 @@ export function inboxView(data) {
     groups,
     declined,
     // The fold shows only when it has a row (ADR 0356 item 8).
-    declinedTitle: declined.length > 0 ? `Declined: ${declined.length}` : null,
+    declinedTitle: declined.length > 0 ? t('inbox-declined', { count: declined.length }) : null,
     waiting: (data?.waiting_for_them || []).map((link) => ({ ...link, line: claimLine(link),
       asked: askedLine(link),
     })),
@@ -78,15 +76,15 @@ export function inboxView(data) {
     confirmed: (data?.confirmed || []).map((link) => ({ ...link,
       confirmed: confirmedLine(link),
     })),
-    confirmedTitle: `Confirmed: ${(data?.confirmed || []).length}`,
-    empty: rows.length === 0 ? INBOX_EMPTY : null,
+    confirmedTitle: t('inbox-confirmed-count', { count: (data?.confirmed || []).length }),
+    empty: rows.length === 0 ? t('inbox-no-link-waits-for-your') : null,
     checkedAt: data?.checked_at ? displayDateTime(data.checked_at * 1000) : null,
   };
 }
 
 export function acceptSheet(links, all = false) {
   return {
-    title: all ? `Accept ${links.length} Links` : t('inbox-accept-the-link'),
+    title: all ? t('inbox-accept-links', { count: links.length }) : t('inbox-accept-the-link'),
     links: links.map((link) => ({ ...link, choices: linkRoleChoices(link.roles, [], link.roles) })),
   };
 }
@@ -102,7 +100,7 @@ export function reviewFeedCount(links) {
 
 // The primary button of the sheet (ADR 0356 item 12).
 export function reviewLabel(count) {
-  return count === 1 ? 'Review in 1 Feed' : `Review in ${count} Feeds`;
+  return t('inbox-review-in-feeds', { count });
 }
 
 // Only dates and the send time affect this display aid.
@@ -112,6 +110,6 @@ export function nostrSheet(way, now = Date.now() / 1000) {
   const waiting = data.can_send_at != null && now < data.can_send_at;
   return {
     button: waiting ? null : data.requested_at != null ? t('inbox-send-again') : t('inbox-send-the-request'),
-    sent: waiting ? `Sent on ${displayDateTime(data.requested_at * 1000)}. You can send again on ${displayDateTime(data.can_send_at * 1000)}.` : null,
+    sent: waiting ? t('inbox-sent-on-you-can-send', { sent: displayDateTime(data.requested_at * 1000), again: displayDateTime(data.can_send_at * 1000) }) : null,
   };
 }

@@ -1,4 +1,4 @@
-import { isPodcast, roleWord } from './shell.js';
+import { isPodcast } from './shell.js';
 import { feedWord } from './people.js';
 import { t } from './text.js';
 
@@ -9,7 +9,7 @@ export function writeResult(feed, connector, changedPage = null, writtenIds = []
   const result = {
     title: t('writeresult-written'),
     ...(connector.kind === 'local' ? { upload: true } : {}),
-    line: `${feed.title} is written to ${connector.name}.`,
+    line: t('writeresult-is-written-to', { title: feed.title, name: connector.name }),
   };
   const showPage = changedPage && !writtenIds.includes(changedPage.id);
   const withChangedPage = showPage ? { ...result, changedPage } : result;
@@ -34,32 +34,35 @@ export function writeResult(feed, connector, changedPage = null, writtenIds = []
 // page to its diff. `off` is the set of IDs that the user turned off. A page
 // with no loaded diff has no row, because Studio cannot write it without that
 // diff.
-export const ALSO_WRITE_HINT = 'A link is written on its two feeds.';
+export const alsoWriteHint = () => t('writeresult-a-link-is-written-on');
 
 // The text under a row (ADR 0251 item 5). `side` is the side of the row.
 // A page row is in Review of a release, and a release row is in Review of a
 // page.
-function linkNote(page, title, reviewed, viaTitle) {
+// `reviewTitle` is empty when the reviewed feed has no title. The message
+// then says "this feed".
+function linkNote(page, title, reviewTitle, viaTitle) {
+  const reviewed = { title, reviewed: reviewTitle, name: reviewTitle ? 'given' : 'none' };
+  const target = page.via ? viaTitle : reviewTitle;
+  const link = { title, target, name: target ? 'given' : 'none' };
   if (page.change === 'role_changed') {
     return page.side === 'release'
-      ? `Changes the role of ${reviewed} on ${title}.`
-      : `Changes the role of the link to ${page.via ? viaTitle : reviewed} on ${title}.`;
+      ? t('writeresult-changes-the-role-of-on', reviewed)
+      : t('writeresult-changes-the-role-of-the-link', link);
   }
   const added = page.change !== 'removed';
   if (page.side === 'release') {
     return added
-      ? `Adds ${reviewed} as the artist or label of ${title}.`
-      : `Removes ${reviewed} from the artist or label of ${title}.`;
+      ? t('writeresult-adds-as-the-artist-or', reviewed)
+      : t('writeresult-removes-from-the-artist-or', reviewed);
   }
-  const place = page.via ? title : page.artist ? 'the artist page' : title;
-  const target = page.via ? viaTitle : reviewed;
+  const place = !page.via && page.artist ? 'artist-page' : 'feed';
   return added
-    ? `Adds the link to ${target} on ${place}.`
-    : `Removes the link to ${target} from ${place}.`;
+    ? t('writeresult-adds-the-link-to-on', { ...link, place })
+    : t('writeresult-removes-the-link-to-from', { ...link, place });
 }
 
 export function alsoRows(also, diffs, off, reviewTitle) {
-  const reviewed = reviewTitle || 'this feed';
   return (also || [])
     .filter((page) => diffs && diffs[page.id])
     .map((page) => {
@@ -75,8 +78,8 @@ export function alsoRows(also, diffs, off, reviewTitle) {
         diff: diffs[page.id],
         checked: true,
         locked: true,
-        label: `Also write ${title}`,
-        note: linkNote(page, title, reviewed, viaTitle || t('writeresult-untitled-feed')),
+        label: t('writeresult-also-write', { title }),
+        note: linkNote(page, title, reviewTitle, viaTitle || t('writeresult-untitled-feed')),
       };
     });
 }
@@ -90,20 +93,24 @@ export function neverWritten(feed) {
   return feed?.draft_state === 'new';
 }
 
-export function typeWord(feed) {
+// The code of the type of a feed. A message selects its words with the code.
+export function typeCode(feed) {
   const medium = (feed?.medium || '').toLowerCase();
-  if (medium === 'music') return 'Release';
-  if (medium === 'musicl') return 'Playlist';
-  if (isPodcast(feed)) return 'Podcast';
+  if (medium === 'music') return 'release';
+  if (medium === 'musicl') return 'playlist';
+  if (isPodcast(feed)) return 'podcast';
   if (medium === 'publisher') {
     const role = feedWord(feed);
-    return role === 'feed' ? 'Feed' : roleWord(role);
+    return role === 'hosting' ? 'publisher' : role;
   }
-  return 'Feed';
+  return medium === 'person' ? 'person' : 'feed';
 }
 
+// The word of the type where it stands alone.
+export const typeWord = (feed) => t('writeresult-type-word', { kind: typeCode(feed) });
+
 export function removeLabel(feed) {
-  return neverWritten(feed) ? `Discard the ${typeWord(feed)}…` : t('writeresult-remove-from-collection');
+  return neverWritten(feed) ? t('writeresult-discard-the', { kind: typeCode(feed) }) : t('writeresult-remove-from-collection');
 }
 
 export function reviewRemoveLabel(feed) {
@@ -116,7 +123,7 @@ export function discardFailureTitle() {
 
 // The title of the error notice when the write of a page fails.
 export function pageWriteFailed(title) {
-  return `Studio could not write ${title}.`;
+  return t('writeresult-studio-could-not-write', { title });
 }
 
 // Write `before`, the primary feed, and `pages` in sequence.
@@ -172,7 +179,8 @@ export function folderWriteReview(primary, linked = []) {
   const ordered = Array.isArray(primary) ? primary : [...linked.filter((row) => row.side === 'release' && row.checked), primary,
     ...linked.filter((row) => row.side === 'page' && row.checked)];
   const rows = ordered.filter((row) => row.diff?.folder_upload).map((row, index) => ({
-    id: row.id, ...row.diff.folder_upload, label: `Upload ${index + 1}`,
+    id: row.id, ...row.diff.folder_upload, label: t('writeresult-upload-number', { number: String(index + 1) }),
   }));
-  return { rows, text: `Studio writes ${rows.length} ${rows.length === 1 ? 'feed' : 'feeds'} to a folder`, button: t('writeresult-write-to-the-folder') };
+  const text = t('writeresult-studio-writes-feeds-to-folder', { count: rows.length });
+  return { rows, text, button: t('writeresult-write-to-the-folder') };
 }

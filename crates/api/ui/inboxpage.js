@@ -5,7 +5,7 @@ import { useSheet, DraftToolbar, OPEN_REVIEW } from './editor.js';
 import { useDraft } from './draft.js';
 import { PickFold, RowList } from './pickers.js';
 import { inboxView, claimLine, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet } from './inbox.js';
-import { t } from './text.js';
+import { t, tNodes } from './text.js';
 import { pageError } from './errors.js';
 
 // The type line of a row. A claim has a hollow dot and the help text of its
@@ -72,7 +72,7 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
     </div>
     ${!hidden && html`<div class=${`inbox-proof ${link.relation === 'stranger' ? 'warning' : ''}`}>
       <${Icon} name=${link.relation === 'stranger' ? 'alert' : 'check'} />
-      <span>${link.proof} ${view.checkedAt && `Studio read it at ${view.checkedAt}.`} ${' '}
+      <span>${link.proof} ${view.checkedAt && t('inboxpage-studio-read-it-at', { time: view.checkedAt })} ${' '}
       ${(link.key.kind === 'page_lists_release' ? link.release.url : link.page.url) && html`<a
         href=${link.key.kind === 'page_lists_release' ? link.release.url : link.page.url}
         target="_blank" rel="noopener noreferrer">${t('inboxpage-open-their-feed')}</a>`}</span>
@@ -88,7 +88,7 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
     <${Bar}><span class="bar-title">${t('inboxpage-inbox')}</span><button class="button" type="button" disabled=${action.busy} onClick=${() => action.run(onRefresh)}>${t('inboxpage-refresh')}</button><//>
     <section class="section">
       <${ErrorNotice} error=${error || action.error || (data?.error ? Object.assign(new Error(data.error), { code: 'index_unreachable' }) : null)} />
-      ${view.checkedAt && html`<p class="hint">Last read: ${view.checkedAt}</p>`}
+      ${view.checkedAt && html`<p class="hint">${t('inboxpage-last-read', { time: view.checkedAt })}</p>`}
       ${data === null && !error && html`<p class="empty" role="status">${t('inboxpage-studio-reads-the-inbox')}</p>`}
       <section class="page-section"><h2>${t('inboxpage-to-confirm')}</h2>
         ${data !== null && view.empty && html`<p class="empty">${view.empty}</p>`}
@@ -98,7 +98,7 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
               onClick=${() => setAccepting(acceptSheet(group.accepted, true))}>${group.acceptAll}</button>`}
           </div>
           <p class="hint">${group.lead} ${group.warning && html`<strong>${group.warning}</strong>`}
-            ${group.own && html`<span><strong>${t('inboxpage-accept')}</strong> writes the link back after Review. <strong>${t('inboxpage-decline')}</strong> writes nothing. No payment changes.</span>`}</p>
+            ${group.own && html`<span>${tNodes('inboxpage-accept-writes-the-link-back', { strong: (words) => html`<strong>${words}</strong>` })}</span>`}</p>
           <${RowList} selector=":scope > .inbox-row button">${group.rows.map((link) => row(link, false, group.foldOpen))}<//>
         </section>`)}
       </section>
@@ -133,7 +133,7 @@ function AcceptLinksSheet({ sheet, onAccept, onClose }) {
           <div class="inbox-side"><span class="eyebrow">${t('inboxpage-their-feed-already-written')}</span><span>${link.sentence}</span></div>
           <div class="inbox-side"><span class="eyebrow">${t('inboxpage-your-feed-after-accept')}</span><span>${link.your_side}</span></div>
         </div>
-        ${link.choices.length > 0 && html`<div class="role-choices" role="group" aria-label=${`Roles for ${link.release.title}`}>
+        ${link.choices.length > 0 && html`<div class="role-choices" role="group" aria-label=${t('inboxpage-roles-for', { title: link.release.title })}>
           ${link.choices.map((choice) => html`<label class="check" key=${choice.role}><input type="checkbox" checked=${choice.checked} disabled=${action.busy}
             onChange=${(event) => {
               const checked = event.target.checked;
@@ -159,7 +159,7 @@ function InboxReview({ id, feeds, connectors, onChanged, go, onClose }) {
     if (draft.status !== 'saved' || opened.current) return;
     window.dispatchEvent(new CustomEvent(OPEN_REVIEW, { detail: { feedId: id, opened: () => { opened.current = true; } } }));
   }, [id, draft.status]);
-  return html`<section class="section"><h2>Review: ${feed?.title}</h2>
+  return html`<section class="section"><h2>${t('inboxpage-review-title', { title: feed?.title ?? '' })}</h2>
     <${ErrorNotice} error=${draft.error} />
     <${DraftToolbar} feed=${feed} feedId=${id} feedConnectorId=${feed?.connector_id} draft=${draft} feeds=${feeds} connectors=${connectors}
       onWritten=${onChanged} onListChanged=${onChanged} onOpsChanged=${draft.load} onOpsCleared=${draft.load} onOpenHosts=${() => go({ name: 'hosts' })} go=${go} onReviewClose=${onClose} />
@@ -178,7 +178,7 @@ function AskConfirmSheet({ contact, onRequested, onSend, onClose }) {
   const close = () => { if (!action.busy) ref.current.close(); };
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="ask-confirm-title" onClose=${onClose}
     onCancel=${(event) => { if (action.busy) event.preventDefault(); }}>
-    <header><h2 id="ask-confirm-title">Ask ${contact.title} to Confirm</h2>
+    <header><h2 id="ask-confirm-title">${t('inboxpage-ask-title-to-confirm', { title: contact.title })}</h2>
       <button class="button quiet icon-button" type="button" aria-label=${t('inboxpage-close')} disabled=${action.busy} onClick=${close}>✕</button></header>
     <div class="body">
       <p>${contact.sentence}</p>
@@ -188,8 +188,8 @@ function AskConfirmSheet({ contact, onRequested, onSend, onClose }) {
       </select></label>
       ${contact.nostr_reason && html`<p class="hint">${contact.nostr_reason}</p>`}
       <${ErrorNotice} error=${action.error} />
-      ${selected === 'nostr' && html`<p>From ${way.nostr.sender_page} (${way.nostr.sender})</p>
-        <p>To ${way.nostr.receiver}</p>`}
+      ${selected === 'nostr' && html`<p>${t('inboxpage-from-sender', { page: way.nostr.sender_page, sender: way.nostr.sender })}</p>
+        <p>${t('inboxpage-to-receiver', { receiver: way.nostr.receiver })}</p>`}
       ${way.address && html`<p data-fit-allow-break>${way.address}</p>`}
       ${selected === 'music_index'
         ? html`<p>${t('inboxpage-their-inbox-shows-this-link')}</p>`

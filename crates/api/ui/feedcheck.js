@@ -9,20 +9,20 @@ import { isRelease } from './shell.js';
 import { t } from './text.js';
 
 // The text of a page with no finding (item 21).
-export const CHECK_NONE = 'Studio found no problem in this feed.';
+export const checkNone = () => t('feedcheck-studio-found-no-problem');
 
 // The text of a read-only feed (item 20). The feed has no file host, so no
 // repair can reach a file.
-export const CHECK_READ_ONLY = 'This feed has no file host, so Studio shows the findings and does not repair them.';
+export const checkReadOnly = () => t('feedcheck-this-feed-has-no-file-host');
 
 // The text of a feed with a show grant (item 20, ADR 0303 item 51).
-export const CHECK_GRANT = 'This feed has a feed grant. Studio refuses a granted change while the draft has changes. A repair adds a change to the draft.';
+export const checkGrant = () => t('feedcheck-this-feed-has-a-feed-grant');
 
 // The notice of an address that a read did not reach (item 16).
-export const CHECK_UNREADABLE = 'Studio could not read this address.';
+export const checkUnreadable = () => t('feedcheck-studio-could-not-read-this');
 
 // The text of the page before the first answer.
-export const CHECK_READING = 'Studio is reading the addresses of this feed.';
+export const checkReading = () => t('feedcheck-studio-is-reading-the-addresses');
 
 const LEVELS = { get stop() { return t('feedcheck-stops-the-write'); }, get warning() { return t('feedcheck-warning'); }, get notice() { return t('feedcheck-notice'); }, get question() { return t('feedcheck-question'); } };
 
@@ -125,7 +125,7 @@ export function pageRefusalView(reason, selected = false, noRoleTitle = null, ca
     button: makePage ? t('feedcheck-make-an-artist-page') : t('feedcheck-link-and-continue'), menu: !makePage, linkDisabled: !makePage && !selected,
     newChoice: t('feedcheck-new-artist-page'),
     noRole: noRoleTitle ? {
-      line: `The link to ${noRoleTitle} has no role.`,
+      line: t('feedcheck-the-link-has-no-role', { title: noRoleTitle }),
       button: REPAIRS.make_it_the_artist_link,
     } : null,
   };
@@ -135,7 +135,7 @@ export function pageRefusalView(reason, selected = false, noRoleTitle = null, ca
 export function indexWarningView(reason, title) {
   if (reason !== 'no_tracks_or_payment_split') return null;
   return {
-    title: `Music Index does not list ${title || 'Untitled feed'}: it has no track and no payment split.`,
+    title: t('feedcheck-music-index-does-not-list', { titled: title ? 'yes' : 'no', title: title || '' }),
     text: t('feedcheck-add-a-track-or-a'),
   };
 }
@@ -152,11 +152,11 @@ export function linkedRefusalView(row) {
   const text = {
     no_artist_page: {
       line: t('feedcheck-a-release-needs-an-artist'), label: t('feedcheck-artist-page'),
-      title: `${row.title} has no other artist page.`,
+      title: t('feedcheck-has-no-other-artist-page', { title: row.title }),
     },
     no_publisher_page: {
       line: t('feedcheck-a-release-needs-a-page'), label: t('feedcheck-page'),
-      title: `${row.title} has no other artist, label or publisher page.`,
+      title: t('feedcheck-has-no-other-page', { title: row.title }),
     },
   }[row.refusal];
   if (!text) return null;
@@ -164,7 +164,7 @@ export function linkedRefusalView(row) {
     ...text, placeholder: t('feedcheck-select-a-page'), menu: true,
     newChoice: t('feedcheck-new-artist-page'),
     link: t('feedcheck-link-and-continue'), keep: t('feedcheck-keep-the-release'),
-    write: `Link a page to ${row.title} first.`,
+    write: t('feedcheck-link-a-page-to-first', { title: row.title }),
   };
 }
 
@@ -176,32 +176,30 @@ export function guidChangeView(change, typed = '') {
   const copy = {
     feed: {
       title: t('feedcheck-this-write-changes-the-guid'),
-      lines: [`Payments from other music feeds that name ${change.known} stop.`, t('feedcheck-apps-can-show-the-feed')],
+      lines: [t('feedcheck-payments-from-other-feeds-stop', { guid: change.known }), t('feedcheck-apps-can-show-the-feed')],
       keep: t('feedcheck-keep-the-old-guid'),
     },
     replaced_file: {
       title: t('feedcheck-this-move-replaces-a-file'),
-      lines: [`The address served the GUID ${change.known}. It then serves ${change.new}.`, `Payments that name ${change.known} stop.`],
+      lines: [t('feedcheck-the-address-served-the-guid', { known: change.known, new: change.new }), t('feedcheck-payments-that-name-stop', { guid: change.known })],
     },
     index_address: {
       title: t('feedcheck-music-index-has-a-different'),
-      lines: [`Music Index holds ${change.known} at this address. This feed has ${change.new}.`, `Payments that name ${change.known} stop.`],
+      lines: [t('feedcheck-music-index-holds-at-this-address', { known: change.known, new: change.new }), t('feedcheck-payments-that-name-stop', { guid: change.known })],
     },
   }[change.kind || 'feed'];
   return {
     title: copy.title,
-    ...(change.kind === 'feed' || !change.kind ? { guids: `Known: ${change.known} → New: ${change.new}` } : {}),
+    ...(change.kind === 'feed' || !change.kind ? { guids: t('feedcheck-known-and-new-guid', { known: change.known, new: change.new }) } : {}),
     lines: copy.lines,
     ...(copy.keep ? { keep: copy.keep } : {}),
-    prompt: `Type ${expected} to change the GUID`,
+    prompt: t('feedcheck-type-to-change-the-guid', { word: expected }),
     confirmed: String(typed).trim() === expected,
   };
 }
 
 // The write line of the address panel (ADR 0245 item 7).
-export const ADDRESS_WRITE_LINE = 'Repair these addresses first.';
-
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export const addressWriteLine = () => t('feedcheck-repair-these-addresses-first');
 
 // The address panel of a review (ADR 0245 items 6 and 7). `feeds` lists
 // `{ feedId, title, check }` for each feed of the review. `check` is the
@@ -233,9 +231,9 @@ export function addressPanelView(feeds) {
   if (shown.length === 0) return null;
   const n = shown.length;
   return {
-    title: n === 1 ? '1 feed has addresses that are not full' : `${n} feeds have addresses that are not full`,
-    button: `Add https:// in ${plural(n, 'Feed', 'Feeds')}`,
-    write: ADDRESS_WRITE_LINE,
+    title: t('feedcheck-addresses-that-are-not-full', { count: n }),
+    button: t('feedcheck-add-https-in-feeds', { count: n }),
+    write: addressWriteLine(),
     feeds: shown,
     rows: shown.flatMap((feed) => feed.rows),
   };
@@ -272,13 +270,18 @@ export function peoplePanelView(answer, titleOf = () => '') {
       name: person.name,
       entries,
       feedIds: entries.map((entry) => entry.feedId),
-      button: `Use the People Values in ${plural(entries.length, 'Feed', 'Feeds')}`,
+      button: t('feedcheck-use-the-people-values-in', { count: entries.length }),
     };
   }).filter(Boolean);
   if (groups.length === 0) return null;
   const n = new Set(groups.flatMap((group) => group.feedIds)).size;
-  return { title: n === 1 ? '1 feed differs from People' : `${n} feeds differ from People`, groups };
+  return { title: t('feedcheck-feeds-that-differ-from-people', { count: n }), groups };
 }
+
+const PROPOSAL_COUNTS = {
+  key: (count) => t('feedcheck-count-keys', { count }),
+  website: (count) => t('feedcheck-count-websites', { count }),
+};
 
 // The People proposals for a review (ADR 0280 item 3).
 export function proposalsPanelView(answer) {
@@ -289,7 +292,7 @@ export function proposalsPanelView(answer) {
       counts.set(kind, (counts.get(kind) || 0) + 1);
     }
     const summary = ['key', 'website'].filter((kind) => counts.has(kind))
-      .map((kind) => `${counts.get(kind)} ${counts.get(kind) === 1 ? kind : `${kind}s`}`).join(', ');
+      .map((kind) => PROPOSAL_COUNTS[kind](counts.get(kind))).join(', ');
     return summary ? { personId: person.person_id, name: person.name, summary, button: t('feedcheck-use-all') } : null;
   }).filter(Boolean);
   return groups.length ? { title: t('feedcheck-from-people'), groups } : null;
@@ -312,9 +315,9 @@ export function feedCheckRow(check, { failed = false, release = false, reading =
   if (reading || (!check && !failed)) return { mark: 'none', symbol: '–', text: t('feedcheck-checking'), show: false };
   if (failed) return { mark: 'none', symbol: '–', text: t('feedcheck-not-checked'), show: opened };
   const count = checkCount(check, { release });
-  if (count > 0) return { mark: 'cross', symbol: '×', text: `${count} ${count === 1 ? 'finding' : 'findings'}`, show: true };
+  if (count > 0) return { mark: 'cross', symbol: '×', text: t('feedcheck-count-findings', { count }), show: true };
   const unread = unreadableRows(check).length;
-  if (unread > 0) return { mark: 'none', symbol: '–', text: `${unread} ${unread === 1 ? 'address' : 'addresses'} not read`, show: true };
+  if (unread > 0) return { mark: 'none', symbol: '–', text: t('feedcheck-count-addresses-not-read', { count: unread }), show: true };
   return { mark: 'check', symbol: '✓', text: t('feedcheck-no-problem'), show: false };
 }
 
@@ -322,7 +325,7 @@ export function feedCheckRow(check, { failed = false, release = false, reading =
 // full text for a screen reader, because the line with no finding shows only
 // the mark and "Feed check".
 export function narrowFeedCheckLine(row) {
-  const name = `Feed check · ${row.text}`;
+  const name = t('feedcheck-feed-check-with-state', { text: row.text });
   return {
     mark: row.mark,
     symbol: row.symbol,
@@ -346,7 +349,7 @@ export function releaseChecklist(check, { failed = false, deleted = false, readi
   const rows = [
     { label: t('feedcheck-tracks'), finding: first('no_tracks') },
     { label: t('feedcheck-cover-image'), finding: first('no_cover') },
-    { label: noAudio > 1 ? `${noAudio} tracks have no audio file` : t('feedcheck-audio-file-of-each-track'), finding: first('no_audio_file') },
+    { label: noAudio > 1 ? t('feedcheck-tracks-have-no-audio-file', { count: noAudio }) : t('feedcheck-audio-file-of-each-track'), finding: first('no_audio_file') },
     { label: t('feedcheck-payment-recipient'), finding: first('no_recipient') },
     { label: t('feedcheck-artist-page'), finding: first('no_artist_page') },
   ].map(({ label, finding }, index) => {
@@ -366,18 +369,19 @@ export function releaseChecklist(check, { failed = false, deleted = false, readi
   // The title counts the rows with a cross, not the findings: three tracks
   // with no audio file are one thing that the release needs.
   const count = rows.filter((row) => row.mark === 'cross').length;
-  const title = deleted ? t('feedcheck-the-feed-file-is-deleted')
-    : !check ? (failed && !reading ? t('feedcheck-studio-could-not-check-this') : t('feedcheck-checking-this-release')) : count === 0 ? t('feedcheck-this-release-has-each-thing') : `This release needs ${count} ${count === 1 ? 'thing' : 'things'}`;
+  // The closed line of a narrow page has the title with no period at its end.
+  const [title, lineTitle] = ['title', 'line'].map((form) => (deleted ? t('feedcheck-the-feed-file-is-deleted', { form })
+    : !check ? (failed && !reading ? t('feedcheck-studio-could-not-check-this', { form }) : t('feedcheck-checking-this-release'))
+      : count === 0 ? t('feedcheck-this-release-has-each-thing', { form }) : t('feedcheck-this-release-needs', { count })));
   const feed = deleted ? { mark: 'none', symbol: '–', text: t('feedcheck-not-checked'), show: false }
     : feedCheckRow(check, { failed, release: true, reading, opened });
-  return { title, rows, feed };
+  return { title, lineTitle, rows, feed };
 }
 
 // The closed line of the list of a narrow release page (ADR 0326 items 47 and 79).
 // Its mark is the worst mark of the six rows: a cross, then "–", then the check mark.
-export function narrowReleaseChecklistLine({ title, rows, feed }) {
-  const text = title.replace(/\.$/, '');
-  const detail = feed.show ? `Feed check: ${feed.text}` : null;
+export function narrowReleaseChecklistLine({ lineTitle: text, rows, feed }) {
+  const detail = feed.show ? t('feedcheck-feed-check-detail', { text: feed.text }) : null;
   const line = { text, detail, name: detail ? `${text} · ${detail}` : text };
   const marks = [...rows, feed].map((row) => row.mark);
   if (marks.includes('cross')) return { mark: 'cross', symbol: '×', ...line };
@@ -398,6 +402,10 @@ export function repairLabel(repair) {
   return REPAIRS[repair] || null;
 }
 
+// The button of **Put Back** names the short form of the known GUID, when the
+// core gives it.
+const putBackLabel = (guid) => (guid ? t('feedcheck-put-back-guid', { guid }) : REPAIRS.put_back_guid);
+
 // The key of a finding. The repair route finds the finding by its kind, its
 // entry, its address and its field path (ADR 0245 item 2).
 export function findingKey(finding) {
@@ -417,7 +425,7 @@ export function checkRows(check, { release = false } = {}) {
     if (finding.kind === 'unlisted_by_page') return {
       key: findingKey(finding), level: LEVELS[finding.level] || finding.level,
       warning: false, title: finding.title, reason: finding.reason,
-      button: check.read_only ? null : `Write ${finding.page_title}…`, action: check.read_only ? null : 'write-page', pageId: finding.page_id,
+      button: check.read_only ? null : t('feedcheck-write', { title: finding.page_title }), action: check.read_only ? null : 'write-page', pageId: finding.page_id,
     };
     if (finding.kind === 'copy_other_recipients') return {
       key: findingKey(finding), level: LEVELS[finding.level] || finding.level,
@@ -433,14 +441,14 @@ export function checkRows(check, { release = false } = {}) {
     // (ADR 0304 item 10).
     const dateRepair = finding.repair;
     const label = dateRepair === 'put_back_guid'
-      ? `${REPAIRS.put_back_guid} ${finding.known_short || ''}`.trim()
+      ? putBackLabel(finding.known_short)
       : dateRepair === 'use_the_guid_of' && finding.target_title
-      ? `Use the GUID of ${finding.target_title}`
+      ? t('feedcheck-use-the-guid-of', { title: finding.target_title })
       : repairLabel(dateRepair);
     const action = label ? ACTIONS[dateRepair] : null;
     const usable = action && !(action === 'open-track' && !finding.entry);
     const secondLabel = finding.second_repair === 'put_back_guid'
-      ? `${REPAIRS.put_back_guid} ${finding.known_short || ''}`.trim()
+      ? putBackLabel(finding.known_short)
       : repairLabel(finding.second_repair);
     return {
       finding,
@@ -465,7 +473,10 @@ export function checkRows(check, { release = false } = {}) {
 
 // The text after a read of the durations (ADR 0290 item 4). `result` is
 // `{ read, failed }`.
-export const durationReadText = (result) => `Studio read ${result.read} ${result.read === 1 ? 'duration' : 'durations'}.${result.failed > 0 ? ` ${result.failed} ${result.failed === 1 ? 'file did' : 'files did'} not load.` : ''}`;
+export const durationReadText = (result) => [
+  t('feedcheck-studio-read-durations', { count: result.read }),
+  ...(result.failed > 0 ? [t('feedcheck-files-did-not-load', { count: result.failed })] : []),
+].join(' ');
 
 // Give the row for duration findings and its read result (ADR 0290 items 1 and 4).
 export function durationRow(answer, result = null, feed = null) {
@@ -474,7 +485,7 @@ export function durationRow(answer, result = null, feed = null) {
   if (!entries.length) return null;
   const count = entries.length;
   return {
-    title: count === 1 ? '1 track has no duration' : `${count} tracks have no duration`,
+    title: t('feedcheck-tracks-have-no-duration', { count }),
     button: answer.read_only ? null : t('feedcheck-read-the-durations'),
     entries,
     text: result ? durationReadText(result) : null,
@@ -489,7 +500,7 @@ export function pubDateRow(answer) {
   const count = findings.length;
   const releaseDate = !answer.read_only && answer.release_date;
   return {
-    title: count === 1 ? '1 track has no date' : `${count} tracks have no date`,
+    title: t('feedcheck-tracks-have-no-date', { count }),
     button: releaseDate ? REPAIRS.use_the_release_date : null,
     action: releaseDate ? 'repair' : null,
     body: releaseDate ? { kind: 'no_pub_date', entry: findings[0].entry ?? null, repair: 'use_the_release_date' } : null,
@@ -510,7 +521,7 @@ export function withDurations(model, seconds) {
 // The notices of the addresses that a read did not reach (item 16).
 export function unreadableRows(check) {
   if (!check || !Array.isArray(check.unreadable)) return [];
-  return check.unreadable.map((url) => ({ key: url, level: t('feedcheck-not-read'), title: url, reason: CHECK_UNREADABLE }));
+  return check.unreadable.map((url) => ({ key: url, level: t('feedcheck-not-read'), title: url, reason: checkUnreadable() }));
 }
 
 // The API gives the active feed grants, without a show time limit.
@@ -526,10 +537,10 @@ export function checkTexts(check, { grant = false, release = false } = {}) {
   const unreadable = unreadableRows(check);
   const answered = Boolean(check);
   return {
-    readOnly: answered && check.read_only ? CHECK_READ_ONLY : null,
-    grant: grant && !(answered && check.read_only) ? CHECK_GRANT : null,
-    none: answered && rows.length === 0 && unreadable.length === 0 ? CHECK_NONE : null,
-    reading: !answered ? CHECK_READING : null,
+    readOnly: answered && check.read_only ? checkReadOnly() : null,
+    grant: grant && !(answered && check.read_only) ? checkGrant() : null,
+    none: answered && rows.length === 0 && unreadable.length === 0 ? checkNone() : null,
+    reading: !answered ? checkReading() : null,
   };
 }
 

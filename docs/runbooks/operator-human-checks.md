@@ -9,7 +9,7 @@ When a check passes, record the result in its owner and remove the item here in 
 ## State On 2026-12-21
 
 - On 2026-12-23, the main session deleted the files of the closed tasks. It put each open human check of these tasks in this list.
-- On 2026-12-26, three UI files of the server were equal to the files of the tag `v0.1.0-rc.45`. Thus the server runs rc.45, and Server items 1 to 25 can run now. Items 26 to 28 need rc.46.
+- On 2026-12-27, the UI files of the server were equal to the files of the tag `v0.1.0-rc.46`. Thus the server runs rc.46, and Server items 1 to 28 can run now.
 - On 2026-12-21, a review of the documents added the open checks of tasks 318, 323 to 325, 333, 335, 336, 357 and 358 and of the candidates rc.41 and rc.43. Their owners gave these checks as open, and this list did not have them.
 - On 2026-12-11, the agent compared the older human tests with the current UI and the later records. The section "Older Checks" gives the result. Eight of the older steps needed no person. The agent did them on the same day, and each one passed ([agent checks of the older steps](../reviews/2026-12-11-agent-checks-of-older-steps.md)).
 - On the same day, the agent closed the check of task 308 and the Blossom part of task 310 ([agent checks of tasks 308 and 310](../reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)). The agent also tried Server items 6 to 9 in an iOS simulator. The simulator could not connect to the test server, so these items stay open for the iPhone.

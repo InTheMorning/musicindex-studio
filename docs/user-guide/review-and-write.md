@@ -63,7 +63,11 @@ If Review shows **Examine the Changes**, select it to examine the draft again.
 ## Write to the file host
 
 1. Select **Write to the File Host**.
-   For a file host of the type "Upload it yourself", the button is **Upload It Yourself…**. See [Upload it yourself](hosts.md#upload-it-yourself).
+   A file host of the type "Upload it yourself" can give this button a different label:
+   - **Write to the Folder** shows for a folder on your computer that has a public address.
+   - **Upload It Yourself…** shows for a site that changes file names, and on a server.
+
+   See [Upload it yourself](hosts.md#upload-it-yourself).
 2. Studio writes the feed. Review stays open and shows the result and the public address.
 
 For a new release, Review also shows the changes to its artist page or label page. Studio writes them together. Examine these changes before you write.

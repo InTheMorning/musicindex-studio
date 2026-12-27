@@ -32,7 +32,8 @@ On a server, the vault exists from the sign-up. If it is locked, Studio asks you
    - On a server with no file host, **Try it here (temporary)** is selected at the start. Studio keeps your files for 7 days.
    - For a different type of file host, select its row in the menu labeled "File host". Fill in its fields.
    - If you connected a file host, select it in "Your file hosts". To connect one, select its type in "Add a new one".
-3. Select **Make the Page**. Studio makes the draft of your artist page and opens it.
+3. Select **Make the Page**. For a new folder, Studio first shows a test of the folder. Select **Close**.
+   Studio makes the draft of your artist page and opens it.
 
 ## Start a label page
 
@@ -56,7 +57,7 @@ To write your new pages to the file host, follow these steps.
 
 1. Select **Review** in the toolbar.
 2. Read each change.
-3. Select **Write to the File Host**. For an upload file host, select **Upload It Yourself…** or **Write to the Folder**, as shown.
+3. Select **Write to the File Host**. For a file host of the type "Upload it yourself", the button can be **Write to the Folder** or **Upload It Yourself…**.
 
 The first write of an artist page and of its album goes through **Review**.
 For more about this step, see [Review and write your changes](review-and-write.md).

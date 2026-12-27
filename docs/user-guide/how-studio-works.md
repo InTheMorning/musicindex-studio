@@ -62,7 +62,7 @@ Studio keeps your changes in a draft. Studio saves the draft for you.
 Writing the draft sends the changes to the file host.
 Before you write, you open **Review** and examine each change.
 Then you select **Write to the File Host**.
-For an upload file host, select **Upload It Yourself…** or **Write to the Folder**, as shown.
+For a file host of the type "Upload it yourself", the button can be **Write to the Folder** or **Upload It Yourself…**.
 See [Review and write your changes](review-and-write.md).
 
 Before Studio replaces an existing feed file, it keeps a copy as an earlier version.

@@ -14,10 +14,10 @@ You keep your albums, your artist page and your label page in Studio. You see ea
 1. Download the installer for your computer from the newest release on the [GitHub Releases](https://github.com/InTheMorning/musicindex-studio/releases) page, and open it. On Linux, use the AppImage: make it executable (`chmod +x` and the file name), then open it. The Windows and Linux installers have no code signature. The macOS files of 0.1.0-rc.43 and of each earlier release also have no signature. [Start Music Index Studio](docs/runbooks/install-desktop.md) tells you how to open the app the first time.
 2. On the page "Where Studio keeps your releases", select **Use This Folder**, then **Continue**.
 3. Select **I make music**. Type your artist name, then select **Continue**.
-4. Select "Upload it yourself". Type a name for the file host. Keep "Yes, my site keeps them" and the default folder. Select **Make the Page**. Studio makes your artist page.
+4. Select "Upload it yourself". Type a name for the file host. Keep "Yes, my site keeps them" and the default folder. Select **Make the Page**. Studio shows a test of the folder. Select **Close**, and Studio makes your artist page.
 5. Select **Review**, then **Write to the File Host**. Studio writes your artist page as a feed file in the folder `~/musicindex/pages` on your computer.
 
-This folder is not on the web. To publish your pages, select **Put It Online…** in the notice after the write, or see [Connect a file host](docs/user-guide/hosts.md).
+This folder is not on the web. To publish your pages, close the sheet "Upload it yourself" that opens after the write. Then select **Put It Online…**, or see [Connect a file host](docs/user-guide/hosts.md).
 
 Next, add your first release: see [Start your artist page or label page](docs/user-guide/first-steps.md).
 To start Studio from the source code, see [Start Studio on your computer](docs/user-guide/start-on-desktop.md).

@@ -44,7 +44,7 @@ Fill in the album details and add tracks. See these pages:
 1. Select **Review** in the toolbar.
 2. Check the changes.
 3. Examine each "Also write" entry for a linked page with changes.
-4. Select **Write to the File Host**. For a file host of the type "Upload it yourself", select **Upload It Yourself…**.
+4. Select **Write to the File Host**. For a file host of the type "Upload it yourself", the button can be **Write to the Folder** or **Upload It Yourself…**.
 
 Review includes the new release and linked pages with changes. See [Review and write your changes](review-and-write.md).
 

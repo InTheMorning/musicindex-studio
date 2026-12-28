@@ -97,6 +97,15 @@ test('isNsec is true only for an nsec', () => {
 import { remoteSigner, signerChoice, signerView } from '../ui/signing.js';
 import { shownSource } from './shown.mjs';
 
+test('signAll asks for no more signatures after its sheet closes', async () => {
+  const ev = (id) => ({ id });
+  let open = true;
+  const asked = [];
+  const signer = { signEvent: async (event) => { asked.push(event.id); open = false; return event; } };
+  await signAll([ev('e1'), ev('e2')], signer, null, () => open);
+  assert.deepEqual(asked, ['e1'], 'ADR 0369: a closed Review asks for no signature. Examine isOpen before each event in signAll.');
+});
+
 test('remoteSigner works with signAll and calls the API function for each event', async () => {
   const sent = [];
   const signer = remoteSigner(async (event) => { sent.push(event.id); return { ...event, sig: 's' }; });

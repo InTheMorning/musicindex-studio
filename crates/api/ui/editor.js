@@ -7,7 +7,7 @@ import { uploadSheetModel, folderUploadView, uploadProgress } from './manualuplo
 // items 5 to 10) and its toolbar and sheets (task 014b, ADR 0029). The UI
 // edits the typed model of the draft. Each list entry carries its key, and
 // the draft saves automatically.
-import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, cancelOnEnter, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, fullFileHint, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, mergeTitle, mergeIntro, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice, diffHasWork, sameDraftText } from './review.js';
@@ -1019,7 +1019,13 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
   const addressValue = useRef(null);
   const moveStep = useRef(null);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; addressTurn.current += 1; }, []);
+  // The upload that started in the sheet. The close of the sheet stops it. When
+  // Studio has each part, the sheet stays open until the file is in the field.
+  const sheetUpload = useRef(null);
+  const sheet = useRef(null);
+  const [held, hold] = useHold(sheet);
+  const stopSheetUpload = () => { sheetUpload.current?.abort(); sheetUpload.current = null; };
+  useEffect(() => () => { alive.current = false; addressTurn.current += 1; stopSheetUpload(); }, []);
   const current = (ticket) => alive.current && ticket === addressTurn.current;
   const addressChanged = () => {
     addressTurn.current += 1;
@@ -1153,6 +1159,7 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
   };
   // A file of the list. The sheet closes at once.
   const choose = (file, source) => {
+    stopSheetUpload();
     setOpen(false);
     setDropError(null);
     addressChanged();
@@ -1174,17 +1181,35 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
     setDropError(null);
     setSent(0);
     setSize(file.size);
+    const stop = new AbortController();
+    const fromSheet = open;
+    if (fromSheet) sheetUpload.current = stop;
     const done = await run(async () => {
       if (!(await draft.flush())) return false;
       const place = fieldImportPlace(kind, field, subject, model.items, track);
-      const facts = await sendInParts(feedId, file, { ...uploadOptions(field, subject), place, onProgress: setSent });
-      if (!acceptsFile(field, facts)) {
-        if (!facts.on_host) {
-          api(`/feeds/${feedId}/files?file=${facts.library_file_id}`, { method: 'DELETE' }).catch(() => {});
-        }
+      let staged;
+      try {
+        staged = await sendInParts(feedId, file, { ...uploadOptions(field, subject), stage: true, signal: stop.signal, onProgress: setSent });
+      } catch (problem) {
+        if (stop.signal.aborted) return false;
+        throw problem;
+      }
+      // The browser reports a closed sheet later than it closes the sheet.
+      if (stop.signal.aborted || (fromSheet && !sheet.current?.open)) {
+        removeUploadedFiles(feedId, staged);
+        return false;
+      }
+      // Examine the kind before the import. The library can have the same file
+      // already, and a removal after the import takes that file away.
+      if (!acceptsFile(field, staged)) {
+        removeUploadedFiles(feedId, staged);
         throw pageError(wrongKindText(field), 'wrong_kind');
       }
-      await finish(facts.url, facts, 'computer');
+      const store = async () => {
+        const facts = await finishPartUpload(staged.upload, place);
+        await finish(facts.url, facts, 'computer');
+      };
+      await (fromSheet ? hold(store) : store());
       return true;
     });
     if (done) setOpen(false);
@@ -1209,11 +1234,25 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
     addressOld: () => focusAddress.current, addressTicket: () => addressTurn.current, addressCurrent: current,
     findings: check?.check?.findings || [], onPressFinding,
     findingActionBusy: findingActionBusy || check?.reading || check?.repairing != null, entry: track?.guid,
-    field, kind, open, busy, over, sent, size, errorText, rootProps, areaDrop, choose, upload,
+    field, kind, open, sheet, held, busy, over, sent, size, errorText, rootProps, areaDrop, choose, upload,
     metadataFor, metadataFailed, metadataDone,
+    stopSheetUpload,
     openSheet: () => { setRepairField(null); setDropError(null); setOpen(true); },
-    closeSheet: () => { setOpen(false); setRepairField(null); },
+    closeSheet: () => { stopSheetUpload(); setOpen(false); setRepairField(null); },
   };
+}
+
+// Remove the MP3 file of an upload from the library, and the FLAC file too when
+// the upload has one (ADR 0033 items 1 and 3). A file that was on the host
+// before the upload stays (ADR 0034 item 5).
+function removeUploadedFiles(feedId, facts) {
+  if (facts.upload) {
+    api(`/uploads/${facts.upload}`, { method: 'DELETE' }).catch(() => {});
+    return;
+  }
+  for (const file of [facts, facts.lossless]) {
+    if (file && !file.on_host) api(`/feeds/${feedId}/files?file=${file.library_file_id}`, { method: 'DELETE' }).catch(() => {});
+  }
 }
 
 // The list of a picker source. A `null` path gives an empty list.
@@ -1342,6 +1381,8 @@ function PickerList({ path, kind, byName, onSelect }) {
 function FilePicker({ pick, id = null }) {
   const { feedId, connectors } = useContext(PickerContext);
   const ref = useSheet(pick.open);
+  // The upload of `pick` reads the sheet and holds it.
+  useLayoutEffect(() => { pick.sheet.current = ref.current; });
   const [source, setSource] = useState('release');
   const [hostId, setHostId] = useState(null);
   const list = sources(pick.field, connectors);
@@ -1360,11 +1401,11 @@ function FilePicker({ pick, id = null }) {
     e.stopPropagation();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
   };
-  return html`<dialog ref=${ref} class="sheet" aria-labelledby=${`${inputId}-title`} onClose=${pick.closeSheet}
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby=${`${inputId}-title`} onCancel=${pick.stopSheetUpload} onClose=${pick.closeSheet}
       onDragOver=${stop} onDrop=${stop}>
     <header>
       <h2 id=${`${inputId}-title`}>${title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${pick.held} onClick=${pick.closeSheet}>✕</button>
     </header>
     <div class="body">
       <div class="segmented picker-tabs" role="group" aria-label=${t('editor-where-the-file-comes-from')} onKeyDown=${onSegmentKey}>
@@ -1388,7 +1429,7 @@ function FilePicker({ pick, id = null }) {
       ${pick.errorText && html`<p class="field-error" role="alert">${pick.errorText}</p>`}
     </div>
     <footer>
-      <button class="button" type="button" onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
+      <button class="button" type="button" disabled=${pick.held} onClick=${pick.closeSheet}>${t('editor-cancel')}</button>
     </footer>
   </dialog>`;
 }
@@ -1682,22 +1723,7 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
     sendQueue();
   };
 
-  // Remove the MP3 file of a sent row from the host, and the FLAC file too
-  // when the row has one (ADR 0033 items 1 and 3, task architecture). A
-  // file that the import used from the host already is not a pending
-  // file, so this skips its removal (ADR 0034 item 5).
-  const removeFiles = (facts) => {
-    if (facts.upload) {
-      api(`/uploads/${facts.upload}`, { method: 'DELETE' }).catch(() => {});
-      return;
-    }
-    if (!facts.on_host) {
-      api(`/feeds/${feedId}/files?file=${facts.library_file_id}`, { method: 'DELETE' }).catch(() => {});
-    }
-    if (facts.lossless && !facts.lossless.on_host) {
-      api(`/feeds/${feedId}/files?file=${facts.lossless.library_file_id}`, { method: 'DELETE' }).catch(() => {});
-    }
-  };
+  const removeFiles = (facts) => removeUploadedFiles(feedId, facts);
 
   // Remove a row. When the sheet already sent the file, remove it from the
   // host too ("Cancel", and a row that the user removes", task
@@ -2348,7 +2374,7 @@ export function useSheet(open) {
 // Sign the planned events of a diff with the signer of the user. `choice` is
 // the result of `signerChoice`. With no signer, nothing goes to the host. The
 // review sheet and the write of a change set use this function.
-export async function signPlanned(toSign, choice, onProgress) {
+export async function signPlanned(toSign, choice, onProgress, isOpen) {
   if (toSign.length === 0) return [];
   if (choice.kind === 'differs') throw new SignError('signer_key_differs', signErrorText('signer_key_differs'));
   let signer = window.nostr;
@@ -2356,7 +2382,7 @@ export async function signPlanned(toSign, choice, onProgress) {
     signer = remoteSigner((event) => api('/signer/sign', { method: 'POST', body: { event } }));
   }
   if (!signer) throw new SignError('no_signer', signErrorText('no_signer'));
-  return signAll(toSign, signer, onProgress);
+  return signAll(toSign, signer, onProgress, isOpen);
 }
 
 // The signer choice for the planned events of a diff, with the state of the
@@ -2495,6 +2521,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
     visit.current = open ? {} : null;
     if (open) {
       setResult(null);
+      setProgress(null);
       setFolderWrittenIds([]);
       setAlsoOff(new Set());
       if (!mergeRequest || mergeRequest === seenMerge.current) examine();
@@ -2507,6 +2534,9 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
       setGuidTexts({});
     }
   }, [open]);
+  useEffect(() => () => { visit.current = null; }, []);
+  // The error that ends a write with no message, because its sheet closed.
+  const closedError = () => Object.assign(new Error('closed'), { uploadClosed: true });
   const removeOperation = (operationId) => run(async () => {
     await api(`/feeds/${feedId}/operations/${operationId}`, { method: 'DELETE' });
     onOpsChanged?.();
@@ -2643,7 +2673,8 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
   // not end the sheet of the next feed.
   const endLinkedUpload = (upload) => setLinkedManualUpload((shown) => (shown === upload ? null : shown));
   // The write of one artist page signs its own planned events.
-  const writePage = async (row) => {
+  // `isOpen` tells that Review did not close while the signer worked.
+  const writePage = async (row, isOpen) => {
     const linkedFeed = feeds.find((feed) => feed.id === row.id);
     const linkedHost = (connectors || []).find((connector) => connector.id === linkedFeed?.connector_id);
     if (linkedHost?.kind === 'manual') {
@@ -2660,16 +2691,19 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
     try {
       if (pageSign.length > 0) setProgress({ done: 0, total: pageSign.length });
       const pageChoice = await currentSignerChoice(pageSign);
-      const signed = await signPlanned(pageSign, pageChoice, (done, total) => setProgress({ done, total }));
-      return await api(`/feeds/${row.id}/write`, { method: 'POST', body: { diff_id: row.diff.id, signed_events: signed, confirm_guid_change: guidText(guidTexts, row.id, row.diff.guid_change) } });
+      const signed = await signPlanned(pageSign, pageChoice, (done, total) => { if (isOpen()) setProgress({ done, total }); }, isOpen);
+      if (!isOpen()) throw closedError();
+      return await hold(() => api(`/feeds/${row.id}/write`, { method: 'POST', body: { diff_id: row.diff.id, signed_events: signed, confirm_guid_change: guidText(guidTexts, row.id, row.diff.guid_change) } }));
     } catch (e) {
       if (e.code === 'conflict') mergeIsNecessary(row.id, linkedFeed);
       throw e;
     } finally {
-      setProgress(null);
+      if (isOpen()) setProgress(null);
     }
   };
-  // **Try Again** runs the write with the current checks and confirmations.
+  // **Try Again** runs the write with the current checks and confirmations. The
+  // sheet stays open while Studio writes. While a signer works, the user can
+  // close it, because a signer can give no answer. Then Studio writes nothing more.
   const performWrite = useRef(null);
   const write = () => run(() => performWrite.current());
   // After a conflict, the diff is not against the hosted file. Hide it and
@@ -2685,6 +2719,8 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
   performWrite.current = async () => {
     if (writeBlocked) return;
     setDiscarding(false);
+    const started = visit.current;
+    const isOpen = () => started !== null && visit.current === started && !!ref.current?.open;
     const linkedRows = rowsToWrite(alsoShown);
     const upload = manualHost;
     if ((diff?.newer_writer === true || linkedRows.some((row) => row.diff?.newer_writer === true))
@@ -2699,15 +2735,16 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
         if (e.code === 'conflict') await showConflict(e);
         throw e;
       }
-      if (!feed) throw Object.assign(new Error('closed'), { uploadClosed: true });
+      if (!feed) throw closedError();
       return feed;
     } : async () => {
       let feed;
       let signedEvents = [];
       try {
         if (toSign.length > 0) setProgress({ done: 0, total: toSign.length });
-        signedEvents = await signPlanned(toSign, choice, (done, total) => setProgress({ done, total }));
-        feed = await api(`/feeds/${feedId}/write`, { method: 'POST', body: { diff_id: diff.id, signed_events: signedEvents, confirm_guid_change: guidText(guidTexts, feedId, diff.guid_change) } });
+        signedEvents = await signPlanned(toSign, choice, (done, total) => { if (isOpen()) setProgress({ done, total }); }, isOpen);
+        if (!isOpen()) throw closedError();
+        feed = await hold(() => api(`/feeds/${feedId}/write`, { method: 'POST', body: { diff_id: diff.id, signed_events: signedEvents, confirm_guid_change: guidText(guidTexts, feedId, diff.guid_change) } }));
       } catch (e) {
         if (e.code === 'conflict') await showConflict(e);
         // After an expired plan, the new diff has a new plan.
@@ -2721,7 +2758,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
         if (!hasNip07 && e.code === 'signer_refused') loadRemote();
         throw e;
       } finally {
-        setProgress(null);
+        if (isOpen()) setProgress(null);
       }
       return feed;
     };
@@ -2730,17 +2767,17 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
     let written;
     try {
       written = await writeInOrder({
-        before: beforeRows.map((row) => ({ id: row.id, title: row.title, run: () => writePage(row) })),
+        before: beforeRows.map((row) => ({ id: row.id, title: row.title, run: () => writePage(row, isOpen) })),
         release: writeRelease,
         // An upload by hand gives the release its address only now, and the
         // core puts it into each linked draft (ADR 0293 item 32). That draft
         // then needs its own Review.
         pages: pageRows.map((row) => ({ id: row.id, title: row.title, run: upload ? async () => {
-          const fresh = await api(`/feeds/${row.id}/diff`);
+          const fresh = await hold(() => api(`/feeds/${row.id}/diff`));
           if (fresh.id !== row.diff.id) throw Object.assign(new Error('The page has a new change.'), { code: 'page_needs_review' });
-          return writePage(row);
-        } : () => writePage(row) })),
-        onReleaseWritten: async (written) => {
+          return writePage(row, isOpen);
+        } : () => writePage(row, isOpen) })),
+        onReleaseWritten: (written) => hold(async () => {
           setDiff(null);
           await draft.load();
           onOpsCleared?.();
@@ -2751,15 +2788,16 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
           const newVersion = JSON.stringify(written.last_version) !== JSON.stringify(feed.last_version);
           window.dispatchEvent(new CustomEvent(ANNOUNCE_RELOAD, { detail: { newVersionOf: newVersion ? written.id : null } }));
           window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: written.id } }));
-        },
-        onLinkedWritten: async (linkedFeed) => {
+        }),
+        onLinkedWritten: (linkedFeed) => hold(async () => {
           window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: linkedFeed.id } }));
           await onListChanged?.();
-        },
+        }),
       });
     } catch (e) {
-      // A closed upload sheet is not an error. The session stays.
-      if (e.uploadClosed) return;
+      // A closed upload sheet is not an error. The session stays. An error
+      // that comes after Review closed does not show in a later opening.
+      if (e.uploadClosed || !isOpen()) return;
       const completed = new Set((e.writtenFeeds || []).map((feed) => feed.id));
       const folderIds = folderReview.rows.filter((row) => completed.has(row.id)).map((row) => row.id);
       if (folderIds.length) { setFolderWrittenIds(folderIds); setManualUploadOpen(true); }
@@ -3215,6 +3253,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
 // The tickets let the person keep each file (ADR 0293 items 14 to 22).
 export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feeds = [], onOpen = null, open, onClose, onReview = null, onConflict = null, onWritten, afterWrite = false, checkAtOpen = false, feedIds = [] }) {
   const ref = useSheet(open);
+  const [, hold] = useHold(ref);
   const [view, setView] = useState(null);
   const [addresses, setAddresses] = useState({});
   const [pastedGuidText, setPastedGuidText] = useState('');
@@ -3325,7 +3364,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
   });
   // The sheet stays open while Studio records the write, so that its result
   // goes to this feed.
-  const writeFeed = async (path, address) => {
+  const writeFeed = (path, address) => hold(async () => {
     setBusy(true); setWriting(true); setError(null);
     try {
       const answer = await api(`/feeds/${feedId}/upload-session/feed/${path}`, { method: 'POST', body: {
@@ -3338,7 +3377,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
     }
     catch (problem) { fail(problem); await load().catch(() => {}); }
     finally { setBusy(false); setWriting(false); }
-  };
+  });
   const saveFeed = () => writeFeed('address', addresses.feed || '');
   const useNewAddress = () => writeFeed('new-address', error.details.now);
   // A draft edit or a different approval ended the approval of this sheet. The
@@ -3391,9 +3430,10 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
   const checkUpload = (shown = view) => runApproved(async (isOpen) => {
     if (!shown?.folder_upload) setWriting(true);
     const body = shown?.folder_upload ? {} : { diff_id: shownDiff(shown) };
-    const answers = await Promise.all(sessionIds.map(async (id) => ({
+    const read = () => Promise.all(sessionIds.map(async (id) => ({
       ...await api(`/feeds/${id}/upload-session/check`, { method: 'POST', body }), feed_id: id,
     })));
+    const answers = await (shown?.folder_upload ? read() : hold(read));
     if (!isOpen()) return;
     setChecked({ ...answers[0], rows: answers.flatMap((answer) => answer.rows.map((row) => ({ ...row, feed_id: answer.feed_id }))),
       matched: answers.reduce((sum, answer) => sum + answer.matched, 0), count: answers.reduce((sum, answer) => sum + answer.count, 0) });
@@ -7215,6 +7255,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
   const [durationResult, setDurationResult] = useState(null);
   const [readingDurations, setReadingDurations] = useState(false);
   const sheetRef = useRef(null);
+  const [held, hold] = useHold(sheetRef);
   useEffect(() => {
     if (open && !sheetRef.current?.open) sheetRef.current?.showModal();
   }, [open, nested]);
@@ -7233,7 +7274,10 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
   const busy = check.reading || check.repairing !== null;
   const closeSheet = () => { setNested(null); onClose(); };
   const showNested = (row) => { setCopied(false); setNested(row); };
-  const startDurationRead = async () => {
+  // The sheet stays open during a repair and during the duration read, so that
+  // the user sees the result.
+  const press = (row) => (row.action === 'repair' ? hold(() => onPress(row, showNested)) : onPress(row, showNested));
+  const startDurationRead = () => hold(async () => {
     if (readingDurations || !duration) return;
     setReadingDurations(true);
     try {
@@ -7244,7 +7288,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
     } finally {
       setReadingDurations(false);
     }
-  };
+  });
   const copyReport = (report) => {
     if (navigator.clipboard) navigator.clipboard.writeText(report).then(() => setCopied(true), () => {});
   };
@@ -7265,7 +7309,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
     <footer><button class="button" type="button" onClick=${() => setNested(null)}>${t('editor-feed-check')}</button><button class="button" type="button" onClick=${closeSheet}>${t('editor-close')}</button></footer>
   </dialog>`;
   return html`<dialog ref=${sheetRef} class="sheet" aria-labelledby="feed-check-title" onClose=${closeSheet}>
-    <header><h2 id="feed-check-title">${t('editor-feed-check-of', { title: feed.title || t('editor-untitled-feed') })}</h2><button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${closeSheet}>✕</button></header>
+    <header><h2 id="feed-check-title">${t('editor-feed-check-of', { title: feed.title || t('editor-untitled-feed') })}</h2><button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${closeSheet}>✕</button></header>
     <div class="body">
       ${texts.readOnly && html`<p class="hint">${texts.readOnly}</p>`}
       ${texts.grant && html`<div class="notice" role="status">${texts.grant}</div>`}
@@ -7282,7 +7326,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
         ${pubDate && html`<div class="host-op-row">
           <span class="text"><span class="title">${pubDate.title}</span></span>
           ${pubDate.button && html`<button class="button" type="button" disabled=${busy || actionBusy}
-            onClick=${() => onPress({ ...pubDate, key: 'no_pub_date|release-date' }, showNested)}>${pubDate.button}</button>`}
+            onClick=${() => press({ ...pubDate, key: 'no_pub_date|release-date' })}>${pubDate.button}</button>`}
         </div>`}
       </div>`}
       ${!duration && durationResult && html`<p class="hint" role="status">${durationReadText(durationResult)}</p>`}
@@ -7295,9 +7339,9 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
             ${check.refused && check.refused.key === row.key && html`<span class="sub field-error" role="alert">${check.refused.message}</span>`}
           </span>
           ${row.button && html`<button class="button" type="button" disabled=${busy || actionBusy}
-            onClick=${() => onPress(row, showNested)}>${check.repairing === row.key ? t('editor-working') : row.button}</button>`}
+            onClick=${() => press(row)}>${check.repairing === row.key ? t('editor-working') : row.button}</button>`}
           ${row.secondButton && html`<button class="button" type="button" disabled=${busy || actionBusy}
-            onClick=${() => onPress({ ...row, button: row.secondButton, action: row.secondAction, body: row.secondBody }, showNested)}>${row.secondButton}</button>`}
+            onClick=${() => press({ ...row, button: row.secondButton, action: row.secondAction, body: row.secondBody })}>${row.secondButton}</button>`}
         </div>`)}
         ${unreadable.map((row) => html`<div class="host-op-row" key=${row.key}>
           <span class="kind">${row.level}</span><span class="text"><span class="title mono" data-fit-allow-break>${row.title}</span><span class="sub">${row.reason}</span></span>
@@ -7305,7 +7349,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
       </div>`}
       ${answer?.index_line && html`<p class="hint index-line">${answer.index_line}</p>`}
     </div>
-    <footer><button class="button" type="button" onClick=${closeSheet}>${t('editor-close')}</button><button class="button" type="button" disabled=${busy}
+    <footer><button class="button" type="button" disabled=${held} onClick=${closeSheet}>${t('editor-close')}</button><button class="button" type="button" disabled=${busy}
       onClick=${() => check.readAgain()}>${check.reading ? t('editor-checking') : t('editor-check-again')}</button></footer>
   </dialog>`;
 }

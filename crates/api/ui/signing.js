@@ -35,10 +35,12 @@ export function changeSetEventsToSign(feedIds, diffs, statuses) {
 // the planned event. If the ID is different, the error code is
 // `changed_event`. If the signer refuses or fails, the error code is
 // `signer_refused`. The function gives the signed events in the same sequence.
-export async function signAll(events, signer, onProgress) {
+// When `isOpen()` gives false, the signer gets no more events.
+export async function signAll(events, signer, onProgress, isOpen = () => true) {
   const total = events.length;
   const signed = [];
   for (const event of events) {
+    if (!isOpen()) break;
     let result;
     try {
       result = await signer.signEvent({ ...event });

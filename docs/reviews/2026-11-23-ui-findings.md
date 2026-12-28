@@ -3396,19 +3396,27 @@ the error and the user can close it. A sheet that only reads data can close at e
 
 ### Finding 250: a long operation does not keep its sheet open
 
-Found on 2026-12-28 in the code review of finding 249. Status: open. It needs a decision. No walk examined it.
+Found on 2026-12-28 in the code review of finding 249. Status: corrected on 2026-12-28.
 
-The user can close the sheet while one of these operations runs, and its answer changes the page later:
+The user could close the sheet while one of these operations ran, and its answer changed the page later:
 
 - the write in Review
 - the upload of a file in the file picker
 - the duration read in Feed Check
 - a repair in Feed Check
 
-These operations can take minutes. A sheet that stays open for that time stops all other work, thus the correction of finding
-249 does not fit. The selection of a Nostr key has a related defect: its late reload of the person can remove a later edit.
+Operator choice, 2026-12-28:
 
-Recommendation: let the user close the sheet, and show the result in a notice that does not change the page.
+- Review stays open until the write ends. The user sees the result or the error. While a signer works, the user can close
+  Review, because a signer can give no answer. Studio then writes nothing.
+- Feed Check stays open until the repair or the duration read ends.
+- The user can close the file picker while Studio sends the file. The file then does not go into the field. When Studio
+  has the full file, the picker stays open until the file is in the field.
+- The picker examines the kind of the file before the import. Before this change, it removed the file after the import.
+  That removal could take away an earlier file of the release with the same bytes.
+
+Known limit: two uploads of the same file that start at the same moment, for example in two tabs, can use one upload. If
+the user stops one of them, the other one shows an error. Then the user must select the file again.
 
 ### Finding 251: a second try can make a second person
 
@@ -3418,3 +3426,13 @@ Found on 2026-12-28 in the code review of finding 249. Status: open. No walk exa
 with the error. A second try makes a second person. The code is in `crates/api/ui/peoplepages.js`.
 
 Recommendation: keep the ID of the new person in the sheet, and use it for the second try.
+
+### Finding 252: a new key of a person can remove an edit
+
+Found on 2026-12-28 in the code review of finding 249. Status: open. No walk examined it.
+
+When the user adds a Nostr key to a person, Studio loads the person again after the answer. That load replaces the values
+of the page with the saved values. An edit that the user made before the answer goes away with no message. The code is in
+`addKey` and `act` of `crates/api/ui/peoplepages.js`.
+
+Recommendation: keep the pending edits when Studio loads the person again.

@@ -226,7 +226,7 @@ async function loadTexts() {
 // 018d), goes to the route as-is, with no JSON wrapper and no Content-Type
 // header of this function. The browser sets the Content-Type header of a
 // `Blob` body.
-async function exchange(url, headers, { method = 'GET', body, raw = false }) {
+async function exchange(url, headers, { method = 'GET', body, raw = false, signal }) {
   const isBlob = body instanceof Blob;
   if (body !== undefined && !isBlob) headers['Content-Type'] = 'application/json';
   headers['Accept-Language'] = textLanguage();
@@ -235,6 +235,7 @@ async function exchange(url, headers, { method = 'GET', body, raw = false }) {
     response = await fetch(url, {
       method,
       headers,
+      signal,
       body: body === undefined ? undefined : isBlob ? body : JSON.stringify(body),
     });
   } catch (_) {
@@ -300,24 +301,52 @@ const wait = (milliseconds) => new Promise((resolve) => { setTimeout(resolve, mi
 // a closed page. A failed part is sent again 3 times, after 1, 2 and 4
 // seconds. `onProgress(bytes)` gets the bytes that Studio has, and
 // `onRetry(true)` and `onRetry(false)` tell that a part waits for a new try.
-export async function sendInParts(feedId, file, { replace = false, replaces = null, place = null, stage = false, onProgress = () => {}, onRetry = () => {} } = {}) {
-  const open = await api(`/feeds/${feedId}/uploads`);
-  let upload = findUpload(open.filter((u) => u.replace === replace && (u.replaces || null) === replaces), file.name, file.size);
+// An aborted `signal` stops the upload, removes its parts and gives an error.
+// With `stage`, the result is the facts and the ID of the upload, with no import.
+export async function sendInParts(feedId, file, { replace = false, replaces = null, place = null, stage = false, signal, onProgress = () => {}, onRetry = () => {} } = {}) {
+  const open = await api(`/feeds/${feedId}/uploads`, { signal });
+  let upload = findUpload(open.filter((u) => !sendingUploads.has(u.upload) && u.replace === replace && (u.replaces || null) === replaces), file.name, file.size);
   if (!upload) {
     const started = await api(`/feeds/${feedId}/uploads`, { method: 'POST', body: { name: file.name, size: file.size, replace, replaces } });
     upload = { upload: started.upload, part_size: started.part_size, received: [] };
   }
+  sendingUploads.add(upload.upload);
+  try {
+    await sendMissingParts(upload, file, { signal, onProgress, onRetry });
+  } finally {
+    sendingUploads.delete(upload.upload);
+  }
+  if (stage) {
+    const result = await api(`/uploads/${upload.upload}?facts=true`);
+    return { ...result.facts, upload: upload.upload };
+  }
+  return finishPartUpload(upload.upload, place);
+}
+
+// The uploads that this page sends now. A second upload of the same file does
+// not continue one of them, because the stop of one would stop the two.
+const sendingUploads = new Set();
+
+async function sendMissingParts(upload, file, { signal, onProgress, onRetry }) {
+  const endIfStopped = () => {
+    if (!signal?.aborted) return;
+    // The field does not wait for this answer.
+    api(`/uploads/${upload.upload}`, { method: 'DELETE' }).catch(() => {});
+    signal.throwIfAborted();
+  };
+  endIfStopped();
   let received = upload.received;
   onProgress(receivedBytes(file.size, upload.part_size, received));
   for (const n of missingParts(file.size, upload.part_size, received)) {
     const range = partRange(n, file.size, upload.part_size);
     for (let attempt = 0; ; attempt += 1) {
       try {
-        const state = await api(`/uploads/${upload.upload}/parts/${n}`, { method: 'PUT', body: file.slice(range.start, range.end) });
+        const state = await api(`/uploads/${upload.upload}/parts/${n}`, { method: 'PUT', body: file.slice(range.start, range.end), signal });
         received = state.received;
         onRetry(false);
         break;
       } catch (error) {
+        endIfStopped();
         // A part is sent again only after a failure that a new try can fix.
         if (!canTryAgain(error) || attempt >= RETRY_DELAYS.length) throw error;
         onRetry(true);
@@ -326,11 +355,7 @@ export async function sendInParts(feedId, file, { replace = false, replaces = nu
     }
     onProgress(receivedBytes(file.size, upload.part_size, received));
   }
-  if (stage) {
-    const result = await api(`/uploads/${upload.upload}?facts=true`);
-    return { ...result.facts, upload: upload.upload };
-  }
-  return finishPartUpload(upload.upload, place);
+  endIfStopped();
 }
 
 export function finishPartUpload(upload, place) {
@@ -856,17 +881,21 @@ export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const lastWork = useRef(null);
+  const lastRun = useRef(null);
   const run = useCallback(async (work) => {
     lastWork.current = work;
+    const thisRun = {};
+    lastRun.current = thisRun;
     setBusy(true);
     setError(null);
     try {
       return await work();
     } catch (e) {
-      setError(e);
+      // An old run changes neither the error nor the busy state of a new run.
+      if (lastRun.current === thisRun) setError(e);
       return undefined;
     } finally {
-      setBusy(false);
+      if (lastRun.current === thisRun) setBusy(false);
     }
   }, []);
   const retry = useCallback(() => lastWork.current && run(lastWork.current), [run]);
@@ -890,6 +919,7 @@ export function useHold(ref) {
   const [held, setHeld] = useState(false);
   const hold = useCallback(async (work) => {
     const sheet = ref.current;
+    if (!sheet) return work();
     const stop = (event) => {
       if (event.target.closest('dialog') !== sheet || event.key === 'Tab') return;
       event.preventDefault();
@@ -3544,7 +3574,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // sheet (ADR 0302 items 50 and 75). A repair keeps the sheet open. A button
   // that opens a field, a tab or a page closes the sheet first.
   const pressFinding = (row, showNested) => {
-    if (row.action === 'repair') { check.repair(row); return; }
+    if (row.action === 'repair') return check.repair(row);
     if (row.action === 'choose-file') {
       setCheckOpen(false);
       const finding = row.finding;

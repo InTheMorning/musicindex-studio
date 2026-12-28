@@ -516,7 +516,8 @@ test('missing file Review rows keep the core text and level (ADR 0352)', async (
 
 test('Review keeps the file request in feed navigation (ADR 0352)', () => {
   const source = shownSource('editor.js');
-  const review = source.slice(source.indexOf('function ReviewSheet('), source.indexOf('function ReviewSheet(') + 42000);
+  const start = source.indexOf('function ReviewSheet(');
+  const review = source.slice(start, source.indexOf('\n}\n', start));
   assert.match(review, /go\(\{ name: 'feed', id: feedId, page: 'album', missingFile: row.finding \}\)/);
   assert.doesNotMatch(review, /studio-missing-file/);
 });

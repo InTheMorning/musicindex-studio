@@ -3536,7 +3536,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
 // The versions sheet: the snapshots that each write kept (ADR 0029 item 3).
 // It is the same content as the former Snapshots panel, with no details
 // element: the sheet itself is the one open view.
-export function VersionsSheet({ feedId, draft, open, onClose }) {
+export function VersionsSheet({ feedId, draft, open, onClose, onListChanged }) {
   const ref = useSheet(open);
   const [held, hold] = useHold(ref);
   const [list, setList] = useState(null);
@@ -3554,6 +3554,8 @@ export function VersionsSheet({ feedId, draft, open, onClose }) {
     run(() => hold(async () => {
       await draft.saveFirst();
       draft.show(await api(`/feeds/${feedId}/snapshots/${snapshot.id}/draft`, { method: 'POST' }));
+      // The new draft can remove the change set of the old one (finding 255).
+      await onListChanged?.();
       ref.current.close();
     }));
   };
@@ -3695,7 +3697,7 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
     ${making && html`<${AddFeedRowSheet} open=${ARTIST_PAGE_FORM} connectors=${connectors} feeds=${feeds || []}
       start=${{ title: making.credits ? draft.model?.author || '' : '', role: 'artist' }} onAdded=${madeArtist}
       onConnect=${onOpenHosts} onClose=${() => setMaking(null)} />`}
-    <${VersionsSheet} feedId=${feedId} draft=${draft} open=${open === 'versions'} onClose=${() => setOpen(null)} />
+    <${VersionsSheet} feedId=${feedId} draft=${draft} open=${open === 'versions'} onClose=${() => setOpen(null)} onListChanged=${onListChanged} />
   </div>`;
 }
 

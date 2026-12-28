@@ -3497,24 +3497,26 @@ Recommendation: keep the pending edits when Studio loads the person again.
 
 ### Finding 254: a Catalog change after a part of a write is not in the next write
 
-Found on 2026-12-28 in the code review of finding 247. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of finding 247. Status: corrected on 2026-12-28. A walk examined the Catalog Undo.
 
 A Catalog change set has a release and a page. The write of the release passes and the write of the page fails. If the user
 then changes the release in the Catalog again, the new step joins the same change set. Its row for the release still says
 that Studio wrote the release. The next write of the change set does not include the release. The draft keeps the change.
 The code is in `record_page_move_inner` of `crates/core/src/change_set.rs`.
 
-Recommendation: a new step makes the row of a written feed open again.
+Correction: a new step makes the row of a written feed open again, with the draft from before that step.
+**Discard** of the change set gives back that draft. A change set with a written feed still has no **Undo**.
 
 ### Finding 255: Discard of one draft stops the Catalog Undo of the other feeds
 
-Found on 2026-12-28 in the code review of finding 247. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of finding 247. Status: corrected on 2026-12-28. A walk examined the Catalog Undo.
 
 When the user discards the draft of one feed, Studio marks its change set row as written. Catalog **Undo** then refuses the
 full step with "a written feed cannot use Undo", also for the feeds that still have the change. The code is in
 `discard_draft` of `crates/core/src/pipeline.rs` and `undo_catalog_step` of `crates/core/src/change_set.rs`.
 
-Recommendation: record a discard separately from a write.
+Correction: a discard removes the feed from the change set and does not mark it as written. If the feed was written before
+and changed again, the discard gives back its written state. Studio removes a change set with no feed and no step.
 
 ### Finding 256: two library writes have no safe temporary file
 
@@ -3527,3 +3529,23 @@ Found on 2026-12-28 in the code review of finding 248. Status: open. No walk exa
 
 Recommendation: write a file of the library through the module `temporary_file`. Keep the name of the partial download,
 and record which partial files Studio made.
+
+### Finding 257: an Undo request of a Catalog step does not name its step
+
+Found on 2026-12-28 in the code review of findings 254 and 255. Status: open. No walk examined it.
+
+- **Undo** of a credit line in the editor sends `POST /catalog/undo` with no change set and no step. If a different window made
+  a later Catalog change, Studio reverses that later change. The code is in `crates/api/ui/editor.js`.
+- **Undo** in the Catalog compares the number of steps. A step that a different window removed and replaced gives the same number.
+
+Recommendation: send the change set ID and a unique step ID, and refuse the request when the last step is different.
+
+### Finding 258: the removal of a feed from the collection changes the state of its change set
+
+Found on 2026-12-28 in the code review of findings 254 and 255. Status: open. No walk examined it.
+
+- When the user removes a written feed from the collection, its row goes out of the change set. **Undo** in the Catalog is then
+  available again for the other feeds, although Studio wrote a part of the change.
+- When the user removes the only feed of a Catalog change set, an empty change set stays open.
+
+Recommendation: keep the written state in the change set, and remove a change set that has no feed.

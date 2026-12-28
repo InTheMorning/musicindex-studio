@@ -1007,6 +1007,15 @@ fn write_list_counts_changed_rows_and_uses_the_article_of_the_member_role() {
                 .filter(|row| row.outcome.is_changed())
                 .count()
         );
+        let mut without_target = set.clone();
+        without_target.feeds.retain(|row| row.feed_id != target);
+        assert!(
+            without_target
+                .write_plan(|_| Some("music"))
+                .requires
+                .is_empty(),
+            "Finding 255, ADR 0377 item 70. A release must not wait for a person feed with no row."
+        );
     }
 }
 
@@ -1301,7 +1310,10 @@ fn discard_of_one_release_draft_does_not_keep_the_new_person_feed() {
         pipeline::discard_draft(&studio.collection, release).unwrap();
         studio.collection.delete_draft(release).unwrap();
         let closed = change_set::find_change_set(&studio.collection, set.id).unwrap();
-        assert!(closed.feeds[1].written_at.is_some());
+        assert!(
+            closed.feeds.iter().all(|row| row.feed_id != release),
+            "Finding 255, ADR 0377 item 70. Discard removes the release row."
+        );
         studio.discard(set.id);
         assert!(studio.collection.feed(id).is_err());
         assert!(

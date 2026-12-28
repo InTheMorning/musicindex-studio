@@ -148,7 +148,7 @@ pub fn start_delete_draft_with_selection(
     language: Language,
 ) -> Result<DeleteDraft, PipelineError> {
     if collection.has_draft_feed_delete(id)? {
-        pipeline::discard_draft(collection, id)?;
+        pipeline::clear_draft_operations(collection, id)?;
     } else if collection.draft(id)?.is_some() && pipeline::draft_changed(collection, id)? {
         return Err(PipelineError::new(
             PipelineErrorKind::InvalidOperation,
@@ -214,7 +214,7 @@ pub fn start_delete_draft_with_selection(
         })
     })();
     if started.is_err() {
-        pipeline::discard_draft(collection, id)?;
+        pipeline::clear_draft_operations(collection, id)?;
     }
     started
 }

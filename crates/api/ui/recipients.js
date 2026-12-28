@@ -475,12 +475,14 @@ export function initialStatuses(changeSet) {
 }
 
 // The statuses after the change set is read again, for example after an
-// unlock. A feed that is written stays written. Each other feed takes the
-// status of the new read, so a feed that the vault blocked can be written.
+// unlock. A feed that is written stays written, except when a later Catalog
+// change reopened it (finding 254). Each other feed takes the status of the
+// new read, so a feed that the vault blocked can be written.
 export function refreshedStatuses(statuses, changeSet) {
   const fresh = initialStatuses(changeSet);
+  const reopened = new Set((changeSet.feeds || []).filter((feed) => feed.reopened && feed.written_at == null).map((feed) => String(feed.feed_id)));
   for (const [id, status] of Object.entries(statuses || {})) {
-    if (status.state === 'written') fresh[id] = status;
+    if (status.state === 'written' && !reopened.has(id)) fresh[id] = status;
   }
   return fresh;
 }
@@ -548,7 +550,7 @@ export async function setAfterWrite(set, read) {
 }
 
 export function hasWrittenFeed(changeSet, statuses) {
-  return (changeSet.feeds || []).some((feed) => feed.written_at != null || (statuses[feed.feed_id] || {}).state === 'written');
+  return (changeSet.feeds || []).some((feed) => feed.written_at != null || feed.reopened || (statuses[feed.feed_id] || {}).state === 'written');
 }
 
 // ---- The sheets of a wallet with no person (ADR 0203 items 74 and 77, task 065d) ----

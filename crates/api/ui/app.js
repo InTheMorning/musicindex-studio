@@ -42,7 +42,7 @@ import { CONFIRMS, askSheetOnEscape, confirmButtons, cancelOnEnter } from './con
 import { changeTitle, afterDiscard, changeLine, changeSetView } from './people.js';
 import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, lockStartMenu, SETTING_TABS } from './settingsdraft.js';
 import { changedFieldButton, changeCountLabel, changeCountName } from './changemark.js';
-import { makeHistory, catalogUndoButtons } from './undohistory.js';
+import { makeHistory, catalogUndoButtons, catalogRecordExists, pruneCatalogRecords } from './undohistory.js';
 import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from './undonotice.js';
 
 // The undo history of the Settings draft. It stays when the user opens a
@@ -5202,14 +5202,20 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   // After an unlock, the page reads the change set again, so that the cause
   // goes away and the feeds can be written.
   useEffect(() => {
-    const again = () => api(`/change-sets/${id}`).then(async (loaded) => {
-      setSet(loaded);
-      setStatuses((before) => refreshedStatuses(before, loaded));
-      setDiffs({});
-      await loadProposals(writableIds(loaded));
-      setReviewTick((n) => n + 1);
-      writableIds(loaded).forEach((feedId) => loadDiff(feedId));
-    }, (error) => { if (error.status === 404) go({ name: 'overview' }, { replace: true }); });
+    const again = async (event) => {
+      if (event.detail?.closedChangeSet === id) {
+        go({ name: 'overview' }, { replace: true });
+        return;
+      }
+      return api(`/change-sets/${id}`).then(async (loaded) => {
+        setSet(loaded);
+        setStatuses((before) => refreshedStatuses(before, loaded));
+        setDiffs({});
+        await loadProposals(writableIds(loaded));
+        setReviewTick((n) => n + 1);
+        writableIds(loaded).forEach((feedId) => loadDiff(feedId));
+      }, (error) => { if (error.status === 404) go({ name: 'overview' }, { replace: true }); });
+    };
     window.addEventListener(UNLOCKED, again);
     window.addEventListener(UNDO_COMPLETE, again);
     return () => {
@@ -6600,15 +6606,12 @@ function Shell({ vault, onLock, version }) {
       const catalog = sets.find((set) => set.operation.kind === 'catalog') || null;
       setCatalogSet(catalog);
       setPersonFeedSets(sets.filter((set) => set.open && set.operation.kind === 'link_person_feed'));
-      if (!catalog || catalog.feeds.some((feed) => feed.written_at != null)) {
-        for (const forget of catalogRecords.current) forget();
-        catalogHistory.current.clear();
-      }
+      pruneCatalogRecords(catalogRecords.current, catalog);
       setFeeds(f);
       setConnectors(c);
       setError(null);
       readInbox();
-      return { feeds: f, connectors: c };
+      return { feeds: f, connectors: c, catalog };
     } catch (e) {
       if (!loadOrder.current.isCurrent(request)) return;
       setError(e);
@@ -6774,36 +6777,47 @@ function Shell({ vault, onLock, version }) {
   // Record each Catalog change with no Redo (ADR 0254 item 37).
   const catalogChanged = async (answer) => {
     if (answer.nothing_changes || answer.change_set_id == null) return;
-    await load();
+    const loaded = await load();
     if (draftFeedId !== null) await draft.load(true);
     let pageStep = null;
     let catalogStep = null;
     const pageOwner = draftFeedId !== null ? draft : null;
-    const forget = () => {
-      if (pageStep) pageOwner.forgetOperation(pageStep);
-      if (catalogStep) catalogHistory.current.forgetOperation(catalogStep);
-      catalogRecords.current.delete(forget);
+    const record = {
+      setId: answer.change_set_id,
+      step: answer.change_set.catalog_steps,
+      forget() {
+        if (pageStep) pageOwner.forgetOperation(pageStep);
+        if (catalogStep) catalogHistory.current.forgetOperation(catalogStep);
+        catalogRecords.current.delete(record);
+      },
     };
+    if (!catalogRecordExists(record, loaded ? loaded.catalog : answer.change_set)) return;
     const operation = { undo: async () => {
       try {
         const active = catalogDraft.current;
         if (active.id !== null && !(await active.draft.flush())) throw pageError(t('app-studio-could-not-save-the-edits'));
         const sets = await api('/change-sets');
-        const current = sets.find((set) => set.id === answer.change_set_id);
-        if (!current || current.catalog_steps !== answer.change_set.catalog_steps || current.feeds.some((feed) => feed.written_at != null)) {
+        const current = sets.find((set) => set.id === record.setId);
+        if (!catalogRecordExists(record, current)) {
+          await load();
+          return;
+        }
+        if (current.catalog_steps !== record.step) {
           throw pageError(t('app-studio-cannot-undo-this-catalog'));
         }
-        await api('/catalog/undo', { method: 'POST' });
-        forget();
-        window.dispatchEvent(new Event(UNDO_COMPLETE));
+        const { change_set: remaining } = await api('/catalog/undo', { method: 'POST' });
+        record.forget();
+        window.dispatchEvent(new CustomEvent(UNDO_COMPLETE, {
+          detail: { closedChangeSet: remaining ? null : record.setId },
+        }));
         await load();
         const shown = catalogDraft.current;
         if (shown.id !== null) await shown.draft.load(true);
-      } finally { forget(); }
+      } finally { record.forget(); }
     } };
     catalogStep = catalogHistory.current.recordOperation(operation);
     if (pageOwner) pageStep = pageOwner.recordOperation(operation);
-    catalogRecords.current.add(forget);
+    catalogRecords.current.add(record);
     setCatalogRevision((value) => value + 1);
   };
   const gathered = async (answer, ids) => {

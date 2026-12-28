@@ -1,8 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { makeHistory, catalogUndoButtons, undoKey, focusedField, keysOf, restoreKeys, restoreGuids, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
+import { makeHistory, catalogUndoButtons, pruneCatalogRecords, undoKey, focusedField, keysOf, restoreKeys, restoreGuids, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
 import { shownSource } from './shown.mjs';
+
+test('Finding 255, ADR 0383 item 99. Remove records for Catalog steps that went away.', () => {
+  const page = makeHistory();
+  const catalog = makeHistory();
+  const records = new Set();
+  const add = (setId, step) => {
+    const operation = { undo: async () => {} };
+    const pageStep = page.recordOperation(operation);
+    const catalogStep = catalog.recordOperation(operation);
+    const record = { setId, step, forget() {
+      page.forgetOperation(pageStep);
+      catalog.forgetOperation(catalogStep);
+      records.delete(record);
+    } };
+    records.add(record);
+    return catalogStep;
+  };
+  page.record('Before edit', null, 0);
+  const first = add(10, 1);
+  add(10, 2);
+  add(9, 1);
+  pruneCatalogRecords(records, { id: 10, catalog_steps: 1, undo_closed: false });
+  assert.equal(records.size, 1, 'Remove each record outside the current step count and set.');
+  assert.equal(catalog.undo(null), first, 'Keep the earlier Catalog step.');
+  pruneCatalogRecords(records, { id: 10, catalog_steps: 1, undo_closed: true });
+  assert.equal(records.size, 0, 'Finding 254, ADR 0383 item 99. Use the Undo state from the API.');
+  assert.equal(page.undo(null), 'Before edit', 'Keep the earlier draft edit.');
+  add(11, 1);
+  pruneCatalogRecords(records, null);
+  assert.equal(catalog.canUndo, false, 'Remove Catalog Undo when the set goes away.');
+});
 
 test('ADR 0290 items 8 and 9: Catalog undo buttons appear only on Catalog pages', () => {
   assert.deepEqual(catalogUndoButtons(false, 'overview'), { canUndo: false, canRedo: false },

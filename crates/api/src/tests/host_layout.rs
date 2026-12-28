@@ -1444,6 +1444,13 @@ async fn layout_discard_restores_the_selection_and_allows_a_new_plan() {
     .await;
     assert_eq!(status, StatusCode::OK, "{made}");
     assert!(collection.draft_feed_move(FeedId(feed)).unwrap().is_some());
+    let (status, answer) = call(&app, "DELETE", &format!("/api/v1/feeds/{feed}/draft"), None).await;
+    assert!(status.is_success(), "{answer}");
+    assert_eq!(
+        collection.host_layout_values(ConnectorId(host)).unwrap().0,
+        before,
+        "Finding 255, ADR 0377 item 70. The discard of the last draft restores the layout."
+    );
 }
 
 #[tokio::test]

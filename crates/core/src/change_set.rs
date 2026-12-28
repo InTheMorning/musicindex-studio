@@ -2009,6 +2009,8 @@ pub struct ChangeSetFeed {
     pub had_draft: bool,
     /// The Unix time of the write of the feed after the change.
     pub written_at: Option<i64>,
+    /// True when a Catalog step changed the feed again after a write.
+    pub reopened: bool,
 }
 
 /// A change set (ADR 0207 item 24).
@@ -2031,6 +2033,14 @@ pub struct ChangeSet {
 }
 
 impl ChangeSet {
+    /// True when a write closes Catalog Undo.
+    #[must_use]
+    pub fn undo_closed(&self) -> bool {
+        self.feeds
+            .iter()
+            .any(|feed| feed.written_at.is_some() || feed.reopened)
+    }
+
     /// The number of feeds that the operation changed.
     #[must_use]
     pub fn changed_feed_count(&self) -> usize {
@@ -2053,7 +2063,15 @@ impl ChangeSet {
     #[must_use]
     pub fn write_plan<'a>(&self, medium: impl Fn(FeedId) -> Option<&'a str>) -> ChangeSetWritePlan {
         let new_person = match &self.operation {
-            RecipientOperation::LinkPersonFeed { target, .. } if target.new => target.feed_id,
+            // A discard can remove the row of a person feed that the host
+            // already has. Its releases then wait for no write (finding 255).
+            RecipientOperation::LinkPersonFeed { target, .. } if target.new => {
+                target.feed_id.filter(|id| {
+                    self.feeds
+                        .iter()
+                        .any(|feed| feed.feed_id == *id && feed.outcome.is_changed())
+                })
+            }
             _ => None,
         };
         let mut order: Vec<_> = self
@@ -2127,7 +2145,7 @@ fn from_json<T: for<'de> Deserialize<'de>>(text: &str) -> Result<T, PipelineErro
 
 /// Remove a draft that a change set made, with its host operations.
 fn remove_new_draft(collection: &Collection, id: FeedId) -> Result<(), PipelineError> {
-    pipeline::discard_draft(collection, id)?;
+    pipeline::clear_draft_operations(collection, id)?;
     collection.delete_draft(id)?;
     Ok(())
 }
@@ -2298,9 +2316,16 @@ fn record_page_move_inner(
             let after = collection.draft(*feed_id)?;
             collection.add_catalog_step_feed(id, step, *feed_id, draft.as_ref(), after.as_ref())?;
         }
-        if existing.iter().any(|row| row.feed_id == *feed_id) {
+        let previous = existing.iter().find(|row| row.feed_id == *feed_id);
+        if previous.is_some_and(|row| row.written_at.is_none()) {
             continue;
         }
+        let reopened = previous.is_some();
+        let (before_files_connector_id, before_files_connector_kept) = if reopened {
+            collection.files_connector_snapshot(*feed_id)?
+        } else {
+            (None, None)
+        };
         collection.add_change_set_feed(
             id,
             &ChangeSetFeedRow {
@@ -2313,9 +2338,10 @@ fn record_page_move_inner(
                 })?,
                 before: draft.clone(),
                 had_draft: draft.is_some(),
-                before_files_connector_id: None,
-                before_files_connector_kept: None,
+                before_files_connector_id,
+                before_files_connector_kept,
                 written_at: None,
+                reopened,
             },
         )?;
     }
@@ -2380,7 +2406,7 @@ pub fn undo_catalog_step(collection: &Collection) -> Result<Option<ChangeSet>, P
             .into_iter()
             .find(|set| matches!(set.operation, RecipientOperation::Catalog))
             .ok_or_else(|| invalid("the Catalog has no change to undo"))?;
-        if set.feeds.iter().any(|feed| feed.written_at.is_some()) {
+        if set.undo_closed() {
             return Err(invalid("a written feed cannot use Undo"));
         }
         let step = collection
@@ -2408,11 +2434,10 @@ pub fn undo_catalog_step(collection: &Collection) -> Result<Option<ChangeSet>, P
             &collection.catalog_step_kept_levels(set.id, step)?,
         )?;
         collection.delete_catalog_step(set.id, step)?;
-        if set.catalog_steps == 1 {
-            discard_change_set(collection, set.id)?;
-            Ok(None)
-        } else {
+        if collection.prune_empty_catalog_steps(set.id)? {
             Ok(Some(change_set(collection, set.id)?))
+        } else {
+            Ok(None)
         }
     })
 }
@@ -3109,6 +3134,7 @@ fn record_change_set(
                     before_files_connector_id: None,
                     before_files_connector_kept: None,
                     written_at: None,
+                    reopened: false,
                 },
             )?;
             continue;
@@ -3136,6 +3162,7 @@ fn record_change_set(
                 before_files_connector_id,
                 before_files_connector_kept,
                 written_at: None,
+                reopened: false,
             },
         )?;
     }
@@ -3294,6 +3321,7 @@ fn change_set(collection: &Collection, id: i64) -> Result<ChangeSet, PipelineErr
             outcome: from_json(&feed.outcome)?,
             had_draft: feed.had_draft,
             written_at: feed.written_at,
+            reopened: feed.reopened,
         });
     }
     let operation = from_json(&row.operation)?;
@@ -3428,46 +3456,37 @@ fn discard_change_set_inner(collection: &Collection, id: i64) -> Result<(), Pipe
         }
         if is_file_move {
             crate::address::discard_host_address_move(collection, row.feed_id)?;
+        }
+        if is_file_move || row.reopened {
             collection.restore_files_connector_snapshot(
                 row.feed_id,
                 row.before_files_connector_id,
                 row.before_files_connector_kept,
             )?;
-            if restore_address {
-                let feed = collection.feed(row.feed_id)?;
-                let url = match (feed.connector_id, feed.path.as_deref()) {
-                    (Some(host), Some(path)) => {
-                        crate::address::folder_url(&collection.connector(host)?).map(|base| {
-                            format!(
-                                "{}/{}",
-                                base.trim_end_matches('/'),
-                                crate::web::url_path(path)
-                            )
-                        })
-                    }
-                    _ => None,
-                };
-                collection.set_address(
-                    row.feed_id,
-                    crate::address::AddressSource::Folder,
-                    url.as_deref(),
-                )?;
-            }
+        }
+        if restore_address {
+            let feed = collection.feed(row.feed_id)?;
+            let url = match (feed.connector_id, feed.path.as_deref()) {
+                (Some(host), Some(path)) => {
+                    crate::address::folder_url(&collection.connector(host)?).map(|base| {
+                        format!(
+                            "{}/{}",
+                            base.trim_end_matches('/'),
+                            crate::web::url_path(path)
+                        )
+                    })
+                }
+                _ => None,
+            };
+            collection.set_address(
+                row.feed_id,
+                crate::address::AddressSource::Folder,
+                url.as_deref(),
+            )?;
         }
     }
     restore_kept_levels(collection, &collection.change_set_kept_levels(id)?)?;
-    if let Some(layout) = collection.setting(&format!("host_layout_change_{id}"))?
-        && let Some(host) = layout["host"].as_i64()
-    {
-        collection.restore_host_layout_value(
-            crate::collection::ConnectorId(host),
-            layout["previous"].as_str(),
-        )?;
-        collection.set_setting(
-            &format!("host_layout_change_{id}"),
-            &serde_json::Value::Null,
-        )?;
-    }
+    collection.restore_changed_host_layout(id)?;
     collection.delete_change_set(id)?;
     if remove_person_feed && let Some(feed_id) = new_person_feed {
         collection.delete_feed_rows(feed_id)?;

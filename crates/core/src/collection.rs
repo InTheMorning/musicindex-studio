@@ -982,6 +982,7 @@ CREATE TABLE declined_person_credits (
 ALTER TABLE catalog_step_feeds ADD COLUMN after_xml BLOB;
 ALTER TABLE catalog_step_feeds ADD COLUMN after_base_xml BLOB;
 ",
+    "ALTER TABLE change_set_feeds ADD COLUMN reopened INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -6340,6 +6341,8 @@ pub struct ChangeSetFeedRow {
     pub before_files_connector_kept: Option<i64>,
     /// The Unix time when Studio wrote the feed after the change.
     pub written_at: Option<i64>,
+    /// True when a Catalog step changed the feed again after a write.
+    pub reopened: bool,
 }
 
 impl Collection {
@@ -6364,7 +6367,7 @@ impl Collection {
         Ok(self.db.last_insert_rowid())
     }
 
-    /// Add the row of one feed to a change set.
+    /// Add a feed row or put a written feed back in the write plan.
     ///
     /// # Errors
     ///
@@ -6378,8 +6381,18 @@ impl Collection {
             "INSERT INTO change_set_feeds
                  (change_set_id, feed_id, outcome, before_xml, before_base_xml,
                   before_base_version, had_draft, written_at,
-                  before_files_connector_id, before_files_connector_kept)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                  before_files_connector_id, before_files_connector_kept, reopened)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+             ON CONFLICT (change_set_id, feed_id) DO UPDATE SET
+                 before_xml = excluded.before_xml,
+                 before_base_xml = excluded.before_base_xml,
+                 before_base_version = excluded.before_base_version,
+                 had_draft = excluded.had_draft,
+                 before_files_connector_id = excluded.before_files_connector_id,
+                 before_files_connector_kept = excluded.before_files_connector_kept,
+                 written_at = NULL,
+                 reopened = 1
+             WHERE excluded.reopened = 1 AND change_set_feeds.written_at IS NOT NULL",
             params![
                 change_set,
                 row.feed_id.0,
@@ -6393,6 +6406,7 @@ impl Collection {
                 row.written_at,
                 row.before_files_connector_id.map(|c| c.0),
                 row.before_files_connector_kept,
+                row.reopened,
             ],
         )?;
         Ok(())
@@ -6457,7 +6471,7 @@ impl Collection {
         let mut statement = self.db.prepare(
             "SELECT feed_id, outcome, before_xml, before_base_xml, before_base_version,
                     had_draft, written_at, before_files_connector_id,
-                    before_files_connector_kept
+                    before_files_connector_kept, reopened
              FROM change_set_feeds WHERE change_set_id = ?1 ORDER BY feed_id",
         )?;
         let rows = statement
@@ -6477,6 +6491,7 @@ impl Collection {
                     written_at: r.get(6)?,
                     before_files_connector_id: r.get::<_, Option<i64>>(7)?.map(ConnectorId),
                     before_files_connector_kept: r.get(8)?,
+                    reopened: r.get(9)?,
                 })
             })?
             .collect::<Result<_, _>>()?;
@@ -6627,6 +6642,78 @@ impl Collection {
               AND s.lower_id = change_set_kept_levels.lower_id)",
             [id],
         )?;
+        Ok(())
+    }
+
+    /// Remove empty steps from the end of the set. Gives true if the set stays.
+    pub(crate) fn prune_empty_catalog_steps(&self, id: i64) -> Result<bool, CollectionError> {
+        while self.db.execute(
+            "DELETE FROM catalog_steps
+             WHERE change_set_id = ?1
+               AND step = (SELECT MAX(step) FROM catalog_steps WHERE change_set_id = ?1)
+               AND NOT EXISTS (SELECT 1 FROM catalog_step_feeds f
+                               WHERE f.change_set_id = ?1 AND f.step = catalog_steps.step)
+               AND NOT EXISTS (SELECT 1 FROM catalog_step_kept_levels k
+                               WHERE k.change_set_id = ?1 AND k.step = catalog_steps.step)",
+            [id],
+        )? != 0
+        {}
+        let removed = self.db.execute(
+            "DELETE FROM change_sets WHERE id = ?1
+               AND NOT EXISTS (SELECT 1 FROM change_set_feeds WHERE change_set_id = ?1)
+               AND NOT EXISTS (SELECT 1 FROM catalog_steps WHERE change_set_id = ?1)",
+            [id],
+        )? != 0;
+        if removed {
+            self.restore_changed_host_layout(id)?;
+        }
+        Ok(!removed)
+    }
+
+    /// Put back the folder layout that a discarded change set selected.
+    pub(crate) fn restore_changed_host_layout(&self, id: i64) -> Result<(), CollectionError> {
+        let key = format!("host_layout_change_{id}");
+        if let Some(layout) = self.setting(&key)?
+            && let Some(host) = layout["host"].as_i64()
+        {
+            self.restore_host_layout_value(ConnectorId(host), layout["previous"].as_str())?;
+            self.set_setting(&key, &serde_json::Value::Null)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn discard_change_set_feed(&self, feed: FeedId) -> Result<(), CollectionError> {
+        let mut statement = self.db.prepare(
+            "SELECT change_set_id, reopened FROM change_set_feeds
+             WHERE feed_id = ?1 AND written_at IS NULL
+               AND json_extract(outcome, '$.outcome') = 'changed'",
+        )?;
+        let rows = statement
+            .query_map([feed.0], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, bool>(1)?))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        for (id, reopened) in rows {
+            if reopened {
+                let written_at = self
+                    .feed_write(feed)?
+                    .map_or_else(now, |write| write.written_at);
+                self.db.execute(
+                    "UPDATE change_set_feeds SET written_at = ?3 WHERE change_set_id = ?1 AND feed_id = ?2",
+                    params![id, feed.0, written_at],
+                )?;
+            } else {
+                self.db.execute(
+                    "DELETE FROM change_set_feeds WHERE change_set_id = ?1 AND feed_id = ?2",
+                    params![id, feed.0],
+                )?;
+                self.db.execute(
+                    "DELETE FROM catalog_step_feeds WHERE change_set_id = ?1 AND feed_id = ?2",
+                    params![id, feed.0],
+                )?;
+            }
+            self.prune_empty_catalog_steps(id)?;
+        }
         Ok(())
     }
 
@@ -7184,6 +7271,7 @@ fn remove_person_feed_schema_for_migration_test(collection: &Collection) {
         "DROP TABLE person_feeds;
          DROP TABLE declined_person_credits;
          DROP TABLE feed_credits;
+         ALTER TABLE change_set_feeds DROP COLUMN reopened;
          ALTER TABLE catalog_step_feeds DROP COLUMN after_xml;
          ALTER TABLE catalog_step_feeds DROP COLUMN after_base_xml;",
     )
@@ -7368,7 +7456,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 79);
+        assert_eq!(SCHEMA_VERSION, 80);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -10716,7 +10804,35 @@ pub(crate) mod undo_id_tests {
             before_files_connector_id: None,
             before_files_connector_kept: None,
             written_at: None,
+            reopened: false,
         }
+    }
+
+    #[test]
+    fn migration_80_keeps_the_write_state_of_existing_feeds() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let mut collection = Collection::open(&path).unwrap();
+        let set = collection.add_change_set("{}", "{}", 1, None).unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        collection
+            .add_change_set_feed(set, &changed_feed(feed))
+            .unwrap();
+        collection.mark_change_set_written(feed, 2).unwrap();
+        collection
+            .db
+            .execute_batch(
+                "ALTER TABLE change_set_feeds DROP COLUMN reopened; PRAGMA user_version = 79;",
+            )
+            .unwrap();
+        drop(collection);
+        let collection = Collection::open(&path).unwrap();
+        let row = &collection.change_set_feed_rows(set).unwrap()[0];
+        assert_eq!(
+            (row.written_at, row.reopened),
+            (Some(2), false),
+            "Finding 254, ADR 0383 item 91. Keep the earlier write during migration."
+        );
     }
 
     #[test]

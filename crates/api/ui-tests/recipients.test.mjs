@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   isFee,
   recipientRow, rowLines, placesText, useRow, outcomeText, causeText, blockedText,
-  initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, setAfterWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError, requiredWritePending, pendingWriteDependencies,
+  initialStatuses, refreshedStatuses, hasWrittenFeed, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, setAfterWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError, requiredWritePending, pendingWriteDependencies,
   walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, customKeyHint, shareParts, percentages, feeLine, percentText, startSplits,
 } from '../ui/recipients.js';
 import { memberLine } from '../ui/people.js';
@@ -458,6 +458,14 @@ test('after an unlock, a feed that the vault blocked can be written and a writte
   const open = { feeds: locked.feeds.map((f) => ({ ...f, blocked: null })) };
   assert.deepEqual(refreshedStatuses(before, open), { 1: { state: 'waiting' }, 2: { state: 'written' } },
     'A feed that the vault blocked must be waiting after the unlock. Check refreshedStatuses in recipients.js.');
+  const reopened = { feeds: open.feeds.map((f) => ({ ...f, reopened: f.feed_id === 2 })) };
+  assert.deepEqual(refreshedStatuses(before, reopened)[2], { state: 'waiting' },
+    'Finding 254, ADR 0383 item 91: a feed that a later Catalog change reopened must be written again. Check refreshedStatuses in recipients.js.');
+  const blocked = { feeds: reopened.feeds.map((f) => ({ ...f, blocked: 'locked' })) };
+  assert.equal(refreshedStatuses(before, blocked)[2], undefined,
+    'Finding 254: a reopened feed that the vault blocks is not written. Check refreshedStatuses in recipients.js.');
+  assert.equal(hasWrittenFeed(reopened, {}), true,
+    'Finding 254: Discard must ask when a feed of the set was written before. Check hasWrittenFeed in recipients.js.');
 });
 
 test('the review of a change set opens the first changed feed', async () => {

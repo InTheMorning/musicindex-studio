@@ -8336,8 +8336,9 @@ fn write_granted_with(
                 "the feed has a draft with changes; write or discard the draft first",
             ));
         }
+        // The draft has no change of the user, so its feed also leaves each
+        // open change set.
         discard_draft(collection, feed_id)?;
-        collection.delete_draft(feed_id)?;
     }
 
     // Step 3: the draft of the grant, from the hosted file.
@@ -8416,8 +8417,11 @@ fn write_granted_with(
     })();
     if result.is_err() {
         // The feed keeps no draft that the user did not make.
-        discard_draft(collection, feed_id)?;
-        collection.delete_draft(feed_id)?;
+        collection.catalog_transaction(|| -> Result<(), PipelineError> {
+            clear_draft_operations(collection, feed_id)?;
+            collection.delete_draft(feed_id)?;
+            Ok(())
+        })?;
     }
     result
 }
@@ -9613,19 +9617,30 @@ fn delete_each_operation(
     Ok(())
 }
 
-/// Remove the host operations that the user started in the draft of a
-/// feed (ADR 0036 item 12), and the show grants that the draft asks for
-/// (ADR 0303 item 46).
-///
-/// A route calls this before it discards a draft, before it puts a new
-/// draft from a snapshot, and before it deletes a feed. Task 021e removes
-/// the pending-file store, so the function no longer touches a pending
-/// file.
+/// Discard a draft and remove its changes from each open change set.
 ///
 /// # Errors
 ///
 /// Gives a [`PipelineError`] when the collection fails.
 pub fn discard_draft(collection: &Collection, id: FeedId) -> Result<(), PipelineError> {
+    let discard = || {
+        clear_draft_operations(collection, id)?;
+        collection.delete_draft(id)?;
+        collection.discard_change_set_feed(id)?;
+        Ok(())
+    };
+    if collection.db().is_autocommit() {
+        collection.catalog_transaction(discard)
+    } else {
+        discard()
+    }
+}
+
+/// Remove the host operations and show grants of a draft.
+pub(crate) fn clear_draft_operations(
+    collection: &Collection,
+    id: FeedId,
+) -> Result<(), PipelineError> {
     crate::address::discard_host_address_move(collection, id)?;
     collection.remove_draft_operations(id)?;
     collection.remove_draft_feed_move(id)?;
@@ -9643,10 +9658,6 @@ pub fn discard_draft(collection: &Collection, id: FeedId) -> Result<(), Pipeline
     if collection.feed_host_delete(id)?.is_some() {
         collection.clear_feed_location(id)?;
     }
-    // The draft is gone, so each open change set row of the feed is closed
-    // and a later Discard of the change set does not put back an old draft
-    // (ADR 0207 item 27).
-    collection.mark_change_set_written(id, crate::collection::now())?;
     Ok(())
 }
 

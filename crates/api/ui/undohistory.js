@@ -25,6 +25,16 @@ export function catalogUndoButtons(canUndo, viewName, isCatalogChangeSet = false
   return { canUndo: Boolean(canUndo && applies), canRedo: false };
 }
 
+export function catalogRecordExists(record, catalog) {
+  return catalog?.id === record.setId && !catalog.undo_closed && record.step <= catalog.catalog_steps;
+}
+
+export function pruneCatalogRecords(records, catalog) {
+  for (const record of records) {
+    if (!catalogRecordExists(record, catalog)) record.forget();
+  }
+}
+
 // Clear the undo history for each feed that a Review route changes (ADR 0227 item 10).
 export function clearHistories(histories, feedIds) {
   for (const feedId of feedIds || []) histories.get(feedId)?.clear();

@@ -7030,7 +7030,6 @@ pub(crate) async fn delete_draft(
             ));
         }
         pipeline::discard_draft(&w.collection, id)?;
-        w.collection.delete_draft(id)?;
         Ok(StatusCode::NO_CONTENT)
     })
     .await
@@ -8500,8 +8499,17 @@ pub(crate) async fn draft_from_snapshot(
         let id = FeedId(id);
         let made = writer(w, id)?;
         w.collection.snapshot_xml(id, SnapshotId(snapshot))?;
-        pipeline::discard_draft(&w.collection, id)?;
-        pipeline::draft_from_snapshot(&w.collection, made.as_ref(), id, SnapshotId(snapshot))?;
+        w.collection
+            .catalog_transaction(|| -> Result<(), ApiError> {
+                pipeline::discard_draft(&w.collection, id)?;
+                pipeline::draft_from_snapshot(
+                    &w.collection,
+                    made.as_ref(),
+                    id,
+                    SnapshotId(snapshot),
+                )?;
+                Ok(())
+            })?;
         draft_json(w, id, language)
     })
     .await
@@ -12392,6 +12400,7 @@ pub(crate) fn change_set_json(
                 "outcome": feed.outcome,
                 "had_draft": feed.had_draft,
                 "written_at": feed.written_at,
+                "reopened": feed.reopened,
                 "blocked": blocked,
                 "requires": plan.requires.get(&feed.feed_id).map_or(&[][..], Vec::as_slice),
                 "follows": plan.follows.get(&feed.feed_id).map_or(&[][..], Vec::as_slice),
@@ -12411,6 +12420,7 @@ pub(crate) fn change_set_json(
         "person_id": set.person.map(|p| p.0),
         "open": set.is_open(),
         "catalog_steps": set.catalog_steps,
+        "undo_closed": set.undo_closed(),
         "changed_feed_count": set.changed_feed_count(),
         "remaining_write_count": set.remaining_write_count(),
         "write_order": plan.order,

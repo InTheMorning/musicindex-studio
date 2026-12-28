@@ -26766,6 +26766,77 @@ async fn catalog_routes_add_two_steps_and_undo_each_step() {
 }
 
 #[tokio::test]
+async fn catalog_undo_closed_follows_writes_and_discards() {
+    let written = "Finding 254, ADR 0383 items 91 and 99. A write closes Catalog Undo.";
+    let discarded = "Finding 255, ADR 0377 item 70. Discard keeps Undo for other drafts.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, _, release] = move_pages(&app, connector).await;
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/links"),
+        Some(json!({ "release": release })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{written} {body}");
+    write_the_draft(&app, release).await;
+    write_the_draft(&app, artist).await;
+    let change = |ids: &[i64], title: &str| {
+        let workspace = Workspace::open(app.data.path()).unwrap();
+        let collection = &workspace.collection;
+        let before: Vec<_> = ids
+            .iter()
+            .map(|&id| {
+                let id = studio_core::collection::FeedId(id);
+                (id, collection.draft(id).unwrap())
+            })
+            .collect();
+        for (id, _) in &before {
+            studio_core::pipeline::edit_draft(collection, *id, |feed| {
+                feed.title = Some(title.into());
+            })
+            .unwrap();
+        }
+        studio_core::change_set::record_page_move_change_set(collection, &before, &[], &[])
+            .unwrap();
+    };
+    let sets = || async {
+        let (status, body) = call(&app, "GET", "/api/v1/change-sets", None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        body
+    };
+    let discard = |id| {
+        let app = &app;
+        async move {
+            let path = format!("/api/v1/feeds/{id}/draft");
+            let (status, body) = call(app, "DELETE", &path, None).await;
+            assert_eq!(status, StatusCode::NO_CONTENT, "{discarded} {body}");
+        }
+    };
+
+    change(&[release, artist], "First change");
+    assert_eq!(sets().await[0]["undo_closed"], false, "{discarded}");
+    write_the_draft(&app, release).await;
+    assert_eq!(sets().await[0]["undo_closed"], true, "{written}");
+    change(&[release], "Second change");
+    let reopened = sets().await;
+    assert_eq!(reopened[0]["remaining_write_count"], 2, "{written}");
+    assert_eq!(reopened[0]["undo_closed"], true, "{written}");
+    discard(release).await;
+    assert_eq!(sets().await[0]["undo_closed"], true, "{written}");
+    assert_eq!(sets().await[0]["remaining_write_count"], 1, "{written}");
+    write_the_draft(&app, artist).await;
+
+    call(&app, "GET", &format!("/api/v1/feeds/{release}/draft"), None).await;
+    change(&[release, artist], "Third change");
+    discard(release).await;
+    assert_eq!(sets().await[0]["undo_closed"], false, "{discarded}");
+    let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    assert_eq!(status, StatusCode::OK, "{discarded} {body}");
+    assert!(body["change_set"].is_null(), "{discarded}");
+}
+
+#[tokio::test]
 async fn catalog_undo_does_not_change_a_restored_page_of_an_undone_step() {
     let (app, connector) = publisher_app().await;
     let [first, second, label, ..] = move_pages(&app, connector).await;

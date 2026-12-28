@@ -1812,6 +1812,194 @@ fn catalog_drafts(s: &CatalogSetup) -> Vec<(FeedId, Option<studio_core::collecti
         .collect()
 }
 
+fn change_catalog_titles(
+    collection: &Collection,
+    feeds: &[FeedId],
+    title: &str,
+) -> change_set::ChangeSet {
+    let before: Vec<_> = feeds
+        .iter()
+        .map(|&id| (id, collection.draft(id).unwrap()))
+        .collect();
+    for &id in feeds {
+        pipeline::edit_draft(collection, id, |feed| feed.title = Some(title.into())).unwrap();
+    }
+    change_set::record_page_move_change_set(collection, &before, &[], &[]).unwrap()
+}
+
+#[test]
+fn a_catalog_step_reopens_a_written_release_until_write_or_discard() {
+    let message =
+        "Finding 254, ADR 0383 items 91 and 92. Reopen the release and keep its new base.";
+    let mut s = catalog_setup();
+    let release = s.setup.feeds[0];
+    let page = s.artist;
+    let first = change_catalog_titles(&s.setup.collection, &[release, page], "First change");
+    let diff = pipeline::diff(
+        &s.setup.collection,
+        &s.setup.hosts,
+        &s.setup.library,
+        release,
+    )
+    .unwrap();
+    pipeline::write_draft(
+        &mut s.setup.collection,
+        &s.setup.hosts,
+        &s.setup.library,
+        &PassAll,
+        &ScriptedReader::empty(),
+        release,
+        &diff.id,
+    )
+    .unwrap();
+    let collection = &s.setup.collection;
+    let written_at = collection.feed_write(release).unwrap().unwrap().written_at;
+    assert!(
+        change_set::find_change_set(collection, first.id)
+            .unwrap()
+            .undo_closed(),
+        "{message}"
+    );
+    pipeline::start_draft(collection, s.setup.connector.as_ref(), release).unwrap();
+    pipeline::edit_draft(collection, release, |feed| {
+        feed.title = Some("Separate edit".into());
+    })
+    .unwrap();
+    let before = collection.draft(release).unwrap();
+    let connector = collection.feed(release).unwrap().connector_id;
+    collection
+        .restore_files_connector_snapshot(release, connector, Some(0))
+        .unwrap();
+
+    for discard_release in [true, false] {
+        let reopened = change_catalog_titles(collection, &[release], "Second change");
+        assert_eq!(reopened.id, first.id, "{message}");
+        assert!(reopened.undo_closed(), "{message}");
+        assert!(
+            change_set::undo_catalog_step(collection).is_err(),
+            "{message}"
+        );
+        assert_eq!(reopened.remaining_write_count(), 2, "{message}");
+        let row = collection
+            .change_set_feed_rows(first.id)
+            .unwrap()
+            .into_iter()
+            .find(|row| row.feed_id == release)
+            .unwrap();
+        assert!(
+            row.reopened && row.written_at.is_none() && row.had_draft,
+            "{message}"
+        );
+        assert_eq!(row.before, before, "{message}");
+        assert_eq!(
+            (
+                row.before_files_connector_id,
+                row.before_files_connector_kept
+            ),
+            (connector, Some(0)),
+            "{message}"
+        );
+        if discard_release {
+            pipeline::discard_draft(collection, release).unwrap();
+            let set = change_set::find_change_set(collection, first.id).unwrap();
+            let row = set.feeds.iter().find(|row| row.feed_id == release).unwrap();
+            assert!(
+                row.written_at == Some(written_at) && set.undo_closed(),
+                "Finding 255, ADR 0377 item 70. Discard keeps the earlier write."
+            );
+            assert_eq!(set.remaining_write_count(), 1, "{message}");
+            collection
+                .save_draft(release, before.as_ref().unwrap())
+                .unwrap();
+            collection
+                .restore_files_connector_snapshot(release, connector, Some(0))
+                .unwrap();
+        }
+    }
+    discard_change_set(collection, first.id).unwrap();
+    assert_eq!(collection.draft(release).unwrap(), before, "{message}");
+    assert_eq!(
+        collection.files_connector_snapshot(release).unwrap(),
+        (connector, Some(0)),
+        "{message}"
+    );
+}
+
+#[test]
+fn discard_of_one_catalog_draft_keeps_undo_for_the_other_feed() {
+    let message = "Finding 255, ADR 0383 item 99. Undo keeps the discarded draft out of the step.";
+    let s = catalog_setup();
+    let collection = &s.setup.collection;
+    let [one, two] = s.setup.feeds[..] else {
+        unreachable!()
+    };
+    let before = collection.draft(two).unwrap();
+    let set = change_catalog_titles(collection, &[one, two], "Change both");
+    pipeline::discard_draft(collection, one).unwrap();
+    let set = change_set::find_change_set(collection, set.id).unwrap();
+    assert!(!set.undo_closed(), "{message}");
+    assert_eq!(set.feeds.len(), 1, "{message}");
+    assert!(
+        change_set::undo_catalog_step(collection).unwrap().is_none(),
+        "{message}"
+    );
+    assert!(collection.draft(one).unwrap().is_none(), "{message}");
+    assert_eq!(collection.draft(two).unwrap(), before, "{message}");
+}
+
+#[test]
+fn discard_and_undo_remove_empty_steps_at_the_end() {
+    let message = "Finding 255, ADR 0383 item 99. Remove each empty step at the end.";
+    for discard_first in [false, true] {
+        let s = catalog_setup();
+        let collection = &s.setup.collection;
+        let [one, two] = s.setup.feeds[..] else {
+            unreachable!()
+        };
+        let before = catalog_drafts(&s);
+        let set = change_catalog_titles(collection, &[one], "First change");
+        change_catalog_titles(collection, &[two], "Second change");
+        let (discarded, kept) = if discard_first {
+            (one, two)
+        } else {
+            (two, one)
+        };
+        pipeline::discard_draft(collection, discarded).unwrap();
+        let left = change_set::find_change_set(collection, set.id).unwrap();
+        assert_eq!(
+            left.catalog_steps,
+            if discard_first { 2 } else { 1 },
+            "{message}"
+        );
+        assert!(
+            change_set::undo_catalog_step(collection).unwrap().is_none(),
+            "{message}"
+        );
+        assert!(
+            collection.change_set_rows().unwrap().is_empty(),
+            "{message}"
+        );
+        assert_eq!(
+            collection.draft(kept).unwrap(),
+            before.into_iter().find(|row| row.0 == kept).unwrap().1,
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn discard_of_the_only_catalog_draft_removes_the_set() {
+    let s = catalog_setup();
+    let collection = &s.setup.collection;
+    let release = s.setup.feeds[0];
+    change_catalog_titles(collection, &[release], "Change");
+    pipeline::discard_draft(collection, release).unwrap();
+    assert!(
+        collection.change_set_rows().unwrap().is_empty(),
+        "Finding 255, ADR 0383 item 99. Discard removes a set with no feeds or steps."
+    );
+}
+
 #[test]
 fn two_catalog_changes_share_one_change_set_with_both_feed_lists() {
     let s = catalog_setup();

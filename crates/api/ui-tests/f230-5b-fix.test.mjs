@@ -380,6 +380,7 @@ test('ADR 0381 item 71. The add sheet closes before File hosts opens.', () => {
   const calls = [];
   const globals = {
     useSheet: () => ({ current: { close: () => calls.push('close sheet') } }),
+    useHold: () => [false, (work) => work()],
     useState: () => [null],
     makeTitle: () => '',
     MakeFeedForm: null,

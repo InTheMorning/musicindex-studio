@@ -3382,12 +3382,39 @@ a file with that name, the write replaces it. The code is in `crates/core/src/co
 
 Recommendation: a small defect. Use a new temporary name for each write, as the replacement of a file in the library does.
 
-### Finding 249: a late answer of the sheet "Add a live show" changes the page
+### Finding 249: a late answer of a sheet changes the page
 
-Found on 2026-12-28 in the code review of **Plan the Next Show…**. Status: open.
+Found on 2026-12-28 in the code review of **Plan the Next Show…**. Status: corrected on 2026-12-28.
 
-The user can close the sheet while Studio adds the show. When the answer arrives, Studio closes the sheet that is open at
-that time and opens the page of the new show. The code is in `onAddLive` of `crates/api/ui/editor.js`. No walk examined it.
-The new show is in the draft in each case.
+The user could close the sheet "Add a live show" while Studio added the show. When the answer arrived, Studio closed the
+sheet that was open at that time and opened the page of the new show. The search for the same defect found it on the sheets
+of the People pages, the Add pages, the page changes, the moves, the deletion of a feed, the passphrase and the collections.
 
-Recommendation: a small defect. Change the page only when the same sheet is still open.
+Operator choice: a sheet that sends a short change stays open until the answer comes. Its close buttons are off, and it takes
+no input. Browser Back keeps the page. `useHold` in `crates/api/ui/app.js` does this. If the request fails, the sheet shows
+the error and the user can close it. A sheet that only reads data can close at each time, and Studio ignores its late answer.
+
+### Finding 250: a long operation does not keep its sheet open
+
+Found on 2026-12-28 in the code review of finding 249. Status: open. It needs a decision. No walk examined it.
+
+The user can close the sheet while one of these operations runs, and its answer changes the page later:
+
+- the write in Review
+- the upload of a file in the file picker
+- the duration read in Feed Check
+- a repair in Feed Check
+
+These operations can take minutes. A sheet that stays open for that time stops all other work, thus the correction of finding
+249 does not fit. The selection of a Nostr key has a related defect: its late reload of the person can remove a later edit.
+
+Recommendation: let the user close the sheet, and show the result in a notice that does not change the page.
+
+### Finding 251: a second try can make a second person
+
+Found on 2026-12-28 in the code review of finding 249. Status: open. No walk examined it.
+
+"Add a Person" makes the person first and then adds the link or the wallet. If the second request fails, the sheet stays open
+with the error. A second try makes a second person. The code is in `crates/api/ui/peoplepages.js`.
+
+Recommendation: keep the ID of the new person in the sheet, and use it for the second try.

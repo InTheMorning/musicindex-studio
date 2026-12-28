@@ -8,7 +8,7 @@ import { recipientPickRows, recipientChoices, recipientIdentity, personKeys, mem
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, SearchResults, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, TypePanel, UseTypeButton, useLookup } from './peoplepages.js';
 import { AddressRow } from './addressrow.js';
-import { api, askConfirm, Field, ErrorNotice, useAction, CopyButton, Icon, SubmitButton } from './app.js';
+import { api, askConfirm, Field, ErrorNotice, useAction, useHold, CopyButton, Icon, SubmitButton } from './app.js';
 import { onListKey } from './listkeys.js';
 import { shortKey } from './nostrkey.js';
 import { t } from './text.js';
@@ -286,13 +286,14 @@ function Recipients({ id, recipients, defaultType, onChange, openAdd = false, on
 // has the layout of each sheet that adds a value (ADR 0145).
 function RecipientSheet({ open, recipient, recipients, onSave, onCopy, onClose }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="recipient-title" onClose=${onClose}>
     ${open && html`<${RecipientForm} key=${recipient ? recipient._cid : 'new'} recipient=${recipient}
-      recipients=${recipients} onSave=${(values) => { onSave(values); ref.current.close(); }} onCopy=${onCopy} onCancel=${() => ref.current.close()} />`}
+      recipients=${recipients} held=${held} hold=${hold} onSave=${(values) => { onSave(values); ref.current.close(); }} onCopy=${onCopy} onCancel=${() => ref.current.close()} />`}
   </dialog>`;
 }
 
-function RecipientForm({ recipient, recipients, onSave, onCopy, onCancel }) {
+function RecipientForm({ recipient, recipients, held, hold, onSave, onCopy, onCancel }) {
   const [fields, setFields] = useState(() => recipientFields(recipient || { recipient_type: 'lnaddress' }));
   const [list, setList] = useState(null);
   const [lookups, setLookups] = useState(null);
@@ -319,14 +320,14 @@ function RecipientForm({ recipient, recipients, onSave, onCopy, onCancel }) {
     return html`<${PickFillRow} key=${rowKey} title=${r.name} line=${r.line} taken=${used}
       lead=${r.person && html`<${PersonArt} person=${r.person} />`}
       selected=${rowKey === recipientIdentity(values)}
-      after=${!r.person && html`<${SaveRecipientButton} recipient=${r.recipient} />`}
+      after=${!r.person && html`<${SaveRecipientButton} recipient=${r.recipient} hold=${hold} />`}
       onSelect=${() => setFields((current) => ({ ...current, ...recipientFields(r.recipient) }))} />`;
   };
   return html`<header>
       <h2 id="recipient-title">${recipient ? t('values-change-the-address') : t('values-add-a-recipient-2')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('values-close')} onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('values-close')} disabled=${held} onClick=${onCancel}>✕</button>
     </header>
-    <${PickerLayout} id="recipient-form" onSubmit=${(e) => { e.preventDefault(); if (address !== '' && String(fields.name ?? '').trim() !== '' && !taken && !problem) onSave(values); }}
+    <${PickerLayout} id="recipient-form" onSubmit=${(e) => { e.preventDefault(); if (!held && address !== '' && String(fields.name ?? '').trim() !== '' && !taken && !problem) onSave(values); }}
       fields=${html`<div class="group rows">
         <${Choice} id="recipient-type" label=${t('values-type')} value=${fields.recipient_type} options=${TYPES} onChange=${set('recipient_type')} />
         <${TypePanel} type=${fields.recipient_type} />
@@ -344,9 +345,9 @@ function RecipientForm({ recipient, recipients, onSave, onCopy, onCancel }) {
         ${list === null && !loading.error && html`<p class="hint" role="status">${t('values-loading-your-people')}</p>`}`}
       musicindex=${recipient
         ? { title: t('values-fill-from-a-feed'), summary: t('values-fill-the-form-from-a-feed'), onOpen: () => setFinding(true) }
-        : { title: t('values-copy-from-a-feed'), summary: t('values-select-many-recipients'), onOpen: onCopy }}
+        : { title: t('values-copy-from-a-feed'), summary: t('values-select-many-recipients'), disabled: held, onOpen: onCopy }}
       lists=${list === null ? [] : [{ title: t('values-your-people'), rows: list.people.map(pickRow) }, { title: t('values-payees-with-no-person'), rows: list.payees.map(pickRow) }]} />
-    <footer><${SubmitButton} off=${address === '' || !String(fields.name ?? '').trim() || taken || !!problem} form="recipient-form">${recipient ? t('values-use-this-address') : t('values-add-the-recipient')}<//></footer>
+    <footer><${SubmitButton} off=${held || address === '' || !String(fields.name ?? '').trim() || taken || !!problem} form="recipient-form">${recipient ? t('values-use-this-address') : t('values-add-the-recipient')}<//></footer>
     <${FindOneSheet} open=${finding} title=${t('values-fill-this-recipient-from-a')} start=${fields.name} choices=${recipientChoices} empty=${t('values-this-feed-has-no-payment')}
       onPick=${(route) => setFields((current) => ({ ...current, ...recipientFields(route) }))} onClose=${() => setFinding(false)} />`;
 }
@@ -355,7 +356,7 @@ function RecipientForm({ recipient, recipients, onSave, onCopy, onCancel }) {
 
 // The button of an open recipient that saves it to the user's list. It
 // shows "Saved" for 2 seconds after the save.
-function SaveRecipientButton({ recipient }) {
+function SaveRecipientButton({ recipient, hold }) {
   const { busy, error, run } = useAction();
   const [saved, setSaved] = useState(false);
   // A recipient of a person needs no add. `null` while the list loads.
@@ -365,7 +366,7 @@ function SaveRecipientButton({ recipient }) {
     loadRecipients().then((list) => { if (live) setInPeople(personKeys(list).has(recipientIdentity(recipient))); });
     return () => { live = false; };
   }, [recipient.address, recipient.custom_key, recipient.custom_value]);
-  const save = () => run(async () => {
+  const save = () => run(() => hold(async () => {
     await api('/recipients/saved', {
       method: 'POST',
       body: {
@@ -380,7 +381,7 @@ function SaveRecipientButton({ recipient }) {
     // The next load of the list has the new person.
     recipientsPromise = null;
     setTimeout(() => { setSaved(false); setInPeople(true); }, 2000);
-  });
+  }));
   // Only a recipient with an address that no person holds can be added (ADR 0144 item 3).
   if (!recipient.address || (inPeople !== false && !saved)) return null;
   return html`<${ErrorNotice} error=${error} />
@@ -437,27 +438,45 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
   const [feedData, setFeedData] = useState(null);
   const [trackData, setTrackData] = useState(null);
   const [indexSelected, setIndexSelected] = useState(new Map());
-  const indexLoad = useAction();
-  const openFeed = (guid) => indexLoad.run(async () => {
-    const data = await api(`/musicindex/feeds/${encodeURIComponent(guid)}/recipients`);
-    setFeedData({ guid, ...data });
-    setView('feed');
-    setMoved((n) => n + 1);
-  });
-  const openTrack = (trackGuid) => indexLoad.run(async () => {
-    const data = await api(
-      `/musicindex/feeds/${encodeURIComponent(feedData.guid)}/tracks/${encodeURIComponent(trackGuid)}/recipients`,
-    );
-    setTrackData({ trackGuid, ...data });
-    setView('track');
-    setMoved((n) => n + 1);
-  });
-  const backToHits = () => { setFeedData(null); setView('hits'); setMoved((n) => n + 1); };
+  const [indexBusy, setIndexBusy] = useState(false);
+  const [indexError, setIndexError] = useState(null);
+  const indexRequest = useRef(0);
+  const clearIndex = () => {
+    indexRequest.current += 1;
+    setIndexBusy(false);
+    setIndexError(null);
+  };
+  const readIndex = async (load, show) => {
+    const request = ++indexRequest.current;
+    const current = () => ref.current?.open && request === indexRequest.current;
+    setIndexBusy(true);
+    setIndexError(null);
+    try {
+      const data = await load();
+      if (!current()) return;
+      show(data);
+      setMoved((n) => n + 1);
+    } catch (error) {
+      if (current()) setIndexError(error);
+    } finally {
+      if (current()) setIndexBusy(false);
+    }
+  };
+  const openFeed = (guid) => readIndex(
+    () => api(`/musicindex/feeds/${encodeURIComponent(guid)}/recipients`),
+    (data) => { setFeedData({ guid, ...data }); setView('feed'); },
+  );
+  const openTrack = (trackGuid) => readIndex(
+    () => api(`/musicindex/feeds/${encodeURIComponent(feedData.guid)}/tracks/${encodeURIComponent(trackGuid)}/recipients`),
+    (data) => { setTrackData({ trackGuid, ...data }); setView('track'); },
+  );
+  const backToHits = () => { clearIndex(); setFeedData(null); setView('hits'); setMoved((n) => n + 1); };
   const backToFeed = () => { setTrackData(null); setView('feed'); setMoved((n) => n + 1); };
   // After each move between the hits, a feed and a track, the sheet scrolls to
   // its top. The user then sees the page that opened.
   const [moved, setMoved] = useState(0);
   const fields = useFieldList({ id: 'picker-search', value: query, setValue: (text) => {
+    clearIndex();
     setQuery(text);
     if (view !== 'hits') { setView('hits'); setMoved((n) => n + 1); }
   } });
@@ -485,6 +504,7 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
   // The sheet starts fresh each time that it opens.
   useEffect(() => {
     if (!open) return;
+    clearIndex();
     setShowSelected(false);
     setMoved(0);
     setQuery('');
@@ -507,7 +527,7 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
     onAdd(withCids(fresh([...combined.values()])));
   };
 
-  return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="picker-title" onClose=${onClose}>
+  return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="picker-title" onClose=${() => { indexRequest.current += 1; onClose(); }}>
     <header>
       <h2 id="picker-title">${t('values-copy-from-a-feed-on')}</h2>
       <button class="button quiet icon-button" type="button" aria-label=${t('values-close')} onClick=${() => ref.current.close()}>✕</button>
@@ -517,13 +537,13 @@ function PickerSheet({ open, recipients, onAdd, onClose }) {
         <${Field} id="picker-search" label=${t('values-name')} type="search" value=${query} placeholder=${t('values-artist-or-feed-name')}
           ...${fields.input}>${fields.list}<//>
       </div></section>
-      <${ErrorNotice} error=${indexLoad.error} />
-      ${view === 'hits' && html`<${SearchResults} query=${fields.query} search=${search} listOpen=${fields.open} disabled=${indexLoad.busy} onPick=${(row) => openFeed(row.feed_guid)} />`}
+      <${ErrorNotice} error=${indexError} />
+      ${view === 'hits' && html`<${SearchResults} query=${fields.query} search=${search} listOpen=${fields.open} disabled=${indexBusy} onPick=${(row) => openFeed(row.feed_guid)} />`}
       ${view === 'feed' && feedData && html`<div class="group rows">
           <button class="link-row" type="button" onClick=${backToHits}>
             <span class="go" aria-hidden="true">‹</span><span class="title">${t('values-search-results')}</span></button>
         </div>
-        <${PickFold} title=${t('values-tracks')} rows=${feedData.tracks.map((track) => html`<button class="link-row" type="button" key=${track.track_guid} disabled=${indexLoad.busy}
+        <${PickFold} title=${t('values-tracks')} rows=${feedData.tracks.map((track) => html`<button class="link-row" type="button" key=${track.track_guid} disabled=${indexBusy}
           onClick=${() => openTrack(track.track_guid)}>
           <span class="title">${track.title}</span><span class="go" aria-hidden="true">›</span>
         </button>`)} />

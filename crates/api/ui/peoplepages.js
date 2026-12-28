@@ -16,7 +16,7 @@ function personHistory(id) {
   return personHistories.get(key);
 }
 import { PickerLayout, FindOneSheet, PickFold, RowList, SearchResults, TakenTag, useFieldList } from './pickers.js';
-import { LoadErrorNotice, canSavePeople, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, FeedFileFold, splitError, Field, SearchField, useAction, useImage, PageTabs, SubmitButton } from './app.js';
+import { LoadErrorNotice, canSavePeople, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, FeedFileFold, splitError, Field, SearchField, useAction, useHold, useImage, PageTabs, SubmitButton } from './app.js';
 import { AddressRow } from './addressrow.js';
 import { CONFIRMS } from './confirms.js';
 import { pageSequence, personTabs } from './pages.js';
@@ -323,6 +323,7 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
 // The review sheet of "Update from Linked Pages" (ADR 0170 items 5 and 6).
 function LinkedPageReview({ people, onClose, onDone }) {
   const ref = useSheet(people !== null);
+  const [held, hold] = useHold(ref);
   const [selected, setSelected] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -333,14 +334,17 @@ function LinkedPageReview({ people, onClose, onDone }) {
     if (body.people.length === 0) return;
     setBusy(true); setError(null);
     try {
-      await api('/people/linked-page-changes', { method: 'POST', body });
-      onDone(); ref.current.close();
+      await hold(async () => {
+        await api('/people/linked-page-changes', { method: 'POST', body });
+        await onDone();
+        ref.current.close();
+      });
     } catch (e) { setError(e); }
     finally { setBusy(false); }
   };
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="linked-review-title" onClose=${onClose}>
     ${people && html`<header><h2 id="linked-review-title">${t('peoplepages-update-from-linked-pages')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${() => ref.current.close()}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button></header>
       <div class="body">${people.length === 0 && html`<p class="note">${t('peoplepages-the-linked-pages-have-no')}</p>`}
         ${people.length > 0 && html`<div class="group rows">${people.map((row) => html`<div class="review-row" key=${row.person_id}>
         <div class="link-row static"><span class="text"><span class="label">${row.name}</span></span></div>
@@ -349,7 +353,7 @@ function LinkedPageReview({ people, onClose, onDone }) {
             ? ids.filter((id) => id !== key) : [...ids, key])} />
           ${line.kind === 'picture' && html`<${PersonArt} person=${{ img: line.value, name: row.name }} small />`}
           <span class="text"><span class="label">${line.label}</span><span class="summary mono address-text" data-fit-allow-break>${line.value}</span>${line.source && html`<span class="summary">${line.source}</span>`}</span></label>`; })}</div>`)}</div>`}
-        <${ErrorNotice} error=${error} /></div><footer><button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>${t('peoplepages-cancel')}</button>
+        <${ErrorNotice} error=${error} /></div><footer><button class="button" type="button" disabled=${held || busy} onClick=${() => ref.current.close()}>${t('peoplepages-cancel')}</button>
         <button class="button primary" type="button" disabled=${busy || selected.length === 0} onClick=${save}>${t('peoplepages-update')}</button></footer>`}
   </dialog>`;
 }
@@ -361,13 +365,14 @@ const Fragment = ({ children }) => children;
 // makes the person or adds the items, and a 409 gives its message here.
 function CheckSuggestionSheet({ suggestion, people, feeds, titles, go, onClose, onDismissed }) {
   const ref = useSheet(suggestion !== null);
+  const [held, hold] = useHold(ref);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="check-suggestion-title" onClose=${onClose}>
     ${suggestion && html`<${CheckSuggestionForm} key=${suggestion.identity} suggestion=${suggestion} people=${people} feeds=${feeds} titles=${titles}
-      go=${go} onCancel=${() => ref.current.close()} onDismissed=${onDismissed} />`}
+      go=${go} held=${held} hold=${hold} onCancel=${() => ref.current.close()} onDismissed=${onDismissed} />`}
   </dialog>`;
 }
 
-function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, onDismissed }) {
+function CheckSuggestionForm({ suggestion, people, feeds, titles, go, held, hold, onCancel, onDismissed }) {
   const [state, setState] = useState(() => checkSheetStart(suggestion, null, people));
   const profiles = useProfiles(state.keys.map((r) => r.item));
   useEffect(() => { if (profiles) setState((current) => withProfiles(current, profiles)); }, [profiles]);
@@ -380,7 +385,7 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
   };
   useEffect(() => { updateState(state); }, [state.personId]);
   const groups = addToRows(state, person, titles, profiles, feeds);
-  const submit = () => run(async () => {
+  const submit = () => run(() => hold(async () => {
     if (person) {
       await api(`/people/${person.id}/items`, { method: 'POST', body: addItemsBody(state, person) });
       go({ name: 'person', id: person.id });
@@ -388,11 +393,11 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
       const made = await api('/people/suggestions/make', { method: 'POST', body: makePersonBody(state) });
       go({ name: 'person', id: made.id });
     }
-  });
-  const dismiss = () => run(async () => {
+  }));
+  const dismiss = () => run(() => hold(async () => {
     await api('/people/suggestions/dismiss', { method: 'POST', body: dismissBody(suggestion) });
     onDismissed();
-  });
+  }));
   const rowView = (row) => {
     // A row that the person has already keeps its content and has a tag (ADR 0146 item 3).
     const lines = row.already ? row.lines.slice(0, -1) : row.lines;
@@ -409,7 +414,7 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
   };
   return html`<header>
       <h2 id="check-suggestion-title">${checkSheetTitle(suggestion.name)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
       <div class="group rows">
@@ -436,6 +441,7 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
 // The sheet "Add a Person" uses the layout of the other pickers (ADR 0192).
 function AddPersonSheet({ open, people, feeds, go, onClose }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const [fields, setFields] = useState({ name: '', img: '', href: '' });
   const [pendingLink, setPendingLink] = useState(null);
   const [finding, setFinding] = useState(false);
@@ -459,21 +465,21 @@ function AddPersonSheet({ open, people, feeds, go, onClose }) {
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="add-person-title" onClose=${onClose}>
     ${open && html`<${AddPersonForm} fields=${fields} setFields=${setFields} view=${view} pendingLink=${pendingLink}
       setPendingLink=${setPendingLink} own=${own} already=${already} feeds=${feeds} finding=${finding}
-      setFinding=${setFinding} findChoices=${findChoices} go=${go} onCancel=${() => ref.current.close()} />`}
+      setFinding=${setFinding} findChoices=${findChoices} go=${go} held=${held} hold=${hold} onCancel=${() => ref.current.close()} />`}
   </dialog>`;
 }
 
-function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, own, already, feeds, finding, setFinding, findChoices, go, onCancel }) {
+function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, own, already, feeds, finding, setFinding, findChoices, go, held, hold, onCancel }) {
   const { busy, error, run } = useAction();
   const add = (event) => {
     event.preventDefault();
     const plan = addPersonPlan(fields, pendingLink, feeds);
     if (plan.create.body.name === '') return;
-    run(async () => {
+    run(() => hold(async () => {
       const added = await api(plan.create.path, { method: plan.create.method, body: plan.create.body });
       if (plan.link) await api(plan.link.path.replace('{id}', added.id), { method: plan.link.method, body: plan.link.body });
       go({ name: 'person', id: added.id });
-    });
+    }));
   };
   const update = (key, value) => setFields((current) => ({ ...current, [key]: value }));
   const fieldRows = html`<div class="group rows">
@@ -485,11 +491,11 @@ function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, o
     <span class="summary">${t('peoplepages-page-to-link')}</span></span>
     <button class="button action" type="button" aria-label=${t('peoplepages-remove-the-link-to', { title: pendingLink.title })} onClick=${() => setPendingLink(null)}>${t('peoplepages-remove')}</button></div></div>`}`;
   return html`<header><h2 id="add-person-title">${t('peoplepages-add-a-person')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${onCancel}>✕</button></header>
     <${PickerLayout} id="add-person-form" onSubmit=${add} fields=${fieldRows} notice=${html`<${ErrorNotice} error=${error} />`}
       musicindex=${{ title: t('peoplepages-fill-from-a-feed'), summary: t('peoplepages-find-an-artist-or-label-page'), onOpen: () => setFinding(true) }}
       lists=${[{ title: t('peoplepages-your-artist-and-label-pages'), rows: own }, { title: t('peoplepages-already-in-people'), rows: already }]} />
-    <footer><button class="button" type="button" onClick=${onCancel}>${t('peoplepages-cancel')}</button>
+    <footer><button class="button" type="button" disabled=${held} onClick=${onCancel}>${t('peoplepages-cancel')}</button>
       <${SubmitButton} busy=${busy} off=${view.disabled} form="add-person-form">${busy ? t('peoplepages-adding') : t('peoplepages-add-the-person')}<//></footer>
     <${FindOneSheet} open=${finding} title=${t('peoplepages-fill-this-person-from-a')} start=${fields.name} choices=${findChoices}
       empty=${t('peoplepages-a-release-has-no-values')} onPick=${(selection) => { setFields((current) => ({ ...current, name: selection.name, img: selection.img, href: selection.href })); setPendingLink(selection); }}
@@ -613,13 +619,14 @@ const LINK_FINDS = {
 // The sheet that adds a link to a person (ADR 0203 item 44).
 function LinkSheet({ kind, personId, edit = null, onClose, onAdded }) {
   const ref = useSheet(kind !== null);
+  const [held, hold] = useHold(ref);
   return html`<dialog ref=${ref} class=${kind === 'wallets' ? 'sheet' : 'sheet small'} aria-labelledby="link-title" onClose=${onClose}>
-    ${kind && html`<${LinkForm} key=${edit ? `edit-${edit.walletId ?? edit.linkId}-${edit.start.address ?? ''}` : kind} kind=${kind} personId=${personId} edit=${edit} onCancel=${() => ref.current.close()}
+    ${kind && html`<${LinkForm} key=${edit ? `edit-${edit.walletId ?? edit.linkId}-${edit.start.address ?? ''}` : kind} kind=${kind} personId=${personId} edit=${edit} held=${held} hold=${hold} onCancel=${() => ref.current.close()}
       onAdded=${() => { ref.current.close(); onAdded(); }} />`}
   </dialog>`;
 }
 
-function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
+function LinkForm({ kind, personId, edit = null, held, hold, onCancel, onAdded }) {
   const form = LINK_FORMS[kind];
   const find = LINK_FINDS[kind];
   const [values, setValues] = useState(() => (edit ? edit.start : linkStart(kind)));
@@ -640,11 +647,11 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
   const add = (e) => {
     e.preventDefault();
     if (!linkReady(kind, values)) return;
-    run(async () => {
+    run(() => hold(async () => {
       await api(editing ? `/people/${personId}/${kind}/${edit.walletId ?? edit.linkId}` : `/people/${personId}/${kind}`,
         { method: editing ? 'PUT' : 'POST', body: linkBody(kind, values) });
       onAdded();
-    });
+    }));
   };
   const addressId = addressField(values.recipient_type);
   const addressIssue = kind === 'wallets' && String(values[addressId] || '').trim() !== '' && addressProblem(values.recipient_type, values[addressId]);
@@ -664,7 +671,7 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
       chevron=${false} selected=${walletSelected(values, row.body)} onClick=${() => setValues((current) => ({ ...current, ...walletValues(row.body) }))} />`);
   return html`<header>
       <h2 id="link-title">${editing ? form.editTitle : form.title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${onCancel}>✕</button>
     </header>
     ${recipientsError && html`<${LoadErrorNotice} list="wallets" onRetry=${loadRecipients} />`}
     <${PickerLayout} id="link-form" onSubmit=${add} fields=${fields} notice=${html`<${ErrorNotice} error=${error} />`}
@@ -682,12 +689,13 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
 // makes each change and gives each outcome.
 function OperationSheet({ kind, person, groups, rows, feeds, go, onClose }) {
   const ref = useSheet(kind !== null);
+  const [held, hold] = useHold(ref);
   return html`<dialog ref=${ref} class=${`sheet${kind === 'add_to_releases' ? ' small' : ''}`} aria-labelledby="operation-title" onClose=${onClose}>
     <header>
       <h2 id="operation-title">${kind ? SHEET_TITLES[kind] : ''}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
-    ${kind && html`<${OperationForm} key=${kind} kind=${kind} person=${person} groups=${groups} rows=${rows} feeds=${feeds} go=${go} />`}
+    ${kind && html`<${OperationForm} key=${kind} kind=${kind} person=${person} groups=${groups} rows=${rows} feeds=${feeds} go=${go} hold=${hold} />`}
   </dialog>`;
 }
 
@@ -702,7 +710,7 @@ function FeedChecks({ rows, setRows, empty, separate = false }) {
       onChange=${() => setRows(toggledRow(rows, row.id))} />`)}</div></section>`;
 }
 
-function OperationForm({ kind, person, groups, rows: startRows, feeds, go }) {
+function OperationForm({ kind, person, groups, rows: startRows, feeds, go, hold }) {
   const adding = kind === 'add_to_releases';
   const [fields, setFields] = useState(() => sheetStart(kind, person, groups));
   const [chosen, setRows] = useState(adding ? null : startRows);
@@ -737,10 +745,10 @@ function OperationForm({ kind, person, groups, rows: startRows, feeds, go }) {
     }, 250);
     return () => { live = false; clearTimeout(timer); };
   }, [adding, ready, JSON.stringify(fields), ids.join(',')]);
-  const submit = () => run(async () => {
+  const submit = () => run(() => hold(async () => {
     const made = await api(`/people/${person.id}/changes`, { method: 'POST', body: { operation: sheetBody(kind, fields), feed_ids: ids } });
     go({ name: 'change-set', id: made.id });
-  });
+  }));
   const check = (id, title, text) => html`<${FeedCheckRow} title=${title} text=${text} checked=${fields[id]}
     onChange=${() => set({ [id]: !fields[id] })} />`;
   return html`<div class="body">
@@ -1677,25 +1685,26 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
 
 function NicknameSheet({ open, value, onChange, onClose }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const [nickname, setNickname] = useState(value || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   useEffect(() => { if (open) setNickname(value || ''); }, [open, value]);
   const change = async () => {
     setBusy(true); setError(null);
-    try { await onChange(nickname); ref.current.close(); }
+    try { await hold(async () => { await onChange(nickname); ref.current.close(); }); }
     catch (e) { setError(e); }
     finally { setBusy(false); }
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="nickname-title" onClose=${onClose}>
     <header><h2 id="nickname-title">${t('peoplepages-change-the-nickname')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${() => ref.current.close()}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button></header>
     <form class="body" onSubmit=${(event) => { event.preventDefault(); if (!busy) change(); }}>
       <div class="group rows"><${Field} id="person-nickname" label=${t('peoplepages-nickname')} value=${nickname}
         hint=${t('peoplepages-only-studio-shows-the-nickname')}
         onInput=${(event) => setNickname(event.target.value)} /></div>
       <${ErrorNotice} error=${error} />
-      <footer><button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>${t('peoplepages-cancel')}</button>
+      <footer><button class="button" type="button" disabled=${held || busy} onClick=${() => ref.current.close()}>${t('peoplepages-cancel')}</button>
         <${SubmitButton} busy=${busy}>${busy ? t('peoplepages-changing') : t('peoplepages-change')}<//></footer>
     </form>
   </dialog>`;
@@ -1707,6 +1716,7 @@ function NicknameSheet({ open, value, onChange, onClose }) {
 // sheet (ADR 0132 item 12).
 function CreditSheet({ offer, person, feeds, position, onMade, onNotNow }) {
   const ref = useSheet(true);
+  const [held, hold] = useHold(ref);
   const feed = (feeds || []).find((f) => String(f.id) === offer.feedId);
   const title = feed ? (feed.title || t('peoplepages-untitled-feed')) : t('peoplepages-this-feed');
   const close = () => ref.current.close();
@@ -1714,26 +1724,26 @@ function CreditSheet({ offer, person, feeds, position, onMade, onNotNow }) {
   return html`<dialog ref=${ref} class=${adding ? 'sheet' : 'sheet small'} aria-labelledby="credit-title" onClose=${onNotNow}>
     <header>
       <h2 id="credit-title">${adding ? creditAddTitle(person.name, title) : creditRemoveTitle(person.name, title)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${close}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${close}>✕</button>
     </header>
     ${adding
-      ? html`<${CreditAddForm} person=${person} feedId=${offer.feedId} title=${title} position=${position} onMade=${onMade} close=${close} />`
-      : html`<${CreditRemoveForm} person=${person} feedId=${offer.feedId} position=${position} onMade=${onMade} close=${close} />`}
+      ? html`<${CreditAddForm} person=${person} feedId=${offer.feedId} title=${title} position=${position} onMade=${onMade} close=${close} held=${held} hold=${hold} />`
+      : html`<${CreditRemoveForm} person=${person} feedId=${offer.feedId} position=${position} onMade=${onMade} close=${close} held=${held} hold=${hold} />`}
   </dialog>`;
 }
 
 // The body of the sheet that adds a credit. The role starts with the usual
 // role of the person (ADR 0118 item 4).
-function CreditAddForm({ person, feedId, title, position, onMade, close }) {
+function CreditAddForm({ person, feedId, title, position, onMade, close, held, hold }) {
   const [role, setRole] = useState(person.usual_role || '');
   const [group, setGroup] = useState(person.usual_group || '');
   const { busy, error, run } = useAction();
   const hasKey = person.keys.length > 0;
-  const review = () => run(async () => {
+  const review = () => run(() => hold(async () => {
     const made = await api(`/people/${person.id}/changes`, { method: 'POST', body: { operation: creditOperation(role, group), feed_ids: [Number(feedId)] } });
     onMade(made.id);
     close();
-  });
+  }));
   const roleLine = [roleName(role, group), groupName(group)].filter(Boolean).join(' · ');
   return html`<div class="body">
       <p class="hint">${position && html`<strong>${position}</strong> `}${creditAddNote(person.name, title)}</p>
@@ -1753,25 +1763,25 @@ function CreditAddForm({ person, feedId, title, position, onMade, close }) {
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" onClick=${close}>${t('peoplepages-not-now')}</button>
+      <button class="button" type="button" disabled=${held} onClick=${close}>${t('peoplepages-not-now')}</button>
       <button class="button primary" type="button" disabled=${busy || role === ''} onClick=${review}>${t('peoplepages-review-in-1-feed')}</button>
     </footer>`;
 }
 
 // The body of the sheet that removes a credit (ADR 0118 item 6).
-function CreditRemoveForm({ person, feedId, position, onMade, close }) {
+function CreditRemoveForm({ person, feedId, position, onMade, close, held, hold }) {
   const { busy, error, run } = useAction();
-  const review = () => run(async () => {
+  const review = () => run(() => hold(async () => {
     const made = await api(`/people/${person.id}/changes`, { method: 'POST', body: { operation: REMOVE_CREDIT_OPERATION, feed_ids: [Number(feedId)] } });
     onMade(made.id);
     close();
-  });
+  }));
   return html`<div class="body">
       <p class="hint">${position && html`<strong>${position}</strong> `}${creditRemoveNote(person.name)}</p>
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" onClick=${close}>${t('peoplepages-not-now')}</button>
+      <button class="button" type="button" disabled=${held} onClick=${close}>${t('peoplepages-not-now')}</button>
       <button class="button primary" type="button" disabled=${busy} onClick=${review}>${t('peoplepages-review-in-1-feed')}</button>
     </footer>`;
 }
@@ -1780,12 +1790,13 @@ function CreditRemoveForm({ person, feedId, position, onMade, close }) {
 // links and deletes the other person. No feed changes.
 function MergeSheet({ open, person, onClose, onMerged }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="merge-title" onClose=${onClose}>
-    ${open && html`<${MergeForm} person=${person} onCancel=${() => ref.current.close()} onMerged=${onMerged} />`}
+    ${open && html`<${MergeForm} person=${person} held=${held} hold=${hold} onCancel=${() => ref.current.close()} onMerged=${onMerged} />`}
   </dialog>`;
 }
 
-function MergeForm({ person, onCancel, onMerged }) {
+function MergeForm({ person, held, hold, onCancel, onMerged }) {
   const [people, setPeople] = useState(null);
   const [otherId, setOtherId] = useState('');
   const [otherDetails, setOtherDetails] = useState(null);
@@ -1802,14 +1813,14 @@ function MergeForm({ person, onCancel, onMerged }) {
   const profiles = useProfiles(selected ? selected.keys.map((k) => k.npub) : []);
   const links = mergeLinks(selected, profiles);
   const result = selected ? mergeResult(person, selected) : null;
-  const merge = () => run(async () => {
+  const merge = () => run(() => hold(async () => {
     await api(`/people/${person.id}/merge`, { method: 'POST', body: mergeBody(otherId) });
     merged.set(String(otherId), person.id);
     await onMerged({ id: selected.id, name: selected.name });
-  });
+  }));
   return html`<header>
       <h2 id="merge-title">${mergeTitle(person.name)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
       ${people && personChoices(people, person.id).length === 0 && html`<p class="empty">${noOtherText()}</p>`}
@@ -1824,7 +1835,7 @@ function MergeForm({ person, onCancel, onMerged }) {
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" onClick=${onCancel}>${t('peoplepages-cancel')}</button>
+      <button class="button" type="button" disabled=${held} onClick=${onCancel}>${t('peoplepages-cancel')}</button>
       <button class="button primary" type="button" disabled=${busy || !selected} onClick=${merge}>${busy ? t('peoplepages-merging-the-people') : t('peoplepages-merge-the-people')}</button>
     </footer>`;
 }
@@ -1914,13 +1925,14 @@ export function CheckPage({ id, feeds, go }) {
 // `feedIds`, the sheet covers only those feeds (ADR 0203 item 69).
 function CorrectSheet({ open, person, check, titles, go, onClose, feedIds = null, onApplied = null, start = null }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="correct-title" onClose=${onClose}>
     ${open && person && check && html`<${CorrectForm} key=${start || 'all'} person=${person} check=${check} titles=${titles} go=${go}
-      onlyIds=${feedIds} start=${start} onApplied=${onApplied} onCancel=${() => ref.current.close()} />`}
+      onlyIds=${feedIds} start=${start} onApplied=${onApplied} held=${held} hold=${hold} onCancel=${() => ref.current.close()} />`}
   </dialog>`;
 }
 
-function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onApplied = null, start = null }) {
+function CorrectForm({ person, check, titles, go, held, hold, onCancel, onlyIds = null, onApplied = null, start = null }) {
   const [fields, setFields] = useState(() => correctStart(person, start === 'key'));
   const [choicesByFeed, setChoicesByFeed] = useState({});
   const [possible, setPossible] = useState(null);
@@ -1955,18 +1967,18 @@ function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onAp
   const submit = () => run(async () => {
     const operation = correctBody(shownCorrection(fields, correctOptions(person, fields, profiles, check, possible, ids)));
     if (onApplied) {
-      await api(`/people/${person.id}/correct-drafts`, { method: 'POST', body: { operation, feed_ids: ids } });
+      await hold(() => api(`/people/${person.id}/correct-drafts`, { method: 'POST', body: { operation, feed_ids: ids } }));
       onCancel();
       await onApplied();
       return;
     }
-    const made = await api(`/people/${person.id}/changes`, { method: 'POST', body: { operation, feed_ids: ids } });
+    const made = await hold(() => api(`/people/${person.id}/changes`, { method: 'POST', body: { operation, feed_ids: ids } }));
     go({ name: 'change-set', id: made.id });
   });
   const choices = correctKeyChoices(person, profiles);
   return html`<header>
       <h2 id="correct-title">${correctTitle(person.name)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
       <section class="page-section"><h2>${t('peoplepages-changes')}</h2><div class="group rows">
@@ -2115,16 +2127,17 @@ function ClosedNodeNotice({ warning }) {
 // wallet with a check box for each, and sends `POST /change-sets`.
 function WalletSheet({ kind, recipient, uses, feeds, go, onClose }) {
   const ref = useSheet(kind !== null);
+  const [held, hold] = useHold(ref);
   return html`<dialog ref=${ref} class=${`sheet${kind === 'add' ? ' small' : ''}`} aria-labelledby="operation-title" onClose=${onClose}>
     <header>
       <h2 id="operation-title">${kind ? walletSheet(kind, uses).title : ''}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
-    ${kind && html`<${WalletForm} key=${kind} kind=${kind} recipient=${recipient} uses=${uses} feeds=${feeds} go=${go} />`}
+    ${kind && html`<${WalletForm} key=${kind} kind=${kind} recipient=${recipient} uses=${uses} feeds=${feeds} go=${go} hold=${hold} />`}
   </dialog>`;
 }
 
-function WalletForm({ kind, recipient, uses, feeds, go }) {
+function WalletForm({ kind, recipient, uses, feeds, go, hold }) {
   const key = recipientKey(recipient);
   const warning = recipientRow(recipient).warning;
   const adding = kind === 'add';
@@ -2173,10 +2186,10 @@ function WalletForm({ kind, recipient, uses, feeds, go }) {
   const selectedAddress = String(fields[selectedAddressField] ?? '').trim();
   const addressIssue = (kind === 'change_address' || adding) && selectedAddress !== ''
     && addressProblem(fields.type, selectedAddress);
-  const submit = () => run(async () => {
+  const submit = () => run(() => hold(async () => {
     const made = await api('/change-sets', { method: 'POST', body: { recipient: key, operation: walletSheetBody(kind, fields), feed_ids: ids } });
     go({ name: 'change-set', id: made.id });
-  });
+  }));
   const typeMenu = html`<${ChoiceSelect} id="op-type" label=${t('peoplepages-type')} value=${fields.type}
     onChange=${(next) => setFields(walletTypeChange(recipient, fields, next))} options=${WALLET_TYPES} /><${TypePanel} type=${fields.type} />`;
   const addressFields = html`<${Field} id="op-address" label=${fields.type === 'lnaddress' ? t('peoplepages-lnurl-address') : t('peoplepages-node-address')} required
@@ -2260,12 +2273,13 @@ export function WalletPage({ recipient, feeds, go }) {
 // "A new person" and has no menu "Person" (ADR 0272 item 9).
 function WalletPersonSheet({ open, recipient, go, onClose }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="wallet-person-title" onClose=${onClose}>
-    ${open && html`<${WalletPersonForm} recipient=${recipient} go=${go} onCancel=${() => ref.current.close()} />`}
+    ${open && html`<${WalletPersonForm} recipient=${recipient} go=${go} held=${held} hold=${hold} onCancel=${() => ref.current.close()} />`}
   </dialog>`;
 }
 
-function WalletPersonForm({ recipient, go, onCancel }) {
+function WalletPersonForm({ recipient, go, held, hold, onCancel }) {
   const title = recipientLabel(recipient);
   const [state, setState] = useState(null);
   const [people, setPeople] = useState(null);
@@ -2279,16 +2293,16 @@ function WalletPersonForm({ recipient, go, onCancel }) {
     setPeople(foundPeople);
     setState(walletToPersonStart(title, foundPeople, match?.person_id));
   }); }, []);
-  const submit = () => run(async () => {
+  const submit = () => run(() => hold(async () => {
     let id = Number(state.personId);
     if (state.personId === NEW_PERSON) id = (await api('/people', { method: 'POST', body: addPersonBody(state.name) })).id;
     await api(`/people/${id}/wallets`, { method: 'POST', body: walletBodyOf(recipient) });
     go({ name: 'person', id });
-  });
+  }));
   const row = recipientRow(recipient);
   return html`<header>
       <h2 id="wallet-person-title">${addToTitle(title)}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} onClick=${onCancel}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('peoplepages-close')} disabled=${held} onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
       ${state && html`<div class="group rows">${state.showPerson && html`<${ChoiceSelect} id="wallet-person" label=${t('peoplepages-person')} value=${state.personId} placeholder=${t('peoplepages-select-a-person')}
@@ -2302,7 +2316,7 @@ function WalletPersonForm({ recipient, go, onCancel }) {
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" onClick=${onCancel}>${t('peoplepages-cancel')}</button>
+      <button class="button" type="button" disabled=${held} onClick=${onCancel}>${t('peoplepages-cancel')}</button>
       <button class="button primary" type="button" disabled=${busy || !state || !walletToPersonReady(state)} onClick=${submit}>${busy ? t('peoplepages-working') : state ? walletToPersonLabel(state) : t('peoplepages-loading')}</button>
     </footer>`;
 }

@@ -270,7 +270,7 @@ export function PickerLayout({ id, onSubmit, fields, notice, musicindex, lists, 
     if (form.current && e.target.closest('button.link-row:not(:disabled)')) form.current.scrollIntoView({ block: 'nearest' });
   };
   const indexSection = html`<section class="page-section"><h2>${t('pickers-from-music-index')}</h2>
-      <div class="group rows"><button class="link-row" type="button" onClick=${musicindex.onOpen}>
+      <div class="group rows"><button class="link-row" type="button" disabled=${musicindex.disabled} onClick=${musicindex.onOpen}>
         <${Icon} name="search" />
         <span class="text"><span class="label">${musicindex.title}</span>
           <span class="summary">${musicindex.summary}</span></span>
@@ -363,14 +363,20 @@ function FeedSearchContent({ row, summary, lines = [], tag = null }) {
 export function FindOneSheet({ open, title, start, choices, empty, credits = false, onPick, onClose }) {
   const ref = useSheet(open);
   return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="find-one-title" onClose=${onClose}>
-    ${open && html`<${FindOneForm} title=${title} start=${start} choices=${choices} empty=${empty} credits=${credits} onCancel=${() => ref.current.close()}
+    ${open && html`<${FindOneForm} title=${title} start=${start} choices=${choices} empty=${empty} credits=${credits} dialogRef=${ref} onCancel=${() => ref.current.close()}
       onPick=${(values) => { onPick(values); ref.current.close(); }} />`}
   </dialog>`;
 }
 
-function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }) {
+function FindOneForm({ title, start, choices, empty, credits, dialogRef, onPick, onCancel }) {
   const [query, setQuery] = useState(start || '');
-  const fields = useFieldList({ id: 'find-one-query', value: query, setValue: setQuery });
+  const selection = useRef(0);
+  // An answer that comes after the sheet closed is not for a reopened sheet.
+  useEffect(() => () => { selection.current += 1; }, []);
+  const fields = useFieldList({ id: 'find-one-query', value: query, setValue: (text) => {
+    selection.current += 1;
+    setQuery(text);
+  } });
   const search = useLookup(fields.query, '/musicindex/search');
   // The page keeps the answer and not its choices, so a role in a choice gets
   // its name at each draw.
@@ -379,16 +385,19 @@ function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }
   const [problem, setProblem] = useState(null);
   const [none, setNone] = useState(false);
   const open = async (row, isFeed) => {
+    const request = ++selection.current;
+    const current = () => dialogRef.current?.open && request === selection.current;
     setProblem(null);
     setNone(false);
     try {
       const found = [await api(`/musicindex/values/${encodeURIComponent(row.feed_guid)}${credits ? '?credits=true' : ''}`), isFeed ? row : null, row];
+      if (!current()) return;
       const list = choices(...found);
       if (list.length === 1) onPick(list[0].values);
       else if (list.length === 0) setNone(true);
       else setAnswer(found);
     } catch (e) {
-      setProblem(e);
+      if (current()) setProblem(e);
     }
   };
   return html`<header><h2 id="find-one-title">${title}</h2></header>

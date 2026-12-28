@@ -1728,7 +1728,7 @@ test('the same GUID sheet uses the shared removal operation and reloads the coll
   const fix = 'ADR 0322 item 12: keep the confirmation and undo through removeFeedFromCollection. Fix SameGuidSheet.';
   const source = shownSource('app.js');
   const sheet = source.slice(source.indexOf('function SameGuidSheet('), source.indexOf('function ChangedFeedsSheet('));
-  assert.match(sheet, /removeFeedFromCollection\(feed, deleteUndo, onListChanged\)/, fix);
+  assert.match(sheet, /removeFeedFromCollection\(feed, deleteUndo, onListChanged,/, fix);
   assert.match(sheet, /groups.length === 0.*close\(\)/, fix);
   assert.match(sheet, /Remove from Collection/, fix);
 });

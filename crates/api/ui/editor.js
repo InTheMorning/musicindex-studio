@@ -11,7 +11,7 @@ import { html, useState, useEffect, useRef, createContext, useContext } from './
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, cancelOnEnter, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, fullFileHint, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, mergeTitle, mergeIntro, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows, badValuesView, guidText, guidTextKey, reviewDiffs, reviewCheckToken, reviewGuidBlocked, showHiddenReviewNotice, diffHasWork, sameDraftText } from './review.js';
-import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, useFoundRoles, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
+import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, useFoundRoles, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, useHold, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
 import { cannotOpen, draftOpenFailureTitle, errorLine, errorStep, pageError } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
@@ -672,6 +672,7 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
   const [url, setUrl] = useState('');
   const [length, setLength] = useState('');
   const [type, setType] = useState('');
+  const factsRequest = useRef(0);
   const [facts, setFacts] = useState({ state: 'none', for: '' });
   // Each opening of the sheet starts locked (ADR 0130 item 2).
   const [session, setSession] = useState(0);
@@ -682,6 +683,7 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
     && propertiesOpen({ length, media_type: type }, []);
   // Clear the sheet each time that it opens.
   useEffect(() => {
+    factsRequest.current += 1;
     if (!open) return;
     setTitle('');
     setUrl('');
@@ -692,7 +694,9 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
   }, [open]);
   const readFacts = async () => {
     const address = url.trim();
-    if (!address || facts.for === address) return;
+    if (!ref.current?.open || !address || facts.for === address) return;
+    const request = ++factsRequest.current;
+    const current = () => ref.current?.open && request === factsRequest.current;
     // A new address clears the facts of the address before it, so that a
     // failed lookup does not keep the size and the type of a different file.
     setLength('');
@@ -700,11 +704,12 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
     setFacts({ state: 'reading', for: address });
     try {
       const found = await api('/media/facts', { method: 'POST', body: { url: address } });
+      if (!current()) return;
       if (found.length !== null) setLength(String(found.length));
       if (found.media_type) setType(found.media_type);
       setFacts({ state: found.length !== null && found.media_type ? 'found' : 'partial', for: address });
     } catch (e) {
-      setFacts({ state: e.code === 'invalid_address' ? 'invalid' : 'failed', for: address });
+      if (current()) setFacts({ state: e.code === 'invalid_address' ? 'invalid' : 'failed', for: address });
     }
   };
   const ready = url.trim() && /^[0-9]+$/.test(length.trim()) && type.trim() && facts.state !== 'invalid';
@@ -750,7 +755,11 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
         <${Field} id="new-track-url" label=${t('editor-audio-file-address')} type="url" required
           hint=${t('editor-studio-does-not-keep-audio')}
           error=${facts.state === 'invalid' && facts.for === url.trim() ? badAddress() : null}
-          value=${url} onInput=${(e) => setUrl(e.target.value)} onBlur=${readFacts} />
+          value=${url} onInput=${(e) => {
+            factsRequest.current += 1;
+            setFacts({ state: 'none', for: '' });
+            setUrl(e.target.value);
+          }} onBlur=${readFacts} />
         ${FACTS[facts.state] && html`<p class="hint" role="status">${FACTS[facts.state]}</p>`}
         <${AudioProperties} key=${session} enclosure=${{ length, media_type: type }} mustOpen=${mustOpen}>
           <${Field} id="new-track-length" label=${t('editor-audio-file-size-in-bytes')} inputmode="numeric" required
@@ -2006,6 +2015,7 @@ function MergeFieldList({ title, items, value }) {
 
 export function OutsideReview({ feedId, feeds, merge, onClose, onChanged }) {
   const ref = useSheet(true);
+  const [held, hold] = useHold(ref);
   const [result, setResult] = useState(null);
   const { busy, error, run, retry } = useAction();
   const path = merge ? `/feeds/${feedId}/draft/merge` : outsideReviewPath(feedId);
@@ -2019,15 +2029,15 @@ export function OutsideReview({ feedId, feeds, merge, onClose, onChanged }) {
     return () => { live = false; };
   }, [path]);
   const rows = result && !merge ? mergeRows(result.plan, feeds, result.link_role_values).incoming : [];
-  const apply = () => run(async () => {
+  const apply = () => run(() => hold(async () => {
     const { version, revision, choices } = result;
     await api(path, { method: 'POST', body: { version, revision, choices } });
     await onChanged();
     ref.current?.close();
-  });
+  }));
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="outside-review-title" onClose=${onClose}>
     <header><h2 id="outside-review-title">${t('editor-review')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body">
       ${busy && !result && html`<p class="hint" role="status">${t('editor-studio-reads-the-public-feed')}</p>`}
       <${ErrorNotice} error=${error} onRetry=${result ? apply : retry} />
@@ -2038,7 +2048,7 @@ export function OutsideReview({ feedId, feeds, merge, onClose, onChanged }) {
           ${rows.length ? html`<${MergeFieldList} title=${MERGE_HEADINGS.incoming} items=${rows} value="hosted" />`
             : !result.track_order_changed && html`<p class="hint">${t('editor-the-public-feed-has-no')}</p>`}`)}
     </div>
-    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>${t('editor-close')}</button></footer>
+    <footer><button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('editor-close')}</button></footer>
   </dialog>`;
 }
 
@@ -2270,13 +2280,20 @@ export const OPEN_REVIEW = 'studio-open-review';
 // The menu of a page opens the sheet of the versions (ADR 0305 item 37).
 export const OPEN_VERSIONS = 'studio-open-versions';
 
-export async function removeFeedFromCollection(feed, deleteUndo, onRemoved) {
+export async function removeFeedFromCollection(feed, deleteUndo, onRemoved, current = () => true) {
   const name = feed.title || feed.path || t('editor-this-feed');
-  const info = await api(`/feeds/${feed.id}/remove-info`);
+  let info;
+  try {
+    info = await api(`/feeds/${feed.id}/remove-info`);
+  } catch (error) {
+    if (!current()) return false;
+    throw error;
+  }
+  if (!current()) return false;
   const confirmation = neverWritten(feed)
     ? CONFIRMS.discardFeed(name, typeCode(feed))
     : CONFIRMS.removeFeed(name, info.pending);
-  if (!await askConfirm(confirmation)) return false;
+  if (!await askConfirm(confirmation) || !current()) return false;
   const result = await api(`/feeds/${feed.id}`, { method: 'DELETE' });
   if (result.undoable) deleteUndo.record(undoNoticeText.feedRemoved(feed.title || t('editor-untitled-feed')),
     () => api(`/feeds/${feed.id}`, { method: 'DELETE' }), 'overview');
@@ -2415,8 +2432,9 @@ export function InvalidValues({ view, busy, onOpen }) {
   </div>`;
 }
 
-function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest, onWritten, onClose, connectors, feeds = [], onListChanged, onMakeArtist, linkedPage, setLinkedPage, onOpenHosts, onOpsChanged, onOpsCleared, go }) {
+function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest, onWritten, onClose, connectors, feeds = [], onListChanged, onMakeArtist, artistLinkError = null, clearArtistLinkError, linkedPage, setLinkedPage, onOpenHosts, onOpsChanged, onOpsCleared, go }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const [diff, setDiff] = useState(null);
   const [proposalAnswer, setProposalAnswer] = useState(null);
   const returnWait = useReturnWait(feedId, diff && diff.feed_move);
@@ -2770,15 +2788,15 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
     const feed = feeds.find((item) => item.id === feedId) || {};
     if (neverWritten(feed)) {
       setDiscarding(true);
-      run(async () => {
+      run(() => hold(async () => {
         const removed = await removeFeedFromCollection(feed, deleteUndo, onListChanged);
         if (removed) onClose();
-      });
+      }));
       return;
     }
     if (!await askConfirm(CONFIRMS.discardDraft())) return;
     setDiscarding(true);
-    run(async () => {
+    run(() => hold(async () => {
       await api(`/feeds/${feedId}/draft`, { method: 'DELETE' });
       // With no draft, no merge is necessary.
       noMergeWaits(feedId);
@@ -2790,7 +2808,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
       await onListChanged?.();
       // With no draft, Review has nothing to show, so the sheet closes.
       onClose();
-    });
+    }));
   };
   // A merge keeps each edit of the draft (ADR 0129). The Review sheet then
   // examines the new draft. An open merge keeps Write off until the user
@@ -2935,6 +2953,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
   // The link of the section, then a new diff (ADR 0218 item 4).
   const linkAndContinue = () => run(async () => {
     if (!selectedPage || !(await draft.flush())) return;
+    clearArtistLinkError?.();
     let page;
     if (isRelease) {
       // A release links its artist page through the credits route (ADR 0257 item 19).
@@ -2951,6 +2970,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
   });
   const resolveLinkedStop = (row, pageId) => run(async () => {
     if (!pageId || !(await draft.flush())) return;
+    clearArtistLinkError?.();
     await linkPublisherPage(pageId, row.id);
     setSelectedLinkedPages((selected) => ({ ...selected, [row.id]: '' }));
     await draft.load();
@@ -2960,6 +2980,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
   });
   const keepLinkedRelease = (row) => run(async () => {
     if (!(await draft.flush())) return;
+    clearArtistLinkError?.();
     await linkPublisherPage(feedId, row.id);
     await draft.load();
     await onListChanged?.();
@@ -2968,18 +2989,21 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
   });
   const chooseNewArtist = (linkedId = null) => {
     ref.current.close();
+    // After a failed link, a second click must not make the page again.
+    if (linkedId === null) setSelectedPage('');
+    else setSelectedLinkedPages((selected) => ({ ...selected, [linkedId]: '' }));
     onMakeArtist({ id: linkedId ?? feedId, credits: linkedId === null && isRelease });
   };
   // The error of a write shows in the footer, directly above the check box
   // "Send a podping" (ADR 0228 item 16).
   const writeError = pageFailure && pageFailure.code === 'page_needs_review'
     ? html`<div class="notice" role="status"><p>${tNodes('editor-the-release-is-written', { strong: (words) => html`<strong>${words}</strong>` }, { title: pageFailure.pageTitle })}</p>
-        <div class="actions"><button class="button" type="button" onClick=${() => { ref.current.close(); go({ name: 'feed', id: pageFailure.pageId }); }}>${t('editor-open-title', { title: pageFailure.pageTitle })}</button></div></div>`
+        <div class="actions"><button class="button" type="button" disabled=${held} onClick=${() => { ref.current.close(); go({ name: 'feed', id: pageFailure.pageId }); }}>${t('editor-open-title', { title: pageFailure.pageTitle })}</button></div></div>`
     : pageFailure
     ? html`<div>${pageFailure.code === 'signer_refused'
         ? html`<div class="notice error" role="alert"><strong>${signErrorText(pageFailure.code, pageFailure.writtenFeeds, pageFailure.pageTitle)}</strong></div>`
         : html`<${ErrorNotice} error=${pageFailure} action=${pageWriteFailed(pageFailure.pageTitle)} />`}
-        ${pageFailure.code === 'conflict' && pageFailure.pageId != null && html`<div class="actions"><button class="button" type="button" data-fit-allow-break onClick=${() => { ref.current.close(); go(conflictFeedView(feeds.find((f) => f.id === pageFailure.pageId), pageFailure)); }}>${t('editor-open-title', { title: pageFailure.pageTitle })}</button></div>`}</div>`
+        ${pageFailure.code === 'conflict' && pageFailure.pageId != null && html`<div class="actions"><button class="button" type="button" data-fit-allow-break disabled=${held} onClick=${() => { ref.current.close(); go(conflictFeedView(feeds.find((f) => f.id === pageFailure.pageId), pageFailure)); }}>${t('editor-open-title', { title: pageFailure.pageTitle })}</button></div>`}</div>`
     : releaseError?.code === 'conflict' && conflict
       ? null
       : stale
@@ -2994,24 +3018,24 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
     || Boolean(addressPanel || addressesBlocked || pageRefusal || linkedStop || choosing || merge || mergeWanted || conflict)
     || blocksWrite(links) || reviewGuidBlocked(reviewRows, guidTexts);
   const openTarget = (target) => { ref.current.close(); go(target); };
-  const invalidValues = (id) => html`<${InvalidValues} view=${badValues.get(id)} busy=${busy}
+  const invalidValues = (id) => html`<${InvalidValues} view=${badValues.get(id)} busy=${held || busy}
     onOpen=${openTarget} />`;
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="review-title" onClose=${onClose}>
     <header>
       <h2 id="review-title" ref=${result ? resultTitle : undefined} tabIndex=${result ? -1 : undefined}>${result ? result.title : t('editor-review-changes')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
       ${result ? html`<div class="write-result">
         <p class="write-result-line"><${Icon} name="check" />${result.line}</p>
         ${result.changedPage && html`<div class="actions"><span>${t('editor-title-also-changed', { title: result.changedPage.title })}</span>
-          <button class="button" type="button" onClick=${() => { ref.current.close(); go({ name: 'feed', id: result.changedPage.id }); }}>${t('editor-open-title', { title: result.changedPage.title })}</button></div>`}
+          <button class="button" type="button" disabled=${held} onClick=${() => { ref.current.close(); go({ name: 'feed', id: result.changedPage.id }); }}>${t('editor-open-title', { title: result.changedPage.title })}</button></div>`}
         ${result.address && html`<div class="write-result-address"><div class="notice-label">${t('editor-public-address')}</div>
           <div class="write-result-url"><span class="mono" data-fit-allow-break>${result.address}</span><${CopyButton} text=${result.address} label=${t('editor-the-public-address')} /></div></div>`}
         ${result.addressMoves.map((item) => html`<${HostAddressReview} key=${item.id} movement=${item.host_address_move}
           feedId=${item.id} completed busy=${busy} />`)}
         ${result.warning && html`<div class="notice warning" role="status"><strong><${Icon} name="alert" />${result.warning.title}</strong>
-          <p>${result.warning.text}</p><div class="actions"><button class="button action" type="button" onClick=${() => {
+          <p>${result.warning.text}</p><div class="actions"><button class="button action" type="button" disabled=${held} onClick=${() => {
             ref.current.close();
             go({ name: 'hosts', edit: resultHostId });
           }}>${t('editor-put-it-online')}</button></div></div>`}
@@ -3040,6 +3064,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
       ${invalidValues(feedId)}
       ${refusal && html`<${LinkRefusal} refusal=${refusal} busy=${busy} onRepair=${repair} />`}
       ${diff && html`<${IndexWarning} reason=${diff.index_warning} title=${draft.model?.title || thisFeed.title} />`}
+      <${ErrorNotice} error=${pageRefusal || linkedStop ? artistLinkError : null} />
       ${pageRefusal && html`<div class="notice error" role="alert"><strong>${pageRefusal.title}</strong><p>${pageRefusal.line}</p>
         ${pageRefusal.noRole && html`<p>${pageRefusal.noRole.line}</p><div class="actions">
           <button class="button action" type="button" disabled=${busy} onClick=${makeArtistLink}>${pageRefusal.noRole.button}</button></div>`}
@@ -3119,7 +3144,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
       ${choosing && html`<div class="group rows">
         <p class="hint">${t('editor-studio-cannot-write-to-the')}</p>
         <div class="actions">
-          <button class="button action" type="button" disabled=${busy} onClick=${() => { ref.current.close(); onOpenHosts(); }}>${t('editor-connect-the-file-host-of')}</button>
+          <button class="button action" type="button" disabled=${held || busy} onClick=${() => { ref.current.close(); onOpenHosts(); }}>${t('editor-connect-the-file-host-of')}</button>
         </div>
         ${targets.length === 0
           ? html`<div class="field"><span class="label">${t('editor-move-to-a-file-host')}</span>
@@ -3172,7 +3197,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
       ${!deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button primary" type="button" disabled=${writeBlocked} onClick=${write}>
         ${progress ? signProgressLabel(progress) : busy ? t('editor-writing') : manualHost ? t('editor-upload-it-yourself') : folderReview.rows.length ? folderReview.button : t('editor-write-to-the-file-host')}</button>`}
       `}
-      ${result && html`<button class="button primary" type="button" onClick=${() => ref.current.close()}>${t('editor-close')}</button>`}
+      ${result && html`<button class="button primary" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('editor-close')}</button>`}
     </footer>
     <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${afterCorrection} onClose=${() => setCorrecting(null)} />
     <${ManualUploadSheet} feedId=${feedId} feedIds=${folderWrittenIds} hostName=${(connectors || []).find((connector) => connector.id === hostId)?.name || t('editor-file-host-2')} diff=${diff} guidTexts=${guidTexts}
@@ -3473,6 +3498,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
 // element: the sheet itself is the one open view.
 export function VersionsSheet({ feedId, draft, open, onClose }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const [list, setList] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const load = () => { setLoadError(null); return api(`/feeds/${feedId}/snapshots`).then(setList, (e) => { setList([]); setLoadError(e); }); };
@@ -3485,16 +3511,16 @@ export function VersionsSheet({ feedId, draft, open, onClose }) {
   const restore = async (snapshot) => {
     // An edit that is not saved yet does not show in `draft.changed`.
     if ((draft.changed || draft.status !== 'saved') && !await askConfirm(CONFIRMS.replaceDraft())) return;
-    run(async () => {
+    run(() => hold(async () => {
       await draft.saveFirst();
       draft.show(await api(`/feeds/${feedId}/snapshots/${snapshot.id}/draft`, { method: 'POST' }));
       ref.current.close();
-    });
+    }));
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="versions-title" onClose=${onClose}>
     <header>
       <h2 id="versions-title">${t('editor-earlier-versions')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
       <p class="hint">${draft ? t('editor-before-each-write-draft') : t('editor-before-each-write')}</p>
@@ -3547,19 +3573,34 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
   // The form that makes an artist page from Review (ADR 0218 item 6).
   const [making, setMaking] = useState(null);
   useUndoKeys(draft.undo, draft.redo);
-  const madeArtist = async (page) => {
+  const makingRef = useRef(null);
+  makingRef.current = making;
+  const [artistLinkError, setArtistLinkError] = useState(null);
+  const madeArtist = async (page, info) => {
     const request = making;
-    setMaking(null);
-    if (!request || !page || !(await draft.flush())) return;
-    if (request.credits) {
-      await api(`/feeds/${request.id}/credits`, { method: 'PUT', body: { role: 'artist', page: page.id } });
-    } else {
-      await linkPublisherPage(page.id, request.id);
+    let failure = null;
+    // Only the form that makes a page holds its sheet until the link is ready.
+    if (info?.openId || info?.copied) setMaking(null);
+    if (!request || !page || !(await draft.flush())) { setMaking(null); return; }
+    try {
+      if (request.credits) {
+        await api(`/feeds/${request.id}/credits`, { method: 'PUT', body: { role: 'artist', page: page.id } });
+      } else {
+        await linkPublisherPage(page.id, request.id);
+      }
+      if (request.id === feedId) setLinkedPage({ id: page.id, title: page.title || t('editor-untitled-feed') });
+      await draft.reload();
+    } catch (error) {
+      // The artist page exists. A second try in the sheet would make it again,
+      // so Review shows the error, and its menu has the new page.
+      failure = error;
     }
-    if (request.id === feedId) setLinkedPage({ id: page.id, title: page.title || t('editor-untitled-feed') });
-    await draft.reload();
     await onListChanged?.();
-    setOpen('review');
+    setArtistLinkError(failure);
+    // The user can have opened a different sheet after the selection of an existing artist.
+    if (makingRef.current && makingRef.current !== request) return;
+    setMaking(null);
+    setOpen((current) => current ?? 'review');
   };
   // A request for one feed opens only the Review of that feed. The page of a
   // different feed can still be open when the request comes.
@@ -3608,8 +3649,8 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
       <span class="button-text">${t('editor-versions')}</span></button>`}
     <button class="button primary draft-review" type="button" onClick=${() => { if (showSet && !needsMerge) go(changeSetView(changeSet)); else showReview(); }}>${t('editor-review')}</button>
     <${ReviewSheet} feed=${feed} feedId=${feedId} feedConnectorId=${feedConnectorId} draft=${draft} open=${open === 'review'} mergeRequest=${mergeRequest}
-      onWritten=${onWritten} onClose=${() => { setOpen(null); setMergeRequest(null); onReviewClose?.(); }} connectors=${connectors} onOpenHosts=${onOpenHosts}
-      feeds=${feeds} onListChanged=${onListChanged} onMakeArtist=${setMaking} linkedPage=${linkedPage} setLinkedPage=${setLinkedPage}
+      onWritten=${onWritten} onClose=${() => { setOpen(null); setMergeRequest(null); setArtistLinkError(null); onReviewClose?.(); }} connectors=${connectors} onOpenHosts=${onOpenHosts}
+      feeds=${feeds} onListChanged=${onListChanged} onMakeArtist=${setMaking} artistLinkError=${artistLinkError} clearArtistLinkError=${() => setArtistLinkError(null)} linkedPage=${linkedPage} setLinkedPage=${setLinkedPage}
       onOpsChanged=${onOpsChanged} onOpsCleared=${onOpsCleared} go=${go} />
     ${making && html`<${AddFeedRowSheet} open=${ARTIST_PAGE_FORM} connectors=${connectors} feeds=${feeds || []}
       start=${{ title: making.credits ? draft.model?.author || '' : '', role: 'artist' }} onAdded=${madeArtist}
@@ -3742,8 +3783,8 @@ function FeedDelete({ feed, draft, onListChanged }) {
   const [withFiles, setWithFiles] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [filesOpen, setFilesOpen] = useState(false);
-  const keepDeleteDraft = useRef(false);
   const deleteDraftStarted = useRef(false);
+  const discardFailed = useRef(false);
   const action = useAction();
   // The first sheet shows no error of an earlier try (ADR 0261 item 24).
   // `errorNow` is the error of the last render. `dismissed` is the error
@@ -3753,6 +3794,8 @@ function FeedDelete({ feed, draft, onListChanged }) {
   const dismissed = useRef(null);
   const firstRef = useSheet(firstOpen);
   const finalRef = useSheet(finalOpen);
+  const [firstHeld, holdFirst] = useHold(firstRef);
+  const [finalHeld, holdFinal] = useHold(finalRef);
   useEffect(() => {
     const open = (event) => {
       if (event.detail !== feed.id) return;
@@ -3796,7 +3839,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
     if (!retiring) { retireRequest.current += 1; setRetire(null); return; }
     loadRetire();
   }, [retiring, feed.id, written]);
-  const loadPreview = (include, files = null) => action.run(async () => {
+  const loadPreview = (include, files = null) => action.run(() => holdFinal(async () => {
     // The old preview stays while the request runs. The sheet keeps its
     // height, and the check box and Delete are off (`action.busy`). A failed
     // request removes it, because its diff has no permission to delete.
@@ -3811,56 +3854,65 @@ function FeedDelete({ feed, draft, onListChanged }) {
       throw error;
     }
     deleteDraftStarted.current = !answer.manual;
+    discardFailed.current = false;
     if (include && files === null) setSelectedFiles((answer.candidates || []).map(({ id }) => id));
     setPreview(answer);
-  });
+  }));
   const openFinal = () => {
     setTyped('');
     setPreview(null);
     setSelectedFiles([]);
     deleteDraftStarted.current = false;
+    discardFailed.current = false;
     setFinalOpen(true);
-    loadPreview(false);
   };
-  const startRetire = () => action.run(async () => {
+  useEffect(() => {
+    if (finalOpen) loadPreview(false);
+  }, [finalOpen]);
+  const startRetire = () => action.run(() => holdFirst(async () => {
     if (draft) await draft.saveFirst();
     const answer = await api(`/feeds/${feed.id}/retire`, { method: 'POST' });
     if (draft) draft.show(answer);
     setFirstOpen(false);
     setRetireOpen(true);
-  });
+  }));
   const stopRetire = () => action.run(async () => {
     if (draft) await draft.saveFirst();
     const answer = await api(`/feeds/${feed.id}/retire`, { method: 'DELETE' });
     if (draft) draft.show(answer);
     setRetireOpen(false);
   });
-  const discardDelete = async () => {
-    if (keepDeleteDraft.current) { keepDeleteDraft.current = false; return; }
-    if (!deleteDraftStarted.current) { setFinalOpen(false); return; }
-    await action.run(async () => { await api(`/feeds/${feed.id}/draft`, { method: 'DELETE' }); });
-    deleteDraftStarted.current = false;
-    setPreview(null);
-    setFinalOpen(false);
+  const cancelDelete = () => {
+    // After a failed discard, the next Cancel closes the sheet. The draft
+    // stays, and Review can discard it.
+    if (!deleteDraftStarted.current || discardFailed.current) { setFinalOpen(false); return; }
+    action.run(() => holdFinal(async () => {
+      discardFailed.current = true;
+      await api(`/feeds/${feed.id}/draft`, { method: 'DELETE' });
+      deleteDraftStarted.current = false;
+      discardFailed.current = false;
+      setPreview(null);
+      setFinalOpen(false);
+    }));
   };
-  const startDelete = () => action.run(async () => {
+  const startDelete = () => {
     if (!preview || !deleteButtonEnabled(preview.names.confirm_text, typed)) return;
     if (preview.manual) {
-      const answer = await api(`/feeds/${feed.id}/delete/manual-confirm`, {
-        method: 'POST', body: { with_files: withFiles },
-      });
-      if (answer.done) {
-        setFinalOpen(false);
-        await onListChanged?.();
-      } else {
-        setPreview((current) => ({ ...current, manual_remaining: answer.still_answers }));
-      }
-      return;
+      return action.run(() => holdFinal(async () => {
+        const answer = await api(`/feeds/${feed.id}/delete/manual-confirm`, {
+          method: 'POST', body: { with_files: withFiles },
+        });
+        if (answer.done) {
+          await onListChanged?.();
+          setFinalOpen(false);
+        } else {
+          setPreview((current) => ({ ...current, manual_remaining: answer.still_answers }));
+        }
+      }));
     }
-    keepDeleteDraft.current = true;
     window.dispatchEvent(new Event(OPEN_DELETE_REVIEW));
     setFinalOpen(false);
-  });
+  };
   const rows = preview && preview.summary;
   const fileList = preview && deleteFileList(preview.candidates, selectedFiles);
   const removedFiles = rows ? Math.max(0, rows.deletes.length - 1) : 0;
@@ -3894,22 +3946,25 @@ function FeedDelete({ feed, draft, onListChanged }) {
     ${showDeleteAction && html`<div class="actions"><button class="button destructive" type="button"
       onClick=${() => window.dispatchEvent(new CustomEvent('studio-open-feed-delete', { detail: feed.id }))}>${t('editor-delete-from-file-host')}</button></div>`}
     <dialog ref=${firstRef} class="sheet small" aria-labelledby="delete-host-title" onClose=${() => setFirstOpen(false)}>
-      <header><h2 id="delete-host-title">${t('editor-what-do-you-want-to')}</h2><button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => firstRef.current.close()}>✕</button></header>
+      <header><h2 id="delete-host-title">${t('editor-what-do-you-want-to')}</h2><button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${firstHeld} onClick=${() => firstRef.current.close()}>✕</button></header>
       <div class="body">${leftoverLine(deleteState) && html`<p class="hint">${breakableText(leftoverLine(deleteState))}</p>`}<div class="group rows">
-          ${deleteChoices(deleteState).map((choice) => html`<button class=${`delete-choice link-row${choice.destructive ? ' destructive' : ''}`} type="button" key=${choice.action}
+          ${deleteChoices(deleteState).map((choice) => html`<button class=${`delete-choice link-row${choice.destructive ? ' destructive' : ''}`} type="button" key=${choice.action} disabled=${firstHeld}
             onClick=${choice.action === 'retire' ? startRetire : choice.action === 'move' ? () => {
               setFirstOpen(false); window.dispatchEvent(new CustomEvent(OPEN_FEED_MOVE, { detail: feed.id }));
             } : () => { setFirstOpen(false); openFinal(); }}>
             <span class="text"><span class="label">${choice.title}</span><span class="summary">${choice.text}</span></span><span class="go">›</span></button>`)}
         </div><${DomainLine} domain=${feed.address_host} /><${ErrorNotice} error=${action.error === dismissed.current ? null : action.error} /></div>
-      <footer><button class="button" type="button" onClick=${() => firstRef.current.close()}>${t('editor-cancel')}</button></footer>
+      <footer><button class="button" type="button" disabled=${firstHeld} onClick=${() => firstRef.current.close()}>${t('editor-cancel')}</button></footer>
     </dialog>
-    <dialog ref=${finalRef} class="sheet small" aria-labelledby="delete-feed-title" onClose=${discardDelete} onKeyDown=${(event) => {
-      if (action.busy || !cancelOnEnter({ role: 'destructive' }, event.key, Boolean(event.target.closest('button, summary')))) return;
+    <dialog ref=${finalRef} class="sheet small" aria-labelledby="delete-feed-title" onClose=${() => setFinalOpen(false)} onCancel=${(event) => {
       event.preventDefault();
-      finalRef.current.close();
+      cancelDelete();
+    }} onKeyDown=${(event) => {
+      if (finalHeld || !cancelOnEnter({ role: 'destructive' }, event.key, Boolean(event.target.closest('button, summary')))) return;
+      event.preventDefault();
+      cancelDelete();
     }}>
-      <header><h2 id="delete-feed-title">${t('editor-delete-the-feed')}</h2><button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => finalRef.current.close()}>✕</button></header>
+      <header><h2 id="delete-feed-title">${t('editor-delete-the-feed')}</h2><button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${finalHeld} onClick=${cancelDelete}>✕</button></header>
       <div class="body">
         ${preview && html`<div class="group rows"><div class="facts delete-facts"><span class="label">${t('editor-file-host')}</span><span>${preview.names.host_name}</span><span class="label">${t('editor-path')}</span><span class="mono" data-fit-allow-break>${preview.names.path}</span></div></div>`}
         <ul class="delete-points">${deletePoints(!preview && Boolean(action.error)).map((point) => html`<li key=${String(point.text)}><span class="mark" aria-hidden="true">${point.mark}</span><span>${[point.text].flat().map((part) => (part.strong ? html`<strong>${part.strong}</strong>` : part))}</span></li>`)}</ul>
@@ -3933,16 +3988,16 @@ function FeedDelete({ feed, draft, onListChanged }) {
         <${ErrorNotice} error=${action.error} />
       </div>
       <footer><button class="button destructive" type="button" disabled=${action.busy || !preview || !deleteButtonEnabled(preview.names.confirm_text, typed)} onClick=${startDelete}>${preview?.manual ? t('editor-i-deleted-these-files') : t('editor-delete-the-feed')}</button>
-        <button class="button" type="button" onClick=${() => finalRef.current.close()}>${t('editor-cancel')}</button></footer>
+        <button class="button" type="button" disabled=${finalHeld} onClick=${cancelDelete}>${t('editor-cancel')}</button></footer>
     </dialog>`;
 }
 
 // The refusal of a move names each feed that stops it.
-export function MoveRefusal({ error, feeds, onAddHost, onOpenChanges, onOpen }) {
+export function MoveRefusal({ error, feeds, onAddHost, onOpenChanges, onOpen, disabled = false }) {
   if (error && ['file_in_use', 'feed_file_move_refused'].includes(error.code)) {
     return html`<div class="move-refusal"><${ErrorNotice} error=${error} />
       ${(error.details?.feeds || []).map((feed) => html`<div class="link-row" key=${feed.id}>
-        <span class="label">${feed.title}</span><button class="button" type="button" onClick=${() => onOpen?.(feed.id)}>${t('editor-open-3')}</button>
+        <span class="label">${feed.title}</span><button class="button" type="button" disabled=${disabled} onClick=${() => onOpen?.(feed.id)}>${t('editor-open-3')}</button>
       </div>`)}
     </div>`;
   }
@@ -3957,8 +4012,8 @@ export function MoveRefusal({ error, feeds, onAddHost, onOpenChanges, onOpen }) 
       ? t('editor-studio-cannot-change-page', { name: feed.title ? 'given' : 'none', title: feed.title || '' })
       : t('editor-page-has-changes-to-write', { name: feed.title ? 'given' : 'none', title: feed.title || '' })}</p>`)}
     <div class="actions">${isReadOnly
-      ? html`<button class="button action" type="button" onClick=${onAddHost}>${t('editor-add-a-file-host')}</button>`
-      : sets.map((id) => html`<button class="button action" type="button" key=${id} onClick=${() => onOpenChanges(id)}>${t('editor-open-changes')}</button>`)}</div>
+      ? html`<button class="button action" type="button" disabled=${disabled} onClick=${onAddHost}>${t('editor-add-a-file-host')}</button>`
+      : sets.map((id) => html`<button class="button action" type="button" key=${id} disabled=${disabled} onClick=${() => onOpenChanges(id)}>${t('editor-open-changes')}</button>`)}</div>
   </div>`;
 }
 
@@ -3971,6 +4026,7 @@ export function MoveRefusal({ error, feeds, onAddHost, onOpenChanges, onOpen }) 
 // change.
 export function PageChangeSheet({ page, action, above, startSelected, feeds, connectors, prepare, onChanged, onListChanged, onAddHost, onOpenChanges, onClose }) {
   const ref = useSheet(true);
+  const [held, hold] = useHold(ref);
   const { busy, error, run } = useAction();
   const sheet = pageSheet(page, action);
   const [making, setMaking] = useState(false);
@@ -4013,15 +4069,15 @@ export function PageChangeSheet({ page, action, above, startSelected, feeds, con
     const list = before || [];
     return list.includes(id) ? list.filter((value) => value !== id) : [...list, id];
   });
-  const change = () => run(async () => {
+  const change = () => run(() => hold(async () => {
     if (prepare) await prepare();
     const answer = await api(`/feeds/${page.id}/page-change`, { method: 'POST', body: pageChangeBody(action, selected, checked || []) });
-    if (ref.current) ref.current.close();
     await onChanged(answer);
-  });
+    ref.current?.close();
+  }));
   return html`<dialog ref=${ref} class="sheet small page-change" aria-labelledby="page-change-title" onClose=${onClose}>
     <header><h2 id="page-change-title">${sheet.title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body"><div class="form">
       <p class="page-change-now"><span class="label">${t('editor-now')}</span><span>${now || pageNow(page, feeds)}</span></p>
       ${sheet.role !== null && html`<${SearchField} label=${sheet.searchLabel} value=${query} onInput=${(event) => setQuery(event.target.value)} />
@@ -4047,8 +4103,8 @@ export function PageChangeSheet({ page, action, above, startSelected, feeds, con
         ${result.changes && html`<p>${result.changes}</p>`}
         ${result.keeps && html`<p class="hint">${result.keeps}</p>`}
       </div>
-      <${MoveRefusal} error=${error || previewError} feeds=${feeds} onAddHost=${onAddHost} onOpenChanges=${onOpenChanges} />
-      <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
+      <${MoveRefusal} disabled=${held} error=${error || previewError} feeds=${feeds} onAddHost=${onAddHost} onOpenChanges=${onOpenChanges} />
+      <div class="actions"><button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
         <button class="button primary" type="button" disabled=${busy || !result.ready} onClick=${change}>${sheet.button}</button></div>
     </div></div>
   </dialog>
@@ -4064,6 +4120,7 @@ export function PageChangeSheet({ page, action, above, startSelected, feeds, con
 // The Add sheet signs or publishes pages (ADR 0254 items 18 to 21).
 export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, renderSearch, onAddHost, onOpenChanges, onClose, releases = false }) {
   const ref = useSheet(true);
+  const [held, hold] = useHold(ref);
   const { busy, error, run, clear } = useAction();
   const [selected, setSelected] = useState(() => releases ? addReleasesSheet(feeds, page).selectedIds : []);
   const [text, setQuery] = useState('');
@@ -4092,16 +4149,16 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
     clear();
     setPicked((current) => toggleMusicIndexPick(current, row));
   };
-  const move = () => run(async () => {
+  const move = () => run(() => hold(async () => {
     if (prepare) await prepare();
     const answer = releases ? await addReleasesToArtist(page.id, selectedIds, view.musicIndexRequest)
       : await api(`/feeds/${page.id}/gather`, { method: 'POST', body: { role, page_ids: selectedIds } });
     await onMoved(answer, selectedIds);
     if (ref.current) ref.current.close();
-  });
+  }));
   return html`<dialog ref=${ref} class="sheet small search-sheet" aria-labelledby="gather-pages-title" onClose=${onClose}>
     <header><h2 id="gather-pages-title">${view.title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body"><div class="form">
       <div class="pinned-form"><${Field} id="catalog-add-search" label=${releases ? t('editor-name') : t('editor-search')} type="search" placeholder=${t('editor-name')} autofocus
         value=${text} ...${fields.input}>${fields.list}<//></div>
@@ -4123,7 +4180,7 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
       </section>
       <section class="page-section" aria-labelledby=${releases ? undefined : 'catalog-add-new'} aria-label=${releases ? t('editor-new') : undefined}>
         ${!releases && html`<h3 id="catalog-add-new" class="page-change-heading">${t('editor-new')}</h3>`}
-        <button class="link-row add" type="button" disabled=${busy} onClick=${() => onMake(query.trim())}>${view.newLabel}</button>
+        <button class="link-row add" type="button" disabled=${held || busy} onClick=${() => onMake(query.trim())}>${view.newLabel}</button>
       </section>
       <div aria-live="polite">
         ${view.note && html`<p class="hint">${view.note}</p>`}
@@ -4131,8 +4188,8 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
         ${view.ownerLine && html`<p>${view.ownerLine}</p>`}
       </div>
       ${releases ? html`<${ErrorNotice} error=${error} action=${t('editor-studio-could-not-add-the')} />`
-        : html`<${MoveRefusal} error=${error} feeds=${feeds} onAddHost=${onAddHost} onOpenChanges=${onOpenChanges} />`}
-      <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
+        : html`<${MoveRefusal} disabled=${held} error=${error} feeds=${feeds} onAddHost=${onAddHost} onOpenChanges=${onOpenChanges} />`}
+      <div class="actions"><button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
         <button class="button primary" type="button" disabled=${busy || !view.ready} onClick=${move}>${view.button}</button></div>
     </div></div>
   </dialog>`;
@@ -5366,6 +5423,7 @@ const timeText = (text) => displayDateTime(text) || '';
 // `ended` is the ended show that the new show copies (ADR 0380 items 56 to 58).
 function AddLiveSheet({ open, ended = null, onOpen, onClose, onAdd, busy, error }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const [title, setTitle] = useState('');
   const [start, setStart] = useState(null);
   // Clear the sheet each time that it opens.
@@ -5378,12 +5436,12 @@ function AddLiveSheet({ open, ended = null, onOpen, onClose, onAdd, busy, error 
   const ready = title.trim() && start && !busy;
   const submit = (event) => {
     event.preventDefault();
-    if (ready) onAdd({ title: title.trim(), start });
+    if (ready) hold(() => onAdd({ title: title.trim(), start }));
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="add-live-title" onClose=${onClose}>
     <header>
       <h2 id="add-live-title">${ended ? t('editor-plan-the-next-show') : t('editor-add-a-live-show')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <form class="body" id="add-live-form" onSubmit=${submit}>
       <div class="group rows">
@@ -5395,7 +5453,7 @@ function AddLiveSheet({ open, ended = null, onOpen, onClose, onAdd, busy, error 
       </div>
     </form>
     <footer>
-      <button class="button" type="button" onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
+      <button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
       <${SubmitButton} off=${!ready} form="add-live-form">${t('editor-add-the-show')}<//>
     </footer>
   </dialog>`;
@@ -5452,6 +5510,7 @@ function FeedConnectedApps({ feed, model, connectors, draft }) {
   const [selected, setSelected] = useState('');
   const { busy, error, run } = useAction();
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const load = async () => {
     const [grants, apps] = await Promise.all([api(`/feeds/${feed.id}/grants`), api('/apps')]);
     setData({ grants, apps });
@@ -5480,14 +5539,14 @@ function FeedConnectedApps({ feed, model, connectors, draft }) {
   const allow = (event) => {
     event.preventDefault();
     if (!choice || busy) return;
-    run(async () => {
+    run(() => hold(async () => {
       if (!await draft.flush()) return;
       await api(`/feeds/${feed.id}/grants`, { method: 'POST', body: { app_id: Number(choice.value) } });
-      setOpen(false);
       await draft.load(true);
       await load();
+      setOpen(false);
       window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
-    });
+    }));
   };
   const stamp = (seconds) => displayDateTime(seconds * 1000);
   const writes = grantHistory(data?.grants, model.live_items || [], stamp);
@@ -5511,7 +5570,7 @@ function FeedConnectedApps({ feed, model, connectors, draft }) {
   </div></section>
   <dialog ref=${ref} class="sheet small" aria-labelledby="feed-grant-title" onClose=${() => setOpen(false)}>
     <header><h2 id="feed-grant-title">${t('editor-let-an-app-manage-live-shows')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${busy} onClick=${() => setOpen(false)}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held || busy} onClick=${() => setOpen(false)}>✕</button></header>
     <form class="body" id="feed-grant-form" onSubmit=${allow}><div class="group rows">
       <${ChoiceSelect} id="feed-grant-app" label=${t('editor-app')} value=${selected} options=${choices.map((app) => [app.value, app.text])} disabled=${busy} onChange=${setSelected} />
       ${choice && html`<p class="hint" data-fit-allow-break>${t('editor-live-value-address-of-app', { address: choice.origin ?? '' })}</p>`}
@@ -5520,7 +5579,7 @@ function FeedConnectedApps({ feed, model, connectors, draft }) {
       <p class="hint">${t('editor-the-feed-grant-stays-until')}</p>
       <${ErrorNotice} error=${error} />
     </div></form>
-    <footer><button class="button" type="button" disabled=${busy} onClick=${() => setOpen(false)}>${t('editor-cancel')}</button>
+    <footer><button class="button" type="button" disabled=${held || busy} onClick=${() => setOpen(false)}>${t('editor-cancel')}</button>
       <${SubmitButton} busy=${busy} off=${!choice} form="feed-grant-form">${t('editor-allow')}<//></footer>
   </dialog>`;
 }
@@ -6538,6 +6597,7 @@ function ChangeRow({ difference, file, busy, onAct }) {
 // `start` is the first file host of the select.
 function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const [target, setTarget] = useState(null);
   const [plan, setPlan] = useState(null);
   const [deleteLater, setDeleteLater] = useState(true);
@@ -6557,18 +6617,18 @@ function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
     return () => { live = false; };
   }, [open, chosen, what, feed.id]);
   // `replace` is true only from "Replace the File" (ADR 0178 item 6).
-  const add = (replace) => run(async () => {
+  const add = (replace) => run(() => hold(async () => {
     await api(`/feeds/${feed.id}/move`, { method: 'POST', body: { connector_id: chosen, delete_later: deleteLater, wait_days: wait, what, replace } });
     await onDone();
     ref.current.close();
-  });
+  }));
   const stays = plan ? stayRows(plan) : [];
   const refusal = existsRefusalView(error, connectors);
   const hasOld = plan && plan.from_connector_ids.length > 0;
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="move-release-title" onClose=${() => { setTarget(null); setWhat(MOVE_SCOPES[0].value); onClose(); }}>
     <header>
       <h2 id="move-release-title">${t('editor-move-release', { title: feed.title || t('editor-this-release') })}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body form">
       <div class="group move-group">
@@ -6612,7 +6672,7 @@ function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
       </div>`}
     </div>
     <footer>
-      <button class="button" type="button" onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
+      <button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
       <button class="button primary" type="button" disabled=${addDisabled(plan, busy, error)} onClick=${() => add(false)}>${t('editor-add-to-the-draft')}</button>
     </footer>
   </dialog>`;
@@ -6622,24 +6682,25 @@ function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
 // result is a change set, so the shell opens its review.
 export function MoveAllSheet({ open, connector, connectors, onMoved, onClose }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const others = connectors.filter((c) => c.id !== connector.id);
   const [target, setTarget] = useState(null);
   const [deleteLater, setDeleteLater] = useState(true);
   const [wait, setWait] = useState(30);
   const { busy, error, run } = useAction();
   const chosen = target ?? (others[0] ? others[0].id : null);
-  const add = () => run(async () => {
+  const add = () => run(() => hold(async () => {
     const made = await api('/change-sets/move', {
       method: 'POST',
       body: { from: connector.id, to: chosen, delete_later: deleteLater, wait_days: wait },
     });
-    ref.current.close();
     await onMoved(made.id);
-  });
+    ref.current?.close();
+  }));
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby=${`move-all-title-${connector.id}`} onClose=${onClose}>
     <header>
       <h2 id=${`move-all-title-${connector.id}`}>${t('editor-move-all-releases-from', { host: connector.name })}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body form">
       <div class="group move-group">
@@ -6660,7 +6721,7 @@ export function MoveAllSheet({ open, connector, connectors, onMoved, onClose }) 
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button" type="button" onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
+      <button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
       <button class="button primary" type="button" disabled=${busy || chosen === null} onClick=${add}>${t('editor-review-the-changes')}</button>
     </footer>
   </dialog>`;
@@ -6697,6 +6758,7 @@ function WaitingMoveEntry({ move, connectors, busy, onDelete, onKeep, onDeleteNo
 // refuses a path outside the library folder, with its cause.
 function LibraryFolderSheet({ open, path, defaultPath, onMove, onClose }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const [folders, setFolders] = useState([]);
   const [target, setTarget] = useState(path || '');
   const [parent, setParent] = useState('');
@@ -6727,13 +6789,13 @@ function LibraryFolderSheet({ open, path, defaultPath, onMove, onClose }) {
     setAddingFolder(false);
   });
   const desktopApp = inDesktopApp();
-  const move = () => action.run(async () => {
+  const move = () => action.run(() => hold(async () => {
     await onMove(target);
     ref.current.close();
-  });
+  }));
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="library-folder-title" onClose=${onClose}>
     <header><h2 id="library-folder-title">${t('editor-change-library-folder')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body form">
       <div class="group rows">
         <div class="link-row static"><span class="text"><span class="label">${t('editor-selected-folder')}</span>
@@ -6763,7 +6825,7 @@ function LibraryFolderSheet({ open, path, defaultPath, onMove, onClose }) {
         </div></section>`}
       <${ErrorNotice} error=${action.error} action=${t('editor-studio-could-not-set-up')} onRetry=${action.retry} />
     </div>
-    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
+    <footer><button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
       <button class="button primary" type="button" disabled=${action.busy || !target.trim()} onClick=${move}>${t('editor-move-the-folder')}</button></footer>
   </dialog>`;
 }

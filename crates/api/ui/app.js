@@ -875,6 +875,41 @@ export function useAction() {
   return { busy, error, run, retry, clear };
 }
 
+const withoutHold = (work) => work();
+
+// The number of sheets that wait for an answer. Browser Back waits for them.
+let heldSheets = 0;
+const HELD_EVENTS = ['cancel', 'keydown', 'click', 'mousedown', 'beforeinput', 'drop', 'submit'];
+
+// Hold the sheet of `ref` while it sends a change that closes it or opens a
+// page. Without it, a late answer closes a different sheet or changes the page.
+// The sheet takes no input until the answer comes, and Tab still moves the
+// focus. A dialog above it, such as the unlock question, works as usual.
+// `held` turns off the buttons that close the sheet.
+export function useHold(ref) {
+  const [held, setHeld] = useState(false);
+  const hold = useCallback(async (work) => {
+    const sheet = ref.current;
+    const stop = (event) => {
+      if (event.target.closest('dialog') !== sheet || event.key === 'Tab') return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    // The listeners start before the next event, not after the next render.
+    HELD_EVENTS.forEach((name) => sheet.addEventListener(name, stop, true));
+    heldSheets += 1;
+    setHeld(true);
+    try {
+      return await work();
+    } finally {
+      HELD_EVENTS.forEach((name) => sheet.removeEventListener(name, stop, true));
+      heldSheets -= 1;
+      setHeld(false);
+    }
+  }, [ref]);
+  return [held, hold];
+}
+
 // The source of a feed address (ADR 0021). `editor.js` uses this for the
 // Feed facts row of the album page.
 export function addressSource(source) {
@@ -951,7 +986,7 @@ function passphraseError(passphrase, strength) {
   return null;
 }
 
-function CreateVault({ onDone, heading = t('app-protect-your-keys'), text = t('app-this-step-keeps-a-secret'), buttonLabel = t('app-make-the-vault'), route = '/vault', recoveryChoice = true, onSave = null, extra = null, onWork = null }) {
+function CreateVault({ onDone, heading = t('app-protect-your-keys'), text = t('app-this-step-keeps-a-secret'), buttonLabel = t('app-make-the-vault'), route = '/vault', recoveryChoice = true, onSave = null, extra = null, onWork = null, hold = withoutHold }) {
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
   const [recovery, setRecovery] = useState(true);
@@ -972,7 +1007,7 @@ function CreateVault({ onDone, heading = t('app-protect-your-keys'), text = t('a
     if (!ready) return;
     run(async () => {
       if (onSave) { await onSave(passphrase); return; }
-      const result = await api(route, { method: 'POST', body: { passphrase, recovery_key: recovery, device: !serverMode && device } });
+      const result = await hold(() => api(route, { method: 'POST', body: { passphrase, recovery_key: recovery, device: !serverMode && device } }));
       if (result.warning) setCreated(result);
       else onDone(result.recovery_key);
     });
@@ -2162,7 +2197,7 @@ export function FeedFileFold({ path, error, onPath, id = 'make-path' }) {
 // ADR 0218 item 6). A release shows the parent card first, and the row "Find on
 // Music Index" fills the form from a release (ADR 0261 items 9 to 15).
 // `onKind` gets the type, the role and the name of the parent, for the title of the sheet.
-function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKind, importMode, onImport, onConnect }) {
+function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKind, importMode, onImport, onConnect, held, hold }) {
   const { reloadCollection } = useContext(NavContext);
   const [type, setType] = useState(startType);
   const [preferredHost, setConnectorId] = useState(null);
@@ -2241,7 +2276,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     event.preventDefault();
     if (isRelease && parentId === null) return;
     const name = title;
-    run(async () => {
+    run(() => hold(async () => {
       const body = { connector_id: connectorId, path, title: name, author: fields.authorLabel === null ? name : author, medium: fields.medium };
       if (fields.role) body.role = role;
       if (fields.role && start.below_id != null) body.below_id = start.below_id;
@@ -2268,8 +2303,8 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
           copyFailed: error.details.copy_failed === true, copyTitle: copyPreview?.title, filesRefusal: error.details.files_refusal });
         return;
       }
-      onAdded(result, { type, copied: Boolean(copyFrom), copyFailed: result.copy_failed === true, copyTitle: copyPreview?.title });
-    });
+      await onAdded(result, { type, copied: Boolean(copyFrom), copyFailed: result.copy_failed === true, copyTitle: copyPreview?.title });
+    }));
   };
   const ready = connectorId !== null && path.trim() && title.trim()
     && (fields.authorLabel === null || author.trim()) && (!fields.role || role !== null)
@@ -2305,8 +2340,8 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const authorField = fields.authorLabel !== null && html`<${Field} id="make-author" label=${fields.authorLabel} required
       value=${author} onInput=${(e) => { setAuthorTyped(true); setAuthor(e.target.value); }} />`;
   if (importMode) return html`<div class="form"><button class="button link" type="button" onClick=${() => onImport(null)}>${t('app-form')}</button>
-    ${importMode === 'folder' ? html`<${AddFeedForm} connectors=${connectors} onAdded=${onAdded} />`
-      : html`<${MspImport} onAdded=${(result) => onAdded(result.added[0])} />`}</div>`;
+    ${importMode === 'folder' ? html`<${AddFeedForm} hold=${hold} connectors=${connectors} onAdded=${onAdded} />`
+      : html`<${MspImport} held=${held} hold=${hold} onAdded=${(result) => onAdded(result.added[0])} />`}</div>`;
   const find = findLabel(type, role, isRelease);
   const findRow = html`<button class="link-row" type="button" onClick=${() => setFinding(true)}>
     <${Icon} name="search" />
@@ -2341,7 +2376,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
 }
 
 // Choose a feed file from the host, or type its path (ADR 0019).
-function AddFeedForm({ connectors, onAdded }) {
+function AddFeedForm({ connectors, onAdded, hold }) {
   const [connectorId, setConnectorId] = useState(connectors[0] ? connectors[0].id : null);
   const [found, setFound] = useState(null);
   const [listError, setListError] = useState(null);
@@ -2365,7 +2400,7 @@ function AddFeedForm({ connectors, onAdded }) {
   const submit = (event) => {
     event.preventDefault();
     if (!target) return;
-    run(async () => {
+    run(() => hold(async () => {
       const feed = await api('/feeds', { method: 'POST', body: { connector_id: connectorId, path: target } });
       let read;
       try {
@@ -2375,8 +2410,8 @@ function AddFeedForm({ connectors, onAdded }) {
         await api(`/feeds/${feed.id}`, { method: 'DELETE' }).catch(() => {});
         throw e;
       }
-      onAdded(read);
-    });
+      await onAdded(read);
+    }));
   };
   if (connectors.length === 0) {
     return html`<div class="notice">${t('app-add-a-file-host-first')}</div>`;
@@ -2474,7 +2509,7 @@ function FindFeeds({ onFound }) {
 }
 
 // The feeds that discovery found, grouped by host (ADR 0020 items 7 to 12).
-function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd }) {
+function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd, held, hold }) {
   const addable = found.feeds.filter((f) => !f.in_collection);
   const [chosen, setChosen] = useState(addable.map((f) => f.url));
   const { busy, error, run } = useAction();
@@ -2486,7 +2521,10 @@ function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd }) {
     group.feeds.push(feed);
   }
   const toggle = (url) => setChosen(chosen.includes(url) ? chosen.filter((u) => u !== url) : [...chosen, url]);
-  const add = () => run(async () => onAdded(await api('/feeds/import', { method: 'POST', body: { urls: chosen } }), groups));
+  const add = () => run(() => hold(async () => {
+    const result = await api('/feeds/import', { method: 'POST', body: { urls: chosen } });
+    await onAdded(result, groups);
+  }));
   return html`<div class="form">
     <p>${found.feeds.length === 0 ? t('app-studio-found-no-feeds') : t('app-studio-found-feeds', { count: found.feeds.length })}</p>
     ${groups.map((g) => {
@@ -2494,7 +2532,7 @@ function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd }) {
       return html`<fieldset class="choices">
       <legend data-fit-allow-break>${g.host}</legend>
       <p class="hint">${host.text}</p>
-      ${host.connect && html`<div class="actions"><button class="button action" type="button" disabled=${busy} onClick=${onConnect}>${t('app-connect-a-file-host')}</button></div>`}
+      ${host.connect && html`<div class="actions"><button class="button action" type="button" disabled=${held || busy} onClick=${onConnect}>${t('app-connect-a-file-host')}</button></div>`}
       ${g.feeds.map((f) => {
         const kind = feedKind(f);
         const summary = [kind.label, f.medium_problem && mediumProblemCause(f.medium_problem), f.in_collection && t('app-in-your-collection')].filter(Boolean).join(' · ');
@@ -2513,7 +2551,7 @@ function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd }) {
     <${ErrorNotice} error=${error} />
     ${addable.length === 0 && found.feeds.length > 0
       ? html`<p role="status">${t('app-each-of-these-feeds-is')}</p>
-        ${onNothingToAdd && html`<div class="actions"><button class="button primary" type="button" onClick=${onNothingToAdd}>${t('app-open-studio')}</button></div>`}`
+        ${onNothingToAdd && html`<div class="actions"><button class="button primary" type="button" disabled=${held} onClick=${onNothingToAdd}>${t('app-open-studio')}</button></div>`}`
       : addable.length > 0 && html`<div class="actions"><button class="button primary" type="button" disabled=${busy || chosen.length === 0} onClick=${add}>
           ${busy ? t('app-adding') : t('app-add-count-to-studio', { count: chosen.length })}</button></div>`}
   </div>`;
@@ -2521,7 +2559,7 @@ function FoundFeeds({ found, onAdded, onConnect, onNothingToAdd }) {
 
 // Import MSP 2.0 backup files (ADR 0020). The edit tokens are secrets, so
 // Studio makes the vault first when it does not exist.
-function MspImport({ onAdded }) {
+function MspImport({ onAdded, held, hold }) {
   const [backups, setBackups] = useState([]);
   const [fileError, setFileError] = useState(null);
   const [needVault, setNeedVault] = useState(false);
@@ -2544,7 +2582,7 @@ function MspImport({ onAdded }) {
     setBackups(parsed);
   };
   const backupDrop = useFileDrop({ busy: false, onFiles: read, stop: true });
-  const send = () => run(async () => {
+  const send = () => run(() => hold(async () => {
     try {
       const done = await api('/import/msp', { method: 'POST', body: { backups } });
       setResult(done);
@@ -2552,20 +2590,22 @@ function MspImport({ onAdded }) {
       if (e.code === 'vault_required') { setNeedVault(true); return; }
       throw e;
     }
-  });
+  }));
 
   if (recoveryKey) {
     return html`<${ShowRecoveryKey} recoveryKey=${recoveryKey} onDone=${() => { setRecoveryKey(null); send(); }} />`;
   }
   if (needVault) {
-    return html`<${CreateVault} onDone=${(key) => { setNeedVault(false); if (key) setRecoveryKey(key); else send(); }} />`;
+    return html`<${CreateVault} hold=${hold} onDone=${(key) => { setNeedVault(false); if (key) setRecoveryKey(key); else send(); }} />`;
   }
   if (result) {
     return html`<div class="form">
       <p>${t('app-studio-added-feeds-and-keeps', { count: result.added.length })}</p>
       ${result.failed.length > 0 && html`<div class="field"><span class="field-error">${t('app-studio-could-not-import')}</span>
         <ul class="failed">${result.failed.map((f) => html`<${FailedLine} failed=${f} />`)}</ul></div>`}
-      <div class="actions"><button class="button" type="button" onClick=${() => onAdded(result)}>${t('app-continue')}</button></div>
+      <${ErrorNotice} error=${error} />
+      <div class="actions"><button class="button" type="button" disabled=${held}
+        onClick=${() => run(() => hold(async () => { await onAdded(result); }))}>${t('app-continue')}</button></div>
     </div>`;
   }
   return html`<div class="form">
@@ -2639,23 +2679,28 @@ function LibrarySheet({ defaultRoot, onDone }) {
 
 function SetPassphraseSheet({ onDone }) {
   const ref = useSheet(true);
+  const [held, hold] = useHold(ref);
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="new-passphrase-title" onClose=${onDone}>
     <header><h2 id="new-passphrase-title">${t('app-set-a-new-passphrase')}</h2></header>
     <div class="body"><${CreateVault} heading=${null} text=${t('app-the-new-passphrase-opens-this')}
       buttonLabel=${t('app-save-the-passphrase')} recoveryChoice=${false}
-      onSave=${async (passphrase) => { await api('/vault/passphrase', { method: 'POST', body: { passphrase } }); onDone(); }} /></div>
-    <footer><button class="button" type="button" onClick=${onDone}>${t('app-keep-the-old-passphrase')}</button></footer>
+      onSave=${(passphrase) => hold(async () => {
+        await api('/vault/passphrase', { method: 'POST', body: { passphrase } });
+        await onDone();
+      })} /></div>
+    <footer><button class="button" type="button" disabled=${held} onClick=${onDone}>${t('app-keep-the-old-passphrase')}</button></footer>
   </dialog>`;
 }
 
 function ChangePassphraseSheet({ onClose }) {
   const ref = useSheet(true);
+  const [held, hold] = useHold(ref);
   const [verified, setVerified] = useState(serverMode);
   if (verified) return html`<${SetPassphraseSheet} onDone=${onClose} />`;
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="change-passphrase-title" onClose=${onClose}>
     <header><h2 id="change-passphrase-title">${t('app-change-the-passphrase')}</h2></header>
-    <div class="body"><${DesktopUnlockForm} changePassphrase fieldId="unlock-change" onTitle=${() => {}} onUnlocked=${() => setVerified(true)} /></div>
-    <footer><button class="button" type="button" onClick=${onClose}>${t('app-cancel')}</button></footer>
+    <div class="body"><${DesktopUnlockForm} hold=${hold} changePassphrase fieldId="unlock-change" onTitle=${() => {}} onUnlocked=${() => setVerified(true)} /></div>
+    <footer><button class="button" type="button" disabled=${held} onClick=${onClose}>${t('app-cancel')}</button></footer>
   </dialog>`;
 }
 
@@ -2692,7 +2737,7 @@ const UNLOCK_TITLES = { get replace() { return t('app-make-a-new-vault'); }, get
 
 // `fieldId` is the ID of the secret field. A sheet can open over the page
 // form of Unlock, and the label of each form must name its own field.
-function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passphrase', onTitle = null, changePassphrase = false, fieldId = 'unlock' }) {
+function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passphrase', onTitle = null, changePassphrase = false, fieldId = 'unlock', hold = withoutHold }) {
   const [mode, setMode] = useState(initialMode);
   const [secret, setSecret] = useState('');
   const [recoveryKey, setRecoveryKey] = useState(null);
@@ -2703,12 +2748,12 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
   const heading = onTitle ? null : html`<h1>${title}</h1>`;
   const submit = (event) => {
     event.preventDefault();
-    run(async () => {
+    run(() => hold(async () => {
       await api(view.path, { method: 'POST', body: { [view.field]: secret } });
       setSecret('');
       if (mode === 'recovery' && !changePassphrase) setMode('new-passphrase');
       else onUnlocked();
-    });
+    }));
   };
   const select = async (next) => {
     const show = () => { setSecret(''); setMode(next); };
@@ -3787,6 +3832,7 @@ function UnusedFoldersPanel() {
   const [folders, setFolders] = useState([]);
   const [open, setOpen] = useState(false);
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const { busy, error, run } = useAction();
   const load = () => api('/library/unused-folders').then((result) => setFolders(result.folders));
   useEffect(() => { run(load); }, []);
@@ -3794,11 +3840,11 @@ function UnusedFoldersPanel() {
     await api('/library/unused-folders/dismiss', { method: 'POST' });
     setFolders([]);
   });
-  const remove = () => run(async () => {
+  const remove = () => run(() => hold(async () => {
     await api('/library/unused-folders', { method: 'DELETE', body: { folders: folders.map((folder) => folder.path) } });
     setOpen(false);
     setFolders([]);
-  });
+  }));
   if (!folders.length && !error) return null;
   return html`<section class="page-section settings-section">
     <h2>${t('app-unused-library-folders')}</h2><div class="group settings-group">
@@ -3816,7 +3862,7 @@ function UnusedFoldersPanel() {
         ref.current.close();
       }}>
       <header><h2 id="unused-folders-title">${t('app-delete-the-folders')}</h2>
-        <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} disabled=${busy} onClick=${() => ref.current.close()}>✕</button></header>
+        <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} disabled=${held || busy} onClick=${() => ref.current.close()}>✕</button></header>
       <div class="body form">
         <p>${t('app-studio-deletes-these-folders-from')}</p>
         <div class="group rows">${folders.map((folder) => html`<div class="link-row static" key=${folder.path}>
@@ -3827,7 +3873,7 @@ function UnusedFoldersPanel() {
       </div>
       <footer>
         <button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${t('app-delete-the-folders')}</button>
-        <button class="button" type="button" disabled=${busy} autofocus onClick=${() => ref.current.close()}>${t('app-not-now')}</button>
+        <button class="button" type="button" disabled=${held || busy} autofocus onClick=${() => ref.current.close()}>${t('app-not-now')}</button>
       </footer>
     </dialog>
   </section>`;
@@ -5003,6 +5049,7 @@ function SettingsUndo({ pending, label, target, onUndo }) {
 // The title of a make form follows its type and role (ADR 0164 item 7).
 function AddFeedSheet({ open, title, connectors, feeds, found, setFound, start, onAdded, onConnect, onClose }) {
   const ref = useSheet(open !== null);
+  const [held, hold] = useHold(ref);
   const connect = () => { ref.current?.close(); onConnect(); };
   const makeType = ['album', 'publisher', 'show', 'playlist'].includes(open) ? open : null;
   // The type and the role of the open form. A value of an earlier row is not used.
@@ -5014,25 +5061,25 @@ function AddFeedSheet({ open, title, connectors, feeds, found, setFound, start, 
   let body = null;
   if (makeType && connectors.length === 0) {
     body = html`<div class="form"><p class="hint">${t('app-connect-a-file-host-to')}</p>
-      <div class="actions"><button class="button action" type="button" onClick=${connect}>${t('app-connect-a-file-host')}</button></div></div>`;
+      <div class="actions"><button class="button action" type="button" disabled=${held} onClick=${connect}>${t('app-connect-a-file-host')}</button></div></div>`;
   } else if (makeType) {
-    body = html`<${MakeFeedForm} key=${open} connectors=${connectors} feeds=${feeds} startType=${makeType} start=${start}
+    body = html`<${MakeFeedForm} held=${held} hold=${hold} key=${open} connectors=${connectors} feeds=${feeds} startType=${makeType} start=${start}
       onAdded=${onAdded} onConnect=${connect} onKind=${(k) => setKind({ ...k, open })}
       importMode=${importMode} onImport=${setImportMode} />`;
   } else if (open === 'find') {
     body = found
-      ? html`<${FoundFeeds} found=${found} onConnect=${connect} onAdded=${(result) => onAdded(result.added[0])} />
+      ? html`<${FoundFeeds} held=${held} hold=${hold} found=${found} onConnect=${connect} onAdded=${(result) => onAdded(result.added[0])} />
         <div class="actions"><button class="button link" type="button" onClick=${() => setFound(null)}>${t('app-search-again')}</button></div>`
       : html`<${FindFeeds} onFound=${setFound} />`;
   } else if (open === 'folder') {
-    body = html`<${AddFeedForm} connectors=${connectors} onAdded=${onAdded} />`;
+    body = html`<${AddFeedForm} hold=${hold} connectors=${connectors} onAdded=${onAdded} />`;
   } else if (open === 'msp') {
-    body = html`<${MspImport} onAdded=${(result) => onAdded(result.added[0])} />`;
+    body = html`<${MspImport} held=${held} hold=${hold} onAdded=${(result) => onAdded(result.added[0])} />`;
   }
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="add-feed-title" onClose=${() => { setImportMode(null); onClose(); }}>
     <header>
       <h2 id="add-feed-title">${shownTitle}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">${body}</div>
   </dialog>`;
@@ -5687,6 +5734,7 @@ function panelRows(items, go, onLock, onSignOut, onSwitch, busy) {
 // ADR 0241 item 5: show one row for each collection in Settings order.
 function SwitchCollectionSheet({ open, collections, go, onClose, onDone }) {
   const ref = useSheet(open);
+  const [held, hold] = useHold(ref);
   const cancelRef = useRef(null);
   const { busy, error, run } = useAction();
   const [opening, setOpening] = useState(false);
@@ -5694,17 +5742,22 @@ function SwitchCollectionSheet({ open, collections, go, onClose, onDone }) {
   useEffect(() => { if (open) cancelRef.current?.focus(); }, [open]);
   // The sheet stays open with the text of the section Collections while
   // Studio restarts (ADR 0241 item 6, ADR 0149 item 14).
-  const choose = (folder) => run(async () => {
+  const choose = (folder) => run(() => hold(async () => {
     await openCollection(folder);
     setOpening(true);
-    setTimeout(() => { setOpening(false); onDone(); }, 10000);
-  });
+  }));
+  useEffect(() => {
+    if (!open) { setOpening(false); return; }
+    if (!opening) return;
+    const timer = setTimeout(() => { if (ref.current?.open) onDone(); }, 10000);
+    return () => clearTimeout(timer);
+  }, [open, opening]);
   // ADR 0242 item 4: "Manage Collections…" opens Settings, tab Data, which
   // holds the section Collections.
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="switch-collection-title" onClose=${onClose}>
     <header>
       <h2 id="switch-collection-title">${t('app-switch-collection')}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
       <div class="group rows collection-rows">
@@ -5719,8 +5772,8 @@ function SwitchCollectionSheet({ open, collections, go, onClose, onDone }) {
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
-      <button class="button link switch-manage" type="button" onClick=${() => { ref.current.close(); go({ name: 'settings', tab: 'data' }); }}>${t('app-manage-collections')}</button>
-      <button class="button" type="button" ref=${cancelRef} onClick=${() => ref.current.close()}>${t('app-cancel')}</button>
+      <button class="button link switch-manage" type="button" disabled=${held} onClick=${() => { ref.current.close(); go({ name: 'settings', tab: 'data' }); }}>${t('app-manage-collections')}</button>
+      <button class="button" type="button" ref=${cancelRef} disabled=${held} onClick=${() => ref.current.close()}>${t('app-cancel')}</button>
     </footer>
   </dialog>`;
 }
@@ -5889,9 +5942,11 @@ function OverviewPage({ feeds, allFeeds, connectors, marked, filter, query, chan
   const model = overviewModel({ feeds, filter, query, marked });
   const unwrittenCount = notWrittenFeeds(feeds).length;
   const more = releaseAdd(null, null);
-  const addedRelease = (f, makeInfo) => {
-    setAdding(null);
-    onAddedFeed(f, makeInfo, adding && adding.from);
+  const addedRelease = async (f, makeInfo) => {
+    // A page that is already in Studio opens with no request to wait for.
+    if (makeInfo?.openId) setAdding(null);
+    await onAddedFeed(f, makeInfo, adding && adding.from);
+    setAdding((current) => (current === adding ? null : current));
   };
   const renderTiles = (tiles) => tiles.length > 0 && html`<${RowList} as="ul" className="releases-list tiles" mode="grid" selector=":scope > li > button">
     ${tiles.map((tile) => html`<li key=${tile.key} id=${`release-${tile.key}`} data-marked=${tile.marked ? 'true' : 'false'}>
@@ -5971,8 +6026,13 @@ function SameGuidSheet({ feeds, connectors, onListChanged, onClose }) {
   const { busy, error, run } = useAction();
   const groups = sameGuidGroups(feeds, connectors);
   useEffect(() => { if (groups.length === 0) ref.current?.close(); }, [feeds]);
-  const remove = (feed) => run(() => removeFeedFromCollection(feed, deleteUndo, onListChanged));
-  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="same-guid-title" onClose=${onClose}>
+  const removeRequest = useRef(0);
+  const remove = (feed) => run(() => {
+    const request = ++removeRequest.current;
+    return removeFeedFromCollection(feed, deleteUndo, onListChanged,
+      () => ref.current?.open && request === removeRequest.current);
+  });
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="same-guid-title" onClose=${() => { removeRequest.current += 1; onClose(); }}>
     <header><h2 id="same-guid-title">${t('app-files-with-the-same-guid')}</h2><button class="button quiet icon-button" type="button" aria-label=${t('app-close')} onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body">
       <p>${t('app-an-app-uses-only-one-file')}</p>
@@ -6059,6 +6119,7 @@ function WelcomeRow({ row, primary = false, selected = null, onClick }) {
 // The sheet mounts for each open, so each open starts at step 1.
 function StartSheet({ path, connectors, feeds, onAdded, onClose, onEditHost }) {
   const ref = useSheet(true);
+  const [held, hold] = useHold(ref);
   const text = pathTexts(path);
   const names = welcomeSteps(path);
   const [newHosts, setNewHosts] = useState([]);
@@ -6096,7 +6157,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose, onEditHost }) {
   const pictureDrop = useFileDrop({ busy: busy || parent !== null, onFiles: choosePicture, stop: true });
   const chosen = step2.groups.flatMap((group) => group.rows).find((entry) => entry.id === choice);
   const hostId = chosen?.connectorId;
-  const makePages = (id, skip = false) => run(async () => {
+  const makePages = (id, skip = false) => run(() => hold(async () => {
     const first = await makeWelcomePages({
       request: (body) => api('/feeds/new', { method: 'POST', body }),
       path, name: name.trim(), connectorId: id, childName: skip || path === 'music' ? null : childName.trim(),
@@ -6107,13 +6168,13 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose, onEditHost }) {
       putDraft: (id, body) => api(`/feeds/${id}/draft`, { method: 'PUT', body }),
     });
     await onAdded(first);
-  });
+  }));
   const continueHost = (id) => path === 'music' ? makePages(id) : setStep(2);
   const back = html`<button class="button" type="button" disabled=${busy || connecting || parent !== null} onClick=${() => setStep(0)}>${t('app-back')}</button>`;
   const child = firstPageModel(path, name, role, childName);
   return html`<dialog ref=${ref} class="sheet small start-sheet" aria-labelledby="start-title" onClose=${onClose}>
     <header><h2 id="start-title">${text.sheet}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} onClick=${() => ref.current.close()}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body">
       <ol class="steps-line">${names.map((label, i) => html`<li key=${label} class=${i < step ? 'done' : i === step ? 'now' : 'later'}>
         <span class="step-mark" aria-hidden="true">${i < step ? '✓' : i + 1}</span>${label}</li>`)}</ol>
@@ -6133,7 +6194,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose, onEditHost }) {
           </div>
           ${pictureError && html`<p class="field-error" role="alert">${pictureError}</p>`}
         </div>
-        <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>${t('app-cancel')}</button>
+        <div class="actions"><button class="button" type="button" disabled=${held} onClick=${() => ref.current.close()}>${t('app-cancel')}</button>
           <${SubmitButton} busy=${busy} off=${!name.trim()}>${t('app-continue')}<//></div></form>`
       : step === 1 && hostReport ? html`<div class="form">
         <p role="status">${t('app-studio-added-the-file-host', { name: hostReport.connector.name })}</p>
@@ -6392,6 +6453,15 @@ function Shell({ vault, onLock, version }) {
     // A page with pending changes asks first. The entry of the page goes back
     // in the history, so that "Keep Editing" keeps the page (ADR 0116 item 10).
     const onPop = (event) => {
+      // A sheet that sends a change keeps its page (useHold). Forward goes one
+      // entry back, and that step comes here again with the current index.
+      if (heldSheets > 0) {
+        const wanted = event.state && event.state.scope === 'shell' ? event.state.index : 0;
+        if (wanted === navRef.current.index) return;
+        if (wanted > navRef.current.index) { history.go(navRef.current.index - wanted); return; }
+        history.pushState({ scope: 'shell', index: navRef.current.index, mirrored: mirrored.current }, '');
+        return;
+      }
       const targetIndex = event.state && event.state.scope === 'shell' ? event.state.index : 0;
       const currentView = navRef.current.entries[navRef.current.index];
       const targetView = navRef.current.entries[targetIndex];
@@ -6637,6 +6707,14 @@ function Shell({ vault, onLock, version }) {
   // A new feed opens its page. The list is loaded before the page opens.
   const addedFeed = async (f, makeInfo, from = view.from) => {
     if (makeInfo?.linkError) return showReleaseLinkError(makeInfo);
+    // A page of the collection opens at once, so that no late answer changes
+    // the page.
+    if (makeInfo?.openId && feeds.some((feed) => feed.id === makeInfo.openId)) {
+      if (from) setOpenRows((open) => revealRows(open, from));
+      go(newFeedView(f.id, from));
+      await load();
+      return;
+    }
     if (!makeInfo?.collectionLoaded) await load();
     if (makeInfo?.copyFailed) setCopyNotice(copyNoticeText({ ...makeInfo, title: f?.title }));
     if (f && shouldAddTracksAfterNewRelease(makeInfo)) setPendingAddTracks(f.id);
@@ -6687,8 +6765,9 @@ function Shell({ vault, onLock, version }) {
     setCatalogRevision((value) => value + 1);
   };
   const gathered = async (answer, ids) => {
-    setGather(null);
     await catalogChanged(answer);
+    // The user can have opened a different sheet.
+    setGather((current) => (current === gather ? null : current));
   };
   const gatherFoundPage = async (id) => {
     if (draftFeedId !== null) await draft.saveFirst();
@@ -6697,8 +6776,8 @@ function Shell({ vault, onLock, version }) {
   };
   // The change closes the sheet and keeps the current page open.
   const pageChanged = async (answer, changed = sheetFeed) => {
-    setPageSheet(null);
     await catalogChanged(answer);
+    setPageSheet((current) => (current === pageSheet ? null : current));
   };
   const endCatalogDrag = () => { setCatalogDrag(null); setCatalogOver(null); };
   const dropTargets = !narrow && catalogDrag ? pageDropRows(feeds, catalogDrag.page, catalogDrag.above) : [];
@@ -6818,7 +6897,11 @@ function Shell({ vault, onLock, version }) {
       ${main}
     </main>
     ${addingFeed && html`<${AddFeedRowSheet} open=${addingFeed.open} connectors=${connectors} feeds=${feeds}
-      start=${addingFeed.start} onAdded=${(f, info) => { setAddingFeed(null); addedFeed(f, info, addingFeed.from); }}
+      start=${addingFeed.start} onAdded=${async (f, info) => {
+        if (info?.openId) setAddingFeed(null);
+        await addedFeed(f, info, addingFeed.from);
+        setAddingFeed((current) => (current === addingFeed ? null : current));
+      }}
       onConnect=${() => go({ name: 'hosts' })}
       onClose=${() => setAddingFeed(null)} />`}
     ${pageSheet && sheetFeed && html`<${PageChangeSheet} key=${`${pageSheet.id}-${pageSheet.action}`}
@@ -8168,6 +8251,7 @@ function useCollectionMark() {
 // 11 and 14). `kind` is `new`, `copy` or `import`, or null.
 function CollectionSheet({ kind, openName, onDone, onClose }) {
   const ref = useSheet(kind !== null);
+  const [held, hold] = useHold(ref);
   const [size, setSize] = useState(null);
   const [name, setName] = useState('');
   const { busy, error, run } = useAction();
@@ -8181,15 +8265,15 @@ function CollectionSheet({ kind, openName, onDone, onClose }) {
   const words = collectionSheet(kind, openName, size || '…');
   const make = (e) => {
     e.preventDefault();
-    run(async () => {
+    run(() => hold(async () => {
       const made = await api(kind === 'copy' ? '/collections/copy' : '/collections', { method: 'POST', body: { name } });
-      onDone(made);
-    });
+      await onDone(made);
+    }));
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="collection-title" onClose=${onClose}>
     <header>
       <h2 id="collection-title">${words.title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <form class="body" id="collection-form" onSubmit=${make}>
       <div class="group rows"><${Field} id="collection-name" label=${t('app-name')} value=${name} onInput=${(e) => setName(e.target.value)} /></div>
@@ -8207,6 +8291,7 @@ function CollectionSheet({ kind, openName, onDone, onClose }) {
 // no such button.
 function CollectionActionSheet({ kind, collection, onDone, onClose }) {
   const ref = useSheet(true);
+  const [held, hold] = useHold(ref);
   const cancelRef = useRef(null);
   const words = collectionAction(kind, collection);
   const [name, setName] = useState(words.start || '');
@@ -8215,12 +8300,12 @@ function CollectionActionSheet({ kind, collection, onDone, onClose }) {
   const picker = useRef(null);
   const { busy, error, run } = useAction();
   const act = () => {
-    run(async () => {
+    run(() => hold(async () => {
       if (kind === 'rename') await api(`/collections/${collection.folder}`, { method: 'PATCH', body: { name } });
       else if (kind === 'replace') await sendReplace(collection.folder, file);
       else await api(`/collections/${collection.folder}`, { method: 'DELETE' });
-      onDone();
-    });
+      await onDone();
+    }));
   };
   // Enter in the form does not start a destructive action (ADR 0193 item 9).
   const submit = (e) => {
@@ -8237,7 +8322,7 @@ function CollectionActionSheet({ kind, collection, onDone, onClose }) {
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="collection-action-title" onClose=${onClose} onKeyDown=${onKeyDown}>
     <header>
       <h2 id="collection-action-title">${words.title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <form class="body" id="collection-action-form" onSubmit=${submit}>
       ${kind === 'rename' && html`<div class="group rows"><${Field} id="collection-name" label=${t('app-name')} value=${name} onInput=${(e) => setName(e.target.value)} /></div>`}
@@ -8253,7 +8338,7 @@ function CollectionActionSheet({ kind, collection, onDone, onClose }) {
     <footer>
       ${words.destructive && html`<button class="button destructive" type="button" disabled=${busy || !ready} onClick=${act}>${busy ? words.busy : words.primary}</button>`}
       ${words.exportFirst && html`<button class="button action" type="button" disabled=${busy} onClick=${() => setExporting(true)}>${t('app-export-first')}</button>`}
-      ${words.destructive && html`<button class="button" type="button" ref=${cancelRef} onClick=${() => ref.current.close()}>${t('app-cancel')}</button>`}
+      ${words.destructive && html`<button class="button" type="button" ref=${cancelRef} disabled=${held} onClick=${() => ref.current.close()}>${t('app-cancel')}</button>`}
       ${!words.destructive && html`<${SubmitButton} busy=${busy} off=${!ready} form="collection-action-form">${busy ? words.busy : words.primary}<//>`}
     </footer>
     ${exporting && html`<${ExportSheet} folder=${collection.folder} onClose=${() => setExporting(false)} />`}
@@ -8312,9 +8397,9 @@ function CollectionsPanel() {
         onClick=${() => setSheet(entry.action)}>${entry.label}</button>`)}
     </div>
     <${CollectionSheet} kind=${sheet} openName=${openName} onClose=${() => setSheet(null)}
-      onDone=${async (made) => { setSheet(null); await load(); await open(made.folder); }} />
+      onDone=${async (made) => { await load(); await open(made.folder); setSheet(null); }} />
     ${action && html`<${CollectionActionSheet} kind=${action.kind} collection=${action.collection}
-      onClose=${() => setAction(null)} onDone=${async () => { setAction(null); await load(); }} />`}
+      onClose=${() => setAction(null)} onDone=${async () => { await load(); setAction(null); }} />`}
     ${exporting !== false && html`<${ExportSheet} folder=${exporting && !exporting.open ? exporting.folder : null}
       onClose=${() => setExporting(false)} />`}
   </div></section>`;
@@ -8388,21 +8473,22 @@ async function sendReplace(folder, file) {
 
 // The frame of an import page: a page with a card on a server, a sheet on the
 // desktop.
-function ImportShell({ title, intro, onClose, children }) {
+function ImportShell({ title, intro, onClose, children, render }) {
   const ref = useSheet(true);
+  const [held, hold] = useHold(ref);
   if (serverMode) {
     return html`<main class="center"><div class="card">
       <${Brand} />
       <div><h1>${title}</h1><p>${intro}</p></div>
-      ${children}
+      ${render ? render(false, withoutHold) : children}
     </div></main>`;
   }
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="import-title" onClose=${onClose}>
     <header>
       <h2 id="import-title">${title}</h2>
-      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
-    <div class="body"><p>${intro}</p>${children}</div>
+    <div class="body"><p>${intro}</p>${render ? render(held, hold) : children}</div>
   </dialog>`;
 }
 
@@ -8481,11 +8567,11 @@ function ImportFlow({ signup, onDone, onBack }) {
       location.reload();
     }
   };
-  const submit = (event) => {
+  const submit = (event, hold) => {
     event.preventDefault();
-    open.run(() => finish(view.secret === 'recovery' ? { recovery_key: recoveryKey.trim() } : { passphrase }));
+    open.run(() => hold(() => finish(view.secret === 'recovery' ? { recovery_key: recoveryKey.trim() } : { passphrase })));
   };
-  const bySigner = () => open.run(async () => {
+  const bySigner = (hold) => open.run(() => hold(async () => {
     const signer = window.nostr;
     if (!signer.nip44) {
       throw new ApiError(0, 'signer', t('app-this-signer-does-not-support'));
@@ -8502,12 +8588,11 @@ function ImportFlow({ signup, onDone, onBack }) {
       throw new ApiError(0, 'signer', signerFailText(t('app-the-signer-did-not-decrypt'), e));
     }
     await finish(server ? { key, pubkey } : { key });
-  });
+  }));
 
-  if (pendingCredential) return html`<${ImportShell} title=${t('app-set-a-new-passphrase')} intro=${t('app-the-imported-vault-needs-a-passphrase')} onClose=${() => setPendingCredential(null)}>
-    <${CreateVault} heading=${null} text=${t('app-the-new-passphrase-opens-the')} recoveryChoice=${false}
-      buttonLabel=${t('app-save-the-passphrase')} onSave=${(newPassphrase) => finish(pendingCredential, newPassphrase)} />
-  </${ImportShell}>`;
+  if (pendingCredential) return html`<${ImportShell} title=${t('app-set-a-new-passphrase')} intro=${t('app-the-imported-vault-needs-a-passphrase')} onClose=${() => setPendingCredential(null)}
+    render=${(held, hold) => html`<${CreateVault} heading=${null} text=${t('app-the-new-passphrase-opens-the')} recoveryChoice=${false}
+      buttonLabel=${t('app-save-the-passphrase')} onSave=${(newPassphrase) => hold(() => finish(pendingCredential, newPassphrase))} />`} />`;
 
   if (remote) {
     return html`<${Nip46Page} title=${t('app-open-the-vault-with-amber')} invite=${null} recoveryKey=${false}
@@ -8536,8 +8621,8 @@ function ImportFlow({ signup, onDone, onBack }) {
     <//>`;
   }
 
-  return html`<${ImportShell} title=${t('app-open-the-vault-of-the')} intro=${view.intro} onClose=${leave}>
-    <form class="form" onSubmit=${submit}>
+  return html`<${ImportShell} title=${t('app-open-the-vault-of-the')} intro=${view.intro} onClose=${leave}
+    render=${(held, hold) => html`<form class="form" onSubmit=${(event) => submit(event, hold)}>
       <div class="group rows">${importFacts(check).map((fact) => html`<div key=${fact.label} class="link-row static">
         <span class="text"><span class="label">${fact.label}</span><span class="summary" data-fit-allow-break=${fact.identifier || undefined}>${fact.summary}</span></span></div>`)}</div>
       ${view.needsEmail && html`<${Field} id="import-email" label=${t('app-email-address')} type="email" autocomplete="username" required mark=${requiredFieldCount > 1}
@@ -8548,12 +8633,11 @@ function ImportFlow({ signup, onDone, onBack }) {
         value=${recoveryKey} onInput=${(e) => setRecoveryKey(e.target.value)} />`}
       ${view.primary && html`<div class="actions"><${SubmitButton} busy=${open.busy} off=${(view.secret === 'passphrase' ? !passphrase : !recoveryKey.trim()) || (view.needsEmail && !email.trim())}>${open.busy ? t('app-opening-the-vault') : view.primary}<//></div>`}
       ${view.others.map((other) => html`<div key=${other.id} class="actions"><button class="button action" type="button" disabled=${open.busy}
-        onClick=${other.id === 'nip07' ? bySigner : other.id === 'nip46' ? () => setRemote(true) : () => setMode(other.id)}>${other.label}</button></div>`)}
+        onClick=${other.id === 'nip07' ? () => bySigner(hold) : other.id === 'nip46' ? () => setRemote(true) : () => setMode(other.id)}>${other.label}</button></div>`)}
       ${view.noMethod && html`<p class="hint">${t('app-this-browser-has-no-way')}</p>`}
       <${AuthNotice} error=${open.error} importing=${true} />
-      <button class="button link" type="button" onClick=${leave}>${t('app-cancel')}</button>
-    </form>
-  <//>`;
+      <button class="button link" type="button" disabled=${held} onClick=${leave}>${t('app-cancel')}</button>
+    </form>`} />`;
 }
 
 // ---- App ----

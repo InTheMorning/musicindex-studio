@@ -456,8 +456,21 @@ pub fn change_person(
     id: PersonId,
     fields: &PersonFields,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    update_fields(collection.db(), id, fields)
+    change_and_clear_undo(collection, id, |db| update_fields(db, id, fields))
+}
+
+/// Change a person, then remove its merge Undo, in one step that can nest.
+/// A change that fails keeps the merge Undo (finding 253).
+fn change_and_clear_undo<T>(
+    collection: &Collection,
+    id: PersonId,
+    change: impl FnOnce(&Connection) -> Result<T, CollectionError>,
+) -> Result<T, CollectionError> {
+    collection.feed_creation_transaction(|| {
+        let result = change(collection.db())?;
+        clear_merge_undo(collection.db(), id)?;
+        Ok(result)
+    })
 }
 
 pub(crate) fn clear_merge_undo(db: &Connection, id: PersonId) -> Result<(), CollectionError> {
@@ -1055,9 +1068,10 @@ pub fn add_wallet(
     recipient_type: &str,
     evidence: LinkEvidence,
 ) -> Result<i64, CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let lookups = lookup_map(collection)?;
-    insert_wallet(collection.db(), id, key, recipient_type, evidence, &lookups)
+    change_and_clear_undo(collection, id, |db| {
+        let lookups = lookup_map(collection)?;
+        insert_wallet(db, id, key, recipient_type, evidence, &lookups)
+    })
 }
 
 /// True when `key` is a member of a wallet of `person`.
@@ -1136,26 +1150,25 @@ pub fn remove_wallet(
     id: PersonId,
     wallet_id: i64,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let lookups = lookup_map(collection)?;
-    let tx = collection.db().unchecked_transaction()?;
-    let changed = tx.execute(
-        "DELETE FROM person_wallets WHERE id = ?1 AND person_id = ?2",
-        params![wallet_id, id.0],
-    )?;
-    check_removed(changed, "wallet", wallet_id)?;
-    let person = read_person(&tx, id)?;
-    if let Some(default) = &person.default_address
-        && !is_member(&person, default, &lookups)
-    {
-        tx.execute(
+    change_and_clear_undo(collection, id, |db| {
+        let lookups = lookup_map(collection)?;
+        let changed = db.execute(
+            "DELETE FROM person_wallets WHERE id = ?1 AND person_id = ?2",
+            params![wallet_id, id.0],
+        )?;
+        check_removed(changed, "wallet", wallet_id)?;
+        let person = read_person(db, id)?;
+        if let Some(default) = &person.default_address
+            && !is_member(&person, default, &lookups)
+        {
+            db.execute(
             "UPDATE people SET default_address = NULL, default_custom_key = '', default_custom_value = ''
              WHERE id = ?1",
             [id.0],
         )?;
-    }
-    tx.commit()?;
-    Ok(())
+        }
+        Ok(())
+    })
 }
 
 /// Change a wallet of a person (ADR 0141 items 6 to 8). The new key replaces the
@@ -1175,36 +1188,35 @@ pub fn change_wallet(
     key: &RecipientKey,
     recipient_type: &str,
 ) -> Result<i64, CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let lookups = lookup_map(collection)?;
-    let tx = collection.db().unchecked_transaction()?;
-    let person = read_person(&tx, id)?;
-    let old = person
-        .wallets
-        .iter()
-        .find(|w| w.id == wallet_id)
-        .ok_or_else(|| {
-            CollectionError::with_kind(
-                CollectionErrorKind::NotFound,
-                format!("wallet {wallet_id} does not exist"),
-            )
-        })?;
-    let had_default = person.default_address.as_ref().is_some_and(|default| {
-        wallet_members(old, &lookups)
+    change_and_clear_undo(collection, id, |db| {
+        let lookups = lookup_map(collection)?;
+        let person = read_person(db, id)?;
+        let old = person
+            .wallets
             .iter()
-            .any(|m| m.key.parts() == default.parts())
-    });
-    tx.execute("DELETE FROM person_wallets WHERE id = ?1", [wallet_id])?;
-    let new_id = insert_wallet(&tx, id, key, recipient_type, LinkEvidence::User, &lookups)?;
-    tx.execute(
-        "UPDATE person_wallets SET position = ?2 WHERE id = ?1",
-        params![new_id, old.position],
-    )?;
-    if had_default {
-        write_default_address(&tx, id, Some(key), &lookups)?;
-    }
-    tx.commit()?;
-    Ok(new_id)
+            .find(|w| w.id == wallet_id)
+            .ok_or_else(|| {
+                CollectionError::with_kind(
+                    CollectionErrorKind::NotFound,
+                    format!("wallet {wallet_id} does not exist"),
+                )
+            })?;
+        let had_default = person.default_address.as_ref().is_some_and(|default| {
+            wallet_members(old, &lookups)
+                .iter()
+                .any(|m| m.key.parts() == default.parts())
+        });
+        db.execute("DELETE FROM person_wallets WHERE id = ?1", [wallet_id])?;
+        let new_id = insert_wallet(db, id, key, recipient_type, LinkEvidence::User, &lookups)?;
+        db.execute(
+            "UPDATE person_wallets SET position = ?2 WHERE id = ?1",
+            params![new_id, old.position],
+        )?;
+        if had_default {
+            write_default_address(db, id, Some(key), &lookups)?;
+        }
+        Ok(new_id)
+    })
 }
 
 fn insert_key(db: &Connection, id: PersonId, npub: &str) -> Result<i64, CollectionError> {
@@ -1249,8 +1261,7 @@ fn insert_key(db: &Connection, id: PersonId, npub: &str) -> Result<i64, Collecti
 /// with `npub1`, and [`CollectionErrorKind::Conflict`] for the key of a
 /// different person.
 pub fn add_key(collection: &Collection, id: PersonId, npub: &str) -> Result<i64, CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    insert_key(collection.db(), id, npub)
+    change_and_clear_undo(collection, id, |db| insert_key(db, id, npub))
 }
 
 /// Remove a Nostr key of a person.
@@ -1263,12 +1274,13 @@ pub fn remove_key(
     id: PersonId,
     key_id: i64,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let changed = collection.db().execute(
-        "DELETE FROM person_keys WHERE id = ?1 AND person_id = ?2",
-        params![key_id, id.0],
-    )?;
-    check_removed(changed, "Nostr key", key_id)
+    change_and_clear_undo(collection, id, |db| {
+        let changed = db.execute(
+            "DELETE FROM person_keys WHERE id = ?1 AND person_id = ?2",
+            params![key_id, id.0],
+        )?;
+        check_removed(changed, "Nostr key", key_id)
+    })
 }
 
 fn insert_credit_name(db: &Connection, id: PersonId, name: &str) -> Result<i64, CollectionError> {
@@ -1397,12 +1409,13 @@ pub fn remove_credit_name(
     id: PersonId,
     credit_name_id: i64,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let changed = collection.db().execute(
-        "DELETE FROM person_credit_names WHERE id = ?1 AND person_id = ?2",
-        params![credit_name_id, id.0],
-    )?;
-    check_removed(changed, "credit name", credit_name_id)
+    change_and_clear_undo(collection, id, |db| {
+        let changed = db.execute(
+            "DELETE FROM person_credit_names WHERE id = ?1 AND person_id = ?2",
+            params![credit_name_id, id.0],
+        )?;
+        check_removed(changed, "credit name", credit_name_id)
+    })
 }
 
 /// The trimmed URL of a support link.
@@ -1433,12 +1446,13 @@ pub fn change_support_link(
     label: &str,
     url: &str,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let changed = collection.db().execute(
-        "UPDATE person_support_links SET label = ?1, url = ?2 WHERE id = ?3 AND person_id = ?4",
-        params![label.trim(), web_url(url)?, link_id, id.0],
-    )?;
-    check_removed(changed, "support link", link_id)
+    change_and_clear_undo(collection, id, |db| {
+        let changed = db.execute(
+            "UPDATE person_support_links SET label = ?1, url = ?2 WHERE id = ?3 AND person_id = ?4",
+            params![label.trim(), web_url(url)?, link_id, id.0],
+        )?;
+        check_removed(changed, "support link", link_id)
+    })
 }
 
 /// Add a support link to a person.
@@ -1453,21 +1467,21 @@ pub fn add_support_link(
     label: &str,
     url: &str,
 ) -> Result<i64, CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let db = collection.db();
-    check_person(db, id)?;
-    let url = web_url(url)?;
-    let position: i64 = db.query_row(
-        "SELECT COALESCE(MAX(position) + 1, 0) FROM person_support_links WHERE person_id = ?1",
-        [id.0],
-        |r| r.get(0),
-    )?;
-    db.execute(
-        "INSERT INTO person_support_links (person_id, label, url, position)
+    change_and_clear_undo(collection, id, |db| {
+        check_person(db, id)?;
+        let url = web_url(url)?;
+        let position: i64 = db.query_row(
+            "SELECT COALESCE(MAX(position) + 1, 0) FROM person_support_links WHERE person_id = ?1",
+            [id.0],
+            |r| r.get(0),
+        )?;
+        db.execute(
+            "INSERT INTO person_support_links (person_id, label, url, position)
          VALUES (?1, ?2, ?3, ?4)",
-        params![id.0, label.trim(), url, position],
-    )?;
-    Ok(db.last_insert_rowid())
+            params![id.0, label.trim(), url, position],
+        )?;
+        Ok(db.last_insert_rowid())
+    })
 }
 
 /// Remove a support link of a person.
@@ -1480,12 +1494,13 @@ pub fn remove_support_link(
     id: PersonId,
     link_id: i64,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let changed = collection.db().execute(
-        "DELETE FROM person_support_links WHERE id = ?1 AND person_id = ?2",
-        params![link_id, id.0],
-    )?;
-    check_removed(changed, "support link", link_id)
+    change_and_clear_undo(collection, id, |db| {
+        let changed = db.execute(
+            "DELETE FROM person_support_links WHERE id = ?1 AND person_id = ?2",
+            params![link_id, id.0],
+        )?;
+        check_removed(changed, "support link", link_id)
+    })
 }
 
 /// Make a person a member of a publisher feed. A member in the feed
@@ -1500,8 +1515,7 @@ pub fn add_member(
     id: PersonId,
     feed_id: FeedId,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    insert_member(collection.db(), id, feed_id)
+    change_and_clear_undo(collection, id, |db| insert_member(db, id, feed_id))
 }
 
 fn insert_member(db: &Connection, id: PersonId, feed_id: FeedId) -> Result<(), CollectionError> {
@@ -1539,12 +1553,13 @@ pub fn remove_member(
     id: PersonId,
     feed_id: FeedId,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let changed = collection.db().execute(
-        "DELETE FROM person_members WHERE person_id = ?1 AND feed_id = ?2",
-        params![id.0, feed_id.0],
-    )?;
-    check_removed(changed, "membership of feed", feed_id.0)
+    change_and_clear_undo(collection, id, |db| {
+        let changed = db.execute(
+            "DELETE FROM person_members WHERE person_id = ?1 AND feed_id = ?2",
+            params![id.0, feed_id.0],
+        )?;
+        check_removed(changed, "membership of feed", feed_id.0)
+    })
 }
 
 /// Set the default address of a person, or remove it with `None`. The key
@@ -1559,9 +1574,10 @@ pub fn set_default_address(
     id: PersonId,
     key: Option<&RecipientKey>,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let lookups = lookup_map(collection)?;
-    write_default_address(collection.db(), id, key, &lookups)
+    change_and_clear_undo(collection, id, |db| {
+        let lookups = lookup_map(collection)?;
+        write_default_address(db, id, key, &lookups)
+    })
 }
 
 fn write_default_address(
@@ -9972,6 +9988,50 @@ mod tests {
             undo_merge(&collection, keep).unwrap_err().kind(),
             CollectionErrorKind::Invalid
         );
+    }
+
+    #[test]
+    fn a_refused_person_change_keeps_merge_undo() {
+        type Change = fn(&Collection, PersonId) -> Result<(), CollectionError>;
+        let changes: [(&str, Change); 13] = [
+            ("change_person", |c, id| change_person(c, id, &fields(" "))),
+            ("add_wallet", |c, id| {
+                add_wallet(c, id, &key(""), "node", LinkEvidence::User).map(|_| ())
+            }),
+            ("remove_wallet", |c, id| remove_wallet(c, id, 999)),
+            ("change_wallet", |c, id| {
+                change_wallet(c, id, 999, &key("a"), "node").map(|_| ())
+            }),
+            ("add_key", |c, id| add_key(c, id, "bad").map(|_| ())),
+            ("remove_key", |c, id| remove_key(c, id, 999)),
+            ("remove_credit_name", |c, id| remove_credit_name(c, id, 999)),
+            ("change_support_link", |c, id| {
+                change_support_link(c, id, 999, "", "https://example.com")
+            }),
+            ("add_support_link", |c, id| {
+                add_support_link(c, id, "", "bad").map(|_| ())
+            }),
+            ("remove_support_link", |c, id| {
+                remove_support_link(c, id, 999)
+            }),
+            ("add_member", |c, id| add_member(c, id, FeedId(999))),
+            ("remove_member", |c, id| remove_member(c, id, FeedId(999))),
+            ("set_default_address", |c, id| {
+                set_default_address(c, id, Some(&key("a")))
+            }),
+        ];
+        let collection = Collection::open_in_memory().unwrap();
+        let keep = add_person(&collection, &fields("Ann")).unwrap();
+        let other = add_person(&collection, &fields("Annie")).unwrap();
+        for (name, change) in changes {
+            merge_people(&collection, keep, other).unwrap();
+            assert!(change(&collection, keep).is_err(), "{name}");
+            assert!(
+                undo_merge(&collection, keep).is_ok(),
+                "Finding 253, ADR 0332: a refused {name} must keep the merge Undo. \
+                 Run the change in change_and_clear_undo."
+            );
+        }
     }
 
     #[test]

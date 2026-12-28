@@ -4087,23 +4087,28 @@ impl Collection {
     where
         E: From<CollectionError>,
     {
+        // A `RELEASE` of the outermost savepoint is a commit, and it can fail.
+        // An open transaction would then take the later changes, and they
+        // would not go into the file. Thus the outermost step uses `ROLLBACK`.
+        let undo = if self.db.is_autocommit() {
+            "ROLLBACK"
+        } else {
+            "ROLLBACK TO feed_creation; RELEASE feed_creation"
+        };
         self.db
             .execute_batch("SAVEPOINT feed_creation")
             .map_err(CollectionError::from)?;
-        match change() {
-            Ok(result) => {
-                self.db
-                    .execute_batch("RELEASE feed_creation")
-                    .map_err(CollectionError::from)?;
-                Ok(result)
-            }
-            Err(error) => {
-                self.db
-                    .execute_batch("ROLLBACK TO feed_creation; RELEASE feed_creation")
-                    .map_err(CollectionError::from)?;
-                Err(error)
-            }
+        let result = change().and_then(|result| {
+            self.db
+                .execute_batch("RELEASE feed_creation")
+                .map_err(CollectionError::from)?;
+            Ok(result)
+        });
+        // SQLite itself can roll back after some errors, such as a full disk.
+        if result.is_err() && !self.db.is_autocommit() {
+            self.db.execute_batch(undo).map_err(CollectionError::from)?;
         }
+        result
     }
 
     /// Run a preview in one transaction, then put back each database change
@@ -10833,6 +10838,38 @@ pub(crate) mod undo_id_tests {
             (Some(2), false),
             "Finding 254, ADR 0383 item 91. Keep the earlier write during migration."
         );
+    }
+
+    #[test]
+    fn a_failed_commit_of_a_nested_step_leaves_no_open_transaction() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let collection = Collection::open(&path).unwrap();
+        collection
+            .db
+            .busy_timeout(std::time::Duration::ZERO)
+            .unwrap();
+        let reader = Connection::open(&path).unwrap();
+        reader
+            .execute_batch("BEGIN; SELECT COUNT(*) FROM feeds;")
+            .unwrap();
+        let count = || {
+            collection
+                .db
+                .query_row("SELECT COUNT(*) FROM people", [], |r| r.get::<_, i64>(0))
+                .unwrap()
+        };
+        let result = collection.feed_creation_transaction(|| {
+            collection.db.execute(
+                "INSERT INTO people (name, created_at) VALUES ('Ann', '')",
+                [],
+            )?;
+            Ok::<_, CollectionError>(())
+        });
+        let error = result.unwrap_err();
+        assert!(error.to_string().contains("locked"), "{error}");
+        assert!(collection.db.is_autocommit());
+        assert_eq!(count(), 0);
     }
 
     #[test]

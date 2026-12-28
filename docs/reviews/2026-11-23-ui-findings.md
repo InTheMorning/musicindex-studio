@@ -3477,13 +3477,14 @@ In the same condition, the list of found feeds can still offer a second file wit
 
 ### Finding 253: a refused change of a person removes the Undo of a merge
 
-Found on 2026-12-28 in the code review of finding 251. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of finding 251. Status: corrected on 2026-12-28. The page of a person did not change for it.
 
 Some functions of `crates/core/src/people.rs`, such as `add_wallet` and `add_key`, remove the undo record of a merge before
 they examine the change. If the core refuses the change, the record is gone, and the user cannot undo the merge.
 `save_person` had the same fault, and it is corrected. A save with no change also removes the record.
 
-Recommendation: remove the record in the same transaction as the change.
+Correction: each of these functions removes the record in the same transaction as the change, after the change passes.
+The page sends no request for a save with no change. A call of the core with no change still removes the record.
 
 ### Finding 252: a new key of a person can remove an edit
 

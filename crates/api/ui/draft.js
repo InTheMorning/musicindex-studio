@@ -8,7 +8,7 @@ import { withSavedCover } from './cover.js';
 import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, restoreKeys, restoreGuids, carryCids, carryCidsByContent, clearHistories as clearHistoryMap } from './undohistory.js';
 import { changedPlacesWithCids, proposalsWithCids } from './people.js';
 import { indexedPath } from './changemark.js';
-import { savedLiveValues } from './live.js';
+import { savedAlternates, savedLiveValues } from './live.js';
 import { t } from './text.js';
 import { errorLine, pageError } from './errors.js';
 
@@ -86,7 +86,15 @@ export function copyServerFields(local, saved, found, sent = null) {
       const index = found.get(live._cid);
       const from = index === undefined ? null : saved.live_items?.[index];
       const before = sent?.live_items?.find((entry) => entry._cid === live._cid);
-      return from ? { ...live, live_values: savedLiveValues(live.live_values, withCids(from.live_values), before?.live_values) } : live;
+      if (!from) return live;
+      return {
+        ...live,
+        live_values: savedLiveValues(live.live_values, withCids(from.live_values), before?.live_values),
+        item: {
+          ...live.item,
+          alternate_enclosures: savedAlternates(live.item, withCids(from.item.alternate_enclosures), before?.item),
+        },
+      };
     }),
     items: local.items.map((item) => {
       const index = found.get(item._cid);

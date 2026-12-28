@@ -14240,6 +14240,69 @@ async fn a_playlist_with_two_remote_items_is_written_with_no_item() {
 }
 
 #[tokio::test]
+async fn the_next_show_comes_from_an_ended_show() {
+    let app = app();
+    let id = set_up(&app).await;
+    let base = format!("/api/v1/feeds/{id}");
+    let items = format!("{base}/live-items");
+    let (_, draft) = call(
+        &app,
+        "POST",
+        &items,
+        Some(json!({ "title": "December", "start": "2026-12-18T20:00:00Z" })),
+    )
+    .await;
+    let old = draft["model"]["live_items"][0]["item"]["guid"].clone();
+    let next = json!({ "title": "January", "start": "2027-01-15T20:00:00Z", "next_after": old });
+
+    // The show has not ended.
+    let (status, body) = call(&app, "POST", &items, Some(next.clone())).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["error"]["code"], "invalid_live_item");
+
+    let mut model = draft["model"].clone();
+    let show = &mut model["live_items"][0];
+    show["status"] = json!("ended");
+    show["end"] = json!("2026-12-18T21:30:00Z");
+    show["item"]["enclosure"] =
+        json!({ "url": "https://example.com/live.mp3", "length": "0", "media_type": "audio/mpeg" });
+    show["content_links"] = json!([{ "href": "https://example.com/live", "label": "Watch" }]);
+    show["live_values"] =
+        json!([{ "uri": "https://example.com/event?event_id=1", "protocol": "socket.io" }]);
+    let (status, draft) = call(
+        &app,
+        "PUT",
+        &format!("{base}/draft"),
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let ended = draft["model"]["live_items"][0].clone();
+
+    let (status, draft) = call(&app, "POST", &items, Some(next)).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let shows = draft["model"]["live_items"].as_array().unwrap();
+    assert_eq!(shows.len(), 2);
+    assert_eq!(shows[0], ended, "the ended show does not change");
+    let added = &shows[1];
+    assert_eq!(added["status"], "pending");
+    assert_eq!(added["item"]["title"], "January");
+    assert_ne!(added["item"]["guid"], old);
+    assert_eq!(added["item"]["enclosure"], ended["item"]["enclosure"]);
+    assert_eq!(
+        added["content_links"][0]["href"],
+        "https://example.com/live"
+    );
+    assert_eq!(added["live_values"], json!([]));
+
+    // The source show is not in the draft.
+    let gone = json!({ "title": "X", "start": "2027-01-15T20:00:00Z", "next_after": "none" });
+    let (status, _) = call(&app, "POST", &items, Some(gone)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(live(&app), FEED);
+}
+
+#[tokio::test]
 async fn a_live_item_goes_live_and_ends_through_three_writes() {
     let app = app();
     let id = set_up(&app).await;

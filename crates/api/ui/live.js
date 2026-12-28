@@ -66,11 +66,20 @@ export function statusLabel(status) {
 }
 
 // The next action of a status: the label of the button and the status that
-// the status route sets (ADR 0303 item 40). An ended show has no action.
+// the status route sets (ADR 0303 item 40). An ended show has no status
+// change. Its page has **Plan the Next Show…** (ADR 0380 item 56).
 export function nextAction(status) {
   if (status === 'pending') return { label: t('live-go-live'), status: 'live' };
   if (status === 'live') return { label: t('live-end-the-show'), status: 'ended' };
   return null;
+}
+
+// The ended show that the sheet "Plan the next show" copies. `adding` is the
+// open sheet of the editor. Gives null when the sheet adds a blank show or
+// the show is not in the model.
+export function showToRepeat(adding, model) {
+  if (!adding || !adding.nextAfter) return null;
+  return (model.live_items || []).find((live) => live.item.guid === adding.nextAfter) || null;
 }
 
 // The summary line of a live item: the status and the start time.
@@ -270,4 +279,23 @@ export function savedLiveValues(local = [], saved = [], sent = local) {
     const [old] = remaining.splice(index, 1);
     return { ...value, _cid: old._cid };
   });
+}
+
+// Keep the alternate enclosures that the server made or moved at a save (ADR 0380 items 51 to 53).
+// An old list in the next save would add the earlier stream address again. `local` and `sent` are the
+// live items of the page and of the save. The core changes an entry in its place, or it adds one entry
+// at the start. Thus each old entry keeps its client ID, which Undo needs, and gets the key of the server.
+export function savedAlternates(local, saved = [], sent = local) {
+  const list = local.alternate_enclosures || [];
+  const content = (value) => JSON.stringify(value || [], (name, field) => (name === '_cid' || name === 'key' ? undefined : field));
+  const added = saved.length - list.length;
+  if (content(list) !== content(sent.alternate_enclosures) || content(list) === content(saved) || added < 0 || added > 1) return list;
+  const withOldCids = (entries, old, offset = 0) => entries.map((entry, i) => {
+    const before = old[i - offset];
+    if (!before) return entry;
+    return { ...entry, _cid: before._cid, ...(entry.sources ? { sources: withOldCids(entry.sources, before.sources || []) } : {}) };
+  });
+  const next = withOldCids(saved, list, added);
+  // The user changed the address during the save. The added entry belongs to the earlier address.
+  return added && local.enclosure?.url !== sent.enclosure?.url ? next.slice(1) : next;
 }

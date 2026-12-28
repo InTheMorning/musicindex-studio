@@ -134,11 +134,18 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 54. A save preserves the bytes of a live item that it does not change. A read changes nothing. A hosted item gets a missing alternate enclosure at its next change. The plain enclosure and content links stay. Review shows the new alternate enclosure in the live item's diff.
 55. The editor save and a granted write use the same `studio-core` step. HitIt supplies the main stream fields. See [ADR 0364](0364-connected-apps-and-grants.md) item 35. Studio generates an alternate enclosure for the main stream only and preserves the other alternate enclosures from the feed. Clients follow musicindex ADR 0150 R-SOURCEORDER-1 for source sequence.
 
+### The next show from an ended show
+
+56. The page of an ended show has **Plan the Next Show…** in "Status". The button opens the sheet "Plan the next show". The sheet has the title of the ended show and an empty start time. **+ Add the Show** adds a planned show to the draft and opens its page. The ended show does not change. The core refuses this action for a show with a different status.
+57. The core makes the new show with a new GUID. It copies the description, the explicit flag, the stream and its alternate enclosures, the images, the people, the support links, the license, the payments and the content links. It copies only the elements that Studio models. It writes the Nostr key of a credit in the `npub` form. It leaves out a key that it cannot convert, because the write refuses such a key in a new show.
+58. The core does not copy what belongs to the event of the ended show. This is each live value, the end time, `pubDate`, the duration, the season and episode numbers, the transcripts, the `podcast:txt` elements and the value time splits. A Music Index live value address holds the event ID of one show. Thus a copied address can connect the new show to the old event. A payment block that has recipients only in its time splits is also not copied. The sheet says that Studio does not copy the live value addresses and the time splits.
+
 ## Rejected Options
 
 - Music Index as the only playlist track source. New releases from the collection can be absent from the index.
 - A third playlist track source for a pasted address or GUID. The two sources meet the need with fewer controls.
 - A link from every track's feed back to its playlists. A playlist is independent of the artists of its tracks, and the namespace defines no such link.
+- A menu **Start from** in "Add a live show" for the next show. Each new show would get one more field, also when the user copies nothing.
 - Require a content link to write a live item. The examined apps use the enclosure for playback.
 - Require a live response at every write. A stream can be offline before the show.
 - Warn and permit a write when a live stream sends a different type. The published type can prevent playback.
@@ -162,7 +169,6 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 ## Open Points
 
 - A later decision with drawings can add a list of other streams to Stream and a feed grant field for them.
-- A button to copy an ended show into a planned show needs a drawing and a decision.
 - A future app that sends its own stream needs a new ADR if it must go live before its stream answers.
 - Each of podcast phases 2 to 4 needs its own ADR. A subsequent phase addresses the gaps of the three podcasts in the later set. See items 19 and 20.
 - Admission of a new podcast with only live shows remains a Stophammer matter. Stophammer ADR 0114 section 3.6 gives the exception `MUSIC_PODCAST_ALLOW_GUIDS`.
@@ -179,6 +185,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 - `crates/core/src/live.rs` checks stream validation, type suggestions and labels, and alternate enclosure creation and updates. `crates/core/tests/stream_check.rs` checks HLS, DASH, audio, timeout, error and network policy cases.
 - `crates/core/tests/pipeline.rs` checks stream refusals and warnings on write and refusal of a granted start. It checks alternate enclosures on editor and granted writes and episode preservation on a podcast write.
 - `crates/core/tests/live_values.rs` checks value order, existing duplicates, separate Review changes, the address form of item 46 and its warning. `crates/api/src/tests.rs` checks the fill of an empty Socket.IO address. `crates/api/src/tests/apps.rs` checks changes and removals by protocol on music and podcast feeds and origin refusals.
+- `crates/core/src/live.rs` checks what the next show copies and that only an ended show gives it. `crates/api/src/tests.rs` checks the route and the unchanged ended show.
 - `crates/core/src/medium_problem.rs` checks the suggested podcast medium. `crates/core/src/feed_check.rs` checks that the old GUID repair keeps an existing podcast publisher link. It checks the stream problem for a podcast live item and the absence of release findings for a podcast. It checks the Music Index warning for a `music` feed with live items and without tracks or channel `podcast:value`.
 - `crates/core/src/feed_reads.rs` checks the file status read for a podcast episode. `crates/core/src/missing_file.rs` checks that a missing episode file gives a warning with no repair button.
 - Node tests in `crates/api/ui-tests/` cover picker order, duplicates and summaries in `playlist.test.mjs`. See `podcast.test.mjs` for podcast fields, tabs, episodes, Catalog, Overview and the medium option.

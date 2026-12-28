@@ -26,7 +26,7 @@ import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLA
 import { editorBarParts, quietBarOn } from './quietbar.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
-import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
+import { isLiveItem, liveKey, liveDot, nextAction, showToRepeat, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
 import { feedGrantRows, feedGrantChoices, feedGrantPermissions, draftBlockedNotice } from './apps.js';
 import { subscribeFilePicker, checkRows, unreadableRows, hasFeedGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
 import { plainAddress } from './media.js';
@@ -5363,14 +5363,16 @@ const timeText = (text) => displayDateTime(text) || '';
 
 // A small sheet that asks for the title and the start time of a new live
 // show (ADR 0303 item 37). `onAdd` gets the title and the start as RFC 3339 text.
-function AddLiveSheet({ open, onClose, onAdd, busy, error }) {
+// `ended` is the ended show that the new show copies (ADR 0380 items 56 to 58).
+function AddLiveSheet({ open, ended = null, onOpen, onClose, onAdd, busy, error }) {
   const ref = useSheet(open);
   const [title, setTitle] = useState('');
   const [start, setStart] = useState(null);
   // Clear the sheet each time that it opens.
   useEffect(() => {
     if (!open) return;
-    setTitle('');
+    onOpen();
+    setTitle((ended && ended.item.title) || '');
     setStart(null);
   }, [open]);
   const ready = title.trim() && start && !busy;
@@ -5380,13 +5382,15 @@ function AddLiveSheet({ open, onClose, onAdd, busy, error }) {
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="add-live-title" onClose=${onClose}>
     <header>
-      <h2 id="add-live-title">${t('editor-add-a-live-show')}</h2>
+      <h2 id="add-live-title">${ended ? t('editor-plan-the-next-show') : t('editor-add-a-live-show')}</h2>
       <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <form class="body" id="add-live-form" onSubmit=${submit}>
       <div class="group rows">
         <${Field} id="new-live-title" label=${t('editor-title')} required value=${title} onInput=${(e) => setTitle(e.target.value)} />
         <${DateTimeField} id="new-live-start" label=${t('editor-start-time')} required value=${start} onChange=${setStart} />
+        ${ended && html`<p class="hint">${t('editor-next-show-copied')}</p>
+          <p class="hint">${t('editor-next-show-not-copied')}</p>`}
         <${ErrorNotice} error=${error} />
       </div>
     </form>
@@ -5532,7 +5536,7 @@ function LiveValueField({ id, value, busy, onChange }) {
   <//>`;
 }
 
-function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
+function LivePage({ feed, model, update, bad, liveIndex, draft, go, onAdding }) {
   const lives = model.live_items;
   const live = lives[liveIndex];
   const id = `live-${live._cid}`;
@@ -5654,6 +5658,8 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
         ${next && html`<div class="actions"><button class="button primary" type="button"
           disabled=${action.busy || !live.item.guid} onClick=${() => changeStatus(next.status)}>${next.label}</button></div>`}
         ${next && html`<p class="hint">${t('editor-the-button-changes-the-draft')}</p>`}
+        ${live.status === 'ended' && html`<div class="actions"><button class="button action" type="button"
+          disabled=${!live.item.guid} onClick=${() => onAdding({ nextAfter: live.item.guid })}>${t('editor-plan-the-next-show-button')}</button></div>`}
       </div>
     </section>
 
@@ -7354,7 +7360,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     // state of the one before it, for example an open "Properties".
     body = html`<${TrackPage} key=${model.items[trackIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} trackIndex=${trackIndex} go=${go} onArtwork=${onArtwork} view=${view} />`;
   } else if (page === 'live' && liveIndex !== -1 && !publisher && !playlist) {
-    body = html`<${LivePage} key=${model.live_items[liveIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} liveIndex=${liveIndex} draft=${draft} go=${go} />`;
+    body = html`<${LivePage} key=${model.live_items[liveIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} liveIndex=${liveIndex} draft=${draft} go=${go} onAdding=${onAdding} />`;
   } else if (page === 'lives' && !publisher && !playlist) {
     body = html`<${LiveShowsPage} feed=${feed} model=${model} go=${go} onAdding=${onAdding} connectors=${connectors} draft=${draft} />`;
   } else if (page === 'credits' && !podcast) {
@@ -7381,9 +7387,10 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   };
   // The route adds the live item to the draft. Then the page shows the
   // draft of the response and opens the page of the new show.
+  const repeated = model ? showToRepeat(adding, model) : null;
   const onAddLive = ({ title, start }) => addLive.run(async () => {
     await draft.saveFirst();
-    const response = await api(`/feeds/${feed.id}/live-items`, { method: 'POST', body: { title, start } });
+    const response = await api(`/feeds/${feed.id}/live-items`, { method: 'POST', body: { title, start, next_after: repeated ? repeated.item.guid : undefined } });
     draft.show(response);
     onAdding(false);
     const added = response.model.live_items[response.model.live_items.length - 1];
@@ -7418,7 +7425,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
       trackIndex=${artworkTrack} onClose=${() => onArtwork(null)} />`}
     ${!publisher && !playlist && !podcast && html`<${AddTrackSheet} open=${adding === true} onClose=${() => onAdding(false)} onAdd=${onAdd}
       onFiles=${() => { onAdding(false); onImporting(true); }} />`}
-    ${!publisher && !playlist && html`<${AddLiveSheet} open=${adding === 'live'} onClose=${() => onAdding(false)}
+    ${!publisher && !playlist && html`<${AddLiveSheet} open=${adding === 'live' || repeated !== null} ended=${repeated} onOpen=${addLive.clear} onClose=${() => onAdding(false)}
       onAdd=${onAddLive} busy=${addLive.busy} error=${addLive.error} />`}
     ${!publisher && !playlist && !podcast && html`<${ImportSheet} feedId=${feed.id} open=${importing} trackCount=${model.items.length} hasAlbumImage=${Boolean(coverOf(model))}
       onClose=${() => onImporting(false)} onAdd=${onImport}

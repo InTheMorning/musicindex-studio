@@ -3381,3 +3381,13 @@ The connector for a local folder writes a file to `<name>.studio-tmp` first, and
 a file with that name, the write replaces it. The code is in `crates/core/src/connector/local.rs`.
 
 Recommendation: a small defect. Use a new temporary name for each write, as the replacement of a file in the library does.
+
+### Finding 249: a late answer of the sheet "Add a live show" changes the page
+
+Found on 2026-12-28 in the code review of **Plan the Next Show…**. Status: open.
+
+The user can close the sheet while Studio adds the show. When the answer arrives, Studio closes the sheet that is open at
+that time and opens the page of the new show. The code is in `onAddLive` of `crates/api/ui/editor.js`. No walk examined it.
+The new show is in the draft in each case.
+
+Recommendation: a small defect. Change the page only when the same sheet is still open.

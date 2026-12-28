@@ -106,6 +106,60 @@ pub fn new_live_item(title: &str, start: &str) -> LiveItem {
     live
 }
 
+/// Make a planned show from an ended show (ADR 0380 items 56 to 58). The new
+/// show has its own GUID. It gets the content that repeats, and nothing that
+/// belongs to the event of the ended show.
+///
+/// # Errors
+///
+/// Gives an error when the show has not ended.
+pub fn next_live_item(ended: &LiveItem, title: &str, start: &str) -> Result<LiveItem, LiveError> {
+    if ended.status.as_deref().and_then(LiveStatus::parse) != Some(LiveStatus::Ended) {
+        return Err(LiveError {
+            message: "Only an ended show gives the next show.".to_owned(),
+        });
+    }
+    let mut live = new_live_item(title, start);
+    let old = &ended.item;
+    live.item.description.clone_from(&old.description);
+    live.item.explicit.clone_from(&old.explicit);
+    live.item.enclosure.clone_from(&old.enclosure);
+    live.item.alternate_enclosures = new_entries(&old.alternate_enclosures);
+    for alternate in &mut live.item.alternate_enclosures {
+        alternate.value.sources = new_entries(&alternate.value.sources);
+    }
+    live.item.image.clone_from(&old.image);
+    live.item.images = new_entries(&old.images);
+    live.item.persons = new_entries(&old.persons);
+    for person in &mut live.item.persons {
+        // The write permits a bad key only in the show that has it on the host.
+        // `npub_text` keeps each key that it can convert.
+        let key = person.value.npub.as_deref();
+        person.value.npub = key.and_then(crate::nostr_events::npub_text);
+    }
+    live.item.fundings = new_entries(&old.fundings);
+    live.item.license.clone_from(&old.license);
+    live.item.values = new_entries(&old.values);
+    for block in &mut live.item.values {
+        block.value.recipients = new_entries(&block.value.recipients);
+        // A time split belongs to the timeline of the ended show.
+        block.value.time_splits.clear();
+    }
+    live.item
+        .values
+        .retain(|block| !block.value.recipients.is_empty());
+    live.content_links = new_entries(&ended.content_links);
+    Ok(live)
+}
+
+/// Copy the entries of a list as new entries, with no key and no source.
+fn new_entries<T: Clone>(entries: &[Entry<T>]) -> Vec<Entry<T>> {
+    entries
+        .iter()
+        .map(|entry| Entry::new(entry.value.clone()))
+        .collect()
+}
+
 /// Change the status of a live item. Only `pending` to `live` and `live`
 /// to `ended` are permitted.
 ///
@@ -1315,6 +1369,94 @@ mod tests {
         assert_eq!(live.item.title.as_deref(), Some("Show"));
         let guid = live.item.guid.unwrap();
         assert!(uuid::Uuid::parse_str(&guid).is_ok());
+    }
+
+    #[test]
+    fn the_next_show_copies_what_repeats_and_not_the_event() {
+        let xml = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+<podcast:liveItem status="ended" start="2026-12-18T20:00:00Z" end="2026-12-18T21:30:00Z">
+<title>December</title><description>Songs</description><guid>old</guid><pubDate>Fri, 18 Dec 2026 20:00:00 GMT</pubDate>
+<itunes:explicit>true</itunes:explicit><itunes:image href="https://example.com/a.jpg"/><podcast:episode>4</podcast:episode>
+<enclosure url="https://example.com/live.mp3" type="audio/mpeg" length="0"/>
+<podcast:alternateEnclosure type="audio/mpeg" default="true"><podcast:source uri="https://example.com/live.mp3"/></podcast:alternateEnclosure>
+<podcast:person role="host">Ana</podcast:person><podcast:transcript url="https://example.com/t.srt" type="application/srt"/>
+<podcast:liveValue uri="https://example.com/event?event_id=1" protocol="socket.io"/>
+<podcast:contentLink href="https://example.com/live">Watch</podcast:contentLink>
+<podcast:value type="lightning" method="lnaddress"><podcast:valueRecipient name="Ana" type="lnaddress" address="ana@example.com" split="100"/>
+<podcast:valueTimeSplit startTime="60" duration="30"><podcast:valueRecipient name="Bo" type="lnaddress" address="bo@example.com" split="100"/></podcast:valueTimeSplit></podcast:value>
+</podcast:liveItem></channel></rss>"#;
+        let doc = crate::xml::Document::parse(xml).unwrap();
+        let feed = Feed::read(&doc).unwrap();
+        let ended = &feed.live_items[0].value;
+        assert_eq!(ended.item.values[0].value.time_splits.len(), 1);
+        let next = next_live_item(ended, "January", "2027-01-15T20:00:00Z").unwrap();
+
+        assert_eq!(next.status.as_deref(), Some("pending"));
+        assert_eq!(next.start.as_deref(), Some("2027-01-15T20:00:00Z"));
+        assert_eq!(next.end, None);
+        assert_eq!(next.item.title.as_deref(), Some("January"));
+        let guid = next.item.guid.as_deref().unwrap();
+        assert!(uuid::Uuid::parse_str(guid).is_ok());
+
+        assert_eq!(next.item.description, ended.item.description);
+        assert_eq!(next.item.explicit.as_deref(), Some("true"));
+        assert_eq!(next.item.enclosure, ended.item.enclosure);
+        assert_eq!(next.item.image, ended.item.image);
+        assert_eq!(next.item.persons[0].value, ended.item.persons[0].value);
+        assert_eq!(
+            next.content_links[0].value.href,
+            ended.content_links[0].value.href
+        );
+        let block = &next.item.values[0].value;
+        assert_eq!(
+            block.recipients[0].value,
+            ended.item.values[0].value.recipients[0].value
+        );
+        assert_eq!(block.time_splits, []);
+
+        assert!(
+            next.live_values.is_empty(),
+            "ADR 0380 item 58: a live value belongs to one event. Do not copy it in next_live_item."
+        );
+        assert_eq!(next.item.pub_date, None);
+        assert_eq!(next.item.episode, None);
+        assert_eq!(next.item.transcripts, []);
+        let json = serde_json::to_string(&next).unwrap();
+        assert!(!json.contains("\"key\""), "a new entry has no key: {json}");
+    }
+
+    #[test]
+    fn the_next_show_leaves_out_a_bad_key_and_an_empty_payment_block() {
+        // The public key of NIP-19 in its two forms.
+        let npub = "npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg";
+        let xml = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+<podcast:liveItem status="ended" start="2026-12-18T20:00:00Z"><title>December</title><guid>old</guid>
+<podcast:person npub="npub1bad">Ana</podcast:person>
+<podcast:person npub="7e7e9c42a91bfef19fa929e5fda1b72e0ebc1a4c1141673e2794234d86addf4e">Bo</podcast:person>
+<podcast:value type="lightning" method="keysend"><podcast:valueTimeSplit startTime="60" duration="30"><podcast:valueRecipient name="Bo" type="lnaddress" address="bo@example.com" split="100"/></podcast:valueTimeSplit></podcast:value>
+</podcast:liveItem></channel></rss>"#;
+        let doc = crate::xml::Document::parse(xml).unwrap();
+        let feed = Feed::read(&doc).unwrap();
+        let ended = &feed.live_items[0].value;
+        assert_eq!(ended.item.persons[0].npub.as_deref(), Some("npub1bad"));
+        assert_eq!(ended.item.values.len(), 1);
+
+        let next = next_live_item(ended, "January", "2027-01-15T20:00:00Z").unwrap();
+        assert_eq!(next.item.persons[0].name, "Ana");
+        assert_eq!(next.item.persons[0].npub, None);
+        assert_eq!(next.item.persons[1].npub.as_deref(), Some(npub));
+        assert_eq!(next.item.values, []);
+    }
+
+    #[test]
+    fn only_an_ended_show_gives_the_next_show() {
+        for status in [Some("pending"), Some("live"), Some("soon"), None] {
+            let show = LiveItem {
+                status: status.map(str::to_owned),
+                ..LiveItem::default()
+            };
+            assert!(next_live_item(&show, "Next", "2027-01-15T20:00:00Z").is_err());
+        }
     }
 
     #[test]

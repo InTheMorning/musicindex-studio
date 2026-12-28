@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  liveKey, isLiveItem, statusLabel, nextAction, showSummary,
+  liveKey, isLiveItem, statusLabel, nextAction, showToRepeat, showSummary,
   grantActive, grantWriteText, grantHistory,
   hostUsesSigner, grantBoxState,
-  OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, viewAfterLiveGone, withoutLive, liveValueView, savedLiveValues,
+  OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, viewAfterLiveGone, withoutLive, liveValueView, savedAlternates, savedLiveValues,
 } from '../ui/live.js';
 import { shownSource } from './shown.mjs';
 
@@ -37,6 +37,15 @@ test('the status labels', () => {
   assert.equal(statusLabel('pending'), 'Planned');
   assert.equal(statusLabel('live'), 'Live now');
   assert.equal(statusLabel('ended'), 'Ended');
+});
+
+test('the sheet of the next show copies the show of its button (ADR 0380 item 56)', () => {
+  const ended = { status: 'ended', item: { guid: 'g-1', title: 'December' } };
+  const model = { live_items: [ended] };
+  assert.equal(showToRepeat({ nextAfter: 'g-1' }, model), ended);
+  assert.equal(showToRepeat({ nextAfter: 'gone' }, model), null);
+  assert.equal(showToRepeat('live', model), null);
+  assert.equal(showToRepeat(false, model), null);
 });
 
 test('the next action follows the status', () => {
@@ -267,6 +276,31 @@ test('a saved live value sequence keeps server keys and client IDs (ADR 0323)', 
     [[0, 11], [1, 12], [2, 10]]);
   const changed = [{ ...local[0], uri: 'new' }, ...local.slice(1)];
   assert.equal(savedLiveValues(changed, saved, local), changed);
+});
+
+test('the next save does not send an earlier stream address back (ADR 0380 items 51 to 53)', () => {
+  const entry = (uri, key, _cid) => ({ key, _cid, type: 'audio/mpeg', sources: [{ key: 0, _cid: _cid + 1, uri }] });
+  const item = (url, ...alternate_enclosures) => ({ enclosure: { url }, alternate_enclosures });
+  const fix = 'ADR 0380 items 51 to 53. Fix savedAlternates in crates/api/ui/live.js.';
+  const sent = item('new', entry('old', 0, 10));
+
+  // The core moved the address. The entry keeps its client IDs, so that Undo finds its source.
+  const moved = [entry('new', 0, 20)];
+  assert.deepEqual(savedAlternates(item('new', entry('old', 0, 10)), moved, sent), [entry('new', 0, 10)], fix);
+  assert.deepEqual(savedAlternates(item('newer', entry('old', 0, 10)), moved, sent), [entry('new', 0, 10)], fix);
+
+  // The core added an entry at the start. The old entry gets its new key.
+  const other = item('new', entry('other', 0, 10));
+  const added = [entry('new', 0, 20), entry('other', 1, 30)];
+  assert.deepEqual(savedAlternates(other, added, other), [entry('new', 0, 20), entry('other', 1, 10)], fix);
+  assert.deepEqual(savedAlternates(item(null), [entry('new', 0, 20)], item('new')), [],
+    `An Undo during the save does not keep the added address. ${fix}`);
+  assert.deepEqual(savedAlternates(item(null, entry('other', 0, 10)), added, other), [entry('other', 1, 10)], fix);
+
+  const same = item('new', entry('new', 0, 10));
+  assert.equal(savedAlternates(same, moved, same), same.alternate_enclosures);
+  const changed = item('new', entry('third', 0, 10));
+  assert.equal(savedAlternates(changed, moved, sent), changed.alternate_enclosures);
 });
 
 test('grant history names the live item and the new feed grant operations', () => {

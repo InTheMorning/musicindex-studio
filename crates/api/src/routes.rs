@@ -6696,6 +6696,9 @@ async fn repair_draft(
 pub(crate) struct NewLiveItem {
     title: String,
     start: String,
+    /// The GUID of the ended show that gives the content (ADR 0380 item 56).
+    #[serde(default)]
+    next_after: Option<String>,
 }
 
 /// Add a live item to the draft of a music feed (ADR 0303 items 36 and 37).
@@ -6727,9 +6730,19 @@ pub(crate) async fn add_live_item(
                 "Only an album feed or a podcast can have a live show.",
             ));
         }
-        model
-            .live_items
-            .push(Entry::new(live::new_live_item(title, start)));
+        let added = match &body.next_after {
+            None => live::new_live_item(title, start),
+            Some(guid) => {
+                let ended = model
+                    .live_items
+                    .iter()
+                    .find(|entry| entry.value.item.guid.as_deref() == Some(guid.as_str()))
+                    .ok_or_else(|| invalid("The ended show is not in the draft."))?;
+                live::next_live_item(&ended.value, title, start)
+                    .map_err(|e| invalid(&e.to_string()))?
+            }
+        };
+        model.live_items.push(Entry::new(added));
         pipeline::replace_model(&w.collection, id, &revision, model)?;
         draft_json(w, id, language)
     })

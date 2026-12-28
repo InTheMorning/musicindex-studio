@@ -105,6 +105,21 @@ When the show is over, select **End the Show** and write in the same way.
 Neither button changes the file host until you write.
 See [Review and write your changes](review-and-write.md).
 
+## Plan the next show
+
+When a show has ended, you can use it to plan the next one.
+
+1. Open the page of the ended show.
+2. In "Status", select **Plan the Next Show…**.
+3. Change the **Title**.
+4. Select a **Start time**.
+5. Select **+ Add the Show**.
+
+Studio opens the page of the new show. Its status is "Planned", and it has its own GUID. The ended show does not change.
+Studio copies the description, explicit mark, images, stream, credits, content links, support links, license and payments.
+It does not copy the live value addresses, because each show has its own. Type them in "Live value".
+It also does not copy the payment time splits, because they follow the time of the ended show.
+
 ## Before a show with a grant
 
 When you give a grant to a connected app, the app starts and ends the show for you.

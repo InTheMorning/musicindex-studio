@@ -48,7 +48,7 @@ import {
   walletToPersonLabel, correctCount, correctButtonLabel, correctTitle, correctFeedIds, correctStart, correctKeyStart, correctOptions, shownCorrection,
   correctKeyChoices, correctBody, cachedCorrectionRows, correctEmptyText,
   moreRows, noOtherText, mergeTitle, mergeHint, mergeLinks, mergeResult, mergeBody, afterMissing,
-  detailList, linkHint, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabCount, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, changeRows, changeNote,
+  detailList, linkHint, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, rebasedValues, pendingKeys, pendingTabCount, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, changeRows, changeNote,
   addPersonValue, removePersonValue, editPersonValue, personValueLine, addressMenu,
   checkTitle, checkSummary, differenceBlocks, openLabel, useValuesLabel,
   recipientChoices, creditChoices, fundingChoices, alreadyValue, findHint, findEmpty, fillNote, lookupKind, hasLine, fillRows, splitFillRows, linkRow, linkFillButton, valuesWait, alreadyLinked, fillPatch, fillSource, musicindexFeedUrl, restorePersonControl,
@@ -1240,6 +1240,8 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
   const readPerson = useRef(null);
   const appliedLink = useRef(null);
   const latest = useRef(null);
+  // The saved values that the pending values started from.
+  const base = useRef(null);
   const [savedOverride, setSavedOverride] = useState(null);
   const [saving, setSaving] = useState(false);
   const [nicknameOpen, setNicknameOpen] = useState(false);
@@ -1254,10 +1256,18 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
   const [sources, setSources] = useState({});
   useEffect(() => {
     if (!data) return;
-    if (readPerson.current === String(id)) history.clear();
+    const samePerson = readPerson.current === String(id);
+    if (samePerson) history.clear();
     readPerson.current = String(id);
-    latest.current = null;
-    setValues(savedValues(data.person)); setSavedOverride(null); setSaveFailure(null); setSaveError(null); setSources({});
+    const read = savedValues(data.person);
+    const current = latest.current || values;
+    // A pending change of the same person stays (finding 252).
+    const next = samePerson && current && base.current ? rebasedValues(base.current, current, data.person) : read;
+    const pending = pendingKeys(read, next).length > 0;
+    base.current = read;
+    latest.current = pending ? next : null;
+    setValues(next); setSavedOverride(null);
+    if (!pending) { setSaveFailure(null); setSaveError(null); setSources({}); }
   }, [data?.person, id]);
   const saved = data ? (savedOverride || savedValues(data.person)) : null;
   const shown = values || saved;
@@ -1327,6 +1337,9 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
     try {
       await api(`/people/${id}/save`, { method: 'POST', body: saveBody(saved, shown) });
       saveDone = true;
+      base.current = shown;
+      // Discard gives these values also when the next read fails.
+      setSavedOverride(shown);
       history.clear();
       await reload();
     } catch (e) {
@@ -1663,14 +1676,15 @@ export function PersonPage({ id, feeds, connectors, onListChanged, go, view, tab
     onBack=${() => { setPicked(null); setFinding({ mode: 'search', query: person.name }); }} onClose=${() => setPicked(null)} onFill=${fill} />
   <${NicknameSheet} open=${nicknameOpen} value=${shown.nickname} onChange=${async (nickname) => {
     const previousNickname = saved.nickname;
-    const base = saved;
+    const start = saved;
     // Each side of the step sends the nickname with the saved values of the
     // time of the change. A save of the person clears the history.
     const send = async (value) => {
-      await api(`/people/${id}`, { method: 'PATCH', body: nicknameBody(base, value) });
-      setSavedOverride(afterNicknameSave(base, base, value).saved);
-      if (latest.current) latest.current = afterNicknameSave(base, latest.current, value).shown;
-      setValues((current) => (current ? afterNicknameSave(base, current, value).shown : current));
+      await api(`/people/${id}`, { method: 'PATCH', body: nicknameBody(start, value) });
+      base.current = afterNicknameSave(start, start, value).saved;
+      setSavedOverride(afterNicknameSave(start, start, value).saved);
+      if (latest.current) latest.current = afterNicknameSave(start, latest.current, value).shown;
+      setValues((current) => (current ? afterNicknameSave(start, current, value).shown : current));
     };
     await send(nickname);
     history.recordOperation({ undo: () => send(previousNickname), redo: () => send(nickname) });

@@ -40,7 +40,7 @@ import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, pairingNext } from './apps.js';
 import { CONFIRMS, askSheetOnEscape, confirmButtons, cancelOnEnter } from './confirms.js';
 import { changeTitle, afterDiscard, changeLine, changeSetView } from './people.js';
-import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, lockStartMenu, SETTING_TABS } from './settingsdraft.js';
+import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, draftAfterSave, errorsAfterSave, asksSettingsLeave, lockStartMenu, SETTING_TABS } from './settingsdraft.js';
 import { changedFieldButton, changeCountLabel, changeCountName } from './changemark.js';
 import { makeHistory, catalogUndoButtons, catalogRecordExists, pruneCatalogRecords } from './undohistory.js';
 import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from './undonotice.js';
@@ -5033,8 +5033,9 @@ function SettingsPage({ view, go, version }) {
       };
       const result = await saveSettings(draft, routes);
       settingsHistory.clear();
-      setDraft(result.draft);
-      setSaveErrors(result.errors);
+      latest.current = draftAfterSave(latest.current, result.draft);
+      setDraft(latest.current);
+      setSaveErrors(errorsAfterSave(draft, latest.current, result.errors));
     } finally { setSaving(false); }
   };
   const panels = {

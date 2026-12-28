@@ -3488,13 +3488,15 @@ The page sends no request for a save with no change. A call of the core with no 
 
 ### Finding 252: a new key of a person can remove an edit
 
-Found on 2026-12-28 in the code review of finding 249. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of finding 249. Status: corrected on 2026-12-28. A walk examined the page of a person.
 
 When the user adds a Nostr key to a person, Studio loads the person again after the answer. That load replaces the values
 of the page with the saved values. An edit that the user made before the answer goes away with no message. The code is in
 `addKey` and `act` of `crates/api/ui/peoplepages.js`.
 
-Recommendation: keep the pending edits when Studio loads the person again.
+Correction: when Studio loads the same person again, it puts each edit of the user on the new saved values. An edit
+during a save also stays. The undo history of the page still becomes empty after the load.
+The Settings page had the same defect during a save, and it also keeps the edit. A walk examined that page.
 
 ### Finding 254: a Catalog change after a part of a write is not in the next write
 

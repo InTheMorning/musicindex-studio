@@ -586,7 +586,7 @@ test('the sheet Check gives its rows and menu', () => {
 // ---- Task 065c: the page of a person and its sheets ----
 import {
   closedNodeWarning, keyValue, keyFromValue, memberLine, memberText, walletGroups, addressOptions, usedText, keyEvidenceText, findPageButton, checkRow,
-  savedValues, pendingKeys, pendingStatus, isPending, restorePersonControl, saveBody, leaveText, checkGroups, findingLine, checkFeedLines, checkKeys,
+  savedValues, rebasedValues, pendingKeys, pendingStatus, isPending, restorePersonControl, saveBody, leaveText, checkGroups, findingLine, checkFeedLines, checkKeys,
   addPersonValue, removePersonValue, editPersonValue, personValueLine,
   feedRows, levelRows, feedsHeading, SHEET_TITLES, sheetStart, sheetBody, sheetReady, LINK_FORMS, linkFields,
   linkStart, linkBody, linkReady, profileLine, changeLine, addIntro,
@@ -616,6 +616,37 @@ test('Undo restores one pending person control without a request (ADR 0301 item 
     'ADR 0301 item 9: Undo restores the saved person control in the page and sends no request. Fix restorePersonControl in crates/api/ui/people.js.');
   assert.equal(restored.usual_role, pending.usual_role,
     'ADR 0301 item 9: Undo changes only its person control. Fix restorePersonControl in crates/api/ui/people.js.');
+});
+
+test('a new read of a person keeps each pending change (finding 252)', () => {
+  const fix = 'Finding 252, ADR 0379 item 12: a new read keeps the pending changes. Fix rebasedValues in crates/api/ui/people.js.';
+  const page = (value) => ({ value, source: null, profile: null });
+  const guid = (feed_guid) => ({ feed_guid, title: feed_guid });
+  const before = { ...MK, members: [3, 4], pages: [guid('a')], img: 'https://x.example/1', pictures: [page('https://x.example/1'), page('https://x.example/2')], keys: [] };
+  const base = savedValues(before);
+  const values = {
+    ...base, name: 'Changed name', members: ['4', '9'], pages: [guid('a'), guid('b')],
+    img: 'https://x.example/2', pictures: [page('https://x.example/2')],
+    keys: ['npub1saved', 'npub1new'],
+    wallets: [{ key: KEY('02ab', 'acct1'), recipient_type: 'node' }, { key: KEY('new@x.example'), recipient_type: 'lnaddress' }],
+  };
+  const read = {
+    ...before, usual_role: 'Guitar', members: [3, 4, 5], pages: [guid('a'), guid('c')], keys: [{ npub: 'npub1saved' }],
+    pictures: [...before.pictures, page('https://x.example/3')],
+  };
+  const next = rebasedValues(base, values, read);
+  assert.equal(next.name, 'Changed name', fix);
+  assert.equal(next.usual_role, 'Guitar', fix);
+  assert.deepEqual(next.members, ['4', '9', '5'], fix);
+  assert.deepEqual(next.pages.map((item) => item.feed_guid), ['a', 'b', 'c'], fix);
+  assert.deepEqual(next.pictures.map((item) => item.value), ['https://x.example/2', 'https://x.example/3'], fix);
+  assert.equal(next.img, 'https://x.example/2', fix);
+  assert.deepEqual(next.keys, ['npub1new'], fix);
+  assert.deepEqual(next.wallets.map((item) => item.key.address), ['new@x.example'], fix);
+  const changedFirst = { ...base, pictures: [page('https://x.example/new'), base.pictures[1]] };
+  assert.deepEqual(rebasedValues(base, changedFirst, before).pictures.map((item) => item.value), ['https://x.example/new', 'https://x.example/2'], fix);
+  assert.deepEqual(rebasedValues(base, base, read), savedValues(read), fix);
+  assert.deepEqual(rebasedValues(values, values, read), savedValues(read), fix);
 });
 
 test('saved person values keep credit_roles for the Usual role menu', () => {

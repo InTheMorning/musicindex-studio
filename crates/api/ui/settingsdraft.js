@@ -79,6 +79,18 @@ export async function saveSettings(draft, routes) {
   return { draft: { ...draft, saved, didSave: pending.length > 0 && Object.keys(errors).length === 0 }, errors };
 }
 
+// The draft after a save (finding 252). `current` is the draft at the time of
+// the answer, and a change that the user made during the save stays pending.
+export function draftAfterSave(current, result) {
+  return { ...result, saved: { ...current.saved, ...result.saved }, values: { ...result.values, ...current.values } };
+}
+
+// The errors of a save that still agree with the shown values. The error of a
+// value that the user changed during the save is not shown (finding 252).
+export function errorsAfterSave(sent, current, errors) {
+  return Object.fromEntries(Object.entries(errors).filter(([key]) => current.values[key] === sent.values[key]));
+}
+
 // Discard: each value goes back to its saved value (ADR 0166 item 13).
 export function discardSettings(draft) {
   return { saved: { ...draft.saved }, values: { ...draft.saved }, didSave: false };

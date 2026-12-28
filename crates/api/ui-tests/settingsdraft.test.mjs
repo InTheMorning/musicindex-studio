@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, SETTING_TABS, lockStartMenu } from '../ui/settingsdraft.js';
+import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, draftAfterSave, errorsAfterSave, asksSettingsLeave, SETTING_TABS, lockStartMenu } from '../ui/settingsdraft.js';
 import { makeHistory } from '../ui/undohistory.js';
 
 test('settings draft reports no, one, and many changes', () => {
@@ -96,4 +96,19 @@ test('a keyring save error keeps its detail in the setting error', async () => {
     throw { text: 'Studio could not save a key in the keyring of this computer.', details: { detail: 'The store is unavailable.' } };
   } });
   assert.equal(result.errors.start, 'Studio could not save a key in the keyring of this computer. The store is unavailable.');
+});
+
+test('a settings change during a save stays pending', async () => {
+  const sent = changeSetting(makeSettingsDraft({ scale: 'medium', lock: 5 }), 'scale', 'large');
+  const later = changeSetting(sent, 'lock', 15);
+  const { draft } = await saveSettings(sent, { scale: async () => {} });
+  const next = draftAfterSave(later, draft);
+  assert.deepEqual(settingsDraftView(next).pending, ['lock'],
+    'Finding 252, ADR 0375 item 8: keep a change that the user made during the save. Fix draftAfterSave in crates/api/ui/settingsdraft.js.');
+  assert.equal(next.values.lock, 15);
+  assert.equal(next.saved.scale, 'large');
+  const refused = { scale: 'refused' };
+  assert.deepEqual(errorsAfterSave(sent, later, refused), refused);
+  assert.deepEqual(errorsAfterSave(sent, changeSetting(later, 'scale', 'small'), refused), {},
+    'Finding 252: the error of an old value is not shown on a new value. Fix errorsAfterSave in crates/api/ui/settingsdraft.js.');
 });

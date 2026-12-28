@@ -1408,6 +1408,49 @@ export function restorePersonControl(saved, values, control) {
   return { ...values, [control]: saved[control] };
 }
 
+// The entries of a list after a new read. An entry that the page added or
+// removed since `base` stays added or removed. A changed list keeps its
+// sequence, and a new entry of the read goes to its end.
+const rebasedList = (base, values, fresh, keyOf) => {
+  const keysOf = (list) => new Set((list || []).map(keyOf));
+  const before = keysOf(base);
+  const after = keysOf(values);
+  const read = new Map((fresh || []).map((item) => [keyOf(item), item]));
+  if (JSON.stringify((base || []).map(keyOf)) === JSON.stringify((values || []).map(keyOf))) return [...(fresh || [])];
+  return [
+    ...(values || []).filter((item) => !before.has(keyOf(item)) || read.has(keyOf(item))).map((item) => read.get(keyOf(item)) ?? item),
+    ...(fresh || []).filter((item) => !before.has(keyOf(item)) && !after.has(keyOf(item))),
+  ];
+};
+
+// The values of the page after a new read of the same person (ADR 0379 item
+// 12, finding 252). `base` has the saved values that `values` started from. A
+// pending change stays, and each other value comes from the new read.
+export function rebasedValues(base, values, person) {
+  const fresh = savedValues(person);
+  const next = { ...fresh };
+  for (const field of ['name', 'nickname', 'img', 'href', 'default_address']) {
+    if (values[field] !== base[field]) next[field] = values[field];
+  }
+  if (isPending(base, values, 'usual_role')) {
+    next.usual_role = values.usual_role;
+    next.usual_group = values.usual_group;
+  }
+  next.members = rebasedList(base.members, values.members, fresh.members, String);
+  next.pages = rebasedList(base.pages, values.pages, fresh.pages, (page) => page.feed_guid);
+  for (const [list, field] of [['pictures', 'img'], ['websites', 'href']]) {
+    next[list] = rebasedList(base[list], values[list], fresh[list], (item) => item.value);
+    // The default is always an entry of its list.
+    const known = [...fresh[list], ...values[list], ...base[list]].some((item) => item.value === next[field]);
+    if (known && !next[list].some((item) => item.value === next[field])) next[field] = next[list][0]?.value || '';
+  }
+  const savedKeys = new Set((person.keys || []).map((key) => key.npub));
+  const savedWallets = new Set((person.wallets || []).flatMap((wallet) => [wallet, ...(wallet.members || [])]).map((item) => keyValue(item.key)));
+  next.keys = values.keys.slice(base.keys.length).filter((npub) => !savedKeys.has(npub));
+  next.wallets = values.wallets.slice(base.wallets.length).filter((wallet) => !savedWallets.has(keyValue(wallet.key)));
+  return next;
+}
+
 // The controls of the page, in their sequence. The usual role and its group
 // are one control. The field controls are sent in the `fields` of a save.
 const CONTROLS = ['name', 'nickname', 'usual_role', 'img', 'href', 'pictures', 'websites', 'default_address', 'members', 'pages', 'wallets', 'keys'];

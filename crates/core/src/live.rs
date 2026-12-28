@@ -78,7 +78,7 @@ pub struct LiveProblem {
     /// The `guid` of the live item. It is empty when the item has none.
     pub guid: String,
     /// The field with the problem: `start`, `end`, `stream`, `contentLink`,
-    /// `socket.io` or `status`.
+    /// `socket.io`, `musicindex` or `status`.
     pub field: String,
     /// Whether the problem stops the write.
     pub level: LiveProblemLevel,
@@ -192,6 +192,11 @@ fn origin_of(text: &str) -> Option<String> {
     if authority.as_str().contains('@') || host.is_empty() {
         return None;
     }
+    // A port that is not a number of a port must not count as the default port.
+    let has_port_text = authority.as_str().len() > host.len();
+    if has_port_text && authority.port_u16().is_none() {
+        return None;
+    }
     Some(match authority.port_u16() {
         None | Some(443) => format!("{scheme}://{}", host.to_ascii_lowercase()),
         Some(port) => format!("{scheme}://{}:{port}", host.to_ascii_lowercase()),
@@ -260,6 +265,58 @@ pub fn set_live_value(item: &mut LiveItem, protocol: &str, uri: &str) {
             uri: Some(uri.to_owned()),
             protocol: Some(protocol.to_owned()),
         }));
+    }
+}
+
+/// The Socket.IO address of the show that a Music Index address names
+/// (ADR 0380 item 46). It is on the same relay and has the same event ID.
+///
+/// Gives `None` when the text does not have the form
+/// `https://HOST/v1/liveitems/EVENT_ID` of musicindex-live-relay ADR 0015
+/// R-MI-1.
+#[must_use]
+pub fn socket_io_address(music_index: &str) -> Option<String> {
+    let origin = origin_of(music_index).filter(|origin| origin.starts_with("https://"))?;
+    let uri: ureq::http::Uri = music_index.parse().ok()?;
+    // The parser drops a fragment, thus the text itself is examined for it.
+    if uri.query().is_some() || music_index.contains('#') {
+        return None;
+    }
+    let event_id = uri.path().strip_prefix("/v1/liveitems/")?;
+    let is_event_id = !event_id.is_empty()
+        && event_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        // The relay uses these names for other routes.
+        && !["reserved", "health", "info"].contains(&event_id);
+    is_event_id.then(|| format!("{origin}/event?event_id={event_id}"))
+}
+
+/// The address of the first `musicindex` value, which is the one that the
+/// user edits (ADR 0380 item 44). A value with no address gives an empty text.
+fn music_index_value(item: &LiveItem) -> Option<&str> {
+    item.live_values
+        .iter()
+        .find(|entry| entry.protocol.as_deref() == Some("musicindex"))
+        .map(|entry| entry.uri.as_deref().unwrap_or_default())
+}
+
+/// Set the Socket.IO value from the Music Index value, when the show has no
+/// Socket.IO address (ADR 0380 item 46). An address that is there stays,
+/// because it can be on a server that is not a Music Index relay.
+pub fn fill_socket_io(item: &mut LiveItem) {
+    let has_socket_io = item.live_values.iter().any(|entry| {
+        entry.protocol.as_deref() == Some("socket.io")
+            && entry
+                .uri
+                .as_deref()
+                .is_some_and(|uri| !uri.trim().is_empty())
+    });
+    if has_socket_io {
+        return;
+    }
+    if let Some(filled) = music_index_value(item).and_then(socket_io_address) {
+        set_live_value(item, "socket.io", &filled);
     }
 }
 
@@ -586,6 +643,13 @@ pub fn problems(feed: &Feed, language: Language) -> Vec<LiveProblem> {
                 Warning,
                 "socket.io",
                 text::text(language, "live-add-socket-io", &[]),
+            );
+        }
+        if music_index_value(live).is_some_and(|uri| socket_io_address(uri).is_none()) {
+            add(
+                Warning,
+                "musicindex",
+                text::text(language, "live-music-index-form", &[]),
             );
         }
         // A blank start is the same as no start, because the editor can

@@ -49,6 +49,10 @@ Each other protocol has a row with its address and **Remove**.
 A Music Index value without a Socket.IO value shows a warning at **Socket.IO address**.
 Podcasting 2.0 apps use only the Socket.IO address.
 
+When you type a complete **Music Index address** and **Socket.IO address** is empty, Studio fills **Socket.IO address**.
+You can replace the filled address with an address on a different server. Studio does not change an address that is there.
+A Music Index address with no event ID shows a warning. An example of the correct form is `https://api.musicindex.org/v1/liveitems/EVENT_ID`.
+
 A show needs a start time and a stream.
 The stream needs a **Stream address** and a **Stream type**.
 Apps play the stream, so Studio does not write the show without it.

@@ -264,6 +264,7 @@ stream-type-mismatch = The feed gives { $feed }, but the stream server sends { $
 
 # Live shows: the problems of a show.
 live-add-socket-io = Podcasting 2.0 apps use only the Socket.IO address. Add it too.
+live-music-index-form = This is not the Music Index address of a live show. It must end with /v1/liveitems/ and the event ID.
 live-no-start = This show has no start time.
 live-start-no-zone = The start time is not a time with a zone.
 live-end-no-zone = The end time is not a time with a zone.

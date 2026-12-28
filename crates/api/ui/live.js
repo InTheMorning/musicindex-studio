@@ -172,7 +172,7 @@ export function grantBoxState(feedHostSigner) {
 // item 2): `show`, `stream`, `links` or `status`. The page of a show has the
 // Stream section for each status, because a live show has no recording
 // (ADR 0308 items 3 and 4).
-const PROBLEM_GROUPS = { start: 'show', end: 'show', stream: 'stream', contentLink: 'links', 'socket.io': 'live-value' };
+const PROBLEM_GROUPS = { start: 'show', end: 'show', stream: 'stream', contentLink: 'links', 'socket.io': 'live-value', musicindex: 'live-value' };
 export function problemGroup(problem) {
   return PROBLEM_GROUPS[problem.field] || 'status';
 }

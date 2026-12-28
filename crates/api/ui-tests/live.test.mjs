@@ -252,6 +252,7 @@ test('live value fields and other protocol rows use the core warning (ADR 0323)'
   assert.deepEqual(view.rows, [show.live_values[1]]);
   assert.equal(liveValueView(show).fields[0].warning, null);
   assert.equal(problemGroup(problems[1]), 'live-value');
+  assert.equal(problemGroup({ field: 'musicindex' }), 'live-value');
   assert.deepEqual(liveValueView(live).rows, []);
 });
 

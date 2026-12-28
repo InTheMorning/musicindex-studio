@@ -3334,3 +3334,16 @@ The fault occurred in English and in French.
 Correction: in a group narrower than 560 px, the role and the group go on a line below the name. [ADR 0373](../adr/0373-editor-pages-and-fields.md)
 item 17 owns this rule. The rows of the support links, the images, the lyrics files, the content links and the files had the
 same fault. The same rule corrects them.
+
+### Finding 245: the Music Index address does not fill the Socket.IO address
+
+Found on 2026-12-28 by the operator. Status: corrected on 2026-12-28.
+
+The two live value addresses of a show on one relay have the same event ID, but the user typed each address.
+Studio also accepted `https://api.musicindex.org/`, which names no show, with no message.
+
+Correction: a complete Music Index address fills an empty Socket.IO address, and an incomplete one shows a warning.
+[ADR 0380](../adr/0380-live-shows-playlists-and-podcasts.md) items 46 and 47 own the rule.
+
+Operator choice, 2026-12-28: the Socket.IO address can be on a server that is not a Music Index relay. Thus Studio fills in
+one direction only, and it does not compare the two addresses.

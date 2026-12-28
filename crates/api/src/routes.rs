@@ -6774,11 +6774,11 @@ pub(crate) async fn set_live_value(
                 )
             })?;
         if let Some(uri) = body.uri.as_deref().filter(|uri| !uri.trim().is_empty()) {
-            live::set_live_value(
-                &mut entry.value,
-                body.protocol.as_deref().unwrap_or_default(),
-                uri,
-            );
+            let protocol = body.protocol.as_deref().unwrap_or_default();
+            live::set_live_value(&mut entry.value, protocol, uri);
+            if protocol == "musicindex" {
+                live::fill_socket_io(&mut entry.value);
+            }
         } else {
             live::remove_live_value(&mut entry.value, body.protocol.as_deref());
         }

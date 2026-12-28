@@ -28207,6 +28207,65 @@ async fn artist_releases_keeps_hosted_link_without_starting_a_draft() {
 }
 
 #[tokio::test]
+async fn a_music_index_address_fills_only_an_empty_socket_io_address() {
+    let app = app();
+    let id = set_up(&app).await;
+    let (_, draft) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/live-items"),
+        Some(json!({ "title": "Show", "start": "2099-11-01T10:00:00Z" })),
+    )
+    .await;
+    let guid = draft["model"]["live_items"][0]["item"]["guid"]
+        .as_str()
+        .unwrap();
+    let route = format!("/api/v1/feeds/{id}/live-items/{guid}/live-value");
+    // ADR 0380 item 46: a complete Music Index address fills only an empty
+    // Socket.IO field.
+    for (protocol, uri, socket_io) in [
+        (
+            "musicindex",
+            "https://relay.example/v1/liveitems/a1",
+            "https://relay.example/event?event_id=a1",
+        ),
+        (
+            "socket.io",
+            "https://other.example/event?event_id=b2",
+            "https://other.example/event?event_id=b2",
+        ),
+        (
+            "musicindex",
+            "https://relay.example/v1/liveitems/c3",
+            "https://other.example/event?event_id=b2",
+        ),
+    ] {
+        let (status, answer) = call(
+            &app,
+            "PUT",
+            &route,
+            Some(json!({ "protocol": protocol, "uri": uri })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        let first = &answer["model"]["live_items"][0]["live_values"][0];
+        assert_eq!(first["protocol"], "socket.io");
+        assert_eq!(first["uri"], socket_io);
+    }
+    let (_, answer) = call(
+        &app,
+        "PUT",
+        &route,
+        Some(json!({ "protocol": "socket.io", "uri": null })),
+    )
+    .await;
+    assert_eq!(
+        answer["model"]["live_items"][0]["live_values"][0]["protocol"],
+        "musicindex"
+    );
+}
+
+#[tokio::test]
 async fn live_value_draft_route_edits_one_protocol_and_returns_the_socket_io_warning() {
     let app = app();
     let id = set_up(&app).await;

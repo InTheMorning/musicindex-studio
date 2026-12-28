@@ -143,3 +143,64 @@ fn review_shows_each_live_value_as_a_separate_element() {
         .collect();
     assert_eq!(values.len(), 2, "{review:?}");
 }
+
+#[test]
+fn a_music_index_address_gives_the_socket_io_address_of_the_same_show() {
+    for (music_index, socket_io) in [
+        (
+            "https://api.musicindex.org/v1/liveitems/Nx7-ae5_Vq",
+            Some("https://api.musicindex.org/event?event_id=Nx7-ae5_Vq"),
+        ),
+        (
+            "https://relay.example:8443/v1/liveitems/a1",
+            Some("https://relay.example:8443/event?event_id=a1"),
+        ),
+        ("https://api.musicindex.org/", None),
+        ("https://api.musicindex.org/v1/liveitems/", None),
+        ("https://api.musicindex.org/v1/liveitems/a1/", None),
+        ("https://api.musicindex.org/v1/liveitems/a1/events", None),
+        ("https://api.musicindex.org/v1/liveitems/a1?x=1", None),
+        ("https://api.musicindex.org/v1/liveitems/a1#x", None),
+        ("https://api.musicindex.org/v1/liveitems/info", None),
+        ("wss://api.musicindex.org/v1/liveitems/a1", None),
+        ("https://relay.example?next=/v1/liveitems/a1", None),
+        ("https://relay.example#/v1/liveitems/a1", None),
+        ("https://relay.example:99999/v1/liveitems/a1", None),
+        ("a1", None),
+    ] {
+        assert_eq!(
+            live::socket_io_address(music_index).as_deref(),
+            socket_io,
+            "{music_index}"
+        );
+    }
+}
+
+#[test]
+fn a_music_index_address_with_no_event_id_warns_at_its_field() {
+    let mut feed = Feed::read(&document("")).unwrap();
+    let mut warns = |uri| {
+        live::set_live_value(&mut feed.live_items[0], "musicindex", uri);
+        live::problems(&feed, musicindex_language::Language::En)
+            .into_iter()
+            .any(|p| p.field == "musicindex" && p.level == LiveProblemLevel::Warning)
+    };
+    assert!(warns("https://api.musicindex.org/"));
+    assert!(!warns("https://api.musicindex.org/v1/liveitems/a1"));
+}
+
+#[test]
+fn duplicate_live_values_do_not_change_the_fill_or_the_warning() {
+    let mut feed = Feed::read(&document(
+        r#"<podcast:liveValue protocol="socket.io" uri=""/><podcast:liveValue protocol="socket.io" uri="https://other.example/event?event_id=b2"/><podcast:liveValue protocol="musicindex" uri="https://relay.example/v1/liveitems/a1"/><podcast:liveValue protocol="musicindex" uri="https://relay.example/"/>"#,
+    ))
+    .unwrap();
+    let before = feed.live_items[0].live_values.clone();
+    live::fill_socket_io(&mut feed.live_items[0]);
+    assert_eq!(feed.live_items[0].live_values, before);
+    assert!(
+        live::problems(&feed, musicindex_language::Language::En)
+            .iter()
+            .all(|problem| problem.field != "musicindex")
+    );
+}

@@ -3420,12 +3420,36 @@ the user stops one of them, the other one shows an error. Then the user must sel
 
 ### Finding 251: a second try can make a second person
 
-Found on 2026-12-28 in the code review of finding 249. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of finding 249. Status: corrected on 2026-12-28.
 
-"Add a Person" makes the person first and then adds the link or the wallet. If the second request fails, the sheet stays open
-with the error. A second try makes a second person. The code is in `crates/api/ui/peoplepages.js`.
+"Add a Person" made the person first and then added the link or the wallet. If the second request failed, the sheet stayed
+open with the error. A second try made a second person.
 
-Recommendation: keep the ID of the new person in the sheet, and use it for the second try.
+The search for the same defect found the list "Studio also found these feeds" of a file host. After a failed read, the
+feed stayed in the collection, and a second try added each feed of the selection again.
+
+Operator choice, 2026-12-28:
+- One request saves the new person with its link or its wallet. If the core refuses one part, it adds nothing.
+- One request adds a feed of a file host and reads it. Studio does not keep a new feed that it cannot read, and the
+  **Undo** of an earlier removal stays. The list then shows only the feeds that Studio did not add. A file with the GUID
+  of an added feed also goes out of the list.
+- On a publisher page, "Add" can make a new feed and then fail to link it. The sheet now closes, and the page shows the
+  error. The new feed is in the collection, and **+ Link a Release** can link it
+  on a page that has releases.
+- "Add a feed" ignores a late list of a file host that the user does not select now.
+
+Known limit: if Studio saves a new person and the browser gets no answer, a second try can make a second person.
+In the same condition, the list of found feeds can still offer a second file with the GUID of the added feed.
+
+### Finding 253: a refused change of a person removes the Undo of a merge
+
+Found on 2026-12-28 in the code review of finding 251. Status: open. No walk examined it.
+
+Some functions of `crates/core/src/people.rs`, such as `add_wallet` and `add_key`, remove the undo record of a merge before
+they examine the change. If the core refuses the change, the record is gone, and the user cannot undo the merge.
+`save_person` had the same fault, and it is corrected. A save with no change also removes the record.
+
+Recommendation: remove the record in the same transaction as the change.
 
 ### Finding 252: a new key of a person can remove an edit
 

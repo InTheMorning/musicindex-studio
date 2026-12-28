@@ -2930,6 +2930,11 @@ fn draft_state(w: &Workspace, row: &FeedRow) -> Result<&'static str, ApiError> {
 pub(crate) struct NewFeed {
     connector_id: Option<i64>,
     path: Option<String>,
+    /// Read the feed in the same request. When Studio cannot read a new feed, it does not keep
+    /// it. A feed that the collection has at this path is read again, so a second try after a
+    /// lost answer adds no second feed.
+    #[serde(default)]
+    read: bool,
 }
 
 pub(crate) async fn add_feed(
@@ -2952,14 +2957,33 @@ pub(crate) async fn add_feed(
                 ));
             }
         };
+        if let Some((host, path, _)) = connector.as_ref().filter(|_| body.read) {
+            let same = w.collection.feeds()?.into_iter().find(|feed| {
+                feed.connector_id == Some(*host) && feed.path.as_deref() == Some(path.as_str())
+            });
+            if let Some(feed) = same {
+                return Ok((StatusCode::OK, read_feed(w, feed.id, false)?));
+            }
+        }
         let id = w
             .collection
             .add_feed(None, connector.as_ref().map(|(c, p, _)| (*c, p.as_str())))?;
-        if let Some((_, _, url)) = &connector {
-            w.collection
-                .set_address(id, AddressSource::Folder, url.as_deref())?;
+        let added = (|| {
+            if let Some((_, _, url)) = &connector {
+                w.collection
+                    .set_address(id, AddressSource::Folder, url.as_deref())?;
+            }
+            if body.read {
+                read_feed(w, id, false)
+            } else {
+                to_json(w.collection.feed(id)?)
+            }
+        })();
+        if added.is_err() {
+            // This is not a removal by the user, so it makes no undo record.
+            w.collection.delete_feed(id)?;
         }
-        Ok((StatusCode::CREATED, to_json(w.collection.feed(id)?)?))
+        Ok((StatusCode::CREATED, added?))
     })
     .await
 }
@@ -3968,34 +3992,35 @@ pub(crate) async fn refresh_feed(
     Path(id): Path<i64>,
     Query(query): Query<RefreshFeedQuery>,
 ) -> ApiResult {
-    blocking(shared, move |w| {
-        let id = FeedId(id);
-        let row = w.collection.feed(id)?;
-        let Some(connector_id) = row
-            .connector_id
-            .filter(|_| !query.public || row.public_url.is_none())
-        else {
-            let hosted = pipeline::refresh_public(&mut w.collection, &w.web, id)?;
-            w.record_remote_files(id, &hosted);
-            return to_json(w.collection.feed(id)?);
-        };
-        let connector_row = w.collection.connector(connector_id)?;
-        if connector_row.secret_ref.is_some() && w.vault.is_none() {
-            w.require_open_vault()?;
-        }
-        let made = w.connector_of(&connector_row)?;
-        let hosted = pipeline::refresh(&mut w.collection, made.as_ref(), id)?;
-        // A feed that the user added from a host folder gets its release
-        // folder at its first read (ADR 0204 item 4).
-        if row.folder.is_none()
-            && let Some(path) = row.path.as_deref()
-        {
-            give_linked_feed_folder(w, made.as_ref(), id, path);
-        }
+    blocking(shared, move |w| read_feed(w, FeedId(id), query.public)).await
+}
+
+/// Read the hosted file of a feed again. `public` reads it at the public address.
+fn read_feed(w: &mut Workspace, id: FeedId, public: bool) -> ApiResult {
+    let row = w.collection.feed(id)?;
+    let Some(connector_id) = row
+        .connector_id
+        .filter(|_| !public || row.public_url.is_none())
+    else {
+        let hosted = pipeline::refresh_public(&mut w.collection, &w.web, id)?;
         w.record_remote_files(id, &hosted);
-        to_json(w.collection.feed(id)?)
-    })
-    .await
+        return to_json(w.collection.feed(id)?);
+    };
+    let connector_row = w.collection.connector(connector_id)?;
+    if connector_row.secret_ref.is_some() && w.vault.is_none() {
+        w.require_open_vault()?;
+    }
+    let made = w.connector_of(&connector_row)?;
+    let hosted = pipeline::refresh(&mut w.collection, made.as_ref(), id)?;
+    // A feed that the user added from a host folder gets its release
+    // folder at its first read (ADR 0204 item 4).
+    if row.folder.is_none()
+        && let Some(path) = row.path.as_deref()
+    {
+        give_linked_feed_folder(w, made.as_ref(), id, path);
+    }
+    w.record_remote_files(id, &hosted);
+    to_json(w.collection.feed(id)?)
 }
 
 /// `POST /feeds/{id}/outside/take`: the start step of one feed (ADR 0288

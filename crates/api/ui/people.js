@@ -434,7 +434,8 @@ export function addPersonSelection(values, release, row) {
 
 const pagesForSave = (pages) => pages.map(({ feed_guid, title }) => ({ feed_guid, title }));
 
-// The API calls that add a person and then add the selected page link.
+// The request that adds a person with the selected page link. The core saves
+// the two in one transaction, so a second try makes no second person.
 export function addPersonPlan(fields, link = null, feeds = []) {
   // Only a selected Music Index page supplies a source (ADR 0199 item 5).
   // The source data stays in the link, so a removed link sends no source.
@@ -442,13 +443,13 @@ export function addPersonPlan(fields, link = null, feeds = []) {
   const createFields = link && link.feed_id === undefined && link.feed_guid
     ? { ...own, feed_guid: link.feed_guid, title: link.title, feed_url: link.feed_url, page_img: link.page_img, page_href: link.page_href }
     : own;
-  const create = { method: 'POST', path: '/people', body: addPersonBody(createFields) };
-  if (!link) return { create, link: null };
+  const body = addPersonBody(createFields);
+  if (!link) return { method: 'POST', path: '/people', body };
   const change = link.feed_id !== undefined
     ? { members: [link.feed_id] }
     : pickLink(link, feeds, { members: [], pages: [] });
-  const body = change.members ? { members: change.members.map(Number) } : { pages: pagesForSave(change.pages) };
-  return { create, link: { method: 'POST', path: '/people/{id}/save', body } };
+  const links = change.members ? { members: change.members.map(Number) } : { pages: pagesForSave(change.pages) };
+  return { method: 'POST', path: '/people', body: { ...body, links } };
 }
 
 // The collection pages for both entry points of the person link sheet (ADR
@@ -885,6 +886,12 @@ export const addPersonBody = (fields) => {
     ...(source ? { source } : {}),
   };
 };
+
+// The body of `POST /people` for a new person with one wallet. `wallet` is the
+// body of `POST /people/{id}/wallets`.
+export const addPersonWithWalletBody = (name, { recipient_type, ...key }) => ({
+  ...addPersonBody(name), links: { wallets: [{ key, recipient_type }] },
+});
 
 // ---- The page of a person and its sheets (ADR 0203 items 44, 64, 49, 74, 75, 76, 77, 78 and 79, task 065c) ----
 

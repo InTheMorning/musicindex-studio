@@ -421,9 +421,28 @@ pub fn add_person(
     collection: &Collection,
     fields: &PersonFields,
 ) -> Result<PersonId, CollectionError> {
+    add_person_with(collection, fields, &PersonSave::default())
+}
+
+/// Add a person and its first links in one transaction. A failure of one part
+/// adds nothing, so a second try makes no second person.
+///
+/// # Errors
+///
+/// Gives the errors of [`add_person`] and of [`save_person`].
+pub fn add_person_with(
+    collection: &Collection,
+    fields: &PersonFields,
+    links: &PersonSave,
+) -> Result<PersonId, CollectionError> {
     check_address("img", &fields.img)?;
     check_address("href", &fields.href)?;
-    insert_person(collection.db(), fields)
+    let lookups = lookup_map(collection)?;
+    let tx = collection.db().unchecked_transaction()?;
+    let id = insert_person(&tx, fields)?;
+    apply_save(&tx, id, links, &lookups)?;
+    tx.commit()?;
+    Ok(id)
 }
 
 /// Change the fields of a person.
@@ -1644,45 +1663,56 @@ pub fn save_person(
     id: PersonId,
     save: &PersonSave,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
     let lookups = lookup_map(collection)?;
     let tx = collection.db().unchecked_transaction()?;
+    clear_merge_undo(&tx, id)?;
     check_person(&tx, id)?;
+    apply_save(&tx, id, save, &lookups)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Apply each part of `save` in the transaction of the caller.
+fn apply_save(
+    tx: &Connection,
+    id: PersonId,
+    save: &PersonSave,
+    lookups: &HashMap<String, Lookup>,
+) -> Result<(), CollectionError> {
     if let Some(fields) = &save.fields {
-        update_fields(&tx, id, fields)?;
+        update_fields(tx, id, fields)?;
     }
     if let Some(values) = &save.pictures {
-        replace_person_values(&tx, id, "picture", values)?;
+        replace_person_values(tx, id, "picture", values)?;
     }
     if let Some(values) = &save.websites {
-        replace_person_values(&tx, id, "website", values)?;
+        replace_person_values(tx, id, "website", values)?;
     }
     if let Some(members) = &save.members {
         tx.execute("DELETE FROM person_members WHERE person_id = ?1", [id.0])?;
         for feed in members {
-            insert_member(&tx, id, *feed)?;
+            insert_member(tx, id, *feed)?;
         }
     }
     if let Some(pages) = &save.pages {
-        replace_pages(&tx, id, pages)?;
+        replace_pages(tx, id, pages)?;
     }
     for wallet in &save.wallets {
         insert_wallet(
-            &tx,
+            tx,
             id,
             &wallet.key,
             &wallet.recipient_type,
             LinkEvidence::User,
-            &lookups,
+            lookups,
         )?;
     }
     for npub in &save.keys {
-        insert_key(&tx, id, npub)?;
+        insert_key(tx, id, npub)?;
     }
     if let Some(key) = &save.default_address {
-        write_default_address(&tx, id, key.as_ref(), &lookups)?;
+        write_default_address(tx, id, key.as_ref(), lookups)?;
     }
-    tx.commit()?;
     Ok(())
 }
 

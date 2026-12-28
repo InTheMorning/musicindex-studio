@@ -31625,3 +31625,127 @@ async fn artist_releases_route_refuses_a_bad_music_index_release_with_no_draft()
         "{message}"
     );
 }
+
+/// Finding 251: a refused link of a new person adds no person, so a second
+/// try makes no second person (ADR 0379 item 76).
+#[tokio::test]
+async fn a_refused_link_adds_no_person() {
+    let app = app();
+    let wallet = json!({ "wallets": [{
+        "key": { "address": "ann@x.example", "custom_key": null, "custom_value": null },
+        "recipient_type": "lnaddress",
+    }] });
+    let add = |name: &str, links: Value| json!({ "name": name, "links": links });
+    let (status, ann) = call(
+        &app,
+        "POST",
+        "/api/v1/people",
+        Some(add("Ann", wallet.clone())),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{ann}");
+    let path = format!("/api/v1/people/{}", ann["id"]);
+    let (_, ann) = call(&app, "GET", &path, None).await;
+    assert_eq!(ann["wallets"].as_array().unwrap().len(), 1, "{ann}");
+
+    // The wallet is a wallet of Ann, and feed 999 does not exist.
+    for links in [wallet, json!({ "members": [999] })] {
+        let (status, body) = call(&app, "POST", "/api/v1/people", Some(add("Ben", links))).await;
+        assert!(status.is_client_error(), "{status} {body}");
+    }
+    let (_, people) = call(&app, "GET", "/api/v1/people", None).await;
+    assert_eq!(people.as_array().unwrap().len(), 1, "{people}");
+}
+
+/// Finding 251: the lookup of a new wallet finds the person of its node before the save.
+#[tokio::test]
+async fn a_new_person_cannot_take_the_node_of_a_different_person() {
+    let (app, _, server) = wallet_app(Some("http")).await;
+    let person = |name: &str, recipient_type: &str, address: String, key: Value, value: Value| {
+        json!({ "name": name, "links": { "wallets": [{
+            "key": { "address": address, "custom_key": key, "custom_value": value },
+            "recipient_type": recipient_type,
+        }] } })
+    };
+    let node = person("Ann", "node", "02abc".into(), json!("696969"), json!("x1"));
+    let (status, body) = call(&app, "POST", "/api/v1/people", Some(node)).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let address = format!("ann@127.0.0.1:{}", server.port());
+    let same = person("Ben", "lnaddress", address, Value::Null, Value::Null);
+    let (status, body) = call(&app, "POST", "/api/v1/people", Some(same)).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    let (_, people) = call(&app, "GET", "/api/v1/people", None).await;
+    assert_eq!(people.as_array().unwrap().len(), 1, "{people}");
+}
+
+/// Finding 251: one request adds and reads a feed of a file host.
+#[tokio::test]
+async fn a_feed_that_studio_cannot_read_leaves_no_feed_and_keeps_the_undo() {
+    let app = app();
+    let id = set_up(&app).await;
+    let (_, feeds) = call(&app, "GET", "/api/v1/feeds", None).await;
+    let host = feeds[0]["connector_id"].clone();
+    let add = |path: &str| json!({ "connector_id": host, "path": path, "read": true });
+    std::fs::write(app.feeds.path().join("bad.xml"), b"not a feed").unwrap();
+    std::fs::copy(
+        app.feeds.path().join("album.xml"),
+        app.feeds.path().join("good.xml"),
+    )
+    .unwrap();
+
+    let (status, body) = call(&app, "DELETE", &format!("/api/v1/feeds/{id}"), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    for path in ["bad.xml", "missing.xml"] {
+        let (status, body) = call(&app, "POST", "/api/v1/feeds", Some(add(path))).await;
+        assert!(!status.is_success(), "{status} {body}");
+    }
+    let (_, feeds) = call(&app, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(feeds, json!([]));
+    let (status, body) = call(&app, "POST", "/api/v1/undo", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let (status, first) = call(&app, "POST", "/api/v1/feeds", Some(add("good.xml"))).await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    assert_eq!(first["title"], "Album");
+    let (status, second) = call(&app, "POST", "/api/v1/feeds", Some(add("good.xml"))).await;
+    assert_eq!(status, StatusCode::OK, "{second}");
+    assert_eq!(second["id"], first["id"]);
+    // A failed second read keeps the feed that the collection had.
+    std::fs::write(app.feeds.path().join("good.xml"), b"not a feed").unwrap();
+    let (status, body) = call(&app, "POST", "/api/v1/feeds", Some(add("good.xml"))).await;
+    assert!(!status.is_success(), "{status} {body}");
+    let (_, feeds) = call(&app, "GET", "/api/v1/feeds", None).await;
+    let paths: Vec<_> = feeds
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|feed| &feed["path"])
+        .collect();
+    assert_eq!(paths, ["album.xml", "good.xml"]);
+}
+
+/// Finding 251: a refused save keeps the undo record of a merge.
+#[tokio::test]
+async fn a_refused_save_of_a_person_keeps_the_undo_of_a_merge() {
+    let app = app();
+    let mut ids = Vec::new();
+    for name in ["Ann", "Ben"] {
+        let (_, person) = call(
+            &app,
+            "POST",
+            "/api/v1/people",
+            Some(json!({ "name": name })),
+        )
+        .await;
+        ids.push(person["id"].as_i64().unwrap());
+    }
+    let path = format!("/api/v1/people/{}", ids[0]);
+    let merge = json!({ "other": ids[1] });
+    let (status, body) = call(&app, "POST", &format!("{path}/merge"), Some(merge)).await;
+    assert!(status.is_success(), "{status} {body}");
+    let save = json!({ "members": [999] });
+    let (status, body) = call(&app, "POST", &format!("{path}/save"), Some(save)).await;
+    assert!(status.is_client_error(), "{status} {body}");
+    let (status, body) = call(&app, "POST", &format!("{path}/merge/undo"), None).await;
+    assert!(status.is_success(), "{status} {body}");
+}

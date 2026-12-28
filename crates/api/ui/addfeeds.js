@@ -521,6 +521,14 @@ export function toggleSelection(feeds, chosen, path) {
   return [...chosen.filter((item) => !others.includes(item)), path];
 }
 
+// The found feeds after Studio added `added`. A file with the GUID of an added
+// feed goes away too (ADR 0383 item 145).
+export function feedsLeft(feeds, added) {
+  const groups = new Set(feeds.filter((feed) => added.includes(feed.path) && feed.same_guid_group != null)
+    .map((feed) => feed.same_guid_group));
+  return feeds.filter((feed) => !added.includes(feed.path) && !groups.has(feed.same_guid_group));
+}
+
 export const releaseFindSummary = () => t('addfeeds-fill-the-form-from-a-release');
 
 export function makeHostSelection(connectors, preferred) {

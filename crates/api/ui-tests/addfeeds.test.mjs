@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, searchFeedWords, searchFeedTitle, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, makeTypes, releaseKinds, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, searchFeedWords, searchFeedTitle, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, makeTypes, releaseKinds, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection, feedsLeft } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 import { shownSource } from './shown.mjs';
@@ -424,6 +424,14 @@ test('toggleSelection replaces only the selected GUID group and clears one path'
   assert.deepEqual(toggleSelection(sameGuidFiles, next, 'c.xml'), ['b.xml', 'e.xml', 'z.xml'], fix);
   assert.deepEqual(toggleSelection(sameGuidFiles, [], 'b.xml'), ['b.xml'], fix);
   assert.deepEqual(chosen, ['a.xml', 'b.xml', 'c.xml', 'e.xml'], fix);
+});
+
+test('feedsLeft removes each added feed and each file with its GUID', () => {
+  const fix = 'ADR 0383 item 145: a file with the GUID of an added feed must go out of the list. Fix feedsLeft.';
+  const paths = (added) => feedsLeft(sameGuidFiles, added).map((feed) => feed.path);
+  assert.deepEqual(paths(['z.xml']), sameGuidFiles.map((feed) => feed.path).filter((path) => !['a.xml', 'z.xml'].includes(path)), fix);
+  assert.equal(paths(['b.xml']).length, sameGuidFiles.length - 1, fix);
+  assert.equal(paths([]).length, sameGuidFiles.length, fix);
 });
 
 test('skippedFolderReport gives the paths and the remaining count', () => {

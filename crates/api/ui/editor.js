@@ -6314,7 +6314,9 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
         method: 'POST',
         body: { release: f.id },
       })).changed);
-      if (!done) { await onListChanged(); return; }
+      // The new feed is in the collection, so the sheet closes. A second try
+      // in the sheet would make a second feed.
+      if (!done) { closeAdd(); await onListChanged(); return; }
     } else {
       await onListChanged();
     }
@@ -6326,6 +6328,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     items=${headAdd} onSelect=${pickAdd} />`;
   const addInGroup = narrow && groups.length > 0;
   const newReleaseError = nav.releaseLinkError?.artistId === feed.id ? nav.releaseLinkError.error : null;
+  const releaseError = askAction.error || publisherError(linkAction.error || newReleaseError, publisherRoleText());
   return html`<${ChangedNotices} changed=${changed} go=${go} onClose=${(id) => setChanged((list) => list.filter((c) => c.id !== id))} />
     ${linkRolesRow && html`<${LinkRolesSheet} row=${linkRolesRow} pageRoles=${roles} otherRoles=${feed.other_roles}
       linkRoles=${draft.linkRoleValues[linkRolesRow.entry.rel]?.roles}
@@ -6350,9 +6353,10 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     ${addOpen && addOpen !== 'release-form' && addOpen !== 'artist-releases' && html`<${AddFeedRowSheet} open=${addOpen} connectors=${connectors} feeds=${feeds}
       start=${addStart || firstStart(first, addOpen, model, feed.id, addRole)} onAdded=${addedFeed} onConnect=${openHosts} onClose=${closeAdd} />`}
     ${!addInGroup && html`<div class="page-tools">${addMenu}</div>`}
+    ${!groups.some((group) => group.id === 'releases') && html`<${ErrorNotice} error=${releaseError} />`}
     ${groups.map((group, index) => html`<${PageGroup} key=${group.id} group=${group} busy=${linkAction.busy} onMove=${moveInGroup}
       addMenu=${addInGroup && index === 0 ? addMenu : null}
-      spaced=${group.spaced || 0} onCorrectSpaces=${correctSpaces} error=${group.id === 'releases' ? askAction.error || publisherError(linkAction.error || newReleaseError, publisherRoleText()) : null}
+      spaced=${group.spaced || 0} onCorrectSpaces=${correctSpaces} error=${group.id === 'releases' ? releaseError : null}
       onAsk=${askConfirm} askBusy=${askAction.busy}
       linkCandidates=${candidates} chosen=${chosen} setChosen=${setChosen} onAddLinkedRelease=${addRelease}
       onRemoveRelease=${(row) => removeRow({ entry: row.entry, match: feeds.find((f) => f.id === row.id) || null })}

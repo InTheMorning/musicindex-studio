@@ -36,7 +36,7 @@ import {
   peopleFeedHint, personFeedConfirmHint,
   peopleSections, peopleEmpty, peopleServerNote, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
-  toggledItem, dismissBody, addPersonBody, moreAddLabel, creditRemoveButton,
+  toggledItem, dismissBody, addPersonWithWalletBody, moreAddLabel, creditRemoveButton,
   closedNodeWarning, checkedIds, toggledRow, reviewLabel, addResultLine, keyValue, keyFromValue, walletGroups, addressOptions, isDefaultAddress, defaultHint,
   defaultFirst, walletValues, walletSelected, walletEdit, walletEditNote, creditNameEdit, supportLinkEdit, creditNameRows, keyRows, creditFoldSummary, creditFoldHint,
   usedText, keyEvidenceText, findPageButton, feedRows, levelRows, feedsHeading, SHEET_TITLES, addIntro, useHint, renameHint,
@@ -474,10 +474,9 @@ function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, o
   const add = (event) => {
     event.preventDefault();
     const plan = addPersonPlan(fields, pendingLink, feeds);
-    if (plan.create.body.name === '') return;
+    if (plan.body.name === '') return;
     run(() => hold(async () => {
-      const added = await api(plan.create.path, { method: plan.create.method, body: plan.create.body });
-      if (plan.link) await api(plan.link.path.replace('{id}', added.id), { method: plan.link.method, body: plan.link.body });
+      const added = await api(plan.path, { method: plan.method, body: plan.body });
       go({ name: 'person', id: added.id });
     }));
   };
@@ -2268,7 +2267,7 @@ export function WalletPage({ recipient, feeds, go }) {
 }
 
 // The sheet "Add to a Person: {name}" of a payee with no person. It changes
-// no feed. A new person is made first, then the wallet is added. The sheet
+// no feed. One request makes a new person with the wallet. The sheet
 // starts on the person that matches the payee. With no person, it starts on
 // "A new person" and has no menu "Person" (ADR 0272 item 9).
 function WalletPersonSheet({ open, recipient, go, onClose }) {
@@ -2295,8 +2294,9 @@ function WalletPersonForm({ recipient, go, held, hold, onCancel }) {
   }); }, []);
   const submit = () => run(() => hold(async () => {
     let id = Number(state.personId);
-    if (state.personId === NEW_PERSON) id = (await api('/people', { method: 'POST', body: addPersonBody(state.name) })).id;
-    await api(`/people/${id}/wallets`, { method: 'POST', body: walletBodyOf(recipient) });
+    const wallet = walletBodyOf(recipient);
+    if (state.personId === NEW_PERSON) id = (await api('/people', { method: 'POST', body: addPersonWithWalletBody(state.name, wallet) })).id;
+    else await api(`/people/${id}/wallets`, { method: 'POST', body: wallet });
     go({ name: 'person', id });
   }));
   const row = recipientRow(recipient);

@@ -157,12 +157,24 @@ pub(crate) async fn list_people(
     .await
 }
 
+/// The body of `POST /people`: the fields of the person and its first links.
+#[derive(Deserialize)]
+pub(crate) struct NewPerson {
+    #[serde(flatten)]
+    fields: PersonFields,
+    #[serde(default)]
+    links: PersonSave,
+}
+
+/// Add a person with its first links. A refused link adds no person.
 pub(crate) async fn add_person(
     State(shared): State<Shared>,
-    Json(fields): Json<PersonFields>,
+    Json(body): Json<NewPerson>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     blocking(shared, move |w| {
-        let id = people::add_person(&w.collection, &fields).map_err(person_error)?;
+        look_up_addresses(w, &body.links)?;
+        let id = people::add_person_with(&w.collection, &body.fields, &body.links)
+            .map_err(person_error)?;
         Ok(created(id.0))
     })
     .await
@@ -639,28 +651,33 @@ pub(crate) async fn change_person(
     .await
 }
 
-/// The body of `POST /people/{id}/save`: the pending changes of the page
-/// (ADR 0116). The core applies them in one transaction. Before the save,
-/// Studio stores the keysend lookup of each Lightning address of the save, as
+/// Store the keysend lookup of each Lightning address of `save`, as
 /// `add_profile_address` does. The core then finds the person of its node,
 /// and the wallet joins the address and the node (ADR 0207, ADR 0117 item 7).
+fn look_up_addresses(w: &Workspace, save: &PersonSave) -> Result<(), ApiError> {
+    let addresses: Vec<String> = save
+        .wallets
+        .iter()
+        .filter(|wallet| wallet.recipient_type == "lnaddress" || wallet.key.address.contains('@'))
+        .map(|wallet| wallet.key.address.clone())
+        .collect();
+    if let Some(scheme) = w.keysend_scheme
+        && !addresses.is_empty()
+    {
+        keysend::refresh(&w.collection, &w.web, scheme, &addresses, now_seconds())?;
+    }
+    Ok(())
+}
+
+/// The body of `POST /people/{id}/save`: the pending changes of the page
+/// (ADR 0116). The core applies them in one transaction.
 pub(crate) async fn save_person(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(save): Json<PersonSave>,
 ) -> Result<StatusCode, ApiError> {
     blocking(shared, move |w| {
-        let addresses: Vec<String> = save
-            .wallets
-            .iter()
-            .filter(|wallet| wallet.recipient_type == "lnaddress")
-            .map(|wallet| wallet.key.address.clone())
-            .collect();
-        if let Some(scheme) = w.keysend_scheme
-            && !addresses.is_empty()
-        {
-            keysend::refresh(&w.collection, &w.web, scheme, &addresses, now_seconds())?;
-        }
+        look_up_addresses(w, &save)?;
         people::save_person(&w.collection, PersonId(id), &save).map_err(person_error)?;
         Ok(StatusCode::NO_CONTENT)
     })

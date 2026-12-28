@@ -349,7 +349,7 @@ import {
   initials, personMatches, filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, changeTitle,
   whereEntries, whereSummary, whereLine,
   changeRow, afterDiscard, afterMissing, memberChoices, creditItemRow, payeeItemRow, toggledItem, dismissBody, addPersonBody,
-  addPersonView, addPersonSelection, addPersonPlan, linkName, filterRows,
+  addPersonView, addPersonSelection, addPersonPlan, addPersonWithWalletBody, linkName, filterRows,
 } from '../ui/people.js';
 
 test('the Add a Person view searches People and gives its button text', () => {
@@ -380,7 +380,7 @@ test('the Add a Person view searches People and gives its button text', () => {
 });
 
 
-test('Add a Person selects a page without making a request, then plans create and link calls', () => {
+test('Add a Person selects a page without making a request, then plans one request with the link', () => {
   const values = { title: 'Aurora Lane', image_url: 'https://img.example/a.png', website: 'https://aurora.example', feed_url: 'https://wavlake.com/feed.xml' };
   const row = { feed_guid: 'GUID-7', title: 'Aurora', kind: { type: 'inferred_artist' } };
   const selected = addPersonSelection(values, null, row);
@@ -392,28 +392,27 @@ test('Add a Person selects a page without making a request, then plans create an
     'ADR 0192 item 3: a release gives no person values. Fix addPersonSelection in crates/api/ui/people.js.');
   const own = { id: 7, podcast_guid: 'guid-7', title: 'Aurora Lane' };
   assert.deepEqual(addPersonPlan(selected, selected, [own]), {
-    create: { method: 'POST', path: '/people', body: { name: 'Aurora Lane', img: 'https://img.example/a.png', href: 'https://aurora.example', source: {
+    method: 'POST', path: '/people', body: { name: 'Aurora Lane', img: 'https://img.example/a.png', href: 'https://aurora.example', source: {
       feed_guid: 'GUID-7', title: 'Aurora Lane', feed_url: 'https://wavlake.com/feed.xml', img_source: true, href_source: true,
-    } } },
-    link: { method: 'POST', path: '/people/{id}/save', body: { members: [7] } },
+    }, links: { members: [7] } },
   }, 'ADR 0192 item 5: a page of the user links as a member. Fix addPersonPlan in crates/api/ui/people.js.');
   assert.deepEqual(addPersonBody(selected).source, {
     feed_guid: 'GUID-7', title: 'Aurora Lane', feed_url: 'https://wavlake.com/feed.xml', img_source: true, href_source: true,
   }, 'ADR 0199 items 5 and 6: a selected page supplies both unchanged values. Fix addPersonBody in crates/api/ui/people.js.');
-  assert.deepEqual(addPersonPlan(selected, selected, []).link.body, { pages: [{ feed_guid: 'GUID-7', title: 'Aurora Lane' }] },
+  assert.deepEqual(addPersonPlan(selected, selected, []).body.links, { pages: [{ feed_guid: 'GUID-7', title: 'Aurora Lane' }] },
     'ADR 0192 item 5: another page links as a read-only page. Fix addPersonPlan in crates/api/ui/people.js.');
-  assert.equal('source' in addPersonPlan(selected).create.body, false,
+  assert.equal('source' in addPersonPlan(selected).body, false,
     'ADR 0199 item 5: a page source needs a selected page link. Fix addPersonPlan in crates/api/ui/people.js.');
   const typed = { name: 'Aurora Lane', img: 'https://img.example/a.png', href: 'https://aurora.example' };
-  assert.equal(addPersonPlan(typed, selected, []).create.body.source.img_source, true,
+  assert.equal(addPersonPlan(typed, selected, []).body.source.img_source, true,
     'ADR 0199 item 5: the source comes from the pending page link, not from the fields. Fix addPersonPlan in crates/api/ui/people.js.');
-  assert.equal('source' in addPersonPlan(typed, { feed_id: '3', title: 'Mine' }).create.body, false,
+  assert.equal('source' in addPersonPlan(typed, { feed_id: '3', title: 'Mine' }).body, false,
     'ADR 0199 item 5: a link that replaces the page sends no source. Fix addPersonPlan in crates/api/ui/people.js.');
   assert.deepEqual(addPersonBody({ ...selected, img: 'https://img.example/changed.png' }).source, {
     feed_guid: 'GUID-7', title: 'Aurora Lane', feed_url: 'https://wavlake.com/feed.xml', img_source: false, href_source: true,
   }, 'ADR 0199 item 6: a changed picture has no page source. Fix addPersonBody in crates/api/ui/people.js.');
-  assert.deepEqual(addPersonPlan({ name: ' Sam ', img: '', href: '' }, { feed_id: '3', title: 'Mine' }).link.body, { members: [3] });
-  assert.equal(addPersonPlan({ name: 'Sam', img: '', href: '' }).link, null,
+  assert.deepEqual(addPersonPlan({ name: ' Sam ', img: '', href: '' }, { feed_id: '3', title: 'Mine' }).body.links, { members: [3] });
+  assert.equal('links' in addPersonPlan({ name: 'Sam', img: '', href: '' }).body, false,
     'ADR 0192 item 5: a person with no page sends no link. Fix addPersonPlan in crates/api/ui/people.js.');
 });
 
@@ -579,6 +578,9 @@ test('the sheet Check gives its rows and menu', () => {
   assert.equal(toggledItem(state, 'recipients', 0).recipients[0].checked, !state.recipients[0].checked);
   assert.deepEqual(dismissBody({ identity: 'i', item_keys: ['k'] }), { identity: 'i', items: ['k'] });
   assert.deepEqual(addPersonBody('  Sam '), { name: 'Sam' });
+  assert.deepEqual(addPersonWithWalletBody(' Sam ', { address: 'sam@x.example', custom_key: null, custom_value: null, recipient_type: 'lnaddress' }), {
+    name: 'Sam', links: { wallets: [{ key: { address: 'sam@x.example', custom_key: null, custom_value: null }, recipient_type: 'lnaddress' }] },
+  }, 'ADR 0379 item 76: one request adds the person and the wallet. Fix addPersonWithWalletBody in crates/api/ui/people.js.');
 });
 
 // ---- Task 065c: the page of a person and its sheets ----
@@ -2687,7 +2689,7 @@ test('a new person can keep a page source with no feed address', async () => {
   assert.equal(body.source.title, 'Ann');
   assert.equal(body.source.img_source, true);
   const plan = addPersonPlan({ name: 'Ann', img }, { feed_guid: 'g', title: 'Ann', page_img: img }, []);
-  assert.deepEqual(plan.create.body.source, body.source);
+  assert.deepEqual(plan.body.source, body.source);
 });
 
 test('discard of an old page move opens its page, or the Overview when two pages have the title', () => {

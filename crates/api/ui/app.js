@@ -29,7 +29,7 @@ import {
   checkedNostrWrapper, finishNostrSignIn, signInRecovery, replacedRecoveryText,
   strengthAdvice, nip46WaitText,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, makeHostSelection, releaseFindSummary, foundPageAction, foundPageInCollection, foundPageValues, foundPages, foundIndexPage, findLabel, makeTypes, releaseKinds, makeFields, makeTitle, IMPORT_TITLES, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, hiddenFeedSelection, bringFilesLabel, missingRecipientLine, copyNoticeText, openReleaseLinkError } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, makeHostSelection, releaseFindSummary, foundPageAction, foundPageInCollection, foundPageValues, foundPages, foundIndexPage, findLabel, makeTypes, releaseKinds, makeFields, makeTitle, IMPORT_TITLES, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, feedsLeft, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, hiddenFeedSelection, bringFilesLabel, missingRecipientLine, copyNoticeText, openReleaseLinkError } from './addfeeds.js';
 import { conflictNotice } from './conflict.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
@@ -2416,14 +2416,18 @@ function AddFeedForm({ connectors, onAdded, hold }) {
   const { busy, error, run, retry } = useAction();
 
   useEffect(() => {
-    if (connectorId === null) return;
+    if (connectorId === null) return undefined;
     setFound(null);
     setListError(null);
     setSelected('');
+    // A late answer of an earlier file host does not change the list.
+    let current = true;
     api(`/connectors/${connectorId}/feeds`).then((result) => {
+      if (!current) return;
       setFound(result);
       if (result.feeds.every((f) => f.in_collection)) setTyping(true);
-    }, setListError);
+    }, (e) => { if (current) setListError(e); });
+    return () => { current = false; };
   }, [connectorId]);
 
   const target = typing ? path : selected;
@@ -2431,16 +2435,7 @@ function AddFeedForm({ connectors, onAdded, hold }) {
     event.preventDefault();
     if (!target) return;
     run(() => hold(async () => {
-      const feed = await api('/feeds', { method: 'POST', body: { connector_id: connectorId, path: target } });
-      let read;
-      try {
-        read = await api(`/feeds/${feed.id}/refresh`, { method: 'POST' });
-      } catch (e) {
-        // Keep no feed that Studio cannot read.
-        await api(`/feeds/${feed.id}`, { method: 'DELETE' }).catch(() => {});
-        throw e;
-      }
-      await onAdded(read);
+      await onAdded(await addFeedOfHost(connectorId, target));
     }));
   };
   if (connectors.length === 0) {
@@ -3770,6 +3765,11 @@ function SkippedFolderNotice({ report }) {
   </div>`;
 }
 
+// Add the feed at a path of a file host and read it in one request. Studio
+// does not keep a feed that it cannot read, so a second try adds it only once.
+const addFeedOfHost = (connectorId, path) =>
+  api('/feeds', { method: 'POST', body: { connector_id: connectorId, path, read: true } });
+
 // The feed files in a folder that are not in the collection. Studio shows
 // them after a folder match, so that a feed that no index lists, such as a
 // blocked test feed, is not missed (ADR 0019). A host card also shows them
@@ -3783,6 +3783,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
   const [loadError, setLoadError] = useState(null);
   const [chosen, setChosen] = useState([]);
   const [result, setResult] = useState(null);
+  const addedCount = useRef(0);
   const { busy, error, run } = useAction();
   const panelRef = useRef(null);
   useEffect(() => {
@@ -3808,11 +3809,22 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
   if (result) return withNotice(html`<div class="notice" role="status">${t('app-studio-added-feeds-from', { count: result, name: connector.name })}</div>`);
   const toggle = (path) => setChosen((current) => toggleSelection(found, current, path));
   const add = () => run(async () => {
-    for (const path of chosen) {
-      const feed = await api('/feeds', { method: 'POST', body: { connector_id: connector.id, path } });
-      await api(`/feeds/${feed.id}/refresh`, { method: 'POST' });
+    const added = [];
+    try {
+      for (const path of chosen) {
+        await addFeedOfHost(connector.id, path);
+        added.push(path);
+      }
+    } catch (e) {
+      // A second try adds only the feeds that are not in Studio.
+      addedCount.current += added.length;
+      const left = feedsLeft(found, added);
+      setFound(left);
+      setChosen(chosen.filter((path) => left.some((f) => f.path === path)));
+      if (added.length > 0) onAdded();
+      throw e;
     }
-    setResult(chosen.length);
+    setResult(addedCount.current + added.length);
     onAdded();
   });
   return withNotice(html`<div class="form" ref=${panelRef}>
@@ -3822,7 +3834,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
         const kind = feedKind(f);
         const summary = [kind.label, f.medium_problem && mediumProblemCause(f.medium_problem), f.blocked && t('app-blocked-directories-do-not-show')].filter(Boolean).join(' · ');
         return html`<label class="choice">
-          <input type="checkbox" checked=${chosen.includes(f.path)} onChange=${() => toggle(f.path)} />
+          <input type="checkbox" checked=${chosen.includes(f.path)} disabled=${busy} onChange=${() => toggle(f.path)} />
           <span class=${`dot ${kind.dot}`}></span>
           <span class="text"><span class="title">${f.title || f.path}${f.same_guid_group != null && html` <span class="default-tag">${t('app-same-guid')}</span>`}</span>
             <span class="sub">${summary && `${summary} · `}<span class="mono" data-fit-allow-break>${f.path}</span></span>

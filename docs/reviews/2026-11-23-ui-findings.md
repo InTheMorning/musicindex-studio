@@ -3347,3 +3347,12 @@ Correction: a complete Music Index address fills an empty Socket.IO address, and
 
 Operator choice, 2026-12-28: the Socket.IO address can be on a server that is not a Music Index relay. Thus Studio fills in
 one direction only, and it does not compare the two addresses.
+
+### Finding 246: the track switch "Explicit" is not where the release has it
+
+Found on 2026-12-28 by the operator. Status: corrected on 2026-12-28.
+
+A release has "Explicit" in "This release", but a track had it on the tab **More**.
+
+Operator choice, 2026-12-28: "Explicit" is the last field of "This track", as on a release. **More** keeps "Identity".
+[ADR 0373](../adr/0373-editor-pages-and-fields.md) items 37 and 39 own the rule.

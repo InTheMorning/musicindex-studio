@@ -60,13 +60,13 @@ Select a track in the outline or on the release page.
 The track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** and **More**.
 Select a tab to show its section.
 
-- **Track** has two blocks, each with its heading above the fields. **This track** has **Title**, **Artwork**, **Description** and **Publication date**, in that sequence.
+- **Track** has two blocks, each with its heading above the fields. **This track** has **Title**, **Artwork**, **Description**, **Publication date** and **Explicit**, in that sequence.
   Select the date with the date picker. Select the local hour and minute with the two menus.
   **Files** has the audio address, player and **Properties**, then the music video.
 - **Credits**. Select **Use the release credits** or **Credits for this track**. Support links are also here.
 - **Lyrics**. Select **Add a lyrics file**.
 - **Payments**. See [Value routes](value-routes.md).
-- **More**. **Explicit** and **Identity** are here. **Identity** shows the track number and GUID.
+- **More**. **Identity** is here. It shows the track number and GUID.
   Studio gives a GUID when it saves a new track.
   - **Disc** is in **Identity**, with the mark **Experimental**. Studio writes the disc as `podcast:season`. The Podcasting 2.0 namespace defines that element for the seasons of a podcast, so apps can show it as a season.
 

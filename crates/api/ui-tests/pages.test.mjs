@@ -179,6 +179,14 @@ test('the date of a track is on the tab that Open the Track opens (UI finding 11
   assert.deepEqual([...trackTabChangeCounts({ fields: ['items/cid/pub_date'], new_entries: [], removed_from: [] }, 'cid').keys()], ['track'], fix);
 });
 
+test('the explicit switch of a track is the last field of This track, as on a release (UI finding 246)', () => {
+  const fix = 'UI finding 246, ADR 0373 item 37: keep explicit last in the group "This track" in crates/api/ui/pages.js, and map it to the tab Track.';
+  const [group] = pageSequence('track').find((s) => s.tab === 'track').groups;
+  assert.equal(group.fields.at(-1), 'explicit', fix);
+  assert.ok(!pageSequence('track').some((s) => (s.rows || []).includes('explicit')), fix);
+  assert.deepEqual([...trackTabChangeCounts({ fields: ['items/cid/explicit'], new_entries: [], removed_from: [] }, 'cid').keys()], ['track'], fix);
+});
+
 test('nostr follows author on the three feed pages', () => {
   for (const name of ['album', 'publisher', 'playlist']) {
     const fields = pageSequence(name).find((s) => s.fields).fields;
@@ -328,12 +336,12 @@ test('ADR 0313 item 6 groups track details before files', () => {
   const fix = 'ADR 0313 item 6: restore This track and Files with their fields in pages.js.';
   const section = pageSequence('track')[0];
   assert.deepEqual(section.groups, [
-    { id: 'track', heading: 'This track', fields: ['title', 'artwork', 'description', 'pub_date'] },
+    { id: 'track', heading: 'This track', fields: ['title', 'artwork', 'description', 'pub_date', 'explicit'] },
     { id: 'files', heading: 'Files', fields: ['audio', 'alternates'] },
   ], fix);
   assert.equal(section.fields, undefined, fix);
   section.groups[0].fields.push('extra');
-  assert.equal(pageSequence('track')[0].groups[0].fields.length, 4, fix);
+  assert.equal(pageSequence('track')[0].groups[0].fields.length, 5, fix);
 });
 
 test('ADR 0314 item 1 uses one group block definition for releases and tracks', () => {

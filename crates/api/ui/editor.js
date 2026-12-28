@@ -5266,6 +5266,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
             return html`<${ArtworkRow} summary=${artworkSummary(item, 'track')} image=${artworkPreview(item, 'track', model)} changed=${changed} glow="var(--c-track)" onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`;
           },
           description: () => html`<${TextArea} id=${`${id}-description`} label=${t('editor-description')} path=${`${changedPath}/description`} value=${item.description} onChange=${change('description')} />`,
+          explicit: () => html`<${ExplicitField} id=${`${id}-explicit`} model=${item} update=${editItem} path=${`${changedPath}/explicit`} />`,
         })}
       <//>`),
     credits: () => html`<section class="page-section"><${ChangedHeading} path=${`${changedPath}/persons`} label=${t('editor-credits')} />
@@ -5303,7 +5304,6 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
     more: (s) => html`<section class="page-section"><h2>${t('editor-more')}</h2>
       <div class="group">
         ${showEach(s.rows, {
-          explicit: () => html`<${ExplicitField} id=${`${id}-explicit`} model=${item} update=${editItem} path=${`${changedPath}/explicit`} />`,
           identity: () => html`<details class="disclosure">
           <summary class="link-row"><span class="label">${t('editor-identity')}</span>
             <span class="summary">${t('editor-track-and-disc', { disc: item.season ? 'given' : 'none',

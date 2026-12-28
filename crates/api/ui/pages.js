@@ -62,13 +62,13 @@ const PAGES = {
   track: () => [
     // Track details come before its files (ADR 0313 items 6 to 8).
     { id: 'track', tier: 'identity', tab: 'track', groups: [
-      { id: 'track', heading: t('pages-this-track'), fields: ['title', 'artwork', 'description', 'pub_date'] },
+      { id: 'track', heading: t('pages-this-track'), fields: ['title', 'artwork', 'description', 'pub_date', 'explicit'] },
       { id: 'files', heading: t('pages-files'), fields: ['audio', 'alternates'] },
     ] },
     { id: 'credits', tier: 'details', tab: 'credits' },
     { id: 'lyrics', tier: 'details', tab: 'lyrics' },
     { id: 'payments', tier: 'details', tab: 'payments' },
-    { id: 'more', tier: 'setup', tab: 'more', rows: ['explicit', 'identity'] },
+    { id: 'more', tier: 'setup', tab: 'more', rows: ['identity'] },
   ],
   hosts: () => [
     { id: 'cards', tier: 'identity' },
@@ -140,7 +140,7 @@ export function trackTabs() {
 const TRACK_TAB_FIELDS = {
   title: 'track', enclosure: 'track', duration: 'track', alternate_enclosures: 'track', image: 'track', images: 'track', description: 'track',
   persons: 'credits', fundings: 'credits', transcripts: 'lyrics', values: 'payments',
-  pub_date: 'track', explicit: 'more', season: 'more', guid: 'more',
+  pub_date: 'track', explicit: 'track', season: 'more', guid: 'more',
 };
 
 export function trackFieldTab(path) {

@@ -296,7 +296,7 @@ When Studio finds one different layout on the file host, the select also has "Fo
 - Select **Edit** to change the name and the public address. For an nsite site, you can also change the relays, the Blossom servers and the gateway. Then select **Save**.
 - Select **Show All Files…** in the card menu to open the Files sheet.
   When the file host supports folders, the sheet shows a folder tree.
-  The available actions can include adding, downloading, renaming, moving and deleting files.
+  The available actions can include adding, downloading, renaming, moving, replacing and deleting files.
 - Select **Check the Connection** to open the test list. Each result gives a fix when a check fails.
 - Open the card menu and select **Back Up All Files…** to copy the files on the file host. On a server, Studio makes a .zip file.
 - Open the card menu on an nsite card. Select **Check the Relays**. Studio tells you if each relay has the newest manifest.
@@ -309,6 +309,28 @@ When you change a public address, Studio shows how many written feeds get a new 
 
 You cannot remove a file host while feeds use it.
 Studio shows "Feeds use this file host." Move those feeds to a different file host, or remove them from your collection.
+
+## Replace a file on a file host
+
+1. Open the file host menu and select **Show All Files…**.
+2. Open the file menu and select **Replace…**.
+3. Select a file of 1 GiB or less with the same extension.
+4. Examine the feeds and the file facts.
+5. Select **Replace the File**.
+
+You can also select **Add Files…** and choose a file with the same name as a file in the selected folder.
+Use the same uppercase and lowercase letters.
+**Cancel** changes nothing on the file host. Blossom and **Upload it yourself** have no **Replace…** menu item.
+
+If Studio can read each media type, use the same type.
+For a track or an alternate enclosure, select audio or video if Studio cannot read the hosted file type.
+
+Studio replaces the file at its current address when you select **Replace the File**. For some time, apps can play the file that you replaced.
+If the release folder holds different bytes, Studio keeps that file with a name that includes its hash.
+If Studio shows that the file host can have the new file, replace the file again with the same file.
+
+Use **Open** in the Files sheet to open each feed that needs a write.
+Use **Review** to write the new file facts. The feed shows the same file facts until you write it.
 
 ## Studio settings
 

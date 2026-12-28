@@ -338,6 +338,7 @@ app-all-files = All files
 app-not-in-a-feed = Not in a feed
 app-different-on-the-site = Different on the site
 app-studio-could-not-upload-name = Studio could not upload { $name }.
+app-studio-could-not-complete-replacement = Studio could not complete the replacement of { $name }
 app-subfolders = Subfolders
 app-file-size-bytes = { $size } bytes
 app-test-of-name = Test of { $name }
@@ -5508,3 +5509,21 @@ writeresult-studio-writes-feeds-to-folder =
         [one] Studio writes { $count } feed to a folder
        *[other] Studio writes { $count } feeds to a folder
     }
+
+hostcard-replace = Replace…
+confirms-replace-host-file = Replace { $name }?
+confirms-replace-the-file = Replace the File
+confirms-replace-host-users =
+    { $count ->
+        [one] { $count } feed uses this file:
+       *[other] { $count } feeds use this file:
+    }
+confirms-replace-host-no-undo = This has no undo.
+confirms-replace-host-same-address = Each feed gets the new file at the same address.
+confirms-replace-host-apps = Apps can play the old file for some time.
+confirms-replace-host-read-only = { $title } (Studio cannot write this feed)
+confirms-replace-host-old = Old file
+confirms-replace-host-new = New file
+app-replacing-file-name = Studio is replacing { $name }.
+app-host-file-replaced = Studio replaced the file.
+app-host-file-replaced-write-feeds = Studio replaced the file. Use Review to write these feeds.

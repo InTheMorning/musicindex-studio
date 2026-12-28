@@ -66,6 +66,10 @@ When a check passes, record the result in its owner and remove the item here in 
     - Owner: [task 356](../tasks/studio-v1-task-356-the-test-list-of-a-file-host.md), "Status".
 21. Closed task 169: Review scrolls slowly on the computer of the operator, and the cause is not known. Make a WebKitGTK profile of the scroll there.
 22. Closed task 268: open a release of a person who has a new website. Select **Use All** in the credits. Each changed field has its mark before Review.
+23. Task 382, on a real S3, R2 or SFTP file host: open **File hosts**, open the menu of the file host and select "Show All Files…". Open the menu of an audio file that a feed uses, and select "Replace…". Select a different file with the same extension. Select **Replace the File**.
+    - The notice names each feed. Select **Open** for each feed, and write it through **Review**.
+    - Then open the audio file address in a browser: the new audio plays, and the address did not change. An app or a CDN can give the old audio for some time.
+    - Owner: [task 382](../tasks/studio-v1-task-382-replace-a-file-on-a-file-host.md), "Operator Gate".
 
 ## Server
 
@@ -219,6 +223,6 @@ This check needs a write path that the owners of two feeds must give:
 | A GitHub login, or the operator, for each push and release | The agent environment has no GitHub login and no SSH access. | Each release candidate |
 | The network to outside picture hosts and relays | The sandbox of the agents stops these requests. It can reach the public Music Index. | Check E, and the older check B4 |
 | A sign-in on the server | `GET /api/status` needs a session and its CSRF header, so the agent cannot read the version of the server. | Each check on the server |
-| A real file host and a real podping | The test servers of the agents are local. | Tasks 284, 287, 324, 325 and 348, rc.30 steps 9 and 10, rc.43 steps 2 to 4 |
+| A real file host and a real podping | The test servers of the agents are local. | Tasks 284, 287, 324, 325, 348 and 382, rc.30 steps 9 and 10, rc.43 steps 2 to 4 |
 | The four apps of the research note on a device | The agents have no device with these apps. | Task 285 |
 | A macOS or Windows computer | Only a tester with those systems can examine their installers. | None. These tests are blocked. |

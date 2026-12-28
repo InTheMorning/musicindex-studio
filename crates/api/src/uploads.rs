@@ -20,8 +20,10 @@ use studio_core::text;
 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
 
 use crate::error::ApiError;
+use crate::language::RequestLanguage;
 use crate::routes::{self, ApiResult, Shared, blocking, to_json, upload_file_name};
 use crate::workspace::{ServerRules, Workspace, lock_workspace, storage_full};
+use studio_core::host_files::replacement;
 
 /// The size of a part (ADR 0059 item 1). It is also the body limit of the
 /// part route.
@@ -42,7 +44,7 @@ fn part_count(size: u64) -> u64 {
 }
 
 /// The staging file of an upload, while parts come.
-fn part_path(incoming: &FilePath, id: &str) -> PathBuf {
+pub(crate) fn part_path(incoming: &FilePath, id: &str) -> PathBuf {
     incoming.join(format!("{id}.part"))
 }
 
@@ -158,6 +160,9 @@ pub(crate) async fn start_upload(
 pub(crate) struct StartHostUpload {
     path: String,
     size: u64,
+    name: Option<String>,
+    #[serde(default)]
+    replace: bool,
 }
 
 /// Start the existing part upload with a file host path
@@ -166,12 +171,25 @@ pub(crate) async fn start_host_upload(
     Path(id): Path<i64>,
     Json(body): Json<StartHostUpload>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
-    let name = body
-        .path
-        .rsplit('/')
-        .next()
-        .unwrap_or(&body.path)
-        .to_owned();
+    let name = body.name.unwrap_or_else(|| {
+        body.path
+            .rsplit('/')
+            .next()
+            .unwrap_or(&body.path)
+            .to_owned()
+    });
+    let name = upload_file_name(&name)?;
+    let replace = body.replace;
+    if replace {
+        if body.size > studio_core::connector::READ_LIMIT_BYTES {
+            return Err(ApiError::new(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "too_large",
+                text::message("error-host-replacement-size", &[]),
+            ));
+        }
+        replacement::check_extension(&body.path, &name)?;
+    }
     let target = UploadTarget::Host {
         connector: ConnectorId(id),
         path: body.path,
@@ -184,12 +202,22 @@ pub(crate) async fn start_host_upload(
             let UploadTarget::Host { connector, path } = target else {
                 unreachable!()
             };
-            studio_core::host_files::require(
-                studio_core::host_files::actions(&w.collection.connector(connector)?.kind).add,
-            )?;
+            let actions =
+                studio_core::host_files::actions(&w.collection.connector(connector)?.kind);
+            studio_core::host_files::require(if replace {
+                actions.replace
+            } else {
+                actions.add
+            })?;
+            studio_core::host_files::validate_path(&path)?;
             let hosts = w.hosts()?;
             drop(w);
-            studio_core::host_files::vacant(hosts.get(connector)?, &path)?;
+            let host = hosts.get(connector)?;
+            if replace {
+                replacement::check_path(host, &path)?;
+            } else {
+                studio_core::host_files::vacant(host, &path)?;
+            }
             Ok(())
         }
     })
@@ -200,7 +228,7 @@ pub(crate) async fn start_host_upload(
         StartUpload {
             name,
             size: body.size,
-            replace: Replace::No,
+            replace: Replace::Flag(replace),
             replaces: None,
         },
     )
@@ -324,6 +352,25 @@ pub(crate) async fn put_part(
     // The staging file has its full size already, so the check counts the
     // folder only (ADR 0204 item 43).
     check_room(rules, 0).await?;
+    if matches!(row.target, UploadTarget::Host { .. }) && row.replace.is_some() {
+        return blocking(shared, move |w| {
+            use std::io::{Seek, Write};
+            let row = w.collection.upload(&upload)?;
+            if row.received.len() as u64 != part_count(row.size) {
+                let mut file = std::fs::OpenOptions::new()
+                    .write(true)
+                    .open(part_path(&incoming, &row.id))
+                    .map_err(|error| io_error(&error))?;
+                file.seek(SeekFrom::Start(offset))
+                    .map_err(|error| io_error(&error))?;
+                file.write_all(&body).map_err(|error| io_error(&error))?;
+                w.collection
+                    .record_upload_part(&upload, n, crate::announcer::now())?;
+            }
+            to_json(upload_json(&w.collection.upload(&upload)?))
+        })
+        .await;
+    }
     let mut file = tokio::fs::OpenOptions::new()
         .write(true)
         .open(part_path(&incoming, &row.id))
@@ -455,6 +502,40 @@ pub(crate) async fn list_uploads(State(shared): State<Shared>, Path(id): Path<i6
     .await
 }
 
+fn require_complete(row: &UploadRow) -> Result<(), ApiError> {
+    let parts = u32::try_from(part_count(row.size)).unwrap_or(u32::MAX);
+    if let Some(missing) = (0..parts).find(|n| !row.received.contains(n)) {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "upload_incomplete",
+            text::message("error-upload-incomplete", &[]),
+        )
+        .with_details(json!({ "detail": format!("part {missing} is missing") })));
+    }
+    Ok(())
+}
+
+/// Read the replacement plan after Studio has all the parts.
+pub(crate) async fn get_replacement(
+    State(shared): State<Shared>,
+    Path(upload): Path<String>,
+    RequestLanguage(language): RequestLanguage,
+) -> ApiResult {
+    let row = blocking(Arc::clone(&shared), move |w| {
+        let row = w.collection.upload(&upload)?;
+        require_complete(&row)?;
+        if !matches!(row.target, UploadTarget::Host { .. }) || row.replace.is_none() {
+            return Err(bad_part(text::message(
+                "error-host-replacement-confirmation",
+                &[],
+            )));
+        }
+        Ok(row)
+    })
+    .await?;
+    crate::host_files::replace(shared, row, None, language).await
+}
+
 #[derive(Deserialize)]
 pub(crate) struct FinishQuery {
     place: Option<String>,
@@ -468,22 +549,24 @@ pub(crate) async fn finish_upload(
     State(shared): State<Shared>,
     Path(upload): Path<String>,
     Query(query): Query<FinishQuery>,
+    RequestLanguage(language): RequestLanguage,
+    confirmation: Option<Json<crate::host_files::ReplaceFile>>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let place = query
         .place
         .map(|value| serde_json::from_str::<studio_core::media::ImportPlace>(&value))
         .transpose()
         .map_err(|error| bad_part(error.to_string()))?;
+    let confirmed = confirmation.is_some();
     let (row, incoming) = blocking(Arc::clone(&shared), move |w| {
         let row = w.collection.upload(&upload)?;
-        let parts = u32::try_from(part_count(row.size)).unwrap_or(u32::MAX);
-        if let Some(missing) = (0..parts).find(|n| !row.received.contains(n)) {
+        require_complete(&row)?;
+        if matches!(row.target, UploadTarget::Host { .. }) && row.replace.is_some() && !confirmed {
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
-                "upload_incomplete",
-                text::message("error-upload-incomplete", &[]),
-            )
-            .with_details(json!({ "detail": format!("part {missing} is missing") })));
+                "confirmation_required",
+                text::message("error-host-replacement-confirmation", &[]),
+            ));
         }
         // A locked vault stops the import to a host that needs a secret. The
         // check comes before the removal of the row, so that the upload
@@ -501,6 +584,9 @@ pub(crate) async fn finish_upload(
             }
             UploadTarget::Feed(_) => {}
         }
+        if matches!(row.target, UploadTarget::Host { .. }) && row.replace.is_some() {
+            return Ok((row, w.incoming_dir.clone()));
+        }
         if !w.collection.remove_upload(&row.id)? {
             return Err(ApiError::new(
                 StatusCode::NOT_FOUND,
@@ -512,6 +598,12 @@ pub(crate) async fn finish_upload(
         Ok((row, w.incoming_dir.clone()))
     })
     .await?;
+    if matches!(row.target, UploadTarget::Host { .. }) && row.replace.is_some() {
+        let result =
+            crate::host_files::replace(shared, row, confirmation.map(|Json(body)| body), language)
+                .await?;
+        return Ok((StatusCode::CREATED, result));
+    }
     let staged = part_path(&incoming, &row.id);
     // The guard removes the staging file after an error before the import.
     let _guard = routes::TempFile(staged.clone());
@@ -560,6 +652,18 @@ pub(crate) async fn delete_upload(
 ) -> Result<StatusCode, ApiError> {
     let incoming = blocking(shared, move |w| {
         let row = w.collection.upload(&upload)?;
+        let _replacement =
+            if matches!(row.target, UploadTarget::Host { .. }) && row.replace.is_some() {
+                Some(w.replacement_gate.try_lock().map_err(|_| {
+                    ApiError::new(
+                        StatusCode::CONFLICT,
+                        "conflict",
+                        text::message("error-host-replacement-running", &[]),
+                    )
+                })?)
+            } else {
+                None
+            };
         w.collection.remove_upload(&row.id)?;
         w.work().end_upload(&row.id);
         Ok(part_path(&w.incoming_dir, &row.id))
@@ -575,11 +679,20 @@ pub(crate) fn clean_expired(w: &Workspace, now: u64) -> Result<usize, ApiError> 
     let rows = w
         .collection
         .uploads_older_than(now.saturating_sub(EXPIRY_SECONDS))?;
-    for row in &rows {
+    let replacement = w.replacement_gate.try_lock().ok();
+    let mut removed = 0;
+    for row in rows {
+        if replacement.is_none()
+            && matches!(row.target, UploadTarget::Host { .. })
+            && row.replace.is_some()
+        {
+            continue;
+        }
         w.collection.remove_upload(&row.id)?;
         let _ = std::fs::remove_file(part_path(&w.incoming_dir, &row.id));
+        removed += 1;
     }
-    Ok(rows.len())
+    Ok(removed)
 }
 
 /// Remove the bytes of each pending file that is older than 7 days at

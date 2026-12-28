@@ -60,6 +60,16 @@
       "job": "Add the recipients that the user selects in a found feed",
       "label": "Add Recipients",
       "forbidden": []
+    },
+    {
+      "job": "Choose a replacement file",
+      "label": "Replace…",
+      "forbidden": []
+    },
+    {
+      "job": "Confirm the replacement of a file on a file host",
+      "label": "Replace the File",
+      "forbidden": []
     }
   ]
 }

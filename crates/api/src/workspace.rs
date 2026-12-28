@@ -946,6 +946,7 @@ pub struct Workspace {
     pub(crate) time_keeper: Arc<Mutex<TimeKeeper>>,
     /// Lets one time request run at a time.
     time_gate: Arc<Mutex<()>>,
+    pub(crate) replacement_gate: Arc<Mutex<()>>,
     pub(crate) server_time: ServerTimeSource,
     pub(crate) index: MusicIndex,
     pub(crate) inbox: studio_core::inbox::Snapshot,
@@ -1166,6 +1167,7 @@ impl Workspace {
             inbox_error: None,
             time_keeper: Arc::new(Mutex::new(TimeKeeper::new())),
             time_gate: Arc::new(Mutex::new(())),
+            replacement_gate: Arc::new(Mutex::new(())),
             server_time: default_server_time(),
             index: MusicIndex::new(Web::with_policy(&NetPolicy::Open), DEFAULT_API),
             lookup_relays: LOOKUP_RELAYS.iter().map(|r| (*r).to_owned()).collect(),

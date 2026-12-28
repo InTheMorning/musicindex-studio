@@ -34,7 +34,7 @@ export function menuFocusable(items) {
   return items.flatMap((entry, index) => entry.disabled || entry.heading || entry.separator ? [] : [index]);
 }
 
-export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onSelect, row = false, Icon, className = '', buttonClassName = '', chevron = true, heading = null, buttonContent = null, inFlow = false, disabled = false }) {
+export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onSelect, row = false, Icon, className = '', buttonClassName = '', chevron = true, heading = null, buttonContent = null, inFlow = false, revealInScroll = false, disabled = false }) {
   const [open, setOpen] = useState(false);
   const button = useRef(null);
   const wrapper = useRef(null);
@@ -57,7 +57,8 @@ export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onS
     const rect = list.getBoundingClientRect();
     const shift = menuShift(rect.left, rect.right, document.documentElement.clientWidth);
     if (shift !== 0) list.style.transform = `translateX(${shift}px)`;
-  }, [open, inFlow]);
+    if (revealInScroll) list.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [open, inFlow, revealInScroll]);
   useEffect(() => {
     if (!open) return;
     const closeOutside = (event) => {

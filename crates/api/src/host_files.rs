@@ -13,8 +13,9 @@ use axum::{
 use musicindex_language::Language;
 use serde::Deserialize;
 use serde_json::json;
-use std::sync::Arc;
-use studio_core::collection::{ConnectorId, DraftRow};
+use std::{collections::BTreeMap, sync::Arc};
+use studio_core::collection::{Collection, ConnectorId, ConnectorRow, DraftRow};
+use studio_core::host_files::replacement::{self, Prepared, Replacement, ReplacementFeed};
 use studio_core::text;
 use studio_core::{host_files, host_layout, inventory, pipeline};
 
@@ -360,6 +361,292 @@ pub(crate) async fn delete(
         pipeline::record_host_blobs(&mut w.collection, host, id, Some(&body.paths))?;
         result?;
         Ok(Json(json!({ "deleted": body.paths })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ReplaceFile {
+    #[serde(flatten)]
+    confirmation: host_files::replacement::Confirmation,
+    plan_time: Option<u64>,
+    #[serde(default)]
+    signed_events: Vec<serde_json::Value>,
+}
+
+impl ReplaceFile {
+    fn signing(&self, now: u64) -> Result<studio_core::nostr_events::Signing, ApiError> {
+        if let Some(time) = self.plan_time
+            && (time > now || !pipeline::signing_time_is_current(time, now))
+        {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "plan_expired",
+                text::message("error-host-replacement-changed", &[]),
+            ));
+        }
+        Ok(studio_core::nostr_events::Signing {
+            plan_time: self.plan_time,
+            signed: self
+                .signed_events
+                .iter()
+                .map(|event| {
+                    pipeline::signed_event_from_json(&event.to_string()).map_err(|_| {
+                        ApiError::new(
+                            StatusCode::UNPROCESSABLE_ENTITY,
+                            "invalid_event",
+                            text::message("error-host-replacement-event", &[]),
+                        )
+                    })
+                })
+                .collect::<Result<_, _>>()?,
+        })
+    }
+}
+
+fn replacement_view(
+    mut result: serde_json::Value,
+    replacement: &host_files::replacement::Replacement,
+    host: &dyn studio_core::connector::Connector,
+    id: ConnectorId,
+    now: u64,
+) -> ApiResult {
+    let events = replacement
+        .events(host, now)?
+        .into_iter()
+        .filter(|planned| planned.user_signs)
+        .map(|planned| {
+            let event = pipeline::DiffEvent {
+                connector_id: id,
+                user_signs: planned.user_signs,
+                event: planned.event,
+            };
+            json!({ "user_signs": event.user_signs, "event": event.to_json() })
+        })
+        .collect::<Vec<_>>();
+    if !events.is_empty() {
+        result["plan_time"] = json!(now);
+        result["events"] = json!(events);
+    }
+    Ok(Json(result))
+}
+
+fn stale_replacement() -> ApiError {
+    ApiError::new(
+        StatusCode::CONFLICT,
+        "stale_revision",
+        text::message("error-host-replacement-changed", &[]),
+    )
+}
+
+fn check_replacement_host(collection: &Collection, host: &ConnectorRow) -> Result<(), ApiError> {
+    let current = collection.connector(host.id)?;
+    if host.kind != current.kind
+        || host.config != current.config
+        || host.secret_ref != current.secret_ref
+    {
+        return Err(stale_replacement());
+    }
+    Ok(())
+}
+
+#[derive(PartialEq, Eq)]
+struct DraftSource {
+    host: ConnectorRow,
+    path: String,
+    version: Option<studio_core::connector::Version>,
+}
+
+fn replacement_draft_sources(
+    collection: &Collection,
+    feeds: &[ReplacementFeed],
+) -> Result<BTreeMap<i64, DraftSource>, ApiError> {
+    let mut sources = BTreeMap::new();
+    for feed in feeds.iter().filter(|feed| feed.writable) {
+        let row = collection.feed(feed.feed.id)?;
+        if collection.draft(row.id)?.is_none()
+            && let (Some(host), Some(path)) = (row.connector_id, row.path)
+        {
+            sources.insert(
+                row.id.0,
+                DraftSource {
+                    host: collection.connector(host)?,
+                    path,
+                    version: row.last_version,
+                },
+            );
+        }
+    }
+    Ok(sources)
+}
+
+fn check_replacement_events(
+    replacement: &host_files::replacement::Replacement,
+    host: &dyn studio_core::connector::Connector,
+    signing: &studio_core::nostr_events::Signing,
+    now: u64,
+) -> Result<(), ApiError> {
+    let events = replacement.events(host, signing.plan_time.unwrap_or(now))?;
+    for planned in events.into_iter().filter(|planned| planned.user_signs) {
+        let key = planned.event.pubkey;
+        studio_core::nostr_events::sign(planned.event, None, signing, &key)?;
+    }
+    Ok(())
+}
+
+fn finish_replacement(
+    shared: &Shared,
+    row: &ConnectorRow,
+    replacement: &Replacement,
+    prepared: Prepared,
+    listed: &studio_core::connector::ListedFile,
+    upload: &str,
+    language: Language,
+) -> ApiResult {
+    let id = row.id;
+    let mut reads = BTreeMap::new();
+    for round in 0..=3 {
+        let w = lock_workspace(shared)?;
+        check_replacement_host(&w.collection, row)?;
+        let hosts = w.hosts()?;
+        let feeds = replacement.feeds(&w.collection, &hosts, id, language)?;
+        let mut sources = replacement_draft_sources(&w.collection, &feeds)?;
+        reads.retain(|feed, (source, _)| {
+            if sources.get(feed) == Some(source) {
+                sources.remove(feed);
+                true
+            } else {
+                false
+            }
+        });
+        if sources.is_empty() {
+            let drafts = reads
+                .into_iter()
+                .map(|(feed, (_, draft))| Ok((feed, draft?)))
+                .collect::<Result<_, ApiError>>()?;
+            let drafts = replacement.prepare_drafts(&w.collection, &hosts, id, &feeds, drafts)?;
+            for file in prepared.finish(&w.collection, id, replacement, listed, drafts)? {
+                w.downloads.stop(file);
+            }
+            let mut changed = Vec::new();
+            for feed in feeds.into_iter().filter(|feed| feed.writable) {
+                if w.collection
+                    .draft(feed.feed.id)?
+                    .is_some_and(|draft| draft.draft_xml != draft.base_xml)
+                {
+                    changed.push(feed.feed);
+                }
+            }
+            // Keep the upload row until Studio removes the staged file.
+            std::fs::remove_file(crate::uploads::part_path(&w.incoming_dir, upload))
+                .map_err(|_| replacement::incomplete())?;
+            w.collection.remove_upload(upload)?;
+            w.work().end_upload(upload);
+            return Ok(Json(json!({ "path": listed.path, "feeds": changed })));
+        }
+        if round == 3 {
+            break;
+        }
+        drop(w);
+        for (feed, source) in sources {
+            let draft = read_draft(&hosts, Some(source.host.id), Some(source.path.clone()));
+            reads.insert(feed, (source, draft));
+        }
+    }
+    Err(replacement::incomplete().into())
+}
+
+pub(crate) async fn replace(
+    shared: Shared,
+    upload: studio_core::collection::UploadRow,
+    body: Option<ReplaceFile>,
+    language: Language,
+) -> ApiResult {
+    use studio_core::collection::UploadTarget;
+
+    blocking_unlocked(move || {
+        let UploadTarget::Host {
+            connector: id,
+            path,
+        } = upload.target
+        else {
+            unreachable!();
+        };
+        let gate = Arc::clone(&lock_workspace(&shared)?.replacement_gate);
+        let _serial = gate
+            .lock()
+            .map_err(|_| ApiError::internal(text::message("error-host-replacement-lock", &[])))?;
+        let w = lock_workspace(&shared)?;
+        w.collection.upload(&upload.id)?;
+        let row = w.collection.connector(id)?;
+        host_files::require(host_files::actions(&row.kind).replace)?;
+        let now = w.now_secs();
+        let signing = body
+            .as_ref()
+            .map(|body| body.signing(now))
+            .transpose()?
+            .unwrap_or_default();
+        let hosts = w.hosts_with(signing.clone())?;
+        let staged = crate::uploads::part_path(&w.incoming_dir, &upload.id);
+        drop(w);
+        let host = hosts.get(id)?;
+        let mut replacement = Replacement::read(host, path.clone(), staged.clone(), &upload.name)?;
+        let w = lock_workspace(&shared)?;
+        let feeds = replacement.feeds(&w.collection, &hosts, id, language)?;
+        let Some(ReplaceFile { confirmation, .. }) = body else {
+            let plan = replacement.plan(&w.collection, &hosts, id, feeds, language)?;
+            let Json(result) = crate::routes::to_json(plan)?;
+            drop(w);
+            return replacement_view(result, &replacement, host, id, now);
+        };
+        confirmation.check(replacement.stamp(), &feeds)?;
+        let plan = replacement.plan(&w.collection, &hosts, id, feeds, language)?;
+        let starts = replacement_draft_sources(&w.collection, &plan.feeds)?;
+        let library = w.library().ok();
+        let _write = w.work().write();
+        drop(w);
+        let prepared = replacement.prepare(&hosts, id, library.as_ref(), &plan)?;
+        let feeds = plan.feeds;
+        let mut drafts = BTreeMap::new();
+        for (feed, source) in &starts {
+            drafts.insert(
+                *feed,
+                read_draft(&hosts, Some(source.host.id), Some(source.path.clone()))?,
+            );
+        }
+
+        // Read the version again after the draft reads.
+        replacement = Replacement::read(host, path.clone(), staged, &upload.name)?;
+        check_replacement_events(&replacement, host, &signing, now)?;
+        let w = lock_workspace(&shared)?;
+        w.collection.upload(&upload.id)?;
+        let current_hosts = w.hosts()?;
+        let current = replacement.feeds(&w.collection, &current_hosts, id, language)?;
+        confirmation.check(replacement.stamp(), &current)?;
+        if current != feeds {
+            return Err(stale_replacement());
+        }
+        check_replacement_host(&w.collection, &row)?;
+        for (feed, source) in replacement_draft_sources(&w.collection, &current)? {
+            if starts.get(&feed) != Some(&source) {
+                return Err(stale_replacement());
+            }
+        }
+        let plan = replacement.plan(&w.collection, &current_hosts, id, current, language)?;
+        replacement.prepare_drafts(&w.collection, &current_hosts, id, &plan.feeds, drafts)?;
+        prepared.keep_library_paths(&w.collection, id, &plan, &path)?;
+        drop(w);
+        let listed = replacement.write(host)?;
+        finish_replacement(
+            &shared,
+            &row,
+            &replacement,
+            prepared,
+            &listed,
+            &upload.id,
+            language,
+        )
+        .map_err(|_| replacement::incomplete().into())
     })
     .await
 }

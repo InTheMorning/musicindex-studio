@@ -247,7 +247,11 @@ test('each button label in the UI templates is in title case', () => {
 
 test('each label that a model gives to a button is in title case', () => {
   const labels = [];
-  for (const [name, entry] of Object.entries(CONFIRMS)) labels.push([entry('X', 'track').action, `CONFIRMS.${name}`]);
+  const replacementPlan = { feeds: [], old: { size: 5 }, new: { size: 8 } };
+  for (const [name, entry] of Object.entries(CONFIRMS)) {
+    const details = entry === CONFIRMS.replaceHostFile ? replacementPlan : 'track';
+    labels.push([entry('X', details).action, `CONFIRMS.${name}`]);
+  }
   for (const [type] of makeTypes()) {
     const fields = makeFields(type);
     labels.push([fields.button, `makeFields(${type})`], [fields.busyLabel, `makeFields(${type})`]);

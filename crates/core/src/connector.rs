@@ -115,6 +115,9 @@ pub struct ListedFile {
     pub stamp: Stamp,
 }
 
+/// The maximum number of bytes in a bounded connector read.
+pub const READ_LIMIT_BYTES: u64 = 1024 * 1024 * 1024;
+
 /// The files of a host, relative to the connector root.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct FileList {

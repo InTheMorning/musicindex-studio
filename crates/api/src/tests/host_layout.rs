@@ -2,6 +2,7 @@
 
 use super::*;
 use std::fmt::Write as _;
+use std::time::Duration;
 use studio_core::collection::{ConnectorId, FeedId};
 use studio_core::connector::{Connector, Expected, LocalFolder};
 use studio_core::{host_layout, manual_upload};
@@ -2017,7 +2018,7 @@ async fn host_file_list_gives_feed_ids_and_actions() {
     assert_eq!(status, StatusCode::OK, "{list}");
     assert_eq!(
         list["actions"],
-        json!({ "folders": true, "rename_and_move": true, "add": true, "delete": true })
+        json!({ "folders": true, "rename_and_move": true, "add": true, "delete": true, "replace": true })
     );
     let song = list["groups"]["Songs/Album"]
         .as_array()
@@ -2050,7 +2051,7 @@ async fn host_file_kinds_refuse_unavailable_actions() {
     assert_eq!(status, StatusCode::OK, "{list}");
     assert_eq!(
         list["actions"],
-        json!({ "folders": false, "rename_and_move": false, "add": true, "delete": true })
+        json!({ "folders": false, "rename_and_move": false, "add": true, "delete": true, "replace": false })
     );
     let (status, error) = call(
         &app,
@@ -2082,7 +2083,7 @@ async fn host_file_kinds_refuse_unavailable_actions() {
     assert_eq!(status, StatusCode::OK, "{list}");
     assert_eq!(
         list["actions"],
-        json!({ "folders": false, "rename_and_move": false, "add": false, "delete": false })
+        json!({ "folders": false, "rename_and_move": false, "add": false, "delete": false, "replace": false })
     );
     for action in ["files/move", "folders/move", "files/delete"] {
         let (status, error) = call(
@@ -2564,4 +2565,737 @@ async fn host_file_download_refuses_manual_and_non_plain_paths() {
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+async fn replacement_upload(app: &App, host: i64, path: &str, bytes: Vec<u8>) -> String {
+    let (status, upload) = call(
+        app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/uploads"),
+        Some(json!({"path": path, "size": bytes.len(), "replace": true})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{upload}");
+    let id = upload["upload"].as_str().unwrap();
+    let put = Request::builder()
+        .method("PUT")
+        .uri(format!("/api/v1/uploads/{id}/parts/0"))
+        .header(header::HOST, HOST)
+        .header(header::AUTHORIZATION, format!("Bearer {TOKEN}"))
+        .body(Body::from(bytes))
+        .unwrap();
+    assert_eq!(send(app, put).await.0, StatusCode::OK);
+    format!("/api/v1/uploads/{id}")
+}
+
+async fn replacement_confirmation(app: &App, url: &str) -> Value {
+    let (status, plan) = call(app, "GET", &format!("{url}/replacement"), None).await;
+    assert_eq!(status, StatusCode::OK, "{plan}");
+    let ids: Vec<_> = plan["feeds"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|feed| &feed["id"])
+        .collect();
+    json!({"stamp": plan["stamp"], "feeds": ids })
+}
+
+#[tokio::test]
+async fn replacement_keeps_the_upload_until_the_database_change_completes() {
+    use studio_core::collection::Collection;
+
+    let (app, host, feed) = layout_app();
+    let database = app.data.path().join("collection.sqlite");
+    let collection = Collection::open(&database).unwrap();
+    collection
+        .set_host_layout_value(
+            ConnectorId(host),
+            r#"{"kind":"found","media":"Songs/Album","feed_inside":true}"#,
+            true,
+        )
+        .unwrap();
+    let db = rusqlite::Connection::open(&database).unwrap();
+    db.execute_batch(
+        "DELETE FROM library_file_paths;
+        CREATE TRIGGER stop_replacement BEFORE INSERT ON host_files
+        BEGIN SELECT RAISE(ABORT, 'test replacement failure'); END;",
+    )
+    .unwrap();
+    let song = "Songs/Album/Song.mp3";
+    let library_song = app.data.path().join("library/album/Song.mp3");
+    let bytes = std::fs::read(media_path("tagged.mp3")).unwrap();
+    let url = replacement_upload(&app, host, song, bytes.clone()).await;
+    let confirmation = replacement_confirmation(&app, &url).await;
+    let finish = format!("{url}/finish");
+    let (status, error) = call(&app, "POST", &finish, Some(confirmation)).await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "{error}");
+    assert_eq!(error["error"]["code"], "replacement_incomplete");
+    assert_eq!(std::fs::read(app.feeds.path().join(song)).unwrap(), bytes);
+    assert_eq!(std::fs::read(&library_song).unwrap(), b"music");
+    assert_eq!(call(&app, "GET", &url, None).await.0, StatusCode::OK);
+    let id = url.rsplit('/').next().unwrap();
+    let staged = crate::uploads::part_path(&app.data.path().join("incoming"), id);
+    assert_eq!(std::fs::read(&staged).unwrap(), bytes);
+
+    db.execute_batch("DROP TRIGGER stop_replacement").unwrap();
+    let confirmation = replacement_confirmation(&app, &url).await;
+    assert_eq!(
+        call(&app, "POST", &finish, Some(confirmation)).await.0,
+        StatusCode::CREATED
+    );
+    assert!(!staged.exists());
+    assert_eq!(call(&app, "GET", &url, None).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(std::fs::read(&library_song).unwrap(), bytes);
+    let (draft, _) = studio_core::pipeline::draft_model(&collection, FeedId(feed)).unwrap();
+    let enclosure = draft.items[0].value.enclosure.as_ref().unwrap();
+    assert_eq!(
+        enclosure.length.as_deref(),
+        Some(bytes.len().to_string().as_str())
+    );
+}
+
+async fn replacement_s3() -> (App, studio_core::testing::fake_s3::FakeS3, ConnectorId) {
+    let app = app();
+    let server = studio_core::testing::fake_s3::FakeS3::start("bk");
+    make_vault(&app).await;
+    let (status, host) = call(&app, "POST", "/api/v1/connectors", Some(s3_body(&server))).await;
+    assert_eq!(status, StatusCode::CREATED, "{host}");
+    (app, server, ConnectorId(host["id"].as_i64().unwrap()))
+}
+
+fn record_replacement_feed(
+    collection: &mut studio_core::collection::Collection,
+    id: FeedId,
+    xml: &str,
+) {
+    let model =
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse(xml).unwrap()).unwrap();
+    let version = manual_upload::version(xml.as_bytes());
+    collection.record_state(id, &model, &version).unwrap();
+    collection
+        .add_snapshot(id, &version, xml.as_bytes())
+        .unwrap();
+}
+
+#[tokio::test]
+async fn replacement_reads_current_feeds_after_the_host_write() {
+    use studio_core::collection::{Collection, DraftRow};
+    let (app, server, host) = replacement_s3().await;
+    let app = Arc::new(app);
+    let mut collection = Collection::open(&app.data.path().join("collection.sqlite")).unwrap();
+    let address = format!("{}/bk/feeds/song.mp3", server.url());
+    let xml = FEED.replace("<item><guid>t-1</guid></item>", &format!(
+        "<item><guid>t-1</guid><enclosure url=\"{address}\" type=\"audio/mpeg\" length=\"5\"/></item>"
+    ));
+    let discarded = collection
+        .add_feed(None, Some((host, "discarded.xml")))
+        .unwrap();
+    let written = collection
+        .add_feed(None, Some((host, "written.xml")))
+        .unwrap();
+    for (id, path) in [(discarded, "discarded.xml"), (written, "written.xml")] {
+        server.put_object(&format!("feeds/{path}"), xml.as_bytes());
+        record_replacement_feed(&mut collection, id, &xml);
+        collection
+            .save_draft(
+                id,
+                &DraftRow {
+                    base_version: Some(manual_upload::version(xml.as_bytes())),
+                    base_xml: xml.as_bytes().to_vec(),
+                    draft_xml: xml
+                        .replace("<title>Album</title>", "<title>Earlier edit</title>")
+                        .into_bytes(),
+                },
+            )
+            .unwrap();
+    }
+    server.put_object("feeds/song.mp3", b"music");
+    let bytes = std::fs::read(media_path("tagged.mp3")).unwrap();
+    let url = replacement_upload(&app, host.0, "song.mp3", bytes.clone()).await;
+    let confirmation = replacement_confirmation(&app, &url).await;
+    let (wait, resume) = server.pause_after_put("feeds/song.mp3");
+    let request_app = Arc::clone(&app);
+    let finish = tokio::spawn(async move {
+        call(
+            &request_app,
+            "POST",
+            &format!("{url}/finish"),
+            Some(confirmation),
+        )
+        .await
+    });
+    tokio::task::spawn_blocking(move || wait.recv_timeout(Duration::from_secs(5)))
+        .await
+        .unwrap()
+        .unwrap();
+    let discarded_path = format!("/api/v1/feeds/{}/draft", discarded.0);
+    let (status, error) = tokio::time::timeout(
+        Duration::from_secs(3),
+        call(&app, "DELETE", &discarded_path, None),
+    )
+    .await
+    .unwrap();
+    assert!(status.is_success(), "{error}");
+    let written_xml = xml.replace("<title>Album</title>", "<title>Written title</title>");
+    server.put_object("feeds/written.xml", written_xml.as_bytes());
+    record_replacement_feed(&mut collection, written, &written_xml);
+    collection.delete_draft(written).unwrap();
+    let added = collection
+        .add_feed(None, Some((host, "added.xml")))
+        .unwrap();
+    server.put_object("feeds/added.xml", xml.as_bytes());
+    record_replacement_feed(&mut collection, added, &xml);
+    let read_only = collection.add_feed(None, None).unwrap();
+    record_replacement_feed(&mut collection, read_only, &xml);
+    resume.send(()).unwrap();
+
+    let (status, result) = finish.await.unwrap();
+    assert_eq!(status, StatusCode::CREATED, "{result}");
+    let ids: std::collections::HashSet<_> = result["feeds"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|feed| feed["id"].as_i64().unwrap())
+        .collect();
+    assert_eq!(ids, [discarded.0, written.0, added.0].into());
+    for (id, title) in [
+        (discarded, "Album"),
+        (written, "Written title"),
+        (added, "Album"),
+    ] {
+        let (draft, _) = studio_core::pipeline::draft_model(&collection, id).unwrap();
+        assert_eq!(draft.title.as_deref(), Some(title));
+        let file = draft.items[0].value.enclosure.as_ref().unwrap();
+        assert_eq!(
+            file.length.as_deref(),
+            Some(bytes.len().to_string().as_str())
+        );
+    }
+    assert!(collection.draft(read_only).unwrap().is_none());
+}
+
+#[tokio::test]
+async fn replacement_updates_a_draft_with_a_planned_destination() {
+    use studio_core::collection::{Collection, DraftRow};
+
+    let (app, server, host) = replacement_s3().await;
+    let mut collection = Collection::open(&app.data.path().join("collection.sqlite")).unwrap();
+    let feed = collection.add_feed(None, None).unwrap();
+    let address = format!("{}/bk/feeds/song.mp3", server.url());
+    let xml = FEED.replace("<item><guid>t-1</guid></item>", &format!(
+        "<item><guid>t-1</guid><enclosure url=\"{address}\" type=\"audio/mpeg\" length=\"5\"/></item>"
+    ));
+    collection
+        .save_draft(
+            feed,
+            &DraftRow {
+                base_version: None,
+                base_xml: Vec::new(),
+                draft_xml: xml.into_bytes(),
+            },
+        )
+        .unwrap();
+    collection
+        .set_draft_feed_move(feed, host, "album.xml", None)
+        .unwrap();
+    server.put_object("feeds/song.mp3", b"music");
+
+    let bytes = std::fs::read(media_path("tagged.mp3")).unwrap();
+    let url = replacement_upload(&app, host.0, "song.mp3", bytes.clone()).await;
+    let (status, plan) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    assert_eq!(status, StatusCode::OK, "{plan}");
+    assert_eq!(plan["feeds"][0]["id"], feed.0);
+    assert_eq!(plan["feeds"][0]["writable"], true);
+    let (status, result) = call(
+        &app,
+        "POST",
+        &format!("{url}/finish"),
+        Some(json!({"stamp": plan["stamp"], "feeds": [feed.0]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{result}");
+    assert_eq!(result["feeds"][0]["id"], feed.0);
+    let (model, _) = studio_core::pipeline::draft_model(&collection, feed).unwrap();
+    let length = model.items[0]
+        .value
+        .enclosure
+        .as_ref()
+        .unwrap()
+        .length
+        .as_deref();
+    assert_eq!(length, Some(bytes.len().to_string().as_str()));
+}
+
+#[tokio::test]
+async fn replacement_retry_reports_a_dirty_draft_with_unchanged_bytes() {
+    let (app, host, feed) = layout_app();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let feed = FeedId(feed);
+    let bytes = std::fs::read(media_path("tagged.mp3")).unwrap();
+    let mut first_draft = None;
+    for _ in 0..2 {
+        let url = replacement_upload(&app, host, "Songs/Album/Song.mp3", bytes.clone()).await;
+        let confirmation = replacement_confirmation(&app, &url).await;
+        let (status, result) =
+            call(&app, "POST", &format!("{url}/finish"), Some(confirmation)).await;
+        assert_eq!(status, StatusCode::CREATED, "{result}");
+        assert_eq!(result["feeds"][0]["id"], feed.0);
+        let draft = collection.draft(feed).unwrap().unwrap();
+        assert_ne!(draft.base_xml, draft.draft_xml);
+        if let Some(first) = &first_draft {
+            assert_eq!(first, &draft);
+        }
+        first_draft = Some(draft);
+    }
+}
+
+#[tokio::test]
+async fn replacement_refuses_a_pending_library_copy_to_a_different_host() {
+    use studio_core::collection::{Collection, DraftOperationKind};
+    let (app, host, feed) = layout_app();
+    let mut collection = Collection::open(&app.data.path().join("collection.sqlite")).unwrap();
+    let other = collection
+        .add_connector(
+            "local",
+            "Other",
+            &json!({"root": app.feeds.path()}).to_string(),
+            None,
+        )
+        .unwrap();
+    let copy_feed = collection
+        .add_feed(None, Some((other, "different.xml")))
+        .unwrap();
+    let file = collection.library_files(FeedId(feed)).unwrap()[0].id;
+    collection
+        .add_draft_operation(
+            copy_feed,
+            DraftOperationKind::Copy,
+            Some(file),
+            other,
+            "copy/song.mp3",
+        )
+        .unwrap();
+    let song = "Songs/Album/Song.mp3";
+    let url = replacement_upload(
+        &app,
+        host,
+        song,
+        std::fs::read(media_path("tagged.mp3")).unwrap(),
+    )
+    .await;
+    let (status, error) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "conflict");
+    assert_eq!(error["error"]["details"]["feeds"][0]["id"], copy_feed.0);
+    assert_eq!(
+        std::fs::read(app.feeds.path().join(song)).unwrap(),
+        b"music"
+    );
+}
+
+#[tokio::test]
+async fn replacement_start_requires_the_exact_path_and_a_file_at_most_one_gibibyte() {
+    let (app, host, _) = layout_app();
+    let start = format!("/api/v1/connectors/{host}/uploads");
+    let (status, error) = call(&app, "POST", &start, Some(json!({
+        "path": "notes.txt", "size": studio_core::connector::READ_LIMIT_BYTES + 1, "replace": true
+    }))).await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE, "{error}");
+    assert_eq!(error["error"]["code"], "too_large");
+    let (status, error) = call(
+        &app,
+        "POST",
+        &start,
+        Some(json!({
+            "path": "Notes.txt", "size": 4, "replace": true
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "file_exists");
+    assert!(
+        error["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("notes.txt")
+    );
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("notes.txt")).unwrap(),
+        b"keep"
+    );
+}
+
+#[tokio::test]
+async fn replacement_checks_known_media_types_and_enclosure_types() {
+    let (app, host, _) = layout_app();
+    let song = "Songs/Album/Song.mp3";
+    let mp3 = std::fs::read(media_path("tagged.mp3")).unwrap();
+    let song_path = app.feeds.path().join(song);
+    std::fs::write(&song_path, &mp3).unwrap();
+    let flac = std::fs::read(media_path("tagged.flac")).unwrap();
+    let url = replacement_upload(&app, host, song, flac).await;
+    let (status, error) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert_eq!(
+        error["error"]["message"],
+        "Select a file with the same media type as the file on the host."
+    );
+    assert_eq!(std::fs::read(&song_path).unwrap(), mp3);
+
+    std::fs::write(&song_path, b"music").unwrap();
+    let png = b"\x89PNG\r\n\x1a\n".to_vec();
+    let url = replacement_upload(&app, host, song, png).await;
+    let (status, error) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert_eq!(
+        error["error"]["message"],
+        "Select an audio or video file for this enclosure."
+    );
+    let wav = std::fs::read(media_path("tagged.wav")).unwrap();
+    let url = replacement_upload(&app, host, song, wav).await;
+    assert_eq!(
+        call(&app, "GET", &format!("{url}/replacement"), None)
+            .await
+            .0,
+        StatusCode::OK
+    );
+    assert_eq!(std::fs::read(&song_path).unwrap(), b"music");
+}
+
+#[tokio::test]
+async fn replacement_reports_an_incomplete_write_when_verification_fails() {
+    let (app, server, host) = replacement_s3().await;
+    server.put_object("feeds/notes.txt", b"old notes");
+    let url = replacement_upload(&app, host.0, "notes.txt", b"new notes".to_vec()).await;
+    let confirmation = replacement_confirmation(&app, &url).await;
+    server.refuse_reads_after_put();
+    let (status, error) = call(&app, "POST", &format!("{url}/finish"), Some(confirmation)).await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "{error}");
+    assert_eq!(error["error"]["code"], "replacement_incomplete");
+    assert_eq!(
+        error["error"]["message"],
+        concat!(
+            "The file host can have the new file. ",
+            "Replace the file again with the same file to complete the change."
+        )
+    );
+    assert_eq!(
+        server.object("feeds/notes.txt").as_deref(),
+        Some(b"new notes".as_slice())
+    );
+}
+
+#[tokio::test]
+async fn replacement_clears_the_file_check_and_updates_the_folder_package() {
+    let (app, host, feed) = layout_app();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let key = format!("host_checks_{host}");
+    collection
+        .set_setting(
+            &key,
+            &json!({
+                "notes.txt": true, "pending:notes.txt": true, "Songs/Album/Song.mp3": true,
+            }),
+        )
+        .unwrap();
+    let file = manual_upload::PackageFile {
+        pointer_url: None,
+        path: "notes.txt".to_owned(),
+        address: None,
+        sha256: manual_upload::sha256(b"keep"),
+        source: Some(app.feeds.path().join("notes.txt")),
+        bytes: None,
+    };
+    collection
+        .set_setting(&format!("folder_upload_{feed}"), &json!([file]))
+        .unwrap();
+    let files_path = format!("/api/v1/connectors/{host}/files");
+    let (_, files) = call(&app, "GET", &files_path, None).await;
+    assert_eq!(files["groups"][""][0]["on_site"], "Match");
+    let url = replacement_upload(&app, host, "notes.txt", b"new notes".to_vec()).await;
+    let confirmation = replacement_confirmation(&app, &url).await;
+    let (status, result) = call(&app, "POST", &format!("{url}/finish"), Some(confirmation)).await;
+    assert_eq!(status, StatusCode::CREATED, "{result}");
+    let (_, files) = call(&app, "GET", &files_path, None).await;
+    assert_ne!(files["groups"][""][0]["on_site"], "Match");
+    assert_eq!(
+        collection.setting(&key).unwrap().unwrap(),
+        json!({"Songs/Album/Song.mp3": true})
+    );
+    let package = manual_upload::saved_folder_package(&collection, FeedId(feed)).unwrap();
+    assert_eq!(package[0].sha256, manual_upload::sha256(b"new notes"));
+}
+
+#[tokio::test]
+async fn host_file_replacement_updates_two_drafts_and_keeps_the_old_library_file() {
+    let (app, host, first) = layout_app();
+    let mut collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let song = "Songs/Album/Song.mp3";
+    let first_xml = app.feeds.path().join("Songs/Album/album.xml");
+    let xml = std::fs::read_to_string(&first_xml).unwrap();
+    let second = collection
+        .add_feed(None, Some((ConnectorId(host), "second.xml")))
+        .unwrap();
+    let second_xml = xml.replace("<title>Album</title>", "<title>Second</title>");
+    std::fs::write(app.feeds.path().join("second.xml"), &second_xml).unwrap();
+    let model =
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse(&second_xml).unwrap())
+            .unwrap();
+    collection
+        .record_state(
+            second,
+            &model,
+            &manual_upload::version(second_xml.as_bytes()),
+        )
+        .unwrap();
+    collection
+        .save_draft(
+            second,
+            &studio_core::collection::DraftRow {
+                base_version: Some(manual_upload::version(second_xml.as_bytes())),
+                base_xml: second_xml.as_bytes().to_vec(),
+                draft_xml: second_xml.into_bytes(),
+            },
+        )
+        .unwrap();
+
+    let folder = app.data.path().join("library/album");
+    let old_hash = manual_upload::sha256(b"music");
+    std::fs::write(folder.join("Other.mp3"), b"music").unwrap();
+    collection
+        .add_library_file(
+            FeedId(first),
+            "Other.mp3",
+            5,
+            Some(&old_hash),
+            "audio/mpeg",
+            true,
+            None,
+            None,
+        )
+        .unwrap();
+
+    let bytes = std::fs::read(media_path("tagged.mp3")).unwrap();
+    let url = replacement_upload(&app, host, song, bytes.clone()).await;
+    let (status, plan) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    assert_eq!(status, StatusCode::OK, "{plan}");
+    assert_eq!(plan["old"]["size"], 5);
+    assert_eq!(plan["new"]["size"], bytes.len());
+    assert!(plan["new"]["duration"].is_string());
+    assert_eq!(plan["feeds"].as_array().unwrap().len(), 2);
+    let (status, result) = call(
+        &app,
+        "POST",
+        &format!("{url}/finish"),
+        Some(json!({"stamp": plan["stamp"], "feeds": [first, second.0]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{result}");
+    assert_eq!(result["feeds"].as_array().unwrap().len(), 2);
+    assert_eq!(std::fs::read(app.feeds.path().join(song)).unwrap(), bytes);
+    assert_eq!(std::fs::read_to_string(first_xml).unwrap(), xml);
+    for id in [FeedId(first), second] {
+        let (draft, _) = studio_core::pipeline::draft_model(&collection, id).unwrap();
+        let item = &draft.items[0].value;
+        assert_eq!(item.guid.as_deref(), Some("t-1"));
+        assert_eq!(item.title.as_deref(), Some("Song"));
+        let enclosure = item.enclosure.as_ref().unwrap();
+        assert_eq!(
+            enclosure.url.as_deref(),
+            Some("pending:Songs/Album/Song.mp3")
+        );
+        assert_eq!(
+            enclosure.length.as_deref(),
+            Some(bytes.len().to_string().as_str())
+        );
+        assert_eq!(enclosure.media_type.as_deref(), Some("audio/mpeg"));
+        assert_eq!(
+            item.duration_seconds,
+            studio_core::duration::parse_duration(plan["new"]["duration"].as_str().unwrap())
+        );
+    }
+    let hash_name = studio_core::inventory::hash_name("Song.mp3", &old_hash);
+    assert_eq!(std::fs::read(folder.join("Other.mp3")).unwrap(), b"music");
+    assert_eq!(std::fs::read(folder.join(hash_name)).unwrap(), b"music");
+    assert_eq!(std::fs::read(folder.join("Song.mp3")).unwrap(), bytes);
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{first}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert!(!diff.to_string().contains("\"kind\":\"upload\""), "{diff}");
+}
+
+#[tokio::test]
+async fn host_file_replacement_requires_current_confirmation_and_keeps_unused_files_out_of_drafts()
+{
+    let (app, host, feed) = layout_app();
+    let url = replacement_upload(&app, host, "notes.txt", b"new notes".to_vec()).await;
+    let finish = format!("{url}/finish");
+    let (status, plan) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    assert_eq!(status, StatusCode::OK, "{plan}");
+    assert_eq!(plan["feeds"], json!([]));
+    for (confirmation, code) in [
+        (None, "confirmation_required"),
+        (
+            Some(json!({"stamp": plan["stamp"], "feeds": [feed]})),
+            "stale_revision",
+        ),
+        (
+            Some(json!({"stamp": "earlier", "feeds": []})),
+            "stale_revision",
+        ),
+    ] {
+        let (status, error) = call(&app, "POST", &finish, confirmation).await;
+        assert_eq!(status, StatusCode::CONFLICT, "{error}");
+        assert_eq!(error["error"]["code"], code);
+        assert_eq!(
+            std::fs::read(app.feeds.path().join("notes.txt")).unwrap(),
+            b"keep"
+        );
+    }
+    std::fs::write(app.feeds.path().join("notes.txt"), b"outside edit").unwrap();
+    let (status, error) = call(
+        &app,
+        "POST",
+        &finish,
+        Some(json!({"stamp": plan["stamp"], "feeds": []})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "stale_revision");
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("notes.txt")).unwrap(),
+        b"outside edit"
+    );
+    let (_, plan) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    let (status, result) = call(
+        &app,
+        "POST",
+        &finish,
+        Some(json!({"stamp": plan["stamp"], "feeds": []})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{result}");
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("notes.txt")).unwrap(),
+        b"new notes"
+    );
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert!(collection.draft(FeedId(feed)).unwrap().is_none());
+}
+
+#[tokio::test]
+async fn host_file_replacement_refusals_keep_the_bytes_and_drafts() {
+    use studio_core::collection::DraftOperationKind;
+
+    let (app, host, feed) = layout_app();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = ConnectorId(host);
+    let feed = FeedId(feed);
+    let song = "Songs/Album/Song.mp3";
+    let xml = "Songs/Album/album.xml";
+    let old_xml = std::fs::read(app.feeds.path().join(xml)).unwrap();
+    let audio = std::fs::read(media_path("tagged.mp3")).unwrap();
+
+    for (file, bytes, code) in [
+        (xml, b"wrong".to_vec(), "feed_file_move_refused"),
+        (song, b"wrong".to_vec(), "invalid_change_set"),
+    ] {
+        let url = replacement_upload(&app, host.0, file, bytes).await;
+        let (_, result) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+        assert_eq!(result["error"]["code"], code, "{result}");
+    }
+
+    let url = replacement_upload(&app, host.0, song, audio).await;
+    let (_, plan) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    let body = json!({"stamp": plan["stamp"], "feeds": [feed.0]});
+    let file = collection.library_files(feed).unwrap()[0].id;
+    let operation = collection
+        .add_draft_operation(feed, DraftOperationKind::Copy, Some(file), host, song)
+        .unwrap();
+    let (_, result) = call(&app, "POST", &format!("{url}/finish"), Some(body.clone())).await;
+    assert_eq!(result["error"]["code"], "conflict", "{result}");
+    assert_eq!(result["error"]["details"]["feeds"][0]["id"], feed.0);
+    collection.remove_draft_operation(feed, operation).unwrap();
+
+    std::fs::remove_file(app.feeds.path().join(xml)).unwrap();
+    let (status, result) = call(&app, "POST", &format!("{url}/finish"), Some(body.clone())).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{result}");
+    assert_eq!(result["error"]["code"], "file_missing");
+    assert!(collection.draft(feed).unwrap().is_none());
+    std::fs::write(app.feeds.path().join(xml), &old_xml).unwrap();
+
+    let local_song = app.data.path().join("library/album/Song.mp3");
+    std::fs::remove_file(&local_song).unwrap();
+    std::fs::create_dir(&local_song).unwrap();
+    let (_, error) = call(&app, "POST", &format!("{url}/finish"), Some(body)).await;
+    assert_eq!(
+        error["error"]["message"],
+        "Studio could not prepare or save a local file for the replacement."
+    );
+    std::fs::remove_dir(&local_song).unwrap();
+    std::fs::write(&local_song, b"music").unwrap();
+
+    collection
+        .add_old_copy(feed, host, song, Some(host), 0, 7)
+        .unwrap();
+    let (_, result) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    assert_eq!(result["error"]["code"], "file_in_use", "{result}");
+    assert_eq!(
+        std::fs::read(app.feeds.path().join(song)).unwrap(),
+        b"music"
+    );
+    assert_eq!(std::fs::read(app.feeds.path().join(xml)).unwrap(), old_xml);
+    assert!(collection.draft(feed).unwrap().is_none());
+}
+
+#[tokio::test]
+async fn host_file_replacement_uses_the_nsite_signing_plan() {
+    use studio_core::connector::NsiteHost;
+    use studio_core::nostr_events::{Signing, parse_secret_key};
+    let servers = nsite_servers();
+    let app = app();
+    let host = added_nsite(&app, &servers).await;
+    let config = json!({
+        "public_key": nostr_public_hex(), "d": "album", "relays": servers.relay_urls(),
+        "servers": [servers.blossom.url()], "signing": "vault",
+    });
+    let secret = json!({"secret_key": NOSTR_SECRET_HEX}).to_string();
+    let seed = NsiteHost::from_config(
+        &config.to_string(),
+        Some(secret.as_bytes()),
+        Signing::default(),
+    )
+    .unwrap();
+    seed.write("notes.txt", b"old notes", &Expected::Absent)
+        .unwrap();
+    seed.finish().unwrap();
+
+    let url = replacement_upload(&app, host, "notes.txt", b"new notes".to_vec()).await;
+    let (status, plan) = call(&app, "GET", &format!("{url}/replacement"), None).await;
+    assert_eq!(status, StatusCode::OK, "{plan}");
+    let finish = format!("{url}/finish");
+    let mut body = json!({"stamp": plan["stamp"], "feeds": [], "plan_time": plan["plan_time"]});
+    let (status, error) = call(&app, "POST", &finish, Some(body.clone())).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "signature_required");
+    let keys = parse_secret_key(NOSTR_SECRET_HEX).unwrap();
+    body["signed_events"] = json!(sign_diff_events(&keys, &plan));
+    let (status, result) = call(&app, "POST", &finish, Some(body)).await;
+    assert_eq!(status, StatusCode::CREATED, "{result}");
+    let read = NsiteHost::from_config(
+        &config.to_string(),
+        Some(secret.as_bytes()),
+        Signing::default(),
+    )
+    .unwrap();
+    assert_eq!(read.read("notes.txt").unwrap().unwrap().bytes, b"new notes");
 }

@@ -10,6 +10,8 @@ use musicindex_language::Language;
 use serde::Serialize;
 use std::collections::BTreeSet;
 
+pub mod replacement;
+
 /// The actions that a file host permits
 #[derive(Debug, Clone, Copy, Serialize)]
 #[expect(
@@ -23,6 +25,8 @@ pub struct Actions {
     pub rename_and_move: bool,
     /// The host permits a new file.
     pub add: bool,
+    /// The host permits a replacement at the same path.
+    pub replace: bool,
     /// The host permits a deletion.
     pub delete: bool,
 }
@@ -34,6 +38,7 @@ pub fn actions(kind: &str) -> Actions {
         folders: !matches!(kind, "blossom" | "manual"),
         rename_and_move: !matches!(kind, "blossom" | "manual"),
         add: kind != "manual",
+        replace: !matches!(kind, "blossom" | "manual"),
         delete: kind != "manual",
     }
 }

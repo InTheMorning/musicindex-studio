@@ -5156,6 +5156,26 @@ impl Collection {
         Ok(())
     }
 
+    pub(crate) fn update_replaced_library_file(
+        &self,
+        id: LibraryFileId,
+        size: u64,
+        media_type: &str,
+        address: &str,
+        sha256: &str,
+    ) -> Result<(), CollectionError> {
+        let size = i64::try_from(size).unwrap_or(i64::MAX);
+        self.db.execute(
+            "UPDATE library_files
+             SET size = ?2, media_type = ?3, source_url = ?4,
+                 sha256 = CASE WHEN sha256 IS NULL THEN NULL ELSE ?5 END,
+                 imported_at = ?6, removed_at = NULL
+             WHERE id = ?1",
+            params![id.0, size, media_type, address, sha256, now()],
+        )?;
+        Ok(())
+    }
+
     /// Record the stamp of a library file again, with no other change.
     /// The folder scan uses this when the modification time of a file
     /// changed and its bytes did not (ADR 0204 item 13).

@@ -46,6 +46,7 @@ flacenc = { version = "0.5", default-features = false }
 mp3lame-encoder = "0.2"
 claxon = "0.4"
 fs4 = "1.1"
+tempfile = "3"
 semver = "1.0.28"
 # testing::dead_address() holds a port with a socket that does not listen.
 socket2 = { version = "0.6", optional = true }
@@ -57,7 +58,6 @@ testing = ["dep:socket2"]
 [dev-dependencies]
 # The integration tests use the test servers.
 studio-core = { path = ".", features = ["testing"] }
-tempfile = "3"
 # The guard tests/texts.rs reads the source files as Rust tokens.
 proc-macro2 = "1"
 

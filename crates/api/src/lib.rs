@@ -705,6 +705,10 @@ fn workspace_router_with_shared(
         )
         .route("/uploads/{upload}/finish", post(uploads::finish_upload))
         .route(
+            "/uploads/{upload}/replacement",
+            get(uploads::get_replacement),
+        )
+        .route(
             "/feeds/{id}/downloads",
             get(routes::list_downloads).post(routes::start_downloads),
         )

@@ -28,8 +28,6 @@ const SINGLE_MAX: u64 = 64 * 1024 * 1024;
 const PART_SIZE: u64 = 16 * 1024 * 1024;
 /// The most parts that S3 accepts in one multipart upload.
 const MAX_PARTS: u64 = 10_000;
-/// The most bytes that `read` accepts from one object.
-const READ_LIMIT: u64 = 1024 * 1024 * 1024;
 /// The most bytes that Studio reads from a list page or an error body.
 const XML_LIMIT: u64 = 16 * 1024 * 1024;
 
@@ -655,7 +653,7 @@ impl Connector for S3Bucket {
         let bytes = response
             .body_mut()
             .with_config()
-            .limit(READ_LIMIT)
+            .limit(super::READ_LIMIT_BYTES)
             .read_to_vec()
             .map_err(|e| read_error(path, &e))?;
         Ok(Some(FileRead {

@@ -456,10 +456,13 @@ fn file_matches(
 pub fn hash_name(path: &str, sha256: &str) -> String {
     let short = &sha256[..sha256.len().min(8)];
     let (parent, file) = path.rsplit_once('/').map_or(("", path), |(p, f)| (p, f));
-    let named = match file.rsplit_once('.') {
-        Some((stem, extension)) => format!("{stem}.{short}.{extension}"),
-        None => format!("{file}.{short}"),
-    };
+    let (stem, suffix) = file.rsplit_once('.').map_or_else(
+        || (file, format!(".{short}")),
+        |(stem, extension)| (stem, format!(".{short}.{extension}")),
+    );
+    let suffix = &suffix[..suffix.floor_char_boundary(255)];
+    let stem = &stem[..stem.floor_char_boundary(255 - suffix.len())];
+    let named = format!("{stem}{suffix}");
     if parent.is_empty() {
         named
     } else {
@@ -1296,6 +1299,19 @@ mod tests {
             .unwrap();
         let feed = collection.feed(feed_id).unwrap();
         assert_eq!(host_of(&feed), Some(files_connector));
+    }
+
+    #[test]
+    fn hash_name_limits_the_file_name_to_255_bytes_at_a_character_boundary() {
+        let sha = "1234567890abcdef";
+        assert_eq!(hash_name("album/song.mp3", sha), "album/song.12345678.mp3");
+        let stem = "é".repeat(125);
+        let path = format!("album/{stem}.mp3");
+        assert_eq!(
+            hash_name(&path, sha),
+            format!("album/{}.12345678.mp3", "é".repeat(121)),
+        );
+        assert_eq!(hash_name(&"a".repeat(255), sha).len(), 255);
     }
 
     #[test]

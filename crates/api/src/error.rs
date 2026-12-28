@@ -325,7 +325,8 @@ impl From<PipelineError> for ApiError {
         if matches!(
             error.kind(),
             PipelineErrorKind::FileInUse | PipelineErrorKind::FeedFileMoveRefused
-        ) {
+        ) || (error.kind() == PipelineErrorKind::Conflict && !error.file_users().is_empty())
+        {
             let (status, code) = pipeline_status(error.kind());
             return Self::new(status, code, error.message())
                 .with_details(json!({ "feeds": error.file_users() }));
@@ -401,6 +402,9 @@ fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
             (StatusCode::BAD_GATEWAY, "public_address_status")
         }
         PipelineErrorKind::NotVerified => (StatusCode::BAD_GATEWAY, "write_not_verified"),
+        PipelineErrorKind::ReplacementIncomplete => {
+            (StatusCode::BAD_GATEWAY, "replacement_incomplete")
+        }
         PipelineErrorKind::VaultLocked => (StatusCode::LOCKED, "vault_locked"),
         PipelineErrorKind::HostKeyMissing => (StatusCode::CONFLICT, "host_key_missing"),
         // ADR 0204 item 12: a copy waits for the download of its file.

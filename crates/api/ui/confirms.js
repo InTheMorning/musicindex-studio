@@ -22,6 +22,25 @@ export const CONFIRMS = {
     ...destructive(t('confirms-delete-these-files'), t('confirms-studio-deletes-these-files-from'), t('confirms-delete-the-files')),
     files: [...paths],
   }),
+  replaceHostFile: (name, plan) => ({
+    ...destructive(t('confirms-replace-host-file', { name }),
+      t('confirms-replace-host-no-undo'), t('confirms-replace-the-file')),
+    feeds: plan.feeds.map((feed) => feed.writable ? feed.title
+      : t('confirms-replace-host-read-only', { title: feed.title })),
+    usersLabel: plan.feeds.length ? t('confirms-replace-host-users', { count: plan.feeds.length }) : null,
+    notes: plan.feeds.length ? [
+      t('confirms-replace-host-same-address'), t('confirms-replace-host-apps'),
+    ] : [],
+    facts: [[t('confirms-replace-host-old'), plan.old], [t('confirms-replace-host-new'), plan.new]]
+      .map(([heading, facts]) => ({
+        heading,
+        values: [
+          [t('app-size'), t('app-file-size-bytes', { size: facts.size })],
+          facts.media_type && [t('app-type'), facts.media_type],
+          facts.duration && [t('app-duration'), facts.duration],
+        ].filter(Boolean),
+      })),
+  }),
   deleteOldFilesNow: (count, host) => destructive(
     t('confirms-delete-the-old-files-before', { count }),
     t('confirms-an-app-that-still-uses', { host: String(host) }),

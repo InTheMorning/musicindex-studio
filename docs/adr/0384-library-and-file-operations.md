@@ -330,7 +330,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 111. For a feed write, each upload, copy, replacement, redirect, pointer file write and deletion requires a diff that the user saw. A feed grant of the user can authorize the change without this diff review. See [ADR 0364](0364-connected-apps-and-grants.md) item 48. Item 141 gives standalone file actions.
 
-112. Studio does not overwrite a hosted file. For an audio replacement at the same address, see [ADR 0371](0371-tracks-audio-files-and-dates.md) items 36 to 40 and 44.
+112. Studio overwrites a hosted media file in two cases only. One is an audio replacement at the same address. See [ADR 0371](0371-tracks-audio-files-and-dates.md) items 36 to 40 and 44. The other is a confirmed replacement in the Files sheet (items 150 to 157).
 
 113. Studio does not delete a file on a host while a feed of the library refers to its address.
 114. The library XML and the published feed file have the same bytes after each write.
@@ -393,8 +393,8 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 136. **Show All Files…** opens "Files · {host}". The filter is "Show". The columns are File, Size, "Used by" and "On the site". See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 40, 41 and 66 for the filters and the list route.
 137. The folder tree starts at the folder of the public address of the file host. The tree is on the left. The right side shows the files of the selected folder. At 390 px, a path line and a menu of the subfolders go above the file list. See musicindex ADR 0065.
-138. **Add Files…** lets the user select one or more files and uploads each file to the selected folder. An existing file at the path causes a refusal. **New Folder…** asks for a name and adds a child folder to the tree.
-139. Each file row and each folder below the root has a **⋯** menu, subject to items 146 and 147. A file menu has "Rename…", "Move to Folder…", "Download", a separator and "Delete…". A folder menu has "Rename…", a separator and "Delete…". The root has no menu.
+138. **Add Files…** lets the user select one or more files and uploads each file to the selected folder. An existing file at the path starts the replacement of items 150 to 157. A file host that permits no replacement refuses the file. **New Folder…** asks for a name and adds a child folder to the tree.
+139. Each file row and each folder below the root has a **⋯** menu, subject to items 146 and 147. A file menu has "Rename…", "Move to Folder…", "Replace…", "Download", a separator and "Delete…". A folder menu has "Rename…", a separator and "Delete…". The root has no menu.
 
      A drag from a file row to a folder moves the file. "Move to Folder…" opens a sheet with the folder tree. The user can do the same move from the keyboard. See [ADR 0374](0374-interface-components.md) item 5.
 140. "Download" requests a media ticket with `POST /api/v1/connectors/{id}/files/download` and `{"path": ...}`. The ticket holds the host ID and relative path, with no address. `GET /media/download?ticket=` gives the bytes. See [ADR 0372](0372-artwork-and-file-fields.md) item 51 for media tickets.
@@ -411,7 +411,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
      The Files sheet refuses a delete, rename or move of an old copy that `old_copies` holds. The error is `file_in_use`. The answer names each affected feed.
 
 145. A new empty folder exists only in the sheet until it closes. The folder stays when a file goes into it. An S3 or R2 bucket has no empty folder. Studio gives the same folder behavior on each host with a folder tree.
-146. A Blossom host has no folder tree, "Rename…" or "Move to Folder…". It has **Add Files…** and "Delete…". An nsite host has paths and supports the tree and file actions.
+146. A Blossom host has no folder tree, "Rename…" or "Move to Folder…". It has **Add Files…** and "Delete…". It has no "Replace…", because the address comes from the bytes. An nsite host has paths and supports the tree and file actions.
 147. A `manual` file host has the list and no actions. The user uploads its files. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 3 to 5, 7, 8 and 13.
 148. Music Index gives no file addresses. Thus Studio shows a Warning in Review when Music Index has the feed and the last hosted version names the old address of a renamed or moved file. It says "Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed." The Warning shows the old address under "Old address:". The rename or move can continue. See [ADR 0370](0370-changes-from-outside-and-merges.md) item 10 for the index read.
 149. For a folder move, Studio checks each new copy before it deletes the earlier copies. If a folder move fails after Studio deletes some files, the answer gives only the error. Read the file list again to see which files are on the host.
@@ -420,12 +420,37 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
      Before Studio changes a draft, it holds the workspace lock and makes the move plan again. If the plan changed, the API gives 409 `stale_revision`. The message is "The file references changed. Read the file list again."
 
+### The Replacement Of A File In The Files Sheet
+
+150. "Replace…" in the menu of a file replaces the file at its address. **Add Files…** with the name of an existing file does the same. A file that a feed uses can be replaced. The new file must have the same extension and the same media type as the old file, when Studio can read the types. Its maximum size is 1 GiB, because Studio reads the file again after the write. The path must have the exact letter case of the file on the host.
+151. Studio first receives the new file in its staging folder and changes nothing on the file host. Then the sheet "Replace {file}?" shows these facts:
+     - the title of each feed that uses the file
+     - the size, type and duration of the old file and of the new file, when Studio can read them
+     - "Each feed gets the new file at the same address."
+     - "Apps can play the old file for some time."
+     - "This has no undo."
+
+     A file that no feed uses gets the sheet without the two sentences about feeds and apps. **Cancel** deletes the staged file. **Replace the File** starts the replacement.
+152. The file changes immediately after the confirmation, and not with a feed write. The confirmation is the authority for this file action (item 111). It covers no feed change.
+153. Directly before the write, Studio makes the plan again. A changed file stamp or a changed list of feeds gives 409 `stale_revision`, and Studio changes nothing. The write takes `Expected::Version` with the version of the old file, with the guarantee of each connector in [ADR 0365](0365-file-host-connectors.md) items 11, 28, 36 and 52. A local folder and SFTP have a short interval between the check and the rename, as for each other write. Studio then reads the file and compares its SHA-256 with the new file. If an error occurs after the start of the write, the message says that the file host can have the new file, and that the user must replace the file again. The same replacement is safe to do again, and it completes the drafts and the library.
+154. After the check, each feed that uses the file gets the new length and media type in its draft, and the new duration for the main audio file of a track. The GUID, the title, the address and each other value stay. The undo history of each changed draft clears ([ADR 0375](0375-undo-and-changed-fields.md) item 8). After the write, Studio finds the feeds again. A feed that started to use the file during the write also gets the new facts. A draft that the user discarded during the write starts again from the hosted feed, and the discarded edits do not come back. The user then writes each feed through Review. Until then, the published feed gives the old size and duration.
+
+     Studio reads or starts each necessary draft before it changes the file host. If that fails, the file host keeps the old file. A feed that Studio cannot write gets no draft, and the sheet says so before the confirmation.
+155. When the library holds the old file, the new file takes its name in the release folder. The old file stays in the release folder with its hash name (item 32), and the Files page shows it as a file that no feed uses. A subsequent write thus does not put the old file back. If the library file changed during the replacement, Studio keeps that changed file with the hash name.
+156. Studio refuses the replacement of these files:
+     - Feed XML, with `feed_file_move_refused`. A feed changes only through Review.
+     - An old copy that `old_copies` holds, with `file_in_use`.
+     - A file for which a draft has a pending upload, move, copy, deletion or audio replacement, with `conflict`. A pending copy of the library file to a different host also counts. A download of the library file that is not complete also counts. The answer names each feed.
+     - A file that a feed uses, when Studio cannot read the facts of the new file.
+157. Studio converts no file in the Files sheet. Thus a WAV file cannot replace an MP3 file here. **Replace the Audio File…** on the track converts it.
+
 ## Rejected Options
 
 - Put the desktop library in Studio’s data folder. The user must see the library folder and make backups of it.
 - Download all files before the editor opens. The user can skip downloads, and a large feed can need minutes to download.
 - Store library paths in the feed XML and build another file for publication. This gives different bytes in the library and on the host.
-- Replace each changed file at the same address. An app or CDN can keep earlier bytes and use them with a different feed length.
+- Replace each changed file at the same address. An app or CDN can keep earlier bytes and use them with a different feed length. The user can select this for one file after a warning (item 151).
+- Replace a used file only with the next write of a feed. With two feeds, the first write changes the file for both. Operator choice, 2026-12-28.
 - Keep a pending files store beside the library. Each import then has two copies and two records.
 - Delete with no inventory stamp. A different program can change the file after the scan.
 - Upload to a staging path before Review. This writes to the host before the user sees the diff.
@@ -479,7 +504,7 @@ Mechanical checks:
 - `crates/api/src/tests/import_names.rs` checks track, cover, other image, track image and transcript names. It checks typed names, collisions and the original path for a restored file. `crates/api/ui-tests/upload.test.mjs` checks image selection and the division of the name from the extension.
 - `crates/core/src/feed_reads.rs` checks that only 404 and 410 give missing file facts. `crates/api/src/tests/feed_check.rs` checks the finding, the draft copy repair and the Notice and Warning in the diff. It checks that a planned upload for the missing file gives a Notice and no repair in Feed check. The Notice says "Studio uploads it with the next write." `crates/core/tests/pipeline.rs` checks that the write can continue with missing library bytes.
 - `crates/core/tests/pipeline.rs` checks the address move, its cancellation and the old copy. It checks the Warning with a simulated Music Index entry for the feed GUID and the earlier address in the draft base. `crates/api/ui-tests/fileaddress.test.mjs` checks the field match, the question, the Warning and the line for a planned move.
-- `crates/core/src/host_files.rs` checks a rename with and without feed use, a failed check, and the refusal to delete a used file. It checks the refusal to rename a folder with feed XML. `crates/api/src/tests/host_layout.rs` checks ticket download bytes and file name.
+- `crates/core/src/host_files.rs` checks a rename with and without feed use, a failed check, and the refusal to delete a used file. It checks the refusal to rename a folder with feed XML. It checks the replacement plan, its refusals, the draft facts and the library names (items 150 to 157). `crates/api/src/tests/host_layout.rs` checks ticket download bytes and file name.
 - `crates/api/ui-tests/hostcard.test.mjs` checks the tree, filters, narrow path line, file and folder menus, rename and move paths, and delete confirmation list. `crates/api/ui-tests/assets.test.mjs` checks the asset states, notices, settings rows and availability of "Download to This Device".
 - `crates/api/ui-tests/confirms.test.mjs` checks the destructive confirmation entry and the position of a destructive button in its row. The restore source check finds `CONFIRMS.restoreHostedCopy` before the restore operation. The visual check below covers the dialog that `askConfirm` opens. The tests also check the confirmation condition of **Forget the File…**.
 

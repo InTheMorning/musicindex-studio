@@ -33,8 +33,6 @@ const SESSION_TIMEOUT_MS: u32 = 120_000;
 const PART: usize = 32 * 1024;
 /// The size of each request when Studio reads a file.
 const READ_CHUNK: usize = 1024 * 1024;
-/// The most bytes that `read` accepts from one file.
-const READ_LIMIT: usize = 1024 * 1024 * 1024;
 /// The OpenSSH extension that gives a durable write.
 const FSYNC: &str = "fsync@openssh.com";
 /// The OpenSSH extension that gives a link that fails when the target exists.
@@ -713,7 +711,7 @@ fn read_all(wire: &mut SftpWire, handle: &Handle) -> Result<Vec<u8>, ConnectorEr
         let part = wire.read(handle, bytes.len() as u64, READ_CHUNK)?;
         let end = part.len() < READ_CHUNK;
         bytes.extend_from_slice(&part);
-        if bytes.len() > READ_LIMIT {
+        if bytes.len() as u64 > super::READ_LIMIT_BYTES {
             return Err(ConnectorError::new(
                 ConnectorErrorKind::Io,
                 "the file is too large to read",

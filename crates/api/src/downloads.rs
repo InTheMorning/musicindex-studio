@@ -431,8 +431,9 @@ impl DownloadQueue {
 
         // Step 4: with the lock, move the bytes to their name and record them.
         let finished = {
-            let Ok(w) = workspace.lock() else {
-                return false;
+            let w = match workspace.lock() {
+                Ok(w) if !stop.load(Ordering::Relaxed) => w,
+                _ => return false,
             };
             w.collection
                 .library_file(file)

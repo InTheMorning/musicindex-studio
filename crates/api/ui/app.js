@@ -33,7 +33,7 @@ import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep,
 import { conflictNotice } from './conflict.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
-import { hostCardModel, hostLinkNotice, hostTestModel, layoutOptions, layoutPatternOf, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
+import { hostCardModel, hostLinkNotice, hostTestModel, layoutOptions, layoutPatternOf, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace, hostFileUploadErrorTitle, refreshHostFileChanges } from './hostcard.js';
 import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields, sftpLoginOptions } from './hoststeps.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, suggestedHostAddress, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
@@ -4094,6 +4094,8 @@ function HostFileActionSheet({ action, tree, folder, busyParent, onSubmit, onClo
 function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
   const ref = useSheet(open);
   const input = useRef(null);
+  const replacementInput = useRef(null);
+  const replacementPath = useRef(null);
   const nav = useContext(NavContext);
   const [listing, setListing] = useState(null);
   const [filter, setFilter] = useState('all');
@@ -4176,6 +4178,10 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
   const choose = (entry, path, isFolder = false) => {
     if (busy) return;
     if (entry.id === 'delete') remove(path, isFolder);
+    else if (entry.id === 'replace') {
+      replacementPath.current = path;
+      replacementInput.current.click();
+    }
     else if (entry.id === 'download') run(async () => {
       setProgress(t('app-preparing-the-download'));
       try {
@@ -4190,26 +4196,67 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
     if (!items.length || isFolder && !path) return null;
     return html`<span onClick=${(event) => event.stopPropagation()} onKeyDown=${(event) => event.stopPropagation()}>
       <${MenuControl} buttonLabel=${t('app-more')} buttonContent=${html`<${Icon} name="ellipsis" />`} buttonClassName="icon-button" accessibleName=${t('app-more-name', { name: path.split('/').at(-1) })} menuLabel=${t('app-file-actions')}
-        items=${items} Icon=${Icon} chevron=${false} disabled=${busy} onSelect=${(entry) => choose(entry, path, isFolder)} />
+        items=${items} Icon=${Icon} chevron=${false} revealInScroll=${true} disabled=${busy} onSelect=${(entry) => choose(entry, path, isFolder)} />
     </span>`;
   };
-  const upload = (files) => run(async () => {
+  const upload = (files, target = null) => run(async () => {
     setUploadErrors([]);
+    setNotice(null);
     try {
       for (const file of files) {
+        let replace = target !== null;
         try {
-          const path = hostNamedPath(folder, file.name);
+          const path = target || hostNamedPath(folder, file.name);
           if (!path) throw pageError(t('app-type-a-name-without-a'));
           setProgress(t('app-uploading-name', { name: file.name }));
+          const start = () => api(`/connectors/${connector.id}/uploads`, {
+            method: 'POST', body: { path, name: file.name, size: file.size, replace },
+          });
+          const cancel = (id) => api(`/uploads/${id}`, { method: 'DELETE' });
           const id = await sendParts(file, {
-            start: () => api(`/connectors/${connector.id}/uploads`, { method: 'POST', body: { path, size: file.size } }),
+            start: () => start().catch((error) => {
+              if (error.code !== 'file_exists' || replace || !actions.replace) throw error;
+              replace = true;
+              return start();
+            }),
             part: (id, n, body) => api(`/uploads/${id}/parts/${n}`, { method: 'PUT', body }),
-            cancel: (id) => api(`/uploads/${id}`, { method: 'DELETE' }),
+            cancel,
           }, (bytes) => setProgress(t('app-uploading-name-bytes', { name: file.name, bytes, size: file.size })));
-          try { await finishPartUpload(id); }
-          catch (error) { await api(`/uploads/${id}`, { method: 'DELETE' }).catch(() => {}); throw error; }
+          try {
+            if (!replace) {
+              await finishPartUpload(id);
+              continue;
+            }
+            await nav?.prepareFileMove?.();
+            const plan = await api(`/uploads/${id}/replacement`);
+            setProgress('');
+            const name = path.split('/').at(-1);
+            if (!await askConfirm(CONFIRMS.replaceHostFile(name, plan))) {
+              await cancel(id);
+              continue;
+            }
+            setProgress(t('app-replacing-file-name', { name }));
+            const toSign = eventsToSign(plan);
+            const choice = await currentSignerChoice(toSign);
+            const signedEvents = await signPlanned(toSign, choice, () => {});
+            const answer = await api(`/uploads/${id}/finish`, {
+              method: 'POST', body: {
+                stamp: plan.stamp, feeds: plan.feeds.map((feed) => feed.id),
+                plan_time: plan.plan_time, signed_events: signedEvents,
+              },
+            });
+            setNotice((prior) => ({
+              replacement: true,
+              feeds: [...new Map([...(prior?.feeds || []), ...answer.feeds].map((feed) => [feed.id, feed])).values()],
+            }));
+            await nav?.fileMovesChanged?.(answer);
+          } catch (error) {
+            await cancel(id).catch(() => {});
+            throw error;
+          }
         } catch (error) {
-          setUploadErrors((now) => [...now, { name: file.name, error }]);
+          const name = target?.split('/').at(-1) ?? file.name;
+          setUploadErrors((now) => [...now, { name, replace, error }]);
         }
       }
     } finally { setProgress(''); await reload(); }
@@ -4244,12 +4291,17 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
       <div class="actions">
         ${actions.add && html`<button class="button" type="button" disabled=${busy} onClick=${() => input.current.click()}>${t('app-add-files')}</button>
           <input ref=${input} type="file" multiple hidden onChange=${(event) => { const files = [...event.target.files]; event.target.value = ''; upload(files); }} />`}
+        ${actions.replace && html`<input ref=${replacementInput} type="file" hidden onChange=${(event) => {
+          const files = [...event.target.files]; event.target.value = ''; upload(files, replacementPath.current);
+        }} />`}
         ${actions.folders && actions.add && html`<button class="button" type="button" disabled=${busy} onClick=${() => setAction({ kind: 'new' })}>${t('app-new-folder-2')}</button>`}
       </div>
       <${MoveRefusal} error=${error} onOpen=${openFeed} onOpenChanges=${openChanges} />
-      ${uploadErrors.map(({ name, error }) => html`<${ErrorNotice} error=${error} action=${t('app-studio-could-not-upload-name', { name })} />`)}
+      ${uploadErrors.map(({ name, replace, error }) => html`<${ErrorNotice} error=${error} action=${hostFileUploadErrorTitle(name, replace)} />`)}
       ${busy && (progress || !listing) && html`<p role="status">${progress || t('app-reading-the-file-list')}</p>`}
-      ${notice && html`<div class="notice" role="status"><p>${t('app-the-file-address-changes-in')}</p>
+      ${notice && html`<div class="notice" role="status"><p>${notice.replacement
+        ? (notice.feeds.length ? t('app-host-file-replaced-write-feeds') : t('app-host-file-replaced'))
+        : t('app-the-file-address-changes-in')}</p>
         ${notice.feeds.map((feed) => html`<div class="link-row"><span class="label">${feed.title}</span>
           ${!notice.change_set && html`<button class="button" type="button" onClick=${() => openFeed(feed.id)}>${t('app-open')}</button>`}</div>`)}
         ${notice.change_set && html`<button class="button" type="button" onClick=${() => openChanges(notice.change_set.id)}>${t('app-open-changes')}</button>`}</div>`}
@@ -6734,11 +6786,9 @@ function Shell({ vault, onLock, version }) {
     rootButtons: showsRootButtons(nav, narrow), toRoot, go, reloadCollection: load, addCatalogPage: setGather, catalogChanged,
     inbox, setInbox: takeInbox,
     prepareFileMove: async () => { if (draftFeedId !== null) await draft.saveFirst(); },
-    fileMovesChanged: async (answer) => {
-      await load();
-      // With no answer, the move failed, and Studio cannot tell which drafts changed.
-      if (draftFeedId !== null && (!answer || answer.feeds.some((feed) => feed.id === draftFeedId))) await draft.load(true);
-    },
+    fileMovesChanged: (answer) => refreshHostFileChanges(answer, draftFeedId, {
+      clearHistories, reloadCollection: load, reloadDraft: () => draft.load(true),
+    }),
     // A new release opens with the import sheet "Add tracks" (ADR 0224 item 7).
     addTracksNext: setPendingAddTracks, showReleaseLinkError, releaseLinkError,
     clearReleaseLinkError: () => setReleaseLinkError(null) };
@@ -8605,10 +8655,20 @@ function ConfirmHost() {
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="confirm-title" onClose=${onClose} onKeyDown=${onKeyDown}>
     <header>
-      <h2 id="confirm-title">${title}</h2>
+      <h2 id="confirm-title" data-fit-allow-break>${title}</h2>
       <button class="button quiet icon-button" type="button" aria-label=${t('app-close')} onClick=${() => ref.current.close()}>✕</button>
     </header>
-    <div class="body"><p>${text}</p>${ask.entry.files && html`<ul>${ask.entry.files.map((path) => html`<li class="mono" data-fit-allow-break>${path}</li>`)}</ul>`}</div>
+    <div class="body">
+      ${ask.entry.usersLabel && html`<p>${ask.entry.usersLabel}</p>`}
+      ${ask.entry.feeds?.length > 0 && html`<ul class="feed-list" role="list">${ask.entry.feeds.map((feed) => html`<li data-fit-allow-break>${feed}</li>`)}</ul>`}
+      ${ask.entry.facts?.map(({ heading, values }) => html`<section class="confirm-facts">
+        <h3>${heading}</h3>
+        <dl class="facts">${values.map(([label, value]) => html`<dt>${label}</dt><dd data-fit-allow-break>${value}</dd>`)}</dl>
+      </section>`)}
+      ${ask.entry.notes?.map((note) => html`<p>${note}</p>`)}
+      <p>${text}</p>
+      ${ask.entry.files && html`<ul>${ask.entry.files.map((path) => html`<li class="mono" data-fit-allow-break>${path}</li>`)}</ul>`}
+    </div>
     <footer>
       ${buttons.map((button) => html`<button class=${`button ${button.kind === 'action' ? button.role : ''}`} type="button"
         ref=${button.focus ? cancelRef : null} onClick=${() => { if (button.kind === 'action') result.current = true; ref.current.close(); }}>${button.label}</button>`)}

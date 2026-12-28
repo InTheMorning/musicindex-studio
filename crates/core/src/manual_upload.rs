@@ -2227,18 +2227,14 @@ pub fn record_folder_package(
         bytes: Some(bytes),
     });
     if temporary_base(&host).is_some() {
-        let key = format!("host_checks_{}", connector.0);
-        let mut checks = collection.setting(&key)?.unwrap_or_default();
-        if let Some(recorded) = checks.as_object_mut() {
-            // A new write requires a new check for each file it writes.
-            for file in files.iter().filter(|file| file.pointer_url.is_none()) {
-                recorded.remove(&file.path);
-                if let Some(address) = &file.address {
-                    recorded.remove(address);
-                }
-            }
-            collection.set_setting(&key, &checks)?;
-        }
+        let checks = clear_host_checks(
+            collection,
+            connector,
+            files
+                .iter()
+                .filter(|file| file.pointer_url.is_none())
+                .map(|file| (file.path.as_str(), file.address.as_deref())),
+        )?;
         let temporary = temporary_base(&host).is_some();
         for mut file in saved_folder_package(collection, feed)? {
             // The feed file is on the host now. Thus an error of this read
@@ -2281,6 +2277,35 @@ pub fn saved_folder_package(
         .map(Option::unwrap_or_default)
 }
 
+pub(crate) fn replace_folder_package_file(
+    collection: &Collection,
+    connector: ConnectorId,
+    path: &str,
+    sha256: &str,
+) -> Result<(), PipelineError> {
+    if !is_folder_upload_host(&collection.connector(connector)?) {
+        return Ok(());
+    }
+    for feed in collection
+        .feeds()?
+        .into_iter()
+        .filter(|row| row.connector_id == Some(connector))
+    {
+        let mut files = saved_folder_package(collection, feed.id)?;
+        if let Some(file) = files
+            .iter_mut()
+            .find(|file| file.pointer_url.is_none() && file.path == path)
+        {
+            sha256.clone_into(&mut file.sha256);
+            collection.set_setting(
+                &format!("folder_upload_{}", feed.id.0),
+                &serde_json::to_value(files).map_err(package_error)?,
+            )?;
+        }
+    }
+    Ok(())
+}
+
 /// The result of a public upload check.
 #[derive(Debug, Clone, Serialize)]
 pub struct CheckResult {
@@ -2307,6 +2332,25 @@ fn record_host_checks<'a>(
         recorded[path] = serde_json::json!(matches);
     }
     collection.set_setting(&key, &recorded)
+}
+
+pub(crate) fn clear_host_checks<'a>(
+    collection: &Collection,
+    connector: ConnectorId,
+    files: impl IntoIterator<Item = (&'a str, Option<&'a str>)>,
+) -> Result<serde_json::Value, CollectionError> {
+    let key = format!("host_checks_{}", connector.0);
+    let mut checks = collection.setting(&key)?.unwrap_or_default();
+    if let Some(recorded) = checks.as_object_mut() {
+        for (path, address) in files {
+            recorded.remove(path);
+            if let Some(address) = address {
+                recorded.remove(address);
+            }
+        }
+        collection.set_setting(&key, &checks)?;
+    }
+    Ok(checks)
 }
 
 /// Make sure that the session of a feed has the diff that the page shows. A

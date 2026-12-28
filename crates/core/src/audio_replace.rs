@@ -13,7 +13,7 @@ use crate::media::plain_address;
 use crate::pipeline::{self, HostOperation, OperationKind, PipelineError, PipelineErrorKind};
 use crate::text;
 
-fn extension(path: &str) -> Option<String> {
+pub(crate) fn extension(path: &str) -> Option<String> {
     Path::new(path)
         .extension()?
         .to_str()

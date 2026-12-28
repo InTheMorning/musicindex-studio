@@ -143,6 +143,8 @@ pub enum PipelineErrorKind {
     PublicAddressStatus,
     /// A written file is missing from its host or has a different size.
     NotVerified,
+    /// The host can have the new file, and the replacement needs a retry.
+    ReplacementIncomplete,
     /// A host operation of the draft waits for the download of a remote
     /// library file (ADR 0204 item 12).
     WaitingForDownload,
@@ -3259,15 +3261,24 @@ pub fn replace_model(
     collection: &Collection,
     id: FeedId,
     sent_revision: &str,
-    mut sent: Feed,
+    sent: Feed,
 ) -> Result<(Feed, String), PipelineError> {
-    let mut draft = current_draft(collection, id)?;
+    let draft = current_draft(collection, id)?;
     if revision(&draft) != sent_revision {
         return Err(PipelineError::new(
             PipelineErrorKind::StaleRevision,
             text::message("error-draft-changed", &[]),
         ));
     }
+    let (draft, feed) = prepare_model_replacement(draft, sent)?;
+    collection.save_draft(id, &draft)?;
+    Ok((feed, revision(&draft)))
+}
+
+pub(crate) fn prepare_model_replacement(
+    mut draft: DraftRow,
+    mut sent: Feed,
+) -> Result<(DraftRow, Feed), PipelineError> {
     let before_xml = draft.draft_xml.clone();
     let mut doc = Document::parse_bytes(&draft.draft_xml)?;
     let current = Feed::read(&doc)?;
@@ -3306,9 +3317,8 @@ pub fn replace_model(
     sent.write_hosted(&mut doc, hosted.as_ref())?;
     draft.draft_xml = doc.write().into_bytes();
     let draft = dated_like_base(draft, &before_xml)?;
-    collection.save_draft(id, &draft)?;
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
-    Ok((feed, revision(&draft)))
+    Ok((draft, feed))
 }
 
 /// Apply the OP3 switch to the enclosure of each track (ADR 0076 items 8
@@ -6926,9 +6936,15 @@ pub fn plan_time_for_write(
     Ok(collection
         .signing_plan(id)?
         .filter(|(kept_id, plan_time)| {
-            kept_id == approved.as_str() && now < plan_time + PLAN_LIFETIME - PLAN_WRITE_MARGIN
+            kept_id == approved.as_str() && signing_time_is_current(*plan_time, now)
         })
         .map(|(_, plan_time)| plan_time))
+}
+
+/// True if the signing plan still has time for a host write.
+#[must_use]
+pub fn signing_time_is_current(plan_time: u64, now: u64) -> bool {
+    now < plan_time.saturating_add(PLAN_LIFETIME - PLAN_WRITE_MARGIN)
 }
 
 /// Make the planned events of each host again, and check them before the

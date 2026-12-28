@@ -1441,8 +1441,9 @@ textarea:focus { background: var(--fill); }
   .host-folder-crumbs { display: flex; flex-wrap: wrap; min-width: 0; }
   .host-folder-crumbs .button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
 }
-.host-file-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--text-footnote); }
+.host-file-table { position: relative; width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--text-footnote); }
 .host-file-table th, .host-file-table td { text-align: start; vertical-align: top; padding: 8px 4px; overflow-wrap: anywhere; border-bottom: 1px solid var(--sep); }
+.host-file-table th .visually-hidden { inset-inline-start: 0; }
 .host-file-table th { color: var(--muted); font-weight: 600; }
 
 
@@ -3261,7 +3262,7 @@ span.row-preview .mark {
 .inbox-facts { margin: 0; padding-inline-start: 20px; color: var(--muted); font-size: var(--text-callout); overflow-wrap: anywhere; }
 .inbox-claim > .hint { margin: 0; }
 .inbox-effects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 12px 16px; }
-.inbox-effects h3 { margin: 0 0 4px; font-size: var(--text-callout); }
+.inbox-effects h3, .confirm-facts h3 { margin: 0 0 4px; font-size: var(--text-callout); }
 .inbox-effects p { margin: 0; font-size: var(--text-callout); overflow-wrap: anywhere; }
 @media (max-width: 759px) {
   .inbox-effects { grid-template-columns: minmax(0, 1fr); }

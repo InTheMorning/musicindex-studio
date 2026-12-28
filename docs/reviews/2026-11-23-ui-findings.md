@@ -3356,3 +3356,28 @@ A release has "Explicit" in "This release", but a track had it on the tab **More
 
 Operator choice, 2026-12-28: "Explicit" is the last field of "This track", as on a release. **More** keeps "Identity".
 [ADR 0373](../adr/0373-editor-pages-and-fields.md) items 37 and 39 own the rule.
+
+### Finding 247: Catalog Undo removes a later change of the draft
+
+Found on 2026-12-28 in the code review of task 382. Status: open.
+
+A Catalog step keeps the draft from before the step. Catalog **Undo** puts back that full draft
+([ADR 0383](../adr/0383-catalog-and-overview.md) item 99). A change of the draft after the step goes away with no message.
+The code shows this fault in `undo_catalog_step` of `crates/core/src/change_set.rs`. No walk examined it.
+
+Example: the user changes the artist page of a release in the Catalog and then replaces its audio file on the file host.
+Catalog **Undo** gives the draft the old size and duration, but the file host has the new file. After a file move, the draft
+gets the old address back.
+
+Repair: replace the file again with the same file, or correct the values in the editor.
+
+Recommendation: defect. Catalog **Undo** puts back only the values that the step changed.
+
+### Finding 248: a folder write can replace a file with the suffix .studio-tmp
+
+Found on 2026-12-28 in the code review of task 382. Status: open.
+
+The connector for a local folder writes a file to `<name>.studio-tmp` first, and then it renames that file. If the user has
+a file with that name, the write replaces it. The code is in `crates/core/src/connector/local.rs`.
+
+Recommendation: a small defect. Use a new temporary name for each write, as the replacement of a file in the library does.

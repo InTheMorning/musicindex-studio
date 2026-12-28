@@ -17,8 +17,6 @@ use crate::net::{self, NetPolicy, refused_host};
 
 /// The size of each block that `Spooled::from_reader` reads.
 const BLOCK: usize = 64 * 1024;
-/// The most bytes that `get` accepts for one blob.
-const GET_LIMIT: u64 = 1024 * 1024 * 1024;
 /// The most bytes that Studio reads from a descriptor.
 const DESCRIPTOR_LIMIT: u64 = 64 * 1024;
 
@@ -318,7 +316,7 @@ pub(crate) fn get(
     let bytes = response
         .body_mut()
         .with_config()
-        .limit(GET_LIMIT)
+        .limit(super::READ_LIMIT_BYTES)
         .read_to_vec()
         .map_err(|_| unavailable())?;
     if !sha256_hex(&[&bytes]).eq_ignore_ascii_case(sha256) {

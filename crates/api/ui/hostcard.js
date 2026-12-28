@@ -117,13 +117,26 @@ export function hostFolderFiles(groups, folder, filter = 'all', folders = true) 
 }
 
 export function hostFileMenu(actions = {}, folder = false) {
-  if (folder && !actions.folders || !actions.add && !actions.delete && !actions.rename_and_move) return [];
+  if (folder && !actions.folders || !actions.add && !actions.delete && !actions.rename_and_move && !actions.replace) return [];
   return [
     ...(actions.rename_and_move ? [{ id: 'rename', label: t('hostcard-rename') },
       ...(!folder ? [{ id: 'move', label: t('hostcard-move-to-folder') }] : [])] : []),
+    ...(!folder && actions.replace ? [{ id: 'replace', label: t('hostcard-replace') }] : []),
     ...(!folder ? [{ id: 'download', label: t('hostcard-download') }] : []),
     ...(actions.delete ? [{ separator: true }, { id: 'delete', label: t('hostcard-delete'), destructive: true }] : []),
   ].filter((item, index) => index > 0 || !item.separator);
+}
+
+export function hostFileUploadErrorTitle(name, replace) {
+  return replace ? t('app-studio-could-not-complete-replacement', { name })
+    : t('app-studio-could-not-upload-name', { name });
+}
+
+export async function refreshHostFileChanges(answer, activeFeedId, { clearHistories, reloadCollection, reloadDraft }) {
+  const ids = answer?.feeds.map((feed) => feed.id);
+  if (ids) clearHistories(ids);
+  await reloadCollection();
+  if (activeFeedId !== null && (!ids || ids.includes(activeFeedId))) await reloadDraft();
 }
 
 export function hostParentPath(path) {

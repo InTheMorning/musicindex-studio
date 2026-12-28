@@ -771,3 +771,20 @@ desktop-download-failed = The download of the file did not complete.
 # The two names that Studio gives without a question to the user.
 name-main-collection = Main collection
 name-temporary-area = Temporary area
+
+error-host-replacement-changed = The file or its feed references changed. Review the replacement again.
+error-host-replacement-local-file = Studio could not prepare or save a local file for the replacement.
+error-host-replacement-extension = Select a file with the same extension as the file on the host.
+error-host-replacement-size = A replacement file can have a maximum size of 1 GiB.
+error-host-replacement-path-case = Use the file path on the host, { $path }. Keep the same letter case.
+error-host-replacement-path-missing = The file host has no file at { $path }.
+error-host-replacement-media-type = Select a file with the same media type as the file on the host.
+error-host-replacement-enclosure-type = Select an audio or video file for this enclosure.
+error-host-replacement-feed-file = Use Review to change a feed file.
+error-host-replacement-pending = Check the pending file operations for this file in { $title }.
+error-host-replacement-facts = Studio cannot read the new file facts. Select a different file.
+error-host-replacement-incomplete = The file host can have the new file. Replace the file again with the same file to complete the change.
+error-host-replacement-confirmation = Confirm the replacement before you write the file.
+error-host-replacement-event = Studio cannot read a signed event for the replacement.
+error-host-replacement-lock = Studio could not start the replacement.
+error-host-replacement-running = Wait until Studio completes the replacement.

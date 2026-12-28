@@ -70,6 +70,7 @@ The folder `docs/plans/` also keeps each answered research request.
 - [Studio v1 task 381: The credit roles and two stored names show in the language of the reader](tasks/studio-v1-task-381-the-credit-roles-and-two-stored-names-show-in-the-language-of-the-reader.md)
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
+- [Studio v1 task 382: Replace a file on a file host](tasks/studio-v1-task-382-replace-a-file-on-a-file-host.md)
 
 The folder `docs/tasks/` also holds each built task that has an open check. The [operator human checks](runbooks/operator-human-checks.md) name them. A task with no open point has no file, and Git keeps its history.
 

@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -200,6 +201,14 @@ struct Shared {
     bucket: String,
     state: Mutex<State>,
     stop: AtomicBool,
+    put_pause: Mutex<Option<PutPause>>,
+}
+
+#[derive(Debug)]
+struct PutPause {
+    path: String,
+    reached: Sender<()>,
+    resume: Receiver<()>,
 }
 
 /// An S3 server on a loopback port for one bucket. It stops when it is
@@ -224,6 +233,7 @@ impl FakeS3 {
             bucket: bucket.to_owned(),
             state: Mutex::new(State::default()),
             stop: AtomicBool::new(false),
+            put_pause: Mutex::new(None),
         });
         let accept = Arc::clone(&shared);
         thread::spawn(move || {
@@ -258,6 +268,22 @@ impl FakeS3 {
     /// Refuse object reads after the next PUT that completes.
     pub fn refuse_reads_after_put(&self) {
         self.with(|state| state.read_failure = ReadFailure::AfterPut);
+    }
+
+    /// Pause the response after the next successful PUT of `key`.
+    ///
+    /// # Panics
+    /// Panics when the pause lock is poisoned.
+    #[must_use]
+    pub fn pause_after_put(&self, key: &str) -> (Receiver<()>, Sender<()>) {
+        let (reached, wait) = mpsc::channel();
+        let (resume, resumed) = mpsc::channel();
+        *self.shared.put_pause.lock().expect("the pause") = Some(PutPause {
+            path: format!("/{}/{key}", self.shared.bucket),
+            reached,
+            resume: resumed,
+        });
+        (wait, resume)
     }
 
     /// When true, DELETE ignores `If-Match`, as R2 possibly does.
@@ -463,6 +489,22 @@ fn serve(shared: &Shared, mut stream: TcpStream) {
         let mut state = shared.state.lock().expect("the state");
         route(&shared.bucket, &mut state, &request)
     };
+    if request.method == "PUT" && reply.status == 200 {
+        let pause = {
+            let mut pause = shared.put_pause.lock().expect("the pause");
+            if pause.as_ref().is_some_and(|item| item.path == request.path) {
+                pause.take()
+            } else {
+                None
+            }
+        };
+        if let Some(pause) = pause {
+            let _ = pause.reached.send(());
+            let _ = pause
+                .resume
+                .recv_timeout(std::time::Duration::from_secs(10));
+        }
+    }
     let mut head = format!("HTTP/1.1 {} X\r\n", reply.status);
     for (name, value) in &reply.headers {
         let _ = write!(head, "{name}: {value}\r\n");

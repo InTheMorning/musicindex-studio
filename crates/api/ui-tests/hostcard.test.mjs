@@ -1,9 +1,43 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hostCardModel, hostLinkNotice, hostTestModel, hostFileGroups, layoutOptions, foundListPlace } from '../ui/hostcard.js';
+import { hostCardModel, hostLinkNotice, hostTestModel, hostFileGroups, layoutOptions, foundListPlace, hostFileUploadErrorTitle, refreshHostFileChanges } from '../ui/hostcard.js';
 import { hostPickerGroups } from '../ui/hostpicker.js';
+import { noticeParts } from '../ui/errors.js';
+import { clearHistories, makeHistory } from '../ui/undohistory.js';
 
 const connector = (kind, config = {}, more = {}) => ({ id: 1, name: 'Files', kind, config: JSON.stringify(config), ...more });
+
+test('replacement errors show the host file name and the instruction to repeat the replacement', () => {
+  const text = 'The file host can have the new file. Replace the file again with the same file to complete the change.';
+  const title = hostFileUploadErrorTitle('Song.mp3', true);
+  assert.equal(title, 'Studio could not complete the replacement of Song.mp3');
+  assert.equal(noticeParts({ code: 'replacement_incomplete', message: text, text }, title).step, text);
+  assert.equal(hostFileUploadErrorTitle('Song.mp3', false), 'Studio could not upload Song.mp3.');
+});
+
+test('a host file change clears undo and redo for every changed draft', async () => {
+  const makeSteps = () => {
+    const history = makeHistory();
+    history.record({ length: 5 }, null, 1);
+    history.record({ length: 5 }, null, 2);
+    history.undo({ length: 5 });
+    return history;
+  };
+  const histories = new Map([1, 2, 3].map((id) => [id, makeSteps()]));
+  const calls = [];
+  await refreshHostFileChanges({ feeds: [{ id: 1 }, { id: 2 }] }, 1, {
+    clearHistories: (ids) => clearHistories(histories, ids),
+    reloadCollection: () => calls.push('collection'),
+    reloadDraft: () => calls.push('draft'),
+  });
+  assert.deepEqual(calls, ['collection', 'draft']);
+  for (const id of [1, 2]) {
+    assert.equal(histories.get(id).undo({ length: 12 }), null);
+    assert.equal(histories.get(id).redo({ length: 12 }), null);
+  }
+  assert.equal(histories.get(3).canUndo, true);
+  assert.equal(histories.get(3).canRedo, true);
+});
 
 test('the file host notice counts releases and pages', () => {
   const release = { id: 1, medium: 'music' };
@@ -197,9 +231,9 @@ test('the selected folder keeps Show filters and excludes subfolders', () => {
 });
 
 test('file and folder menus use only API actions', () => {
-  const all = { folders: true, rename_and_move: true, add: true, delete: true };
+  const all = { folders: true, rename_and_move: true, add: true, delete: true, replace: true };
   const ids = (items) => items.map((item) => item.id || 'separator');
-  assert.deepEqual(ids(hostFileMenu(all)), ['rename', 'move', 'download', 'separator', 'delete']);
+  assert.deepEqual(ids(hostFileMenu(all)), ['rename', 'move', 'replace', 'download', 'separator', 'delete']);
   assert.deepEqual(ids(hostFileMenu(all, true)), ['rename', 'separator', 'delete']);
   const blossom = { folders: false, rename_and_move: false, add: true, delete: true };
   assert.deepEqual(ids(hostFileMenu(blossom)), ['download', 'separator', 'delete']);
@@ -249,4 +283,21 @@ test('the delete confirmation lists all files and keeps its own list', () => {
   assert.equal(entry.files.length, 3);
   assert.equal(entry.role, 'destructive');
   assert.equal(entry.action, 'Delete the Files');
+});
+
+test('replacement confirmation shows the facts and the feeds', () => {
+  const plan = {
+    old: { size: 4, media_type: 'audio/mpeg', duration: '00:01' },
+    new: { size: 8, media_type: 'audio/mpeg', duration: null },
+    feeds: [{ title: 'First', writable: true }, { title: 'Second', writable: false }],
+  };
+  const entry = CONFIRMS.replaceHostFile('song.mp3', plan);
+  assert.equal(entry.action, 'Replace the File');
+  assert.equal(entry.role, 'destructive');
+  assert.deepEqual(entry.feeds, ['First', 'Second (Studio cannot write this feed)']);
+  assert.equal(entry.usersLabel, '2 feeds use this file:');
+  assert.equal(entry.facts[0].values.length, 3);
+  assert.equal(entry.facts[1].values.length, 2);
+  assert.equal(entry.notes.length, 2);
+  assert.deepEqual(CONFIRMS.replaceHostFile('song.mp3', { ...plan, feeds: [] }).notes, []);
 });

@@ -98,9 +98,11 @@ test('forget the file asks first only when Studio knows no copy and no address (
   assert.equal(editor.split("action: 'forget'").length, 2, `${owner}: keep one forget action, behind the confirmation.`);
 });
 
+const replacementPlan = { feeds: [], old: { size: 5 }, new: { size: 8 } };
+
 test('each entry gives a title, a text, an action and a role', () => {
   for (const [name, entry] of Object.entries(CONFIRMS)) {
-    const { title, text, action, role } = entry('X', 'track');
+    const { title, text, action, role } = entry('X', entry === CONFIRMS.replaceHostFile ? replacementPlan : 'track');
     assert.ok(title.endsWith('?'), `musicindex ADR 0085 R-CONFIRM-1: the title of ${name} must end with "?".`);
     assert.ok(text.length > 0, `musicindex ADR 0085 R-CONFIRM-1: ${name} needs a text.`);
     assert.ok(isTitleCase(action),
@@ -111,9 +113,10 @@ test('each entry gives a title, a text, an action and a role', () => {
 });
 
 test('a destructive confirmation shows the destructive button first and focuses the safe button', () => {
-  const entries = [
-    ...Object.values(CONFIRMS).map((make) => make === CONFIRMS.downloadFirst ? make(null) : make('item')),
-  ];
+  const entries = Object.values(CONFIRMS).map((make) => {
+    if (make === CONFIRMS.downloadFirst) return make(null);
+    return make('item', make === CONFIRMS.replaceHostFile ? replacementPlan : undefined);
+  });
   for (const entry of entries) {
     const buttons = confirmButtons(entry);
     const focused = buttons.find((button) => button.focus);

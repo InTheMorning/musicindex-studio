@@ -2013,6 +2013,157 @@ fn catalog_steps_survive_a_collection_reopen() {
     assert_eq!(catalog_drafts(&s), first);
 }
 
+/// The model of the draft of `feed`.
+fn draft_feed(s: &CatalogSetup, feed: FeedId) -> studio_core::feed::Feed {
+    let draft = s.setup.collection.draft(feed).unwrap().unwrap();
+    studio_core::feed::Feed::read(
+        &studio_core::xml::Document::parse_bytes(&draft.draft_xml).unwrap(),
+    )
+    .unwrap()
+}
+
+fn links_of(feed: &studio_core::feed::Feed) -> Vec<Option<String>> {
+    feed.publisher
+        .iter()
+        .flat_map(|publisher| &publisher.remote_items)
+        .map(|item| item.value.feed_guid.clone())
+        .collect()
+}
+
+#[test]
+fn catalog_undo_keeps_each_later_change_of_a_draft() {
+    // ADR 0383 item 99 and UI finding 247.
+    let s = catalog_setup();
+    let release = s.setup.feeds[0];
+    let links = links_of(&draft_feed(&s, release));
+    catalog_change(&s, s.labels[0], &[release]);
+    catalog_change(&s, s.labels[1], &[release]);
+    assert_ne!(links_of(&draft_feed(&s, release)), links);
+    pipeline::edit_draft(&s.setup.collection, release, |feed| {
+        feed.description = Some("Later".to_owned());
+        feed.items[0].value.title = Some("Later track".to_owned());
+    })
+    .unwrap();
+    // The last undo closes the change set. It must not put back the first draft.
+    while change_set::undo_catalog_step(&s.setup.collection)
+        .unwrap()
+        .is_some()
+    {}
+    let feed = draft_feed(&s, release);
+    assert_eq!(links_of(&feed), links);
+    assert_eq!(
+        feed.description.as_deref(),
+        Some("Later"),
+        "ADR 0383 item 99: Undo puts back only the values that the step changed. See `pipeline::undo_draft_change`."
+    );
+    assert_eq!(feed.items[0].value.title.as_deref(), Some("Later track"));
+    assert_eq!(s.setup.collection.change_set_rows().unwrap(), Vec::new());
+}
+
+#[test]
+fn catalog_undo_keeps_a_later_edit_of_a_draft_that_the_step_started() {
+    let s = setup();
+    let feed = s.feeds[0];
+    let before = [(feed, None)];
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), feed).unwrap();
+    let base = s.collection.draft(feed).unwrap().unwrap();
+    let edit = |title: Option<&str>, description: Option<&str>| {
+        pipeline::edit_draft(&s.collection, feed, |feed| {
+            if let Some(title) = title {
+                feed.title = Some(title.to_owned());
+            }
+            if let Some(description) = description {
+                feed.description = Some(description.to_owned());
+            }
+        })
+        .unwrap();
+    };
+    edit(Some("Step"), None);
+    change_set::record_page_move_change_set(&s.collection, &before, &[], &[]).unwrap();
+    edit(None, Some("Later"));
+    change_set::undo_catalog_step(&s.collection).unwrap();
+    let draft = s.collection.draft(feed).unwrap().unwrap();
+    assert_eq!(draft.base_xml, base.base_xml);
+    let read = |bytes: &[u8]| {
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse_bytes(bytes).unwrap())
+            .unwrap()
+    };
+    assert_eq!(read(&draft.draft_xml).title, read(&base.base_xml).title);
+    assert_eq!(read(&draft.draft_xml).description.as_deref(), Some("Later"));
+}
+
+#[test]
+fn catalog_undo_skips_a_draft_that_went_away_after_the_step() {
+    let s = catalog_setup();
+    let release = s.setup.feeds[0];
+    catalog_change(&s, s.labels[0], &[release]);
+    s.setup.collection.delete_draft(s.labels[0]).unwrap();
+    change_set::undo_catalog_step(&s.setup.collection).unwrap();
+    assert!(s.setup.collection.draft(s.labels[0]).unwrap().is_none());
+    assert_eq!(links_of(&draft_feed(&s, release)).len(), 1);
+}
+
+#[test]
+fn catalog_undo_puts_back_a_link_with_its_source_element() {
+    let s = catalog_setup();
+    let release = s.setup.feeds[0];
+    let collection = &s.setup.collection;
+    catalog_change(&s, s.labels[0], &[release]);
+    let mut draft = collection.draft(release).unwrap().unwrap();
+    draft.draft_xml = String::from_utf8(draft.draft_xml)
+        .unwrap()
+        .replace("<podcast:remoteItem ", "<podcast:remoteItem note=\"mine\" ")
+        .into_bytes();
+    collection.save_draft(release, &draft).unwrap();
+    catalog_change(&s, s.labels[1], &[release]);
+    pipeline::edit_draft(collection, release, |feed| {
+        feed.description = Some("Later".to_owned());
+    })
+    .unwrap();
+    change_set::undo_catalog_step(collection).unwrap();
+    let text = String::from_utf8(collection.draft(release).unwrap().unwrap().draft_xml).unwrap();
+    assert_eq!(text.matches("note=\"mine\"").count(), 2, "{text}");
+    assert_eq!(text.matches("<podcast:remoteItem ").count(), 2, "{text}");
+    assert!(text.contains("Later"));
+}
+
+#[test]
+fn catalog_undo_keeps_a_new_version_of_the_same_hosted_file() {
+    // A merge can take a new version of the host with the same bytes.
+    let s = catalog_setup();
+    let release = s.setup.feeds[0];
+    let collection = &s.setup.collection;
+    let before = collection.draft(release).unwrap().unwrap();
+    catalog_change(&s, s.labels[0], &[release]);
+    let mut draft = collection.draft(release).unwrap().unwrap();
+    draft.base_version = Some(connector::Version::new("new-version"));
+    collection.save_draft(release, &draft).unwrap();
+    change_set::undo_catalog_step(collection).unwrap();
+    let after = collection.draft(release).unwrap().unwrap();
+    assert_eq!(after.draft_xml, before.draft_xml);
+    assert_eq!(after.base_version, draft.base_version);
+}
+
+#[test]
+fn catalog_undo_of_an_older_schema_puts_back_the_full_draft() {
+    let s = catalog_setup();
+    let before = catalog_drafts(&s);
+    catalog_change(&s, s.labels[0], &[s.setup.feeds[0]]);
+    pipeline::edit_draft(&s.setup.collection, s.setup.feeds[0], |feed| {
+        feed.description = Some("Later".to_owned());
+    })
+    .unwrap();
+    rusqlite::Connection::open(s.setup.dir.path().join("collection.sqlite"))
+        .unwrap()
+        .execute(
+            "UPDATE catalog_step_feeds SET after_xml = NULL, after_base_xml = NULL",
+            [],
+        )
+        .unwrap();
+    change_set::undo_catalog_step(&s.setup.collection).unwrap();
+    assert_eq!(catalog_drafts(&s), before);
+}
+
 #[test]
 fn a_feed_removal_and_undo_keep_the_catalog_step_snapshots() {
     let s = catalog_setup();

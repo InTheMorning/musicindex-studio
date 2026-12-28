@@ -287,6 +287,174 @@ pub fn merge(
     })
 }
 
+/// Take one change of a draft out of the draft as it is now (ADR 0383 item 99).
+///
+/// `before` and `after` are the models from before and after the change. A
+/// value that only the change set goes back to `before`. A value that the user
+/// set after the change stays. A list takes this rule for each entry, and an
+/// object for each field. The result keeps the entry keys of `now`. It has the
+/// page links of `now`, because `publisher::undo_link_change` owns them.
+///
+/// # Errors
+///
+/// Gives a text when a model does not serialize.
+pub(crate) fn without_change(before: &Feed, after: &Feed, now: &Feed) -> Result<Value, String> {
+    let value = |feed: &Feed| serde_json::to_value(feed).map_err(|error| error.to_string());
+    let now = value(now)?;
+    let with_links_of_now = |feed: &Feed| -> Result<Value, String> {
+        let mut model = value(feed)?;
+        for key in ["publisher", "remote_items"] {
+            model[key] = now[key].clone();
+        }
+        Ok(model)
+    };
+    Ok(value_without_change(
+        &with_links_of_now(before)?,
+        &with_links_of_now(after)?,
+        &now,
+    ))
+}
+
+fn value_without_change(before: &Value, after: &Value, now: &Value) -> Value {
+    let (plain_before, plain_after, plain_now) = (stripped(before), stripped(after), stripped(now));
+    if plain_after == plain_before || plain_now == plain_before {
+        return now.clone();
+    }
+    match (before, after, now) {
+        (Value::Array(b), Value::Array(a), Value::Array(n)) => {
+            Value::Array(entries_without_change(b, a, n))
+        }
+        (Value::Object(b), Value::Object(a), Value::Object(n)) => {
+            Value::Object(fields_without_change(b, a, n))
+        }
+        _ if plain_now == plain_after => plain_before,
+        _ => now.clone(),
+    }
+}
+
+fn fields_without_change(
+    before: &Map<String, Value>,
+    after: &Map<String, Value>,
+    now: &Map<String, Value>,
+) -> Map<String, Value> {
+    let mut out = now.clone();
+    let keys: BTreeSet<&String> = before
+        .keys()
+        .chain(after.keys())
+        .chain(now.keys())
+        .collect();
+    for key in keys.into_iter().filter(|key| *key != "key") {
+        let of = |map: &Map<String, Value>| map.get(key).cloned().unwrap_or_default();
+        let value = value_without_change(&of(before), &of(after), &of(now));
+        if !value.is_null() || now.contains_key(key) {
+            out.insert(key.clone(), value);
+        }
+    }
+    out
+}
+
+/// The identity of an entry: the GUID of a track or a live show, else the full
+/// value.
+fn entry_identity(entry: &Value) -> String {
+    entry["guid"]
+        .as_str()
+        .or_else(|| entry["item"]["guid"].as_str())
+        .map_or_else(|| stripped(entry).to_string(), str::to_owned)
+}
+
+fn entries_without_change(before: &[Value], after: &[Value], now: &[Value]) -> Vec<Value> {
+    list_without_change(
+        [before, after, now],
+        entry_identity,
+        |before, after, now| match (before, after) {
+            (Some(before), Some(after)) => Some(value_without_change(before, after, now)),
+            // The change added the entry, and the user did not change it.
+            (None, Some(after)) if stripped(now) == stripped(after) => None,
+            _ => Some(now.clone()),
+        },
+        stripped,
+    )
+}
+
+/// Take one change out of a list. `lists` has the list from before the change,
+/// from after the change and as it is now.
+///
+/// `identity` tells which entries are the same. `entry` gives the value of an
+/// entry of `now` without the change, or none when the entry goes out. It gets
+/// the same entry from before and from after the change. `put_back` makes the
+/// entry that comes back for an entry that the change removed.
+pub(crate) fn list_without_change<T>(
+    lists: [&[T]; 3],
+    identity: impl Fn(&T) -> String,
+    entry: impl Fn(Option<&T>, Option<&T>, &T) -> Option<T>,
+    put_back: impl Fn(&T) -> T,
+) -> Vec<T> {
+    // The number separates entries with the same identity.
+    let [before_ids, after_ids, now_ids] = lists.map(|list| {
+        let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+        list.iter()
+            .map(|value| {
+                let id = identity(value);
+                let count = seen.entry(id.clone()).or_default();
+                *count += 1;
+                (id, *count)
+            })
+            .collect::<Vec<_>>()
+    });
+    let places = |ids: &[(String, usize)]| -> BTreeMap<(String, usize), usize> {
+        ids.iter().cloned().zip(0..).collect()
+    };
+    let (before_places, after_places, now_places) =
+        (places(&before_ids), places(&after_ids), places(&now_ids));
+    let [before, after, now] = lists;
+    let mut out: Vec<(Option<usize>, T)> = Vec::new();
+    for (id, value) in now_ids.iter().zip(now) {
+        let earlier = before_places.get(id).copied();
+        let later = after_places.get(id).map(|&at| &after[at]);
+        if let Some(value) = entry(earlier.map(|at| &before[at]), later, value) {
+            out.push((earlier, value));
+        }
+    }
+    // The change set the sequence, and the user did not change it.
+    let shared = |ids: &[(String, usize)], other: &BTreeMap<(String, usize), usize>| {
+        ids.iter()
+            .filter(|id| other.contains_key(*id))
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    if shared(&now_ids, &after_places) == shared(&after_ids, &now_places) {
+        // A new entry that stays keeps its place.
+        let is_new: Vec<bool> = out.iter().map(|(earlier, _)| earlier.is_none()).collect();
+        let (new, mut old): (Vec<_>, Vec<_>) =
+            out.into_iter().partition(|(earlier, _)| earlier.is_none());
+        old.sort_by_key(|(earlier, _)| *earlier);
+        let (mut new, mut old) = (new.into_iter(), old.into_iter());
+        out = is_new
+            .into_iter()
+            .filter_map(|is_new| if is_new { new.next() } else { old.next() })
+            .collect();
+    }
+    // The entries that the change removed go after their earlier neighbors,
+    // else before their later neighbors.
+    for (index, (id, value)) in before_ids.iter().zip(before).enumerate() {
+        if !after_places.contains_key(id) && !now_places.contains_key(id) {
+            let places = || {
+                out.iter()
+                    .enumerate()
+                    .filter_map(|(at, (earlier, _))| Some(((*earlier)?, at)))
+            };
+            let at = places()
+                .filter(|(earlier, _)| *earlier < index)
+                .max()
+                .map(|(_, at)| at + 1)
+                .or_else(|| places().min().map(|(_, at)| at))
+                .unwrap_or(out.len());
+            out.insert(at, (Some(index), put_back(value)));
+        }
+    }
+    out.into_iter().map(|(_, value)| value).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use std::fmt::Write as _;
@@ -382,6 +550,103 @@ mod tests {
             .map(|i| i["title"].as_str().unwrap())
             .collect();
         assert_eq!(titles, ["Mine", "Three", "New", "Theirs"]);
+    }
+
+    /// Take the change from `before` to `after` out of `now`.
+    fn without(before: &Feed, after: &Feed, now: &Feed) -> Feed {
+        serde_json::from_value(without_change(before, after, now).unwrap()).unwrap()
+    }
+
+    fn titles(feed: &Feed) -> Vec<&str> {
+        feed.items
+            .iter()
+            .filter_map(|item| item.value.title.as_deref())
+            .collect()
+    }
+
+    #[test]
+    fn a_change_goes_out_and_a_later_edit_stays() {
+        let before = feed("T", "D", &[("a", "One")]);
+        let after = feed("Changed", "D", &[("a", "One")]);
+        let now = feed("Changed", "Later", &[("a", "Later one")]);
+        let result = without(&before, &after, &now);
+        assert_eq!(result.title.as_deref(), Some("T"));
+        assert_eq!(result.description.as_deref(), Some("Later"));
+        assert_eq!(titles(&result), ["Later one"]);
+    }
+
+    #[test]
+    fn a_later_edit_of_the_changed_value_stays() {
+        let before = feed("T", "D", &[]);
+        let after = feed("Changed", "D", &[]);
+        let now = feed("Later", "D", &[]);
+        assert_eq!(
+            without(&before, &after, &now).title.as_deref(),
+            Some("Later")
+        );
+    }
+
+    #[test]
+    fn the_entries_of_a_change_go_out_and_the_later_entries_stay() {
+        let before = feed("T", "D", &[("a", "One"), ("b", "Two"), ("c", "Three")]);
+        // The change removes b and adds d. The user then adds e and edits a.
+        let after = feed("T", "D", &[("a", "One"), ("c", "Three"), ("d", "Added")]);
+        let now = feed(
+            "T",
+            "D",
+            &[
+                ("a", "Later one"),
+                ("c", "Three"),
+                ("d", "Added"),
+                ("e", "Later"),
+            ],
+        );
+        assert_eq!(
+            titles(&without(&before, &after, &now)),
+            ["Later one", "Two", "Three", "Later"]
+        );
+    }
+
+    #[test]
+    fn the_earlier_sequence_comes_back_only_when_the_user_kept_the_new_one() {
+        let before = feed("T", "D", &[("a", "One"), ("b", "Two"), ("c", "Three")]);
+        let after = feed("T", "D", &[("c", "Three"), ("b", "Two"), ("a", "One")]);
+        let edited = feed("T", "D", &[("c", "Later"), ("b", "Two"), ("a", "One")]);
+        assert_eq!(
+            titles(&without(&before, &after, &edited)),
+            ["One", "Two", "Later"]
+        );
+        let sorted = feed("T", "D", &[("b", "Two"), ("a", "One"), ("c", "Three")]);
+        assert_eq!(
+            titles(&without(&before, &after, &sorted)),
+            ["Two", "One", "Three"]
+        );
+    }
+
+    #[test]
+    fn a_new_entry_that_the_user_changed_keeps_its_place() {
+        let before = feed("T", "D", &[("a", "One"), ("b", "Two")]);
+        let after = feed("T", "D", &[("c", "New"), ("b", "Two"), ("a", "One")]);
+        let now = feed("T", "D", &[("c", "Later"), ("b", "Two"), ("a", "One")]);
+        assert_eq!(
+            titles(&without(&before, &after, &now)),
+            ["Later", "One", "Two"]
+        );
+        // The step also removed an entry, or the user added one.
+        let before = feed("T", "D", &[("a", "One"), ("b", "Two"), ("c", "Three")]);
+        let after = feed("T", "D", &[("x", "New"), ("c", "Three"), ("b", "Two")]);
+        let now = feed("T", "D", &[("x", "Later"), ("c", "Three"), ("b", "Two")]);
+        assert_eq!(
+            titles(&without(&before, &after, &now)),
+            ["Later", "One", "Two", "Three"]
+        );
+        let before = feed("T", "D", &[("a", "One"), ("b", "Two")]);
+        let after = feed("T", "D", &[("b", "Two"), ("a", "One")]);
+        let now = feed("T", "D", &[("b", "Two"), ("a", "One"), ("c", "Later")]);
+        assert_eq!(
+            titles(&without(&before, &after, &now)),
+            ["One", "Two", "Later"]
+        );
     }
 
     #[test]

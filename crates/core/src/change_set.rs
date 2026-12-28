@@ -2295,7 +2295,8 @@ fn record_page_move_inner(
             continue;
         }
         if let Some(step) = step {
-            collection.add_catalog_step_feed(id, step, *feed_id, draft.as_ref())?;
+            let after = collection.draft(*feed_id)?;
+            collection.add_catalog_step_feed(id, step, *feed_id, draft.as_ref(), after.as_ref())?;
         }
         if existing.iter().any(|row| row.feed_id == *feed_id) {
             continue;
@@ -2364,7 +2365,8 @@ pub fn check_catalog_change_feeds(
     Ok(())
 }
 
-/// Put back the last Catalog change (ADR 0254 item 37).
+/// Put back the last Catalog change (ADR 0254 item 37). A change of a draft
+/// after the step stays (ADR 0383 item 99).
 ///
 /// Gives the remaining change set, or `None` after its last step.
 ///
@@ -2384,10 +2386,21 @@ pub fn undo_catalog_step(collection: &Collection) -> Result<Option<ChangeSet>, P
         let step = collection
             .last_catalog_step(set.id)?
             .ok_or_else(|| invalid("the Catalog has no change to undo"))?;
-        for (feed, before) in collection.catalog_step_feeds(set.id, step)? {
-            match before {
-                Some(draft) => collection.save_draft(feed, &draft)?,
-                None => remove_new_draft(collection, feed)?,
+        for row in collection.catalog_step_feeds(set.id, step)? {
+            if let Some((after_xml, after_base)) = &row.after
+                && pipeline::undo_draft_change(
+                    collection,
+                    row.feed,
+                    row.before.as_ref(),
+                    after_xml,
+                    after_base,
+                )?
+            {
+                continue;
+            }
+            match row.before {
+                Some(draft) => collection.save_draft(row.feed, &draft)?,
+                None => remove_new_draft(collection, row.feed)?,
             }
         }
         restore_kept_levels(

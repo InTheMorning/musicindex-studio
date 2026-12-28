@@ -977,6 +977,11 @@ CREATE TABLE declined_person_credits (
     PRIMARY KEY (person_id, feed_id)
 );
 ",
+    // ADR 0383 item 99: Undo compares the draft with the draft after the step.
+    r"
+ALTER TABLE catalog_step_feeds ADD COLUMN after_xml BLOB;
+ALTER TABLE catalog_step_feeds ADD COLUMN after_base_xml BLOB;
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1069,6 +1074,17 @@ pub enum UploadTarget {
         /// The path on the file host.
         path: String,
     },
+}
+
+/// One feed of a Catalog step (ADR 0383 item 99).
+pub(crate) struct CatalogStepFeed {
+    /// The feed.
+    pub(crate) feed: FeedId,
+    /// The draft before the step, or none when the step started the draft.
+    pub(crate) before: Option<DraftRow>,
+    /// The bytes of the draft and of its base after the step. A step of a
+    /// schema before version 79 has none.
+    pub(crate) after: Option<(Vec<u8>, Vec<u8>)>,
 }
 
 /// An upload in parts that is not finished (ADR 0059 item 1).
@@ -6509,18 +6525,22 @@ impl Collection {
         step: i64,
         feed: FeedId,
         before: Option<&DraftRow>,
+        after: Option<&DraftRow>,
     ) -> Result<(), CollectionError> {
         self.db.execute(
             "INSERT INTO catalog_step_feeds
-             (change_set_id, step, feed_id, before_xml, before_base_xml, before_base_version)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+             (change_set_id, step, feed_id, before_xml, before_base_xml, before_base_version,
+              after_xml, after_base_xml)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 id,
                 step,
                 feed.0,
                 before.map(|d| &d.draft_xml),
                 before.map(|d| &d.base_xml),
-                before.and_then(|d| d.base_version.as_ref().map(Version::as_str))
+                before.and_then(|d| d.base_version.as_ref().map(Version::as_str)),
+                after.map(|d| &d.draft_xml),
+                after.map(|d| &d.base_xml)
             ],
         )?;
         Ok(())
@@ -6530,9 +6550,10 @@ impl Collection {
         &self,
         id: i64,
         step: i64,
-    ) -> Result<Vec<(FeedId, Option<DraftRow>)>, CollectionError> {
+    ) -> Result<Vec<CatalogStepFeed>, CollectionError> {
         let mut statement = self.db.prepare(
-            "SELECT feed_id, before_xml, before_base_xml, before_base_version
+            "SELECT feed_id, before_xml, before_base_xml, before_base_version,
+                    after_xml, after_base_xml
              FROM catalog_step_feeds WHERE change_set_id = ?1 AND step = ?2 ORDER BY feed_id",
         )?;
         Ok(statement
@@ -6540,14 +6561,18 @@ impl Collection {
                 let xml: Option<Vec<u8>> = row.get(1)?;
                 let base_xml: Option<Vec<u8>> = row.get(2)?;
                 let version: Option<String> = row.get(3)?;
-                Ok((
-                    FeedId(row.get(0)?),
-                    xml.map(|draft_xml| DraftRow {
+                let after_base_xml: Option<Vec<u8>> = row.get(5)?;
+                Ok(CatalogStepFeed {
+                    feed: FeedId(row.get(0)?),
+                    before: xml.map(|draft_xml| DraftRow {
                         draft_xml,
                         base_xml: base_xml.unwrap_or_default(),
                         base_version: version.map(Version::new),
                     }),
-                ))
+                    after: row
+                        .get::<_, Option<Vec<u8>>>(4)?
+                        .map(|xml| (xml, after_base_xml.unwrap_or_default())),
+                })
             })?
             .collect::<Result<_, _>>()?)
     }
@@ -7158,7 +7183,9 @@ fn remove_person_feed_schema_for_migration_test(collection: &Collection) {
     db.execute_batch(
         "DROP TABLE person_feeds;
          DROP TABLE declined_person_credits;
-         DROP TABLE feed_credits;",
+         DROP TABLE feed_credits;
+         ALTER TABLE catalog_step_feeds DROP COLUMN after_xml;
+         ALTER TABLE catalog_step_feeds DROP COLUMN after_base_xml;",
     )
     .unwrap();
     let credits = MIGRATIONS
@@ -7341,7 +7368,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 78);
+        assert_eq!(SCHEMA_VERSION, 79);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -10758,7 +10785,7 @@ pub(crate) mod undo_id_tests {
                 .add_catalog_step_kept_level(set, step, label, feed, false)
                 .unwrap();
             collection
-                .add_catalog_step_feed(set, step, feed, None)
+                .add_catalog_step_feed(set, step, feed, None, None)
                 .unwrap();
             collection
                 .add_change_set_feed(set, &changed_feed(feed))
@@ -10809,7 +10836,7 @@ pub(crate) mod undo_id_tests {
             .add_catalog_step_kept_level(set, step, label, a, false)
             .unwrap();
         collection
-            .add_catalog_step_feed(set, step, a, None)
+            .add_catalog_step_feed(set, step, a, None, None)
             .unwrap();
         collection
             .add_change_set_feed(set, &changed_feed(a))

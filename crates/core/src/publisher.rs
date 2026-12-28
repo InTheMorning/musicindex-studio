@@ -10,7 +10,7 @@
 use musicindex_language::Language;
 use musicindex_publisher::roles::{KnownRole, agreed_values_label, rel_set};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use crate::collection::{
@@ -961,6 +961,161 @@ fn page_title(
     Ok(item.feed_url.clone().or_else(|| item.feed_guid.clone()))
 }
 
+/// Take the link changes of one Catalog step out of `now` (ADR 0383 item 99).
+/// `before` and `after` are the feeds from before and after the step.
+///
+/// A link that comes back keeps its source element. The role words of a link
+/// are a set, so a role that the user added after the step stays.
+pub(crate) fn undo_link_change(before: &Feed, after: &Feed, now: &mut Feed) {
+    fn links(feed: &Feed) -> &[Entry<RemoteItem>] {
+        feed.publisher
+            .as_ref()
+            .map_or(&[], |publisher| &publisher.remote_items)
+    }
+    now.remote_items =
+        links_without_change(&before.remote_items, &after.remote_items, &now.remote_items);
+    let mut result = Publisher {
+        remote_items: links_without_change(links(before), links(after), links(now)),
+    };
+    let same = |a: &[Entry<RemoteItem>], b: &[Entry<RemoteItem>]| {
+        a.iter()
+            .map(|entry| &entry.value)
+            .eq(b.iter().map(|entry| &entry.value))
+    };
+    if same(&result.remote_items, links(now)) {
+        return;
+    }
+    if !same(&result.remote_items, links(before)) {
+        sort_publisher_links(&mut result);
+    }
+    now.publisher = (!result.remote_items.is_empty()).then_some(result);
+}
+
+fn links_without_change(
+    before: &[Entry<RemoteItem>],
+    after: &[Entry<RemoteItem>],
+    now: &[Entry<RemoteItem>],
+) -> Vec<Entry<RemoteItem>> {
+    let earlier_identities = corrected_link_identities(before, after, now);
+    crate::merge::list_without_change(
+        [before, after, now],
+        |link| {
+            let identity = link_identity(link);
+            earlier_identities
+                .get(&identity)
+                .cloned()
+                .unwrap_or(identity)
+        },
+        |before, after, now| {
+            let mut link = now.clone();
+            match (before, after) {
+                (Some(before), Some(after)) => {
+                    let value = &mut link.value;
+                    for (field, before, after) in [
+                        (&mut value.feed_guid, &before.feed_guid, &after.feed_guid),
+                        (&mut value.feed_url, &before.feed_url, &after.feed_url),
+                        (&mut value.medium, &before.medium, &after.medium),
+                        (&mut value.title, &before.title, &after.title),
+                        (&mut value.role, &before.role, &after.role),
+                        (&mut value.group, &before.group, &after.group),
+                    ] {
+                        if field == after {
+                            field.clone_from(before);
+                        }
+                    }
+                    // A link must name a feed.
+                    if value.feed_guid.is_none() && value.feed_url.is_none() {
+                        value.feed_guid.clone_from(&now.feed_guid);
+                    }
+                    link.rel = rel_without_change(
+                        before.rel.as_deref(),
+                        after.rel.as_deref(),
+                        now.rel.as_deref(),
+                    );
+                }
+                // The step added the link. It stays only for a role that the
+                // user added.
+                (None, Some(after)) => {
+                    link.rel = Some(rel_without_change(
+                        None,
+                        after.rel.as_deref(),
+                        now.rel.as_deref(),
+                    )?);
+                }
+                (Some(before), None) => {
+                    link.rel = rel_without_change(before.rel.as_deref(), None, now.rel.as_deref());
+                }
+                (None, None) => {}
+            }
+            Some(link)
+        },
+        Clone::clone,
+    )
+}
+
+/// The identity of a link. A `feedGuid` decides, as in `names`.
+fn link_identity(link: &RemoteItem) -> String {
+    let feed = match &link.feed_guid {
+        Some(guid) => ("guid", Some(guid)),
+        None => ("url", link.feed_url.as_ref()),
+    };
+    format!("{:?}", (feed, &link.item_guid))
+}
+
+/// The earlier identity of each link whose `feedGuid` a step or the user added
+/// or corrected. Such a link keeps its `feedUrl`.
+fn corrected_link_identities(
+    before: &[Entry<RemoteItem>],
+    after: &[Entry<RemoteItem>],
+    now: &[Entry<RemoteItem>],
+) -> HashMap<String, String> {
+    let identities = |list: &[Entry<RemoteItem>]| -> HashSet<String> {
+        list.iter().map(|link| link_identity(link)).collect()
+    };
+    let mut earlier = HashMap::new();
+    for (older, newer) in [(before, after), (after, now), (before, now)] {
+        let (older_ids, newer_ids) = (identities(older), identities(newer));
+        for link in newer {
+            let id = link_identity(link);
+            if link.feed_url.is_none() || older_ids.contains(&id) || earlier.contains_key(&id) {
+                continue;
+            }
+            let found = older
+                .iter()
+                .filter(|old| old.feed_url == link.feed_url && old.item_guid == link.item_guid)
+                .map(|old| link_identity(old))
+                .find(|old| !newer_ids.contains(old));
+            if let Some(old) = found {
+                let first = earlier.get(&old).cloned().unwrap_or(old);
+                earlier.insert(id, first);
+            }
+        }
+    }
+    earlier
+}
+
+/// The `rel` of a link without the roles that a step added, and with the roles
+/// that it removed.
+fn rel_without_change(
+    before: Option<&str>,
+    after: Option<&str>,
+    now: Option<&str>,
+) -> Option<String> {
+    let words = |rel: Option<&str>| rel_set(rel.unwrap_or_default());
+    if words(before) == words(after) || words(now) == words(before) {
+        return now.map(str::to_owned);
+    }
+    if words(now) == words(after) {
+        return before.map(str::to_owned);
+    }
+    change_rel_roles(
+        words(now),
+        &PublisherRoles::from_words(words(after)),
+        &PublisherRoles::from_words(words(before)),
+        &[],
+    )
+}
+
 fn sort_publisher_links(publisher: &mut Publisher) {
     publisher.remote_items.sort_by_key(|item| {
         let roles = roles_from_rel(item.value.rel.as_deref().unwrap_or_default());
@@ -1857,5 +2012,164 @@ mod rel_tests {
         assert_eq!(roles.other, ["record label", "studio"]);
         assert!(typed_roles(&[], &["  ".into()]).is_err());
         assert!(typed_roles(&[], &["studio, artist".into()]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod undo_link_tests {
+    use std::fmt::Write as _;
+
+    use super::*;
+    use crate::xml::Document;
+
+    /// A feed with these links: the GUID, the `rel` and the address.
+    fn feed(links: &[(&str, &str, &str)]) -> Feed {
+        let items = links
+            .iter()
+            .fold(String::new(), |mut text, (guid, rel, url)| {
+                text.push_str("<podcast:remoteItem medium=\"publisher\"");
+                for (name, value) in [("feedGuid", guid), ("feedUrl", url), ("rel", rel)] {
+                    if !value.is_empty() {
+                        write!(text, " {name}=\"{value}\"").unwrap();
+                    }
+                }
+                text + "/>"
+            });
+        let block = if links.is_empty() {
+            String::new()
+        } else {
+            format!("<podcast:publisher>{items}</podcast:publisher>")
+        };
+        let xml = format!(
+            "<rss version=\"2.0\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>T</title>{block}</channel></rss>"
+        );
+        Feed::read(&Document::parse(&xml).unwrap()).unwrap()
+    }
+
+    fn undo(
+        before: &[(&str, &str, &str)],
+        after: &[(&str, &str, &str)],
+        now: &[(&str, &str, &str)],
+    ) -> Vec<(String, String)> {
+        let mut result = feed(now);
+        undo_link_change(&feed(before), &feed(after), &mut result);
+        assert!(
+            result
+                .publisher
+                .as_ref()
+                .is_none_or(|publisher| !publisher.remote_items.is_empty())
+        );
+        result
+            .publisher
+            .iter()
+            .flat_map(|publisher| &publisher.remote_items)
+            .map(|link| {
+                (
+                    link.feed_guid.clone().unwrap_or_default(),
+                    link.rel.clone().unwrap_or_default(),
+                )
+            })
+            .collect()
+    }
+
+    fn links(list: &[(&str, &str)]) -> Vec<(String, String)> {
+        list.iter()
+            .map(|(guid, rel)| ((*guid).to_owned(), (*rel).to_owned()))
+            .collect()
+    }
+
+    #[test]
+    fn a_later_link_stays_and_the_link_of_the_step_goes() {
+        let step = ("step", "artist", "");
+        let later = ("later", "label", "");
+        let old = ("old", "artist", "");
+        assert_eq!(
+            undo(&[], &[step], &[later, step]),
+            links(&[("later", "label")])
+        );
+        assert_eq!(undo(&[], &[step, old], &[step]), links(&[]));
+        assert_eq!(
+            undo(&[old], &[step], &[later, step]),
+            links(&[("later", "label"), ("old", "artist")])
+        );
+    }
+
+    #[test]
+    fn a_link_comes_back_after_the_user_removed_each_link() {
+        assert_eq!(
+            undo(&[("a", "artist", "")], &[("b", "artist", "")], &[]),
+            links(&[("a", "artist")])
+        );
+    }
+
+    #[test]
+    fn a_role_that_the_user_added_stays_on_the_one_link() {
+        assert_eq!(
+            undo(
+                &[("a", "artist label", "")],
+                &[("a", "artist", "")],
+                &[("a", "artist producer", "")]
+            ),
+            links(&[("a", "artist label producer")])
+        );
+        // The step added the link, or removed it.
+        assert_eq!(
+            undo(&[], &[("a", "label", "")], &[("a", "label producer", "")]),
+            links(&[("a", "producer")])
+        );
+        assert_eq!(
+            undo(&[("a", "label", "")], &[], &[("a", "producer", "")]),
+            links(&[("a", "label producer")])
+        );
+    }
+
+    #[test]
+    fn a_corrected_guid_or_address_does_not_make_a_second_link() {
+        let url = "https://a.example/a.xml";
+        // The step filled the GUID, and the user added a role.
+        assert_eq!(
+            undo(
+                &[("", "artist", url)],
+                &[("a", "artist label", url)],
+                &[("a", "artist label producer", url)]
+            ),
+            links(&[("", "artist producer")])
+        );
+        // The user removed the address, and the GUID is the only identity.
+        assert_eq!(
+            undo(
+                &[("", "artist", url)],
+                &[("a", "artist", url)],
+                &[("a", "artist", "")]
+            ),
+            links(&[("a", "artist")])
+        );
+        // The step removed the link, and the user added it again with a GUID.
+        assert_eq!(
+            undo(&[("", "label", url)], &[], &[("a", "producer", url)]),
+            links(&[("a", "label producer")])
+        );
+        // The step added the link. A later change filled its address or GUID.
+        assert_eq!(
+            undo(&[], &[("a", "label", "")], &[("a", "label", url)]),
+            links(&[])
+        );
+        assert_eq!(
+            undo(&[], &[("", "label", url)], &[("a", "label", url)]),
+            links(&[])
+        );
+    }
+
+    #[test]
+    fn a_link_that_comes_back_goes_into_the_publisher_sequence() {
+        // ADR 0381 item 49: publisher, label, artist.
+        assert_eq!(
+            undo(
+                &[("l", "label", ""), ("a", "artist", "")],
+                &[("a", "artist", "")],
+                &[("h", "hosting", ""), ("a", "artist", "")]
+            ),
+            links(&[("h", "hosting"), ("l", "label"), ("a", "artist")])
+        );
     }
 }

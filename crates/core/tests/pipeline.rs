@@ -8791,6 +8791,54 @@ fn same_address_audio_with_unchanged_feed_facts_keeps_the_draft_changed() {
 }
 
 #[test]
+fn catalog_undo_keeps_a_later_audio_replacement_with_unchanged_feed_facts() {
+    // ADR 0383 item 99. The step started the draft.
+    let s = audio_replacement_setup(false);
+    let title = pipeline::draft_model(&s.collection, s.feed)
+        .unwrap()
+        .0
+        .title;
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Step".into());
+    })
+    .unwrap();
+    studio_core::change_set::record_page_move_change_set(
+        &s.collection,
+        &[(s.feed, None)],
+        &[],
+        &[],
+    )
+    .unwrap();
+    let source = s.dir.path().join("equal-length-audio");
+    fs::write(&source, b"new").unwrap();
+    pipeline::import_replacement_into_library(
+        &s.collection,
+        &s.library,
+        &s.hosts,
+        s.feed,
+        &source,
+        "New.mp3",
+        "audio/mpeg",
+        Some(AUDIO_ADDRESS),
+    )
+    .unwrap();
+    studio_core::change_set::undo_catalog_step(&s.collection).unwrap();
+    assert_eq!(
+        pipeline::draft_model(&s.collection, s.feed)
+            .unwrap()
+            .0
+            .title,
+        title
+    );
+    assert_eq!(
+        pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed)
+            .unwrap()
+            .audio_replacements,
+        ["album/Old.mp3"]
+    );
+}
+
+#[test]
 fn shared_audio_replacements_get_two_new_addresses_and_keep_the_old_file() {
     let mut s = audio_replacement_setup(true);
     let first = select_audio(&s, 0, "First.mp3", b"first replacement");

@@ -2854,6 +2854,60 @@ pub fn edit_draft(
     Ok(draft)
 }
 
+/// Take one change out of a draft that the user changed after it (ADR 0383
+/// item 99). `before` is the draft from before the change, or none when the
+/// change started the draft. `after_xml` and `after_base` are the bytes of the
+/// draft and of its base after the change.
+///
+/// Gives `false`, and changes nothing, when the draft has no later change. The
+/// caller then puts back the earlier draft. A draft that went away after the
+/// change stays away.
+pub(crate) fn undo_draft_change(
+    collection: &Collection,
+    id: FeedId,
+    before: Option<&DraftRow>,
+    after_xml: &[u8],
+    after_base: &[u8],
+) -> Result<bool, PipelineError> {
+    let Some(now) = collection.draft(id)? else {
+        return Ok(true);
+    };
+    let read = |bytes: &[u8]| -> Result<Feed, PipelineError> {
+        Ok(Feed::read(&Document::parse_bytes(bytes)?)?)
+    };
+    let (after, current) = (read(after_xml)?, read(&now.draft_xml)?);
+    let has_host_work = !collection.draft_operations(id)?.is_empty()
+        || collection.draft_feed_move(id)?.is_some()
+        || collection.has_draft_feed_delete(id)?
+        || crate::audio_replace::has_active(collection, id)?;
+    if now.base_xml == after_base
+        && same_model_without_entry_identity_or_date(&after, &current)
+        && !(before.is_none() && has_host_work)
+    {
+        // The host can give the same file a new version after the change.
+        if let Some(draft) = before
+            && draft.base_xml == now.base_xml
+            && draft.base_version != now.base_version
+        {
+            let draft = DraftRow {
+                base_version: now.base_version,
+                ..draft.clone()
+            };
+            collection.save_draft(id, &draft)?;
+            return Ok(true);
+        }
+        return Ok(false);
+    }
+    let earlier = read(before.map_or(after_base, |draft| &draft.draft_xml))?;
+    let invalid = |message: String| PipelineError::new(PipelineErrorKind::InvalidModel, message);
+    let model = crate::merge::without_change(&earlier, &after, &current).map_err(invalid)?;
+    let mut sent: Feed = serde_json::from_value(model).map_err(|e| invalid(e.to_string()))?;
+    sent.adopt(&current).map_err(|e| invalid(e.to_string()))?;
+    crate::publisher::undo_link_change(&earlier, &after, &mut sent);
+    edit_draft(collection, id, |feed| *feed = sent)?;
+    Ok(true)
+}
+
 /// What a write does to the visibility of a feed.
 pub(crate) struct HideChange {
     /// The write hides the feed. The first write of a feed counts, so that

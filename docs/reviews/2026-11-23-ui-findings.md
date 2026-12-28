@@ -3359,19 +3359,31 @@ Operator choice, 2026-12-28: "Explicit" is the last field of "This track", as on
 
 ### Finding 247: Catalog Undo removes a later change of the draft
 
-Found on 2026-12-28 in the code review of task 382. Status: open.
+Found on 2026-12-28 in the code review of task 382. Status: corrected on 2026-12-28.
 
-A Catalog step keeps the draft from before the step. Catalog **Undo** puts back that full draft
-([ADR 0383](../adr/0383-catalog-and-overview.md) item 99). A change of the draft after the step goes away with no message.
-The code shows this fault in `undo_catalog_step` of `crates/core/src/change_set.rs`. No walk examined it.
+A Catalog step kept only the draft from before the step, and Catalog **Undo** put back that full draft. A change of the
+draft after the step went away with no message.
 
 Example: the user changes the artist page of a release in the Catalog and then replaces its audio file on the file host.
 Catalog **Undo** gives the draft the old size and duration, but the file host has the new file. After a file move, the draft
 gets the old address back.
 
-Repair: replace the file again with the same file, or correct the values in the editor.
+Operator choice, 2026-12-28:
+- Catalog **Undo** puts back only the values that the step changed ([ADR 0383](../adr/0383-catalog-and-overview.md)
+  item 99). A step now also keeps the draft from after the step (schema version 79).
+- If the user changed the same value after the step, that value stays.
+- A step from an earlier Studio version has no such draft. Its **Undo** puts back the full draft, as before.
+- A role that the user adds to a page link after the step stays. **Undo** changes only the roles that the step changed.
+- A draft that went away after the step stays away. **Undo** continues with the other feeds of the step.
+- An audio replacement after the step stays, also when the new file has the same size.
+- Known limit: Studio compares values and does not record who set them. When two steps set the artist to B and then to C,
+  and the user then types B, two **Undo** actions remove that B.
+- Known limit: a step removes label A, and the user then gives the label role to page B in a different way. **Undo** puts
+  A back and keeps B. The field **Label** then shows "Also linked in the file" with **Remove the Others**
+  ([ADR 0381](../adr/0381-the-start-and-the-add-pages.md) item 49).
 
-Recommendation: defect. Catalog **Undo** puts back only the values that the step changed.
+The search for the same defect found no other occurrence. The undo of a removed release already keeps a later change.
+**Discard** of a change set puts back the full first drafts, and that is its function.
 
 ### Finding 248: a folder write can replace a file with the suffix .studio-tmp
 
@@ -3460,3 +3472,24 @@ of the page with the saved values. An edit that the user made before the answer 
 `addKey` and `act` of `crates/api/ui/peoplepages.js`.
 
 Recommendation: keep the pending edits when Studio loads the person again.
+
+### Finding 254: a Catalog change after a part of a write is not in the next write
+
+Found on 2026-12-28 in the code review of finding 247. Status: open. No walk examined it.
+
+A Catalog change set has a release and a page. The write of the release passes and the write of the page fails. If the user
+then changes the release in the Catalog again, the new step joins the same change set. Its row for the release still says
+that Studio wrote the release. The next write of the change set does not include the release. The draft keeps the change.
+The code is in `record_page_move_inner` of `crates/core/src/change_set.rs`.
+
+Recommendation: a new step makes the row of a written feed open again.
+
+### Finding 255: Discard of one draft stops the Catalog Undo of the other feeds
+
+Found on 2026-12-28 in the code review of finding 247. Status: open. No walk examined it.
+
+When the user discards the draft of one feed, Studio marks its change set row as written. Catalog **Undo** then refuses the
+full step with "a written feed cannot use Undo", also for the feeds that still have the change. The code is in
+`discard_draft` of `crates/core/src/pipeline.rs` and `undo_catalog_step` of `crates/core/src/change_set.rs`.
+
+Recommendation: record a discard separately from a write.

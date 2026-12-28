@@ -12,6 +12,7 @@ use serde::Deserialize;
 use sha2::Digest;
 
 use crate::digest::{content_version, finish_hex, sha256_file};
+use crate::temporary_file::{TemporaryFile, write_file};
 use crate::text::{self, Value};
 
 use super::{
@@ -151,20 +152,15 @@ impl LocalFolder {
         }
         let parent = full.parent().unwrap_or(&self.root);
         fs::create_dir_all(parent).map_err(|error| io_error(parent, &error))?;
-        let temporary = parent.join(format!(".studio-{}.tmp", uuid::Uuid::new_v4()));
-        let result = copy_to_temporary(&temporary, reader, length, path).and_then(|hex| {
-            // A hard link puts the complete file at its path only when the path is free.
-            fs::hard_link(&temporary, full).map_err(|error| {
-                if error.kind() == ErrorKind::AlreadyExists {
-                    first_copy_conflict(path)
-                } else {
-                    io_error(full, &error)
-                }
-            })?;
-            Ok(Version::new(format!("sha256:{hex}")))
-        });
-        let _ = fs::remove_file(&temporary);
-        let version = result?;
+        let (temporary, hex) = copy_to_temporary(full, reader, length, path)?;
+        temporary.place_new(full).map_err(|error| {
+            if error.kind() == ErrorKind::AlreadyExists {
+                first_copy_conflict(path)
+            } else {
+                io_error(full, &error)
+            }
+        })?;
+        let version = Version::new(format!("sha256:{hex}"));
         reads.feeds.swap_remove(index);
         Ok(Some(version))
     }
@@ -219,15 +215,16 @@ fn io_error(path: &Path, error: &std::io::Error) -> ConnectorError {
     )
 }
 
-/// Copy exactly `length` bytes of `reader` into a new file, in blocks of
-/// 64 KiB. Gives the SHA-256 of the bytes as lowercase hexadecimal.
+/// Copy exactly `length` bytes of `reader` into a new temporary file next to
+/// `full`, in blocks of 64 KiB. Gives the file and the SHA-256 of the bytes as
+/// lowercase hexadecimal.
 fn copy_to_temporary(
-    temporary: &Path,
+    full: &Path,
     reader: &mut dyn Read,
     length: u64,
     path: &str,
-) -> Result<String, ConnectorError> {
-    let mut file = fs::File::create(temporary).map_err(|e| io_error(temporary, &e))?;
+) -> Result<(TemporaryFile, String), ConnectorError> {
+    let mut file = TemporaryFile::beside(full).map_err(|e| io_error(full, &e))?;
     let mut hash = sha2::Sha256::new();
     let mut block = vec![0_u8; 64 * 1024];
     let mut left = length;
@@ -244,7 +241,7 @@ fn copy_to_temporary(
         }
         hash.update(&block[..count]);
         file.write_all(&block[..count])
-            .map_err(|e| io_error(temporary, &e))?;
+            .map_err(|e| io_error(full, &e))?;
         left -= count as u64;
     }
     // The reader must have no more bytes.
@@ -258,8 +255,7 @@ fn copy_to_temporary(
     if more != 0 {
         return Err(length_error(path, length));
     }
-    file.sync_all().map_err(|e| io_error(temporary, &e))?;
-    Ok(finish_hex(hash))
+    Ok((file, finish_hex(hash)))
 }
 
 fn version_of(bytes: &[u8]) -> Version {
@@ -361,15 +357,7 @@ impl Connector for LocalFolder {
         if let Some(parent) = full.parent() {
             fs::create_dir_all(parent).map_err(|e| io_error(parent, &e))?;
         }
-        let mut temporary = full.as_os_str().to_owned();
-        temporary.push(".studio-tmp");
-        let temporary = PathBuf::from(temporary);
-        let mut file = fs::File::create(&temporary).map_err(|e| io_error(&temporary, &e))?;
-        file.write_all(bytes)
-            .and_then(|()| file.sync_all())
-            .map_err(|e| io_error(&temporary, &e))?;
-        drop(file);
-        fs::rename(&temporary, &full).map_err(|e| io_error(&full, &e))?;
+        write_file(&full, bytes).map_err(|e| io_error(&full, &e))?;
         Ok(version_of(bytes))
     }
 
@@ -407,23 +395,9 @@ impl Connector for LocalFolder {
         if let Some(parent) = full.parent() {
             fs::create_dir_all(parent).map_err(|e| io_error(parent, &e))?;
         }
-        let mut temporary = full.as_os_str().to_owned();
-        temporary.push(".studio-tmp");
-        let temporary = PathBuf::from(temporary);
-        let result = copy_to_temporary(&temporary, reader, length, path);
-        match result {
-            Ok(hex) => {
-                if let Err(e) = fs::rename(&temporary, &full) {
-                    let _ = fs::remove_file(&temporary);
-                    return Err(io_error(&full, &e));
-                }
-                Ok(Version::new(format!("sha256:{hex}")))
-            }
-            Err(error) => {
-                let _ = fs::remove_file(&temporary);
-                Err(error)
-            }
-        }
+        let (temporary, hex) = copy_to_temporary(&full, reader, length, path)?;
+        temporary.replace(&full).map_err(|e| io_error(&full, &e))?;
+        Ok(Version::new(format!("sha256:{hex}")))
     }
 
     fn public_url(&self, path: &str) -> Option<String> {
@@ -553,6 +527,15 @@ mod tests {
     use super::super::suite;
     use super::*;
 
+    fn names_in(folder: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        names
+    }
+
     #[test]
     fn a_file_reads_with_its_version_and_writes_only_with_the_expected_version() {
         let dir = tempfile::tempdir().unwrap();
@@ -582,7 +565,7 @@ mod tests {
             .write("a/feed.xml", b"two", &Expected::Version(v1))
             .unwrap();
         assert_eq!(folder.read("a/feed.xml").unwrap().unwrap().version, v2);
-        assert!(!dir.path().join("a/feed.xml.studio-tmp").exists());
+        assert_eq!(names_in(&dir.path().join("a")), ["feed.xml"]);
         assert_eq!(
             folder.public_url("a/feed.xml").as_deref(),
             Some("https://example.com/feeds/a/feed.xml")
@@ -609,7 +592,7 @@ mod tests {
             .unwrap();
         assert_eq!(v1, v2);
         assert_eq!(fs::read(dir.path().join("b/b.bin")).unwrap(), bytes);
-        assert!(!dir.path().join("b/b.bin.studio-tmp").exists());
+        assert_eq!(names_in(&dir.path().join("b")), ["b.bin"]);
 
         let v3 = folder
             .write_from("b/b.bin", &mut &b"new"[..], 3, &Expected::Version(v2))
@@ -631,8 +614,7 @@ mod tests {
                 .write_from("a.bin", &mut { data }, length, &Expected::Absent)
                 .unwrap_err();
             assert_eq!(error.kind(), ConnectorErrorKind::Io);
-            assert!(!dir.path().join("a.bin").exists());
-            assert!(!dir.path().join("a.bin.studio-tmp").exists());
+            assert_eq!(names_in(dir.path()), Vec::<String>::new());
         }
     }
 
@@ -646,7 +628,23 @@ mod tests {
             .unwrap_err();
         assert_eq!(error.kind(), ConnectorErrorKind::Conflict);
         assert_eq!(fs::read(dir.path().join("a.bin")).unwrap(), b"one");
-        assert!(!dir.path().join("a.bin.studio-tmp").exists());
+        assert_eq!(names_in(dir.path()), ["a.bin"]);
+    }
+
+    #[test]
+    fn a_write_keeps_a_user_file_with_the_temporary_suffix() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = LocalFolder::new(dir.path(), None);
+        fs::write(dir.path().join("a.bin.studio-tmp"), b"user").unwrap();
+        let v1 = folder.write("a.bin", b"one", &Expected::Absent).unwrap();
+        folder
+            .write_from("a.bin", &mut &b"two"[..], 3, &Expected::Version(v1))
+            .unwrap();
+        assert_eq!(names_in(dir.path()), ["a.bin", "a.bin.studio-tmp"]);
+        assert_eq!(
+            fs::read(dir.path().join("a.bin.studio-tmp")).unwrap(),
+            b"user"
+        );
     }
 
     #[test]

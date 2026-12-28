@@ -1621,23 +1621,11 @@ pub(crate) async fn save_export(
     };
     // Write a temporary file, then rename it. A failed write thus leaves an
     // existing file at the selected path as it was.
-    let mut temporary = path.as_os_str().to_owned();
-    temporary.push(".studio-tmp");
-    let temporary = std::path::PathBuf::from(temporary);
     let target = path.clone();
-    tokio::task::spawn_blocking(move || {
-        use std::io::Write as _;
-        let written = std::fs::File::create(&temporary)
-            .and_then(|mut file| file.write_all(&bytes).and_then(|()| file.sync_all()))
-            .and_then(|()| std::fs::rename(&temporary, &target));
-        if written.is_err() {
-            let _ = std::fs::remove_file(&temporary);
-        }
-        written
-    })
-    .await
-    .map_err(|e| ApiError::internal(e.to_string()))?
-    .map_err(|e| ApiError::internal(e.to_string()))?;
+    tokio::task::spawn_blocking(move || studio_core::temporary_file::write_file(&target, &bytes))
+        .await
+        .map_err(|e| ApiError::internal(e.to_string()))?
+        .map_err(|e| ApiError::internal(e.to_string()))?;
     saved
         .0
         .lock()

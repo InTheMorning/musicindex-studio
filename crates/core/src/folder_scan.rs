@@ -144,7 +144,7 @@ fn is_feed_xml(row: &FeedRow, name: &str) -> bool {
         .into_iter()
         .flatten()
         .any(|source| last(source) == name)
-        || name.ends_with(".studio-tmp")
+        || name.ends_with(crate::temporary_file::SUFFIX)
 }
 
 fn scan_row(

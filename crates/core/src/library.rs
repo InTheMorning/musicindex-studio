@@ -5,15 +5,12 @@
 //! each file (`collection::LibraryFile`). This module keeps the bytes.
 
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
 use crate::collection::{Collection, CollectionError, FeedId};
 use crate::digest::sha256_hex;
-
-/// The name of the file that [`Library::open`] writes and removes, to
-/// check that Studio can write in the folder (ADR 0036 item 1).
-const WRITE_TEST_FILE: &str = ".studio-write-test";
+use crate::temporary_file::{TemporaryFile, write_file};
 
 /// The library folder of the user (ADR 0035 item 1, ADR 0036 item 1).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,10 +30,12 @@ impl Library {
     pub fn open(root: impl Into<PathBuf>) -> io::Result<Self> {
         let root = root.into();
         fs::create_dir_all(&root).map_err(|e| named(&root, &e))?;
-        let test = root.join(WRITE_TEST_FILE);
-        let write = fs::File::create(&test).and_then(|mut file| file.write_all(b"studio"));
-        write.map_err(|e| named(&test, &e))?;
-        fs::remove_file(&test).map_err(|e| named(&test, &e))?;
+        TemporaryFile::in_folder(&root)
+            .and_then(|mut file| {
+                file.write_all(b"studio")?;
+                file.discard()
+            })
+            .map_err(|e| named(&root, &e))?;
         Ok(Self { root })
     }
 
@@ -297,16 +296,7 @@ impl Library {
         let dir = self.root.join(folder);
         fs::create_dir_all(&dir).map_err(|e| named(&dir, &e))?;
         let full = dir.join(file_name);
-        let mut temporary = full.as_os_str().to_owned();
-        temporary.push(".studio-tmp");
-        let temporary = PathBuf::from(temporary);
-        let mut file = fs::File::create(&temporary).map_err(|e| named(&temporary, &e))?;
-        file.write_all(bytes)
-            .and_then(|()| file.sync_all())
-            .map_err(|e| named(&temporary, &e))?;
-        drop(file);
-        fs::rename(&temporary, &full).map_err(|e| named(&full, &e))?;
-        Ok(())
+        write_file(&full, bytes).map_err(|e| named(&full, &e))
     }
 
     /// Read the feed XML of a release folder. This is the reverse of
@@ -2114,7 +2104,7 @@ mod tests {
         let library = Library::open(&root).unwrap();
         assert_eq!(library.root(), root);
         assert!(root.is_dir());
-        assert!(!root.join(WRITE_TEST_FILE).exists());
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
     }
 
     #[test]
@@ -2165,7 +2155,7 @@ mod tests {
         fs::write(&source, b"music").unwrap();
         assert!(library.put_file("..", "a.mp3", &source).is_err());
         assert!(library.write_feed_xml("..", "feed.xml", b"x").is_err());
-        assert!(!dir.path().join("a.mp3.studio-tmp").exists());
+        assert!(!dir.path().join("feed.xml").exists());
     }
 
     #[test]
@@ -2213,7 +2203,8 @@ mod tests {
             fs::read(library.path("my-album", "my-album.xml")).unwrap(),
             b"<rss/>"
         );
-        assert!(!library.path("my-album", "my-album.xml.studio-tmp").exists());
+        let release = dir.path().join("library/my-album");
+        assert_eq!(fs::read_dir(release).unwrap().count(), 1);
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
@@ -15,6 +15,7 @@ use crate::connector::{
 use crate::inventory::{Hosts, ReleasePlanner};
 use crate::manual_upload::{self, StoredZip};
 use crate::pipeline::{PipelineError, PipelineErrorKind};
+use crate::temporary_file::write_file;
 use crate::text::{self, Value};
 use musicindex_language::Language;
 
@@ -520,26 +521,7 @@ fn save_file(target: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent)?;
     }
-    let mut name = target.as_os_str().to_owned();
-    name.push(".studio-tmp");
-    let temporary = PathBuf::from(name);
-    // Technical choice: A stopped copy can leave a temporary file. Remove it first.
-    match fs::remove_file(&temporary) {
-        Ok(()) => {}
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-        Err(error) => return Err(error),
-    }
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&temporary)?;
-    let saved = file.write_all(bytes).and_then(|()| file.sync_all());
-    drop(file);
-    let saved = saved.and_then(|()| fs::rename(&temporary, target));
-    if saved.is_err() {
-        let _ = fs::remove_file(temporary);
-    }
-    saved
+    write_file(target, bytes)
 }
 
 /// Copy each selected file and record each completed copy.
@@ -844,23 +826,23 @@ mod tests {
     }
 
     #[test]
-    fn a_temporary_file_of_a_stopped_copy_does_not_stop_the_next_copy() {
+    fn a_copy_keeps_a_user_file_with_the_temporary_suffix() {
         let source = tempfile::tempdir().unwrap();
         let backup = tempfile::tempdir().unwrap();
         let host = LocalFolder::new(source.path(), None);
         host.write("a.txt", b"new", &Expected::Absent).unwrap();
-        fs::write(backup.path().join("a.txt.studio-tmp"), b"old").unwrap();
-        fs::write(backup.path().join(".studio-backup.json.studio-tmp"), b"old").unwrap();
+        let kept = ["a.txt.studio-tmp", ".studio-backup.json.studio-tmp"];
+        for name in kept {
+            fs::write(backup.path().join(name), b"user").unwrap();
+        }
         let (_, copy) = run_copy(&host, backup.path());
         assert_eq!((copy.copied, copy.errors.len()), (1, 0));
         assert_eq!(fs::read(backup.path().join("a.txt")).unwrap(), b"new");
-        assert!(!backup.path().join("a.txt.studio-tmp").exists());
-        assert!(
-            !backup
-                .path()
-                .join(".studio-backup.json.studio-tmp")
-                .exists()
-        );
+        for name in kept {
+            assert_eq!(fs::read(backup.path().join(name)).unwrap(), b"user");
+        }
+        // The two other files are the copy and the manifest.
+        assert_eq!(fs::read_dir(backup.path()).unwrap().count(), 4);
     }
 
     #[test]

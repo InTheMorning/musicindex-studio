@@ -103,11 +103,16 @@ async fn folder_move_preserves_paths_bytes_and_public_addresses() {
     assert_eq!(config["base_url"], "https://music.example/files");
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn folder_move_copy_failure_keeps_all_sources_and_the_host_folder() {
+    use std::os::unix::fs::PermissionsExt;
+
     let (app, host, _) = folder_app();
     let new = app.data.path().join("new");
-    std::fs::create_dir_all(new.join("a.xml.studio-tmp")).unwrap();
+    let closed = new.join("artist/release");
+    std::fs::create_dir_all(&closed).unwrap();
+    std::fs::set_permissions(&closed, std::fs::Permissions::from_mode(0o500)).unwrap();
     let (status, answer) = call(
         &app,
         "PUT",
@@ -124,7 +129,7 @@ async fn folder_move_copy_failure_keeps_all_sources_and_the_host_folder() {
         answer["error"]["details"]["detail"]
             .as_str()
             .unwrap()
-            .contains("a.xml")
+            .contains("artist/release/song.mp3")
     );
     assert!(new.join(".notes").is_file());
     assert_eq!(
@@ -140,7 +145,7 @@ async fn folder_move_copy_failure_keeps_all_sources_and_the_host_folder() {
         b"song"
     );
     assert_eq!(saved_root(&app, host).await, json!(app.feeds.path()));
-    std::fs::remove_dir(new.join("a.xml.studio-tmp")).unwrap();
+    std::fs::set_permissions(&closed, std::fs::Permissions::from_mode(0o700)).unwrap();
     let (status, answer) = call(
         &app,
         "PUT",

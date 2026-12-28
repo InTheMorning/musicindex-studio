@@ -68,6 +68,7 @@ pub mod review;
 pub mod roles;
 pub mod signed_request;
 pub mod stream;
+pub mod temporary_file;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 pub mod text;

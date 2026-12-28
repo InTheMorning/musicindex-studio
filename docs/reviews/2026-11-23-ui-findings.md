@@ -3387,12 +3387,32 @@ The search for the same defect found no other occurrence. The undo of a removed 
 
 ### Finding 248: a folder write can replace a file with the suffix .studio-tmp
 
-Found on 2026-12-28 in the code review of task 382. Status: open.
+Found on 2026-12-28 in the code review of task 382. Status: corrected on 2026-12-28.
 
 The connector for a local folder writes a file to `<name>.studio-tmp` first, and then it renames that file. If the user has
 a file with that name, the write replaces it. The code is in `crates/core/src/connector/local.rs`.
 
 Recommendation: a small defect. Use a new temporary name for each write, as the replacement of a file in the library does.
+
+Correction: each write makes a new temporary file next to its target. The name is new for each write, and it does not
+contain the target name. A write never opens a file that exists. The module `temporary_file` of `studio-core` owns this
+work.
+
+The search for the same defect found these occurrences, and each one uses the module:
+
+- The copy of a file host to a folder. It also deleted a file `<name>.studio-tmp` of the user before each write.
+- The feed XML in the library folder.
+- The export of People to a file.
+- The write test at the start of the library folder.
+
+Finding 256 gives the remaining fixed name, `.<name>.part` of a download. The other temporary files are in the data folder
+of Studio, or each write gives them a new name.
+
+Operator choices:
+
+- A stopped write can leave one hidden file with the suffix `.studio-tmp`. Studio does not delete it, because it cannot
+  prove who made the file.
+- An error of a write names the target file and not the temporary file.
 
 ### Finding 249: a late answer of a sheet changes the page
 
@@ -3493,3 +3513,15 @@ full step with "a written feed cannot use Undo", also for the feeds that still h
 `discard_draft` of `crates/core/src/pipeline.rs` and `undo_catalog_step` of `crates/core/src/change_set.rs`.
 
 Recommendation: record a discard separately from a write.
+
+### Finding 256: two library writes have no safe temporary file
+
+Found on 2026-12-28 in the code review of finding 248. Status: open. No walk examined it.
+
+- A file that Studio puts into the library goes directly to its name. If the disk becomes full, a partial file stays there.
+  The code is in `put_file` of `crates/core/src/library.rs`.
+- A download writes to `.<name>.part`, because a stopped download can continue from that file. A user file with that name
+  in the release folder is replaced or gets more bytes. The code is in `crates/core/src/download.rs`.
+
+Recommendation: write a file of the library through the module `temporary_file`. Keep the name of the partial download,
+and record which partial files Studio made.

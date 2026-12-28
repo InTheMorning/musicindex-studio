@@ -12,7 +12,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use crate::collection::{Collection, CollectionError, LibraryFile};
+use crate::collection::{Collection, CollectionError, LibraryFile, LibraryFileId};
 use crate::digest::sha256_file;
 use crate::inventory::{self, Hosts, InventoryError};
 use crate::library::{Library, file_stamp};
@@ -188,10 +188,36 @@ pub fn source_of(
     }))
 }
 
-/// The partial file of a download: `.{name}.part` in the release folder.
-#[must_use]
-pub fn part_path(library: &Library, folder: &str, name: &str) -> PathBuf {
-    library.path(folder, &format!(".{name}.part"))
+/// The partial file of a download, a hidden file in the release folder
+/// (ADR 0363 item 75). The collection records its name, so a stopped download
+/// continues, and Studio never writes to a file of the user. A partial file of
+/// a different source is removed.
+///
+/// # Errors
+///
+/// Gives a [`DownloadError`] when the collection fails.
+pub fn part_path(
+    collection: &Collection,
+    library: &Library,
+    folder: &str,
+    file: LibraryFileId,
+    source: &Source,
+) -> Result<PathBuf, DownloadError> {
+    let source = match source {
+        Source::Web { url } => url.clone(),
+        Source::Host { connector_id, path } => format!("host {} {path}", connector_id.0),
+    };
+    if let Some((name, recorded)) = collection.download_part(file)? {
+        let part = library.path(folder, &name);
+        if recorded == source {
+            return Ok(part);
+        }
+        // A partial file that stays has a name that no later download uses.
+        let _ = std::fs::remove_file(part);
+    }
+    let name = format!(".{}.part", uuid::Uuid::new_v4());
+    collection.set_download_part(file, &name, &source)?;
+    Ok(library.path(folder, &name))
 }
 
 fn limit(collection: &Collection, key: &str) -> Result<u64, DownloadError> {
@@ -384,6 +410,7 @@ pub fn finish(
     let stamp = file_stamp(&target);
     collection.set_library_file_local(file.id, facts.size, &facts.sha256, stamp.as_deref())?;
     collection.remove_download(file.id)?;
+    collection.remove_download_part(file.id)?;
     Ok(())
 }
 
@@ -535,11 +562,11 @@ mod tests {
         hosts.insert(connector, Box::new(LocalFolder::new(host_dir.path(), None)));
         let file = remote(&s, "a.mp3", None);
         s.collection.queue_download(file.id).unwrap();
-        let part = part_path(&s.library, "album", "a.mp3");
         let source = Source::Host {
             connector_id: connector,
             path: "a.mp3".to_owned(),
         };
+        let part = part_path(&s.collection, &s.library, "album", file.id, &source).unwrap();
         let size = fetch(
             &hosts,
             &Web::new(),
@@ -574,17 +601,47 @@ mod tests {
     }
 
     #[test]
+    fn a_partial_file_has_a_recorded_name_that_no_user_file_has() {
+        let rule = "Finding 256, ADR 0363 item 75. Take the partial file from part_path.";
+        let s = setup();
+        let file = remote(&s, "a.mp3", None);
+        let user_file = s.library.path("album", ".a.mp3.part");
+        std::fs::create_dir_all(user_file.parent().unwrap()).unwrap();
+        std::fs::write(&user_file, b"user").unwrap();
+        let web = |url: &str| Source::Web {
+            url: url.to_owned(),
+        };
+        let part = |source: Source| {
+            part_path(&s.collection, &s.library, "album", file.id, &source).unwrap()
+        };
+
+        let first = part(web("https://x.example/a.mp3"));
+        assert_ne!(first, user_file, "{rule}");
+        std::fs::write(&first, b"some").unwrap();
+        s.collection.queue_download(file.id).unwrap();
+        s.collection.remove_download(file.id).unwrap();
+        assert_eq!(part(web("https://x.example/a.mp3")), first, "{rule}");
+
+        let second = part(web("https://x.example/b.mp3"));
+        assert_ne!(second, first, "{rule}");
+        assert!(!first.exists(), "{rule}");
+        assert_eq!(std::fs::read(&user_file).unwrap(), b"user", "{rule}");
+    }
+
+    #[test]
     fn a_web_source_downloads_over_http() {
         let s = setup();
         let server = TestServer::start(Vec::new());
         server.set("/a.mp3", 200, vec![3; 5000]);
-        let part = part_path(&s.library, "album", "a.mp3");
+        let file = remote(&s, "a.mp3", None);
+        let source = Source::Web {
+            url: server.url("/a.mp3"),
+        };
+        let part = part_path(&s.collection, &s.library, "album", file.id, &source).unwrap();
         let size = fetch(
             &Hosts::new(),
             &Web::new(),
-            &Source::Web {
-                url: server.url("/a.mp3"),
-            },
+            &source,
             &part,
             u64::MAX,
             &mut |_, _| {},

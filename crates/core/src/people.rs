@@ -4537,6 +4537,7 @@ const FEED_DELETE_TABLES: &[(&str, &str)] = &[
     ("audio_replacements", "feed_id"),
     ("library_file_paths", "library_file_id"),
     ("downloads", "library_file_id"),
+    ("download_parts", "library_file_id"),
     ("draft_files", "feed_id"),
     ("draft_operations", "feed_id"),
     ("draft_feed_moves", "feed_id"),
@@ -4596,7 +4597,7 @@ fn delete_snapshot(
             continue;
         }
         let predicate = match *table {
-            "downloads" | "library_file_paths" => {
+            "downloads" | "download_parts" | "library_file_paths" => {
                 "library_file_id IN (SELECT id FROM library_files WHERE feed_id = ?1)"
             }
             "grant_writes" => {

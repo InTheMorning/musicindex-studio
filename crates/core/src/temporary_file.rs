@@ -45,8 +45,16 @@ impl TemporaryFile {
         fs::remove_file(&self.path)
     }
 
-    /// Put the complete file at `target`. This replaces a file at `target`.
+    /// Put the complete file at `target`. This replaces a file at `target`,
+    /// and the new file gets the permissions of the replaced file.
     pub(crate) fn replace(mut self, target: &Path) -> io::Result<()> {
+        #[cfg(unix)]
+        if let (Some(file), Ok(old)) = (&self.file, fs::metadata(target))
+            && old.is_file()
+            && file.metadata()?.permissions() != old.permissions()
+        {
+            file.set_permissions(old.permissions())?;
+        }
         self.close()?;
         fs::rename(&self.path, target)
     }
@@ -121,6 +129,19 @@ mod tests {
             fs::read(dir.path().join("a.xml.studio-tmp")).unwrap(),
             b"user"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_replaced_file_keeps_its_permissions() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("a.mp3");
+        fs::write(&target, b"one").unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o600)).unwrap();
+        write_file(&target, b"two").unwrap();
+        let mode = fs::metadata(&target).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
     }
 
     #[test]

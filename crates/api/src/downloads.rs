@@ -359,7 +359,8 @@ impl DownloadQueue {
                 download::check_limits(&w.collection, &library, row.size)
                     .map_err(|e| e.to_string())?;
                 let max = download::max_file_bytes(&w.collection).map_err(|e| e.to_string())?;
-                let part = download::part_path(&library, &folder, &row.path);
+                let part = download::part_path(&w.collection, &library, &folder, row.id, &source)
+                    .map_err(|e| e.to_string())?;
                 // The storage limit of the server (ADR 0204 item 43).
                 let rules = w.rules.clone();
                 if let Some(rules) = &rules {

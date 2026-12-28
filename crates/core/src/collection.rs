@@ -983,6 +983,15 @@ ALTER TABLE catalog_step_feeds ADD COLUMN after_xml BLOB;
 ALTER TABLE catalog_step_feeds ADD COLUMN after_base_xml BLOB;
 ",
     "ALTER TABLE change_set_feeds ADD COLUMN reopened INTEGER NOT NULL DEFAULT 0;",
+    // ADR 0363 item 75: the partial files that Studio made. A file with the
+    // old name `.{name}.part` gets no record, because it can be a user file.
+    r"
+CREATE TABLE download_parts (
+    library_file_id INTEGER PRIMARY KEY REFERENCES library_files(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    source TEXT NOT NULL
+);
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -5386,6 +5395,43 @@ impl Collection {
         Ok(())
     }
 
+    /// The recorded partial file of a download, with the source of its bytes.
+    pub(crate) fn download_part(
+        &self,
+        file: LibraryFileId,
+    ) -> Result<Option<(String, String)>, CollectionError> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT name, source FROM download_parts WHERE library_file_id = ?1",
+                [file.0],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?)
+    }
+
+    pub(crate) fn set_download_part(
+        &self,
+        file: LibraryFileId,
+        name: &str,
+        source: &str,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "INSERT INTO download_parts (library_file_id, name, source) VALUES (?1, ?2, ?3)
+             ON CONFLICT (library_file_id) DO UPDATE SET name = excluded.name, source = excluded.source",
+            params![file.0, name, source],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn remove_download_part(&self, file: LibraryFileId) -> Result<(), CollectionError> {
+        self.db.execute(
+            "DELETE FROM download_parts WHERE library_file_id = ?1",
+            [file.0],
+        )?;
+        Ok(())
+    }
+
     /// Record that a download failed, with the reason.
     ///
     /// # Errors
@@ -7274,6 +7320,7 @@ fn remove_person_feed_schema_for_migration_test(collection: &Collection) {
     let db = collection.db();
     db.execute_batch(
         "DROP TABLE person_feeds;
+         DROP TABLE download_parts;
          DROP TABLE declined_person_credits;
          DROP TABLE feed_credits;
          ALTER TABLE change_set_feeds DROP COLUMN reopened;
@@ -7461,7 +7508,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 80);
+        assert_eq!(SCHEMA_VERSION, 81);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -10827,7 +10874,7 @@ pub(crate) mod undo_id_tests {
         collection
             .db
             .execute_batch(
-                "ALTER TABLE change_set_feeds DROP COLUMN reopened; PRAGMA user_version = 79;",
+                "ALTER TABLE change_set_feeds DROP COLUMN reopened; DROP TABLE download_parts; PRAGMA user_version = 79;",
             )
             .unwrap();
         drop(collection);
@@ -10870,6 +10917,29 @@ pub(crate) mod undo_id_tests {
         assert!(error.to_string().contains("locked"), "{error}");
         assert!(collection.db.is_autocommit());
         assert_eq!(count(), 0);
+    }
+
+    #[test]
+    fn migration_81_takes_no_file_with_the_old_partial_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let mut collection = Collection::open(&path).unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        let file = collection
+            .add_library_file(feed, "a.mp3", 5, None, "audio/mpeg", false, None, None)
+            .unwrap();
+        collection.queue_download(file).unwrap();
+        collection
+            .db
+            .execute_batch("DROP TABLE download_parts; PRAGMA user_version = 80;")
+            .unwrap();
+        drop(collection);
+        let collection = Collection::open(&path).unwrap();
+        assert_eq!(
+            collection.download_part(file).unwrap(),
+            None,
+            "Finding 256, ADR 0363 item 75. A file with the old name can be a user file."
+        );
     }
 
     #[test]

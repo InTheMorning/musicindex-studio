@@ -274,7 +274,7 @@ impl Library {
         let bytes = fs::read(source).map_err(|e| named(source, &e))?;
         let size = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
         let sha256 = sha256_hex(&[&bytes]);
-        fs::write(&full, &bytes).map_err(|e| named(&full, &e))?;
+        write_file(&full, &bytes).map_err(|e| named(&full, &e))?;
         // The source file does not stay at its old place after the move. A
         // source that the computer cannot remove stays there with no harm.
         // The copy in the library is already in place.
@@ -2205,6 +2205,25 @@ mod tests {
         );
         let release = dir.path().join("library/my-album");
         assert_eq!(fs::read_dir(release).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn put_file_replaces_a_file_and_does_not_write_into_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let library = Library::open(dir.path().join("library")).unwrap();
+        let source = dir.path().join("source.mp3");
+        let link = dir.path().join("link.mp3");
+        fs::write(&source, b"old").unwrap();
+        library.put_file("my-album", "a.mp3", &source).unwrap();
+        fs::hard_link(library.path("my-album", "a.mp3"), &link).unwrap();
+        fs::write(&source, b"new").unwrap();
+        library.put_file("my-album", "a.mp3", &source).unwrap();
+        assert_eq!(fs::read(library.path("my-album", "a.mp3")).unwrap(), b"new");
+        assert_eq!(
+            fs::read(&link).unwrap(),
+            b"old",
+            "Finding 256, ADR 0384. A failed write must keep the old file. Use write_file in put_file."
+        );
     }
 
     #[test]

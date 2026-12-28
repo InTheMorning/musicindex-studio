@@ -3523,15 +3523,17 @@ and changed again, the discard gives back its written state. Studio removes a ch
 
 ### Finding 256: two library writes have no safe temporary file
 
-Found on 2026-12-28 in the code review of finding 248. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of finding 248. Status: corrected on 2026-12-28.
 
 - A file that Studio puts into the library goes directly to its name. If the disk becomes full, a partial file stays there.
   The code is in `put_file` of `crates/core/src/library.rs`.
 - A download writes to `.<name>.part`, because a stopped download can continue from that file. A user file with that name
   in the release folder is replaced or gets more bytes. The code is in `crates/core/src/download.rs`.
 
-Recommendation: write a file of the library through the module `temporary_file`. Keep the name of the partial download,
-and record which partial files Studio made.
+Correction: `put_file` writes through the module `temporary_file`. A partial download has a new name for each file, and
+the collection records it in `download_parts`. Studio continues or removes only a recorded partial file.
+A download from before this change starts again from zero. Its old partial file stays in the folder, because it can be a
+user file. A replaced file keeps its permissions.
 
 ### Finding 257: an Undo request of a Catalog step does not name its step
 
@@ -3552,3 +3554,23 @@ Found on 2026-12-28 in the code review of findings 254 and 255. Status: open. No
 - When the user removes the only feed of a Catalog change set, an empty change set stays open.
 
 Recommendation: keep the written state in the change set, and remove a change set that has no feed.
+
+### Finding 259: a continued download can mix two versions of a file
+
+Found on 2026-12-28 in the code review of finding 256. Status: open. No walk examined it.
+
+The user stops a download. The host then gets a different file at the same address. When the user continues, Studio asks for
+the bytes after the end of the partial file and adds them. The result has bytes of the two files. The code is in
+`get_to_file` of `crates/core/src/web.rs`.
+
+Recommendation: record the `ETag` or the `Last-Modified` value of the first answer, and send it in `If-Range`.
+
+### Finding 260: a stopped download can mark a new download as failed
+
+Found on 2026-12-28 in the code review of finding 256. Status: open. No walk examined it.
+
+The user stops a download and starts it again while the old transfer waits for bytes. If the old transfer then fails with a
+network error, Studio marks the new download as failed. The two transfers can also write to the same partial file.
+The code is in `download` of `crates/api/src/downloads.rs`.
+
+Recommendation: ignore the result of a stopped transfer, and start the new transfer only after the old one ends.

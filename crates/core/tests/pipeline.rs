@@ -2242,7 +2242,7 @@ fn a_copy_of_a_remote_file_waits_for_its_download_and_the_write_refuses_it() {
     let source = download::source_of(&s.collection, &s.hosts, &file)
         .unwrap()
         .unwrap();
-    let part = download::part_path(&s.library, "album", "01.mp3");
+    let part = download::part_path(&s.collection, &s.library, "album", id, &source).unwrap();
     download::fetch(
         &s.hosts,
         &Web::new(),

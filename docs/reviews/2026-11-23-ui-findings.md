@@ -3450,6 +3450,8 @@ Operator choice, 2026-12-28:
 Known limit: two uploads of the same file that start at the same moment, for example in two tabs, can use one upload. If
 the user stops one of them, the other one shows an error. Then the user must select the file again.
 
+Open check: no walk examined the sheet "Upload it yourself" after this correction. An agent can do this walk.
+
 ### Finding 251: a second try can make a second person
 
 Found on 2026-12-28 in the code review of finding 249. Status: corrected on 2026-12-28.

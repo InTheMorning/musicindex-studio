@@ -23,7 +23,7 @@ Studio reads a feed, edits it, writes it to its file host and announces it.
 - `studio-api` gives the JSON API and the UI. `studio-desktop` and `studio-desktop-app` run them on one computer. `studio-server` runs them for many users.
 - A connected app can change the live shows of a feed under a grant of the user.
 
-The work is in Phase 12 of the [phase plan](docs/plans/studio-v1-phase-plan.md), the server shell. The deployed version is `v0.1.0-rc.46`.
+The work is in Phase 12 of the [phase plan](docs/plans/studio-v1-phase-plan.md), the server shell. The deployed version is `v0.1.0-rc.47`.
 
 This part has an accepted decision and is not built: the new GUID for a feed whose GUID a different address holds ([ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md), tasks 360 and 361). It also needs a Stophammer route.
 

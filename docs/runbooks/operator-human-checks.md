@@ -149,6 +149,10 @@ When a check passes, record the result in its owner and remove the item here in 
     - Owner: [the checks of rc.46](../reviews/2026-12-26-rc46-checks.md) and [task 319](../tasks/studio-v1-task-319-a-person-feed-from-the-page-of-a-person.md).
 28. rc.46 step 3 (task 369, after the deploy): add a release of a different owner to an artist page, and examine the link in the Inbox.
     - Owner: [the checks of rc.46](../reviews/2026-12-26-rc46-checks.md) and [task 369](../tasks/studio-v1-task-369-a-one-way-link-to-a-release-on-music-index.md).
+29. rc.47 step 1 (after the deploy): sign in to the server and open Overview. The collection opens with no error, and each release is there.
+    - Owner: [the checks of rc.47](../reviews/2026-12-29-rc47-checks.md).
+30. rc.47 step 3 (finding 264, after the deploy): on a site for which you use "Upload it yourself", upload a changed feed file with a new name. Select **Use the New Address**, and then select "Refresh" on the release. The release keeps the new address and your change.
+    - Owner: [the checks of rc.47](../reviews/2026-12-29-rc47-checks.md).
 
 ## Outside Services
 

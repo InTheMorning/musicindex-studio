@@ -3679,7 +3679,7 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
   }, []);
   const changeSet = useContext(OpenChangeSetContext);
   const showSet = showsChangeSet(feedId, draft, changeSet);
-  const status = toolbarStatus(draft, showSet ? changeSet : null);
+  const status = toolbarStatus(draft, showSet && !draft.stepError ? changeSet : null);
   const parts = editorBarParts(quietBarOn(), draft, status, showSet);
   // A hidden status stays in the page for a screen reader, which reads only a
   // change of a live region that is already there.
@@ -4426,10 +4426,13 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
         // The change is a Catalog step. The Undo of the page puts it back,
         // because no notice shows (ADR 0290 items 7 and 9). A Catalog step
         // has no Redo.
-        if (!answer.nothing_changes && answer.change_set_id != null) {
+        const step = answer.change_set?.catalog_step_ids.at(-1);
+        if (step != null && !answer.nothing_changes && !answer.change_set.undo_closed) {
           draft.recordOperation({ undo: async () => {
             if (!(await draft.flush())) throw pageError(t('editor-studio-could-not-save-the'));
-            await api('/catalog/undo', { method: 'POST' });
+            await api('/catalog/undo', {
+              method: 'POST', body: { change_set_id: answer.change_set_id, step },
+            });
             await reload();
           } });
         }

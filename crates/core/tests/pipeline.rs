@@ -1,5 +1,9 @@
 //! The write pipeline over the local folder connector (ADR 0007, ADR 0015).
 
+#[path = "common/catalog.rs"]
+mod catalog_undo;
+
+use catalog_undo::undo_last_catalog_step;
 use musicindex_language::Language;
 use std::fmt::Write as _;
 use std::fs;
@@ -2242,15 +2246,20 @@ fn a_copy_of_a_remote_file_waits_for_its_download_and_the_write_refuses_it() {
     let source = download::source_of(&s.collection, &s.hosts, &file)
         .unwrap()
         .unwrap();
-    let part = download::part_path(&s.collection, &s.library, "album", id, &source).unwrap();
+    let (part, version) =
+        download::part_path(&s.collection, &s.library, "album", id, &source).unwrap();
     download::fetch(
         &s.hosts,
         &Web::new(),
         &source,
         &part,
-        u64::MAX,
-        &mut |_, _| {},
-        &AtomicBool::new(false),
+        studio_core::web::FileTransfer {
+            max_bytes: u64::MAX,
+            version: version.as_deref(),
+            record_version: &mut |version| download::record_version(&s.collection, id, version),
+            progress: &mut |_, _| {},
+            stop: &AtomicBool::new(false),
+        },
     )
     .unwrap();
     let facts = download::hash_part(&part).unwrap();
@@ -8822,7 +8831,7 @@ fn catalog_undo_keeps_a_later_audio_replacement_with_unchanged_feed_facts() {
         Some(AUDIO_ADDRESS),
     )
     .unwrap();
-    studio_core::change_set::undo_catalog_step(&s.collection).unwrap();
+    undo_last_catalog_step(&s.collection).unwrap();
     assert_eq!(
         pipeline::draft_model(&s.collection, s.feed)
             .unwrap()

@@ -302,8 +302,24 @@ struct RangeState {
     /// The number of bytes after which the next answer ends, with no more
     /// bytes. The answer still states its full length.
     cut_after: Option<usize>,
-    /// The `Range` header of each request, in order.
-    ranges: Vec<Option<String>>,
+    body: Arc<[u8]>,
+    etag: Option<String>,
+    last_modified: Option<String>,
+    ignore_if_range: bool,
+    /// The largest number of bytes in a 206 answer.
+    range_limit: Option<usize>,
+    requests: Vec<RangeRequest>,
+}
+
+/// The headers that select a range and its version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RangeRequest {
+    /// The Range header.
+    pub range: Option<String>,
+    /// The If-Range header.
+    pub if_range: Option<String>,
+    /// The Accept-Encoding header.
+    pub accept_encoding: Option<String>,
 }
 
 /// An HTTP server on a loopback port for one file. It answers a range
@@ -325,7 +341,11 @@ impl RangeServer {
     pub fn start(body: Vec<u8>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a loopback port");
         let port = listener.local_addr().expect("a local address").port();
-        let state = Arc::new(Mutex::new(RangeState::default()));
+        let state = Arc::new(Mutex::new(RangeState {
+            body: body.into(),
+            etag: Some(r#""first""#.to_owned()),
+            ..RangeState::default()
+        }));
         let shared = Arc::clone(&state);
         thread::spawn(move || {
             for stream in listener.incoming() {
@@ -335,30 +355,60 @@ impl RangeServer {
                 if reader.read_line(&mut line).is_err() {
                     continue;
                 }
-                let mut range = None;
+                let mut request = RangeRequest {
+                    range: None,
+                    if_range: None,
+                    accept_encoding: None,
+                };
                 let mut header = String::new();
-                while reader.read_line(&mut header).is_ok() && header.trim() != "" {
-                    if header.to_ascii_lowercase().starts_with("range:") {
-                        range = header.split_once(':').map(|(_, v)| v.trim().to_owned());
+                while reader.read_line(&mut header).is_ok() && !header.trim().is_empty() {
+                    if let Some((name, value)) = header.split_once(':') {
+                        if name.eq_ignore_ascii_case("range") {
+                            request.range = Some(value.trim().to_owned());
+                        } else if name.eq_ignore_ascii_case("if-range") {
+                            request.if_range = Some(value.trim().to_owned());
+                        } else if name.eq_ignore_ascii_case("accept-encoding") {
+                            request.accept_encoding = Some(value.trim().to_owned());
+                        }
                     }
                     header.clear();
                 }
-                // `bytes=a-` and `bytes=a-b`.
-                let (start, last) = range
+                let mut state = shared.lock().expect("the state");
+                let version = state
+                    .etag
                     .as_deref()
+                    .filter(|etag| !etag.starts_with("W/"))
+                    .or(state.last_modified.as_deref());
+                let use_range = state.ignore_if_range
+                    || request
+                        .if_range
+                        .as_deref()
+                        .is_none_or(|value| version == Some(value));
+                // `bytes=a-` and `bytes=a-b`.
+                let (start, last) = request
+                    .range
+                    .as_deref()
+                    .filter(|_| use_range)
                     .and_then(|r| r.strip_prefix("bytes="))
                     .and_then(|r| r.split_once('-'))
                     .map_or((None, None), |(a, b)| {
                         (a.parse::<usize>().ok(), b.parse::<usize>().ok())
                     });
-                let cut = {
-                    let mut state = shared.lock().expect("the state");
-                    state.ranges.push(range);
-                    state.cut_after
-                };
-                let total = body.len();
+                let total = state.body.len();
+                if start.is_some_and(|start| start >= total) {
+                    state.requests.push(request);
+                    drop(state);
+                    let _ = write!(
+                        stream,
+                        "HTTP/1.1 416 X\r\nContent-Range: bytes */{total}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    );
+                    continue;
+                }
                 let first = start.unwrap_or(0).min(total);
-                let stop = last.map_or(total, |last| (last + 1).min(total)).max(first);
+                let mut stop = last.map_or(total, |last| (last + 1).min(total)).max(first);
+                if let Some(limit) = state.range_limit.filter(|_| start.is_some()) {
+                    stop = stop.min(first + limit);
+                }
                 let mut head = if start.is_some() {
                     format!(
                         "HTTP/1.1 206 X\r\nContent-Range: bytes {first}-{}/{total}\r\n",
@@ -367,14 +417,22 @@ impl RangeServer {
                 } else {
                     "HTTP/1.1 200 X\r\n".to_owned()
                 };
+                if let Some(etag) = &state.etag {
+                    let _ = write!(head, "ETag: {etag}\r\n");
+                }
+                if let Some(last_modified) = &state.last_modified {
+                    let _ = write!(head, "Last-Modified: {last_modified}\r\n");
+                }
                 let _ = write!(
                     head,
                     "Content-Type: audio/mpeg\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                     stop - first
                 );
                 let mut bytes = head.into_bytes();
-                let end = cut.map_or(stop, |n| (first + n).min(stop));
-                bytes.extend_from_slice(&body[first..end]);
+                let end = state.cut_after.map_or(stop, |n| (first + n).min(stop));
+                bytes.extend_from_slice(&state.body[first..end]);
+                state.requests.push(request);
+                drop(state);
                 let _ = stream.write_all(&bytes);
             }
         });
@@ -397,14 +455,44 @@ impl RangeServer {
         self.state.lock().expect("the state").cut_after = bytes;
     }
 
-    /// The `Range` header of each request so far, in order.
+    /// Set the bytes and version headers for subsequent responses.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the state lock is poisoned.
+    pub fn set_file(&self, body: Vec<u8>, etag: Option<&str>, last_modified: Option<&str>) {
+        let mut state = self.state.lock().expect("the state");
+        state.body = body.into();
+        state.etag = etag.map(str::to_owned);
+        state.last_modified = last_modified.map(str::to_owned);
+    }
+
+    /// Answer Range requests without checking If-Range.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the state lock is poisoned.
+    pub fn ignore_if_range(&self) {
+        self.state.lock().expect("the state").ignore_if_range = true;
+    }
+
+    /// Give a maximum of `bytes` bytes in each 206 answer.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the state lock is poisoned.
+    pub fn limit_range(&self, bytes: usize) {
+        self.state.lock().expect("the state").range_limit = Some(bytes);
+    }
+
+    /// The range headers from each request, in order.
     ///
     /// # Panics
     ///
     /// Panics when the state lock is poisoned.
     #[must_use]
-    pub fn ranges(&self) -> Vec<Option<String>> {
-        self.state.lock().expect("the state").ranges.clone()
+    pub fn requests(&self) -> Vec<RangeRequest> {
+        self.state.lock().expect("the state").requests.clone()
     }
 }
 

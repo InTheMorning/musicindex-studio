@@ -4777,6 +4777,12 @@ fn restore_delete_snapshot(
             tx.execute(&sql, rusqlite::params_from_iter(values))?;
         }
     }
+    // A removal of an earlier schema did not keep the written state (ADR 0383 item 99).
+    tx.execute(
+        "UPDATE change_sets SET undo_closed = 1 WHERE id IN (
+            SELECT change_set_id FROM change_set_feeds WHERE written_at IS NOT NULL OR reopened = 1)",
+        [],
+    )?;
     Ok(())
 }
 
@@ -5177,31 +5183,6 @@ pub(crate) fn delete_undo_snapshot(
         serde_json::from_str(&text).map_err(|error| CollectionError::invalid(error.to_string()))
     })
     .transpose()
-}
-
-/// The highest number of a step of the Catalog change set `id` in the delete undo record.
-///
-/// Gives 0 when no record has a step. Studio cannot restore rows of an unreadable record.
-pub(crate) fn undo_record_catalog_step(collection: &Collection, id: i64) -> i64 {
-    let Ok(Some(snapshot)) = delete_undo_snapshot(collection) else {
-        return 0;
-    };
-    ["catalog_step_feeds", "catalog_step_kept_levels"]
-        .iter()
-        .filter_map(|table| {
-            let entry = snapshot.get(*table)?;
-            let columns = entry["columns"].as_array()?;
-            let set = columns.iter().position(|name| name == "change_set_id")?;
-            let step = columns.iter().position(|name| name == "step")?;
-            entry["rows"]
-                .as_array()?
-                .iter()
-                .filter(|row| row[set].as_i64() == Some(id))
-                .filter_map(|row| row[step].as_i64())
-                .max()
-        })
-        .max()
-        .unwrap_or(0)
 }
 
 fn removal_for_cleanup(collection: &Collection) -> Option<crate::library::RemovedFolder> {

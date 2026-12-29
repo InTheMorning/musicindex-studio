@@ -10,7 +10,6 @@
 use std::fmt;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
 
 use crate::collection::{Collection, CollectionError, LibraryFile, LibraryFileId};
 use crate::digest::sha256_file;
@@ -19,7 +18,7 @@ use crate::library::{Library, file_stamp};
 use crate::media::plain_address;
 use crate::outside;
 use crate::text::Message;
-use crate::web::{Web, WebError, WebErrorKind};
+use crate::web::{FileTransfer, Web, WebError, WebErrorKind};
 
 /// The default of each download limit setting, 2 GiB (ADR 0036 item 17).
 pub const DEFAULT_LIMIT_BYTES: u64 = 2 * 1024 * 1024 * 1024;
@@ -101,6 +100,7 @@ impl From<WebError> for DownloadError {
         let kind = match error.kind() {
             WebErrorKind::Stopped => DownloadErrorKind::Stopped,
             WebErrorKind::TooLarge => DownloadErrorKind::TooLarge,
+            WebErrorKind::RecordVersion => DownloadErrorKind::Collection,
             _ => DownloadErrorKind::Transfer,
         };
         Self::new(kind, error.message())
@@ -191,7 +191,7 @@ pub fn source_of(
 /// The partial file of a download, a hidden file in the release folder
 /// (ADR 0363 item 75). The collection records its name, so a stopped download
 /// continues, and Studio never writes to a file of the user. A partial file of
-/// a different source is removed.
+/// a different source is removed. Gives the path and the recorded version.
 ///
 /// # Errors
 ///
@@ -202,22 +202,37 @@ pub fn part_path(
     folder: &str,
     file: LibraryFileId,
     source: &Source,
-) -> Result<PathBuf, DownloadError> {
+) -> Result<(PathBuf, Option<String>), DownloadError> {
     let source = match source {
         Source::Web { url } => url.clone(),
         Source::Host { connector_id, path } => format!("host {} {path}", connector_id.0),
     };
-    if let Some((name, recorded)) = collection.download_part(file)? {
-        let part = library.path(folder, &name);
-        if recorded == source {
-            return Ok(part);
+    if let Some(recorded) = collection.download_part(file)? {
+        let part = library.path(folder, &recorded.name);
+        if recorded.source == source {
+            return Ok((part, recorded.version));
         }
         // A partial file that stays has a name that no later download uses.
         let _ = std::fs::remove_file(part);
     }
     let name = format!(".{}.part", uuid::Uuid::new_v4());
     collection.set_download_part(file, &name, &source)?;
-    Ok(library.path(folder, &name))
+    Ok((library.path(folder, &name), None))
+}
+
+/// Record the HTTP version of a partial file.
+///
+/// # Errors
+///
+/// Gives a [`WebError`] when the collection cannot record the version.
+pub fn record_version(
+    collection: &Collection,
+    file: LibraryFileId,
+    version: Option<&str>,
+) -> Result<(), WebError> {
+    collection
+        .set_download_version(file, version)
+        .map_err(|error| WebError::record_version(error.message()))
 }
 
 fn limit(collection: &Collection, key: &str) -> Result<u64, DownloadError> {
@@ -301,9 +316,7 @@ pub fn fetch(
     web: &Web,
     source: &Source,
     part: &Path,
-    max_bytes: u64,
-    progress: &mut dyn FnMut(u64, Option<u64>),
-    stop: &AtomicBool,
+    transfer: FileTransfer<'_>,
 ) -> Result<u64, DownloadError> {
     if let Some(dir) = part.parent() {
         std::fs::create_dir_all(dir).map_err(|e| {
@@ -314,8 +327,13 @@ pub fn fetch(
         })?;
     }
     match source {
-        Source::Web { url } => Ok(web.get_to_file(url, part, max_bytes, progress, stop)?),
+        Source::Web { url } => Ok(web.get_to_file(url, part, transfer)?),
         Source::Host { connector_id, path } => {
+            let FileTransfer {
+                max_bytes,
+                progress,
+                ..
+            } = transfer;
             let connector = hosts.get(*connector_id)?;
             let read = connector
                 .read(path)
@@ -422,6 +440,7 @@ mod tests {
     use crate::digest::sha256_hex;
     use crate::testing::TestServer;
     use serde_json::json;
+    use std::sync::atomic::AtomicBool;
 
     struct Setup {
         _dir: tempfile::TempDir,
@@ -566,15 +585,20 @@ mod tests {
             connector_id: connector,
             path: "a.mp3".to_owned(),
         };
-        let part = part_path(&s.collection, &s.library, "album", file.id, &source).unwrap();
+        let (part, version) =
+            part_path(&s.collection, &s.library, "album", file.id, &source).unwrap();
         let size = fetch(
             &hosts,
             &Web::new(),
             &source,
             &part,
-            u64::MAX,
-            &mut |_, _| {},
-            &AtomicBool::new(false),
+            FileTransfer {
+                max_bytes: u64::MAX,
+                version: version.as_deref(),
+                record_version: &mut |version| record_version(&s.collection, file.id, version),
+                progress: &mut |_, _| {},
+                stop: &AtomicBool::new(false),
+            },
         )
         .unwrap();
         assert_eq!(size, 11);
@@ -615,14 +639,23 @@ mod tests {
             part_path(&s.collection, &s.library, "album", file.id, &source).unwrap()
         };
 
-        let first = part(web("https://x.example/a.mp3"));
+        let (first, _) = part(web("https://x.example/a.mp3"));
+        record_version(&s.collection, file.id, Some("\"first\"")).unwrap();
         assert_ne!(first, user_file, "{rule}");
         std::fs::write(&first, b"some").unwrap();
         s.collection.queue_download(file.id).unwrap();
         s.collection.remove_download(file.id).unwrap();
-        assert_eq!(part(web("https://x.example/a.mp3")), first, "{rule}");
+        assert_eq!(
+            part(web("https://x.example/a.mp3")),
+            (first.clone(), Some("\"first\"".to_owned())),
+            "Finding 259. Keep the version for the same source."
+        );
 
-        let second = part(web("https://x.example/b.mp3"));
+        let (second, version) = part(web("https://x.example/b.mp3"));
+        assert_eq!(
+            version, None,
+            "Finding 259. Clear the version for a new source."
+        );
         assert_ne!(second, first, "{rule}");
         assert!(!first.exists(), "{rule}");
         assert_eq!(std::fs::read(&user_file).unwrap(), b"user", "{rule}");
@@ -637,15 +670,20 @@ mod tests {
         let source = Source::Web {
             url: server.url("/a.mp3"),
         };
-        let part = part_path(&s.collection, &s.library, "album", file.id, &source).unwrap();
+        let (part, version) =
+            part_path(&s.collection, &s.library, "album", file.id, &source).unwrap();
         let size = fetch(
             &Hosts::new(),
             &Web::new(),
             &source,
             &part,
-            u64::MAX,
-            &mut |_, _| {},
-            &AtomicBool::new(false),
+            FileTransfer {
+                max_bytes: u64::MAX,
+                version: version.as_deref(),
+                record_version: &mut |version| record_version(&s.collection, file.id, version),
+                progress: &mut |_, _| {},
+                stop: &AtomicBool::new(false),
+            },
         )
         .unwrap();
         assert_eq!(size, 5000);

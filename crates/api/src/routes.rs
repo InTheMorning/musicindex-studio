@@ -5662,6 +5662,22 @@ fn catalog_change_set(w: &Workspace) -> Result<Option<change_set::ChangeSet>, Ap
         .find(|set| matches!(set.operation, RecipientOperation::Catalog)))
 }
 
+/// The open Catalog change set, when a step came after `previous`. A change
+/// that made no step gives no Undo (ADR 0383 item 99).
+fn catalog_set_with_new_step(
+    w: &Workspace,
+    previous: Option<&change_set::ChangeSet>,
+) -> Result<Option<change_set::ChangeSet>, ApiError> {
+    Ok(catalog_change_set(w)?.filter(|set| {
+        let before = previous
+            .filter(|before| before.id == set.id)
+            .and_then(|before| before.catalog_steps.last());
+        set.catalog_steps
+            .last()
+            .is_some_and(|step| Some(step) != before)
+    }))
+}
+
 #[derive(Deserialize)]
 pub(crate) struct ReleaseCreditBody {
     role: String,
@@ -5701,7 +5717,8 @@ fn change_release_credit(
     selection: Option<(PublisherRole, Option<FeedId>)>,
     language: Language,
     change: impl FnOnce() -> Result<(), publisher::PublisherError>,
-) -> Result<publisher::ReleaseCredits, ApiError> {
+) -> Result<(publisher::ReleaseCredits, Option<change_set::ChangeSet>), ApiError> {
+    let previous = catalog_change_set(w)?;
     w.collection.feed(release)?;
     if let Some((_, Some(page))) = selection {
         w.collection.feed(page)?;
@@ -5723,7 +5740,8 @@ fn change_release_credit(
         }
         return Err(error);
     }
-    publisher::release_credits(&w.collection, release, language).map_err(ApiError::from)
+    let credits = publisher::release_credits(&w.collection, release, language)?;
+    Ok((credits, catalog_set_with_new_step(w, previous.as_ref())?))
 }
 
 /// The answer of a credit change. `notice` is one complete sentence, and the
@@ -5731,17 +5749,17 @@ fn change_release_credit(
 fn credit_response(
     w: &Workspace,
     credits: &publisher::ReleaseCredits,
+    set: Option<&change_set::ChangeSet>,
     notice: &str,
     language: Language,
-) -> ApiResult {
+) -> Json<Value> {
     let notice = not_written(notice, language);
-    let set = catalog_change_set(w)?;
-    Ok(Json(json!({
+    Json(json!({
         "credits": credits,
         "notice": notice,
-        "change_set_id": set.as_ref().map(|set| set.id),
-        "change_set": set.as_ref().map(|set| change_set_json(w, set, language)),
-    })))
+        "change_set_id": set.map(|set| set.id),
+        "change_set": set.map(|set| change_set_json(w, set, language)),
+    }))
 }
 
 fn not_written(notice: &str, language: Language) -> String {
@@ -5762,9 +5780,10 @@ pub(crate) async fn set_release_credit(
         let release = FeedId(id);
         let role = credit_role(&body.role)?;
         let page = body.page.map(FeedId);
-        let credits = change_release_credit(w, release, Some((role, page)), language, || {
-            publisher::set_release_page(&w.collection, release, role, page)
-        })?;
+        let (credits, set) =
+            change_release_credit(w, release, Some((role, page)), language, || {
+                publisher::set_release_page(&w.collection, release, role, page)
+            })?;
         let title = pipeline::draft_model(&w.collection, release)?
             .0
             .title
@@ -5792,7 +5811,13 @@ pub(crate) async fn set_release_credit(
                 text::text(language, "release-self-published", &values)
             }
         };
-        credit_response(w, &credits, &notice, language)
+        Ok(credit_response(
+            w,
+            &credits,
+            set.as_ref(),
+            &notice,
+            language,
+        ))
     })
     .await
 }
@@ -5849,6 +5874,7 @@ pub(crate) async fn add_artist_releases(
     })
     .await?;
     blocking(shared, move |w| {
+        let previous = catalog_change_set(w)?;
         let library = w.library().ok();
         let mut started = Vec::new();
         let result = (|| {
@@ -5892,7 +5918,7 @@ pub(crate) async fn add_artist_releases(
             .unwrap_or_else(|| text::text(language, "untitled-feed", &[]));
         let count = result.changed.len() + result.listed.len();
         let notice = artist_releases_notice(count, &name, language);
-        let set = catalog_change_set(w)?;
+        let set = catalog_set_with_new_step(w, previous.as_ref())?;
         Ok(Json(json!({
             "changed": result.changed,
             "unchanged": result.unchanged,
@@ -5933,11 +5959,17 @@ pub(crate) async fn clear_release_alias(
 ) -> ApiResult {
     blocking(shared, move |w| {
         let release = FeedId(id);
-        let credits = change_release_credit(w, release, None, language, || {
+        let (credits, set) = change_release_credit(w, release, None, language, || {
             publisher::clear_release_alias(&w.collection, release)
         })?;
         let notice = text::text(language, "release-alias-cleared", &[]);
-        credit_response(w, &credits, &notice, language)
+        Ok(credit_response(
+            w,
+            &credits,
+            set.as_ref(),
+            &notice,
+            language,
+        ))
     })
     .await
 }
@@ -5952,11 +5984,18 @@ pub(crate) async fn remove_other_credit_pages(
     blocking(shared, move |w| {
         let release = FeedId(id);
         let role = credit_role(&body.role)?;
-        let credits = change_release_credit(w, release, Some((role, None)), language, || {
-            publisher::remove_other_pages(&w.collection, release, role)
-        })?;
+        let (credits, set) =
+            change_release_credit(w, release, Some((role, None)), language, || {
+                publisher::remove_other_pages(&w.collection, release, role)
+            })?;
         let notice = text::text(language, "release-other-pages-removed", &[]);
-        credit_response(w, &credits, &notice, language)
+        Ok(credit_response(
+            w,
+            &credits,
+            set.as_ref(),
+            &notice,
+            language,
+        ))
     })
     .await
 }
@@ -6042,13 +6081,20 @@ pub(crate) async fn preview_page_change(
     .await
 }
 
+#[derive(Deserialize)]
+pub(crate) struct CatalogUndoBody {
+    change_set_id: i64,
+    step: i64,
+}
+
 /// Put back the last Catalog change through the core (ADR 0254 item 37).
 pub(crate) async fn undo_catalog(
     State(shared): State<Shared>,
     RequestLanguage(language): RequestLanguage,
+    Json(body): Json<CatalogUndoBody>,
 ) -> ApiResult {
     blocking(shared, move |w| {
-        let set = change_set::undo_catalog_step(&w.collection)?;
+        let set = change_set::undo_catalog_step(&w.collection, body.change_set_id, body.step)?;
         Ok(Json(
             json!({ "change_set": set.as_ref().map(|set| change_set_json(w, set, language)) }),
         ))
@@ -11016,12 +11062,12 @@ pub(crate) async fn start_downloads(
     Path(id): Path<i64>,
     Json(body): Json<StartDownloads>,
 ) -> ApiResult {
-    let (queue, queued) = blocking(shared, move |w| {
+    let ids = blocking(shared, move |w| {
         require_held_assets(w)?;
         let id = FeedId(id);
         w.collection.feed(id)?;
         let hosts = w.hosts()?;
-        let queue = Arc::clone(&w.downloads);
+        let queue = &w.downloads;
         let mut chosen = Vec::new();
         if body.all {
             chosen = w
@@ -11045,18 +11091,16 @@ pub(crate) async fn start_downloads(
         for file in &chosen {
             check_download(w, &hosts, file)?;
         }
-        for file in &chosen {
+        let mut ids = Vec::new();
+        for file in chosen {
             w.collection.queue_download(file.id)?;
+            if queue.add(file.id, file.feed_id, file.size) {
+                ids.push(file.id);
+            }
         }
-        Ok((queue, chosen))
+        Ok(ids)
     })
     .await?;
-    let mut ids = Vec::new();
-    for file in &queued {
-        if queue.add(file.id, file.feed_id, file.size) {
-            ids.push(file.id);
-        }
-    }
     Ok(Json(json!({ "queued": ids })))
 }
 
@@ -11066,14 +11110,14 @@ pub(crate) async fn stop_download(
     State(shared): State<Shared>,
     Path((id, file)): Path<(i64, i64)>,
 ) -> Result<StatusCode, ApiError> {
-    let queue = blocking(shared, move |w| {
+    blocking(shared, move |w| {
         require_held_assets(w)?;
         let file = feed_library_file(&w.collection, FeedId(id), file)?;
         w.collection.remove_download(file.id)?;
-        Ok((Arc::clone(&w.downloads), file.id))
+        w.downloads.stop_file(w, file.id);
+        Ok(())
     })
     .await?;
-    queue.0.stop(queue.1);
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -12419,7 +12463,8 @@ pub(crate) fn change_set_json(
         "operation": shown_operation(w, &set.operation, language),
         "person_id": set.person.map(|p| p.0),
         "open": set.is_open(),
-        "catalog_steps": set.catalog_steps,
+        "catalog_steps": set.catalog_steps.len(),
+        "catalog_step_ids": set.catalog_steps,
         "undo_closed": set.undo_closed(),
         "changed_feed_count": set.changed_feed_count(),
         "remaining_write_count": set.remaining_write_count(),

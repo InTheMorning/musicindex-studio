@@ -3537,40 +3537,77 @@ user file. A replaced file keeps its permissions.
 
 ### Finding 257: an Undo request of a Catalog step does not name its step
 
-Found on 2026-12-28 in the code review of findings 254 and 255. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of findings 254 and 255. Status: corrected on 2026-12-28. A walk examined the refusal.
 
 - **Undo** of a credit line in the editor sends `POST /catalog/undo` with no change set and no step. If a different window made
   a later Catalog change, Studio reverses that later change. The code is in `crates/api/ui/editor.js`.
 - **Undo** in the Catalog compares the number of steps. A step that a different window removed and replaced gives the same number.
 
-Recommendation: send the change set ID and a unique step ID, and refuse the request when the last step is different.
+Correction: each Catalog step has an ID that Studio does not use again in its change set. An **Undo** request gives the ID
+of the change set and the ID of the step. The core refuses the request when that step is not the last one, and the page
+shows the cause. A credit change that made no step gives no **Undo** entry. The same applies to the addition of releases that
+are on the artist page.
 
 ### Finding 258: the removal of a feed from the collection changes the state of its change set
 
-Found on 2026-12-28 in the code review of findings 254 and 255. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of findings 254 and 255. Status: corrected on 2026-12-28. Tests examine it.
 
 - When the user removes a written feed from the collection, its row goes out of the change set. **Undo** in the Catalog is then
   available again for the other feeds, although Studio wrote a part of the change.
 - When the user removes the only feed of a Catalog change set, an empty change set stays open.
 
-Recommendation: keep the written state in the change set, and remove a change set that has no feed.
+Correction: the change set records that a write closed its **Undo**. The removal of a feed does not change that record.
+Studio removes a Catalog change set that has no feed and no step.
+
+Open point: the user removes an artist that has no releases from the collection and then selects **Undo** for the removal.
+The Catalog change comes back, but Overview has no **Undo** for it. **Discard** in Review reverses the change.
+
+Limit: if the user removed a written feed before the update of Studio, **Undo** in the Catalog stays available for the other feeds
+until the user restores that feed.
 
 ### Finding 259: a continued download can mix two versions of a file
 
-Found on 2026-12-28 in the code review of finding 256. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of finding 256. Status: corrected on 2026-12-28. Tests examine it.
 
 The user stops a download. The host then gets a different file at the same address. When the user continues, Studio asks for
 the bytes after the end of the partial file and adds them. The result has bytes of the two files. The code is in
 `get_to_file` of `crates/core/src/web.rs`.
 
-Recommendation: record the `ETag` or the `Last-Modified` value of the first answer, and send it in `If-Range`.
+Correction: Studio records the strong `ETag` of each partial file and sends it in `If-Range`. A partial file with no recorded
+`ETag` starts again from zero. It also starts again when the answer gives a different `ETag` or none, or when the answer does not end at
+the last byte of the file. A server that sends no strong `ETag` gives no continued download.
+
+Limit: when an address leads to a different address after the stop, Studio compares the `ETag` only. It does not compare the two
+addresses.
 
 ### Finding 260: a stopped download can mark a new download as failed
 
-Found on 2026-12-28 in the code review of finding 256. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of finding 256. Status: corrected on 2026-12-28. Tests examine it.
 
 The user stops a download and starts it again while the old transfer waits for bytes. If the old transfer then fails with a
 network error, Studio marks the new download as failed. The two transfers can also write to the same partial file.
 The code is in `download` of `crates/api/src/downloads.rs`.
 
-Recommendation: ignore the result of a stopped transfer, and start the new transfer only after the old one ends.
+Correction: each transfer has its own identity. A stopped transfer changes no entry and no record of a later download, and
+the later transfer starts only after the earlier one ends.
+
+### Finding 261: a waiting download that the user stops blocks the files of a copied release
+
+Found on 2026-12-28 in the code review of finding 260. Status: corrected on 2026-12-28. Tests examine it.
+
+After the downloads of a copied release, Studio puts its files on the file host. If the user stopped a download that
+waited in the queue, Studio did not complete this step. The other files did not go to the file host. The code is in `stop`
+of `crates/api/src/downloads.rs`.
+
+Correction: a stopped file leaves the group of the copied release at once, or when its active transfer ends.
+
+### Finding 262: Studio does not examine the free space for a download with no known size
+
+Found on 2026-12-28 in the code review of finding 259. Status: open. No walk examined it.
+
+A library file can have the recorded size 0, because its feed gives no size. Studio then examines the free space for 0 bytes
+before the download. The host gives the real size in its answer, but Studio does not compare that size with
+`download_min_free_bytes`. A large file can thus leave less free space than the setting. The code is in `check_limits` of
+`crates/core/src/download.rs` and in `get_to_file` of `crates/core/src/web.rs`.
+
+Recommendation: examine the free space again when the answer gives the size of the file.

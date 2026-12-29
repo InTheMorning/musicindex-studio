@@ -6785,7 +6785,7 @@ function Shell({ vault, onLock, version }) {
     const pageOwner = draftFeedId !== null ? draft : null;
     const record = {
       setId: answer.change_set_id,
-      step: answer.change_set.catalog_steps,
+      step: answer.change_set.catalog_step_ids.at(-1),
       forget() {
         if (pageStep) pageOwner.forgetOperation(pageStep);
         if (catalogStep) catalogHistory.current.forgetOperation(catalogStep);
@@ -6799,14 +6799,12 @@ function Shell({ vault, onLock, version }) {
         if (active.id !== null && !(await active.draft.flush())) throw pageError(t('app-studio-could-not-save-the-edits'));
         const sets = await api('/change-sets');
         const current = sets.find((set) => set.id === record.setId);
-        if (!catalogRecordExists(record, current)) {
-          await load();
-          return;
-        }
-        if (current.catalog_steps !== record.step) {
-          throw pageError(t('app-studio-cannot-undo-this-catalog'));
-        }
-        const { change_set: remaining } = await api('/catalog/undo', { method: 'POST' });
+        if (!catalogRecordExists(record, current)) await load();
+        // The core gives the cause when the step is not the last one.
+        if (!current) return;
+        const { change_set: remaining } = await api('/catalog/undo', {
+          method: 'POST', body: { change_set_id: record.setId, step: record.step },
+        });
         record.forget();
         window.dispatchEvent(new CustomEvent(UNDO_COMPLETE, {
           detail: { closedChangeSet: remaining ? null : record.setId },

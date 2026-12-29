@@ -1061,7 +1061,7 @@ button.tree-toggle:hover { background: var(--fill-soft); }
 /* The draft toolbar: the short status, then "Versions" and "Review" (ADR
    0029 item 1). */
 .draft-toolbar { display: flex; align-items: center; flex: none; gap: 10px; }
-.draft-toolbar .button { white-space: nowrap; }
+.draft-toolbar .button { flex: none; white-space: nowrap; }
 .draft-toolbar .draft-versions { margin-left: auto; }
 /* Review keeps its place when the bar has no "Versions" (ADR 0305 item 37). */
 .draft-toolbar .draft-status + .draft-review { margin-left: auto; }
@@ -1069,6 +1069,9 @@ button.tree-toggle:hover { background: var(--fill-soft); }
    status text changes (ADR 0227 item 2). The narrow layout sets it to 0. */
 .draft-status { color: var(--muted); font-size: var(--text-callout); font-weight: 500; white-space: nowrap; min-width: 10.5em; }
 .draft-status.error { color: var(--error); }
+/* A long error wraps, and the buttons of the bar stay in the window. */
+.draft-toolbar:has(> .draft-status.error) { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.draft-toolbar .draft-status.error { flex: 1 1 auto; min-width: 0; white-space: normal; }
 .draft-status.visually-hidden { min-width: 0; }
 /* Reuse the draft status tokens for the page line (ADR 0320 items 6 to 9). */
 .delete-undo-line { color: var(--muted); font-size: var(--text-callout); font-weight: 500; }

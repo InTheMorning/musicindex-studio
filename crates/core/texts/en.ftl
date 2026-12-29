@@ -475,6 +475,7 @@ error-members-publisher = Only a publisher feed has members.
 error-default-address = The default address must be an address of a wallet of the person.
 error-value-two-sources = A person value cannot have both a page source and a profile source.
 error-merge-same = A person cannot merge with the same person.
+error-catalog-undo-not-last = Studio cannot undo this Catalog change, because it is not the last one. Open Review to check the changes.
 error-merge-undo-changed = Studio cannot undo this merge, because a person changed after it.
 error-no-removal = There is no recent removal to undo.
 error-address-empty = The address is empty. Type the address.

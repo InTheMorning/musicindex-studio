@@ -526,7 +526,7 @@ fn finish_replacement(
                 .collect::<Result<_, ApiError>>()?;
             let drafts = replacement.prepare_drafts(&w.collection, &hosts, id, &feeds, drafts)?;
             for file in prepared.finish(&w.collection, id, replacement, listed, drafts)? {
-                w.downloads.stop(file);
+                w.downloads.stop_file(&w, file);
             }
             let mut changed = Vec::new();
             for feed in feeds.into_iter().filter(|feed| feed.writable) {

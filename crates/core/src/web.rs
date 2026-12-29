@@ -37,6 +37,8 @@ pub enum WebErrorKind {
     NotImage,
     /// The caller asked to stop the transfer. The partial file stays.
     Stopped,
+    /// Studio could not record the version of the partial file.
+    RecordVersion,
     /// The policy refused the address of the host or of a redirect
     /// (ADR 0057).
     NotPublic,
@@ -88,6 +90,11 @@ impl WebError {
     /// An answer that cannot decode (ADR 0151 item 7).
     pub(crate) fn decode(message: impl Into<Message>) -> Self {
         Self::new(WebErrorKind::Decode, message)
+    }
+
+    /// An error when Studio cannot record the version of a partial file.
+    pub fn record_version(message: impl Into<Message>) -> Self {
+        Self::new(WebErrorKind::RecordVersion, message)
     }
 
     /// The message, with the text that the UI shows when it has one.
@@ -624,28 +631,49 @@ impl Web {
 /// The size of a block that [`Web::get_to_file`] reads.
 const BLOCK_BYTES: usize = 64 * 1024;
 
+/// The limits, version and callbacks of a file transfer.
+pub struct FileTransfer<'a> {
+    /// The largest size of the complete file, in bytes.
+    pub max_bytes: u64,
+    /// The recorded version of the partial file.
+    pub version: Option<&'a str>,
+    /// Record the version before the first write to an empty file.
+    pub record_version: &'a mut dyn FnMut(Option<&str>) -> Result<(), WebError>,
+    /// Report the bytes in the partial file and the total, if known.
+    pub progress: &'a mut dyn FnMut(u64, Option<u64>),
+    /// Stop the transfer when this flag is set.
+    pub stop: &'a AtomicBool,
+}
+
 impl Web {
     /// Read a file into `part`, in blocks of 64 KiB (ADR 0204 item 8).
     ///
-    /// When `part` has bytes, the request has `Range: bytes={len}-`. A 206
-    /// response adds to the file. A 200 response starts the file again
-    /// from 0. After each block, the function calls `progress(done, total)`
-    /// and examines `stop`. Gives the size of the complete file.
+    /// Send Range and If-Range when the partial file has bytes and a version.
+    /// A 206 response for the same version adds bytes to the file.
+    /// A 200 response starts the file again from 0 and records its version.
+    /// The function reports progress and examines the stop flag between blocks.
+    /// Gives the size of the complete file.
     ///
     /// # Errors
     ///
     /// Gives a [`WebError`] for an address that is not `http` or `https`,
     /// a status that is not 200 or 206, a file that is larger than
-    /// `max_bytes`, a failure of the file or the network, or a set `stop`
-    /// ([`WebErrorKind::Stopped`]). The partial file stays in each case.
+    /// `max_bytes`, a file or network error, or a set stop flag.
+    /// An error from `record_version` stops the transfer.
+    /// The partial file stays in each case.
     pub fn get_to_file(
         &self,
         url: &str,
         part: &Path,
-        max_bytes: u64,
-        progress: &mut dyn FnMut(u64, Option<u64>),
-        stop: &AtomicBool,
+        transfer: FileTransfer<'_>,
     ) -> Result<u64, WebError> {
+        let FileTransfer {
+            max_bytes,
+            version,
+            record_version,
+            progress,
+            stop,
+        } = transfer;
         let lower = url.trim().to_ascii_lowercase();
         if !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err(WebError::new(
@@ -656,50 +684,16 @@ impl Web {
         let io_error = |e: std::io::Error| {
             WebError::new(WebErrorKind::Network, format!("{}: {e}", part.display()))
         };
-        let mut have = std::fs::metadata(part).map_or(0, |m| m.len());
-        let mut response = self.request_from(url, have)?;
-        if response.status().as_u16() == 416 && have > 0 {
-            // The partial file does not fit the file on the server. Start
-            // again from 0.
-            have = 0;
-            response = self.request_from(url, 0)?;
-        }
-        let status = response.status().as_u16();
-        let appending = match status {
-            206 => {
-                let start = header(&response, "content-range")
-                    .as_deref()
-                    .and_then(|v| v.strip_prefix("bytes "))
-                    .and_then(|v| v.split('-').next())
-                    .and_then(|v| v.trim().parse::<u64>().ok());
-                if start != Some(have) {
-                    return Err(WebError::new(
-                        WebErrorKind::Network,
-                        format!("{url} answered with a range that does not fit the partial file"),
-                    ));
-                }
-                true
-            }
-            200 => false,
-            _ => {
-                return Err(WebError {
-                    kind: WebErrorKind::Status,
-                    status: Some(status),
-                    message: text::message(
-                        "error-address-status",
-                        &[
-                            ("url", Value::Text(url)),
-                            ("status", Value::Text(&status.to_string())),
-                        ],
-                    ),
-                    body: Vec::new(),
-                });
-            }
-        };
-        let offset = if appending { have } else { 0 };
+        let range = version
+            .filter(|version| !version.starts_with("W/") && !version.is_empty())
+            .and_then(|version| {
+                let have = std::fs::metadata(part).map_or(0, |m| m.len());
+                (have > 0).then_some((have, version))
+            });
+        let (mut response, offset) = self.file_response(url, range)?;
         let total = header(&response, "content-length")
             .and_then(|v| v.parse::<u64>().ok())
-            .map(|length| length + offset);
+            .map(|length| length.saturating_add(offset));
         let too_large = || {
             WebError::new(
                 WebErrorKind::TooLarge,
@@ -712,10 +706,24 @@ impl Web {
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .write(true)
-            .append(appending)
-            .truncate(!appending)
+            .append(offset > 0)
+            .truncate(offset == 0)
             .open(part)
             .map_err(io_error)?;
+        if offset == 0 {
+            // The file must be empty before the collection gets the new version.
+            let version = header(&response, "etag")
+                .filter(|tag| {
+                    tag.strip_prefix('"')
+                        .and_then(|tag| tag.strip_suffix('"'))
+                        .is_some_and(|tag| {
+                            tag.bytes().all(|byte| matches!(byte, b'!' | b'#'..=b'~'))
+                        })
+                })
+                // With no length, a decompressed answer or a cut answer can look complete.
+                .filter(|_| total.is_some());
+            record_version(version.as_deref())?;
+        }
         let mut reader = response.body_mut().with_config().limit(u64::MAX).reader();
         let mut done = offset;
         let mut block = vec![0_u8; BLOCK_BYTES];
@@ -768,7 +776,7 @@ impl Web {
                 text::message("error-address-not-http", &[("url", Value::Text(url))]),
             ));
         }
-        let mut response = self.request_from(url, 0)?;
+        let mut response = self.request_from(url, None)?;
         let status = response.status().as_u16();
         if status != 200 {
             return Err(WebError {
@@ -817,14 +825,55 @@ impl Web {
         })
     }
 
+    fn file_response(
+        &self,
+        url: &str,
+        mut range: Option<(u64, &str)>,
+    ) -> Result<(ureq::http::Response<ureq::Body>, u64), WebError> {
+        let mut response = self.request_from(url, range)?;
+        if let Some((have, version)) = range {
+            let status = response.status().as_u16();
+            // Some servers ignore If-Range and return bytes from a different version.
+            // A server can also return only a part of the range.
+            if status == 416
+                || (status == 206
+                    && (response
+                        .headers()
+                        .get("etag")
+                        .is_none_or(|value| value.as_bytes() != version.as_bytes())
+                        || !continues_to_end(&response, have)))
+            {
+                range = None;
+                response = self.request_from(url, None)?;
+            }
+        }
+        match response.status().as_u16() {
+            200 => Ok((response, 0)),
+            206 => match range {
+                Some((have, _)) => Ok((response, have)),
+                None => Err(WebError::new(
+                    WebErrorKind::Network,
+                    format!("{url} answered with a range that does not fit the partial file"),
+                )),
+            },
+            status => Err(WebError::http_status(url, status)),
+        }
+    }
+
     fn request_from(
         &self,
         url: &str,
-        have: u64,
+        range: Option<(u64, &str)>,
     ) -> Result<ureq::http::Response<ureq::Body>, WebError> {
-        let mut request = self.transfer.get(sent_address(url).as_ref());
-        if have > 0 {
-            request = request.header("Range", format!("bytes={have}-"));
+        // The positions of a range apply to the bytes of the file.
+        let mut request = self
+            .transfer
+            .get(sent_address(url).as_ref())
+            .header("Accept-Encoding", "identity");
+        if let Some((have, version)) = range {
+            request = request
+                .header("Range", format!("bytes={have}-"))
+                .header("If-Range", version);
         }
         request.call().map_err(|e| network_error(url, &e))
     }
@@ -845,6 +894,29 @@ fn header<B>(response: &ureq::http::Response<B>, name: &str) -> Option<String> {
         .get(name)
         .and_then(|v| v.to_str().ok())
         .map(str::to_owned)
+}
+
+/// True when a 206 answer starts at `have` and ends at the last byte of the file,
+/// and its length agrees with that range.
+fn continues_to_end<B>(response: &ureq::http::Response<B>, have: u64) -> bool {
+    let range = header(response, "content-range");
+    let Some((start, last, total)) = range
+        .as_deref()
+        .and_then(|value| value.strip_prefix("bytes "))
+        .and_then(|value| {
+            let (positions, total) = value.split_once('/')?;
+            let (start, last) = positions.split_once('-')?;
+            Some((
+                start.trim().parse::<u64>().ok()?,
+                last.trim().parse::<u64>().ok()?,
+                total.trim().parse::<u64>().ok()?,
+            ))
+        })
+    else {
+        return false;
+    };
+    let length = header(response, "content-length").and_then(|value| value.parse::<u64>().ok());
+    start == have && last.checked_add(1) == Some(total) && length == total.checked_sub(have)
 }
 
 /// The media type of a `Content-Type` value, without its parameters.
@@ -1063,42 +1135,242 @@ mod tests {
     }
 
     #[test]
-    fn a_download_continues_a_partial_file_with_a_range_request() {
-        use crate::digest::sha256_hex;
-        use crate::testing::RangeServer;
-        use std::sync::atomic::AtomicBool;
+    fn a_stopped_download_continues_with_if_range() {
+        check_download_version(Some(r#""first""#), None, None, false);
+    }
 
-        let body: Vec<u8> = (0..1_000_000_u32).map(|i| (i % 251) as u8).collect();
-        let server = RangeServer::start(body.clone());
-        server.cut_after(Some(300 * 1024));
+    #[test]
+    fn a_changed_etag_restarts_the_download() {
+        check_download_version(
+            Some(r#""first""#),
+            None,
+            Some((Some(r#""second""#), None)),
+            false,
+        );
+    }
+
+    #[test]
+    fn a_last_modified_value_alone_restarts_the_download_without_a_range() {
+        check_download_version(
+            None,
+            Some("Sun, 27 Dec 2026 09:00:00 GMT"),
+            Some((None, Some("Mon, 28 Dec 2026 09:00:00 GMT"))),
+            false,
+        );
+    }
+
+    #[test]
+    fn a_changed_etag_in_a_206_response_restarts_the_download() {
+        check_download_version(
+            Some(r#""first""#),
+            None,
+            Some((Some(r#""second""#), None)),
+            true,
+        );
+    }
+
+    #[test]
+    fn no_version_restarts_the_download_without_a_range() {
+        check_download_version(None, None, Some((None, None)), false);
+    }
+
+    #[test]
+    fn a_weak_etag_restarts_the_download_without_a_range() {
+        check_download_version(Some(r#"W/"first""#), None, Some((None, None)), false);
+    }
+
+    #[test]
+    fn a_206_response_with_no_etag_restarts_the_download() {
+        check_download_version(Some(r#""first""#), None, Some((None, None)), true);
+    }
+
+    fn check_download_version(
+        etag: Option<&str>,
+        date: Option<&str>,
+        replacement: Option<(Option<&str>, Option<&str>)>,
+        ignore_if_range: bool,
+    ) {
+        use crate::testing::{RangeRequest, RangeServer};
+
+        let rule =
+            "Finding 259. Use If-Range with a valid version and restart when the version changes.";
+        let original: Vec<u8> = (0..200_000_u32).map(|i| (i % 251) as u8).collect();
+        let server = RangeServer::start(Vec::new());
+        server.set_file(original.clone(), etag, date);
         let dir = tempfile::tempdir().unwrap();
-        let part = dir.path().join(".a.mp3.part");
+        let part = dir.path().join("a.part");
         let web = Web::new();
         let stop = AtomicBool::new(false);
         let url = server.url("/a.mp3");
-
+        let mut version = None;
         let error = web
-            .get_to_file(&url, &part, u64::MAX, &mut |_, _| {}, &stop)
-            .unwrap_err();
-        assert_eq!(error.kind(), WebErrorKind::Network);
-        let have = std::fs::metadata(&part).unwrap().len();
-        assert!(have > 0 && have <= 300 * 1024, "{have}");
+            .get_to_file(
+                &url,
+                &part,
+                FileTransfer {
+                    max_bytes: u64::MAX,
+                    version: None,
+                    record_version: &mut |value| {
+                        version = value.map(str::to_owned);
+                        Ok(())
+                    },
+                    progress: &mut |done, _| {
+                        if done > 0 {
+                            stop.store(true, Ordering::Relaxed);
+                        }
+                    },
+                    stop: &stop,
+                },
+            )
+            .expect_err(rule);
+        assert_eq!(error.kind(), WebErrorKind::Stopped, "{rule}");
+        let have = std::fs::metadata(&part).expect(rule).len();
+        assert!(have > 0 && have < original.len() as u64, "{rule} {have}");
+        let expected_version = etag.filter(|tag| !tag.starts_with("W/"));
+        assert_eq!(version.as_deref(), expected_version, "{rule}");
 
-        server.cut_after(None);
+        let expected = if let Some((new_etag, new_date)) = replacement {
+            let body = vec![253; 175_000];
+            server.set_file(body.clone(), new_etag, new_date);
+            body
+        } else {
+            original
+        };
+        if ignore_if_range {
+            server.ignore_if_range();
+        }
+        stop.store(false, Ordering::Relaxed);
         let mut last = (0, None);
         let size = web
-            .get_to_file(&url, &part, u64::MAX, &mut |d, t| last = (d, t), &stop)
-            .unwrap();
-        assert_eq!(size, 1_000_000);
-        assert_eq!(last, (1_000_000, Some(1_000_000)));
-        let ranges = server.ranges();
-        assert_eq!(ranges[0], None);
+            .get_to_file(
+                &url,
+                &part,
+                FileTransfer {
+                    max_bytes: u64::MAX,
+                    version: version.as_deref(),
+                    record_version: &mut |_| Ok(()),
+                    progress: &mut |done, total| last = (done, total),
+                    stop: &stop,
+                },
+            )
+            .expect(rule);
+        assert_eq!(size, expected.len() as u64, "{rule}");
+        assert_eq!(last, (size, Some(size)), "{rule}");
+        let full_request = RangeRequest {
+            range: None,
+            if_range: None,
+            accept_encoding: Some("identity".to_owned()),
+        };
+        let mut requests = vec![
+            full_request.clone(),
+            RangeRequest {
+                range: expected_version.map(|_| format!("bytes={have}-")),
+                if_range: expected_version.map(str::to_owned),
+                accept_encoding: Some("identity".to_owned()),
+            },
+        ];
+        if ignore_if_range {
+            requests.push(full_request);
+        }
+        assert_eq!(server.requests(), requests, "{rule}");
+        assert!(std::fs::read(&part).expect(rule) == expected, "{rule}");
+    }
+
+    #[test]
+    fn a_416_response_restarts_the_download_without_a_range() {
+        use crate::testing::{RangeRequest, RangeServer};
+
+        let rule = "Finding 259. Restart from zero when the file is shorter than the partial file.";
+        let server = RangeServer::start(vec![2; 400]);
+        let dir = tempfile::tempdir().unwrap();
+        let part = dir.path().join("a.part");
+        std::fs::write(&part, vec![1; 1000]).expect(rule);
+        let size = Web::new()
+            .get_to_file(
+                &server.url("/a.bin"),
+                &part,
+                FileTransfer {
+                    max_bytes: u64::MAX,
+                    version: Some(r#""first""#),
+                    record_version: &mut |_| Ok(()),
+                    progress: &mut |_, _| {},
+                    stop: &AtomicBool::new(false),
+                },
+            )
+            .expect(rule);
+        assert_eq!(size, 400, "{rule}");
+        assert_eq!(std::fs::read(&part).expect(rule), vec![2; 400], "{rule}");
         assert_eq!(
-            ranges[1].as_deref(),
-            Some(format!("bytes={have}-").as_str())
+            server.requests(),
+            vec![
+                RangeRequest {
+                    range: Some("bytes=1000-".to_owned()),
+                    if_range: Some(r#""first""#.to_owned()),
+                    accept_encoding: Some("identity".to_owned()),
+                },
+                RangeRequest {
+                    range: None,
+                    if_range: None,
+                    accept_encoding: Some("identity".to_owned()),
+                },
+            ],
+            "{rule}",
         );
-        let bytes = std::fs::read(&part).unwrap();
-        assert_eq!(sha256_hex(&[&bytes]), sha256_hex(&[&body]));
+    }
+
+    #[test]
+    fn a_206_response_that_ends_too_early_restarts_the_download() {
+        let rule = "Finding 259. A part of the range does not complete the file.";
+        let body: Vec<u8> = (0..1000_u32).map(|i| (i % 251) as u8).collect();
+        let server = crate::testing::RangeServer::start(body.clone());
+        server.limit_range(200);
+        let dir = tempfile::tempdir().unwrap();
+        let part = dir.path().join("a.part");
+        std::fs::write(&part, &body[..400]).expect(rule);
+        let size = Web::new()
+            .get_to_file(
+                &server.url("/a.bin"),
+                &part,
+                FileTransfer {
+                    max_bytes: u64::MAX,
+                    version: Some(r#""first""#),
+                    record_version: &mut |_| Ok(()),
+                    progress: &mut |_, _| {},
+                    stop: &AtomicBool::new(false),
+                },
+            )
+            .expect(rule);
+        assert_eq!(size, 1000, "{rule}");
+        assert_eq!(server.requests().len(), 2, "{rule}");
+        assert_eq!(std::fs::read(&part).expect(rule), body, "{rule}");
+    }
+
+    #[test]
+    fn a_version_record_error_leaves_an_empty_partial_file() {
+        let rule = "Finding 259. Empty the partial file before recording its version.";
+        let server = crate::testing::RangeServer::start(vec![2; 1000]);
+        let dir = tempfile::tempdir().unwrap();
+        let part = dir.path().join("a.part");
+        std::fs::write(&part, vec![1; 400]).expect(rule);
+        let error = Web::new()
+            .get_to_file(
+                &server.url("/a.bin"),
+                &part,
+                FileTransfer {
+                    max_bytes: u64::MAX,
+                    version: Some(r#""old""#),
+                    record_version: &mut |version| {
+                        assert_eq!(std::fs::metadata(&part).expect(rule).len(), 0, "{rule}");
+                        assert_eq!(version, Some(r#""first""#), "{rule}");
+                        Err(WebError::record_version("The version record failed."))
+                    },
+                    progress: &mut |_, _| panic!("{rule}"),
+                    stop: &AtomicBool::new(false),
+                },
+            )
+            .expect_err(rule);
+        assert_eq!(error.kind(), WebErrorKind::RecordVersion, "{rule}");
+        assert_eq!(std::fs::metadata(&part).expect(rule).len(), 0, "{rule}");
     }
 
     #[test]
@@ -1114,19 +1386,49 @@ mod tests {
         let web = Web::new();
         let stop = AtomicBool::new(false);
         let size = web
-            .get_to_file(&server.url("/a.bin"), &part, 2000, &mut |_, _| {}, &stop)
+            .get_to_file(
+                &server.url("/a.bin"),
+                &part,
+                FileTransfer {
+                    max_bytes: 2000,
+                    version: Some(r#""old""#),
+                    record_version: &mut |_| Ok(()),
+                    progress: &mut |_, _| {},
+                    stop: &stop,
+                },
+            )
             .unwrap();
         assert_eq!(size, 1000);
         assert_eq!(std::fs::read(&part).unwrap(), vec![7; 1000]);
 
         let error = web
-            .get_to_file(&server.url("/a.bin"), &part, 999, &mut |_, _| {}, &stop)
+            .get_to_file(
+                &server.url("/a.bin"),
+                &part,
+                FileTransfer {
+                    max_bytes: 999,
+                    version: Some(r#""old""#),
+                    record_version: &mut |_| Ok(()),
+                    progress: &mut |_, _| {},
+                    stop: &stop,
+                },
+            )
             .unwrap_err();
         assert_eq!(error.kind(), WebErrorKind::TooLarge);
 
         stop.store(true, std::sync::atomic::Ordering::Relaxed);
         let error = web
-            .get_to_file(&server.url("/a.bin"), &part, 2000, &mut |_, _| {}, &stop)
+            .get_to_file(
+                &server.url("/a.bin"),
+                &part,
+                FileTransfer {
+                    max_bytes: 2000,
+                    version: Some(r#""old""#),
+                    record_version: &mut |_| Ok(()),
+                    progress: &mut |_, _| {},
+                    stop: &stop,
+                },
+            )
             .unwrap_err();
         assert_eq!(error.kind(), WebErrorKind::Stopped);
     }
@@ -1151,7 +1453,17 @@ mod tests {
         let part = dir.path().join("a.part");
         let stop = AtomicBool::new(false);
         let error = public
-            .get_to_file(&url, &part, 1000, &mut |_, _| {}, &stop)
+            .get_to_file(
+                &url,
+                &part,
+                FileTransfer {
+                    max_bytes: 1000,
+                    version: Some(r#""old""#),
+                    record_version: &mut |_| Ok(()),
+                    progress: &mut |_, _| {},
+                    stop: &stop,
+                },
+            )
             .unwrap_err();
         assert_eq!(error.kind(), WebErrorKind::NotPublic);
         let open = Web::with_policy(&NetPolicy::Open);

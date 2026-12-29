@@ -1,6 +1,10 @@
 //! The publisher feeds and their links, over the local folder connector
 //! (ADR 0303).
 
+#[path = "common/catalog.rs"]
+mod catalog_undo;
+
+use catalog_undo::undo_last_catalog_step;
 use musicindex_language::Language;
 use studio_core::collection::{
     Collection, ConnectorId, FeedId, FeedRow, PublisherRole, inferred_roles, rel_of, roles_from_rel,
@@ -2558,7 +2562,7 @@ fn credits(s: &Setup, release: FeedId) -> publisher::ReleaseCredits {
     publisher::release_credits(&s.collection, release, Language::En).unwrap()
 }
 
-fn catalog_steps(s: &Setup) -> u32 {
+fn catalog_steps(s: &Setup) -> usize {
     studio_core::change_set::change_sets(&s.collection)
         .unwrap()
         .iter()
@@ -2568,7 +2572,7 @@ fn catalog_steps(s: &Setup) -> u32 {
                 studio_core::change_set::RecipientOperation::Catalog
             )
         })
-        .map(|set| set.catalog_steps)
+        .map(|set| set.catalog_steps.len())
         .sum()
 }
 
@@ -2589,7 +2593,7 @@ fn release_label_replacement_is_one_step_and_undo_restores_both_sides() {
     assert!(!page_lists_release(&s, old, release));
     assert!(page_lists_release(&s, new, release));
     assert_eq!(catalog_steps(&s), 1);
-    studio_core::change_set::undo_catalog_step(&s.collection).unwrap();
+    undo_last_catalog_step(&s.collection).unwrap();
     for (id, draft) in [artist, old, new, release].into_iter().zip(before) {
         assert_eq!(s.collection.draft(id).unwrap(), draft);
     }
@@ -2639,7 +2643,7 @@ fn release_publisher_follows_label_in_one_step_but_keeps_a_selected_publisher() 
     publisher::set_release_page(&s.collection, release, Label, Some(new_label)).unwrap();
     assert_eq!(credits(&s, release).publisher.unwrap().id, Some(alpha));
     assert_eq!(catalog_steps(&s), 1);
-    studio_core::change_set::undo_catalog_step(&s.collection).unwrap();
+    undo_last_catalog_step(&s.collection).unwrap();
     assert_eq!(credits(&s, release).label.unwrap().id, Some(old_label));
     assert_eq!(credits(&s, release).publisher.unwrap().id, Some(old_host));
     publisher::set_release_page(&s.collection, release, Hosting, Some(zulu)).unwrap();
@@ -2669,7 +2673,7 @@ fn release_alias_stays_after_artist_change_and_clear_writes_the_page_title() {
     assert_eq!(model(&s, release).author.as_deref(), Some("New artist"));
     assert_eq!(credits(&s, release).alias, None);
     assert_eq!(catalog_steps(&s), 2);
-    studio_core::change_set::undo_catalog_step(&s.collection).unwrap();
+    undo_last_catalog_step(&s.collection).unwrap();
     assert_eq!(
         credits(&s, release).alias.as_deref(),
         Some("Artist feat. Guest")
@@ -2730,7 +2734,7 @@ fn release_credits_keep_file_sequence_and_remove_other_label_roles_in_one_step()
         Some("curator")
     );
     assert_eq!(catalog_steps(&s), 1);
-    studio_core::change_set::undo_catalog_step(&s.collection).unwrap();
+    undo_last_catalog_step(&s.collection).unwrap();
     for (id, draft) in [first, second, release].into_iter().zip(before) {
         assert_eq!(s.collection.draft(id).unwrap(), draft);
     }
@@ -2900,7 +2904,7 @@ fn release_publisher_follows_an_artist_change_and_can_be_not_published() {
     assert!(credits(&s, release).publisher_follows);
     assert!(!page_lists_release(&s, host, release));
     assert_eq!(catalog_steps(&s), 2);
-    studio_core::change_set::undo_catalog_step(&s.collection).unwrap();
+    undo_last_catalog_step(&s.collection).unwrap();
     assert_eq!(credits(&s, release).publisher.unwrap().id, Some(host));
     assert_eq!(credits(&s, release).label, None);
 }

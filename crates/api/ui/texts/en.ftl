@@ -867,7 +867,6 @@ app-make-a-new-show = Make a new show
 app-make-a-new-playlist = Make a new playlist
 app-add-from-music-index = Add from Music Index
 app-studio-could-not-save-the-edits = Studio could not save the edits. Save them before Undo.
-app-studio-cannot-undo-this-catalog = Studio cannot undo this Catalog change. Open Review to check the changes.
 app-loading-your-collection = Loading your collection…
 app-collection = Collection
 app-this-signer-does-not-support = This signer does not support NIP-44. Studio needs NIP-44 to open the vault.

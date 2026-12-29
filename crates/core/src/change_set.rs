@@ -2028,17 +2028,16 @@ pub struct ChangeSet {
     pub feeds: Vec<ChangeSetFeed>,
     /// The person of a person operation (ADR 0203 item 26).
     pub person: Option<PersonId>,
-    /// The number of Catalog changes that Undo can put back.
-    pub catalog_steps: u32,
+    /// The IDs of Catalog steps with changes, in ascending sequence.
+    pub catalog_steps: Vec<i64>,
+    undo_closed: bool,
 }
 
 impl ChangeSet {
     /// True when a write closes Catalog Undo.
     #[must_use]
     pub fn undo_closed(&self) -> bool {
-        self.feeds
-            .iter()
-            .any(|feed| feed.written_at.is_some() || feed.reopened)
+        self.undo_closed
     }
 
     /// The number of feeds that the operation changed.
@@ -2116,7 +2115,8 @@ impl ChangeSet {
     /// True while a changed feed has no write (ADR 0207 item 26).
     #[must_use]
     pub fn is_open(&self) -> bool {
-        (self.catalog_steps > 0 && self.feeds.is_empty()) || self.remaining_write_count() > 0
+        (!self.catalog_steps.is_empty() && self.feeds.is_empty())
+            || self.remaining_write_count() > 0
     }
 }
 
@@ -2398,20 +2398,21 @@ pub fn check_catalog_change_feeds(
 ///
 /// # Errors
 ///
-/// Gives a [`PipelineError`] when SQLite fails or the change set has no Catalog step.
-/// A written feed cannot use Undo (ADR 0227 item 8).
-pub fn undo_catalog_step(collection: &Collection) -> Result<Option<ChangeSet>, PipelineError> {
+/// Gives a [`PipelineError`] when SQLite fails, the step is no longer last, or a write closed Undo.
+pub fn undo_catalog_step(
+    collection: &Collection,
+    change_set_id: i64,
+    step: i64,
+) -> Result<Option<ChangeSet>, PipelineError> {
     collection.catalog_transaction(|| {
         let set = change_sets(collection)?
             .into_iter()
             .find(|set| matches!(set.operation, RecipientOperation::Catalog))
-            .ok_or_else(|| invalid("the Catalog has no change to undo"))?;
+            .filter(|set| set.id == change_set_id && set.catalog_steps.last() == Some(&step))
+            .ok_or_else(|| invalid(crate::text::message("error-catalog-undo-not-last", &[])))?;
         if set.undo_closed() {
             return Err(invalid("a written feed cannot use Undo"));
         }
-        let step = collection
-            .last_catalog_step(set.id)?
-            .ok_or_else(|| invalid("the Catalog has no change to undo"))?;
         for row in collection.catalog_step_feeds(set.id, step)? {
             if let Some((after_xml, after_base)) = &row.after
                 && pipeline::undo_draft_change(
@@ -2434,11 +2435,10 @@ pub fn undo_catalog_step(collection: &Collection) -> Result<Option<ChangeSet>, P
             &collection.catalog_step_kept_levels(set.id, step)?,
         )?;
         collection.delete_catalog_step(set.id, step)?;
-        if collection.prune_empty_catalog_steps(set.id)? {
-            Ok(Some(change_set(collection, set.id)?))
-        } else {
-            Ok(None)
+        if !collection.delete_empty_catalog_set(set.id)? {
+            return Ok(None);
         }
+        Ok(Some(change_set(collection, set.id)?).filter(ChangeSet::is_open))
     })
 }
 
@@ -3337,7 +3337,8 @@ fn change_set(collection: &Collection, id: i64) -> Result<ChangeSet, PipelineErr
         made_at: row.made_at,
         feeds,
         person: row.person_id.map(PersonId),
-        catalog_steps: collection.catalog_step_count(id)?,
+        catalog_steps: collection.catalog_step_ids(id)?,
+        undo_closed: row.undo_closed,
     })
 }
 

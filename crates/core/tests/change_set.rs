@@ -1,5 +1,9 @@
 //! Change sets over the local folder connector (ADR 0207).
 
+#[path = "common/catalog.rs"]
+mod catalog_undo;
+
+use catalog_undo::undo_last_catalog_step;
 use std::collections::HashMap;
 use std::fs;
 
@@ -1828,6 +1832,145 @@ fn change_catalog_titles(
 }
 
 #[test]
+fn catalog_undo_refuses_an_older_step_a_replaced_step_and_a_different_set() {
+    let message =
+        "Finding 257. Refuse Undo unless the request names the last step of the open set.";
+    let s = catalog_setup();
+    let collection = &s.setup.collection;
+    let [one, two] = s.setup.feeds[..] else {
+        unreachable!()
+    };
+    let first = change_catalog_titles(collection, &[one], "First");
+    let second = change_catalog_titles(collection, &[two], "Second");
+    let first_step = first.catalog_steps[0];
+    let second_step = second.catalog_steps[1];
+    let refuse = |set, step| {
+        let before = catalog_drafts(&s);
+        let error = change_set::undo_catalog_step(collection, set, step).expect_err(message);
+        assert!(
+            error.to_string().contains("it is not the last one"),
+            "{message} {error}"
+        );
+        assert_eq!(catalog_drafts(&s), before, "{message}");
+    };
+
+    refuse(first.id, first_step);
+    undo_last_catalog_step(collection).unwrap();
+    let replacement = change_catalog_titles(collection, &[two], "Replacement");
+    let replacement_step = replacement.catalog_steps[1];
+    assert_eq!(replacement.id, first.id, "{message}");
+    assert!(
+        replacement_step > second_step,
+        "Finding 257. Give each new step a higher ID, also after Undo."
+    );
+    refuse(second.id, second_step);
+    refuse(replacement.id + 1, replacement_step);
+}
+
+#[test]
+fn catalog_undo_stays_closed_after_removal_and_restore_of_the_written_feed() {
+    let message = "Finding 258. Keep Undo closed after removal and restore of a written feed.";
+    let mut s = catalog_setup();
+    let [written, pending] = s.setup.feeds[..] else {
+        unreachable!()
+    };
+    let set = change_catalog_titles(&s.setup.collection, &[written, pending], "Change both");
+    let diff = pipeline::diff(
+        &s.setup.collection,
+        &s.setup.hosts,
+        &s.setup.library,
+        written,
+    )
+    .unwrap();
+    pipeline::write_draft(
+        &mut s.setup.collection,
+        &s.setup.hosts,
+        &s.setup.library,
+        &PassAll,
+        &ScriptedReader::empty(),
+        written,
+        &diff.id,
+    )
+    .unwrap();
+    let collection = &s.setup.collection;
+    let before = collection.draft(pending).unwrap();
+    let check = |feed_count| {
+        let current = change_set::find_change_set(collection, set.id).unwrap();
+        assert!(current.is_open() && current.undo_closed(), "{message}");
+        assert_eq!(current.feeds.len(), feed_count, "{message}");
+        assert!(undo_last_catalog_step(collection).is_err(), "{message}");
+        assert_eq!(collection.draft(pending).unwrap(), before, "{message}");
+    };
+    people::remove_feed(collection, written).unwrap();
+    check(1);
+    people::undo_delete(collection).unwrap();
+    check(2);
+
+    // A removal before schema 82 did not keep the written state in the set.
+    people::remove_feed(collection, written).unwrap();
+    rusqlite::Connection::open(s.setup.dir.path().join("collection.sqlite"))
+        .unwrap()
+        .execute("UPDATE change_sets SET undo_closed = 0", [])
+        .unwrap();
+    people::undo_delete(collection).unwrap();
+    check(2);
+}
+
+#[test]
+fn removing_the_only_feed_closes_the_catalog_set_until_delete_undo() {
+    let message = "Finding 258. Close an empty Catalog set and reopen it after delete Undo.";
+    let s = catalog_setup();
+    let collection = &s.setup.collection;
+    let feed = s.setup.feeds[0];
+    let set = change_catalog_titles(collection, &[feed], "Change one");
+    people::remove_feed(collection, feed).unwrap();
+    assert!(
+        change_set::change_sets(collection).unwrap().is_empty(),
+        "{message}"
+    );
+    people::undo_delete(collection).unwrap();
+    assert_eq!(
+        change_set::change_sets(collection).unwrap(),
+        [set],
+        "{message}"
+    );
+
+    people::remove_feed(collection, feed).unwrap();
+    assert_eq!(
+        collection.delete_closed_change_sets().unwrap(),
+        1,
+        "{message}"
+    );
+}
+
+#[test]
+fn catalog_undo_skips_the_empty_step_of_a_removed_feed() {
+    let message = "Finding 258. Undo the last step with a change after removal of a feed.";
+    let s = catalog_setup();
+    let collection = &s.setup.collection;
+    let [one, two] = s.setup.feeds[..] else {
+        unreachable!()
+    };
+    let before = collection.draft(one).unwrap();
+    let first = change_catalog_titles(collection, &[one], "First");
+    let second = change_catalog_titles(collection, &[two], "Second");
+    people::remove_feed(collection, two).unwrap();
+    let set = change_set::find_change_set(collection, first.id).unwrap();
+    assert_eq!(set.catalog_steps, first.catalog_steps, "{message}");
+    assert!(
+        change_set::undo_catalog_step(collection, second.id, second.catalog_steps[1]).is_err(),
+        "{message}"
+    );
+    assert!(
+        change_set::undo_catalog_step(collection, first.id, first.catalog_steps[0])
+            .unwrap()
+            .is_none(),
+        "{message}"
+    );
+    assert_eq!(collection.draft(one).unwrap(), before, "{message}");
+}
+
+#[test]
 fn a_catalog_step_reopens_a_written_release_until_write_or_discard() {
     let message =
         "Finding 254, ADR 0383 items 91 and 92. Reopen the release and keep its new base.";
@@ -1875,10 +2018,7 @@ fn a_catalog_step_reopens_a_written_release_until_write_or_discard() {
         let reopened = change_catalog_titles(collection, &[release], "Second change");
         assert_eq!(reopened.id, first.id, "{message}");
         assert!(reopened.undo_closed(), "{message}");
-        assert!(
-            change_set::undo_catalog_step(collection).is_err(),
-            "{message}"
-        );
+        assert!(undo_last_catalog_step(collection).is_err(), "{message}");
         assert_eq!(reopened.remaining_write_count(), 2, "{message}");
         let row = collection
             .change_set_feed_rows(first.id)
@@ -1940,7 +2080,7 @@ fn discard_of_one_catalog_draft_keeps_undo_for_the_other_feed() {
     assert!(!set.undo_closed(), "{message}");
     assert_eq!(set.feeds.len(), 1, "{message}");
     assert!(
-        change_set::undo_catalog_step(collection).unwrap().is_none(),
+        undo_last_catalog_step(collection).unwrap().is_none(),
         "{message}"
     );
     assert!(collection.draft(one).unwrap().is_none(), "{message}");
@@ -1968,11 +2108,11 @@ fn discard_and_undo_remove_empty_steps_at_the_end() {
         let left = change_set::find_change_set(collection, set.id).unwrap();
         assert_eq!(
             left.catalog_steps,
-            if discard_first { 2 } else { 1 },
+            if discard_first { [2] } else { [1] },
             "{message}"
         );
         assert!(
-            change_set::undo_catalog_step(collection).unwrap().is_none(),
+            undo_last_catalog_step(collection).unwrap().is_none(),
             "{message}"
         );
         assert!(
@@ -2013,7 +2153,7 @@ fn two_catalog_changes_share_one_change_set_with_both_feed_lists() {
     let set = &sets[0];
     assert_eq!(set.id, first.id);
     assert_eq!(set.operation, RecipientOperation::Catalog);
-    assert_eq!(set.catalog_steps, 2);
+    assert_eq!(set.catalog_steps, [1, 2]);
     for feed in [s.labels[0], s.labels[1], s.setup.feeds[0], s.setup.feeds[1]] {
         assert!(set.feeds.iter().any(|row| row.feed_id == feed));
     }
@@ -2033,15 +2173,15 @@ fn two_catalog_undos_restore_each_step_and_close_the_change_set() {
     let kept_first = s.setup.collection.kept_levels().unwrap();
     // The second change includes a feed from the first change and a new feed.
     catalog_change(&s, s.labels[1], &s.setup.feeds);
-    let set = change_set::undo_catalog_step(&s.setup.collection)
+    let set = undo_last_catalog_step(&s.setup.collection)
         .unwrap()
         .unwrap();
-    assert_eq!(set.catalog_steps, 1);
+    assert_eq!(set.catalog_steps, [1]);
     assert!(!set.feeds.iter().any(|row| row.feed_id == s.labels[1]));
     assert_eq!(catalog_drafts(&s), after_first);
     assert_eq!(s.setup.collection.kept_levels().unwrap(), kept_first);
     assert!(
-        change_set::undo_catalog_step(&s.setup.collection)
+        undo_last_catalog_step(&s.setup.collection)
             .unwrap()
             .is_none()
     );
@@ -2124,17 +2264,17 @@ fn kept_link_only_catalog_changes_stay_open_and_undo_each_step() {
         .unwrap()
         .remove(0);
     assert_eq!(set.feeds, Vec::new());
-    assert_eq!(set.catalog_steps, 2);
+    assert_eq!(set.catalog_steps, [1, 2]);
     assert_eq!(
         s.setup.collection.kept_levels().unwrap(),
         vec![(s.labels[1], s.artist)]
     );
-    change_set::undo_catalog_step(&s.setup.collection).unwrap();
+    undo_last_catalog_step(&s.setup.collection).unwrap();
     assert_eq!(
         s.setup.collection.kept_levels().unwrap(),
         vec![(s.labels[0], s.artist)]
     );
-    change_set::undo_catalog_step(&s.setup.collection).unwrap();
+    undo_last_catalog_step(&s.setup.collection).unwrap();
     assert_eq!(s.setup.collection.kept_levels().unwrap(), Vec::new());
     assert_eq!(catalog_drafts(&s), before);
 }
@@ -2182,7 +2322,7 @@ fn one_catalog_undo_restores_the_label_and_publisher_removed_by_leave_all() {
     .unwrap();
     assert_ne!(catalog_drafts(&s), before);
     assert!(
-        change_set::undo_catalog_step(&s.setup.collection)
+        undo_last_catalog_step(&s.setup.collection)
             .unwrap()
             .is_none()
     );
@@ -2196,8 +2336,8 @@ fn catalog_steps_survive_a_collection_reopen() {
     let first = catalog_drafts(&s);
     catalog_change(&s, s.labels[1], &s.setup.feeds);
     let collection = Collection::open(&s.setup.dir.path().join("collection.sqlite")).unwrap();
-    let set = change_set::undo_catalog_step(&collection).unwrap().unwrap();
-    assert_eq!(set.catalog_steps, 1);
+    let set = undo_last_catalog_step(&collection).unwrap().unwrap();
+    assert_eq!(set.catalog_steps, [1]);
     assert_eq!(catalog_drafts(&s), first);
 }
 
@@ -2233,7 +2373,7 @@ fn catalog_undo_keeps_each_later_change_of_a_draft() {
     })
     .unwrap();
     // The last undo closes the change set. It must not put back the first draft.
-    while change_set::undo_catalog_step(&s.setup.collection)
+    while undo_last_catalog_step(&s.setup.collection)
         .unwrap()
         .is_some()
     {}
@@ -2269,7 +2409,7 @@ fn catalog_undo_keeps_a_later_edit_of_a_draft_that_the_step_started() {
     edit(Some("Step"), None);
     change_set::record_page_move_change_set(&s.collection, &before, &[], &[]).unwrap();
     edit(None, Some("Later"));
-    change_set::undo_catalog_step(&s.collection).unwrap();
+    undo_last_catalog_step(&s.collection).unwrap();
     let draft = s.collection.draft(feed).unwrap().unwrap();
     assert_eq!(draft.base_xml, base.base_xml);
     let read = |bytes: &[u8]| {
@@ -2286,7 +2426,7 @@ fn catalog_undo_skips_a_draft_that_went_away_after_the_step() {
     let release = s.setup.feeds[0];
     catalog_change(&s, s.labels[0], &[release]);
     s.setup.collection.delete_draft(s.labels[0]).unwrap();
-    change_set::undo_catalog_step(&s.setup.collection).unwrap();
+    undo_last_catalog_step(&s.setup.collection).unwrap();
     assert!(s.setup.collection.draft(s.labels[0]).unwrap().is_none());
     assert_eq!(links_of(&draft_feed(&s, release)).len(), 1);
 }
@@ -2308,7 +2448,7 @@ fn catalog_undo_puts_back_a_link_with_its_source_element() {
         feed.description = Some("Later".to_owned());
     })
     .unwrap();
-    change_set::undo_catalog_step(collection).unwrap();
+    undo_last_catalog_step(collection).unwrap();
     let text = String::from_utf8(collection.draft(release).unwrap().unwrap().draft_xml).unwrap();
     assert_eq!(text.matches("note=\"mine\"").count(), 2, "{text}");
     assert_eq!(text.matches("<podcast:remoteItem ").count(), 2, "{text}");
@@ -2326,7 +2466,7 @@ fn catalog_undo_keeps_a_new_version_of_the_same_hosted_file() {
     let mut draft = collection.draft(release).unwrap().unwrap();
     draft.base_version = Some(connector::Version::new("new-version"));
     collection.save_draft(release, &draft).unwrap();
-    change_set::undo_catalog_step(collection).unwrap();
+    undo_last_catalog_step(collection).unwrap();
     let after = collection.draft(release).unwrap().unwrap();
     assert_eq!(after.draft_xml, before.draft_xml);
     assert_eq!(after.base_version, draft.base_version);
@@ -2348,7 +2488,7 @@ fn catalog_undo_of_an_older_schema_puts_back_the_full_draft() {
             [],
         )
         .unwrap();
-    change_set::undo_catalog_step(&s.setup.collection).unwrap();
+    undo_last_catalog_step(&s.setup.collection).unwrap();
     assert_eq!(catalog_drafts(&s), before);
 }
 
@@ -2359,7 +2499,7 @@ fn a_feed_removal_and_undo_keep_the_catalog_step_snapshots() {
     catalog_change(&s, s.labels[0], &[s.setup.feeds[0]]);
     people::remove_feed(&s.setup.collection, s.setup.feeds[0]).unwrap();
     people::undo_delete(&s.setup.collection).unwrap();
-    change_set::undo_catalog_step(&s.setup.collection).unwrap();
+    undo_last_catalog_step(&s.setup.collection).unwrap();
     assert_eq!(catalog_drafts(&s), before);
 }
 

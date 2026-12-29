@@ -1,11 +1,11 @@
 //! The download queue (ADR 0204 items 6 to 12).
 //!
 //! Two worker threads download remote library files into the library. A
-//! worker locks the workspace only to read the source and the limits, and
-//! to call `download::finish`. It does not lock the workspace during a
-//! transfer. A download writes only into the library, never to a host.
+//! worker locks the workspace for short steps, which include recording
+//! the version of a partial file. A download writes only to the library.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 use std::time::Duration;
@@ -13,6 +13,9 @@ use std::time::Duration;
 use serde::Serialize;
 use studio_core::collection::{FeedId, LibraryFileId};
 use studio_core::download::{self, DownloadErrorKind};
+use studio_core::inventory::Hosts;
+use studio_core::library::Library;
+use studio_core::web::{FileTransfer, WebError};
 
 use crate::workspace::Workspace;
 
@@ -69,6 +72,52 @@ struct CopyGroup {
     feed_id: FeedId,
     target: studio_core::collection::ConnectorId,
     files: HashSet<i64>,
+}
+
+struct Prepared {
+    hosts: Hosts,
+    library: Library,
+    source: download::Source,
+    max: u64,
+    part: PathBuf,
+    version: Option<String>,
+}
+
+impl Prepared {
+    fn read(w: &Workspace, file: LibraryFileId) -> Result<Option<Self>, String> {
+        let row = w.collection.library_file(file).map_err(|e| e.to_string())?;
+        if row.local {
+            w.collection
+                .remove_download(file)
+                .map_err(|e| e.to_string())?;
+            return Ok(None);
+        }
+        let hosts = w.hosts().map_err(|e| format!("{e:?}"))?;
+        let library = w.library().map_err(|e| format!("{e:?}"))?;
+        let feed = w.collection.feed(row.feed_id).map_err(|e| e.to_string())?;
+        let folder = feed
+            .folder
+            .ok_or_else(|| format!("feed {} has no release folder", row.feed_id.0))?;
+        let source = download::source_of(&w.collection, &hosts, &row)
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| "the file has no copy on a host and no address".to_owned())?;
+        download::check_limits(&w.collection, &library, row.size).map_err(|e| e.to_string())?;
+        let max = download::max_file_bytes(&w.collection).map_err(|e| e.to_string())?;
+        let (part, version) =
+            download::part_path(&w.collection, &library, &folder, row.id, &source)
+                .map_err(|e| e.to_string())?;
+        if let Some(rules) = &w.rules {
+            rules.check_storage().map_err(|e| e.coded())?;
+        }
+        Ok(Some(Self {
+            hosts,
+            library,
+            source,
+            max,
+            part,
+            version,
+        }))
+    }
 }
 
 /// The queue of downloads. The workspace keeps it in an `Arc`.
@@ -159,8 +208,18 @@ impl DownloadQueue {
         );
     }
 
+    /// Stop a download, and remove its file from the copy group of its release.
+    /// The worker removes a file whose transfer is active.
+    pub(crate) fn stop_file(&self, w: &Workspace, file: LibraryFileId) {
+        self.stop(file);
+        let active = self.inner().active.contains(&file.0);
+        if !active {
+            self.finish_copy_group(w, file);
+        }
+    }
+
     /// Stop a download and take it out of the queue. The partial file stays.
-    pub(crate) fn stop(&self, file: LibraryFileId) {
+    fn stop(&self, file: LibraryFileId) {
         let mut inner = self.inner();
         if let Some(entry) = inner.entries.remove(&file.0) {
             entry.stop.store(true, Ordering::Relaxed);
@@ -208,7 +267,7 @@ impl DownloadQueue {
     }
 
     /// The next file for a worker. Gives `None` when the workspace is gone.
-    fn next(&self) -> Option<LibraryFileId> {
+    fn next(&self) -> Option<(LibraryFileId, Arc<AtomicBool>)> {
         let mut inner = self.inner();
         loop {
             self.workspace()?;
@@ -218,9 +277,10 @@ impl DownloadQueue {
                 .position(|job| !inner.active.contains(&job.0));
             if let Some(position) = position {
                 let file = inner.jobs.remove(position)?;
-                if inner.entries.contains_key(&file.0) {
+                if let Some(entry) = inner.entries.get(&file.0) {
+                    let stop = Arc::clone(&entry.stop);
                     inner.active.insert(file.0);
-                    return Some(file);
+                    return Some((file, stop));
                 }
                 // The user stopped the download while it waited.
                 continue;
@@ -242,23 +302,44 @@ impl DownloadQueue {
     }
 
     fn work(self: Arc<Self>) {
-        while let Some(file) = self.next() {
+        while let Some((file, stop)) = self.next() {
+            let mut released = false;
             if let Some(workspace) = self.workspace() {
-                let done = self.download(&workspace, file);
-                // The entry stays until the copy plan has run, so that the
-                // end of the downloads also tells that the draft has the new
-                // addresses (ADR 0291 item 3).
-                self.finish_copy_group(&workspace, file);
-                if done {
-                    self.inner().entries.remove(&file.0);
+                let done = self.download(&workspace, file, &stop);
+                if let Ok(w) = workspace.lock() {
+                    let superseded = self
+                        .inner()
+                        .entries
+                        .get(&file.0)
+                        .is_some_and(|entry| !Arc::ptr_eq(&entry.stop, &stop));
+                    if !superseded {
+                        // The entry stays until the copy plan has run (ADR 0291 item 3).
+                        self.finish_copy_group(&w, file);
+                        let mut inner = self.inner();
+                        if done
+                            && inner
+                                .entries
+                                .get(&file.0)
+                                .is_some_and(|entry| Arc::ptr_eq(&entry.stop, &stop))
+                        {
+                            inner.entries.remove(&file.0);
+                        }
+                    }
+                    // Release the file before the workspace. `stop_file` then removes a
+                    // later download of the file from its copy group.
+                    self.inner().active.remove(&file.0);
+                    released = true;
                 }
             }
-            self.inner().active.remove(&file.0);
+            // After the release, a different worker can own the file.
+            if !released {
+                self.inner().active.remove(&file.0);
+            }
             self.wake.notify_all();
         }
     }
 
-    fn finish_copy_group(&self, workspace: &Arc<Mutex<Workspace>>, file: LibraryFileId) {
+    fn finish_copy_group(&self, w: &Workspace, file: LibraryFileId) {
         let group = {
             let mut inner = self.inner();
             let Some(feed_id) = inner
@@ -277,12 +358,10 @@ impl DownloadQueue {
             }
             inner.copy_groups.remove(&feed_id)
         };
-        if let Some(group) = group
-            && let Ok(w) = workspace.lock()
-        {
+        if let Some(group) = group {
             // The downloaded files stay in the library when the plan fails,
             // and the draft keeps the addresses of the source (ADR 0291 item 4).
-            if let Err(error) = crate::routes::finish_copy_files(&w, group.feed_id, group.target) {
+            if let Err(error) = crate::routes::finish_copy_files(w, group.feed_id, group.target) {
                 eprintln!(
                     "studio: the files of a copied release were not put on the file host: {error:?}"
                 );
@@ -290,108 +369,81 @@ impl DownloadQueue {
         }
     }
 
-    fn update(&self, file: LibraryFileId, change: impl FnOnce(&mut Progress)) {
-        if let Some(entry) = self.inner().entries.get_mut(&file.0) {
+    fn update(
+        &self,
+        file: LibraryFileId,
+        stop: &Arc<AtomicBool>,
+        change: impl FnOnce(&mut Progress),
+    ) {
+        if let Some(entry) = self.inner().entries.get_mut(&file.0)
+            && Arc::ptr_eq(&entry.stop, stop)
+        {
             change(entry);
         }
     }
 
-    fn progress(&self, file: LibraryFileId, done: u64, total: Option<u64>) {
-        self.update(file, |entry| {
+    fn progress(&self, file: LibraryFileId, stop: &Arc<AtomicBool>, done: u64, total: Option<u64>) {
+        self.update(file, stop, |entry| {
             entry.bytes = done;
             entry.total = total.or(entry.total);
         });
     }
 
-    /// Remove the partial file, and record the same code as the upload
-    /// route gives (ADR 0204 item 43).
-    fn fail_storage_full(
+    /// Record a download error in memory and in the collection. Gives `false`.
+    fn fail(
         &self,
         workspace: &Arc<Mutex<Workspace>>,
         file: LibraryFileId,
-        part: &std::path::Path,
+        stop: &Arc<AtomicBool>,
+        message: &str,
     ) -> bool {
-        let _ = std::fs::remove_file(part);
-        let message = crate::workspace::storage_full().coded();
-        self.fail(workspace, file, &message)
-    }
-
-    /// Record a failure in memory and in the collection. Gives `false`, the
-    /// result of a download that did not put its file in the library.
-    fn fail(&self, workspace: &Arc<Mutex<Workspace>>, file: LibraryFileId, message: &str) -> bool {
-        self.update(file, |entry| {
-            entry.state = State::Failed;
-            entry.message = Some(message.to_owned());
-        });
         if let Ok(w) = workspace.lock() {
-            let _ = w.collection.fail_download(file, message);
+            self.update(file, stop, |entry| {
+                let _ = w.collection.fail_download(file, message);
+                entry.state = State::Failed;
+                entry.message = Some(message.to_owned());
+            });
         }
         false
     }
 
     /// One download, from the source to `download::finish`. Gives `true`
     /// when the file is in the library, and the caller then removes its entry.
-    fn download(&self, workspace: &Arc<Mutex<Workspace>>, file: LibraryFileId) -> bool {
-        let Some(stop) = self.get(file).map(|entry| Arc::clone(&entry.stop)) else {
-            return false;
-        };
-        self.update(file, |entry| entry.state = State::Running);
-
+    fn download(
+        &self,
+        workspace: &Arc<Mutex<Workspace>>,
+        file: LibraryFileId,
+        stop: &Arc<AtomicBool>,
+    ) -> bool {
         // Step 1: with the lock, read the source and the limits.
         let prepared = {
-            let Ok(w) = workspace.lock() else {
-                return false;
+            let w = match workspace.lock() {
+                Ok(w) if !stop.load(Ordering::Relaxed) => w,
+                _ => return false,
             };
-            (|| -> Result<_, String> {
-                let row = w.collection.library_file(file).map_err(|e| e.to_string())?;
-                if row.local {
-                    return Ok(None);
-                }
-                let hosts = w.hosts().map_err(|e| format!("{e:?}"))?;
-                let library = w.library().map_err(|e| format!("{e:?}"))?;
-                let feed = w.collection.feed(row.feed_id).map_err(|e| e.to_string())?;
-                let folder = feed
-                    .folder
-                    .ok_or_else(|| format!("feed {} has no release folder", row.feed_id.0))?;
-                let source = download::source_of(&w.collection, &hosts, &row)
-                    .map_err(|e| e.to_string())?
-                    .ok_or_else(|| "the file has no copy on a host and no address".to_owned())?;
-                download::check_limits(&w.collection, &library, row.size)
-                    .map_err(|e| e.to_string())?;
-                let max = download::max_file_bytes(&w.collection).map_err(|e| e.to_string())?;
-                let part = download::part_path(&w.collection, &library, &folder, row.id, &source)
-                    .map_err(|e| e.to_string())?;
-                // The storage limit of the server (ADR 0204 item 43).
-                let rules = w.rules.clone();
-                if let Some(rules) = &rules {
-                    rules.check_storage().map_err(|e| e.coded())?;
-                }
-                Ok(Some((
-                    hosts,
-                    library,
-                    source,
-                    max,
-                    part,
-                    w.web.clone(),
-                    rules,
-                )))
-            })()
+            self.update(file, stop, |entry| entry.state = State::Running);
+            Prepared::read(&w, file)
+                .map(|prepared| prepared.map(|prepared| (prepared, w.web.clone(), w.rules.clone())))
         };
-        let (hosts, library, source, max, part, web, rules) = match prepared {
+        let (
+            Prepared {
+                hosts,
+                library,
+                source,
+                max,
+                part,
+                version,
+            },
+            web,
+            rules,
+        ) = match prepared {
             Ok(Some(prepared)) => prepared,
-            Ok(None) => {
-                // The bytes are in the library already.
-                if let Ok(w) = workspace.lock() {
-                    let _ = w.collection.remove_download(file);
-                }
-                return true;
-            }
-            Err(message) => return self.fail(workspace, file, &message),
+            Ok(None) => return true,
+            Err(message) => return self.fail(workspace, file, stop, &message),
         };
 
-        // Step 2: with no lock, transfer the bytes. On the server, the
-        // transfer stops when the user folder reaches its limit. The folder is
-        // counted after each 8 MiB (ADR 0204 item 43).
+        // Step 2: transfer the bytes. Lock the workspace to record the version.
+        // On the server, check storage after each 8 MiB (ADR 0204 item 43).
         let full = AtomicBool::new(false);
         let mut counted = 0_u64;
         let result = download::fetch(
@@ -399,27 +451,41 @@ impl DownloadQueue {
             &web,
             &source,
             &part,
-            max,
-            &mut |done, total| {
-                self.progress(file, done, total);
-                if let Some(rules) = &rules
-                    && done.saturating_sub(counted) >= crate::workspace::STORAGE_CHECK_BYTES
-                {
-                    counted = done;
-                    if rules.check_storage().is_err() {
-                        full.store(true, Ordering::Relaxed);
-                        stop.store(true, Ordering::Relaxed);
+            FileTransfer {
+                max_bytes: max,
+                version: version.as_deref(),
+                record_version: &mut |version| {
+                    let w = workspace
+                        .lock()
+                        .map_err(|error| WebError::record_version(error.to_string()))?;
+                    if stop.load(Ordering::Relaxed) {
+                        return Err(WebError::record_version("The download stopped."));
                     }
-                }
+                    download::record_version(&w.collection, file, version)
+                },
+                progress: &mut |done, total| {
+                    self.progress(file, stop, done, total);
+                    if let Some(rules) = &rules
+                        && done.saturating_sub(counted) >= crate::workspace::STORAGE_CHECK_BYTES
+                    {
+                        counted = done;
+                        if rules.check_storage().is_err() {
+                            full.store(true, Ordering::Relaxed);
+                            stop.store(true, Ordering::Relaxed);
+                        }
+                    }
+                },
+                stop,
             },
-            &stop,
         );
         if full.load(Ordering::Relaxed) {
-            return self.fail_storage_full(workspace, file, &part);
+            let _ = std::fs::remove_file(&part);
+            let message = crate::workspace::storage_full().coded();
+            return self.fail(workspace, file, stop, &message);
         }
         match result {
             Err(error) if error.kind() == DownloadErrorKind::Stopped => return false,
-            Err(error) => return self.fail(workspace, file, &error.to_string()),
+            Err(error) => return self.fail(workspace, file, stop, &error.to_string()),
             Ok(_) => {}
         }
 
@@ -427,7 +493,7 @@ impl DownloadQueue {
         // file takes some seconds, and other requests must not wait.
         let facts = match download::hash_part(&part) {
             Ok(facts) => facts,
-            Err(error) => return self.fail(workspace, file, &error.to_string()),
+            Err(error) => return self.fail(workspace, file, stop, &error.to_string()),
         };
 
         // Step 4: with the lock, move the bytes to their name and record them.
@@ -444,6 +510,67 @@ impl DownloadQueue {
                         .map_err(|e| e.to_string())
                 })
         };
-        finished.map_or_else(|message| self.fail(workspace, file, &message), |()| true)
+        finished.map_or_else(
+            |message| self.fail(workspace, file, stop, &message),
+            |()| true,
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_download_waits_while_the_previous_transfer_is_active() {
+        let rule = "Finding 260. Keep one active transfer for each file.";
+        let dir = tempfile::tempdir().unwrap();
+        let workspace = Arc::new(Mutex::new(Workspace::open(dir.path()).unwrap()));
+        let queue = DownloadQueue::new();
+        let feed = FeedId(1);
+        let file = LibraryFileId(1);
+        let other = LibraryFileId(2);
+
+        assert!(queue.add(file, feed, 0), "{rule}");
+        // Select the jobs directly with no worker threads.
+        *queue.workspace.lock().unwrap() = Some(Arc::downgrade(&workspace));
+        queue.inner().started = true;
+        let (first, old_stop) = queue.next().expect(rule);
+        assert_eq!(first, file, "{rule}");
+        queue.stop(file);
+        assert!(queue.add(file, feed, 0), "{rule}");
+        assert!(queue.add(other, feed, 0), "{rule}");
+        assert_eq!(queue.next().expect(rule).0, other, "{rule}");
+
+        queue.inner().active.remove(&file.0);
+        let (next, stop) = queue.next().expect(rule);
+        assert_eq!(next, file, "{rule}");
+        assert!(!Arc::ptr_eq(&old_stop, &stop), "{rule}");
+    }
+
+    #[test]
+    fn a_file_that_stops_while_it_waits_leaves_its_copy_group() {
+        let rule = "Finding 261. The other files of a copied release go to the file host.";
+        let dir = tempfile::tempdir().unwrap();
+        let workspace = Workspace::open(dir.path()).unwrap();
+        let queue = DownloadQueue::new();
+        let feed = FeedId(1);
+        let [waits, active] = [1, 2].map(LibraryFileId);
+        queue.add(waits, feed, 0);
+        queue.add(active, feed, 0);
+        queue.add_copy_group(
+            feed,
+            studio_core::collection::ConnectorId(1),
+            [waits, active],
+        );
+        queue.inner().active.insert(active.0);
+
+        queue.stop_file(&workspace, active);
+        assert_eq!(queue.inner().copy_groups[&feed.0].files.len(), 2, "{rule}");
+        queue.stop_file(&workspace, waits);
+        let left = queue.inner().copy_groups[&feed.0].files.clone();
+        assert_eq!(left, HashSet::from([active.0]), "{rule}");
+        queue.finish_copy_group(&workspace, active);
+        assert!(queue.inner().copy_groups.is_empty(), "{rule}");
     }
 }

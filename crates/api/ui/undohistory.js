@@ -26,7 +26,7 @@ export function catalogUndoButtons(canUndo, viewName, isCatalogChangeSet = false
 }
 
 export function catalogRecordExists(record, catalog) {
-  return catalog?.id === record.setId && !catalog.undo_closed && record.step <= catalog.catalog_steps;
+  return catalog?.id === record.setId && !catalog.undo_closed && catalog.catalog_step_ids.includes(record.step);
 }
 
 export function pruneCatalogRecords(records, catalog) {

@@ -4943,7 +4943,11 @@ async fn each_publisher_route_needs_the_token() {
             "/api/v1/feeds/1/credits/remove-others",
             Some(json!({ "role": "artist" })),
         ),
-        ("POST", "/api/v1/catalog/undo", None),
+        (
+            "POST",
+            "/api/v1/catalog/undo",
+            Some(json!({ "change_set_id": 1, "step": 1 })),
+        ),
     ];
     for (method, path, body) in routes {
         let request = Request::builder()
@@ -10859,10 +10863,16 @@ async fn app_with_remote_file(
     let server = studio_core::testing::TestServer::start(Vec::new());
     let bytes: Vec<u8> = (0..5000_u32).map(|i| (i % 253) as u8).collect();
     server.set("/a.mp3", 200, bytes.clone());
+    let (app, id) = import_remote_file(&server.url("/a.mp3"), length).await;
+    (app, id, server, bytes)
+}
+
+async fn import_remote_file(url: &str, length: usize) -> (App, i64) {
+    let server = studio_core::testing::TestServer::start(Vec::new());
     server.set(
         "/d.xml",
         200,
-        feed_with_one_enclosure(&server.url("/a.mp3"), length).into_bytes(),
+        feed_with_one_enclosure(url, length).into_bytes(),
     );
     let app = app();
     set_library_root(&app);
@@ -10875,7 +10885,7 @@ async fn app_with_remote_file(
     .await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     let id = body["added"][0]["id"].as_i64().unwrap();
-    (app, id, server, bytes)
+    (app, id)
 }
 
 #[tokio::test]
@@ -10931,6 +10941,96 @@ async fn a_download_over_http_puts_the_file_in_the_library_with_its_sha256() {
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(again["queued"], json!([]));
+}
+
+#[tokio::test]
+async fn a_stopped_download_cannot_fail_the_next_download() {
+    use std::time::Duration;
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    use tokio::net::{TcpListener, TcpStream};
+    use tokio::time::timeout;
+
+    const RULE: &str = "Finding 260. A stopped transfer cannot set a failure on a later download.";
+    async fn read_request(listener: &TcpListener) -> TcpStream {
+        timeout(Duration::from_secs(10), async {
+            let (stream, _) = listener.accept().await.expect(RULE);
+            let mut reader = BufReader::new(stream);
+            let mut line = String::new();
+            assert!(reader.read_line(&mut line).await.expect(RULE) > 0, "{RULE}");
+            assert!(line.starts_with("GET /a.mp3 "), "{RULE} {line}");
+            loop {
+                line.clear();
+                assert!(reader.read_line(&mut line).await.expect(RULE) > 0, "{RULE}");
+                if line == "\r\n" {
+                    return reader.into_inner();
+                }
+            }
+        })
+        .await
+        .expect(RULE)
+    }
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect(RULE);
+    let url = format!("http://{}/a.mp3", listener.local_addr().expect(RULE));
+    let (app, id) = import_remote_file(&url, 5).await;
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .expect(RULE);
+    let feed = studio_core::collection::FeedId(id);
+    let file = collection.library_files(feed).expect(RULE)[0].id;
+    let route = format!("/api/v1/feeds/{id}/downloads");
+
+    let (status, body) = call(&app, "POST", &route, Some(json!({ "all": true }))).await;
+    assert_eq!(status, StatusCode::OK, "{RULE} {body}");
+    assert_eq!(body["queued"], json!([file.0]), "{RULE}");
+    let mut first = read_request(&listener).await;
+    // Leave the header section open until the user starts the next download.
+    first
+        .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n")
+        .await
+        .expect(RULE);
+    let (status, _) = call(&app, "DELETE", &format!("{route}/{}", file.0), None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{RULE}");
+    let (status, body) = call(&app, "POST", &route, Some(json!({ "all": true }))).await;
+    assert_eq!(status, StatusCode::OK, "{RULE} {body}");
+    assert_eq!(body["queued"], json!([file.0]), "{RULE}");
+
+    drop(first);
+    let mut second = read_request(&listener).await;
+    let (status, body) = call(&app, "GET", &route, None).await;
+    assert_eq!(status, StatusCode::OK, "{RULE} {body}");
+    assert_eq!(body["downloads"][0]["state"], "running", "{RULE} {body}");
+    assert!(body["downloads"][0]["message"].is_null(), "{RULE} {body}");
+    let rows = collection.downloads().expect(RULE);
+    assert_eq!(rows.len(), 1, "{RULE}");
+    assert_eq!(rows[0].state, "queued", "{RULE}");
+    assert_eq!(rows[0].message, None, "{RULE}");
+
+    second
+        .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\naudio")
+        .await
+        .expect(RULE);
+    drop(second);
+    timeout(Duration::from_secs(10), async {
+        loop {
+            let (status, body) = call(&app, "GET", &route, None).await;
+            assert_eq!(status, StatusCode::OK, "{RULE} {body}");
+            let entries = body["downloads"].as_array().expect(RULE);
+            if entries.is_empty() {
+                break;
+            }
+            assert_eq!(entries[0]["state"], "running", "{RULE} {body}");
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect(RULE);
+    assert!(collection.downloads().expect(RULE).is_empty(), "{RULE}");
+    assert!(collection.library_file(file).expect(RULE).local, "{RULE}");
+    let folder = collection.feed(feed).expect(RULE).folder.expect(RULE);
+    let bytes =
+        std::fs::read(app.data.path().join("library").join(folder).join("a.mp3")).expect(RULE);
+    assert_eq!(bytes, b"audio", "{RULE}");
 }
 
 #[tokio::test]
@@ -26718,6 +26818,25 @@ async fn review_has_no_index_warning_with_an_item_or_channel_value() {
     }
 }
 
+async fn undo_last_catalog_step(app: &App) -> (StatusCode, Value) {
+    let (status, sets) = call(app, "GET", "/api/v1/change-sets", None).await;
+    assert_eq!(status, StatusCode::OK, "{sets}");
+    let set = sets
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|set| set["operation"]["kind"] == "catalog")
+        .expect("An open Catalog change set must exist.");
+    let step = set["catalog_step_ids"].as_array().unwrap().last().unwrap();
+    call(
+        app,
+        "POST",
+        "/api/v1/catalog/undo",
+        Some(json!({ "change_set_id": set["id"], "step": step })),
+    )
+    .await
+}
+
 #[tokio::test]
 async fn catalog_routes_add_two_steps_and_undo_each_step() {
     let (app, connector) = publisher_app().await;
@@ -26755,14 +26874,69 @@ async fn catalog_routes_add_two_steps_and_undo_each_step() {
     let (status, sets) = call(&app, "GET", "/api/v1/change-sets", None).await;
     assert_eq!(status, StatusCode::OK, "{sets}");
     assert_eq!(sets[0]["catalog_steps"], 2);
-    let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    let (status, body) = undo_last_catalog_step(&app).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["change_set"]["catalog_steps"], 1);
     assert_eq!(move_draft_rows(&app, &ids), after_first);
-    let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    let (status, body) = undo_last_catalog_step(&app).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert!(body["change_set"].is_null());
     assert_eq!(move_draft_rows(&app, &ids), before);
+}
+
+#[tokio::test]
+async fn catalog_undo_of_an_older_step_gives_the_page_error_text() {
+    let message =
+        "Finding 257. Refuse Undo for an older Catalog step and give the page error text.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, label, _, release] = move_pages(&app, connector).await;
+    let path = format!("/api/v1/feeds/{release}/credits");
+    let change = async |role, page| {
+        let (status, body) = call(
+            &app,
+            "PUT",
+            &path,
+            Some(json!({ "role": role, "page": page })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{message} {body}");
+        body
+    };
+    let first = change("artist", artist).await;
+    assert_eq!(
+        first["change_set"]["catalog_step_ids"],
+        json!([1]),
+        "{message}"
+    );
+    let second = change("label", label).await;
+    assert_eq!(
+        second["change_set"]["catalog_step_ids"],
+        json!([1, 2]),
+        "{message}"
+    );
+
+    let noop = change("label", label).await;
+    assert!(
+        noop["change_set"].is_null(),
+        "Finding 257. A credit change with no effect gives no Undo target."
+    );
+
+    let ids = [artist, label, release];
+    let before = move_draft_rows(&app, &ids);
+    let (status, body) = call(
+        &app,
+        "POST",
+        "/api/v1/catalog/undo",
+        Some(json!({ "change_set_id": first["change_set_id"], "step": 1 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{message} {body}");
+    assert_eq!(
+        body["error"]["text"],
+        "Studio cannot undo this Catalog change, because it is not the last one. Open Review to check the changes.",
+        "{message} {body}"
+    );
+    assert_eq!(move_draft_rows(&app, &ids), before, "{message}");
 }
 
 #[tokio::test]
@@ -26831,7 +27005,7 @@ async fn catalog_undo_closed_follows_writes_and_discards() {
     change(&[release, artist], "Third change");
     discard(release).await;
     assert_eq!(sets().await[0]["undo_closed"], false, "{discarded}");
-    let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    let (status, body) = undo_last_catalog_step(&app).await;
     assert_eq!(status, StatusCode::OK, "{discarded} {body}");
     assert!(body["change_set"].is_null(), "{discarded}");
 }
@@ -26842,26 +27016,41 @@ async fn catalog_undo_does_not_change_a_restored_page_of_an_undone_step() {
     let [first, second, label, ..] = move_pages(&app, connector).await;
     let third = make_artist_page(&app, connector, "third.xml", "Third").await;
     let third = third["id"].as_i64().unwrap();
-    let sign = async |page: i64| {
+    let release = make_release(
+        &app,
+        connector,
+        "second-release.xml",
+        "Second release",
+        "Second",
+        second,
+    )
+    .await["id"]
+        .as_i64()
+        .unwrap();
+    let sign = async |page: i64, releases: &[i64]| {
         let path = format!("/api/v1/feeds/{page}/page-change");
-        let change = json!({ "action": "sign_to_label", "page": label, "releases": [] });
+        let change = json!({ "action": "sign_to_label", "page": label, "releases": releases });
         let (status, body) = call(&app, "POST", &path, Some(change)).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         body["change_set"]["catalog_steps"].clone()
     };
     let undo = async |path: &str| {
-        let (status, body) = call(&app, "POST", path, None).await;
+        let (status, body) = if path == "/api/v1/catalog/undo" {
+            undo_last_catalog_step(&app).await
+        } else {
+            call(&app, "POST", path, None).await
+        };
         assert_eq!(status, StatusCode::OK, "{body}");
         body
     };
-    assert_eq!(sign(first).await, 1);
+    assert_eq!(sign(first, &[]).await, 1);
     let after_first = move_draft_rows(&app, &[first, label]);
-    assert_eq!(sign(second).await, 2);
+    assert_eq!(sign(second, &[release]).await, 2);
     let removed = format!("/api/v1/feeds/{second}");
     let (status, body) = call(&app, "DELETE", &removed, None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     undo("/api/v1/catalog/undo").await;
-    assert_eq!(sign(third).await, 2);
+    assert_eq!(sign(third, &[]).await, 2);
     undo("/api/v1/undo").await;
     let restored = move_draft_rows(&app, &[second]);
 
@@ -26964,7 +27153,7 @@ async fn catalog_review_gives_saved_and_current_places_after_two_changes() {
         move_draft_rows(&app, &[artist, label, host, release]),
         before_read
     );
-    let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    let (status, body) = undo_last_catalog_step(&app).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let (_, review) = call(&app, "GET", &format!("/api/v1/change-sets/{set_id}"), None).await;
     let row = review["catalog_changes"]
@@ -27146,7 +27335,13 @@ async fn catalog_no_change_and_invalid_selection_leave_no_change_set() {
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(move_draft_rows(&app, &ids), before);
-    let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    let (status, body) = call(
+        &app,
+        "POST",
+        "/api/v1/catalog/undo",
+        Some(json!({ "change_set_id": 1, "step": 1 })),
+    )
+    .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
 }
 
@@ -27167,7 +27362,7 @@ async fn catalog_gather_undo_restores_both_pages_and_kept_links() {
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["change_set"]["catalog_steps"], 1);
-    let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    let (status, body) = undo_last_catalog_step(&app).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert!(body["change_set"].is_null());
     assert_eq!(move_draft_rows(&app, &ids), before);
@@ -27418,6 +27613,7 @@ async fn release_credit_routes_replace_fields_give_notices_and_undo_both_sides()
     assert!(read["artist"].is_null());
     let ids = [artist, other_artist, label, host, release];
     let before = move_draft_rows(&app, &ids);
+    let mut last_step = 0;
     for (role, page, notice, step) in [
         (
             "artist",
@@ -27451,6 +27647,8 @@ async fn release_credit_routes_replace_fields_give_notices_and_undo_both_sides()
             5,
         ),
     ] {
+        let (_, earlier) = call(&app, "GET", &path, None).await;
+        let drafts = move_draft_rows(&app, &ids);
         let (status, changed) = call(
             &app,
             "PUT",
@@ -27463,9 +27661,22 @@ async fn release_credit_routes_replace_fields_give_notices_and_undo_both_sides()
             changed["notice"], notice,
             "ADR 0267 item 1: use self-published. Change set_release_credit."
         );
-        assert_eq!(changed["change_set"]["operation"]["kind"], "catalog");
-        assert_eq!(changed["change_set"]["catalog_steps"], step);
-        assert_eq!(changed["change_set_id"], changed["change_set"]["id"]);
+        if step == last_step {
+            assert_eq!(
+                (&changed["credits"], move_draft_rows(&app, &ids)),
+                (&earlier, drafts),
+                "The change has no effect."
+            );
+            assert!(
+                changed["change_set"].is_null() && changed["change_set_id"].is_null(),
+                "ADR 0383 item 99: a change with no Catalog step gives no change set. {changed}"
+            );
+        } else {
+            assert_eq!(changed["change_set"]["operation"]["kind"], "catalog");
+            assert_eq!(changed["change_set"]["catalog_steps"], step);
+            assert_eq!(changed["change_set_id"], changed["change_set"]["id"]);
+        }
+        last_step = step;
         let field = if role == "hosting" { "publisher" } else { role };
         assert_eq!(changed["credits"][field]["id"], json!(page));
         let (status, read) = call(&app, "GET", &path, None).await;
@@ -27473,7 +27684,7 @@ async fn release_credit_routes_replace_fields_give_notices_and_undo_both_sides()
         assert_eq!(read, changed["credits"]);
     }
     for remaining in (0..5).rev() {
-        let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+        let (status, body) = undo_last_catalog_step(&app).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         if remaining == 0 {
             assert!(body["change_set"].is_null());
@@ -27550,7 +27761,7 @@ async fn release_credit_routes_read_two_artists_remove_others_and_clear_the_alia
         Some("First")
     );
     for _ in 0..2 {
-        let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+        let (status, body) = undo_last_catalog_step(&app).await;
         assert_eq!(status, StatusCode::OK, "{body}");
     }
     assert_eq!(
@@ -27937,7 +28148,20 @@ async fn artist_releases_route_adds_three_in_one_step_and_undo_restores_all_draf
         Some("First"),
         "{message}"
     );
-    let (status, undone) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    let (status, again) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/releases"),
+        Some(json!({"releases": releases})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message} {again}");
+    assert_eq!(again["unchanged"], json!(releases), "{message}");
+    assert!(
+        again["change_set"].is_null() && again["change_set_id"].is_null(),
+        "Finding 257. Releases that stay the same give no Undo target. {again}"
+    );
+    let (status, undone) = undo_last_catalog_step(&app).await;
     assert_eq!(status, StatusCode::OK, "{message} {undone}");
     assert_eq!(move_draft_rows(&app, &ids), before, "{message}");
 }
@@ -28275,7 +28499,7 @@ async fn artist_releases_adds_hosted_releases_without_drafts_and_undoes_them() {
             "{message}"
         );
     }
-    let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    let (status, body) = undo_last_catalog_step(&app).await;
     assert_eq!(status, StatusCode::OK, "{message} {body}");
     for id in &releases {
         let model = studio_core::pipeline::draft_model(&workspace.collection, FeedId(*id))
@@ -31601,7 +31825,7 @@ async fn artist_releases_route_adds_both_sources_in_one_step_and_undo_restores_t
         "{message}"
     );
     assert_eq!(changed["change_set"]["catalog_steps"], 1, "{message}");
-    let (status, undone) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    let (status, undone) = undo_last_catalog_step(&app).await;
     assert_eq!(status, StatusCode::OK, "{message} {undone}");
     assert_eq!(move_draft_rows(&app, &ids), before, "{message}");
 

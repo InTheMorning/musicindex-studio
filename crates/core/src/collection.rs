@@ -992,7 +992,38 @@ CREATE TABLE download_parts (
     source TEXT NOT NULL
 );
 ",
+    r"
+ALTER TABLE change_sets ADD COLUMN last_catalog_step INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE change_sets ADD COLUMN undo_closed INTEGER NOT NULL DEFAULT 0;
+WITH undo_snapshot AS (
+    SELECT CASE WHEN json_valid(snapshot) THEN snapshot ELSE '{}' END AS snapshot
+    FROM delete_undo WHERE id = 1
+), undo_steps AS (
+    SELECT CASE WHEN row.type = 'array' THEN row.value ->> 1 END AS step
+    FROM undo_snapshot, json_each(snapshot, '$.catalog_step_feeds.rows') AS row
+    UNION ALL
+    SELECT CASE WHEN row.type = 'array' THEN row.value ->> 1 END AS step
+    FROM undo_snapshot, json_each(snapshot, '$.catalog_step_kept_levels.rows') AS row
+)
+UPDATE change_sets SET
+    last_catalog_step = MAX(
+        COALESCE((SELECT MAX(step) FROM catalog_steps WHERE change_set_id = change_sets.id), 0),
+        COALESCE((SELECT MAX(step) FROM undo_steps WHERE typeof(step) = 'integer'), 0)
+    ),
+    undo_closed = EXISTS (
+        SELECT 1 FROM change_set_feeds WHERE change_set_id = change_sets.id
+        AND (written_at IS NOT NULL OR reopened = 1)
+    );
+",
+    "ALTER TABLE download_parts ADD COLUMN version TEXT;",
 ];
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct DownloadPart {
+    pub(crate) name: String,
+    pub(crate) source: String,
+    pub(crate) version: Option<String>,
+}
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
 /// it. The comparison also tries the resolved paths.
@@ -5395,17 +5426,23 @@ impl Collection {
         Ok(())
     }
 
-    /// The recorded partial file of a download, with the source of its bytes.
+    /// The name, source and HTTP version of a partial file.
     pub(crate) fn download_part(
         &self,
         file: LibraryFileId,
-    ) -> Result<Option<(String, String)>, CollectionError> {
+    ) -> Result<Option<DownloadPart>, CollectionError> {
         Ok(self
             .db
             .query_row(
-                "SELECT name, source FROM download_parts WHERE library_file_id = ?1",
+                "SELECT name, source, version FROM download_parts WHERE library_file_id = ?1",
                 [file.0],
-                |r| Ok((r.get(0)?, r.get(1)?)),
+                |r| {
+                    Ok(DownloadPart {
+                        name: r.get(0)?,
+                        source: r.get(1)?,
+                        version: r.get(2)?,
+                    })
+                },
             )
             .optional()?)
     }
@@ -5418,9 +5455,24 @@ impl Collection {
     ) -> Result<(), CollectionError> {
         self.db.execute(
             "INSERT INTO download_parts (library_file_id, name, source) VALUES (?1, ?2, ?3)
-             ON CONFLICT (library_file_id) DO UPDATE SET name = excluded.name, source = excluded.source",
+             ON CONFLICT (library_file_id) DO UPDATE SET name = excluded.name, source = excluded.source, version = NULL",
             params![file.0, name, source],
         )?;
+        Ok(())
+    }
+
+    pub(crate) fn set_download_version(
+        &self,
+        file: LibraryFileId,
+        version: Option<&str>,
+    ) -> Result<(), CollectionError> {
+        let changed = self.db.execute(
+            "UPDATE download_parts SET version = ?2 WHERE library_file_id = ?1",
+            params![file.0, version],
+        )?;
+        if changed == 0 {
+            return Err(rusqlite::Error::QueryReturnedNoRows.into());
+        }
         Ok(())
     }
 
@@ -6371,6 +6423,8 @@ pub struct ChangeSetRow {
     pub made_at: i64,
     /// The person of a person operation, or `None`.
     pub person_id: Option<i64>,
+    /// True after Studio writes a feed of the change set.
+    pub undo_closed: bool,
 }
 
 /// A row of `change_set_feeds`: the outcome for one feed, and the draft of
@@ -6470,7 +6524,7 @@ impl Collection {
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn change_set_rows(&self) -> Result<Vec<ChangeSetRow>, CollectionError> {
         let mut statement = self.db.prepare(
-            "SELECT id, operation, recipient, made_at, person_id FROM change_sets ORDER BY id",
+            "SELECT id, operation, recipient, made_at, person_id, undo_closed FROM change_sets ORDER BY id",
         )?;
         let rows = statement
             .query_map([], |r| {
@@ -6480,6 +6534,7 @@ impl Collection {
                     recipient: r.get(2)?,
                     made_at: r.get(3)?,
                     person_id: r.get(4)?,
+                    undo_closed: r.get(5)?,
                 })
             })?
             .collect::<Result<_, _>>()?;
@@ -6495,7 +6550,7 @@ impl Collection {
         Ok(self
             .db
             .query_row(
-                "SELECT id, operation, recipient, made_at, person_id FROM change_sets WHERE id = ?1",
+                "SELECT id, operation, recipient, made_at, person_id, undo_closed FROM change_sets WHERE id = ?1",
                 [id],
                 |r| {
                     Ok(ChangeSetRow {
@@ -6504,6 +6559,7 @@ impl Collection {
                         recipient: r.get(2)?,
                         made_at: r.get(3)?,
                         person_id: r.get(4)?,
+                        undo_closed: r.get(5)?,
                     })
                 },
             )
@@ -6549,35 +6605,27 @@ impl Collection {
         Ok(rows)
     }
 
-    /// The number of Catalog steps (ADR 0254 item 36).
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn catalog_step_count(&self, id: i64) -> Result<u32, CollectionError> {
-        Ok(self.db.query_row(
-            "SELECT COUNT(*) FROM catalog_steps WHERE change_set_id = ?1",
-            [id],
-            |row| row.get(0),
-        )?)
-    }
-
-    /// The number of the last step of a Catalog change set. The numbers can have gaps.
-    pub(crate) fn last_catalog_step(&self, id: i64) -> Result<Option<i64>, CollectionError> {
-        Ok(self.db.query_row(
-            "SELECT MAX(step) FROM catalog_steps WHERE change_set_id = ?1",
-            [id],
-            |row| row.get(0),
-        )?)
+    /// Give the Catalog step numbers in ascending sequence. Omit steps with no rows.
+    pub(crate) fn catalog_step_ids(&self, id: i64) -> Result<Vec<i64>, CollectionError> {
+        let mut statement = self.db.prepare(
+            "SELECT step FROM catalog_step_feeds WHERE change_set_id = ?1
+             UNION
+             SELECT step FROM catalog_step_kept_levels WHERE change_set_id = ?1
+             ORDER BY step",
+        )?;
+        let steps = statement
+            .query_map([id], |row| row.get(0))?
+            .collect::<Result<_, _>>()?;
+        Ok(steps)
     }
 
     pub(crate) fn add_catalog_step(&self, id: i64) -> Result<i64, CollectionError> {
-        // The undo record of a removed feed can hold the number of a step that is gone.
-        let step = self
-            .last_catalog_step(id)?
-            .unwrap_or(0)
-            .max(crate::people::undo_record_catalog_step(self, id))
-            + 1;
+        let step: i64 = self.db.query_row(
+            "UPDATE change_sets SET last_catalog_step = last_catalog_step + 1
+             WHERE id = ?1 RETURNING last_catalog_step",
+            [id],
+            |row| row.get(0),
+        )?;
         self.db.execute(
             "INSERT INTO catalog_steps (change_set_id, step) VALUES (?1, ?2)",
             params![id, step],
@@ -6696,23 +6744,13 @@ impl Collection {
         Ok(())
     }
 
-    /// Remove empty steps from the end of the set. Gives true if the set stays.
-    pub(crate) fn prune_empty_catalog_steps(&self, id: i64) -> Result<bool, CollectionError> {
-        while self.db.execute(
-            "DELETE FROM catalog_steps
-             WHERE change_set_id = ?1
-               AND step = (SELECT MAX(step) FROM catalog_steps WHERE change_set_id = ?1)
-               AND NOT EXISTS (SELECT 1 FROM catalog_step_feeds f
-                               WHERE f.change_set_id = ?1 AND f.step = catalog_steps.step)
-               AND NOT EXISTS (SELECT 1 FROM catalog_step_kept_levels k
-                               WHERE k.change_set_id = ?1 AND k.step = catalog_steps.step)",
-            [id],
-        )? != 0
-        {}
+    /// Remove a set with no feed or effective Catalog step. Gives true if the set stays.
+    pub(crate) fn delete_empty_catalog_set(&self, id: i64) -> Result<bool, CollectionError> {
         let removed = self.db.execute(
             "DELETE FROM change_sets WHERE id = ?1
                AND NOT EXISTS (SELECT 1 FROM change_set_feeds WHERE change_set_id = ?1)
-               AND NOT EXISTS (SELECT 1 FROM catalog_steps WHERE change_set_id = ?1)",
+               AND NOT EXISTS (SELECT 1 FROM catalog_step_feeds WHERE change_set_id = ?1)
+               AND NOT EXISTS (SELECT 1 FROM catalog_step_kept_levels WHERE change_set_id = ?1)",
             [id],
         )? != 0;
         if removed {
@@ -6763,7 +6801,7 @@ impl Collection {
                     params![id, feed.0],
                 )?;
             }
-            self.prune_empty_catalog_steps(id)?;
+            self.delete_empty_catalog_set(id)?;
         }
         Ok(())
     }
@@ -6794,11 +6832,25 @@ impl Collection {
         feed: FeedId,
         written_at: i64,
     ) -> Result<usize, CollectionError> {
-        Ok(self.db.execute(
-            "UPDATE change_set_feeds SET written_at = ?2
-             WHERE feed_id = ?1 AND written_at IS NULL",
-            params![feed.0, written_at],
-        )?)
+        let mark = || {
+            self.db.execute(
+                "UPDATE change_sets SET undo_closed = 1 WHERE id IN (
+                    SELECT change_set_id FROM change_set_feeds
+                    WHERE feed_id = ?1 AND written_at IS NULL
+                )",
+                [feed.0],
+            )?;
+            Ok(self.db.execute(
+                "UPDATE change_set_feeds SET written_at = ?2
+                 WHERE feed_id = ?1 AND written_at IS NULL",
+                params![feed.0, written_at],
+            )?)
+        };
+        if self.db.is_autocommit() {
+            self.catalog_transaction(mark)
+        } else {
+            mark()
+        }
     }
 
     /// Remove each closed change set: a change set with no changed feed
@@ -6814,8 +6866,13 @@ impl Collection {
                  SELECT 1 FROM change_set_feeds f
                  WHERE f.change_set_id = change_sets.id AND f.written_at IS NULL
                    AND json_extract(f.outcome, '$.outcome') = 'changed')
-             AND NOT (EXISTS (SELECT 1 FROM catalog_steps s WHERE s.change_set_id = change_sets.id)
-                 AND NOT EXISTS (SELECT 1 FROM change_set_feeds f WHERE f.change_set_id = change_sets.id))",
+             AND NOT (
+                 NOT EXISTS (SELECT 1 FROM change_set_feeds f WHERE f.change_set_id = change_sets.id)
+                 AND (
+                     EXISTS (SELECT 1 FROM catalog_step_feeds f WHERE f.change_set_id = change_sets.id)
+                     OR EXISTS (SELECT 1 FROM catalog_step_kept_levels k WHERE k.change_set_id = change_sets.id)
+                 )
+             )",
             [],
         )?)
     }
@@ -7320,6 +7377,8 @@ fn remove_person_feed_schema_for_migration_test(collection: &Collection) {
     let db = collection.db();
     db.execute_batch(
         "DROP TABLE person_feeds;
+         ALTER TABLE change_sets DROP COLUMN last_catalog_step;
+         ALTER TABLE change_sets DROP COLUMN undo_closed;
          DROP TABLE download_parts;
          DROP TABLE declined_person_credits;
          DROP TABLE feed_credits;
@@ -7508,7 +7567,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 81);
+        assert_eq!(SCHEMA_VERSION, 83);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -7604,7 +7663,7 @@ mod tests {
             collection.change_set_kept_levels(set).unwrap(),
             [(upper, lower, false)]
         );
-        assert_eq!(collection.catalog_step_count(set).unwrap(), 0);
+        assert_eq!(collection.catalog_step_ids(set).unwrap(), Vec::<i64>::new());
         assert_eq!(collection.add_catalog_step(set).unwrap(), 1);
     }
 
@@ -10874,7 +10933,11 @@ pub(crate) mod undo_id_tests {
         collection
             .db
             .execute_batch(
-                "ALTER TABLE change_set_feeds DROP COLUMN reopened; DROP TABLE download_parts; PRAGMA user_version = 79;",
+                "ALTER TABLE change_set_feeds DROP COLUMN reopened;
+                 ALTER TABLE change_sets DROP COLUMN last_catalog_step;
+                 ALTER TABLE change_sets DROP COLUMN undo_closed;
+                 DROP TABLE download_parts;
+                 PRAGMA user_version = 79;",
             )
             .unwrap();
         drop(collection);
@@ -10920,6 +10983,40 @@ pub(crate) mod undo_id_tests {
     }
 
     #[test]
+    fn migration_83_keeps_a_partial_download_without_a_version() {
+        let rule = "Finding 259. Keep the partial record and give it no version.";
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let mut collection = Collection::open(&path).unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        let file = collection
+            .add_library_file(feed, "a.mp3", 5, None, "audio/mpeg", false, None, None)
+            .unwrap();
+        let name = ".a.part";
+        let source = "https://example.com/a.mp3";
+        collection.set_download_part(file, name, source).unwrap();
+        collection
+            .db
+            .execute_batch(
+                "ALTER TABLE download_parts DROP COLUMN version;
+             PRAGMA user_version = 82;",
+            )
+            .unwrap();
+        drop(collection);
+
+        let collection = Collection::open(&path).expect(rule);
+        assert_eq!(
+            collection.download_part(file).expect(rule),
+            Some(DownloadPart {
+                name: name.to_owned(),
+                source: source.to_owned(),
+                version: None
+            }),
+            "{rule}",
+        );
+    }
+
+    #[test]
     fn migration_81_takes_no_file_with_the_old_partial_name() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
@@ -10931,7 +11028,12 @@ pub(crate) mod undo_id_tests {
         collection.queue_download(file).unwrap();
         collection
             .db
-            .execute_batch("DROP TABLE download_parts; PRAGMA user_version = 80;")
+            .execute_batch(
+                "ALTER TABLE change_sets DROP COLUMN last_catalog_step;
+                 ALTER TABLE change_sets DROP COLUMN undo_closed;
+                 DROP TABLE download_parts;
+                 PRAGMA user_version = 80;",
+            )
             .unwrap();
         drop(collection);
         let collection = Collection::open(&path).unwrap();
@@ -10993,6 +11095,79 @@ pub(crate) mod undo_id_tests {
     }
 
     #[test]
+    fn migration_82_keeps_catalog_step_numbers_and_the_write_state() {
+        let step_message =
+            "Finding 257. Start above the steps in the set and the delete undo record.";
+        let write_message = "Finding 258. Keep Undo closed for written and reopened feeds.";
+        for (snapshot, undo_max) in [
+            (
+                r#"{"catalog_step_feeds":{"rows":[[99,8],[99,7]]},
+                    "catalog_step_kept_levels":{"rows":[[98,9],"bad row"]}}"#,
+                9,
+            ),
+            (r#"{"catalog_step_feeds":{"rows":[[99,8]]}}"#, 8),
+            ("invalid JSON", 0),
+            ("{}", 0),
+        ] {
+            let mut collection = Collection::open_in_memory().unwrap();
+            let feed = collection.add_feed(None, None).unwrap();
+            let mut row = changed_feed(feed);
+            let [written, reopened, pending] =
+                [(); 3].map(|()| collection.add_change_set("{}", "{}", 1, None).unwrap());
+            row.written_at = Some(2);
+            collection.add_change_set_feed(written, &row).unwrap();
+            row.written_at = None;
+            row.reopened = true;
+            collection.add_change_set_feed(reopened, &row).unwrap();
+            row.reopened = false;
+            collection.add_change_set_feed(pending, &row).unwrap();
+            for (set, step) in [(written, 12), (reopened, 4)] {
+                collection
+                    .db
+                    .execute(
+                        "INSERT INTO catalog_steps (change_set_id, step) VALUES (?1, ?2)",
+                        params![set, step],
+                    )
+                    .unwrap();
+            }
+            collection
+                .db
+                .execute(
+                    "INSERT INTO delete_undo (id, operation, snapshot) VALUES (1, 'feed', ?1)",
+                    [snapshot],
+                )
+                .unwrap();
+            collection
+                .db
+                .execute_batch(
+                    "ALTER TABLE change_sets DROP COLUMN last_catalog_step;
+                     ALTER TABLE change_sets DROP COLUMN undo_closed;
+                     ALTER TABLE download_parts DROP COLUMN version;
+                     PRAGMA user_version = 81;",
+                )
+                .unwrap();
+
+            collection.migrate().expect(step_message);
+            for (set, next, closed) in [
+                (written, 13, true),
+                (reopened, undo_max.max(4) + 1, true),
+                (pending, undo_max + 1, false),
+            ] {
+                assert_eq!(
+                    collection.add_catalog_step(set).unwrap(),
+                    next,
+                    "{step_message}"
+                );
+                assert_eq!(
+                    collection.change_set_row(set).unwrap().unwrap().undo_closed,
+                    closed,
+                    "{write_message}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn undo_of_a_removed_feed_does_not_join_a_later_catalog_step() {
         let mut collection = Collection::open_in_memory().unwrap();
         let [label, a, b, c] = [(); 4].map(|()| collection.add_feed(None, None).unwrap());
@@ -11026,7 +11201,10 @@ pub(crate) mod undo_id_tests {
             next > undone,
             "ADR 0375 item 13. Do not use a step number again."
         );
-        assert_eq!(collection.last_catalog_step(set).unwrap(), Some(next));
+        assert_eq!(
+            collection.catalog_step_ids(set).unwrap().last(),
+            Some(&next)
+        );
         for (table, column) in [
             ("catalog_step_feeds", "feed_id"),
             ("catalog_step_kept_levels", "lower_id"),

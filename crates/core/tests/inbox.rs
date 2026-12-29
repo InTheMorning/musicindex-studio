@@ -1,9 +1,12 @@
 //! Checks of the Inbox core (ADR 0356).
 
+#[path = "common/catalog.rs"]
+mod catalog_undo;
+
+use catalog_undo::undo_last_catalog_step;
 use musicindex_language::Language;
 use serde_json::json;
 use studio_core::address::AddressSource;
-use studio_core::change_set;
 use studio_core::collection::{Collection, ConnectorId, FeedId, PublisherRole};
 use studio_core::connector::{LocalFolder, Version};
 use studio_core::feed::{Entry, Feed, Item, LiveItem, Publisher, RemoteItem};
@@ -2669,7 +2672,7 @@ fn music_index_release_changes_only_the_page_and_undo_removes_it() {
     assert!(again.listed.is_empty(), "{ADD}");
     assert_eq!(s.collection.draft(page).unwrap(), listed, "{ADD}");
 
-    change_set::undo_catalog_step(&s.collection).unwrap();
+    undo_last_catalog_step(&s.collection).unwrap();
     assert_eq!(s.collection.draft(page).unwrap(), before, "{ADD}");
 
     // A link with no GUID matches by its address.

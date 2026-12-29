@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { makeHistory, catalogUndoButtons, pruneCatalogRecords, undoKey, focusedField, keysOf, restoreKeys, restoreGuids, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
+import { makeHistory, catalogUndoButtons, catalogRecordExists, pruneCatalogRecords, undoKey, focusedField, keysOf, restoreKeys, restoreGuids, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
 import { shownSource } from './shown.mjs';
 
 test('Finding 255, ADR 0383 item 99. Remove records for Catalog steps that went away.', () => {
@@ -24,15 +24,29 @@ test('Finding 255, ADR 0383 item 99. Remove records for Catalog steps that went 
   const first = add(10, 1);
   add(10, 2);
   add(9, 1);
-  pruneCatalogRecords(records, { id: 10, catalog_steps: 1, undo_closed: false });
-  assert.equal(records.size, 1, 'Remove each record outside the current step count and set.');
+  pruneCatalogRecords(records, { id: 10, catalog_step_ids: [1], undo_closed: false });
+  assert.equal(records.size, 1, 'Remove each record with a different set ID or a missing step ID.');
   assert.equal(catalog.undo(null), first, 'Keep the earlier Catalog step.');
-  pruneCatalogRecords(records, { id: 10, catalog_steps: 1, undo_closed: true });
+  pruneCatalogRecords(records, { id: 10, catalog_step_ids: [1], undo_closed: true });
   assert.equal(records.size, 0, 'Finding 254, ADR 0383 item 99. Use the Undo state from the API.');
   assert.equal(page.undo(null), 'Before edit', 'Keep the earlier draft edit.');
   add(11, 1);
   pruneCatalogRecords(records, null);
   assert.equal(catalog.canUndo, false, 'Remove Catalog Undo when the set goes away.');
+});
+
+test('Finding 257. Check the Catalog step ID after a replacement.', () => {
+  const record = { setId: 10, step: 2 };
+  const catalog = { id: 10, catalog_steps: 2, catalog_step_ids: [1, 2], undo_closed: false };
+  assert.equal(catalogRecordExists(record, catalog), true,
+    'Finding 257. Keep the record while its step ID is present.');
+  assert.equal(catalogRecordExists(record, { ...catalog, catalog_step_ids: [1, 3] }), false,
+    'Finding 257. Use the step ID to reject a replacement at the same count.');
+});
+
+test('Finding 257. Show an Undo error in the editor bar.', () => {
+  assert.match(shownSource('editor.js'), /toolbarStatus\(draft, showSet && !draft\.stepError \? changeSet : null\)/,
+    'Finding 257. Give the Undo error priority over the change count in the editor bar.');
 });
 
 test('ADR 0290 items 8 and 9: Catalog undo buttons appear only on Catalog pages', () => {

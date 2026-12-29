@@ -14,6 +14,7 @@ use std::time::Duration;
 
 use ureq::ResponseExt;
 
+use crate::download::MIN_FREE_SETTING;
 use crate::net::{self, NetPolicy};
 use crate::pipeline::{AddressCheck, PipelineError, PipelineErrorKind};
 use crate::text::{self, Message, Value};
@@ -28,6 +29,8 @@ pub enum WebErrorKind {
     Status,
     /// The file is larger than the limit.
     TooLarge,
+    /// The transfer leaves less than `download_min_free_bytes` free.
+    NoSpace,
     /// The Music Index answer is larger than its fixed limit.
     IndexAnswerTooLarge,
     /// The connection or the transfer failed.
@@ -631,10 +634,60 @@ impl Web {
 /// The size of a block that [`Web::get_to_file`] reads.
 const BLOCK_BYTES: usize = 64 * 1024;
 
+/// Refuse `size` more bytes in `folder` when its disk then has less than
+/// `min_free_bytes` free (ADR 0363 item 77). The message names the setting.
+pub(crate) fn check_free_space(
+    folder: &Path,
+    size: u64,
+    min_free_bytes: u64,
+) -> Result<(), WebError> {
+    let available = fs4::available_space(folder)
+        .map_err(|e| WebError::new(WebErrorKind::Network, format!("{}: {e}", folder.display())))?;
+    if available.saturating_sub(size) < min_free_bytes {
+        return Err(no_space(size, min_free_bytes, available));
+    }
+    Ok(())
+}
+
+fn no_space(size: u64, min_free_bytes: u64, available: u64) -> WebError {
+    WebError::new(
+        WebErrorKind::NoSpace,
+        format!(
+            "a download of {size} bytes leaves less than the {MIN_FREE_SETTING} setting of {min_free_bytes} bytes free; the disk has {available} bytes free"
+        ),
+    )
+}
+
+/// Write `bytes` at the end of `file`, whose path is `part`. The function
+/// examines the free space before each block. Two downloads at the same time
+/// can thus go below the setting by one block each at most.
+pub(crate) fn write_with_space(
+    file: &mut std::fs::File,
+    part: &Path,
+    bytes: &[u8],
+    min_free_bytes: u64,
+) -> Result<(), WebError> {
+    let folder = part.parent().unwrap_or(part);
+    for block in bytes.chunks(BLOCK_BYTES) {
+        let size = block.len() as u64;
+        check_free_space(folder, size, min_free_bytes)?;
+        file.write_all(block).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::StorageFull {
+                no_space(size, min_free_bytes, 0)
+            } else {
+                WebError::new(WebErrorKind::Network, format!("{}: {e}", part.display()))
+            }
+        })?;
+    }
+    Ok(())
+}
+
 /// The limits, version and callbacks of a file transfer.
 pub struct FileTransfer<'a> {
     /// The largest size of the complete file, in bytes.
     pub max_bytes: u64,
+    /// The free space that the transfer leaves on the disk, in bytes.
+    pub min_free_bytes: u64,
     /// The recorded version of the partial file.
     pub version: Option<&'a str>,
     /// Record the version before the first write to an empty file.
@@ -658,7 +711,8 @@ impl Web {
     ///
     /// Gives a [`WebError`] for an address that is not `http` or `https`,
     /// a status that is not 200 or 206, a file that is larger than
-    /// `max_bytes`, a file or network error, or a set stop flag.
+    /// `max_bytes`, a disk with too little free space, a file or network
+    /// error, or a set stop flag.
     /// An error from `record_version` stops the transfer.
     /// The partial file stays in each case.
     pub fn get_to_file(
@@ -669,6 +723,7 @@ impl Web {
     ) -> Result<u64, WebError> {
         let FileTransfer {
             max_bytes,
+            min_free_bytes,
             version,
             record_version,
             progress,
@@ -724,6 +779,11 @@ impl Web {
                 .filter(|_| total.is_some());
             record_version(version.as_deref())?;
         }
+        // The feed can give no size or an incorrect size. The answer can also give none,
+        // so `write_with_space` examines the free space again.
+        let folder = part.parent().unwrap_or(part);
+        let left = total.map_or(0, |total| total.saturating_sub(offset));
+        check_free_space(folder, left, min_free_bytes)?;
         let mut reader = response.body_mut().with_config().limit(u64::MAX).reader();
         let mut done = offset;
         let mut block = vec![0_u8; BLOCK_BYTES];
@@ -741,7 +801,7 @@ impl Web {
             if read == 0 {
                 break;
             }
-            file.write_all(&block[..read]).map_err(io_error)?;
+            write_with_space(&mut file, part, &block[..read], min_free_bytes)?;
             done += read as u64;
             if done > max_bytes {
                 return Err(too_large());
@@ -992,6 +1052,15 @@ mod tests {
     }
 
     #[test]
+    fn the_free_space_check_uses_the_size_of_the_file() {
+        let rule = "Finding 262, ADR 0363 item 77. Subtract the size in check_free_space.";
+        let folder = tempfile::tempdir().unwrap();
+        assert!(check_free_space(folder.path(), 0, 1).is_ok(), "{rule}");
+        let error = check_free_space(folder.path(), u64::MAX, 1).expect_err(rule);
+        assert_eq!(error.kind(), WebErrorKind::NoSpace, "{rule}");
+    }
+
+    #[test]
     fn a_large_file_read_stops_when_the_server_sends_nothing_more() {
         let web = Web::with_read_limit(&NetPolicy::Open, Duration::from_millis(200));
         for answer in [
@@ -1209,6 +1278,7 @@ mod tests {
                 &part,
                 FileTransfer {
                     max_bytes: u64::MAX,
+                    min_free_bytes: 0,
                     version: None,
                     record_version: &mut |value| {
                         version = value.map(str::to_owned);
@@ -1247,6 +1317,7 @@ mod tests {
                 &part,
                 FileTransfer {
                     max_bytes: u64::MAX,
+                    min_free_bytes: 0,
                     version: version.as_deref(),
                     record_version: &mut |_| Ok(()),
                     progress: &mut |done, total| last = (done, total),
@@ -1291,6 +1362,7 @@ mod tests {
                 &part,
                 FileTransfer {
                     max_bytes: u64::MAX,
+                    min_free_bytes: 0,
                     version: Some(r#""first""#),
                     record_version: &mut |_| Ok(()),
                     progress: &mut |_, _| {},
@@ -1333,6 +1405,7 @@ mod tests {
                 &part,
                 FileTransfer {
                     max_bytes: u64::MAX,
+                    min_free_bytes: 0,
                     version: Some(r#""first""#),
                     record_version: &mut |_| Ok(()),
                     progress: &mut |_, _| {},
@@ -1358,6 +1431,7 @@ mod tests {
                 &part,
                 FileTransfer {
                     max_bytes: u64::MAX,
+                    min_free_bytes: 0,
                     version: Some(r#""old""#),
                     record_version: &mut |version| {
                         assert_eq!(std::fs::metadata(&part).expect(rule).len(), 0, "{rule}");
@@ -1391,6 +1465,7 @@ mod tests {
                 &part,
                 FileTransfer {
                     max_bytes: 2000,
+                    min_free_bytes: 0,
                     version: Some(r#""old""#),
                     record_version: &mut |_| Ok(()),
                     progress: &mut |_, _| {},
@@ -1407,6 +1482,7 @@ mod tests {
                 &part,
                 FileTransfer {
                     max_bytes: 999,
+                    min_free_bytes: 0,
                     version: Some(r#""old""#),
                     record_version: &mut |_| Ok(()),
                     progress: &mut |_, _| {},
@@ -1423,6 +1499,7 @@ mod tests {
                 &part,
                 FileTransfer {
                     max_bytes: 2000,
+                    min_free_bytes: 0,
                     version: Some(r#""old""#),
                     record_version: &mut |_| Ok(()),
                     progress: &mut |_, _| {},
@@ -1458,6 +1535,7 @@ mod tests {
                 &part,
                 FileTransfer {
                     max_bytes: 1000,
+                    min_free_bytes: 0,
                     version: Some(r#""old""#),
                     record_version: &mut |_| Ok(()),
                     progress: &mut |_, _| {},

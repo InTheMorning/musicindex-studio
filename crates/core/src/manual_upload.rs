@@ -1457,6 +1457,10 @@ fn write_feed_verified(
         confirmation.as_deref(),
     )?;
     collection.set_feed_location(feed, connector_id, &path, Some(address))?;
+    // Studio read the feed at `address`, and that source comes first (ADR 0382 item 5).
+    // The self link can name the earlier address. A refresh also clears the folder
+    // address when the host gives no address for a path.
+    collection.set_address(feed, crate::address::AddressSource::Read, Some(address))?;
     collection.record_manual_feed_address(feed, address)?;
     if let Some(uploaded) = uploaded {
         collection.set_setting(

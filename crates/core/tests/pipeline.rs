@@ -2255,6 +2255,7 @@ fn a_copy_of_a_remote_file_waits_for_its_download_and_the_write_refuses_it() {
         &part,
         studio_core::web::FileTransfer {
             max_bytes: u64::MAX,
+            min_free_bytes: 0,
             version: version.as_deref(),
             record_version: &mut |version| download::record_version(&s.collection, id, version),
             progress: &mut |_, _| {},

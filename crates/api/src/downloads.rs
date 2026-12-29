@@ -79,6 +79,7 @@ struct Prepared {
     library: Library,
     source: download::Source,
     max: u64,
+    min_free: u64,
     part: PathBuf,
     version: Option<String>,
 }
@@ -103,6 +104,7 @@ impl Prepared {
             .ok_or_else(|| "the file has no copy on a host and no address".to_owned())?;
         download::check_limits(&w.collection, &library, row.size).map_err(|e| e.to_string())?;
         let max = download::max_file_bytes(&w.collection).map_err(|e| e.to_string())?;
+        let min_free = download::min_free_bytes(&w.collection).map_err(|e| e.to_string())?;
         let (part, version) =
             download::part_path(&w.collection, &library, &folder, row.id, &source)
                 .map_err(|e| e.to_string())?;
@@ -114,6 +116,7 @@ impl Prepared {
             library,
             source,
             max,
+            min_free,
             part,
             version,
         }))
@@ -431,6 +434,7 @@ impl DownloadQueue {
                 library,
                 source,
                 max,
+                min_free,
                 part,
                 version,
             },
@@ -453,6 +457,7 @@ impl DownloadQueue {
             &part,
             FileTransfer {
                 max_bytes: max,
+                min_free_bytes: min_free,
                 version: version.as_deref(),
                 record_version: &mut |version| {
                     let w = workspace
@@ -480,12 +485,20 @@ impl DownloadQueue {
         );
         if full.load(Ordering::Relaxed) {
             let _ = std::fs::remove_file(&part);
+            self.update(file, stop, |entry| entry.bytes = 0);
             let message = crate::workspace::storage_full().coded();
             return self.fail(workspace, file, stop, &message);
         }
         match result {
             Err(error) if error.kind() == DownloadErrorKind::Stopped => return false,
-            Err(error) => return self.fail(workspace, file, stop, &error.to_string()),
+            Err(error) => {
+                if error.kind() == DownloadErrorKind::NoSpace {
+                    // The partial file uses the space that the setting keeps free.
+                    let _ = std::fs::remove_file(&part);
+                    self.update(file, stop, |entry| entry.bytes = 0);
+                }
+                return self.fail(workspace, file, stop, &error.to_string());
+            }
             Ok(_) => {}
         }
 

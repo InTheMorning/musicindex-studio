@@ -3450,7 +3450,10 @@ Operator choice, 2026-12-28:
 Known limit: two uploads of the same file that start at the same moment, for example in two tabs, can use one upload. If
 the user stops one of them, the other one shows an error. Then the user must select the file again.
 
-Open check: no walk examined the sheet "Upload it yourself" after this correction. An agent can do this walk.
+Walk of the sheet "Upload it yourself", 2026-12-29: the two types of site passed at 1280 px, 761 px and 390 px. While
+Studio checks the addresses or records the write, **Close** is off and Escape does nothing. The user can close the sheet
+during **Check Addresses**, and the result is in the sheet when the user opens it again. The walk found findings 264 and
+265.
 
 ### Finding 251: a second try can make a second person
 
@@ -3603,11 +3606,70 @@ Correction: a stopped file leaves the group of the copied release at once, or wh
 
 ### Finding 262: Studio does not examine the free space for a download with no known size
 
-Found on 2026-12-28 in the code review of finding 259. Status: open. No walk examined it.
+Found on 2026-12-28 in the code review of finding 259. Status: corrected on 2026-12-29. A test examines it.
 
 A library file can have the recorded size 0, because its feed gives no size. Studio then examines the free space for 0 bytes
 before the download. The host gives the real size in its answer, but Studio does not compare that size with
 `download_min_free_bytes`. A large file can thus leave less free space than the setting. The code is in `check_limits` of
 `crates/core/src/download.rs` and in `get_to_file` of `crates/core/src/web.rs`.
 
-Recommendation: examine the free space again when the answer gives the size of the file.
+Correction: Studio examines the free space again when the source gives the size of the file, and before it writes each
+block of 64 KiB. A source that gives no size thus also stops at the setting, and two downloads at the same time do not
+fill the kept space. If the free space becomes too small, Studio removes the partial file, because that file uses the space
+that the setting keeps free. The download then shows the error.
+[ADR 0363](../adr/0363-the-server-sign-in-and-sessions.md) item 77 owns the rule.
+
+Known limit: two downloads at the same time can go below the setting by 64 KiB each. The default of the setting is 2 GiB,
+so this difference is not important.
+
+Limit: no test examines the check before each block, because a test cannot change the free space of the disk in a safe way.
+
+### Finding 263: Studio refuses to continue a download that has sufficient space
+
+Found on 2026-12-29 in the code review of finding 262. Status: open. The defect is older than finding 262.
+
+Before a download continues, `check_limits` compares the free space with the full size of the file. The bytes of the
+partial file are already on the disk, so Studio must compare only the remaining bytes. An example has a file of 1 GiB,
+a partial file of 800 MiB and 300 MiB of space above `download_min_free_bytes`. Studio refuses the remaining 224 MiB.
+The user must first make more free space. No data goes away. The two calls are in `crates/api/src/downloads.rs` and
+`crates/api/src/routes.rs`.
+
+### Finding 264: Studio goes back to the old feed after **Use the New Address**
+
+Found on 2026-12-29 in the walk of the sheet "Upload it yourself". Status: corrected on 2026-12-29. The defect is older
+than `v0.1.0-rc.46`.
+
+The conditions are a file host of the type "Upload it yourself" with "This site keeps the address when I replace a file"
+on, and an upload that gets a different address. The approved feed then has a self link with the earlier address. After
+**Use the New Address**, Studio used the address of the self link again. It read the old feed file at that address and
+took it as the current feed. The new tracks were not in the editor, and a subsequent write could remove them.
+
+Correction: the pasted address is an address where Studio read the feed, and that source comes before the self link
+([ADR 0382](../adr/0382-feed-moves-retirement-and-copies.md) item 5). Studio now records it as that source. The next
+upload puts the new address into the self link. A test examines it.
+
+The same record corrects a second defect. A site that changes the file names gives Studio no folder address. If the feed
+also had no self link, a new read of the feed removed its public address. A test examines this condition.
+
+Such a site gives each file its own address. The card of the file host does not compare these addresses with each other now.
+Before, it could list correct feeds as different. A test examines it.
+
+Open point: when the pasted address redirects, Studio records the pasted address and not the last address. ADR 0382 item 5
+names the address after each redirect. If Studio records the last address, the next upload to the pasted address shows
+the warning of [ADR 0366](../adr/0366-file-hosts-and-uploads-by-hand.md) item 27. The recommendation is to keep the
+pasted address, because the person verified it.
+
+Open point: the selection of a file host for a read-only feed also removes the read address as a source. If the self link
+of that feed names a different address, Studio can use that address until the next read. This is an inference from the code
+in `crates/api/src/routes.rs`. No test or walk examined it.
+
+### Finding 265: a strong word breaks a sentence into three lines
+
+Found on 2026-12-29 in the walk of the sheet "Upload it yourself". Status: corrected on 2026-12-29.
+
+After the write of a release that changes its artist page, Review shows "Open it and select **Review**." The word
+**Review** and the period each had their own line. The style for the title of a notice also applied to a strong word in a
+sentence.
+
+Correction: a strong word in a paragraph of a notice stays in its line. The search for the same defect found one more
+sentence, "The old files stay on {name}." in Review, and the same style corrects it.

@@ -1451,10 +1451,12 @@ fn nsite_url(config: &str) -> Option<String> {
 ///
 /// When the folder has an address, these are the feeds with a public
 /// address that is different from the folder address. When it has none, and the
-/// candidates are different, these are the feeds that give a candidate.
+/// candidates are different, these are the feeds that give a candidate. A site
+/// that changes the file names gives each file its own address, so its feeds
+/// have no common folder address to compare.
 #[must_use]
-pub fn folder_disagreements(has_folder_address: bool, linked: &[FeedRow]) -> Vec<FeedId> {
-    if has_folder_address {
+pub fn folder_disagreements(host: &ConnectorRow, linked: &[FeedRow]) -> Vec<FeedId> {
+    if folder_url(host).is_some() {
         return linked
             .iter()
             .filter(|f| {
@@ -1465,7 +1467,10 @@ pub fn folder_disagreements(has_folder_address: bool, linked: &[FeedRow]) -> Vec
             .map(|f| f.id)
             .collect();
     }
-    if !matches!(candidates(linked), Candidates::Different) {
+    let changes_names = host.kind == connector::MANUAL_KIND
+        && !serde_json::from_str::<connector::ManualHostConfig>(&host.config)
+            .is_ok_and(|config| config.keeps_names);
+    if changes_names || !matches!(candidates(linked), Candidates::Different) {
         return Vec::new();
     }
     feed_addresses(linked)
@@ -1605,7 +1610,7 @@ mod tests {
     fn disagreements(collection: &Collection, id: ConnectorId) -> Vec<FeedId> {
         let row = collection.connector(id).unwrap();
         let linked: Vec<FeedRow> = collection.feeds().unwrap();
-        folder_disagreements(folder_url(&row).is_some(), &linked)
+        folder_disagreements(&row, &linked)
     }
 
     #[test]
@@ -1753,6 +1758,27 @@ mod tests {
         assert_eq!(folder_url(&collection.connector(id).unwrap()), None);
         assert_eq!(collection.feed(third).unwrap().public_url, None);
         assert_eq!(disagreements(&collection, id), [first, second]);
+    }
+
+    #[test]
+    fn a_site_that_changes_the_file_names_lists_no_different_address() {
+        let rule = "Finding 264, ADR 0366 item 10. Examine keeps_names in folder_disagreements.";
+        let (collection, id, [first, second, _]) = folder(
+            "https://m.example/17/music/a.xml",
+            "https://m.example/42/b.xml",
+            None,
+        );
+        let mut host = collection.connector(id).unwrap();
+        let linked = collection.feeds().unwrap();
+        host.kind = connector::MANUAL_KIND.to_owned();
+        for (keeps_names, expected) in [(false, vec![]), (true, vec![first, second])] {
+            host.config = serde_json::json!({
+                "keeps_address_on_replace": true,
+                "keeps_names": keeps_names,
+            })
+            .to_string();
+            assert_eq!(folder_disagreements(&host, &linked), expected, "{rule}");
+        }
     }
 
     #[test]

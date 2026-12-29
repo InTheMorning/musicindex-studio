@@ -8,7 +8,6 @@
 //! module does the steps of one download. It never writes to a host.
 
 use std::fmt;
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use crate::collection::{Collection, CollectionError, LibraryFile, LibraryFileId};
@@ -18,7 +17,7 @@ use crate::library::{Library, file_stamp};
 use crate::media::plain_address;
 use crate::outside;
 use crate::text::Message;
-use crate::web::{FileTransfer, Web, WebError, WebErrorKind};
+use crate::web::{FileTransfer, Web, WebError, WebErrorKind, check_free_space, write_with_space};
 
 /// The default of each download limit setting, 2 GiB (ADR 0036 item 17).
 pub const DEFAULT_LIMIT_BYTES: u64 = 2 * 1024 * 1024 * 1024;
@@ -100,6 +99,7 @@ impl From<WebError> for DownloadError {
         let kind = match error.kind() {
             WebErrorKind::Stopped => DownloadErrorKind::Stopped,
             WebErrorKind::TooLarge => DownloadErrorKind::TooLarge,
+            WebErrorKind::NoSpace => DownloadErrorKind::NoSpace,
             WebErrorKind::RecordVersion => DownloadErrorKind::Collection,
             _ => DownloadErrorKind::Transfer,
         };
@@ -256,11 +256,21 @@ pub fn max_file_bytes(collection: &Collection) -> Result<u64, DownloadError> {
     limit(collection, MAX_FILE_SETTING)
 }
 
+/// The free space that a download leaves on the disk, from the setting.
+///
+/// # Errors
+///
+/// Gives a [`DownloadError`] when the setting is not a number.
+pub fn min_free_bytes(collection: &Collection) -> Result<u64, DownloadError> {
+    limit(collection, MIN_FREE_SETTING)
+}
+
 /// Refuse a download of `size` bytes that breaks a limit (ADR 0204 item
 /// 10). The message names the setting.
 ///
 /// A size of 0 means that Studio does not know the size yet. Only the
-/// transfer can then find a file that is too large.
+/// transfer can then find a file that breaks a limit, so [`fetch`] examines
+/// the two limits again.
 ///
 /// # Errors
 ///
@@ -282,22 +292,8 @@ pub fn check_limits(
             ),
         ));
     }
-    let min_free = limit(collection, MIN_FREE_SETTING)?;
-    let available = fs4::available_space(library.root()).map_err(|e| {
-        DownloadError::new(
-            DownloadErrorKind::Transfer,
-            format!("{}: {e}", library.root().display()),
-        )
-    })?;
-    if available.saturating_sub(size) < min_free {
-        return Err(DownloadError::new(
-            DownloadErrorKind::NoSpace,
-            format!(
-                "a download of {size} bytes leaves less than the {MIN_FREE_SETTING} setting of {min_free} bytes free; the disk has {available} bytes free"
-            ),
-        ));
-    }
-    Ok(())
+    let min_free = min_free_bytes(collection)?;
+    Ok(check_free_space(library.root(), size, min_free)?)
 }
 
 /// Read the bytes of `source` into `part` (ADR 0204 item 8). Gives the size
@@ -310,7 +306,7 @@ pub fn check_limits(
 /// # Errors
 ///
 /// Gives a [`DownloadError`] when the transfer fails, the file is larger
-/// than `max_bytes`, or `stop` is set.
+/// than `max_bytes`, the disk has too little free space, or `stop` is set.
 pub fn fetch(
     hosts: &Hosts,
     web: &Web,
@@ -331,6 +327,7 @@ pub fn fetch(
         Source::Host { connector_id, path } => {
             let FileTransfer {
                 max_bytes,
+                min_free_bytes,
                 progress,
                 ..
             } = transfer;
@@ -351,14 +348,14 @@ pub fn fetch(
                     format!("{path} has {size} bytes, more than {max_bytes} bytes"),
                 ));
             }
-            std::fs::File::create(part)
-                .and_then(|mut file| file.write_all(&read.bytes).and_then(|()| file.flush()))
-                .map_err(|e| {
-                    DownloadError::new(
-                        DownloadErrorKind::Transfer,
-                        format!("{}: {e}", part.display()),
-                    )
-                })?;
+            check_free_space(part.parent().unwrap_or(part), size, min_free_bytes)?;
+            let mut file = std::fs::File::create(part).map_err(|e| {
+                DownloadError::new(
+                    DownloadErrorKind::Transfer,
+                    format!("{}: {e}", part.display()),
+                )
+            })?;
+            write_with_space(&mut file, part, &read.bytes, min_free_bytes)?;
             progress(size, Some(size));
             Ok(size)
         }
@@ -594,6 +591,7 @@ mod tests {
             &part,
             FileTransfer {
                 max_bytes: u64::MAX,
+                min_free_bytes: 0,
                 version: version.as_deref(),
                 record_version: &mut |version| record_version(&s.collection, file.id, version),
                 progress: &mut |_, _| {},
@@ -622,6 +620,49 @@ mod tests {
             std::fs::read(s.library.path("album", "a.mp3")).unwrap(),
             b"audio bytes"
         );
+    }
+
+    #[test]
+    fn a_transfer_with_no_known_size_keeps_the_free_space() {
+        let rule = "Finding 262, ADR 0363 item 77. Examine the free space in fetch.";
+        let s = setup();
+        let host_dir = tempfile::tempdir().unwrap();
+        std::fs::write(host_dir.path().join("a.mp3"), b"audio bytes").unwrap();
+        let connector = ConnectorId(1);
+        let mut hosts = Hosts::new();
+        hosts.insert(connector, Box::new(LocalFolder::new(host_dir.path(), None)));
+        let server = TestServer::start(Vec::new());
+        server.set("/a.mp3", 200, vec![3; 5000]);
+        for source in [
+            Source::Host {
+                connector_id: connector,
+                path: "a.mp3".to_owned(),
+            },
+            Source::Web {
+                url: server.url("/a.mp3"),
+            },
+        ] {
+            let part = s.library.path("album", "a.part");
+            let error = fetch(
+                &hosts,
+                &Web::new(),
+                &source,
+                &part,
+                FileTransfer {
+                    max_bytes: u64::MAX,
+                    min_free_bytes: u64::MAX,
+                    version: None,
+                    record_version: &mut |_| Ok(()),
+                    progress: &mut |_, _| {},
+                    stop: &AtomicBool::new(false),
+                },
+            )
+            .expect_err(rule);
+            assert_eq!(error.kind(), DownloadErrorKind::NoSpace, "{rule}");
+            assert!(error.to_string().contains(MIN_FREE_SETTING), "{rule}");
+            let written = std::fs::metadata(&part).map_or(0, |m| m.len());
+            assert_eq!(written, 0, "{rule}");
+        }
     }
 
     #[test]
@@ -679,6 +720,7 @@ mod tests {
             &part,
             FileTransfer {
                 max_bytes: u64::MAX,
+                min_free_bytes: 0,
                 version: version.as_deref(),
                 record_version: &mut |version| record_version(&s.collection, file.id, version),
                 progress: &mut |_, _| {},

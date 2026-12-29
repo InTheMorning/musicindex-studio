@@ -8917,6 +8917,76 @@ async fn a_manual_feed_can_move_to_a_verified_new_address() {
     );
 }
 
+/// Finding 264: the self link of the approved feed names the earlier address,
+/// so it must not replace the new address that the user accepted.
+#[tokio::test]
+async fn a_verified_new_address_replaces_the_address_of_the_self_link() {
+    let rule = "ADR 0382 item 5: the address where Studio read the feed comes before the self link. Record AddressSource::Read in manual_upload::write_feed_verified.";
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    let base = format!("/api/v1/feeds/{id}");
+    let (_, _) = call(&app, "GET", &format!("{base}/draft"), None).await;
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config =
+         '{\"keeps_address_on_replace\":true}' WHERE id =
+         (SELECT connector_id FROM feeds WHERE id = ?1)",
+        [id],
+    )
+    .unwrap();
+    let edited = FEED.replace("<title>Album</title>", "<title>Moved Album</title>");
+    db.execute(
+        "UPDATE drafts SET draft_xml = ?2 WHERE feed_id = ?1",
+        rusqlite::params![id, edited.as_bytes()],
+    )
+    .unwrap();
+    let (_, diff) = call(&app, "GET", &format!("{base}/diff"), None).await;
+    let (status, started) = call(
+        &app,
+        "POST",
+        &format!("{base}/upload-session"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    let (_, session) = call(&app, "GET", &format!("{base}/upload-session"), None).await;
+    let ticket = session["feed"]["ticket"].as_str().unwrap();
+    let (_, _, bytes) = send_raw(&app, download_request(ticket)).await;
+    let old_address = server.url("/album.xml");
+    assert!(
+        String::from_utf8(bytes.clone())
+            .unwrap()
+            .contains(&format!("href=\"{old_address}\"")),
+        "this test needs a self link with the earlier address"
+    );
+    let new_address = server.url("/new.xml");
+    server.set("/new.xml", 200, bytes);
+    let (status, moved) = call(
+        &app,
+        "POST",
+        &format!("{base}/upload-session/feed/new-address"),
+        Some(json!({ "address": new_address, "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{moved}");
+    assert_eq!(moved["feed"]["public_url"], json!(new_address), "{rule}");
+
+    let (status, read) = call(&app, "POST", &format!("{base}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{read}");
+    assert!(
+        draft_model(&app, id).await["title"] == "Moved Album",
+        "{rule}"
+    );
+    let (public_url, _) = db
+        .query_row(
+            "SELECT public_url, id FROM feeds WHERE id = ?1",
+            [id],
+            |row| Ok((row.get::<_, Option<String>>(0)?, row.get::<_, i64>(1)?)),
+        )
+        .unwrap();
+    assert_eq!(public_url, Some(new_address), "{rule}");
+}
+
 /// The draft XML of a feed, as text.
 fn draft_xml_of(app: &App, id: i64) -> String {
     let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
@@ -9004,6 +9074,16 @@ async fn a_manual_write_of_a_new_hidden_feed_queues_no_announcement() {
         assert_eq!(
             queued, announcements,
             "ADR 0346 item 4: a write of a hidden feed sends no podping. Fix write_feed_verified. block: {block:?}"
+        );
+
+        // This feed has no self link, and the host gives no address for a path.
+        assert!(!feed_xml.contains("rel=\"self\""));
+        let (status, read) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+        assert_eq!(status, StatusCode::OK, "{read}");
+        assert_eq!(
+            read["public_url"],
+            json!(server.url("/uploaded.xml")),
+            "ADR 0382 item 5: a refresh keeps the verified address. Record AddressSource::Read in manual_upload::write_feed_verified."
         );
     }
 }

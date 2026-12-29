@@ -451,9 +451,8 @@ pub(crate) async fn list_connectors(
                 .filter(|f| f.connector_id == Some(row.id))
                 .cloned()
                 .collect();
-            let has_address = studio_core::address::folder_url(&row).is_some();
             let mut value = connector_row_json(w, &row, language)?;
-            let ids = studio_core::address::folder_disagreements(has_address, &linked);
+            let ids = studio_core::address::folder_disagreements(&row, &linked);
             let mut disagreeing = Vec::new();
             for feed_id in ids {
                 let Some(feed) = linked.iter().find(|feed| feed.id == feed_id) else {

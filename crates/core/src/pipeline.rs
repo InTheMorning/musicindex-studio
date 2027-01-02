@@ -3058,26 +3058,68 @@ fn same_model_without_entry_identity_or_date(a: &Feed, b: &Feed) -> bool {
 ///
 /// Gives a [`PipelineError`] when the draft is not a feed.
 pub(crate) fn dated_like_base(draft: DraftRow, before: &[u8]) -> Result<DraftRow, PipelineError> {
-    if same_apart_from_stamp(&draft.draft_xml, before) {
+    if draft.draft_xml == before {
         return Ok(draft);
     }
-    with_base_stamp(draft)
+    // Each document is parsed one time here, because a podcast can have
+    // hundreds of episodes.
+    let (draft_stamp, draft_rest) = stamp_and_rest(&draft.draft_xml);
+    let (before_stamp, before_rest) = stamp_and_rest(before);
+    if draft_rest.is_some() && draft_rest == before_rest {
+        return Ok(draft);
+    }
+    let base_stamp = if draft.base_xml == before {
+        before_stamp
+    } else {
+        Stamp::of(&draft.base_xml)
+    };
+    with_stamp(draft, &draft_stamp, base_stamp)
 }
 
 /// The draft with the `lastBuildDate` and the `generator` of its base, or
 /// with no such element when the base has none.
 fn with_base_stamp(draft: DraftRow) -> Result<DraftRow, PipelineError> {
-    let base_date = build_date_of(&draft.base_xml);
-    let base_generator = generator_of(&draft.base_xml);
-    if build_date_of(&draft.draft_xml) == base_date
-        && generator_of(&draft.draft_xml) == base_generator
-    {
+    let current = Stamp::of(&draft.draft_xml);
+    let base = Stamp::of(&draft.base_xml);
+    with_stamp(draft, &current, base)
+}
+
+/// The draft with the stamp `wanted`. `current` is the stamp of the draft.
+fn with_stamp(draft: DraftRow, current: &Stamp, wanted: Stamp) -> Result<DraftRow, PipelineError> {
+    if *current == wanted {
         return Ok(draft);
     }
     changed_draft(draft, |feed| {
-        feed.last_build_date = base_date;
-        feed.generator = base_generator;
+        feed.last_build_date = wanted.build_date;
+        feed.generator = wanted.generator;
     })
+}
+
+/// The channel elements that a write sets for each change: `lastBuildDate`
+/// and `generator`.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Stamp {
+    build_date: Option<String>,
+    generator: Option<String>,
+}
+
+impl Stamp {
+    /// The stamp of feed bytes. Empty for bytes that are not a feed.
+    fn of(bytes: &[u8]) -> Self {
+        Document::parse_bytes(bytes)
+            .ok()
+            .and_then(|doc| Feed::read(&doc).ok())
+            .map(|mut feed| Self::take(&mut feed))
+            .unwrap_or_default()
+    }
+
+    /// Remove the stamp from a feed model.
+    fn take(feed: &mut Feed) -> Self {
+        Self {
+            build_date: feed.last_build_date.take(),
+            generator: feed.generator.take(),
+        }
+    }
 }
 
 /// The channel `generator` of feed bytes. Gives none for bytes that are not
@@ -3097,12 +3139,20 @@ fn build_date_of(bytes: &[u8]) -> Option<String> {
 /// The feed bytes without the `lastBuildDate` and `generator` elements.
 /// Gives none for bytes that are not a feed.
 fn without_stamp(bytes: &[u8]) -> Option<Vec<u8>> {
-    let mut doc = Document::parse_bytes(bytes).ok()?;
-    let mut feed = Feed::read(&doc).ok()?;
-    feed.last_build_date = None;
-    feed.generator = None;
-    feed.write(&mut doc).ok()?;
-    Some(doc.write().into_bytes())
+    stamp_and_rest(bytes).1
+}
+
+/// The stamp of feed bytes, and the bytes of [`without_stamp`].
+fn stamp_and_rest(bytes: &[u8]) -> (Stamp, Option<Vec<u8>>) {
+    let Ok(mut doc) = Document::parse_bytes(bytes) else {
+        return (Stamp::default(), None);
+    };
+    let Ok(mut feed) = Feed::read(&doc) else {
+        return (Stamp::default(), None);
+    };
+    let stamp = Stamp::take(&mut feed);
+    let rest = feed.write(&mut doc).ok().map(|()| doc.write().into_bytes());
+    (stamp, rest)
 }
 
 /// True when two feed documents differ at most in `lastBuildDate` and

@@ -17,6 +17,7 @@ export const WELCOME = {
     music: { icon: 'music', get title() { return t('welcome-i-make-music'); }, get line() { return t('welcome-start-with-your-artist-page'); } },
     label: { icon: 'tag', get title() { return t('welcome-i-run-a-label'); }, get line() { return t('welcome-start-with-your-label-page'); } },
     hosting: { icon: 'users', get title() { return t('welcome-i-publish-music-for-other'); }, get line() { return t('welcome-start-with-your-publisher-page'); } },
+    podcast: { icon: 'play', get title() { return t('welcome-i-make-a-podcast'); }, get line() { return t('welcome-make-a-podcast-draft'); } },
     online: { icon: 'search', get title() { return t('welcome-my-music-is-online-already'); }, get line() { return t('welcome-find-your-artist-or-releases'); } },
   },
   get mspBefore() { return t('welcome-moving-from-msp-2-0'); },

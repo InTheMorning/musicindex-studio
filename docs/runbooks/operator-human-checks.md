@@ -74,6 +74,10 @@ When a check passes, record the result in its owner and remove the item here in 
     - It proves that an app gets a new episode that Studio made.
     - You must see the new episode at the top of the list, and it must play. The older episodes must stay as they were.
     - Owner: [task 384](../tasks/studio-v1-task-384-add-and-remove-an-episode.md), "Operator Gate".
+25. Task 385, on a real file host: in Overview, open **+ Add** and select "Podcast". Give a name and an author, then select **Make the Podcast**. Add artwork, a description and a category. Add one episode, then write the podcast. Give the feed address to the validator of a podcast directory.
+    - It proves that a directory accepts a podcast that Studio made.
+    - The validator must show no error. A warning about an email address or the artwork size is a result to record.
+    - Owner: [task 385](../tasks/studio-v1-task-385-make-a-new-podcast.md), "Operator Gate".
 
 ## Server
 

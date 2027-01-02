@@ -14,6 +14,7 @@ mod enclosures;
 pub(crate) mod episode;
 mod keys;
 mod links;
+pub mod podcast;
 mod sync;
 mod value;
 
@@ -119,6 +120,12 @@ pub struct Feed {
     /// `itunes:explicit`, as the source wrote it (ADR 0318).
     #[serde(default)]
     pub explicit: Option<String>,
+    /// The channel `itunes:category` elements (ADR 0389).
+    #[serde(default)]
+    pub categories: Vec<Entry<podcast::Category>>,
+    /// The channel `itunes:type` (ADR 0389).
+    #[serde(default)]
+    pub itunes_type: Option<String>,
     /// `itunes:owner` (ADR 0318).
     #[serde(default)]
     pub owner: Option<Owner>,
@@ -190,6 +197,8 @@ impl Feed {
             locked: read_one(channel),
             author: read_text(channel, Ns::Itunes, "author"),
             explicit: read_text(channel, Ns::Itunes, "explicit"),
+            categories: read_list(channel),
+            itunes_type: read_text(channel, Ns::Itunes, "type"),
             owner: read_one(channel),
             keywords: read_text(channel, Ns::Itunes, "keywords"),
             image: read_href(channel, Ns::Itunes, "image"),
@@ -285,6 +294,16 @@ impl Feed {
         c.one(self.locked.as_ref());
         c.text(Ns::Itunes, "author", self.author.as_ref());
         c.text(Ns::Itunes, "explicit", self.explicit.as_ref());
+        if self.categories.iter().filter_map(Entry::key).is_sorted() {
+            c.ordered_list_before(
+                &self.categories,
+                CHANNEL_TAIL,
+                hosted.and_then(|doc| self::channel(doc.root())),
+            );
+        } else {
+            c.list(&self.categories);
+        }
+        c.text(Ns::Itunes, "type", self.itunes_type.as_ref());
         c.one(self.owner.as_ref());
         c.text(Ns::Itunes, "keywords", self.keywords.as_ref());
         c.href(Ns::Itunes, "image", self.image.as_ref());
@@ -328,6 +347,7 @@ impl Feed {
     /// Gives a [`KeyError`] when a key is not in the draft, or when a key
     /// occurs two times in one list.
     pub fn adopt(&mut self, draft: &Feed) -> Result<(), KeyError> {
+        adopt_list(&mut self.categories, Some(&draft.categories))?;
         adopt_list(&mut self.atom_links, Some(&draft.atom_links))?;
         adopt_list(&mut self.images, Some(&draft.images))?;
         adopt_list(&mut self.persons, Some(&draft.persons))?;

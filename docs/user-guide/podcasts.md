@@ -4,9 +4,23 @@ Studio edits a podcast on a file host that Studio can write.
 Open **Podcasts** in the Catalog to find your podcasts.
 In Overview, select **All** to see **Podcasts**. If there are playlists, **Podcasts** comes after them.
 
+## Make a podcast
+
+1. In Welcome, select **I make a podcast**. In Overview, select **Add**, then **Podcast**.
+2. Type the podcast name and author.
+3. Select a file host.
+4. Examine the path in **Feed file**.
+5. Select **Make the Podcast**.
+
+Studio opens the podcast draft. You can write it before you add an episode.
+
 ## Edit the podcast
 
-The first tab has the title, description, image, and website.
+The first tab has the title, author, artwork, description, website, categories, show type, and explicit value.
+Select **Add a Category**. Then select a category and, if applicable, a subcategory.
+In **Show type**, select **Episodic** or **Serial**.
+If the feed has no show type, Studio shows **Episodic**.
+
 The tab **Payments** has the payment recipients and support links.
 Select **Review** to examine your changes before you write them.
 See [Review and write your changes](review-and-write.md).
@@ -52,4 +66,3 @@ Keep the feed GUID and each episode GUID during the move.
 Connect the destination file host in Studio.
 Then add the podcast from its folder on that file host.
 See [Connect a file host](hosts.md) and [Add feeds that you already have](add-feeds.md).
-Studio does not make a new podcast in this phase.

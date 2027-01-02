@@ -77,6 +77,7 @@ export function strip(model) {
 // earlier switch value and stay local.
 export function copyServerFields(local, saved, found, sent = null, generatedDates) {
   const sentItems = new Map((sent ? sent.items : []).map((item) => [item._cid, item]));
+  const sentCategories = new Map(sent?.categories?.map((entry) => [entry._cid, entry]));
   const sameSeason = (a, b) => a?.value === b?.value && a?.name === b?.name;
   const savedDate = (item, from, before, cid) => {
     const date = { pub_date_time: from.pub_date_time, pub_date: from.pub_date };
@@ -92,6 +93,15 @@ export function copyServerFields(local, saved, found, sent = null, generatedDate
     ...local,
     ...savedExplicit(local, saved, sent),
     ...(sent && local.op3 === sent.op3 ? { op3: saved.op3 } : {}),
+    ...(local.categories && { categories: local.categories.map((entry) => {
+      const before = sentCategories.get(entry._cid);
+      const from = saved.categories?.[found.get(entry._cid)];
+      return before && from && entry.text === before.text
+        && (entry.subcategory == null) === (before.subcategory == null)
+        && entry.subcategory?.text === before.subcategory?.text
+        ? { ...entry, subcategory: from.subcategory }
+        : entry;
+    }) }),
     live_items: (local.live_items || []).map((live) => {
       const index = found.get(live._cid);
       const from = index === undefined ? null : saved.live_items?.[index];

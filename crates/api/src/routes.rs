@@ -3464,6 +3464,16 @@ pub(crate) fn new_feed_connector(
     Ok(w.connector_of(row)?)
 }
 
+/// Give the menu choices for the channel fields of a podcast.
+pub(crate) async fn podcast_choices(RequestLanguage(language): RequestLanguage) -> Json<Value> {
+    let (show_types, default_show_type) = studio_core::feed::podcast::show_types(language);
+    Json(json!({
+        "categories": studio_core::feed::podcast::categories(language),
+        "show_types": show_types,
+        "default_show_type": default_show_type,
+    }))
+}
+
 /// Make a new feed in a connected folder, as a draft with no hosted file
 /// (ADR 0032 items 6 to 9, ADR 0303 items 1 and 2).
 #[expect(
@@ -3477,20 +3487,27 @@ pub(crate) async fn new_album_feed(
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     check_found_request(&body)?;
     check_bring_files_request(&body)?;
+    if body.medium.as_deref() == Some("podcast") && body.copy_from.is_some() {
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_feed",
+            text::message("error-podcast-copy", &[]),
+        ));
+    }
     let copy = copy_unlocked(&shared, body.copy_from.clone()).await?;
     let found = copy_unlocked(&shared, body.from_found.clone()).await?;
     blocking(shared, move |w| {
         let medium = body.medium.as_deref().unwrap_or("music");
         validate_release_kind(body.kind.as_deref(), medium)?;
         let (publisher, playlist) = match medium {
-            "music" => (false, false),
+            "music" | "podcast" => (false, false),
             "publisher" => (true, false),
             "musicL" => (false, true),
             _ => {
                 return Err(ApiError::new(
                     StatusCode::UNPROCESSABLE_ENTITY,
                     "invalid_feed",
-                    "the medium is music, publisher or musicL",
+                    text::message("error-new-feed-medium", &[]),
                 ));
             }
         };
@@ -3498,6 +3515,13 @@ pub(crate) async fn new_album_feed(
         let artist_id = validate_artist_page(w, medium, body.publisher_id)?;
         let title = body.title.trim();
         let author = body.author.trim();
+        if (title.is_empty() || author.is_empty()) && medium == "podcast" {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_feed",
+                text::message("error-podcast-name-author", &[]),
+            ));
+        }
         if title.is_empty() || author.is_empty() {
             let message = if publisher {
                 "give the name of the publisher feed"

@@ -32,6 +32,7 @@ Studio helps an artist, a label or a publisher start a collection, add published
    - "I make music" is primary. Its text is "Start with your artist page. Your releases go on it."
    - "I run a label" has "Start with your label page. Your artists and releases go on it."
    - "I publish music for other artists" has "Start with your publisher page. The artists and labels that you publish go on it."
+   - "I make a podcast" has "Start with your podcast page. Your episodes go on it." It opens the Podcast form.
    - The second group has "My music is online already" and "Find your artist or releases, and bring them into Studio." It opens "Add from Music Index" and uses items 13 to 16. The search also has the folder and backup import rows of item 56. The folder row requires a connected file host.
 3. Below the groups, "Moving from a different computer or server? Import an Account" opens account import where the shell permits it. "Moving from MSP 2.0? Import the Backups" opens MSP 2.0 import. See [ADR 0385](0385-collections-and-account-transfer.md) items 32 to 37.
 4. Each start sheet shows its step line at the top.
@@ -96,24 +97,26 @@ Studio helps an artist, a label or a publisher start a collection, add published
 
 ### Add Controls And New Drafts
 
-24. Overview is the first destination in the left panel. General Add starts from Overview. Its **+ Add** menu offers Release, Artist, Label, Publisher, Show and Playlist in that sequence. It has no separator or **Add One You Have…**.
+24. Overview is the first destination in the left panel. General Add starts from Overview. Its **+ Add** menu offers Release, Artist, Label, Publisher, Show, Playlist and Podcast in that sequence. It has no separator or **Add One You Have…**.
 
-    Release opens the release form. Artist, Label and Publisher start the publisher form with that role. Show and Playlist open their respective forms. For placement, ranked menus and navigation after creation, see [ADR 0383](0383-catalog-and-overview.md) items 27 to 29, 77, 107 and 108.
+    Release opens the release form. Artist, Label and Publisher start the publisher form with that role. Show, Playlist and Podcast open their respective forms. For placement, ranked menus and navigation after creation, see [ADR 0383](0383-catalog-and-overview.md) items 27 to 29, 77, 107 and 108.
 25. Only an artist page offers the Release action among the ranked pages. It supplies that artist as the parent. An artist page with a file host and no first-step row shows **+ Add release** last in Releases.
 
     The row opens "Add releases to {artist}" if Studio can write the artist page. **+ Make a new release** opens the form for that artist. If Studio cannot write the page, the row opens the form directly. See [ADR 0383](0383-catalog-and-overview.md) items 69 to 72 and 148 to 151.
 
     The UI uses one function to give the add action with its text and start value. The function gives no action when none applies. Earlier group page addresses of an owner open that owner's feed. See [ADR 0383](0383-catalog-and-overview.md) item 107.
 26. A label's first-step row "Add a release" offers the writable artist pages in the collection. Selecting a page starts its release form. With no eligible artist page, it opens the artist page form. A label or publisher page has no row to make a release in Releases.
-27. One form makes each new feed. Where "Type" shows, it offers Artist or label, Show and Playlist. The entry to the form sets its start type. A publisher form with a start role omits "Type".
+27. One form makes each new feed. Where "Type" shows, it offers Artist or label, Show, Playlist and Podcast. The entry to the form sets its start type. A publisher form with a start role omits "Type".
 
     The publisher fields are "Name" and "Role". The Show fields are "Show title" and "Artist name". The Playlist fields are "Playlist name" and "Author".
-28. With no connected file host, the sheet shows "Connect a file host to add this feed." and **Connect a File Host** in place of the creation form. When the form shows "File host", it uses the connected-host picker of [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 3. "File host" is required for a new draft and the selector shows only when more than one file host is connected.
+28. With no connected file host, the sheet shows "Connect a file host to add this feed." and **Connect a File Host** in place of the creation form. When the form shows "File host", it uses the connected-host picker of [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 3. "File host" is required for a new draft. The selector shows for a podcast or when there is more than one connected file host.
 29. "Feed file" is a closed row. Its summary is the suggested path, and its field is "Path". The suggestion lowercases the title and removes accents. Each run outside `a` to `z` and `0` to `9` becomes one hyphen. It removes end hyphens and adds `.xml`.
 
     If no usable character remains, the path is empty. The UI tries `-2`, `-3` and subsequent suffixes before `.xml` to avoid paths already in the collection on that host.
 30. After the user edits the path, a title change does not change it. The core refuses a path with an existing file or one assigned to another feed on that host. The form opens the row. HTTP 409 `file_exists` gives "A file exists at this path already." at the field. The suggestion is a UI edit aid. A UI model module gives the suggested path, and a Node test examines it. The core owns validation under [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md).
-31. Action labels and sheet or page titles name the object, such as release or publisher page. A button label, menu value, sheet title or page title that starts an action does not use "feed". Text about the file can say "feed file". One UI function gives the sheet title from the type and role. The titles are "Make a new artist page", "Make a new label page", "Make a new publisher page", "Make a new artist or label page", "Make a new show" and "Make a new playlist". The corresponding submit buttons are **Make the Page**, **Make the Show** and **Make the Playlist**. The feed address in a page head opens the file as [ADR 0383](0383-catalog-and-overview.md) item 66 specifies.
+31. Action labels and sheet or page titles name the object, such as release or publisher page. A button label, menu value, sheet title or page title that starts an action does not use "feed". Text about the file can say "feed file". One UI function gives the sheet title from the type and role.
+
+    Page titles are "Make a new artist page", "Make a new label page" and "Make a new publisher page". The publisher form with no role has the title "Make a new artist or label page". Other titles are "Make a new show", "Make a new playlist" and "Make a new podcast". The corresponding submit buttons are **Make the Page**, **Make the Show**, **Make the Playlist** and **Make the Podcast**. The feed address in a page head opens the file as [ADR 0383](0383-catalog-and-overview.md) item 66 specifies.
 32. `POST /api/v1/feeds/new` can make a release. It receives the host, path, title, artist name, kind and parent ID. The core starts a new release with `podcast:medium` set to `music` and `language` set to `en`. Studio sets identity by items 18 and 19 or by [ADR 0368](0368-feed-types-and-feed-identity.md) items 5 and 6.
 
     Studio makes the new feed as a draft with no hosted file. The user changes the other fields in the editor. The first Review gives the diff of the full draft. The first write needs a free path. See [ADR 0369](0369-review-and-write.md) items 1 to 4 and [ADR 0365](0365-file-host-connectors.md) items 19 to 21. For authorized show writes, see [ADR 0364](0364-connected-apps-and-grants.md) items 47 and 48.
@@ -162,8 +165,12 @@ Studio helps an artist, a label or a publisher start a collection, add published
 50. Catalog changes use the actions of [ADR 0383](0383-catalog-and-overview.md) items 83 to 88. An artist with releases at two labels changes one selection of releases at a time with "Change label…". "Sign to a label…" and "Change label…" add the selected label and its one following publisher. The Catalog has no "Also on another label…" action.
 
     The Add sheet hint is "For only some releases, use {action} in the ⋯ menu of the {artist or label}." Use "Change label…" or "Change publisher…". See [ADR 0383](0383-catalog-and-overview.md) item 81.
-51. A release needs an artist link. A playlist or a feed with live shows and no track needs one or more artist, label or publisher pages. Studio leaves existing unlinked feeds in the collection. "Link to an artist or label page" and "Linked artist and label pages" apply to playlists, shows and people. Releases use the fields in item 42. After a completed delete, Studio hides "Link to an artist or label page" and **Link to This Page**. It keeps the linked page rows. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 125 and 126.
-52. The core checks the draft without a network read. A release with no artist page gets `no_artist_page`, "This release has no artist page." A playlist or show without a publisher page gets `no_publisher_page`. Its text is "This feed has no artist, label or publisher page." The reason is "Studio cannot write it before the link."
+51. A release needs an artist link. A playlist or a music feed with live shows and no track needs one or more artist, label or publisher pages. Studio leaves existing unlinked feeds in the collection.
+
+    "Link to an artist or label page" and "Linked artist and label pages" apply to playlists, shows and people. Releases use the fields in item 42. After a completed delete, Studio hides "Link to an artist or label page" and **Link to This Page**. It keeps the linked page rows. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 125 and 126.
+52. The core checks the draft without a network read. A release with no artist page gets `no_artist_page`, "This release has no artist page."
+
+    If a playlist or a music feed with only live shows has no publisher page, it gets `no_publisher_page`. Its text is "This feed has no artist, label or publisher page." The reason is "Studio cannot write it before the link."
 
     See [ADR 0369](0369-review-and-write.md) item 34. The Notice on a read-only feed has no action. See [ADR 0388](0388-feed-check.md) items 48, 51 and 73 for the row or sheet.
 
@@ -175,7 +182,9 @@ Studio helps an artist, a label or a publisher start a collection, add published
 
 ### Find In An Add Form
 
-55. Each Add form starts with its Find row. In the release form, the row follows the parent card. The `search` icon precedes the row text. See [ADR 0374](0374-interface-components.md) item 37. The find sheet uses a button and title that name its action. The embedded Add sheet uses the same results without a second title. Each Music Index search sheet uses `SearchResults` for rows with covers and artist names. The core supplies the kind, track count, host, role and writable state. The UI groups and displays the rows under [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md).
+55. Each Add form except Podcast starts with its Find row. In the release form, the row follows the parent card. The `search` icon precedes the row text. See [ADR 0374](0374-interface-components.md) item 37.
+
+    The find sheet uses a button and title that name its action. The embedded Add sheet uses the same results without a second title. Each Music Index search sheet uses `SearchResults` for rows with covers and artist names. The core supplies the kind, track count, host, role and writable state. The UI groups and displays the rows under [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md).
 
    | Form | Button | Sheet title |
    | --- | --- | --- |
@@ -188,7 +197,7 @@ Studio helps an artist, a label or a publisher start a collection, add published
    | Playlist | Find a Playlist to Copy | Find a playlist to copy |
 
 56. The field "Name or feed address" gets focus when the sheet opens. A feed address reads and adds that feed with **Add This Address**. Below the results, **Add from a File Host Folder…** opens the folder import when there is a connected file host. **Add from MSP 2.0 Backups…** opens MSP 2.0 import. These are the entry points within the find sheet. The separate Add page is absent.
-57. The Release form shows releases and artist results. Show and Playlist show their own kinds. Each form can show a result that Music Index gives without a kind. In the Release form, an artist row opens that artist's releases with **‹ Results**. On those releases, the same add and copy actions apply.
+57. The Release form shows releases and artist results. Show and Playlist show their own kinds. Each form with a Find row can show a result that Music Index gives without a kind. In the Release form, an artist row opens that artist's releases with **‹ Results**. On those releases, the same add and copy actions apply.
 
     The group title is "Releases". A release result shows its kind and artist, for example "Single · Ann Walker". With no stated kind or track count, it shows only the artist. See [ADR 0384](0384-library-and-file-operations.md) item 99.
 58. A result on a connected file host shows "Yours". Selecting it adds the existing feed and preserves its identity and files with `POST /api/v1/feeds/import`. A result in the collection shows "In Studio" and opens the feed. When both marks apply, they show as "Yours · In Studio". After an import, Studio opens the added feed. For navigation after creation and the return to Catalog, see [ADR 0383](0383-catalog-and-overview.md) item 107.

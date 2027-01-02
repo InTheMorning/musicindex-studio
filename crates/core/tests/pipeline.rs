@@ -5616,6 +5616,75 @@ fn undo_can_put_back_a_duplicate_track_of_the_hosted_playlist() {
 }
 
 #[test]
+fn a_draft_save_clears_only_the_unchanged_subcategory_of_a_renamed_category() {
+    let source = r#"<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+      <itunes:category text="Arts"><itunes:category text="Books"/></itunes:category>
+      <itunes:category text="Arts"><itunes:category text="Design"/></itunes:category>
+      <itunes:category text="News"><itunes:category text="Politics"/></itunes:category>
+    </channel></rss>"#;
+    let s = setup_with(source);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let (mut draft, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    draft.categories[0].text = Some("Music".into());
+    draft.categories[1].text = Some("Sports".into());
+    draft.categories[1].subcategory.as_mut().unwrap().text = Some("Football".into());
+    let (saved, _) = pipeline::replace_model(&s.collection, s.feed, &revision, draft).unwrap();
+    assert_eq!(saved.categories[0].subcategory, None);
+    for (index, text) in [(1, "Football"), (2, "Politics")] {
+        assert_eq!(
+            saved.categories[index]
+                .subcategory
+                .as_ref()
+                .unwrap()
+                .text
+                .as_deref(),
+            Some(text)
+        );
+    }
+}
+
+#[test]
+fn category_merge_preserves_unknown_xml_from_the_matching_side() {
+    use std::collections::BTreeMap;
+
+    let source = r#"<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+      <title>Base</title>
+      <itunes:category text="Arts" extra="base"><itunes:category text="Books"/><inner/></itunes:category>
+      <itunes:category text="Music" extra="draft"><other/></itunes:category>
+    </channel></rss>"#;
+    let s = setup_with(source);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let (mut draft, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    draft.categories[0].subcategory.as_mut().unwrap().text = Some("Design".into());
+    draft.categories[1].text = Some("Technology".into());
+    pipeline::replace_model(&s.collection, s.feed, &revision, draft).unwrap();
+    fs::write(
+        s.dir.path().join("album.xml"),
+        source
+            .replace(">Base<", ">Hosted<")
+            .replace("extra=\"base\"", "extra=\"hosted\""),
+    )
+    .unwrap();
+    let (plan, version, revision) =
+        pipeline::merge_plan(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    assert_eq!(plan.conflicts, []);
+    let merged = pipeline::merge_draft(
+        &s.collection,
+        s.connector.as_ref(),
+        s.feed,
+        version.as_str(),
+        &revision,
+        &BTreeMap::new(),
+    )
+    .unwrap();
+    let xml = String::from_utf8(merged.draft_xml).unwrap();
+    assert!(xml.contains(r#"<itunes:category text="Arts" extra="hosted"><itunes:category text="Design"/><inner/></itunes:category>"#));
+    assert!(xml.contains(
+        r#"<itunes:category text="Technology" extra="draft"><other/></itunes:category>"#
+    ));
+}
+
+#[test]
 fn podcast_merge_preserves_hosted_sequence_and_episode_numbers() {
     let item = |guid: &str, number: &str| {
         format!("<item><guid>{guid}</guid><itunes:episode>{number}</itunes:episode></item>")

@@ -2262,6 +2262,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const { busy, error, run, retry } = useAction();
   const card = parentCard(feeds, parentId);
   const isRelease = type === 'album';
+  const podcast = type === 'podcast';
   const selectedFileHost = connectors.find((connector) => Number(connector.id) === Number(connectorId))?.name;
   const bringFilesText = bringFilesLabel(copyPreview && { ...copyPreview, file_host: selectedFileHost });
   useEffect(() => { if (onKind) onKind({ type, role, parent: card ? card.title : null }); }, [type, role, card && card.title]);
@@ -2322,12 +2323,16 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
         body.kind = releaseKind || null;
         body.publisher_id = parentId;
       }
-      for (const key of ['description', 'image', 'website']) if (foundValues[key]) body[key] = foundValues[key];
-      if (copyFrom) body.copy_from = copyFrom;
-      if (copyFrom) body.leave_out = leaveOut;
-      if (copyFrom) body.bring_files = bringFiles;
+      if (!podcast) {
+        for (const key of ['description', 'image', 'website']) if (foundValues[key]) body[key] = foundValues[key];
+        if (copyFrom) {
+          body.copy_from = copyFrom;
+          body.leave_out = leaveOut;
+          body.bring_files = bringFiles;
+        }
+      }
       // ADR 0297 items 16 and 21: the address and the Music Index values of the found feed.
-      if (foundPage) {
+      if (!podcast && foundPage) {
         if (foundPage.found.url) body.from_found = foundPage.found.url;
         body.found_guid = foundPage.found.guid;
         body.found_title = foundPage.found.title;
@@ -2341,34 +2346,34 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
           copyFailed: error.details.copy_failed === true, copyTitle: copyPreview?.title, filesRefusal: error.details.files_refusal });
         return;
       }
-      await onAdded(result, { type, copied: Boolean(copyFrom), copyFailed: result.copy_failed === true, copyTitle: copyPreview?.title });
+      await onAdded(result, { type, copied: !podcast && Boolean(copyFrom), copyFailed: result.copy_failed === true, copyTitle: copyPreview?.title });
     }));
   };
   const ready = connectorId !== null && path.trim() && title.trim()
     && (fields.authorLabel === null || author.trim()) && (!fields.role || role !== null)
     && (!isRelease || parentId !== null);
-  const hostField = showPicker && html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${connectorId} Icon=${Icon}
+  const hostField = (showPicker || podcast) && html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${connectorId} Icon=${Icon}
     onChange=${(entry) => setConnectorId(Number(entry.id))} />`;
   const feedFile = html`<${FeedFileFold} path=${path} error=${formError.field} onPath=${setTypedPath} />`;
   const submitRow = html`<${ErrorNotice} error=${formError.other} action=${t('app-studio-could-not-make-it')} onRetry=${retry} />
-    ${foundPage && html`<p class="hint">${foundPage.page.line}</p>`}
-    ${foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${t('app-the-payments-go-to', { title: foundPage.found.title })}</p>`}
-    ${foundPage && foundPage.page.emptyLine && !typeNameLine && html`<p class="hint">${foundPage.page.emptyLine}</p>`}
-    ${copyPreview && !copyPreview.failed && html`<p class="hint">${copyLine(copyPreview, type === 'publisher')}</p>`}
-    ${copyPreview && !copyPreview.failed && copyPreview.op3 && html`<p class="hint">${sourceHostLine()}</p>`}
-    ${copyPreview && !copyPreview.failed && bringFilesText && html`<label class="link-row">
+    ${!podcast && foundPage && html`<p class="hint">${foundPage.page.line}</p>`}
+    ${!podcast && foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${t('app-the-payments-go-to', { title: foundPage.found.title })}</p>`}
+    ${!podcast && foundPage && foundPage.page.emptyLine && !typeNameLine && html`<p class="hint">${foundPage.page.emptyLine}</p>`}
+    ${!podcast && copyPreview && !copyPreview.failed && html`<p class="hint">${copyLine(copyPreview, type === 'publisher')}</p>`}
+    ${!podcast && copyPreview && !copyPreview.failed && copyPreview.op3 && html`<p class="hint">${sourceHostLine()}</p>`}
+    ${!podcast && copyPreview && !copyPreview.failed && bringFilesText && html`<label class="link-row">
       <span class="text"><span class="label">${bringFilesText.label}</span><span class="summary">${bringFilesText.line}</span></span>
       <input type="checkbox" checked=${bringFiles} onChange=${(event) => setBringFiles(event.target.checked)} />
     </label>`}
-    ${copyPreview && !copyPreview.failed && copyPreview.source_values?.length > 0 && html`<section class="page-section">
+    ${!podcast && copyPreview && !copyPreview.failed && copyPreview.source_values?.length > 0 && html`<section class="page-section">
       <h3>${sourceHostTitle(copyPreview.source_values.length, copyPreview.source_host)}</h3>
       <div class="group rows">${copyPreview.source_values.map((value) => html`<label class="link-row copy-value-row" key=${value.id}>
         <span class="text"><span class="label">${breakableText(copyValueLabel(value).label)}</span>${copyValueLabel(value).line && html`<span class="summary">${breakableText(copyValueLabel(value).line)}</span>`}</span>
         <input type="checkbox" checked=${leaveOut.includes(value.id)} onChange=${() => setLeaveOut(leaveOut.includes(value.id) ? leaveOut.filter((id) => id !== value.id) : [...leaveOut, value.id])} />
       </label>`)}</div></section>`}
-    ${copyPreview && !copyPreview.failed && missingRecipientLine(copyPreview, leaveOut) && html`<p class="hint">${missingRecipientLine(copyPreview, leaveOut)}</p>`}
-    ${copyPreview && copyPreview.failed && html`<p class="hint">${t('addfeeds-studio-could-not-read-the-file-of', { title: copyPreview.title || '' })}</p>`}
-    ${copyPreview && !copyPreview.failed && card && copyPreview.author && copyPreview.author !== card.title
+    ${!podcast && copyPreview && !copyPreview.failed && missingRecipientLine(copyPreview, leaveOut) && html`<p class="hint">${missingRecipientLine(copyPreview, leaveOut)}</p>`}
+    ${!podcast && copyPreview && copyPreview.failed && html`<p class="hint">${t('addfeeds-studio-could-not-read-the-file-of', { title: copyPreview.title || '' })}</p>`}
+    ${!podcast && copyPreview && !copyPreview.failed && card && copyPreview.author && copyPreview.author !== card.title
       && html`<p class="hint">${t('app-the-payments-go-to', { title: copyPreview.title || '' })}</p>`}
     <div class="actions"><${SubmitButton} busy=${busy} off=${!ready}>
       ${busy ? fields.busyLabel : fields.button}<//></div>`;
@@ -2381,10 +2386,10 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     ${importMode === 'folder' ? html`<${AddFeedForm} hold=${hold} connectors=${connectors} onAdded=${onAdded} />`
       : html`<${MspImport} held=${held} hold=${hold} onAdded=${(result) => onAdded(result.added[0])} />`}</div>`;
   const find = findLabel(type, role, isRelease);
-  const findRow = html`<button class="link-row" type="button" onClick=${() => setFinding(true)}>
+  const findRow = find && html`<button class="link-row" type="button" onClick=${() => setFinding(true)}>
     <${Icon} name="search" />
     <span class="text"><span class="label">${find.button}</span></span><span class="go">›</span></button>`;
-  const findSheet = html`<${AddFindSheet} open=${finding} type=${type} role=${role} title=${find.title} parent=${card?.title} feeds=${feeds} connectors=${connectors} connectorId=${connectorId}
+  const findSheet = find && html`<${AddFindSheet} open=${finding} type=${type} role=${role} title=${find.title} parent=${card?.title} feeds=${feeds} connectors=${connectors} connectorId=${connectorId}
     onPick=${pick} onAdded=${onAdded} onImported=${reloadCollection} onConnect=${onConnect} onOpen=${(id) => onAdded({ id }, { openId: id })}
     onImport=${onImport} onClose=${() => setFinding(false)} />`;
   if (isRelease) {
@@ -2401,11 +2406,16 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       ${findSheet}`;
   }
   return html`<form class="form" onSubmit=${submit}>
-    <div class="group rows">${findRow}</div>
-    ${makeTypeVisible(type, start.role) && html`<${ChoiceSelect} id="make-type" label=${t('app-type')} value=${type} options=${makeTypes()} onChange=${setType} />`}
-    ${hostField}
+    ${findRow && html`<div class="group rows">${findRow}</div>`}
+    ${makeTypeVisible(type, start.role) && html`<${ChoiceSelect} id="make-type" label=${t('app-type')} value=${type} options=${makeTypes()} onChange=${(value) => {
+      setTypeNameFocus(false);
+      setTypeNameLine('');
+      setType(value);
+    }} />`}
+    ${!podcast && hostField}
     ${titleField}
     ${authorField}
+    ${podcast && hostField}
     ${fields.role && html`<${ChoiceSelect} id="make-role" label=${t('app-role')} value=${role ?? ''} placeholder=${t('app-select-a-role')}
       options=${FIRST_CLASS_ROLES.map((r) => [r, roleWord(r)])} onChange=${(value) => setRole(value || null)} />`}
     ${feedFile}
@@ -5096,7 +5106,7 @@ function AddFeedSheet({ open, title, connectors, feeds, found, setFound, start, 
   const ref = useSheet(open !== null);
   const [held, hold] = useHold(ref);
   const connect = () => { ref.current?.close(); onConnect(); };
-  const makeType = ['album', 'publisher', 'show', 'playlist'].includes(open) ? open : null;
+  const makeType = ['album', 'publisher', 'show', 'playlist', 'podcast'].includes(open) ? open : null;
   // The type and the role of the open form. A value of an earlier row is not used.
   const [kind, setKind] = useState(null);
   const startParent = makeType === 'album' ? parentCard(feeds, (start || {}).publisher_id) : null;
@@ -6136,6 +6146,7 @@ function WelcomePage({ connectors, feeds, onAdded, onEditHost, onConnect }) {
         <${WelcomeRow} row=${WELCOME.rows.music} primary=${true} onClick=${() => setSheet('music')} />
         <${WelcomeRow} row=${WELCOME.rows.label} onClick=${() => setSheet('label')} />
         <${WelcomeRow} row=${WELCOME.rows.hosting} onClick=${() => setSheet('hosting')} />
+        <${WelcomeRow} row=${WELCOME.rows.podcast} onClick=${() => setSheet('podcast')} />
       </div>
       <div class="group">
         <${WelcomeRow} row=${WELCOME.rows.online} onClick=${() => setSheet('find')} />
@@ -6148,7 +6159,7 @@ function WelcomePage({ connectors, feeds, onAdded, onEditHost, onConnect }) {
     </section>
     ${(sheet === 'music' || sheet === 'label' || sheet === 'hosting') && html`<${StartSheet} key=${sheet} path=${sheet}
       connectors=${connectors} feeds=${feeds} onAdded=${onAdded} onEditHost=${onEditHost} onClose=${() => setSheet(null)} />`}
-    ${(sheet === 'find' || sheet === 'msp') && html`<${AddFeedRowSheet} open=${sheet} connectors=${connectors} feeds=${feeds}
+    ${(sheet === 'find' || sheet === 'msp' || sheet === 'podcast') && html`<${AddFeedRowSheet} open=${sheet} connectors=${connectors} feeds=${feeds}
       onAdded=${onAdded} onConnect=${onConnect} onClose=${() => setSheet(null)} />`}
     ${importing && html`<${ImportFlow} onBack=${() => setImporting(false)} />`}
   </div>`;

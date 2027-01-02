@@ -1758,6 +1758,7 @@ select option { background: var(--level-3); color: var(--text); }
   border-top: 1px solid var(--sep);
 }
 .group .group-text { margin: 0; padding: 10px 16px; }
+.group.podcast-categories { border-radius: 0; }
 .group > .pick-head { margin: 0; padding: 12px 16px 8px; }
 .group > .field, .group > .hint, .group > .notice, .group > .actions, .group > .empty { padding: 10px 16px; }
 /* The open form of a disclosure row holds rows of the group (ADR 0029

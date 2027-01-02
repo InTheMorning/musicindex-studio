@@ -820,3 +820,129 @@ error-episode-sequence = You cannot change the sequence of existing podcast epis
 error-episode-number = Enter a whole episode number of 1 or more.
 error-season-number = Enter a whole season number of 1 or more.
 error-episode-type = Select Full episode, Trailer, or Bonus.
+
+podcast-show-type-name =
+    { $value ->
+        [episodic] Episodic
+        [serial] Serial
+       *[other] { $value }
+    }
+
+podcast-category-name =
+    { $key ->
+        [arts] Arts
+        [books] Books
+        [design] Design
+        [fashion-beauty] Fashion & Beauty
+        [food] Food
+        [performing-arts] Performing Arts
+        [visual-arts] Visual Arts
+        [business] Business
+        [careers] Careers
+        [entrepreneurship] Entrepreneurship
+        [investing] Investing
+        [management] Management
+        [marketing] Marketing
+        [non-profit] Non-Profit
+        [comedy] Comedy
+        [comedy-interviews] Comedy Interviews
+        [improv] Improv
+        [stand-up] Stand-Up
+        [education] Education
+        [courses] Courses
+        [how-to] How To
+        [language-learning] Language Learning
+        [self-improvement] Self-Improvement
+        [fiction] Fiction
+        [comedy-fiction] Comedy Fiction
+        [drama] Drama
+        [science-fiction] Science Fiction
+        [government] Government
+        [history] History
+        [health-fitness] Health & Fitness
+        [alternative-health] Alternative Health
+        [fitness] Fitness
+        [medicine] Medicine
+        [mental-health] Mental Health
+        [nutrition] Nutrition
+        [sexuality] Sexuality
+        [kids-family] Kids & Family
+        [education-for-kids] Education for Kids
+        [parenting] Parenting
+        [pets-animals] Pets & Animals
+        [stories-for-kids] Stories for Kids
+        [leisure] Leisure
+        [animation-manga] Animation & Manga
+        [automotive] Automotive
+        [aviation] Aviation
+        [crafts] Crafts
+        [games] Games
+        [hobbies] Hobbies
+        [home-garden] Home & Garden
+        [video-games] Video Games
+        [music] Music
+        [music-commentary] Music Commentary
+        [music-history] Music History
+        [music-interviews] Music Interviews
+        [news] News
+        [business-news] Business News
+        [daily-news] Daily News
+        [entertainment-news] Entertainment News
+        [news-commentary] News Commentary
+        [politics] Politics
+        [sports-news] Sports News
+        [tech-news] Tech News
+        [religion-spirituality] Religion & Spirituality
+        [buddhism] Buddhism
+        [christianity] Christianity
+        [hinduism] Hinduism
+        [islam] Islam
+        [judaism] Judaism
+        [religion] Religion
+        [spirituality] Spirituality
+        [science] Science
+        [astronomy] Astronomy
+        [chemistry] Chemistry
+        [earth-sciences] Earth Sciences
+        [life-sciences] Life Sciences
+        [mathematics] Mathematics
+        [natural-sciences] Natural Sciences
+        [nature] Nature
+        [physics] Physics
+        [social-sciences] Social Sciences
+        [society-culture] Society & Culture
+        [documentary] Documentary
+        [personal-journals] Personal Journals
+        [philosophy] Philosophy
+        [places-travel] Places & Travel
+        [relationships] Relationships
+        [sports] Sports
+        [baseball] Baseball
+        [basketball] Basketball
+        [cricket] Cricket
+        [fantasy-sports] Fantasy Sports
+        [football] American Football
+        [golf] Golf
+        [hockey] Hockey
+        [rugby] Rugby
+        [running] Running
+        [soccer] Football (Soccer)
+        [swimming] Swimming
+        [tennis] Tennis
+        [volleyball] Volleyball
+        [wilderness] Wilderness
+        [wrestling] Wrestling
+        [technology] Technology
+        [true-crime] True Crime
+        [tv-film] TV & Film
+        [after-shows] After Shows
+        [film-history] Film History
+        [film-interviews] Film Interviews
+        [film-reviews] Film Reviews
+        [tv-reviews] TV Reviews
+       *[other] { $value }
+    }
+
+error-new-feed-medium = Select music, publisher, musicL, or podcast.
+error-podcast-name-author = Enter the podcast name and author.
+error-podcast-copy = Studio cannot copy a feed to a new podcast.

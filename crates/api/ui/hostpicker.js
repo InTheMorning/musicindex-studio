@@ -34,8 +34,8 @@ export function HostPicker({ groups, value, onChange, Icon, label = t('hostpicke
     <span class=${checked === undefined ? 'chev' : `tick${checked ? '' : ' off'}`} aria-hidden="true">${checked === undefined ? '⌄' : html`<${Icon} name="check" />`}</span>`;
   const rows = groups.flatMap((group) => group.rows);
   const chosen = rows.find((row) => row.id === String(value));
-  return html`<div class="field"><span class="label">${label}</span>
-    <${MenuControl} accessibleName=${`${label}: ${chosen?.label || t('hostpicker-select-a-file-host')}`} menuLabel=${label} Icon=${Icon}
+  return html`<div class="field" role="group" aria-label=${label}><span class="label" aria-hidden="true">${label}</span>
+    <${MenuControl} menuLabel=${label} Icon=${Icon}
       className="host-pick-wrap" buttonClassName="host-pick" inFlow disabled=${disabled}
       buttonContent=${chosen ? content(chosen) : html`<span class="text"><span class="placeholder">${t('hostpicker-select-a-file-host')}</span></span><span class="chev" aria-hidden="true">⌄</span>`}
       items=${groups.flatMap((group) => [

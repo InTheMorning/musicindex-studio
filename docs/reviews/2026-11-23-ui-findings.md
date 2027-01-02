@@ -3701,3 +3701,19 @@ cases have no single answer, and Studio can lose source elements that it does no
 
 A removed track of a release or a removed live show also loses the elements that Studio does not model after Undo.
 That behavior is older than task 384.
+
+### Finding 268: limits of each channel list and of each new channel field
+
+Found on 2027-01-02 in the review of task 385. Status: open. The cases come from the code and from a test run. No person
+has met them.
+
+- Two entries of one list have equal fields, and only an unknown attribute is different. The user removes the first
+  entry, and the host changes a different field. The merge keeps the first entry and removes the second. Categories,
+  credits and channel links have this result.
+- The user removes an entry of a channel list, and Studio saves the draft. Undo restores the fields of the entry and not
+  its unknown attributes and children. Categories, credits and channel links have this result.
+- The user edits an entry of a list before the answer of a field Undo arrives. The edit can put back the value that Undo
+  removed.
+- A feed has no iTunes namespace. The user adds a show type and selects Undo. The namespace line stays in the draft.
+- A browser tab stays open during an update of Studio. Its model does not have a field that the update adds. The save of
+  that tab can remove the elements of that field. Review shows the removal. A reload of the tab prevents it.

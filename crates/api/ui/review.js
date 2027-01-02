@@ -338,9 +338,14 @@ export function changeRow(group, change, profiles, zone) {
     const isWholeLiveItem = group.kind === 'live' && !change.entry && !change.path;
     const parts = isWholeLiveItem ? liveParts(value, zone) : [];
     const shown = brief(value);
+    const subcategory = group.name === 'categories'
+      ? value?.subcategory?.text ?? (change.path === 'subcategory' ? value?.text : null)
+      : null;
     text = isRecipient(value) ? changeWith(change.op, recipientText(value, shareAmount(value)))
       : parts.length
       ? changeWith(change.op, parts.join(', '))
+      : subcategory
+      ? changeWith(change.op, subcategory)
       : shown && !change.entry && !isWholeLiveItem ? changeWith(change.op, shown) : verb;
   }
   if (lead) text = labelValue(lead, text);
@@ -377,13 +382,53 @@ function cluster(group) {
   return [...sets.values()].filter((indexes) => indexes.length > 2);
 }
 
+export function podcastChoiceLabel(options, value) {
+  return options.find(([key]) => key === value)?.[1]
+    ?? (options.some(([, name]) => name === value) ? t('podcast-value-from-feed', { value }) : value);
+}
+
+function podcastWords(choices) {
+  const categories = choices?.categories || [];
+  const options = categories.map(({ category }) => category);
+  const nestedOptions = new Map(categories.map(({ category, subcategories }) => [category[0], subcategories]));
+  const subcategory = (value, category) => podcastChoiceLabel(nestedOptions.get(category) || [], value);
+  return {
+    category: (value) => podcastChoiceLabel(options, value),
+    subcategory,
+    type: (value) => podcastChoiceLabel(choices?.show_types || [], value),
+    nested: (value) => value?.subcategory
+      ? { ...value, subcategory: { text: subcategory(value.subcategory.text, value.text) } }
+      : value,
+  };
+}
+
+function shownPodcastGroup(group, words) {
+  if (group.name === 'itunes_type') {
+    return { ...group, changes: group.changes.map((change) => ({
+      ...change, old: words.type(change.old), new: words.type(change.new),
+    })) };
+  }
+  if (group.name !== 'categories') return group;
+  const renamed = new Map(group.changes.filter(({ path }) => path === 'text')
+    .map(({ entry_index, old }) => [entry_index, old]));
+  return { ...group, changes: group.changes.map((change) => {
+    const shown = change.path === 'subcategory.text' ? words.subcategory
+      : change.path === 'subcategory' ? (value, category) => value && { text: words.subcategory(value.text, category) }
+      : change.path === 'text' ? words.category : words.nested;
+    const oldCategory = renamed.has(change.entry_index) ? renamed.get(change.entry_index) : change.entry;
+    return { ...change, entry: words.category(change.entry), old: shown(change.old, oldCategory), new: shown(change.new, change.entry) };
+  }) };
+}
+
 // The rows of the field view: one object for each group, with `label` (or
 // null), `summaries`, `summary` (the first one, or null), `rows`, `more` (or
 // null) and `fold` (or null). `more` is the collapsed line `{ summary, rows }`
 // of a set with more than one old value (ADR 0114 item 2). `fold` is
 // `{ summary, names }` for the equal sets (ADR 0246 item 4).
-export function fieldRows(groups, profiles) {
-  return (groups || []).map((group) => {
+export function fieldRows(groups, profiles, choices = null) {
+  const words = choices ? podcastWords(choices) : null;
+  return (groups || []).map((source) => {
+    const group = words ? shownPodcastGroup(source, words) : source;
     const label = groupLabel(group);
     const rowsFor = (change) => rowsOf(group, change, profiles);
     const sets = cluster(group);
@@ -560,6 +605,14 @@ const mergeScalar = (key, value, context) => ((context.full && key !== 'recipien
 const isObject = (value) => Boolean(value) && typeof value === 'object';
 function mergeDataText(key, value, context, other = null) {
   if (value == null) return null;
+  if (key === 'itunes_type') return context.podcast.type(value);
+  if (key === 'categories' && Array.isArray(value)) {
+    return value.map((entry) => {
+      const category = context.podcast.category(entry.text) || t('review-no-name');
+      const subcategory = context.podcast.subcategory(entry.subcategory?.text, entry.text);
+      return [category, subcategory].filter(Boolean).join(' · ');
+    }).join(', ') || null;
+  }
   if (value === '') return context.full ? t('review-empty') : null;
   if (Array.isArray(value)) {
     const others = Array.isArray(other) ? other.filter(isObject) : [];
@@ -584,8 +637,8 @@ const mergeValue = (field, value, other, context) => {
 
 // The rows of a plan of the core, with the words of each value. `roles` gives
 // the roles of each `rel` value, as the answer of the core has them.
-export function mergeRows(plan, feeds = [], roles = {}, kind = 'track') {
-  const context = { feeds, roles: roles || {}, kind };
+export function mergeRows(plan, feeds = [], roles = {}, kind = 'track', choices = null) {
+  const context = { feeds, roles: roles || {}, kind, podcast: podcastWords(choices) };
   const sides = (field, words) => ({
     mine: mergeValue(field, field.mine, field.hosted, words),
     hosted: mergeValue(field, field.hosted, field.mine, words),

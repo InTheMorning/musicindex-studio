@@ -45,3 +45,13 @@ Visual:
 ## Operator Gate
 
 - Make a podcast on a real host, and examine it with the validator of a podcast directory. Open.
+
+## Status
+
+Built on 2027-01-02. Only the operator gate is open. [Operator human checks](../runbooks/operator-human-checks.md), item 25 of the desktop list, gives its steps.
+
+- Operator choice: Welcome opens the Podcast form when the collection is empty.
+- Operator choice: the file host picker uses the visible host details as its accessible name.
+- Operator choice: a category keeps its subcategory only while its own value stays. Undo of the category also restores the subcategory.
+- Operator choice: a feed value with the same text as a shown name of the list gets the addition "(from the feed)".
+- Finding 268 of [the UI findings](../reviews/2026-11-23-ui-findings.md) gives the limits of Undo and merge.

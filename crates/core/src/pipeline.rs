@@ -1453,8 +1453,26 @@ fn apply_merge(
             }
         }
     }
-    if !result.mine_origins.is_empty() {
+    let mine_categories = result
+        .plan
+        .kept
+        .iter()
+        .any(|field| field.id == "categories")
+        || (choices.get("categories") == Some(&crate::merge::Side::Mine)
+            && result
+                .plan
+                .conflicts
+                .iter()
+                .any(|field| field.id == "categories"));
+    if !result.mine_origins.is_empty() || mine_categories {
         let mine = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+        if mine_categories {
+            for (entry, source) in sent.categories.iter_mut().zip(&mine.categories) {
+                if entry.key().is_none() {
+                    entry.restore_origin(source);
+                }
+            }
+        }
         for (index, source) in result.mine_origins {
             let entry = &mut sent.items[index];
             let source = &mine.items[source];
@@ -3387,6 +3405,14 @@ pub(crate) fn prepare_model_replacement(
         .map_err(|message| PipelineError::new(PipelineErrorKind::InvalidModel, message))?;
     if is_podcast(current.medium.as_deref()) {
         prepare_episodes(&current, hosted_feed.as_ref(), &mut sent)?;
+    }
+    for category in &mut sent.categories {
+        if let Some(before) = category.key().and_then(|key| current.categories.get(key))
+            && category.text != before.text
+            && category.subcategory == before.subcategory
+        {
+            category.subcategory = None;
+        }
     }
     apply_op3(&current, &mut sent);
     keep_identity(&current, &mut sent).map_err(invalid)?;

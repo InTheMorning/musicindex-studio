@@ -1876,6 +1876,90 @@ async fn draft_model(app: &App, id: i64) -> Value {
 }
 
 #[tokio::test]
+async fn a_new_podcast_can_write_without_a_page_link() {
+    let (app, connector) = publisher_app().await;
+    for (path, with_episode) in [("empty.xml", false), ("podcast.xml", true)] {
+        let mut body = new_feed_body(connector, path, "A Podcast", Some("podcast"), None);
+        body["author"] = json!("A Host");
+        let feed = make_feed(&app, body).await;
+        assert_eq!(feed["publisher_roles"], json!([]));
+        let id = feed["id"].as_i64().unwrap();
+        let draft_path = format!("/api/v1/feeds/{id}/draft");
+        let (status, draft) = call(&app, "GET", &draft_path, None).await;
+        assert_eq!(status, StatusCode::OK, "{draft}");
+        let mut model = draft["model"].clone();
+        assert_eq!(model["medium"], "podcast");
+        assert_eq!(model["title"], "A Podcast");
+        assert_eq!(model["author"], "A Host");
+        assert_eq!(model["language"], "en");
+        assert!(uuid::Uuid::parse_str(model["podcast_guid"].as_str().unwrap()).is_ok());
+        assert!(model["publisher"].is_null());
+        assert!(model["itunes_type"].is_null());
+
+        if with_episode {
+            use studio_core::feed::{Enclosure, Entry, Item};
+
+            model["items"] = json!([Entry::new(Item {
+                title: Some("First episode".into()),
+                enclosure: Some(Enclosure {
+                    url: Some("http://127.0.0.1:9/episode.mp3".into()),
+                    length: Some("1".into()),
+                    media_type: Some("audio/mpeg".into()),
+                }),
+                ..Item::default()
+            })]);
+            let (status, saved) = call(
+                &app,
+                "PUT",
+                &draft_path,
+                Some(json!({ "model": model, "revision": draft["revision"] })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{saved}");
+        }
+        let (status, result) = write_through_routes(&app, id).await;
+        assert_eq!(status, StatusCode::OK, "{result}");
+        let xml = std::fs::read_to_string(app.feeds.path().join(path)).unwrap();
+        assert!(xml.contains("<podcast:medium>podcast</podcast:medium>"));
+        assert_eq!(xml.contains("<title>First episode</title>"), with_episode);
+        assert!(!xml.contains("<itunes:type"));
+    }
+}
+
+#[tokio::test]
+async fn the_podcast_options_keep_the_feed_values_and_the_shown_names() {
+    let app = app();
+    let (status, choices) = call(&app, "GET", "/api/v1/podcast-choices", None).await;
+    assert_eq!(status, StatusCode::OK, "{choices}");
+    let sports = choices["categories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["category"][0] == "Sports")
+        .unwrap();
+    let subcategories = sports["subcategories"].as_array().unwrap();
+    assert!(subcategories.contains(&json!(["Football", "American Football"])));
+    assert!(subcategories.contains(&json!(["Soccer", "Football (Soccer)"])));
+    assert_eq!(choices["default_show_type"], "episodic");
+    assert_eq!(
+        choices["show_types"],
+        json!([["episodic", "Episodic"], ["serial", "Serial"]])
+    );
+}
+
+#[tokio::test]
+async fn the_new_feed_route_refuses_a_copy_to_a_podcast() {
+    let (app, connector) = publisher_app().await;
+    let mut body = new_feed_body(connector, "copy.xml", "Copy", Some("podcast"), None);
+    body["copy_from"] = json!("http://127.0.0.1:9/source.xml");
+    let (status, result) = call(&app, "POST", "/api/v1/feeds/new", Some(body)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{result}");
+    assert_eq!(result["error"]["code"], "invalid_feed");
+    let (_, feeds) = call(&app, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(feeds, json!([]));
+}
+
+#[tokio::test]
 async fn a_publisher_feed_is_made_with_its_role_and_a_bad_medium_or_role_gives_422() {
     let (app, connector) = publisher_app().await;
     let label = make_feed(

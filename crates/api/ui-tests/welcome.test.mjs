@@ -37,9 +37,10 @@ test('welcomeSteps gives the steps of each path', () => {
 
 test('the Welcome page has the hosting row and the hosting path has three steps (ADR 0240 items 2 and 3)', () => {
   const owner = 'ADR 0253 item 12 and ADR 0254 item 45: the welcome row names music for other artists. Fix WELCOME in crates/api/ui/welcome.js.';
-  assert.deepEqual(Object.keys(WELCOME.rows), ['music', 'label', 'hosting', 'online'], owner);
+  assert.deepEqual(Object.keys(WELCOME.rows), ['music', 'label', 'hosting', 'podcast', 'online'], owner);
   assert.equal(WELCOME.rows.hosting.title, 'I publish music for other artists', owner);
   assert.equal(WELCOME.rows.hosting.line, 'Start with your publisher page. The artists and labels that you publish go on it.', owner);
+  assert.equal(WELCOME.rows.podcast.line, 'Start with your podcast page. Your episodes go on it.');
   assert.equal(pathTexts('hosting').sheet, 'Your publisher page', owner);
   assert.match(pathTexts('hosting').where, /your publisher page/, owner);
   assert.deepEqual(welcomeSteps('hosting'), ['Your name', 'Where it lives', 'Your first artist or label'], owner);

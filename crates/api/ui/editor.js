@@ -71,6 +71,7 @@ import { changedFieldButton, changeCount, changeCountForPaths, changeCountName, 
 import { roleMovesModel } from './rolemoves.js';
 import { manualUploadRows, shownUploadFeed, manualNewAddressWarning, MANUAL_UPLOAD_TEXT } from './manualupload.js';
 import { t, tNodes } from './text.js';
+import { podcastChoiceLabel } from './review.js';
 
 // A text where only each web address can break inside a word (musicindex ADR
 // 0065 R-FIT-3 item 3).
@@ -1918,7 +1919,8 @@ function FieldRow({ row }) {
 // explain.
 function FieldView({ diff }) {
   const profiles = useProfiles(changeKeys(diff.fields));
-  const groups = fieldRows(diff.fields, profiles);
+  const { choices } = usePodcastChoices(Boolean(diff.fields?.some(({ name }) => name === 'categories' || name === 'itunes_type')));
+  const groups = fieldRows(diff.fields, profiles, choices);
   const guard = guardRow(diff.uncovered);
   if (groups.length === 0 && !guard) return null;
   // Adjacent groups with no label are rows of one channel field, and they
@@ -2007,7 +2009,8 @@ export function DiffView({ diff, fullFile = false }) {
 // short select menu with no start value, so a long value cannot make the
 // menu wider than the screen.
 function MergePanel({ merge, feeds, kind, busy, onChoose, onApply }) {
-  const rows = mergeRows(merge.plan, feeds, merge.link_role_values, kind);
+  const { choices } = usePodcastChoices(kind === 'episode');
+  const rows = mergeRows(merge.plan, feeds, merge.link_role_values, kind, choices);
   return html`<div class="merge-panel">
     <div class="notice" role="status"><strong>${mergeTitle()}</strong>${mergeIntro()}</div>
     <${MergeFieldList} title=${MERGE_HEADINGS.kept} items=${rows.kept} value="mine" />
@@ -2052,7 +2055,8 @@ export function OutsideReview({ feedId, feeds, merge, onClose, onChanged }) {
     return () => { live = false; };
   }, [path]);
   const kind = isPodcast(feeds.find((feed) => feed.id === feedId) || {}) ? 'episode' : 'track';
-  const rows = result && !merge ? mergeRows(result.plan, feeds, result.link_role_values, kind).incoming : [];
+  const { choices: podcastChoices } = usePodcastChoices(kind === 'episode' && !merge);
+  const rows = result && !merge ? mergeRows(result.plan, feeds, result.link_role_values, kind, podcastChoices).incoming : [];
   const apply = () => run(() => hold(async () => {
     const { version, revision, choices } = result;
     await api(path, { method: 'POST', body: { version, revision, choices } });
@@ -4485,7 +4489,91 @@ function GroupBlock({ group, children }) {
   </section>`;
 }
 
-function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwork, fields, groups, kindField = null, creditsField = null }) {
+function usePodcastChoices(enabled = true) {
+  const [choices, setChoices] = useState(null);
+  const { error, run, retry } = useAction();
+  useEffect(() => {
+    if (enabled) run(async () => setChoices(await api('/podcast-choices')));
+  }, [enabled]);
+  return { choices, error, retry };
+}
+
+function keptChoices(choices, value) {
+  return value && !choices.some(([key]) => key === value)
+    ? [...choices, [value, podcastChoiceLabel(choices, value)]]
+    : choices;
+}
+
+function PodcastCategories({ categories, choices, onChange }) {
+  const { changedPlaces } = useContext(ChangeContext);
+  const [newEntry, setNewEntry] = useState(null);
+  const [current, setCurrent] = useState(0);
+  const entries = newEntry ? [...categories, newEntry] : categories;
+  useEffect(() => {
+    if (newEntry) document.getElementById(`category-${newEntry._cid}`)?.focus();
+  }, [newEntry]);
+  const options = choices?.categories.map(({ category }) => category) || [];
+
+  return html`<div class="group rows podcast-categories">
+    <h3 class="group-text">${t('editor-categories')} <${ChangedCount} path="categories" label=${t('editor-categories')} /></h3>
+    ${!entries.length && html`<p class="hint group-text">${t('editor-add-a-category-hint')}</p>`}
+    ${entries.map((entry, i) => {
+      const adding = entry === newEntry;
+      const id = `category-${entry._cid}`;
+      const path = `categories/${entry._cid}`;
+      const subcategory = entry.subcategory?.text;
+      const subcategories = choices?.categories.find(({ category }) => category[0] === entry.text)?.subcategories || [];
+      const name = podcastChoiceLabel(options, entry.text) || t('editor-select-a-category');
+      const subName = podcastChoiceLabel(subcategories, subcategory);
+      const edit = (value) => onChange(setAt(categories, i, value));
+      const categoryPath = `${path}/text`;
+      const subPaths = [`${path}/subcategory/text`, `${path}/subcategory`];
+      const subPath = subPaths.find((field) => isChangedField(field, changedPlaces));
+      return html`<${EntryRow} key=${entry._cid} group="podcast-categories" cid=${entry._cid}
+        summary=${html`<span class="title">${name}</span>${subName && html`<span class="sub">${subName}</span>`}`}
+        listIndex=${i} current=${Math.min(current, entries.length - 1)} setCurrent=${setCurrent}
+        changedPath=${path} changedLabel=${t('editor-category')}>
+        <${ChoiceSelect} id=${id} label=${t('editor-category')} value=${entry.text ?? ''} disabled=${!choices}
+          placeholder=${entry.text ? null : t('editor-select-a-category')} placeholderDisabled
+          options=${keptChoices(options, entry.text)} onChange=${(value) => {
+            const selected = { ...entry, text: value, subcategory: null };
+            if (adding) {
+              setNewEntry(null);
+              onChange([...categories, selected]);
+            } else {
+              edit(selected);
+            }
+          }}>
+          ${isChangedField(categoryPath, changedPlaces) && html`<${ChangedMark} path=${categoryPath} label=${t('editor-category')} target=${id} />`}
+        <//>
+        <${ChoiceSelect} id=${`${id}-sub`} label=${t('editor-subcategory')} value=${subcategory ?? ''}
+          placeholder=${t('editor-no-subcategory')} disabled=${!choices || (!subcategories.length && !entry.subcategory)}
+          options=${keptChoices(subcategories, subcategory)}
+          onChange=${(value) => edit(set(entry, 'subcategory', value ? { text: value } : null))}>
+          ${subPath && html`<${ChangedMark} path=${subPath} label=${t('editor-subcategory')} target=${`${id}-sub`} />`}
+        <//>
+        ${adding
+          ? html`<div class="actions"><button class="button" type="button" onClick=${() => setNewEntry(null)}>${t('editor-cancel')}</button></div>`
+          : html`<${EntryActions} list=${categories} index=${i} name=${name} onChange=${onChange} />`}
+      <//>`;
+    })}
+    <button class="link-row add" type="button" disabled=${!choices || Boolean(newEntry)}
+      onClick=${() => { setCurrent(categories.length); setNewEntry(addOpen([], { text: null, subcategory: null })[0]); }}>
+      <span class="num" aria-hidden="true">+</span><span class="title">${t('editor-add-a-category')}</span>
+    </button>
+  </div>`;
+}
+
+function PodcastShowType({ value, choices, onChange }) {
+  const { changedPlaces } = useContext(ChangeContext);
+  const shown = value ?? choices?.default_show_type ?? '';
+  return html`<${ChoiceSelect} id="ch-episode-show-type" label=${t('editor-show-type')} value=${shown}
+    options=${keptChoices(choices?.show_types || [], value)} disabled=${!choices} onChange=${onChange}>
+    ${isChangedField('itunes_type', changedPlaces) && html`<${ChangedMark} path="itunes_type" label=${t('editor-show-type')} target="ch-episode-show-type" />`}
+  <//>`;
+}
+
+function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwork, fields, groups, kindField = null, creditsField = null, podcastChoices = null }) {
   const proposalState = useContext(ProposalContext);
   const { changedPlaces } = useContext(ChangeContext);
   const field = (name) => (value, undoField) => update((m) => set(m, name, value), undoField);
@@ -4493,7 +4581,7 @@ function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwo
     title: () => html`<${TextField} id="ch-title" label=${t('editor-title')} path="title" value=${model.title} onChange=${field('title')} />`,
     kind: () => kindField,
     'release-credits': () => creditsField,
-    author: () => html`<${TextField} id="ch-author" label=${artistLabel} path="author" hint=${t('editor-the-artist-name-that-podcast')} value=${model.author} onChange=${field('author')} />`,
+    author: () => html`<${TextField} id="ch-author" label=${artistLabel} path="author" hint=${isPodcast(model) ? undefined : t('editor-the-artist-name-that-podcast')} value=${model.author} onChange=${field('author')} />`,
     nostr: () => html`<${FeedKeyRow} feedId=${feedId} model=${model} update=${update} bad=${bad} />`,
     description: () => html`<${TextArea} id="ch-description" label=${t('editor-description')} path="description" value=${model.description} onChange=${field('description')} />`,
     artwork: () => {
@@ -4504,6 +4592,8 @@ function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwo
     link: () => { const proposal = proposalAt('link', proposalState.proposals); return html`<${TextField} id="ch-link" label=${t('editor-website')} type="url" address="link" path="link" bad=${bad} value=${model.link} onChange=${field('link')}
       proposal=${proposal} onUseProposal=${() => proposalState.useProposal(proposal)} />`; },
     listing: () => html`<${ListingField} id="ch-listing" feedId=${feedId} draft=${draft} model=${model} />`,
+    categories: () => html`<${PodcastCategories} categories=${model.categories || []} choices=${podcastChoices} onChange=${field('categories')} />`,
+    'show-type': () => html`<${PodcastShowType} value=${model.itunes_type} choices=${podcastChoices} onChange=${field('itunes_type')} />`,
     explicit: () => html`<${ExplicitField} id="ch-explicit" model=${model} update=${update} />`,
   };
   if (groups) return groups.map((group) => html`<${GroupBlock} key=${group.id} group=${group}>
@@ -4685,6 +4775,7 @@ function ListingField({ id, feedId, draft, model }) {
 function PodcastPage({ feed, model, update, bad, draft, onArtwork, go, onImporting }) {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const { choices, error, retry } = usePodcastChoices();
   const episodes = podcastEpisodes(model);
   const searchable = episodes.length > 20;
   const matches = searchable
@@ -4693,11 +4784,13 @@ function PodcastPage({ feed, model, update, bad, draft, onArtwork, go, onImporti
   const shownEpisodes = expanded ? matches : matches.slice(0, 20);
   const shown = {
     channel: (section) => html`<section class="page-section"><h2>${t('editor-podcast')}</h2><div class="group">
+      <${ErrorNotice} error=${error} action=${t('editor-podcast-choices-error')} onRetry=${retry} />
       <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad}
-        onArtwork=${onArtwork} fields=${section.fields} />
+        artistLabel=${t('editor-author')} onArtwork=${onArtwork} fields=${section.fields} podcastChoices=${choices} />
     </div></section>`,
     episodes: () => html`<section class="page-section"><h2>${t('editor-episodes')}</h2>
       <${RowList} className="group" selector=":scope > button.link-row:not(.add)">
+        ${episodes.length === 0 && html`<p class="hint group-text">${t('editor-no-episodes-yet')}</p>`}
         <button class="link-row add" type="button" onClick=${() => onImporting(true)}>
           <span class="num" aria-hidden="true">+</span><span class="title">${t('editor-add-an-episode')}</span>
         </button>

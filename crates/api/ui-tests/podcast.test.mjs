@@ -7,7 +7,7 @@ import { panelSet, startNotice } from '../ui/outsidecheck.js';
 import { pageSequence, tierError, trackTabs } from '../ui/pages.js';
 import { CONFIRMS, songPaymentCount } from '../ui/confirms.js';
 import { checkRows, findingTarget } from '../ui/feedcheck.js';
-import { badFieldRows, fieldRows, groupLabel, mergeRows } from '../ui/review.js';
+import { badFieldRows, fieldRows, groupLabel, mergeRows, podcastChoiceLabel } from '../ui/review.js';
 import { restoreGuids } from '../ui/undohistory.js';
 import { withItemDate } from '../ui/datetime.js';
 import { filePickerMatch, filePickerPath, missingFileFinding } from '../ui/fileaddress.js';
@@ -33,7 +33,7 @@ test('ADR 0389 gives channel fields, live shows, payments, and episode pages', (
   const sections = podcastSections();
   assert.deepEqual(sections, pageSequence('podcast'));
   assert.equal(tierError('podcast', sections), null);
-  assert.deepEqual(sections.find((section) => section.id === 'channel').fields, ['title', 'artwork', 'description', 'link']);
+  assert.deepEqual(sections.find((section) => section.id === 'channel').fields, ['title', 'author', 'artwork', 'description', 'link', 'categories', 'show-type', 'explicit']);
   assert.equal(sections.find((section) => section.id === 'episodes').editable, true);
   assert.equal(sections.some((section) => ['tracks', 'credits', 'publishers'].includes(section.id)), false);
   const tabs = pageTabs(podcast, { name: 'feed' });
@@ -314,4 +314,61 @@ test('An episode import keeps the order of file selection', async () => {
   const files = [row(9), row(2), row(null)];
   assert.deepEqual(importRows(files, 'episode'), files);
   assert.deepEqual(importRows(files, 'track'), [files[1], files[0], files[2]]);
+});
+
+test('Review shows the podcast directory names for category values', () => {
+  const choices = {
+    categories: [{
+      category: ['Sports', 'Sports'],
+      subcategories: [['Soccer', 'Football (Soccer)'], ['Football', 'American Football']],
+    }],
+    show_types: [['serial', 'Serial']],
+  };
+  const category = { text: 'Sports', subcategory: { text: 'Soccer' } };
+  const [group] = fieldRows([{ kind: 'list', name: 'categories', changes: [
+    { op: 'added', path: '', entry: 'Sports', new: category },
+  ] }], null, choices);
+  assert.equal(group.rows[0].text, 'Added: Football (Soccer)');
+  const merged = mergeRows({ kept: [
+    { id: 'categories', key: 'categories', mine: [category], hosted: [] },
+    { id: 'itunes_type', key: 'itunes_type', mine: 'serial', hosted: null },
+  ] }, [], {}, 'episode', choices);
+  assert.equal(merged.kept[0].mine, 'Sports · Football (Soccer)');
+  assert.equal(merged.kept[1].mine, 'Serial');
+  assert.equal(category.subcategory.text, 'Soccer');
+});
+
+test('Menus, Review, and merge distinguish a feed value from an equal shown name', () => {
+  const show_types = [['serial', 'Serial']];
+  const subcategories = [['Football', 'American Football']];
+  const choices = { show_types, categories: [{ category: ['Sports', 'Sports'], subcategories }] };
+  assert.equal(podcastChoiceLabel(show_types, 'serial'), 'Serial');
+  assert.equal(podcastChoiceLabel(show_types, 'Serial'), 'Serial (from the feed)');
+  assert.equal(podcastChoiceLabel(subcategories, 'American Football'), 'American Football (from the feed)');
+  assert.equal(podcastChoiceLabel(subcategories, 'Other'), 'Other');
+  const [group] = fieldRows([{ kind: 'list', name: 'categories', changes: [
+    { op: 'changed', path: 'subcategory.text', entry: 'Sports', old: 'American Football', new: 'Football' },
+  ] }], null, choices);
+  assert.match(group.rows.map((row) => row.text).join(' '), /American Football \(from the feed\)/);
+  const merged = mergeRows({ kept: [
+    { id: 'categories', key: 'categories', mine: [{ text: 'Sports', subcategory: { text: 'American Football' } }], hosted: [] },
+    { id: 'itunes_type', key: 'itunes_type', mine: 'Serial', hosted: 'serial' },
+  ] }, [], {}, 'episode', choices);
+  assert.equal(merged.kept[0].mine, 'Sports · American Football (from the feed)');
+  assert.equal(merged.kept[1].mine, 'Serial (from the feed)');
+  assert.equal(merged.kept[1].hosted, 'Serial');
+});
+
+test('The saved categories keep later edits, new entries, and the local sequence', () => {
+  const source = shownSource('draft.js').split('export function copyServerFields(')[1].split('// ---- The draft')[0];
+  const copy = new Function('savedExplicit', `return function copyServerFields(${source}`)(() => ({}));
+  const first = { _cid: 1, text: 'Music', subcategory: { text: 'Books' } };
+  const second = { _cid: 2, text: 'Sports', subcategory: { text: 'Design' } };
+  const sent = { items: [], categories: [first, second] };
+  const saved = { ...sent, categories: sent.categories.map((entry) => ({ ...entry, subcategory: null })) };
+  const edited = { ...second, subcategory: { text: 'Football' } };
+  const added = { _cid: 3, text: 'News', subcategory: null };
+  const local = { ...sent, categories: [edited, first, added] };
+  assert.deepEqual(copy(local, saved, new Map([[1, 0], [2, 1]]), sent).categories,
+    [edited, { ...first, subcategory: null }, added]);
 });

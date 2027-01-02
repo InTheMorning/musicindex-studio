@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, searchFeedWords, searchFeedTitle, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, makeTypes, releaseKinds, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection, feedsLeft } from '../ui/addfeeds.js';
+import { addMenuEntries, findLabel, addSearchRows, addPageSearchGroups, searchFeedWords, searchFeedTitle, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, makeTypes, releaseKinds, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection, feedsLeft } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 import { shownSource } from './shown.mjs';
@@ -27,11 +27,11 @@ test('the search sheet gives the two import rows and hides the folder row withou
 
 const artistPage = { id: 9, medium: 'publisher', connector_id: 1, publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' } };
 
-test('the add menu of Releases has the values of ADR 0240 item 1 in their sequence', () => {
-  const owner = 'ADR 0254 item 44: the add menu has Release, Artist, Label, Publisher, Show and Playlist. Fix addMenuEntries in crates/api/ui/addfeeds.js.';
+test('the add menu of Releases has the values of ADR 0381 item 24 in their sequence', () => {
+  const owner = 'ADR 0381 item 24 gives the Add menu sequence. Fix addMenuEntries in crates/api/ui/addfeeds.js.';
   const entries = addMenuEntries(null);
-  assert.deepEqual(entries.map((e) => e.label), ['Release', 'Artist', 'Label', 'Publisher', 'Show', 'Playlist'], owner);
-  assert.deepEqual(entries.map((e) => e.open), ['album', 'publisher', 'publisher', 'publisher', 'show', 'playlist'], owner);
+  assert.deepEqual(entries.map((e) => e.label), ['Release', 'Artist', 'Label', 'Publisher', 'Show', 'Playlist', 'Podcast'], owner);
+  assert.deepEqual(entries.map((e) => e.open), ['album', 'publisher', 'publisher', 'publisher', 'show', 'playlist', 'podcast'], owner);
   assert.deepEqual(entries[1].start, { role: 'artist' }, owner);
   assert.deepEqual(entries[2].start, { role: 'label' }, owner);
   assert.deepEqual(entries[3].start, { role: 'hosting' }, owner);
@@ -41,19 +41,19 @@ test('the add menu of a label page and a publisher page has no Release and no ro
   const owner = 'ADR 0240 item 4: a label page or a publisher page has no Release, and its roles make a page below it. Fix addMenuEntries in crates/api/ui/addfeeds.js.';
   const hosting = { id: 5, medium: 'publisher', connector_id: 1, publisher_roles: ['hosting'] };
   const onHosting = addMenuEntries(releaseAdd(hosting, 'Host'), hosting);
-  assert.deepEqual(onHosting.map((e) => e.label), ['Artist', 'Label', 'Show', 'Playlist'], owner);
+  assert.deepEqual(onHosting.map((e) => e.label), ['Artist', 'Label', 'Show', 'Playlist', 'Podcast'], owner);
   assert.deepEqual(onHosting[0].start, { role: 'artist', below_id: 5 }, owner);
   assert.deepEqual(onHosting[1].start, { role: 'label', below_id: 5 }, owner);
   const label = { ...hosting, id: 6, publisher_roles: ['label'], role_kind: { dot: 'label', label: 'Label' } };
   const onLabel = addMenuEntries(releaseAdd(label, 'Label'), label);
-  assert.deepEqual(onLabel.map((e) => e.label), ['Artist', 'Show', 'Playlist'], owner);
+  assert.deepEqual(onLabel.map((e) => e.label), ['Artist', 'Show', 'Playlist', 'Podcast'], owner);
   assert.deepEqual(onLabel[0].start, { role: 'artist', below_id: 6 }, owner);
 });
 
 test('the add menu of an artist page keeps Release and no publisher role actions', () => {
   const owner = 'ADR 0240 item 4: an artist page keeps the menu of Releases, and Release has the artist as its parent. Fix addMenuEntries.';
   const onArtist = addMenuEntries(releaseAdd(artistPage, 'Pixel Palace'), artistPage);
-  assert.deepEqual(onArtist.map((e) => e.label), ['Release', 'Show', 'Playlist'], owner);
+  assert.deepEqual(onArtist.map((e) => e.label), ['Release', 'Show', 'Playlist', 'Podcast'], owner);
   assert.deepEqual(onArtist[0].start, { author: 'Pixel Palace', publisher_id: 9 }, owner);
 });
 
@@ -71,7 +71,7 @@ test('no label of an add control has the word "feed" except "feed file"', () => 
   const owner = 'ADR 0261 item 6: a user action does not use the word "feed". Change the label in addfeeds.js or app.js.';
   const labels = [
     ...addMenuEntries(null).map((e) => e.label),
-    ...['album', 'publisher', 'show', 'playlist'].flatMap((t) => [makeFields(t).button, makeFields(t).busyLabel, makeFields(t).titleLabel]),
+    ...['album', 'publisher', 'show', 'playlist', 'podcast'].flatMap((t) => [makeFields(t).button, makeFields(t).busyLabel, makeFields(t).titleLabel]),
     ...['artist', 'label', 'hosting', undefined].map((r) => makeTitle('publisher', r)),
     makeTitle('show'), makeTitle('playlist'), makeTitle('album'), makeTitle('album', null, 'Pixel Palace'),
   ];
@@ -84,6 +84,9 @@ test('makeFields gives the fields of each type', () => {
   assert.deepEqual(makeFields('album'), { medium: 'music', titleLabel: 'Title', authorLabel: 'Artist name', role: false, button: 'Make the Release', busyLabel: 'Making the Release…' });
   assert.deepEqual(makeFields('publisher'), { medium: 'publisher', titleLabel: 'Name', authorLabel: null, role: true, button: 'Make the Page', busyLabel: 'Making the Page…' });
   assert.deepEqual(makeFields('show'), { medium: 'music', titleLabel: 'Show title', authorLabel: 'Artist name', role: false, button: 'Make the Show', busyLabel: 'Making the Show…' });
+  assert.equal(findLabel('podcast'), null);
+  assert.equal(makeTitle('podcast'), 'Make a new podcast');
+  assert.deepEqual(makeFields('podcast'), { medium: 'podcast', titleLabel: 'Podcast name', authorLabel: 'Author', role: false, button: 'Make the Podcast', busyLabel: 'Making the Podcast…' });
   assert.deepEqual(makeFields('playlist'), { medium: 'musicL', titleLabel: 'Playlist name', authorLabel: 'Author', role: false, button: 'Make the Playlist', busyLabel: 'Making the Playlist…' });
 });
 
@@ -109,7 +112,7 @@ test('a publisher form with a start role hides the Type menu (ADR 0243 item 15)'
 
 test('makeTypes leaves out album, and release fields have a kind menu', () => {
   const owner = 'ADR 0256 items 2, 6 and 12: keep Album out of Type and give the release fields and Kind values. Fix addfeeds.js and app.js.';
-  assert.deepEqual(makeTypes().map(([id]) => id), ['publisher', 'show', 'playlist'], owner);
+  assert.deepEqual(makeTypes().map(([id]) => id), ['publisher', 'show', 'playlist', 'podcast'], owner);
   for (const [id] of makeTypes()) assert.ok(makeFields(id).button, owner);
   assert.deepEqual(releaseKinds(), [['', 'From the tracks'], ['album', 'Album'], ['ep', 'EP'], ['single', 'Single']], owner);
   assert.deepEqual(makeFields('album'), { medium: 'music', titleLabel: 'Title', authorLabel: 'Artist name', role: false, button: 'Make the Release', busyLabel: 'Making the Release…' }, owner);

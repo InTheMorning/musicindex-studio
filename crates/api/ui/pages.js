@@ -27,7 +27,7 @@ const PAGES = {
     { id: 'feed', tier: 'setup', fields: release ? ['nostr', 'listing'] : ['listing'], rows: ['facts'] },
   ],
   podcast: () => [
-    { id: 'channel', tier: 'identity', fields: ['title', 'artwork', 'description', 'link'] },
+    { id: 'channel', tier: 'identity', fields: ['title', 'author', 'artwork', 'description', 'link', 'categories', 'show-type', 'explicit'] },
     { id: 'episodes', tier: 'content', editable: true },
     { id: 'feed', tier: 'setup', fields: ['listing'], rows: ['facts'] },
   ],

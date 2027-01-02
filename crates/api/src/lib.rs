@@ -463,6 +463,7 @@ fn workspace_router_with_shared(
             "/people/linked-page-changes",
             get(people::linked_page_changes).post(people::save_linked_page_changes),
         )
+        .route("/podcast-choices", get(routes::podcast_choices))
         .route("/roles", get(people::list_roles))
         .route("/roles/find", post(people::find_roles))
         .route("/people/export", get(people::export_people))

@@ -17,6 +17,7 @@ A change of a recipient or a person in many feeds includes the episodes of a pod
 2. Keep each `podcast:valueTimeSplit` unchanged.
 3. Name an entry of a podcast "episode" in each text of the change set.
 4. Measure a change of one recipient in the corpus feed with 162 episodes. Give the time for the plan and for the draft save.
+   Also measure the draft save after one title edit and the draft save after **Add an Episode** in the same feed. `prepare_episodes` and `match_episodes` run at each draft save. If a time is more than approximately 300 ms, report it with a recommendation before the commit.
 5. Update ADR 0377 item 60 and its check text, and `docs/user-guide/podcasts.md`.
 
 Constraint: No feed rule in the UI (ADR 0367).

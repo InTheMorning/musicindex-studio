@@ -27,6 +27,7 @@ export function addMenuEntries(release, head = null) {
     ...roleEntries,
     { id: 'show', label: t('addfeeds-show'), open: 'show', start: {} },
     { id: 'playlist', label: t('addfeeds-playlist'), open: 'playlist', start: {} },
+    { id: 'podcast', label: t('addfeeds-podcast'), open: 'podcast', start: {} },
   ];
 }
 
@@ -337,6 +338,7 @@ export function foundPages(pages, role) {
 
 // The job and title of the Music Index search for an add form.
 export function findLabel(type, role, isRelease = false) {
+  if (type === 'podcast') return null;
   if (isRelease || type === 'album') return { button: t('addfeeds-find-a-release-to-copy'), title: t('addfeeds-find-a-release-to-copy-2') };
   if (type === 'show') return { button: t('addfeeds-find-a-show-to-copy'), title: t('addfeeds-find-a-show-to-copy-2') };
   if (type === 'playlist') return { button: t('addfeeds-find-a-playlist-to-copy'), title: t('addfeeds-find-a-playlist-to-copy-2') };
@@ -351,6 +353,7 @@ export const makeTypes = () => [
   ['publisher', t('addfeeds-artist-or-label')],
   ['show', t('addfeeds-show')],
   ['playlist', t('addfeeds-playlist')],
+  ['podcast', t('addfeeds-podcast')],
 ];
 
 export const releaseKinds = () => [
@@ -375,6 +378,7 @@ const FIELDS = {
   publisher: { medium: 'publisher', get titleLabel() { return t('addfeeds-name'); }, authorLabel: null, role: true, get button() { return t('addfeeds-make-the-page'); }, get busyLabel() { return t('addfeeds-making-the-page'); } },
   show: { medium: 'music', get titleLabel() { return t('addfeeds-show-title'); }, get authorLabel() { return t('addfeeds-artist-name'); }, role: false, get button() { return t('addfeeds-make-the-show'); }, get busyLabel() { return t('addfeeds-making-the-show'); } },
   playlist: { medium: 'musicL', get titleLabel() { return t('addfeeds-playlist-name'); }, get authorLabel() { return t('addfeeds-author'); }, role: false, get button() { return t('addfeeds-make-the-playlist'); }, get busyLabel() { return t('addfeeds-making-the-playlist'); } },
+  podcast: { medium: 'podcast', get titleLabel() { return t('addfeeds-podcast-name'); }, get authorLabel() { return t('addfeeds-author'); }, role: false, get button() { return t('addfeeds-make-the-podcast'); }, get busyLabel() { return t('addfeeds-making-the-podcast'); } },
 };
 
 // The medium, the labels and the button of the form for one type. `role` is
@@ -447,6 +451,7 @@ export function makeTitle(type, role, parent, importMode = null) {
   if (type === 'publisher') return t('addfeeds-make-a-new-page', { role: role || 'none' });
   if (type === 'show') return t('addfeeds-make-a-new-show');
   if (type === 'playlist') return t('addfeeds-make-a-new-playlist');
+  if (type === 'podcast') return t('addfeeds-make-a-new-podcast');
   return parent ? t('addfeeds-new-release-for', { parent }) : t('addfeeds-new-release');
 }
 

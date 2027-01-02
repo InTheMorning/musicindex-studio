@@ -390,6 +390,11 @@ const RSS_IMAGE: Table = &[
     child("description", Ns::None, "description"),
 ];
 
+const CATEGORY: Table = &[
+    attr("text"),
+    object("subcategory", Ns::Itunes, "category", &[attr("text")]),
+];
+
 const OWNER: Table = &[
     child("name", Ns::Itunes, "name"),
     child("email", Ns::Itunes, "email"),
@@ -484,6 +489,8 @@ const FEED: Table = &[
     object("locked", Ns::Podcast, "locked", LOCKED),
     child("author", Ns::Itunes, "author"),
     child("explicit", Ns::Itunes, "explicit"),
+    list("categories", Ns::Itunes, "category", CATEGORY),
+    child("itunes_type", Ns::Itunes, "type"),
     object("owner", Ns::Itunes, "owner", OWNER),
     child("keywords", Ns::Itunes, "keywords"),
     child("image", Ns::Itunes, "image"),
@@ -891,6 +898,16 @@ pub fn put_back_place(source: &Feed, draft: &Feed, place: &str) -> Option<Feed> 
         _ => None,
     };
     set_json_at(&mut draft_value, &path, replacement)?;
+    if let ["categories", index, "text"] = path.as_slice() {
+        for suffix in ["subcategory", "subcategory/text"] {
+            if let Some((at, value)) =
+                put_back_value(source, draft, &format!("categories/{index}/{suffix}"))
+            {
+                set_json_at(&mut draft_value, &at.split('/').collect::<Vec<_>>(), value)?;
+                break;
+            }
+        }
+    }
     if let Some((key, value)) = computed {
         *path.last_mut()? = key;
         set_json_at(&mut draft_value, &path, value)?;
@@ -908,6 +925,13 @@ fn put_back_value(source: &Feed, draft: &Feed, place: &str) -> Option<(String, O
             return Some((place.to_owned(), change.old));
         }
         if matches!(change.op, ChangeOp::Added | ChangeOp::Removed) && !change.list_entry {
+            if let ["categories", index, "subcategory"] =
+                change.draft_at.split('/').collect::<Vec<_>>().as_slice()
+                && (place == change.draft_at
+                    || place == format!("categories/{index}/subcategory/text"))
+            {
+                return Some((change.draft_at, change.old));
+            }
             let key = place.strip_prefix(&format!("{}/", change.draft_at))?;
             let old = change.old.as_ref().and_then(Value::as_object);
             let new = change.new.as_ref().and_then(Value::as_object);
@@ -1355,10 +1379,10 @@ fn credit_group(list_key: &str, map: &Map<String, Value>) -> Option<String> {
         .then(|| string_at(map, "group").unwrap_or_default())
 }
 
-/// The entry label of a list entry: the role of a credit or the name of a
-/// recipient.
+/// The label of a list entry in Review.
 fn entry_label(list_key: &str, map: &Map<String, Value>) -> Option<String> {
     match list_key {
+        "categories" => string_at(map, "text"),
         "persons" => string_at(map, "role"),
         "recipients" => string_at(map, "name"),
         "remote_items" => string_at(map, "title").or_else(|| string_at(map, "feed_url")),
@@ -2783,6 +2807,7 @@ mod tests {
 <podcast:guid>g</podcast:guid><podcast:medium>music</podcast:medium>
 <podcast:locked owner="o">yes</podcast:locked>
 <itunes:author>a</itunes:author><itunes:explicit>false</itunes:explicit>
+<itunes:category text="Arts"><itunes:category text="Books"/></itunes:category><itunes:type>serial</itunes:type>
 <itunes:owner><itunes:name>n</itunes:name><itunes:email>e</itunes:email></itunes:owner>
 <itunes:keywords>k</itunes:keywords><itunes:image href="h"/>
 <itunes:new-feed-url>x</itunes:new-feed-url><itunes:block>no</itunes:block>

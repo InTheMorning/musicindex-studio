@@ -4886,6 +4886,9 @@ review-key-word =
         }
         [itunes_block] itunes:block tag
         [itunes_episode] itunes:episode tag
+        [categories] Categories
+        [subcategory] Subcategory
+        [itunes_type] Show type
         [itunes_episode_type] Episode type
         [itunes_season] itunes:season tag
         [keywords] Keywords
@@ -5001,6 +5004,9 @@ review-key-word-in-sentence =
         }
         [itunes_block] itunes:block tag
         [itunes_episode] itunes:episode tag
+        [categories] categories
+        [subcategory] subcategory
+        [itunes_type] show type
         [itunes_episode_type] episode type
         [itunes_season] itunes:season tag
         [keywords] keywords
@@ -5879,3 +5885,22 @@ confirms-replace-host-new = New file
 app-replacing-file-name = Studio is replacing { $name }.
 app-host-file-replaced = Studio replaced the file.
 app-host-file-replaced-write-feeds = Studio replaced the file. Use Review to write these feeds.
+
+addfeeds-podcast = Podcast
+addfeeds-podcast-name = Podcast name
+addfeeds-make-the-podcast = Make the Podcast
+addfeeds-making-the-podcast = Making the Podcast…
+addfeeds-make-a-new-podcast = Make a new podcast
+editor-categories = Categories
+editor-category = Category
+editor-subcategory = Subcategory
+editor-no-subcategory = No subcategory
+editor-select-a-category = Select a category
+editor-add-a-category = Add a Category
+editor-add-a-category-hint = Add a category for podcast directories.
+editor-show-type = Show type
+editor-no-episodes-yet = No episodes yet
+editor-podcast-choices-error = Studio could not load the category and show type choices.
+welcome-i-make-a-podcast = I make a podcast
+welcome-make-a-podcast-draft = Start with your podcast page. Your episodes go on it.
+podcast-value-from-feed = { $value } (from the feed)

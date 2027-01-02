@@ -21,12 +21,6 @@
     {
       "check": "axe",
       "rule": "label-content-name-mismatch",
-      "element": "div.field > div.sort.host-pick-wrap > button.button.host-pick",
-      "cause": "The file host picker button has an aria-label that does not start with its visible text. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "axe",
-      "rule": "label-content-name-mismatch",
       "element": "nav.sidebar > div.sidebar-scroll > button.outline-feed",
       "cause": "The feed row of the outline has an aria-label that does not hold its visible text. Found by the first walk of 2026-12-18."
     },

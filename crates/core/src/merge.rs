@@ -92,6 +92,29 @@ fn from_mine(mine: &Value, hosted: Option<&Value>) -> Value {
     )
 }
 
+// A category with the same unique name keeps its hosted element when its subcategory changes.
+fn category_keys(merged: &mut Value, hosted: &Value) {
+    let (Some(entries), Some(source)) = (merged.as_array_mut(), hosted.as_array()) else {
+        return;
+    };
+    let mut used: BTreeSet<_> = entries
+        .iter()
+        .filter_map(|entry| entry["key"].as_u64())
+        .collect();
+    for entry in entries {
+        if let (None, Some(name)) = (entry["key"].as_u64(), entry["text"].as_str()) {
+            let mut matches = source.iter().filter(|other| other["text"] == name);
+            if let Some(other) = matches.next()
+                && matches.next().is_none()
+                && let Some(key) = other["key"].as_u64()
+                && used.insert(key)
+            {
+                entry["key"] = Value::from(key);
+            }
+        }
+    }
+}
+
 // Keep the hosted episode sequence and add the episodes from the draft.
 fn episode_order(mine: Vec<String>, hosted: Vec<String>) -> Vec<String> {
     let hosted_guids: BTreeSet<_> = hosted.iter().collect();
@@ -179,7 +202,14 @@ impl Merger<'_> {
             if self.take_mine(b.as_ref(), field) {
                 match mine.get(key) {
                     Some(value) => {
-                        out.insert(key.clone(), from_mine(value, hosted.get(key)));
+                        let mut merged = from_mine(value, hosted.get(key));
+                        if key == "categories"
+                            && prefix.is_empty()
+                            && let Some(source) = hosted.get(key)
+                        {
+                            category_keys(&mut merged, source);
+                        }
+                        out.insert(key.clone(), merged);
                     }
                     None => {
                         out.remove(key);

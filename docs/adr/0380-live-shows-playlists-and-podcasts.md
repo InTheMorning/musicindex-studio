@@ -4,6 +4,7 @@
 - Date: 2026-12-23
 - Owner: operator
 - Accepted: 2026-12-23. The operator asked for a smaller set of current decisions. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes.
+- Changed by: [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) items 1 to 25, on 2027-01-01. Episodes have edit controls, and Studio makes a new podcast. Items 12, 14, 15, 17, 19 and 20 have the current text.
 - Supersedes: [ADR 0053](../archive/adr/0053-playlists-are-musicl-feeds-with-remote-items.md), Playlists.
 - Supersedes: [ADR 0161](../archive/adr/0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md), Live item checks.
 - Supersedes: [ADR 0162](../archive/adr/0162-studio-fills-and-checks-the-stream-of-a-live-show.md), Stream type and stream check.
@@ -36,19 +37,19 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 
 10. Studio recognizes `podcast:medium` `podcast` in uppercase or lowercase letters. The screen word is "Podcast". Musicindex ADR 0032 R-DOT-1 gives the rule for the type dot. Studio uses the dot of a feed with no role until musicindex gives the podcast type dot and word for the apps.
 11. Studio edits a podcast only on a file host that Studio can write. For a move to a writable host, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 1 to 4. For the read-only page and its text, see [ADR 0383](0383-catalog-and-overview.md) item 64.
-12. Each `<item>` of a podcast is an episode. Phase 1 preserves each episode. A read and a write with no edit keep its meaning and GUID. The collection keeps each episode GUID.
-13. Phase 1 keeps podcasts outside the release workflow. A podcast has no new link to an artist, label or publisher page. Studio preserves an existing `podcast:publisher`. A playlist picker excludes podcast episodes.
-14. The feed check applies the live item checks to a podcast. It gives no release findings. The file check of [ADR 0384](0384-library-and-file-operations.md) items 17 and 124 to 127 applies to episode files.
+12. Each `<item>` of a podcast is an episode. [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) gives the episode page, new episodes and removed episodes. A read and a write with no edit keep the meaning and the GUID of an episode. The collection keeps each episode GUID.
+13. Studio keeps podcasts outside the release workflow. A podcast has no new link to an artist, label or publisher page. Studio preserves an existing `podcast:publisher`. A playlist picker excludes podcast episodes.
+14. The feed check applies the live item checks to a podcast. It gives no release findings. [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) items 22 to 24 give the findings of an episode. The file check of [ADR 0384](0384-library-and-file-operations.md) items 17 and 124 to 127 applies to episode files.
 
-    Studio reads the status of the episode file. It does not read the file size or compare the HTTPS address. An episode has no file picker. Its missing file finding has no **Choose a File…** button. Phase 1 gives no other episode findings.
-15. The podcast page edits the channel title, description, artwork, website, payments and support links. Payments edit the channel value block. The page has the tab **Live Shows** and its own **Episodes** section. The section lists episode titles and dates with no edit controls in phase 1.
+    Studio reads the status of the episode file. It does not read the file size or compare the HTTPS address. A missing episode file has its picker and **Choose a File…**. See [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) items 22 and 23.
+15. The podcast page edits the channel title, description, artwork, website, payments and support links. Payments edit the channel value block. The page has the tab **Live Shows** and its own **Episodes** section. The section lists episode titles and dates, and each row opens its episode. [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) items 19 to 21 give the other channel fields.
 16. For "Podcasts" after "Other feeds" in the Catalog and after playlists on Overview, see [ADR 0383](0383-catalog-and-overview.md) items 32 to 34, 42, 43 and 148 to 150. "Other feeds" excludes podcasts.
-17. In phase 1, "Add feeds" cannot make a new podcast. Studio edits a podcast that it finds on a connected file host or that the user moves there.
+17. "Add feeds" makes a new podcast. See [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) items 17 and 18. Studio also edits a podcast that it finds on a connected file host or that the user moves there.
 18. "Type of this feed" has "Podcast (podcast)" as its fourth value. Code that selects a medium must include `podcast` or exclude it for a reason.
 
     For the "No tag" problem, Studio suggests "Podcast (podcast)" when two conditions apply. No item has a `podcast:valueTimeSplit`. The feed has no `podcast:remoteItem` with `medium="music"`. Studio ignores letter case in that attribute value. See [ADR 0388](0388-feed-check.md) items 58 and 59.
-19. The episode model and list permit subsequent edits. Phase 2 gives episodes chapters and art. Phase 3 gives value time splits that refer to indexed songs. Phase 4 adds new episodes with audio uploads. A subsequent decision can also permit publisher links.
-20. Phase 1 acceptance requires Studio to edit Homegrown Hits and Mutton, Mead & Music. The later set is The OnlyBoosts Social Hour, Bowl After Bowl and Plebchain Radio.
+19. Studio has no editor for chapters or value time splits. Each one needs its own decision. A subsequent decision can also permit publisher links. See the open points of [ADR 0389](0389-podcast-episodes-and-new-podcasts.md).
+20. The first acceptance requires Studio to edit Homegrown Hits and Mutton, Mead & Music. The later set is The OnlyBoosts Social Hour, Bowl After Bowl and Plebchain Radio.
 
 ### Live show fields and recordings
 
@@ -162,7 +163,6 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 - Let a grant set only Socket.IO. A connected app needs to set the two protocols.
 - Treat a podcast as `music` with episodes as tracks. The index and the release checks would treat it as an album.
 - Edit a podcast through a podcast hosting company's API. Studio uses a file host that it can write.
-- Design all podcast phases in one ADR. Each phase has its own decision.
 - Add alternate enclosures to unchanged live items. The writer preserves their bytes.
 - Ask HitIt to supply the alternate enclosure. The core already has the stream fields.
 
@@ -170,12 +170,11 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 
 - A later decision with drawings can add a list of other streams to Stream and a feed grant field for them.
 - A future app that sends its own stream needs a new ADR if it must go live before its stream answers.
-- Each of podcast phases 2 to 4 needs its own ADR. A subsequent phase addresses the gaps of the three podcasts in the later set. See items 19 and 20.
+- The editors for chapters and value time splits each need a decision. A subsequent phase addresses the gaps of the three podcasts in the later set. See items 19 and 20.
 - Admission of a new podcast with only live shows remains a Stophammer matter. Stophammer ADR 0114 section 3.6 gives the exception `MUSIC_PODCAST_ALLOW_GUIDS`.
 - Change a live show on each phase 1 podcast as an acceptance check. Each owner must supply a write path to the Apache host, for example SFTP. Report to the operator if an owner cannot supply one. See the [operator human checks](../runbooks/operator-human-checks.md).
 - On the server, check and start a show with a real HLS stream.
 - Examine the track count and its position in the release list. See [finding 229](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files), task 148.
-- Compare the missing episode file finding with the phase 1 limit. See the open point for task 351 in [ADR 0372](0372-artwork-and-file-fields.md).
 - The operator must check the text of an added live item in Review. See [finding 229](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files), task 151.
 
 ## How This Decision Is Checked

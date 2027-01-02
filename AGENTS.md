@@ -27,6 +27,8 @@ The work is in Phase 12 of the [phase plan](docs/plans/studio-v1-phase-plan.md),
 
 This part has an accepted decision and is not built: the new GUID for a feed whose GUID a different address holds ([ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md), tasks 360 and 361). It also needs a Stophammer route.
 
+The podcast parts of [ADR 0389](docs/adr/0389-podcast-episodes-and-new-podcasts.md) are in work, in tasks 383 to 386.
+
 [ADR 0336](docs/adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) is a proposal. Its items 15 and 19 to 21 are accepted.
 
 These documents give the open work:
@@ -185,7 +187,7 @@ Read the owners of an area before a change in it:
 | Search | [ADR 0374](docs/adr/0374-interface-components.md), [ADR 0373](docs/adr/0373-editor-pages-and-fields.md), [ADR 0381](docs/adr/0381-the-start-and-the-add-pages.md) |
 | Tracks, dates and audio facts | [ADR 0371](docs/adr/0371-tracks-audio-files-and-dates.md), [ADR 0374](docs/adr/0374-interface-components.md) |
 | Artwork, file drops and UI scale | [ADR 0372](docs/adr/0372-artwork-and-file-fields.md), [ADR 0374](docs/adr/0374-interface-components.md) |
-| Live shows and podcasts | [ADR 0380](docs/adr/0380-live-shows-playlists-and-podcasts.md) |
+| Live shows and podcasts | [ADR 0380](docs/adr/0380-live-shows-playlists-and-podcasts.md), [ADR 0389](docs/adr/0389-podcast-episodes-and-new-podcasts.md) |
 | Words and links to Music Index | [ADR 0374](docs/adr/0374-interface-components.md), [ADR 0381](docs/adr/0381-the-start-and-the-add-pages.md) |
 | Desktop app and its packages | [ADR 0385](docs/adr/0385-collections-and-account-transfer.md), [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) |
 | Release candidate and its notes | [ADR 0387](docs/adr/0387-process-packages-and-releases.md), [ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) |

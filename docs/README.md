@@ -39,6 +39,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0386: The Inbox And Link Requests](adr/0386-the-inbox-and-link-requests.md)
 - [ADR 0387: Process, Packages And Releases](adr/0387-process-packages-and-releases.md)
 - [ADR 0388: Feed Check](adr/0388-feed-check.md)
+- [ADR 0389: Podcast Episodes And New Podcasts](adr/0389-podcast-episodes-and-new-podcasts.md)
 
 ## Plans
 
@@ -71,6 +72,7 @@ The folder `docs/plans/` also keeps each answered research request.
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
 - [Studio v1 task 382: Replace a file on a file host](tasks/studio-v1-task-382-replace-a-file-on-a-file-host.md)
+- [Studio v1 task 383: Edit an existing episode](tasks/studio-v1-task-383-edit-an-existing-episode.md)
 
 The folder `docs/tasks/` also holds each built task that has an open check. The [operator human checks](runbooks/operator-human-checks.md) name them. A task with no open point has no file, and Git keeps its history.
 

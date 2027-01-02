@@ -78,9 +78,9 @@ export function imageFacts(width, height, mediaType) {
 // or `track`. A feed gives `Cover` or `No cover`. A track gives `Own image`
 // or `Uses the release cover` (ADR 0274). Other images of `subject.images`
 // follow, as a count.
-export function artworkSummary(subject, kind) {
+export function artworkSummary(subject, kind, itemKind = 'track') {
   let first;
-  if (kind === 'track') first = subject.image ? t('artwork-own-image') : t('artwork-uses-the-release-cover');
+  if (kind === 'track') first = subject.image ? t('artwork-own-image') : t('artwork-uses-the-release-cover', { kind: itemKind });
   else first = coverOf(subject) ? t('artwork-cover') : t('artwork-no-cover');
   const count = (subject.images || []).length;
   if (count === 0) return first;

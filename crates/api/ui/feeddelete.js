@@ -4,6 +4,7 @@
 // The goals of the choice sheet (ADR 0300 items 1 to 3). `action` is the
 // stable key of a row, so the sheet does not compare titles.
 import { clockTime } from './datetime.js';
+import { isPodcast } from './shell.js';
 import { t, tNodes } from './text.js';
 
 const DELETE_CHOICES = [
@@ -94,7 +95,7 @@ export function retireBlockShown(state) {
 export function deletedNotice(feed) {
   if (feed?.host_deleted !== true) return null;
   return {
-    text: t('feeddelete-the-feed-file-of-this'),
+    text: t('feeddelete-the-feed-file-of-this', { source: isPodcast(feed) ? 'podcast' : 'release' }),
     actions: ['restore'],
   };
 }

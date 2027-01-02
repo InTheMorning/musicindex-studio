@@ -2,7 +2,7 @@
 // each track. The editor does not change a value time split.
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
 import { TextField, set, setAt, withCids, startOpen, openOnce, useSheet } from './editor.js';
-import { CONFIRMS } from './confirms.js';
+import { songPaymentCount, CONFIRMS } from './confirms.js';
 import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, customKeyHint, percentages, feeLine, isFee, shares, shareParts, partDetail, splitOrder, recipientFields, recipientFromFields, setPercent, startSplits, copyRecipientNote } from './recipients.js';
 import { recipientPickRows, recipientChoices, recipientIdentity, personKeys, memberText, addRecipientsLabel, trackHeading, recipientAddressMenu } from './people.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, SearchResults, TakenTag, useFieldList } from './pickers.js';
@@ -606,7 +606,7 @@ function Payments({ id, blocks, onChange, openAdd = false, onAddOpened, onEmptyC
 // disclosure group (ADR 0029 item 9). `editor.js` puts this behind the Value
 // routes link row. A publisher feed has no tracks, so it shows no track hint
 // (ADR 0075).
-export function AlbumPayments({ model, update, openAdd = false, onAddOpened, wrongAddresses }) {
+export function AlbumPayments({ model, update, openAdd = false, onAddOpened, wrongAddresses, kind = 'track' }) {
   const [adding, setAdding] = useState(false);
   const temporary = useState(() => withCids([BLANK_BLOCK]))[0];
   const onChange = (values) => update((m) => set(m, 'values', values));
@@ -619,7 +619,7 @@ export function AlbumPayments({ model, update, openAdd = false, onAddOpened, wro
     <div class="section-head"><h2>${t('values-payments')}</h2>
       ${model.values.length > 0 && html`<${ShareStack} recipients=${model.values[0].recipients} />`}</div>
     <div class="group">
-      ${model.items.length > 0 && html`<p class="hint">${t('values-these-recipients-get-the-payments')}</p>`}
+      ${model.items.length > 0 && html`<p class="hint">${t('values-these-recipients-get-the-payments', { kind })}</p>`}
       ${showTemporary
         ? html`<${Payments} id="ch-pay" blocks=${temporary} onChange=${saveTemporary} openAdd=${openAdd || adding} onAddOpened=${onAddOpened} onEmptyClose=${() => setAdding(false)} wrongAddresses=${wrongAddresses} />`
         : model.values.length === 0
@@ -635,7 +635,7 @@ export function AlbumPayments({ model, update, openAdd = false, onAddOpened, wro
 // disclosure group (ADR 0029 item 9). They replace the album recipients for
 // that track.
 // `noun` names the item in the texts: "track", or "show" for a live item.
-export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track', heading = html`<h2>${t('values-payments')}</h2>` }) {
+export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track', source = 'release', heading = html`<h2>${t('values-payments')}</h2>` }) {
   const blocks = item.values;
   const [adding, setAdding] = useState(false);
   const temporary = useState(() => withCids([BLANK_BLOCK]))[0];
@@ -646,7 +646,8 @@ export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track',
   };
   const saveTemporary = (values) => { setAdding(false); onChange(values); };
   const useAlbum = async () => {
-    if (await askConfirm(CONFIRMS.removeRecipients(noun))) onChange([]);
+    const count = songPaymentCount(blocks);
+    if (await askConfirm(CONFIRMS.removeRecipients(noun, count, source))) onChange([]);
   };
   return html`<section class="page-section">
     <div class="section-head">${heading}
@@ -655,11 +656,11 @@ export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track',
       ${blocks.length === 0 && adding
         ? html`<${Payments} id=${`${id}-pay`} blocks=${temporary} onChange=${saveTemporary} openAdd=${true} onEmptyClose=${() => setAdding(false)} />`
         : blocks.length === 0
-        ? html`<p class="hint">${t('values-uses-the-release-recipients', { kind: noun })}</p>
+        ? html`<p class="hint">${t('values-uses-the-release-recipients', { kind: noun, source })}</p>
           <div class="actions"><button class="button" type="button" onClick=${copy}>
-            ${noun === 'show' ? t('values-give-this-show-its-own') : t('values-give-this-track-its-own')}</button></div>`
-        : html`<div class="actions"><button class="button" type="button" onClick=${useAlbum}>${t('values-use-the-release-recipients')}</button></div>
-          <p class="hint">${t('values-replace-the-release-recipients', { kind: noun })}</p>
+            ${t('values-give-this-track-its-own', { kind: noun })}</button></div>`
+        : html`<div class="actions"><button class="button" type="button" onClick=${useAlbum}>${t('values-use-the-release-recipients', { source })}</button></div>
+          <p class="hint">${t('values-replace-the-release-recipients', { kind: noun, source })}</p>
           <${Payments} id=${`${id}-pay`} blocks=${blocks} onChange=${onChange} />`}
     </div>
   </section>`;

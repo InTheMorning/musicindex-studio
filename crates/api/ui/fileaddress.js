@@ -1,10 +1,57 @@
 // The core supplies the file facts (ADR 0352 and ADR 0065).
 import { t } from './text.js';
+import { plainAddress } from './media.js';
+import { indexedPath } from './changemark.js';
+import { pathWithCids } from './people.js';
 
 export function missingFileFinding(findings = [], field, entry, url) {
   return findings.find((finding) => finding.kind === 'missing_file'
     && finding.field === field && (finding.entry ?? null) === (entry ?? null)
-    && finding.url === url) || null;
+    && sameAddress(finding.url, url)) || null;
+}
+
+const sameAddress = (left, right) => typeof left === 'string' && plainAddress(left) === plainAddress(right);
+
+// A field path from the server uses the saved key of each list entry.
+function fileFindingPath(model, finding) {
+  if (!finding.field) return null;
+  let value = model;
+  const path = [];
+  for (const part of finding.field.split('/')) {
+    const key = Array.isArray(value) ? value.findIndex((entry) => entry.key === Number(part)) : part;
+    path.push(key);
+    value = value?.[key];
+  }
+  return sameAddress(finding.url, value) ? path : null;
+}
+
+export function filePickerField(model, finding) {
+  const path = fileFindingPath(model, finding);
+  return path && pathWithCids(path.join('/'), model);
+}
+
+export function filePickerPath(model, finding, clientField) {
+  const indexed = clientField && indexedPath(clientField, model);
+  if (!indexed) return null;
+  const path = indexed.split('/');
+  const address = path.reduce((entry, key) => entry?.[key], model);
+  return sameAddress(finding.url, address) ? path : null;
+}
+
+export function filePickerMatch(model, finding, clientField, field, subject) {
+  const path = filePickerPath(model, finding, clientField);
+  if (!path) return null;
+  const [list, index] = path;
+  const owner = list === 'items' ? model.items[index]
+    : list === 'live_items' ? model.live_items[index]?.item : model;
+  const direct = finding.place === field;
+  const fallback = (field === 'cover' && owner === model && ['artwork', 'cover'].includes(finding.place) && list !== 'image')
+    || (field === 'live-image' && list === 'live_items' && owner === subject && ['artwork', 'lyrics'].includes(finding.place));
+  if (fallback) return { direct: false, path };
+  if (!direct) return null;
+  const parent = path.slice(0, -1).reduce((entry, key) => entry?.[key], model);
+  const expected = field === 'track-audio' ? subject.enclosure : subject;
+  return parent === expected ? { direct, path } : null;
 }
 
 export function addressLine({ old, new: next, facts, moved = false }) {

@@ -108,6 +108,10 @@ export function copyServerFields(local, saved, found, sent = null) {
         episode: from.episode,
         itunes_episode: from.itunes_episode,
       };
+      if (before && item.pub_date_time === before.pub_date_time && item.pub_date === before.pub_date) {
+        next.pub_date_time = from.pub_date_time;
+        next.pub_date = from.pub_date;
+      }
       if (before && local.op3 === sent.op3 && item.enclosure && from.enclosure && url(before) === url(item)) {
         next.enclosure = { ...item.enclosure, url: from.enclosure.url };
       }

@@ -49,22 +49,20 @@ export const TRACK_FILES_ACCEPT = ['audio/*', 'image/*', ...dotted('audio'), ...
 const WRONG_KIND_TEXT = {
   get image() { return t('picker-select-an-image-file'); },
   get audio() { return t('picker-select-an-audio-file'); },
-  get lyrics() { return t('picker-select-a-lyrics-file'); },
 };
 
 // The reason that a host file cannot be selected (ADR 0062 item 9).
 export const noAddressText = () => t('picker-this-file-has-no-public');
 
-const SOURCE_RELEASE = { id: 'release', get label() { return t('picker-this-release'); } };
 const SOURCE_COMPUTER = { id: 'computer', get label() { return t('picker-this-computer'); } };
 
 // The three sources of the sheet, in the sequence of ADR 0062 item 2. The
 // source "Hosts" has one entry for each connector. The source "This
 // computer" has the accept list of the kind.
-export function sources(field, connectors) {
+export function sources(field, connectors, source = 'release') {
   const kind = fieldKind(field);
   return [
-    SOURCE_RELEASE,
+    { id: 'release', label: t('picker-this-release', { source }) },
     {
       id: 'hosts',
       label: t('picker-file-hosts'),
@@ -162,7 +160,8 @@ export function acceptsFile(field, facts) {
 }
 
 // The text of an upload that `acceptsFile` refused.
-export function wrongKindText(field) {
+export function wrongKindText(field, kind = 'track') {
+  if (fieldKind(field) === 'lyrics') return t('picker-select-a-lyrics-file', { kind });
   return WRONG_KIND_TEXT[fieldKind(field)] || t('picker-select-a-file-of-the');
 }
 
@@ -170,12 +169,12 @@ export function wrongKindText(field) {
 // of the field gives `{ action: 'upload', file }`. Two files or more give
 // `{ action: 'error', code: 'too_many', text }`. A file of a different kind
 // gives the code `wrong_kind`. A drop with no file gives `{ action: 'none' }`.
-export function dropResult(field, files) {
+export function dropResult(field, files, kind) {
   if (!files || files.length === 0) return { action: 'none' };
   if (files.length > 1) return { action: 'error', code: 'too_many', text: t('picker-drop-one-file-only') };
   const [file] = files;
   if (kindOfFile(file) !== fieldKind(field)) {
-    return { action: 'error', code: 'wrong_kind', text: wrongKindText(field) };
+    return { action: 'error', code: 'wrong_kind', text: wrongKindText(field, kind) };
   }
   return { action: 'upload', file };
 }

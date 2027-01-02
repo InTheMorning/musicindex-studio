@@ -734,8 +734,11 @@ fn workspace_router_with_shared(
         )
         .route(
             "/feeds/{id}/draft",
-            get(routes::get_draft)
-                .put(routes::put_draft)
+            put(routes::put_draft)
+                .layer(DefaultBodyLimit::max(
+                    2 * studio_core::discover::MAX_FEED_BYTES,
+                ))
+                .get(routes::get_draft)
                 .delete(routes::delete_draft),
         )
         .route(

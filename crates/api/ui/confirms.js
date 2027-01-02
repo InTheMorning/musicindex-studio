@@ -78,13 +78,13 @@ export const CONFIRMS = {
     t('confirms-replace-the-draft-with-this'),
     t('confirms-studio-deletes-each-change-in'),
     t('confirms-replace-the-draft')),
-  removeTrackCredits: () => destructive(
-    t('confirms-remove-the-credits-of-this'),
-    t('confirms-the-track-then-uses-the'),
+  removeTrackCredits: (kind = 'track') => destructive(
+    t('confirms-remove-the-credits-of-this', { kind }),
+    t('confirms-the-track-then-uses-the', { kind }),
     t('confirms-remove-the-credits')),
-  removeTrackFundings: () => destructive(
-    t('confirms-remove-the-support-links-of'),
-    t('confirms-the-track-then-uses-the-support'),
+  removeTrackFundings: (kind = 'track') => destructive(
+    t('confirms-remove-the-support-links-of', { kind }),
+    t('confirms-the-track-then-uses-the-support', { kind }),
     t('confirms-remove-the-support-links')),
   removeFeedGrant: (name) => destructive(
     t('confirms-remove-the-grant-of', { name }),
@@ -120,9 +120,12 @@ export const CONFIRMS = {
     role: 'destructive',
     cancel: t('confirms-keep-editing'),
   }),
-  removeRecipients: (noun) => destructive(
+  removeRecipients: (noun, count = 0, source = 'release') => destructive(
     t('confirms-remove-the-recipients-of-this', { kind: noun }),
-    t('confirms-then-uses-the-recipients-of', { kind: noun }),
+    [
+      t('confirms-then-uses-the-recipients-of', { kind: noun, source }),
+      count > 0 && t('confirms-remove-song-payments', { count }),
+    ].filter(Boolean).join(' '),
     t('confirms-remove-the-recipients')),
   takeNewFile: () => destructive(
     t('confirms-take-the-new-file-and'),
@@ -150,6 +153,10 @@ export const CONFIRMS = {
 // when the user forgets it, so no confirmation is necessary (ADR 0287 item
 // 95). A row with no file answers false, and the user gets the question.
 export const fileHasSource = (file) => Boolean(file && (file.copies.length > 0 || file.source_url));
+
+export function songPaymentCount(blocks) {
+  return blocks.reduce((count, block) => count + (block.time_splits?.length || 0), 0);
+}
 
 // The buttons of a confirmation sheet, left to right (ADR 0193 items 5 and
 // 6). A destructive action is first. The cancel button gets the first focus.

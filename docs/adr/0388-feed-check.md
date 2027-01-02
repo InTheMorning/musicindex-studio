@@ -324,7 +324,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 ### Podcast Episode Files
 
-87. The check reads the status of a podcast episode file. It skips the enclosure size check. It also skips the check for the same file at its HTTP and HTTPS addresses. A missing file can give `missing_file`. In phase 1, the episode has no file picker or **Choose a File…** button. See Open Points.
+87. The check reads the status of a podcast episode file. It skips the enclosure size check. It also skips the check for the same file at its HTTP and HTTPS addresses. A missing episode audio file gives `missing_file`, the file picker, and **Choose a File…**. See [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) items 22 to 24.
 
 ### References In Code
 
@@ -340,7 +340,6 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 - In the AppImage, repair a real feed from "Feed Check". Confirm that Review shows the repair and the write puts it on a real file host. The local release build check passed. [Local human test findings](../reviews/2026-11-11-local-human-test-findings.md)
 - In the AppImage, check what Music Index holds for a real feed. For a copy that pays other people, confirm that **Copy the Report** puts the report on the clipboard. The earlier check found no such copy on an operator feed. [Human check walk, step 6](../reviews/2026-11-14-human-check-walk.md) and [rc.22 findings, step 11](../reviews/2026-11-13-rc22-human-test-findings.md)
 - The operator can change the recommended display of the release list after a delete. [UI finding 229, task 279](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files)
-- Check the phase 1 limit on the picker and **Choose a File…** for a missing podcast episode file. See [ADR 0372](0372-artwork-and-file-fields.md) item 20 and its open points. [UI finding 229, task 351](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files)
 
 ## How This Decision Is Checked
 

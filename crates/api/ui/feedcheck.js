@@ -5,7 +5,8 @@
 
 import { grantActive } from './live.js';
 import { writablePages } from './movepages.js';
-import { isRelease } from './shell.js';
+import { isRelease, itemFieldTarget, trackIndexOf } from './shell.js';
+import { filePickerField } from './fileaddress.js';
 import { t } from './text.js';
 
 // The text of a page with no finding (item 21).
@@ -54,7 +55,6 @@ const REPAIRS = {
   get use_the_https_address() { return t('feedcheck-use-the-https-address'); },
   get add_https() { return t('feedcheck-add-https'); },
   get read_the_size() { return t('feedcheck-read-the-size'); },
-  get open_the_track() { return t('feedcheck-open-the-track'); },
   get select_a_language() { return t('feedcheck-select-a-language'); },
   get link_a_page() { return t('feedcheck-link-a-page'); },
   get make_it_the_artist_link() { return t('feedcheck-make-it-the-artist-link'); },
@@ -396,7 +396,8 @@ export function wrongAddressSet(check) {
 }
 
 // The button label of a repair, or null.
-export function repairLabel(repair) {
+export function repairLabel(repair, kind = 'track') {
+  if (repair === 'open_the_track') return t('feedcheck-open-the-track', { kind });
   return REPAIRS[repair] || null;
 }
 
@@ -410,11 +411,29 @@ export function findingKey(finding) {
   return [finding.kind, finding.entry ?? '', finding.url ?? '', finding.field ?? ''].join('|');
 }
 
+export function findingTarget(model, finding, action) {
+  if (!model) return null;
+  const itemPath = /^(items|live_items)\//.test(finding.field || '');
+  const item = itemFieldTarget(model, finding.field, finding.entry);
+  if (action === 'open-track') {
+    if (item) return { page: item.page, track: item.track };
+    return !finding.field && finding.entry ? { page: 'track', track: finding.entry } : null;
+  }
+  if (action !== 'choose-file' || (itemPath && !item)) return null;
+  const clientField = filePickerField(model, finding);
+  if (!clientField) return null;
+  if (item?.page === 'live') return { page: 'live', track: item.track, clientField };
+  if (['cover', 'track-image', 'artwork'].includes(finding.place)) {
+    return { artwork: item ? { kind: 'track', key: item.track } : { kind: 'feed' }, clientField };
+  }
+  return item ? { page: 'track', track: item.track, tab: finding.place === 'lyrics' ? 'lyrics' : 'track', clientField } : null;
+}
+
 // The rows of the findings. A row has no button when the feed is read-only
 // (the core then gives no repair), when the finding has no repair, or when
 // **Open the Track** has no track to open. `action` tells the page what the
 // button does. `body` is what the repair route needs, without the revision.
-export function checkRows(check, { release = false } = {}) {
+export function checkRows(check, { release = false, kind = 'track' } = {}) {
   if (!check || !Array.isArray(check.findings)) return [];
   return check.findings.filter((finding) => !release || !RELEASE_KINDS.includes(finding.kind)).map((finding, index) => ({ finding, index })).sort((a, b) => {
     const rank = { stop: 0, warning: 1, notice: 2, question: 3 };
@@ -442,12 +461,12 @@ export function checkRows(check, { release = false } = {}) {
       ? putBackLabel(finding.known_short)
       : dateRepair === 'use_the_guid_of' && finding.target_title
       ? t('feedcheck-use-the-guid-of', { title: finding.target_title })
-      : repairLabel(dateRepair);
+      : repairLabel(dateRepair, kind);
     const action = label ? ACTIONS[dateRepair] : null;
-    const usable = action && !(action === 'open-track' && !finding.entry);
+    const usable = action && !(action === 'open-track' && !finding.entry && !finding.field);
     const secondLabel = finding.second_repair === 'put_back_guid'
       ? putBackLabel(finding.known_short)
-      : repairLabel(finding.second_repair);
+      : repairLabel(finding.second_repair, kind);
     return {
       finding,
       key: findingKey(finding),
@@ -479,7 +498,8 @@ export const durationReadText = (result) => [
 // Give the row for duration findings and its read result (ADR 0290 items 1 and 4).
 export function durationRow(answer, result = null, feed = null) {
   if (feed && !isRelease(feed)) return null;
-  const entries = (answer?.findings || []).filter((finding) => finding.kind === 'no_duration').map((finding) => finding.entry);
+  const entries = (answer?.findings || []).filter((finding) => finding.kind === 'no_duration')
+    .map(({ field, entry }) => ({ field: field ?? null, entry }));
   if (!entries.length) return null;
   const count = entries.length;
   return {
@@ -492,26 +512,33 @@ export function durationRow(answer, result = null, feed = null) {
 
 // The grouped row for missing track dates (ADR 0304 item 7). The core gives
 // the release date and the tracks that need it.
-export function pubDateRow(answer) {
+export function pubDateRow(answer, kind = 'track') {
   const findings = (answer?.findings || []).filter((finding) => finding.kind === 'no_pub_date');
   if (!findings.length) return null;
   const count = findings.length;
   const releaseDate = !answer.read_only && answer.release_date;
   return {
-    title: t('feedcheck-tracks-have-no-date', { count }),
+    title: t('feedcheck-tracks-have-no-date', { count, kind }),
     button: releaseDate ? REPAIRS.use_the_release_date : null,
     action: releaseDate ? 'repair' : null,
-    body: releaseDate ? { kind: 'no_pub_date', entry: findings[0].entry ?? null, repair: 'use_the_release_date' } : null,
+    body: releaseDate ? { kind: 'no_pub_date', entry: findings[0].entry ?? null, ...(findings[0].field ? { field: findings[0].field } : {}), repair: 'use_the_release_date' } : null,
   };
 }
 
-// Put file durations into the matching draft items (ADR 0290 item 3).
+export function durationItems(model, entries) {
+  return entries.map(({ field, entry }) => {
+    const target = findingTarget(model, { field, entry }, 'open-track');
+    return target?.page === 'track' ? model.items[trackIndexOf(model.items, target.track)] : null;
+  });
+}
+
+// Put file durations into the draft items by client ID (ADR 0290 item 3).
 export function withDurations(model, seconds) {
   const values = seconds instanceof Map ? seconds : new Map(Object.entries(seconds || {}));
   return {
     ...model,
-    items: (model.items || []).map((item) => values.has(item.guid)
-      ? { ...item, duration_seconds: values.get(item.guid) }
+    items: (model.items || []).map((item) => values.has(String(item._cid))
+      ? { ...item, duration_seconds: values.get(String(item._cid)) }
       : item),
   };
 }

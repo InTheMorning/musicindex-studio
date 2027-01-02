@@ -28,7 +28,7 @@ const PAGES = {
   ],
   podcast: () => [
     { id: 'channel', tier: 'identity', fields: ['title', 'artwork', 'description', 'link'] },
-    { id: 'episodes', tier: 'content', editable: false },
+    { id: 'episodes', tier: 'content', editable: true },
     { id: 'feed', tier: 'setup', fields: ['listing'], rows: ['facts'] },
   ],
   publisher: () => [
@@ -59,10 +59,10 @@ const PAGES = {
     { id: 'payments', tier: 'content' },
     { id: 'fundings', tier: 'details' },
   ],
-  track: () => [
+  track: ({ kind = 'track' }) => [
     // Track details come before its files (ADR 0313 items 6 to 8).
     { id: 'track', tier: 'identity', tab: 'track', groups: [
-      { id: 'track', heading: t('pages-this-track'), fields: ['title', 'artwork', 'description', 'pub_date', 'explicit'] },
+      { id: 'track', heading: t('pages-this-track', { kind }), fields: ['title', 'artwork', 'description', 'pub_date', 'explicit'] },
       { id: 'files', heading: t('pages-files'), fields: ['audio', 'alternates'] },
     ] },
     { id: 'credits', tier: 'details', tab: 'credits' },
@@ -132,9 +132,9 @@ export function settingsTabs(options = {}) {
 }
 
 // The track tabs follow the sequence of pageSequence('track') (ADR 0281 item 1).
-export function trackTabs() {
+export function trackTabs({ kind = 'track' } = {}) {
   return sectionTabs('track', ['track', 'credits', 'lyrics', 'payments', 'more'],
-    { track: t('pages-track'), credits: t('pages-credits'), lyrics: t('pages-lyrics'), payments: t('pages-payments'), more: t('pages-more') });
+    { track: t('pages-track', { kind }), credits: t('pages-credits'), lyrics: t('pages-lyrics', { kind }), payments: t('pages-payments'), more: t('pages-more') });
 }
 
 const TRACK_TAB_FIELDS = {

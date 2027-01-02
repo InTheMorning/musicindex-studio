@@ -165,7 +165,7 @@ Studio edits the tracks of a release and the audio files that they use. A track 
 
 64. For each track, a missing item `pubDate` gives the Notice `no_pub_date` with the title "{track} has no date". The reason is "Each app shows a different date, and the sequence of the tracks can change." The missing date is outside the optional-element exception. See [ADR 0388](0388-feed-check.md) items 4, 5 and 11.
 
-    In phase 1, a podcast episode gets neither `no_pub_date` nor `date_not_read`. The core examines the channel `pubDate` and `lastBuildDate` of a podcast. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 14.
+    A podcast episode gets `no_pub_date` and `date_not_read` with the same individual repairs as a track. See [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) item 22.
 65. The sheet puts one row above these findings. It says "{n} tracks have no date" or "1 track has no date". When the core gives a release date, the row has **Use the Release Date**. With no release date, the group row has no button. Each finding keeps its own row with **Open the Track**.
 
     The sheet shows the buttons of items 65 to 68 only for writable feeds. See [ADR 0388](0388-feed-check.md) items 22 and 33.

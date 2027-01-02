@@ -207,6 +207,83 @@ async fn date_findings_offer_and_apply_release_date_and_channel_date_repairs() {
 }
 
 #[tokio::test]
+async fn correcting_an_item_date_without_a_guid_keeps_the_channel_date_bytes() {
+    let channel = "<pubDate>Fri, 30 Oct 2026 20:00:00 GMT</pubDate>";
+    let unreadable = "<pubDate>Sat, 26 Sep 2026 4:20:00 GMT</pubDate>";
+    let corrected = "<pubDate>Sat, 26 Sep 2026 04:20:00 GMT</pubDate>";
+    for (medium, tag, field) in [
+        ("music", "item", "items/2/pub_date"),
+        ("podcast", "item", "items/2/pub_date"),
+        ("podcast", "podcast:liveItem", "live_items/0/item/pub_date"),
+    ] {
+        let xml = feed_xml(channel)
+            .replace(
+                ">music</podcast:medium>",
+                &format!(">{medium}</podcast:medium>"),
+            )
+            .replace(
+                "</channel>",
+                &format!("<{tag}><title>No GUID</title>{unreadable}</{tag}></channel>"),
+            );
+        let (app, id) = app_with_scripted_index(
+            ScriptedReader::empty(),
+            ScriptedFileReads::empty(),
+            "http://127.0.0.1:9",
+            &xml,
+        )
+        .await;
+        let path = format!("/api/v1/feeds/{id}/check");
+        let (status, check) = call(&app, "GET", &path, None).await;
+        assert_eq!(status, StatusCode::OK, "{check}");
+        let date = finding(&check, "date_not_read", None);
+        assert_eq!(date["field"], field, "{tag} in {medium}");
+        assert_eq!(date["repair"], "correct_the_date");
+        let before = draft_xml_of(&app, id);
+        let mut body = json!({
+            "kind": "date_not_read", "repair": "correct_the_date", "revision": check["revision"],
+        });
+        let repair = format!("{path}/repair");
+        let (status, _) = call(&app, "POST", &repair, Some(body.clone())).await;
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert_eq!(draft_xml_of(&app, id), before);
+        body["field"] = json!(field);
+        let (status, result) = call(&app, "POST", &repair, Some(body)).await;
+        assert_eq!(status, StatusCode::OK, "{result}");
+        assert!(before.contains(channel));
+        assert_eq!(
+            draft_xml_of(&app, id),
+            before.replace(unreadable, corrected)
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_podcast_draft_accepts_a_model_larger_than_two_mib() {
+    let xml = feed_xml("").replace(">music</podcast:medium>", ">podcast</podcast:medium>");
+    let (app, id) = app_with_scripted_index(
+        ScriptedReader::empty(),
+        ScriptedFileReads::empty(),
+        "http://127.0.0.1:9",
+        &xml,
+    )
+    .await;
+    let path = format!("/api/v1/feeds/{id}/draft");
+    let (status, draft) = call(&app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::OK);
+    let mut model = draft["model"].clone();
+    let description = "a".repeat(2 * 1024 * 1024);
+    model["items"][0]["description"] = json!(&description);
+    let body = json!({ "revision": draft["revision"], "model": model });
+    assert!(serde_json::to_vec(&body).unwrap().len() > 2 * 1024 * 1024);
+    let (status, saved) = call(&app, "PUT", &path, Some(body)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        saved["model"]["items"][0]["description"].as_str(),
+        Some(description.as_str())
+    );
+}
+
+#[tokio::test]
 async fn page_refusal_is_in_the_diff_and_blocks_release_and_playlist_writes() {
     for (xml, code, message) in [
         (

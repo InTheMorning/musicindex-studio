@@ -9572,7 +9572,7 @@ pub(crate) async fn set_library_folder(
     blocking(shared, move |w| {
         let feed_id = FeedId(id);
         if w.collection.asset_rules().is_some() && !w.holds_assets() {
-            return Err(ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "assets_unavailable", "This server holds no library, so the release has no library folder."));
+            return Err(ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "assets_unavailable", text::message("error-assets-no-library-folder", &[])));
         }
         let library = w.library()?;
         let relative_path = std::path::Path::new(&body.path)

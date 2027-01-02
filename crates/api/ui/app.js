@@ -3,7 +3,7 @@ import { DownloadNotice, SaveNotice } from './savenoticeview.js';
 import { addressAfterBlur } from './address.js';
 import { missingRequired, requiredError } from './required.js';
 import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } from './vendor/htm-preact-standalone.module.js';
-import { requestFilePicker, releaseChecklist, feedCheckRow, narrowFeedCheckLine, narrowReleaseChecklistLine, repairAddresses, OPEN_ACTIONS } from './feedcheck.js';
+import { requestFilePicker, findingTarget, releaseChecklist, feedCheckRow, narrowFeedCheckLine, narrowReleaseChecklistLine, repairAddresses, OPEN_ACTIONS } from './feedcheck.js';
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { uiScales, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
@@ -69,7 +69,7 @@ import {
   importFacts, importOpenView, importErrorText, importSelectText, importHint, desktopImportHint,
 } from './move.js';
 import {
-  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, isPersonFeed, noFileNotice, trackKey, isTrack,
+  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, isPersonFeed, noFileNotice, trackIndexOf,
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, artistMenuItems, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushView, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, tabEdgeFades, narrowHeadText, hasRole, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder, readAgainClass, discoveredHostView } from './shell.js';
@@ -768,7 +768,7 @@ export function DateTimeField({ id, label, value, onChange, required = false, ma
     <span class="hint" id=${zone}>${hint}</span>
     ${note && html`<span class="hint">${note}</span>`}
     <div class="datetime-actions">
-      ${!required && html`<button class="button" type="button" disabled=${!value} onClick=${() => onChange(null)}>${t('app-clear')}</button>`}
+      ${!required && html`<button class="button" type="button" disabled=${!value && sourceText == null} onClick=${() => onChange(null)}>${t('app-clear')}</button>`}
       ${releaseDate && html`<button class="button" type="button" onClick=${() => onChange(releaseDate)}>${t('app-use-the-release-date')}</button>`}
       <button class="button" type="button" onClick=${() => onChange(localInputToIso(nowInput(new Date())))}>${t('app-now')}</button>
     </div>
@@ -784,6 +784,14 @@ export function DateTimeField({ id, label, value, onChange, required = false, ma
 export function DurationField({ id, value, onChange, sourceText = null, label = t('app-duration'), changed = false }) {
   const [typed, setTyped] = useState(null);
   const [error, setError] = useState(null);
+  useEffect(() => {
+    if (typed === null) return;
+    const seconds = typed.trim() === '' ? null : readDuration(typed);
+    if (error || seconds !== value) {
+      setTyped(null);
+      setError(null);
+    }
+  }, [value]);
   let hint = t('app-minutes-and-seconds-for-example');
   if (value == null && sourceText) hint = unreadDurationHint(sourceText);
   return html`<${Field} id=${id} label=${label} rootProps=${{ class: changed ? 'field changed-field' : 'field' }} type="text" autocomplete="off"
@@ -3447,8 +3455,9 @@ function Crumb({ feed, view, draft }) {
   if (page === 'album') return html`<span class="bar-title">${name}</span>`;
   let label = PAGE_NAMES[page];
   if (page === 'track') {
-    const item = draft.model && draft.model.items.find((i) => isTrack(i, view.track));
-    label = item ? item.title || t('app-untitled-track') : t('app-track');
+    const item = draft.model && draft.model.items[trackIndexOf(draft.model.items, view.track)];
+    const kind = isPodcast(feed) ? 'episode' : 'track';
+    label = item ? item.title || t('app-untitled-track', { kind }) : t('app-track', { kind });
   }
   if (page === 'live') {
     const live = draft.model && (draft.model.live_items || []).find((l) => isLiveItem(l, view.track));
@@ -3570,23 +3579,17 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // that opens a field, a tab or a page closes the sheet first.
   const pressFinding = (row, showNested) => {
     if (row.action === 'repair') return check.repair(row);
-    if (row.action === 'choose-file') {
+    if (row.action === 'choose-file' || row.action === 'open-track') {
+      const target = findingTarget(draft.model, row.finding, row.action);
+      if (!target) return;
       setCheckOpen(false);
-      const finding = row.finding;
-      if (finding.field?.startsWith('live_items/')) {
-        go({ name: 'feed', id: feed.id, page: 'live', track: finding.entry });
-      } else if (finding.place === 'cover' || finding.place === 'artwork' && !finding.entry) setArtwork({ kind: 'feed' });
-      else if (finding.place === 'track-image' || finding.place === 'artwork') {
-        const item = draft.model?.items.find((item) => item.guid === finding.entry);
-        if (item) setArtwork({ kind: 'track', key: trackKey(item) });
-      } else if (finding.place === 'live-image') {
-        go({ name: 'feed', id: feed.id, page: 'live', track: finding.entry });
-      } else {
-        go({ name: 'feed', id: feed.id, page: 'track', track: finding.entry,
-          tab: finding.place === 'lyrics' ? 'lyrics' : 'track' });
+      const { artwork, clientField, ...page } = target;
+      if (artwork) setArtwork(artwork);
+      else go({ name: 'feed', id: feed.id, ...page });
+      if (clientField) {
+        const request = { feedId: feed.id, finding: row.finding, clientField, opened: false };
+        setTimeout(() => requestFilePicker(request), 0);
       }
-      const request = { feedId: feed.id, finding, opened: false };
-      setTimeout(() => requestFilePicker(request), 0);
       return;
     }
 
@@ -3634,7 +3637,6 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
       onImporting(true);
     }
     else if (row.action === 'open-cover') setArtwork({ kind: 'feed' });
-    else if (row.action === 'open-track') go({ name: 'feed', id: feed.id, page: 'track', track: row.track });
     else if (row.action === 'open-recipient') {
       setAddRecipient(true);
       go({ name: 'feed', id: feed.id, page: 'recipients' });
@@ -6420,7 +6422,7 @@ function Shell({ vault, onLock, version }) {
       history.replaceState({ scope: 'shell', index: base.index, mirrored: mirrored.current }, '');
       return;
     }
-    const pushed = pushView(base, next, narrow);
+    const pushed = pushView(base, next, narrow, feeds?.find((feed) => feed.id === next.id));
     commit(pushed);
     for (let index = base.index + 1; index <= pushed.index; index += 1) {
       history.pushState({ scope: 'shell', index, mirrored: mirrored.current }, '');

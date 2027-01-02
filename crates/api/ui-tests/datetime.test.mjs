@@ -127,7 +127,7 @@ test('the track date field explains the publication date and the sort order', as
   assert.equal(trackPublicationNote(),
     'This is the release date of the track. Some apps sort the tracks by this date.');
   const editor = shownSource('editor.js');
-  assert.match(editor, /note=\$\{trackPublicationNote\(\)\}/);
+  assert.match(editor, /note=\$\{trackPublicationNote\(kind\)\}/);
 });
 
 test('each date, time, list and number uses the language of the page', () => {

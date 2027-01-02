@@ -3,6 +3,8 @@
 
 # Names in place of a name or a title that is absent.
 name-a-track = A track
+name-an-episode = An episode
+name-a-live-show = A live show
 name-the-feed = The feed
 # A feed with no title, in a list of titles.
 name-feed-id = feed { $id }
@@ -18,7 +20,11 @@ name-outside-studio = outside Studio
 
 # Places of an address field or a Nostr key field (ADR 0245 item 3).
 place-join = { $first } · { $second }
-place-track = Track { $number } · { $title }
+place-track =
+    { $kind ->
+        [episode] Episode { $number } · { $title }
+       *[track] Track { $number } · { $title }
+    }
 place-live-item = Live item · { $title }
 place-credit = Credit
 place-named-credit = Credit · { $name }
@@ -26,7 +32,11 @@ place-website = Website
 place-cover-address = Cover image address
 place-artwork = Artwork
 place-image-address = Image address
-place-track-image-address = Track image address
+place-track-image-address =
+    { $kind ->
+        [episode] Episode image address
+       *[track] Track image address
+    }
 place-picture-address = Picture address
 place-information-address = Information address
 place-support-link = Support link
@@ -34,7 +44,11 @@ place-address = Address
 place-license-address = License text address
 place-audio-address = Audio file address
 place-stream-address = Stream address
-place-lyrics-address = Lyrics file address
+place-lyrics-address =
+    { $kind ->
+        [episode] Transcript file address
+       *[track] Lyrics file address
+    }
 place-link-address = Link address
 place-nostr-key = Nostr key
 
@@ -71,7 +85,11 @@ reason-date-not-read = Studio cannot read { $date }.
 title-build-date-not-read = The build date of the feed cannot be read
 reason-build-date-not-read = Studio cannot read { $date }. The next write gives this feed a new build date.
 title-no-pub-date = { $name } has no date
-reason-no-pub-date = Each app shows a different date, and the sequence of the tracks can change.
+reason-no-pub-date =
+    { $kind ->
+        [episode] Apps can show different dates or change the sequence of the episodes.
+       *[track] Each app shows a different date, and the sequence of the tracks can change.
+    }
 
 # Feed check: the tracks and the files.
 title-no-audio-file = { $name } has no audio file
@@ -136,7 +154,11 @@ copy-report =
 title-missing-cover = The cover image is not on the file host
 title-missing-audio = { $name }: audio file is not on the file host
 title-missing-image = { $name }: image is not on the file host
-title-missing-lyrics = { $name }: lyrics file is not on the file host
+title-missing-lyrics =
+    { $kind ->
+        [transcript] { $name }: transcript file is not on the file host
+       *[lyrics] { $name }: lyrics file is not on the file host
+    }
 reason-missing-file = Not on the file host ({ $status })
 reason-missing-file-planned = Studio uploads it with the next write.
 
@@ -577,7 +599,8 @@ error-library-set = Studio has a library folder already. This version cannot mov
 error-library-unset = Studio has no library folder yet. Set one first.
 error-no-library-folder = Select a library folder first.
 error-release-folder-move = Studio cannot move the folder there. Give a folder path inside the library folder, such as Artist/Album.
-error-no-change = The release folder has no such difference now. Scan the library again.
+error-no-change = The difference is no longer in the folder. Examine the library folder again.
+error-assets-no-library-folder = This server has no library. The feed has no library folder.
 error-download-limit = Each download limit must be more than 0 bytes.
 error-backup-select = Select a backup folder.
 error-backup-not-found = Studio cannot find the backup folder.
@@ -600,7 +623,7 @@ error-index-holds-feed =
         [not-read] Studio could not read Music Index. Try again later.
        *[no-guid] The feed has no GUID, so Studio cannot find it in Music Index. Add a GUID, then try again.
     }
-error-old-copy-kept = Studio keeps this old copy until you review its deletion on the release page.
+error-old-copy-kept = Studio keeps this copy. Use the feed page to remove it from the file host.
 error-folder-holds-feed =
     { $count ->
         [one] This folder holds the feed file of { $title }. Use Move This Release… on the release page to move it.
@@ -662,7 +685,7 @@ error-release-in-collection = { $title } is in your collection. Select it there.
 error-app-name = A connected app needs a name. Type a name.
 error-address-fields = These address fields are not full http or https addresses: { $places }. Type the full address in each field.
 error-support-link-empty = These support links have no address: { $places }. Type an address in each one.
-error-release-no-folder = The release has no folder.
+error-release-no-folder = The feed has no folder.
 error-no-draft = This feed has no draft.
 error-draft-missing = The draft does not exist.
 error-draft-changed = The page changed in a different place. Open the page again, then do the change again.
@@ -679,7 +702,7 @@ error-index-no-feed = Music Index has no feed with GUID { $guid }.
 error-index-no-track = Music Index has no track with GUID { $guid }.
 error-hosted-guid = The hosted file of the release has a different GUID.
 error-move-guid = The feed has a different GUID.
-error-no-hosted-file = This release has no file on the file host yet. To remove it, remove it from the collection.
+error-no-hosted-file = This feed has no file on its file host. You can remove it from the collection.
 error-check-files = Check each file before you save the feed.
 error-check-feed-file = Select Check after you upload the feed file.
 error-search-field = { $text }
@@ -789,3 +812,5 @@ error-host-replacement-confirmation = Confirm the replacement before you write t
 error-host-replacement-event = Studio cannot read a signed event for the replacement.
 error-host-replacement-lock = Studio could not start the replacement.
 error-host-replacement-running = Wait until Studio completes the replacement.
+
+error-check-no-such-finding = The check has no single matching finding. Check again.

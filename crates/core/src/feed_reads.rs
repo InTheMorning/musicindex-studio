@@ -1083,10 +1083,18 @@ mod tests {
     fn podcast_episodes_get_only_the_file_status_read() {
         let mut feed = feed_with_track("http://files.example/episode.mp3", Some("500"));
         feed.medium = Some("podcast".into());
-        let files = ScriptedFileReads::empty();
-        let net = gather(&links(feed), &ScriptedReader::empty(), &files);
-        assert_eq!(files.reads(), ["http://files.example/episode.mp3"]);
-        assert_eq!(net.unreadable, Vec::<String>::new());
+        let url = "http://files.example/episode.mp3";
+        let input = links(feed);
+        for files in [
+            ScriptedFileReads::empty(),
+            ScriptedFileReads::empty().with_size(url, 600),
+        ] {
+            let net = gather(&input, &ScriptedReader::empty(), &files);
+            assert_eq!(files.reads(), [url]);
+            assert_eq!(net.unreadable, Vec::<String>::new());
+            assert!(net.content_lengths.is_empty());
+            assert!(net.same_https.is_empty());
+        }
     }
 
     #[test]

@@ -126,9 +126,10 @@ macro_rules! walk_feed {
         if let Some(license) = &$($m)* feed.license {
             $visit("license/url", &at(AddressField::License), &$($m)* license.url);
         }
+        let episode = crate::medium_problem::is_podcast(feed.medium.as_deref());
         for (i, entry) in feed.items.$iter().enumerate() {
             let path = format!("items/{i}/");
-            walk_item!($visit, &$($m)* entry.value, $iter, [$($m)*], &path, Some(i + 1));
+            walk_item!($visit, &$($m)* entry.value, $iter, [$($m)*], &path, Some(i + 1), episode);
         }
         // A live item has the same address fields as an item, and its
         // content links (ADR 0023 item 1, ADR 0303 item 38).
@@ -140,7 +141,8 @@ macro_rules! walk_feed {
                 $iter,
                 [$($m)*],
                 &format!("{path}item/"),
-                None::<usize>
+                None::<usize>,
+                false
             );
             let holder = Holder::LiveItem(live.value.item.title.as_deref());
             for (j, link) in live.value.content_links.$iter().enumerate() {
@@ -160,10 +162,10 @@ macro_rules! walk_feed {
 /// Walk the address fields of one item (ADR 0245 item 3). `$number` is the
 /// position of a track from 1, and `None` for a live item.
 macro_rules! walk_item {
-    ($visit:ident, $item:expr, $iter:ident, [$($m:tt)*], $path:expr, $number:expr) => {{
+    ($visit:ident, $item:expr, $iter:ident, [$($m:tt)*], $path:expr, $number:expr, $episode:expr) => {{
         let item = $item;
         let path: &str = $path;
-        let holder = Holder::of_item($number, item.title.as_deref());
+        let holder = Holder::of_item($number, item.title.as_deref(), $episode);
         let at = |field| Place { holder, field };
         if let Some(enclosure) = &$($m)* item.enclosure {
             $visit(
@@ -224,16 +226,27 @@ pub(super) enum Holder<'a> {
     Feed,
     /// A track, with its position from 1 and its title.
     Track(usize, Option<&'a str>),
+    /// An episode, with its position from 1 and its title.
+    Episode(usize, Option<&'a str>),
     /// A live item, with its title.
     LiveItem(Option<&'a str>),
 }
 
 impl<'a> Holder<'a> {
     /// A track with the position `number`, or a live item without one.
-    pub(super) fn of_item(number: Option<usize>, title: Option<&'a str>) -> Self {
+    pub(super) fn of_item(number: Option<usize>, title: Option<&'a str>, episode: bool) -> Self {
         match number {
+            Some(number) if episode => Self::Episode(number, title),
             Some(number) => Self::Track(number, title),
             None => Self::LiveItem(title),
+        }
+    }
+
+    fn item_kind(self) -> &'static str {
+        if matches!(self, Self::Episode(..)) {
+            "episode"
+        } else {
+            "track"
         }
     }
 
@@ -242,18 +255,27 @@ impl<'a> Holder<'a> {
     pub(super) fn place(self, language: Language, field: &str) -> String {
         let head = match self {
             Self::Feed => return field.to_owned(),
-            Self::Track(number, title) => text::text(
+            Self::Track(number, title) | Self::Episode(number, title) => text::text(
                 language,
                 "place-track",
                 &[
+                    ("kind", Value::Text(self.item_kind())),
                     ("number", Value::Text(&number.to_string())),
-                    ("title", Value::Text(title_part(language, title).as_str())),
+                    (
+                        "title",
+                        Value::Text(
+                            title_part(language, title, matches!(self, Self::Episode(..))).as_str(),
+                        ),
+                    ),
                 ],
             ),
             Self::LiveItem(title) => text::text(
                 language,
                 "place-live-item",
-                &[("title", Value::Text(title_part(language, title).as_str()))],
+                &[(
+                    "title",
+                    Value::Text(title_part(language, title, false).as_str()),
+                )],
             ),
         };
         join(language, &head, field)
@@ -291,6 +313,7 @@ impl Place<'_> {
     /// The words of the place.
     fn text(&self, language: Language) -> String {
         let live = matches!(self.holder, Holder::LiveItem(_));
+        let kind = [("kind", Value::Text(self.holder.item_kind()))];
         let field = match self.field {
             AddressField::Website => text::text(language, "place-website", &[]),
             AddressField::Cover => text::text(language, "place-cover-address", &[]),
@@ -320,8 +343,8 @@ impl Place<'_> {
             AddressField::Audio if live => text::text(language, "place-stream-address", &[]),
             AddressField::Audio => text::text(language, "place-audio-address", &[]),
             AddressField::ItemImage if live => text::text(language, "place-image-address", &[]),
-            AddressField::ItemImage => text::text(language, "place-track-image-address", &[]),
-            AddressField::Lyrics => text::text(language, "place-lyrics-address", &[]),
+            AddressField::ItemImage => text::text(language, "place-track-image-address", &kind),
+            AddressField::Lyrics => text::text(language, "place-lyrics-address", &kind),
             AddressField::Link => text::text(language, "place-link-address", &[]),
         };
         self.holder.place(language, &field)
@@ -359,13 +382,13 @@ pub(super) fn credit_part(language: Language, name: &str) -> String {
     }
 }
 
-/// The title part of a place. The editor shows "Untitled track" for an item
-/// with no title (ADR 0245 item 3).
-pub(crate) fn title_part(language: Language, title: Option<&str>) -> String {
-    title.map(str::trim).filter(|t| !t.is_empty()).map_or_else(
-        || text::text(language, "untitled-track", &[]),
-        str::to_owned,
-    )
+/// The title of an item, or the label for an item with no title.
+pub(crate) fn title_part(language: Language, title: Option<&str>, episode: bool) -> String {
+    match title.map(str::trim).filter(|title| !title.is_empty()) {
+        Some(title) => title.to_owned(),
+        None if episode => text::text(language, "untitled-episode", &[]),
+        None => text::text(language, "untitled-track", &[]),
+    }
 }
 
 /// The text with `https://` in front, when that gives a web address
@@ -471,6 +494,23 @@ impl Feed {
 mod tests {
     use super::*;
     use crate::feed::{Entry, Item, License};
+
+    #[test]
+    fn a_podcast_address_check_names_an_episode_and_its_transcript() {
+        let doc = crate::xml::Document::parse(
+            r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+            <podcast:medium>podcast</podcast:medium><item>
+            <podcast:transcript url="files.example/transcript.vtt" type="text/vtt"/>
+            </item></channel></rss>"#,
+        )
+        .unwrap();
+        let feed = Feed::read(&doc).unwrap();
+        let bad = feed.bad_addresses(Language::En);
+        assert_eq!(
+            bad[0].place,
+            "Episode 1 · Untitled episode · Transcript file address"
+        );
+    }
 
     #[test]
     fn a_web_address_has_a_scheme_and_a_host_and_no_space() {

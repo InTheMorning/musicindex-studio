@@ -149,4 +149,10 @@ export function clockTime(value, { seconds = false } = {}, locale = textLanguage
   return new Date(value).toLocaleTimeString(locale, { ...TIME_PARTS, ...(seconds && SECOND_PART) });
 }
 
-export const trackPublicationNote = () => t('datetime-this-is-the-release-date');
+export const trackPublicationNote = (kind = 'track') => t('datetime-this-is-the-release-date', { kind });
+
+
+// The editor clears the source text when the user selects or removes a date.
+export function withItemDate(item, time) {
+  return { ...item, pub_date_time: time, pub_date: null };
+}

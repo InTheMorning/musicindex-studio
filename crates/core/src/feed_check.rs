@@ -601,54 +601,82 @@ pub fn check(feed: &Feed, facts: &Facts, language: Language) -> Vec<Finding> {
     check_date_text(
         feed.pub_date.as_deref(),
         Some(&text::text(language, "name-the-feed", &[])),
-        None,
+        (None, Some("pub_date".into())),
         language,
         &mut found,
     );
     check_date_text(
         feed.last_build_date.as_deref(),
         None,
-        None,
+        (None, None),
         language,
         &mut found,
     );
-    for entry in feed
-        .items
-        .iter()
-        .filter(|_| !crate::medium_problem::is_podcast(feed.medium.as_deref()))
-    {
-        let title = entry
-            .value
-            .title
-            .clone()
-            .unwrap_or_else(|| text::text(language, "name-a-track", &[]));
+    let podcast = crate::medium_problem::is_podcast(feed.medium.as_deref());
+    let has_tracks = feed.medium.as_deref().is_none_or(|medium| {
+        matches!(
+            crate::medium_problem::edited_medium(medium),
+            Some("music" | "musicL")
+        )
+    });
+    for (index, entry) in feed.items.iter().enumerate() {
+        let field = format!("items/{index}/pub_date");
+        let title = entry.value.title.clone().unwrap_or_else(|| {
+            if podcast {
+                text::text(language, "name-an-episode", &[])
+            } else {
+                text::text(language, "name-a-track", &[])
+            }
+        });
         check_date_text(
             entry.value.pub_date.as_deref(),
             Some(&title),
-            entry.value.guid.clone(),
+            (entry.value.guid.clone(), Some(field.clone())),
             language,
             &mut found,
         );
         if entry.value.pub_date.is_none() {
-            found.push(notice(
+            let mut finding = notice(
                 FindingKind::NoPubDate,
                 text::text(
                     language,
                     "title-no-pub-date",
                     &[("name", Value::Text(&title))],
                 ),
-                text::text(language, "reason-no-pub-date", &[]),
+                text::text(
+                    language,
+                    "reason-no-pub-date",
+                    &[(
+                        "kind",
+                        Value::Text(if podcast { "episode" } else { "track" }),
+                    )],
+                ),
                 entry.value.guid.clone(),
                 Some(RepairKind::OpenTheTrack),
-            ));
+            );
+            finding.field = Some(field);
+            found.push(finding);
         }
-        let has_tracks = feed.medium.as_deref().is_none_or(|medium| {
-            matches!(
-                crate::medium_problem::edited_medium(medium),
-                Some("music" | "musicL")
-            )
-        });
-        check_item(&entry.value, has_tracks, facts, language, &mut found);
+        if !podcast {
+            check_item(&entry.value, index, has_tracks, facts, language, &mut found);
+        }
+    }
+    for (index, live) in feed.live_items.iter().enumerate() {
+        let title = live
+            .item
+            .title
+            .clone()
+            .unwrap_or_else(|| text::text(language, "name-a-live-show", &[]));
+        check_date_text(
+            live.item.pub_date.as_deref(),
+            Some(&title),
+            (
+                live.item.guid.clone(),
+                Some(format!("live_items/{index}/item/pub_date")),
+            ),
+            language,
+            &mut found,
+        );
     }
     check_recipient_types(feed, language, &mut found);
     check_fee_values(feed, language, &mut found);
@@ -672,16 +700,6 @@ pub fn check(feed: &Feed, facts: &Facts, language: Language) -> Vec<Finding> {
             target_title: None,
         });
     }
-    if crate::medium_problem::is_podcast(feed.medium.as_deref()) {
-        found.retain(|finding| {
-            !feed.items.iter().any(|item| {
-                item.value
-                    .guid
-                    .as_ref()
-                    .is_some_and(|guid| finding.entry.as_ref() == Some(guid))
-            })
-        });
-    }
     found.extend(crate::missing_file::findings(
         feed,
         &facts.missing_files,
@@ -695,7 +713,7 @@ pub fn check(feed: &Feed, facts: &Facts, language: Language) -> Vec<Finding> {
 fn check_date_text(
     text: Option<&str>,
     name: Option<&str>,
-    entry: Option<String>,
+    (entry, field): (Option<String>, Option<String>),
     language: Language,
     found: &mut Vec<Finding>,
 ) {
@@ -709,7 +727,10 @@ fn check_date_text(
     } else if correction.is_some() {
         Some(RepairKind::CorrectTheDate)
     } else {
-        entry.as_ref().map(|_| RepairKind::OpenTheTrack)
+        field
+            .as_deref()
+            .filter(|path| path.starts_with("items/"))
+            .map(|_| RepairKind::OpenTheTrack)
     };
     let date = ("date", Value::Text(text));
     let (title, reason) = match name {
@@ -730,6 +751,7 @@ fn check_date_text(
     // The finding keeps the corrected text in `url`, and the API gives it as
     // `correction` (ADR 0304 item 10).
     finding.url = correction;
+    finding.field = field;
     found.push(finding);
 }
 
@@ -856,7 +878,7 @@ fn fee_reason(place: FeePlace<'_>, fee: &str, language: Language) -> String {
     match place {
         FeePlace::Feed => text::text(language, "reason-unknown-fee-feed", &[fee]),
         FeePlace::Track(number, title) => {
-            let title = crate::feed::title_part(language, title);
+            let title = crate::feed::title_part(language, title, false);
             let values = [
                 ("number", Value::Text(&number.to_string())),
                 ("title", Value::Text(&title)),
@@ -865,13 +887,7 @@ fn fee_reason(place: FeePlace<'_>, fee: &str, language: Language) -> String {
             text::text(language, "reason-unknown-fee-track", &values)
         }
         FeePlace::Episode(number, title) => {
-            let title = title
-                .map(str::trim)
-                .filter(|title| !title.is_empty())
-                .map_or_else(
-                    || text::text(language, "untitled-episode", &[]),
-                    str::to_owned,
-                );
+            let title = crate::feed::title_part(language, title, true);
             let values = [
                 ("number", Value::Text(&number.to_string())),
                 ("title", Value::Text(&title)),
@@ -880,7 +896,7 @@ fn fee_reason(place: FeePlace<'_>, fee: &str, language: Language) -> String {
             text::text(language, "reason-unknown-fee-episode", &values)
         }
         FeePlace::LiveShow(title) => {
-            let title = crate::feed::title_part(language, title);
+            let title = crate::feed::title_part(language, title, false);
             let values = [("title", Value::Text(&title)), fee];
             text::text(language, "reason-unknown-fee-live-show", &values)
         }
@@ -1160,6 +1176,7 @@ fn check_move(feed: &Feed, facts: &Facts, language: Language, found: &mut Vec<Fi
 /// The findings about one item (items 7 and 14).
 fn check_item(
     item: &crate::feed::Item,
+    index: usize,
     has_tracks: bool,
     facts: &Facts,
     language: Language,
@@ -1173,13 +1190,15 @@ fn check_item(
     let name = [("name", Value::Text(&name))];
     let entry = item.guid.clone();
     let Some(enclosure) = &item.enclosure else {
-        found.push(notice(
+        let mut finding = notice(
             FindingKind::NoAudioFile,
             text::text(language, "title-no-audio-file", &name),
             text::text(language, "reason-no-audio-file", &[]),
             entry,
             Some(RepairKind::OpenTheTrack),
-        ));
+        );
+        finding.field = Some(format!("items/{index}/enclosure"));
+        found.push(finding);
         return;
     };
     let length = enclosure.length.as_deref().map(str::trim);
@@ -1232,13 +1251,15 @@ fn check_item(
         );
     }
     if has_tracks && item.duration.as_deref().is_none_or(|d| d.trim().is_empty()) {
-        found.push(notice(
+        let mut finding = notice(
             FindingKind::NoDuration,
             text::text(language, "title-no-duration", &name),
             text::text(language, "reason-no-duration", &[]),
             entry,
             Some(RepairKind::OpenTheTrack),
-        ));
+        );
+        finding.field = Some(format!("items/{index}/duration"));
+        found.push(finding);
     }
 }
 
@@ -1713,7 +1734,7 @@ mod tests {
     }
 
     #[test]
-    fn podcast_episode_has_no_findings_and_live_show_is_checked() {
+    fn podcast_episodes_get_date_findings_and_live_show_is_checked() {
         let mut feed = clean();
         feed.medium = Some("podcast".into());
         feed.items.push(Entry::new(Item {
@@ -1724,14 +1745,31 @@ mod tests {
             }),
             ..Item::default()
         }));
+        feed.items.push(Entry::new(Item {
+            guid: Some("episode-2".into()),
+            pub_date: Some("Sat, 26 Sep 2026 4:20:00 GMT".into()),
+            ..Item::default()
+        }));
         feed.live_items.push(Entry::new(LiveItem {
             status: Some("pending".into()),
             ..LiveItem::default()
         }));
+        let found = check(&feed, &facts(), Language::En);
+        let episodes: Vec<_> = found
+            .iter()
+            .filter(|finding| finding.entry.is_some())
+            .collect();
+        assert_eq!(episodes.len(), 2);
+        assert_eq!(episodes[0].kind, FindingKind::NoPubDate);
+        assert_eq!(episodes[0].entry.as_deref(), Some("episode-1"));
+        assert_eq!(episodes[0].repair, Some(RepairKind::OpenTheTrack));
+        assert_eq!(episodes[1].kind, FindingKind::DateNotRead);
+        assert_eq!(episodes[1].entry.as_deref(), Some("episode-2"));
+        assert_eq!(episodes[1].repair, Some(RepairKind::CorrectTheDate));
         assert!(
-            !check(&feed, &facts(), Language::En)
+            episodes
                 .iter()
-                .any(|f| f.entry.as_deref() == Some("episode-1"))
+                .all(|finding| finding.level == FindingLevel::Notice)
         );
         assert!(
             crate::live::problems(&feed, Language::En)
@@ -2104,6 +2142,34 @@ mod tests {
         assert_eq!(kinds(&found), [FindingKind::NoAudioFile]);
         assert_eq!(found[0].entry, None);
         assert_eq!(found[0].repair, Some(RepairKind::OpenTheTrack));
+    }
+
+    #[test]
+    fn audio_and_duration_findings_name_the_item_path() {
+        let mut feed = clean();
+        for guid in [None, Some("same-guid"), Some("same-guid")] {
+            let mut missing_audio = track("No audio", Some("5"), None);
+            missing_audio.guid = guid.map(str::to_owned);
+            missing_audio.enclosure = None;
+            let mut missing_duration = track("No duration", Some("5"), None);
+            missing_duration.guid = guid.map(str::to_owned);
+            feed.items.extend([missing_audio, missing_duration]);
+        }
+        let findings = check(&feed, &facts(), Language::En);
+        assert_eq!(
+            findings
+                .iter()
+                .map(|finding| (finding.kind, finding.field.as_deref()))
+                .collect::<Vec<_>>(),
+            [
+                (FindingKind::NoAudioFile, Some("items/0/enclosure")),
+                (FindingKind::NoDuration, Some("items/1/duration")),
+                (FindingKind::NoAudioFile, Some("items/2/enclosure")),
+                (FindingKind::NoDuration, Some("items/3/duration")),
+                (FindingKind::NoAudioFile, Some("items/4/enclosure")),
+                (FindingKind::NoDuration, Some("items/5/duration")),
+            ],
+        );
     }
 
     #[test]

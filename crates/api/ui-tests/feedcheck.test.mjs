@@ -9,7 +9,7 @@ import {
   releaseChecklist, narrowFeedCheckLine, narrowReleaseChecklistLine, wrongAddressSet, refusalPageCandidates,
   checkNone, checkGrant, checkReadOnly, checkUnreadable, RELEASE_KINDS, feedCheckRow,
   COPY_SHEET_TEXT, WAYS_SHEET_TEXT,
-  durationRow, pubDateRow, withDurations,
+  durationRow, durationItems, pubDateRow, withDurations, findingTarget,
 } from '../ui/feedcheck.js';
 
 const finding = (kind, repair, extra = {}) => ({
@@ -347,7 +347,7 @@ test('Open the Track has no button for a track with no GUID', () => {
 test('durationRow gives singular and plural rows and the read result', () => {
   const owner = 'ADR 0290 items 1 and 4: fix durationRow in feedcheck.js.';
   assert.deepEqual(durationRow(check([finding('no_duration', 'open_the_track', { entry: 'g1' })])), {
-    title: '1 track has no duration', button: 'Read the Durations', entries: ['g1'], text: null,
+    title: '1 track has no duration', button: 'Read the Durations', entries: [{ field: null, entry: 'g1' }], text: null,
   }, owner);
   assert.equal(durationRow(check(Array.from({ length: 5 }, (_, index) => finding('no_duration', 'open_the_track', { entry: `g${index}` })))).title,
     '5 tracks have no duration', owner);
@@ -382,10 +382,31 @@ test('date findings use the correction repair or open the item track', () => {
 
 test('withDurations sets matching item values and leaves other model data unchanged', () => {
   const owner = 'ADR 0290 item 3: fix withDurations in feedcheck.js.';
-  const model = { title: 'Album', items: [{ guid: 'g1', duration_seconds: null }, { guid: 'g2', duration_seconds: null }], image: 'cover' };
-  assert.deepEqual(withDurations(model, new Map([['g1', 31], ['g2', 42]])), {
-    title: 'Album', items: [{ guid: 'g1', duration_seconds: 31 }, { guid: 'g2', duration_seconds: 42 }], image: 'cover',
+  const model = { title: 'Album', items: [{ _cid: 1, guid: 'g1', duration_seconds: null }, { _cid: 2, guid: 'g2', duration_seconds: null }], image: 'cover' };
+  assert.deepEqual(withDurations(model, new Map([['1', 31], ['2', 42]])), {
+    title: 'Album', items: [{ _cid: 1, guid: 'g1', duration_seconds: 31 }, { _cid: 2, guid: 'g2', duration_seconds: 42 }], image: 'cover',
   }, owner);
+});
+
+test('Audio and duration findings use the saved item path for tracks with no GUID or a duplicate GUID', () => {
+  const missing = { key: 3, _cid: 13 };
+  const first = { key: 0, _cid: 10, guid: 'shared' };
+  const second = { key: 1, _cid: 11, guid: 'shared' };
+  const model = { items: [first, missing, second] };
+  for (const [item, key] of [[missing, 'cid-13'], [second, 'cid-11']]) {
+    const audio = finding('no_audio_file', 'open_the_track', { entry: item.guid, field: `items/${item.key}/enclosure` });
+    const row = releaseChecklist(check([audio])).rows[2].open;
+    assert.equal(row.button, 'Open the Track');
+    assert.equal(row.body, null);
+    assert.deepEqual(findingTarget(model, row.finding, row.action), { page: 'track', track: key });
+    const duration = finding('no_duration', 'open_the_track', { entry: item.guid, field: `items/${item.key}/duration` });
+    const [durationFinding] = checkRows(check([duration]));
+    assert.equal(durationFinding.button, 'Open the Track');
+    assert.deepEqual(findingTarget(model, durationFinding.finding, durationFinding.action), { page: 'track', track: key });
+    assert.deepEqual(durationItems(model, durationRow(check([duration])).entries), [item]);
+  }
+  assert.deepEqual(withDurations(model, new Map([['13', 31], ['11', 42]])).items,
+    [first, { ...missing, duration_seconds: 31 }, { ...second, duration_seconds: 42 }]);
 });
 
 test('the repair labels follow the core names', () => {

@@ -5173,6 +5173,82 @@ fn assert_draft_writer_refusal(
     assert!(error.to_string().contains(message), "{error}");
 }
 
+const EPISODE_CORPUS: &str = include_str!("corpus/homegrownhits-podcast-homegrown-hits.xml");
+
+#[test]
+fn podcast_edit_changes_only_the_title_date_and_audio_address() {
+    let source = EPISODE_CORPUS;
+    let (_, xml) = draft_writer_edit(source, |feed| {
+        let item = &mut feed.items[0].value;
+        item.title = Some("Edited episode title".into());
+        item.pub_date_time = Some("2026-12-04T16:20:00-05:00".into());
+        item.enclosure.as_mut().unwrap().url =
+            Some("https://files.example/edited-episode.mp3".into());
+    })
+    .unwrap();
+    let expected = source
+        .replacen(
+            "<title>Homegrown Hits - Episode 161</title>",
+            "<title>Edited episode title</title>",
+            1,
+        )
+        .replacen(
+            "<pubDate>Thu, 03 Dec 2026 16:20:00 -0500</pubDate>",
+            "<pubDate>Fri, 04 Dec 2026 16:20:00 -0500</pubDate>",
+            1,
+        )
+        .replacen(
+            concat!(
+                "<enclosure url=\"https://feed.homegrownhits.xyz/assets/episodes/episode-161.mp3\"\r\n",
+                "        length=\"177540174\" type=\"audio/mpeg\" />",
+            ),
+            "<enclosure url=\"https://files.example/edited-episode.mp3\" length=\"177540174\" type=\"audio/mpeg\" />",
+            1,
+        );
+    assert_eq!(xml.len(), expected.len());
+    assert_eq!(
+        xml.bytes().zip(expected.bytes()).position(|(a, b)| a != b),
+        None
+    );
+}
+
+#[test]
+fn podcast_recipient_edit_keeps_song_payment_bytes() {
+    let source = EPISODE_CORPUS;
+    let (saved, xml) = draft_writer_edit(source, |feed| {
+        let block = &mut feed.items[0].value.values[0].value;
+        block.recipients[0].value.name = Some("Edited recipient".into());
+    })
+    .unwrap();
+    assert_eq!(
+        saved.items[0].value.values[0]
+            .value
+            .recipients
+            .iter()
+            .filter(|entry| entry.value.name.as_deref() == Some("Edited recipient"))
+            .count(),
+        1
+    );
+    let song_payments = |xml: &str| {
+        let (_, episode) = xml.split_once("<item>").unwrap();
+        let (episode, _) = episode.split_once("</item>").unwrap();
+        episode
+            .split("<podcast:valueTimeSplit ")
+            .skip(1)
+            .map(|split| {
+                split
+                    .split_once("</podcast:valueTimeSplit>")
+                    .unwrap()
+                    .0
+                    .to_owned()
+            })
+            .collect::<Vec<_>>()
+    };
+    let before = song_payments(source);
+    assert_eq!(before.len(), 13);
+    assert_eq!(song_payments(&xml), before);
+}
+
 #[test]
 fn finding_230_podcast_keeps_episode_count_and_order() {
     let source = draft_writer_source(
@@ -7213,6 +7289,106 @@ fn dated_feed(date: &str) -> String {
 }
 
 const DATED: &str = "Fri, 6 Feb 2026 09:54:10 +0000";
+
+fn assert_item_field_undo(live_item: bool, field: &str, edit: impl FnOnce(&mut Item)) {
+    let xml = timed_feed("4:21").replace(
+        "<guid>track-1</guid>",
+        "<guid>track-1</guid><pubDate>Fri, 6 Feb 2026 09:54:10 GMT</pubDate>",
+    );
+    let (xml, owner) = if live_item {
+        (
+            xml.replace(
+                "<item>",
+                "<podcast:liveItem status=\"pending\" start=\"2026-11-12T10:00:00Z\">",
+            )
+            .replace("</item>", "</podcast:liveItem>"),
+            "live_items/0/item",
+        )
+    } else {
+        (xml, "items/0")
+    };
+    let s = setup_with(&xml);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let (source, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let mut sent = source.clone();
+    edit(if live_item {
+        &mut sent.live_items[0].item
+    } else {
+        &mut sent.items[0].value
+    });
+    let (current, revision) =
+        pipeline::replace_model(&s.collection, s.feed, &revision, sent).unwrap();
+    let place = format!("{owner}/{field}");
+    assert!(
+        studio_core::review::changed_places(&source, &current)
+            .fields
+            .contains(&place)
+    );
+    let restored = studio_core::review::put_back_place(&source, &current, &place).unwrap();
+    let (saved, _) = pipeline::replace_model(&s.collection, s.feed, &revision, restored).unwrap();
+    assert!(
+        !studio_core::review::changed_places(&source, &saved)
+            .fields
+            .contains(&place)
+    );
+    assert_eq!(draft_xml(&s), xml);
+}
+
+#[test]
+fn field_undo_restores_item_publication_date() {
+    assert_item_field_undo(false, "pub_date", |item| {
+        item.pub_date_time = Some("2026-10-30T20:00:00+01:00".into());
+    });
+}
+
+#[test]
+fn field_undo_restores_live_item_publication_date() {
+    assert_item_field_undo(true, "pub_date", |item| {
+        item.pub_date_time = Some("2026-10-30T20:00:00+01:00".into());
+    });
+}
+
+#[test]
+fn field_undo_restores_item_duration() {
+    assert_item_field_undo(false, "duration", |item| item.duration_seconds = Some(42));
+}
+
+#[test]
+fn field_undo_restores_live_item_duration() {
+    assert_item_field_undo(true, "duration", |item| item.duration_seconds = Some(42));
+}
+
+#[test]
+fn toolbar_undo_restores_an_unreadable_item_date_and_clear_removes_it() {
+    let date = "Date from the source";
+    let xml = dated_feed(date).replace(
+        "</channel>",
+        &format!("<podcast:liveItem status=\"pending\" start=\"2026-11-12T10:00:00Z\"><guid>show</guid><pubDate>{date}</pubDate></podcast:liveItem></channel>"),
+    );
+    let s = setup_with(&xml);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let (source, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let mut sent = source.clone();
+    for item in [&mut sent.items[0].value, &mut sent.live_items[0].item] {
+        assert_eq!(item.pub_date_time, None);
+        item.pub_date = None;
+        item.pub_date_time = Some("2026-10-30T20:00:00+01:00".into());
+    }
+    let (_, revision) = pipeline::replace_model(&s.collection, s.feed, &revision, sent).unwrap();
+    let (mut restored, revision) =
+        pipeline::replace_model(&s.collection, s.feed, &revision, source).unwrap();
+    assert_eq!(draft_xml(&s), xml);
+
+    for item in [
+        &mut restored.items[0].value,
+        &mut restored.live_items[0].item,
+    ] {
+        item.pub_date = None;
+        item.pub_date_time = None;
+    }
+    pipeline::replace_model(&s.collection, s.feed, &revision, restored).unwrap();
+    assert!(!draft_xml(&s).contains("pubDate"));
+}
 
 #[test]
 fn the_same_pub_date_time_keeps_the_bytes_of_pub_date() {

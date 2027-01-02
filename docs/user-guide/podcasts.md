@@ -22,10 +22,16 @@ See [Live shows](live-shows.md) and [Connected apps and feed grants](connected-a
 
 ## Episodes
 
-The section **Episodes** lists the episodes, newest first. Each row shows the title and the date if the feed has them.
-In this phase, you cannot change an episode or add a new episode in Studio.
-You cannot change chapters, chapter images, or value time splits.
-Studio keeps the episodes and their GUIDs when you edit the podcast fields.
+The section **Episodes** lists the episodes, newest first.
+Select an episode to edit it.
+Use **Episode** to edit its title, artwork, description, publication date, explicit value, and files.
+Use **Credits**, **Transcript**, or **Payments** to edit those parts of the episode.
+Use **More** to see the episode number and edit the season.
+
+If you select the podcast recipients, Studio removes the song payments of the episode.
+The confirmation shows how many song payments Studio removes.
+Studio keeps the episode GUIDs and the sequence of the episodes in the feed.
+Studio has no controls to add or remove episodes or to edit chapters, chapter images, or song payments.
 Studio omits podcast episodes from **My Releases** in the playlist track picker.
 
 ## Use a file host

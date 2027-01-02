@@ -1,6 +1,6 @@
 import { outsideReviewPath } from './outsidecheck.js';
-import { clockTime, displayDate, displayDateTime, trackPublicationNote } from './datetime.js';
-import { missingFileFinding, addressLine, keptOperations } from './fileaddress.js';
+import { clockTime, displayDate, displayDateTime, trackPublicationNote, withItemDate } from './datetime.js';
+import { missingFileFinding, filePickerMatch, filePickerPath, addressLine, keptOperations } from './fileaddress.js';
 import { SaveNotice } from './savenoticeview.js';
 import { uploadSheetModel, folderUploadView, uploadProgress } from './manualupload.js';
 // The album editor (task 011, ADR 0022), its pages (task 014c, ADR 0029
@@ -22,13 +22,13 @@ import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { useAskConfirm } from './inboxpage.js';
 import { releaseLinkState } from './inbox.js';
-import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isMusic, isRelease, isPublisher, isPlaylist, isPodcast, isPersonFeed, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, addReleasesSheet, toggleMusicIndexPick } from './shell.js';
+import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKeys, trackIndexOf, moveOpenTrack, itemFieldTarget, isMusic, isRelease, isPublisher, isPlaylist, isPodcast, isPersonFeed, podcastSections, podcastEpisodes, episodeNeighbors, itemGuidText, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, addReleasesSheet, toggleMusicIndexPick } from './shell.js';
 import { editorBarParts, quietBarOn } from './quietbar.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showToRepeat, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
 import { feedGrantRows, feedGrantChoices, feedGrantPermissions, draftBlockedNotice } from './apps.js';
-import { subscribeFilePicker, checkRows, unreadableRows, hasFeedGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
+import { subscribeFilePicker, checkRows, unreadableRows, hasFeedGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationItems, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
 import { plainAddress } from './media.js';
 import { addressBreaks, addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
@@ -997,7 +997,6 @@ function ChangedHeading({ path, label }) {
 const PICKER_TITLE = {
   get image() { return t('editor-choose-an-image'); },
   get audio() { return t('editor-choose-an-audio-file'); },
-  get lyrics() { return t('editor-choose-a-lyrics-file'); },
 };
 
 // Does the drag carry a file?
@@ -1010,7 +1009,8 @@ const PICKER_TITLE = {
 // player reads the duration, and `onDuration(duration)` puts it in the model
 // (ADR 0062 item 16).
 function useFilePick(originalField, originalSubject, originalApply, onDuration, track = originalSubject) {
-  const { feedId, draft, onOpsChanged, model, check, onPressFinding, findingActionBusy } = useContext(PickerContext);
+  const { feedId, draft, onOpsChanged, model, check, onPressFinding, findingActionBusy, podcast } = useContext(PickerContext);
+  const itemKind = originalField === 'live-image' ? 'show' : podcast ? 'episode' : 'track';
   const [addressState, setAddressState] = useState(null);
   const [addressError, setAddressError] = useState(null);
   const [addressBusy, setAddressBusy] = useState(false);
@@ -1097,14 +1097,17 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
     finally { if (alive.current) setAddressBusy(false); }
   };
   const [repairField, setRepairField] = useState(null);
-  const field = repairField?.place || originalField;
-  const parts = repairField?.field.split('/') || [];
-  const subject = repairField ? parts.slice(0, -1).reduce((value, key) => value?.[key], model) : originalSubject;
+  const match = repairField && filePickerMatch(model, repairField.finding, repairField.clientField, originalField, originalSubject);
+  const field = match ? repairField.finding.place : originalField;
+  const subject = match ? match.path.slice(0, -1).reduce((value, key) => value?.[key], model) : originalSubject;
   const apply = repairField ? (address) => draft.update((current) => {
+    const path = filePickerPath(current, repairField.finding, repairField.clientField);
+    if (!path) return current;
     const replace = (value, depth) => {
-      if (depth === parts.length) return address;
+      if (depth === path.length) return address;
+      const key = path[depth];
       const copy = Array.isArray(value) ? [...value] : { ...value };
-      copy[parts[depth]] = replace(value[parts[depth]], depth + 1);
+      copy[key] = replace(value[key], depth + 1);
       return copy;
     };
     return replace(current, 0);
@@ -1116,24 +1119,15 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
   useEffect(() => {
     const choose = (request) => {
       if (request.opened || request.feedId !== feedId) return;
-      const direct = request.finding.place === originalField;
-      const fallback = originalField === 'cover' && !request.finding.entry
-        || originalField === 'live-image';
-      if (!direct && !fallback) return;
-      if (!direct) {
-        const value = request.finding.field.split('/').reduce((value, key) => value?.[key], model);
-        if (value !== request.finding.url) return;
-      }
-      if (request.finding.entry && track?.guid !== request.finding.entry) return;
-      if (direct && originalField === 'lyrics' && originalSubject.url !== request.finding.url) return;
-      if (direct && originalField === 'artwork' && originalSubject.href !== request.finding.url) return;
+      const target = filePickerMatch(model, request.finding, request.clientField, originalField, originalSubject);
+      if (!target) return;
       request.opened = true;
-      setRepairField(direct ? null : request.finding);
+      setRepairField(target.direct ? null : request);
       setDropError(null);
       setOpen(true);
     };
     return subscribeFilePicker(choose);
-  }, [feedId, originalField, track?.guid, originalSubject.url, originalSubject.href, model]);
+  }, [feedId, originalField, originalSubject, model]);
 
   const [sent, setSent] = useState(0);
   const [size, setSize] = useState(0);
@@ -1203,7 +1197,7 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
       // already, and a removal after the import takes that file away.
       if (!acceptsFile(field, staged)) {
         removeUploadedFiles(feedId, staged);
-        throw pageError(wrongKindText(field), 'wrong_kind');
+        throw pageError(wrongKindText(field, itemKind), 'wrong_kind');
       }
       const store = async () => {
         const facts = await finishPartUpload(staged.upload, place);
@@ -1215,7 +1209,7 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
     if (done) setOpen(false);
   };
   const drop = (files) => {
-    const result = dropResult(field, files);
+    const result = dropResult(field, files, itemKind);
     if (result.action === 'upload') upload(result.file);
     else if (result.action === 'error') setDropError(result.text);
   };
@@ -1227,14 +1221,14 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
     class: `field${busy ? '' : ' drop-target'}${over ? ' drop-over' : ''}`,
     ...handlers,
   };
-  const errorText = dropError || (error ? importErrorText(error) : null);
+  const errorText = dropError || (error ? importErrorText(error, itemKind) : null);
   return {
     addressValue, addressState, addressError, addressBusy, addressAction, addressBlur, addressChanged,
     addressFocus: (value) => { focusAddress.current = value; },
     addressOld: () => focusAddress.current, addressTicket: () => addressTurn.current, addressCurrent: current,
     findings: check?.check?.findings || [], onPressFinding,
     findingActionBusy: findingActionBusy || check?.reading || check?.repairing != null, entry: track?.guid,
-    field, kind, open, sheet, held, busy, over, sent, size, errorText, rootProps, areaDrop, choose, upload,
+    field, kind, itemKind, open, sheet, held, busy, over, sent, size, errorText, rootProps, areaDrop, choose, upload,
     metadataFor, metadataFailed, metadataDone,
     stopSheetUpload,
     openSheet: () => { setRepairField(null); setDropError(null); setOpen(true); },
@@ -1379,18 +1373,21 @@ function PickerList({ path, kind, byName, onSelect }) {
 // The sheet of the picker (ADR 0062 item 2). It has the three sources as
 // segments.
 function FilePicker({ pick, id = null }) {
-  const { feedId, connectors } = useContext(PickerContext);
+  const { feedId, connectors, podcast } = useContext(PickerContext);
   const ref = useSheet(pick.open);
   // The upload of `pick` reads the sheet and holds it.
   useLayoutEffect(() => { pick.sheet.current = ref.current; });
   const [source, setSource] = useState('release');
   const [hostId, setHostId] = useState(null);
-  const list = sources(pick.field, connectors);
+  const feedKind = podcast ? 'podcast' : 'release';
+  const list = sources(pick.field, connectors, feedKind);
   const hosts = list[1].hosts;
   const host = hosts.find((h) => h.connectorId === hostId) || hosts[0] || null;
   useEffect(() => { if (pick.open) setSource('release'); }, [pick.open]);
   const inputId = `pick-input-${pick.field}${id == null ? '' : `-${id}`}`;
-  const title = PICKER_TITLE[pick.kind] || t('editor-choose-a-file');
+  const title = pick.kind === 'lyrics'
+    ? t('editor-choose-a-lyrics-file', { kind: pick.itemKind })
+    : PICKER_TITLE[pick.kind] || t('editor-choose-a-file');
   let path = null;
   if (pick.open && source === 'release') path = `/feeds/${feedId}/picker/release?kind=${pick.kind}`;
   if (pick.open && source === 'hosts' && host) path = `/connectors/${host.connectorId}/picker?kind=${pick.kind}`;
@@ -1424,7 +1421,7 @@ function FilePicker({ pick, id = null }) {
               onChange=${(e) => { const [file] = e.target.files; e.target.value = ''; if (file) pick.upload(file); }} />
             <label for=${inputId} class="button action">${pick.busy ? t('editor-sending-percent', { percent: progressPercent(pick.sent, pick.size) }) : t('editor-select-a-file')}</label>
           </div>
-          <p class="hint">${t('editor-studio-sends-the-file-to')}</p>
+          <p class="hint">${t('editor-studio-sends-the-file-to', { source: feedKind })}</p>
         </div>`}
       ${pick.errorText && html`<p class="field-error" role="alert">${pick.errorText}</p>`}
     </div>
@@ -1443,7 +1440,7 @@ function FileAddressLine({ pick, fields, value, onChange }) {
     ${row && html`<div class="field-note" role="status">
       <span class="field-warning"><${Icon} name="alert" />${row.reason}</span>
       ${row.button && html`<button class=${`button${finding.repair === 'upload_the_file' ? ' action' : ''}`} type="button"
-        aria-label=${t('editor-button-of-field', { button: row.button, field: pick.field })} disabled=${pick.findingActionBusy}
+        aria-label=${t('editor-button-of-field', { button: row.button, field: pick.field, kind: pick.itemKind })} disabled=${pick.findingActionBusy}
         onClick=${() => pick.onPressFinding(row)}>${row.button}</button>`}
     </div>`}
     ${line && html`<div class="file-address-line" role="status">
@@ -1452,7 +1449,7 @@ function FileAddressLine({ pick, fields, value, onChange }) {
         ${line.level === 'warning' && html`<${Icon} name="alert" />`}${line.text}</span>
       <div class="actions">${line.buttons.map((button) => html`<button type="button"
         class=${`button${button.id === 'move' ? ' action' : ''}`} disabled=${pick.addressBusy}
-        aria-label=${t('editor-button-of-field', { button: button.label, field: pick.field })} onClick=${() => pick.addressAction(button.id, onChange)}>${button.label}</button>`)}</div>
+        aria-label=${t('editor-button-of-field', { button: button.label, field: pick.field, kind: pick.itemKind })} onClick=${() => pick.addressAction(button.id, onChange)}>${button.label}</button>`)}</div>
     </div>`}
     ${pick.addressError && html`<${ErrorNotice} error=${pick.addressError} action=${t('editor-studio-could-not-change-the')} />`}`;
 }
@@ -1462,7 +1459,7 @@ function FileAddressLine({ pick, fields, value, onChange }) {
 function ChooseFile({ pick, children }) {
   return html`<div class="file-choose">
       ${children}
-      <button class="button action" type="button" id=${`choose-${pick.field}`} disabled=${pick.busy} aria-label=${t('editor-choose-field', { field: pick.field })}
+      <button class="button action" type="button" id=${`choose-${pick.field}`} disabled=${pick.busy} aria-label=${t('editor-choose-field', { field: pick.field, kind: pick.itemKind })}
         onClick=${pick.openSheet}>${pick.busy ? t('editor-sending-2') : t('editor-choose-2')}</button>
       ${!pick.busy && !pick.over && html`<span class="hint drop-text">${t('editor-or-drop-a-file-here')}</span>`}
     </div>
@@ -1523,7 +1520,6 @@ const gifNotice = () => t('editor-apple-podcasts-asks-for-jpeg');
 
 const IMPORT_ERRORS = {
   get unsupported_media() { return t('editor-studio-does-not-read-this'); },
-  get file_pending() { return t('editor-a-track-or-an-image'); },
   get file_exists() { return t('editor-a-file-with-this-name'); },
   get no_public_address() { return t('editor-this-file-host-has-no'); },
   get invalid_name() { return t('editor-this-is-not-a-file'); },
@@ -1532,7 +1528,8 @@ const IMPORT_ERRORS = {
 // A refusal of the media type shows the text of the core, because it
 // names the cause and the formats that Studio accepts (UI finding 4 of
 // 2026-11-23).
-function importErrorText(error) {
+function importErrorText(error, kind = 'track') {
+  if (error.code === 'file_pending') return t('editor-a-track-or-an-image', { kind });
   if (error.code === 'unsupported_media' && error.text) return error.text;
   return IMPORT_ERRORS[error.code] || errorLine(error, t('editor-studio-could-not-import-this'));
 }
@@ -1600,7 +1597,7 @@ function ImportRow({ row, audioOptions, busy, onRemove, onRetry, onImageUseChang
     </div>`}
     ${row.state === 'ready' && kind === 'audio' && html`<dl class="facts">
       <dt>${t('editor-title')}</dt><dd>${row.facts.title || '—'}</dd>
-      <dt>${t('editor-track-number')}</dt><dd>${row.facts.track_number ?? '—'}</dd>
+      <dt>${t('editor-track-number', { kind: 'track' })}</dt><dd>${row.facts.track_number ?? '—'}</dd>
       <dt>${t('editor-duration')}</dt><dd>${row.facts.duration || '—'}</dd>
     </dl>
     <${FileRows} facts=${row.facts} role=${row.facts.lossless ? t('editor-standard-plays-in-each-app') : t('editor-track-file')} />`}
@@ -2009,8 +2006,8 @@ export function DiffView({ diff, fullFile = false }) {
 // plan. A field that both sides changed shows the two values as text, and a
 // short select menu with no start value, so a long value cannot make the
 // menu wider than the screen.
-function MergePanel({ merge, feeds, busy, onChoose, onApply }) {
-  const rows = mergeRows(merge.plan, feeds, merge.link_role_values);
+function MergePanel({ merge, feeds, kind, busy, onChoose, onApply }) {
+  const rows = mergeRows(merge.plan, feeds, merge.link_role_values, kind);
   return html`<div class="merge-panel">
     <div class="notice" role="status"><strong>${mergeTitle()}</strong>${mergeIntro()}</div>
     <${MergeFieldList} title=${MERGE_HEADINGS.kept} items=${rows.kept} value="mine" />
@@ -2054,7 +2051,8 @@ export function OutsideReview({ feedId, feeds, merge, onClose, onChanged }) {
     });
     return () => { live = false; };
   }, [path]);
-  const rows = result && !merge ? mergeRows(result.plan, feeds, result.link_role_values).incoming : [];
+  const kind = isPodcast(feeds.find((feed) => feed.id === feedId) || {}) ? 'episode' : 'track';
+  const rows = result && !merge ? mergeRows(result.plan, feeds, result.link_role_values, kind).incoming : [];
   const apply = () => run(() => hold(async () => {
     const { version, revision, choices } = result;
     await api(path, { method: 'POST', body: { version, revision, choices } });
@@ -2068,9 +2066,9 @@ export function OutsideReview({ feedId, feeds, merge, onClose, onChanged }) {
       ${busy && !result && html`<p class="hint" role="status">${t('editor-studio-reads-the-public-feed')}</p>`}
       <${ErrorNotice} error=${error} onRetry=${result ? apply : retry} />
       ${result && (merge
-        ? html`<${MergePanel} merge=${result} feeds=${feeds} busy=${busy} onApply=${apply}
+        ? html`<${MergePanel} kind=${kind} merge=${result} feeds=${feeds} busy=${busy} onApply=${apply}
             onChoose=${(id, side) => setResult({ ...result, choices: { ...result.choices, [id]: side } })} />`
-        : html`${result.track_order_changed && html`<p class="hint">${t('editor-the-track-order-changed')}</p>`}
+        : html`${result.track_order_changed && html`<p class="hint">${t('editor-the-track-order-changed', { kind })}</p>`}
           ${rows.length ? html`<${MergeFieldList} title=${MERGE_HEADINGS.incoming} items=${rows} value="hosted" />`
             : !result.track_order_changed && html`<p class="hint">${t('editor-the-public-feed-has-no')}</p>`}`)}
     </div>
@@ -2950,7 +2948,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
   const addressPanel = !deleted && diff && !deleteWrite(diff) ? findings.address : null;
   const shownFindings = diff && deleteWrite(diff) ? { ...findings, address: null, people: null } : findings;
   const badValues = new Map(reviewRows.map((row) => [
-    row.id, badValuesView(feeds.find((feed) => feed.id === row.id) || { id: row.id }, row.diff, addressPanel),
+    row.id, badValuesView(feeds.find((feed) => feed.id === row.id) || { id: row.id }, row.diff, addressPanel, row.id === feedId ? draft.model : null),
   ]));
   const addressesBlocked = [...badValues.values()].some(Boolean);
   const stale = releaseError && (releaseError.code === 'diff_not_approved' || (mergeWanted && releaseError.code === 'stale_revision'));
@@ -3050,7 +3048,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
         ? null
         : signErrorText(error && error.code)
           ? html`<div class="notice error" role="alert"><strong>${signErrorText(error.code, error.writtenFeeds)}</strong></div>`
-          : html`<${ErrorNotice} error=${error} action=${discarding ? discardFailureTitle() : mergeWanted ? (merge ? t('editor-studio-could-not-apply-your') : t('editor-studio-could-not-read-the-hosted')) : isPublisher(feeds.find((f) => f.id === feedId) || {}) ? t('editor-studio-could-not-write-the') : t('editor-studio-could-not-write-the-release')} onRetry=${retry} />`;
+          : html`<${ErrorNotice} error=${error} action=${discarding ? discardFailureTitle() : mergeWanted ? (merge ? t('editor-studio-could-not-apply-your') : t('editor-studio-could-not-read-the-hosted')) : isPublisher(feeds.find((f) => f.id === feedId) || {}) ? t('editor-studio-could-not-write-the') : t('editor-studio-could-not-write-the-release', { source: isPodcast(feed || {}) ? 'podcast' : 'release' })} onRetry=${retry} />`;
   const hasWork = !pageRefusal && !linkedStop && !addressPanel && diffHasWork(diff);
   const writeBlocked = busy || announce.busy || waiting || needsSigner || streamRefusal || !findings.ready || findings.acting
     || Boolean(addressPanel || addressesBlocked || pageRefusal || linkedStop || choosing || merge || mergeWanted || conflict)
@@ -3087,13 +3085,13 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest,
         ? html`<div class="notice error" role="alert"><strong>${t('editor-the-draft-changed-in-a')}</strong>
             ${t('editor-load-the-draft-again-to')}
             <div class="actions"><button class="button" type="button" onClick=${draft.load}>${t('editor-load-the-draft-again')}</button></div></div>`
-        : html`<${DraftErrorNotice} feedId=${feedId} draft=${draft} music=${isMusic(feeds.find((f) => f.id === feedId) || {})} />`}
+        : html`<${DraftErrorNotice} feedId=${feedId} draft=${draft} feed=${feed} />`}
       ${conflict && html`<div class="notice error" role="alert"><strong>${conflictText.heading}</strong>
         ${conflictText.times.map((line) => html`<div>${line}</div>`)}
         <p>${conflictText.cause}</p>
         ${conflictText.showAction && html`<div class="actions"><button class="button" type="button" disabled=${busy}
           onClick=${() => openMerge(conflict)}>${t('editor-apply-my-edits-to-the')}</button></div>`}</div>`}
-      ${merge && html`<${MergePanel} merge=${merge} feeds=${feeds} busy=${busy} onApply=${applyMerge}
+      ${merge && html`<${MergePanel} kind=${isPodcast(feed || {}) ? 'episode' : 'track'} merge=${merge} feeds=${feeds} busy=${busy} onApply=${applyMerge}
             onChoose=${(id, side) => setMerge((m) => {
               const choices = { ...m.choices };
               if (side) choices[id] = side; else delete choices[id];
@@ -3441,7 +3439,8 @@ export function ManualUploadSheet({ feedId, hostName, diff, guidTexts = {}, feed
   const showFolder = () => runUpload(() => view.folder_upload
     ? api(`/connectors/${view.connector_id}/show-folder`, { method: 'POST' })
     : api('/show-in-folder', { method: 'POST', body: { path: savedPath?.path || view.folder_path } }));
-  const sheet = uploadSheetModel(view || {}, Boolean(view?.save_folder));
+  const source = isPodcast(feeds.find((feed) => feed.id === feedId) || {}) ? 'podcast' : 'release';
+  const sheet = uploadSheetModel(view || {}, Boolean(view?.save_folder), source);
   const available = (view?.rows || []).filter((row) => !['checked', 'accepted'].includes(row.status));
   const model = manualUploadRows(view?.folder_upload ? view.rows.map((row) => ({ ...row, temporary: view.temporary,
     matches: checked?.rows.find((check) => check.feed_id === row.feed_id && check.path === row.path && check.address === row.address)?.matches,
@@ -4590,7 +4589,8 @@ function SettingsPage({ model, update, album, op3Tracks, feedId, bad, feed, draf
   // The UI sends only the value of the switch. The core changes the
   // addresses (ADR 0076 item 12).
   const setOp3 = (on) => update((m) => set(m, 'op3', on));
-  const hint = op3Hint(op3Tracks);
+  const kind = isPodcast(feed) ? 'episode' : 'track';
+  const hint = op3Hint(op3Tracks, kind);
   const shown = {
     language: () => html`<section class="page-section"><h2>${t('editor-language')}</h2>
       <div class="group">
@@ -4626,7 +4626,7 @@ function SettingsPage({ model, update, album, op3Tracks, feedId, bad, feed, draf
           <div class="field-body">
             <label class="check"><input id="set-op3" type="checkbox" checked=${!!model.op3}
               onChange=${(e) => setOp3(e.target.checked)} /></label>
-            <span class="hint">${t('editor-op3-counts-the-downloads-of')}</span>
+            <span class="hint">${t('editor-op3-counts-the-downloads-of', { kind })}</span>
             ${hint && html`<span class="hint" id="set-op3-count">${hint}</span>`}
             ${model.op3 && model.podcast_guid && html`<div class="actions"><a class="button action" href=${op3Page(model.podcast_guid)} target="_blank" rel="noopener">${t('editor-op3-statistics-2')}</a></div>`}
           </div>
@@ -4682,17 +4682,20 @@ function ListingField({ id, feedId, draft, model }) {
     </details>`}`;
 }
 
-function PodcastPage({ feed, model, update, bad, draft, onArtwork, onRemoved, onListChanged }) {
+function PodcastPage({ feed, model, update, bad, draft, onArtwork, go }) {
   const shown = {
     channel: (section) => html`<section class="page-section"><h2>${t('editor-podcast')}</h2><div class="group">
       <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad}
         onArtwork=${onArtwork} fields=${section.fields} />
     </div></section>`,
     episodes: () => html`<section class="page-section"><h2>${t('editor-episodes')}</h2><div class="group">
-      ${podcastEpisodes(model).map((episode) => html`<div class="link-row static" key=${episode.key}>
+      ${podcastEpisodes(model).map((episode) => html`<button class="link-row" key=${episode.key} type="button"
+        onClick=${() => go({ name: 'feed', id: feed.id, page: 'track', track: episode.key })}>
         <span class="text"><span class="title">${episode.title}</span>
           <span class="sub">${episode.date ? timeText(episode.date) : t('editor-no-date')}</span></span>
-      </div>`)}
+        <${ChangedCount} path=${`items/${episode.cid}`} label=${episode.title} />
+        <span class="go" aria-hidden="true">›</span>
+      </button>`)}
     </div></section>`,
     feed: (section) => html`<section class="page-section"><h2>${t('editor-feed')}</h2><div class="group feed-group">
       <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} fields=${section.fields} />
@@ -4730,7 +4733,7 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
       <div class="group">
         <${AlbumTrackRows} update=${update} items=${model.items} cover=${coverOf(model)}
           onMove=${(from, to) => update((m) => set(m, 'items', moveTo(m.items, from, to)))}
-          onOpen=${(item) => openPage({ page: 'track', track: trackKey(item) })}
+          onOpen=${(track) => openPage({ page: 'track', track })}
           proposalState=${proposalState} changedPlaces=${draft.changedPlaces} />
         <button class="link-row add" type="button" onClick=${() => onImporting(true)}>
           <span class="num">+</span><span class="title">${t('editor-add-tracks')}</span>
@@ -4795,12 +4798,13 @@ function useRowDrag({ slots, busy, onMove }) {
 
 function AlbumTrackRows({ items, cover, onMove, onOpen, proposalState, changedPlaces, update }) {
   const drag = useRowDrag({ slots: items.map((_, i) => i), busy: false, onMove: (_, from, to) => onMove(from, to) });
-  return items.map((item, i) => html`<${AlbumTrackRow} key=${trackKey(item)} item=${item} i=${i} count=${items.length}
+  const keys = trackKeys(items);
+  return items.map((item, i) => html`<${AlbumTrackRow} key=${keys[i]} track=${keys[i]} item=${item} i=${i} count=${items.length}
     cover=${cover} onMove=${onMove} onOpen=${onOpen} proposalState=${proposalState}
     changedPlaces=${changedPlaces} update=${update} drag=${drag} />`);
 }
 
-function AlbumTrackRow({ item, i, count, cover, onMove, onOpen, proposalState, changedPlaces, update, drag }) {
+function AlbumTrackRow({ track, item, i, count, cover, onMove, onOpen, proposalState, changedPlaces, update, drag }) {
   const editItem = (edit) => update((model) => set(model, 'items', model.items.map((entry) => entry._cid === item._cid ? edit(entry) : entry)));
   const pick = useFilePick('track-audio', item,
     (_address, facts, source) => editItem((entry) => withNewAudio(entry, facts, needsMetadataRead(source))),
@@ -4810,16 +4814,16 @@ function AlbumTrackRow({ item, i, count, cover, onMove, onOpen, proposalState, c
   // The core sets the track number (ADR 0081 item 7). A feed with no number
   // shows the place of the row, as the Catalog panel does.
   const number = item.episode || item.itunes_episode || String(i + 1);
-  const title = item.title || t('editor-untitled-track');
+  const title = item.title || t('editor-untitled-track', { kind: 'track' });
   const duration = item.duration_seconds != null ? durationText(item.duration_seconds) : item.duration;
   const notice = pick.metadataFailed && item.duration_seconds == null
     ? trackAudioNotice(item.enclosure, { failed: true })
     : null;
-  return html`<div key=${trackKey(item)} class=${`track-row${notice ? ' track-row-with-status' : ''}${drag.drag && drag.drag.from === i ? ' dragging' : ''}${drag.markOf(i)}`} ...${drag.dropTargets(i)}>
+  return html`<div class=${`track-row${notice ? ' track-row-with-status' : ''}${drag.drag && drag.drag.from === i ? ' dragging' : ''}${drag.markOf(i)}`} ...${drag.dropTargets(i)}>
     <span class="drag-handle" aria-hidden="true" ...${drag.dragHandle(i, true, title)}><${Icon} name="grip" /></span>
     <span class="track-number">${number}</span>
     <${ImageThumb} url=${art.url} glow="var(--c-track)" className=${`releases-cover track-art${art.fallback ? ' track-art-fallback' : ''}`} always />
-    <button class="link-row track-open" type="button" onClick=${() => onOpen(item)}>
+    <button class="link-row track-open" type="button" onClick=${() => onOpen(track)}>
       <span class="title">${fromPeopleSummary(title, proposalUnder(`items/${item._cid}/`, proposalState.proposals))}</span>
       ${isChangedEntry(`items/${item._cid}`, changedPlaces) && html`<${ChangedCount} path=${`items/${item._cid}`} label=${title} />`}
       ${duration && html`<span class="dur">${duration}</span>`}<span class="go" aria-hidden="true">›</span>
@@ -4894,7 +4898,7 @@ function PlaylistTracksPage({ feed, model, update }) {
 function PickerTrack({ pick, remoteItems, onAdd }) {
   const taken = hasTrack(remoteItems, pick);
   return html`<div class="link-row playlist-pick">
-    <span class="text"><span class="label">${pick.title || t('editor-untitled-track')}</span></span>
+    <span class="text"><span class="label">${pick.title || t('editor-untitled-track', { kind: 'track' })}</span></span>
     ${taken
       ? html`<span class="summary">${t('editor-in-the-playlist')}</span>`
       : html`<button class="button action" type="button" aria-label=${t('editor-add-name', { name: pick.title || t('editor-this-track') })}
@@ -5156,11 +5160,12 @@ function ArtworkList({ id, track, images, edit, bad, path, changedPath = path })
 // A playlist and a publisher feed have no list of other images.
 function ArtworkSheet({ feed, model, update, bad, artwork, trackIndex, onClose }) {
   const ref = useSheet(true);
+  const kind = isPodcast(feed) ? 'episode' : 'track';
   const isTrackSheet = artwork.kind === 'track';
   const item = isTrackSheet ? model.items[trackIndex] : null;
   const path = `items/${trackIndex}/`;
   const editItem = (edit) => update((m) => set(m, 'items', m.items.map((i) => (i._cid === item._cid ? edit(i) : i))));
-  const title = isTrackSheet ? item.title || t('editor-untitled-track') : model.title || feed.title || t('editor-untitled-feed');
+  const title = isTrackSheet ? item.title || t('editor-untitled-track', { kind }) : model.title || feed.title || t('editor-untitled-feed');
   const hasList = isTrackSheet || (!isPublisher(feed) && !isPlaylist(feed));
   const preview = isTrackSheet ? item.image || coverOf(model) : coverOf(model);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="artwork-title" onClose=${onClose}>
@@ -5170,16 +5175,16 @@ function ArtworkSheet({ feed, model, update, bad, artwork, trackIndex, onClose }
     </header>
     <div class="body">
       <${ImageThumb} url=${preview} glow=${isTrackSheet ? 'var(--c-track)' : 'var(--c-feed)'} className="artwork-preview" always />
-      ${isTrackSheet && !item.image && html`<p class="hint">${t('editor-uses-the-release-cover')}</p>`}
+      ${isTrackSheet && !item.image && html`<p class="hint">${t('editor-uses-the-release-cover', { kind })}</p>`}
       <div class="group rows">
         ${isTrackSheet
           ? html`<${PickedImageField} field="track-image" subject=${item} apply=${(address) => editItem((i) => set(i, 'image', address))}
-              id="artwork-image" label=${t('editor-track-image-address')} address=${`${path}image`} bad=${bad} value=${item.image}
+              id="artwork-image" label=${t('editor-track-image-address', { kind })} address=${`${path}image`} bad=${bad} value=${item.image}
               onChange=${(address) => editItem((i) => set(i, 'image', address))} glow="var(--c-track)" />`
           : html`<${CoverField} id="artwork-image" model=${model} update=${update} bad=${bad} />`}
       </div>
       ${isTrackSheet && item.image && html`<div class="actions">
-        <button class="button" type="button" onClick=${() => editItem((i) => set(i, 'image', null))}>${t('editor-use-the-release-cover')}</button>
+        <button class="button" type="button" onClick=${() => editItem((i) => set(i, 'image', null))}>${t('editor-use-the-release-cover', { kind })}</button>
       </div>`}
       ${hasList && html`<section class="page-section"><h2>${t('editor-more-artwork')}</h2>
         <div class="group rows">${isTrackSheet
@@ -5229,8 +5234,8 @@ function RecommendedMusic({ model, update, feedId, feedGuid }) {
 
 // The Payments page has payments and Support links (ADR 0306 item 3).
 // The page is at most 560 px wide (ADR 0318 item 15).
-function RecipientsPage({ model, update, bad, openAdd, onAddOpened, wrongAddresses }) {
-  return html`<div class="value-routes"><p class="hint">${t('editor-podcast-apps-send-the-payments')}</p><${AlbumPayments} model=${model} update=${update} openAdd=${openAdd} onAddOpened=${onAddOpened} wrongAddresses=${wrongAddresses} />
+function RecipientsPage({ model, update, bad, openAdd, onAddOpened, wrongAddresses, kind }) {
+  return html`<div class="value-routes"><p class="hint">${t('editor-podcast-apps-send-the-payments')}</p><${AlbumPayments} kind=${kind} model=${model} update=${update} openAdd=${openAdd} onAddOpened=${onAddOpened} wrongAddresses=${wrongAddresses} />
     <section class="page-section"><${ChangedHeading} path="fundings" label=${t('editor-support-links')} />
       <div class="group"><${Fundings} fundings=${model.fundings} bad=${bad}
         onChange=${(fundings, undoField) => update((m) => set(m, 'fundings', fundings), undoField)} /></div>
@@ -5247,17 +5252,17 @@ const addressName = (url) => (url || '').split(/[?#]/)[0].split('/').filter(Bool
 
 // One lyrics file of a track. `onChange` sets the list. `edit(change)` changes the transcript list of
 // the item, also after a long upload. `address` is the model path of the entry.
-function LyricsEntry({ id, track, list, index, onChange, edit, bad, address, changedPath = null }) {
+function LyricsEntry({ id, kind, track, list, index, onChange, edit, bad, address, changedPath = null }) {
   const { changedPlaces } = useContext(ChangeContext);
   const lyrics = list[index];
   const same = (x) => x._cid === lyrics._cid;
   const change = (name) => (value, undoField) => edit((list) => list.map((x) => (same(x) ? set(x, name, value) : x)), undoField);
   const apply = (url, facts) => edit((list) => list.map((x) => (same(x) ? { ...x, url, media_type: (facts && facts.media_type) || x.media_type } : x)));
   const types = LYRICS_TYPES.includes(lyrics.media_type) || !lyrics.media_type ? LYRICS_TYPES : [...LYRICS_TYPES, lyrics.media_type];
-  const summary = html`<span class="title">${addressName(lyrics.url) || t('editor-new-lyrics-file')}</span>
+  const summary = html`<span class="title">${addressName(lyrics.url) || t('editor-new-lyrics-file', { kind })}</span>
     <span class="sub">${[lyrics.media_type, lyrics.language].filter(Boolean).join(' · ')}</span>`;
   return html`<${EntryRow} group=${`${id}-lyrics`} cid=${lyrics._cid} summary=${summary} changedPath=${changedPath && `${changedPath}/${lyrics._cid}`}>
-    <${PickedFileField} field="lyrics" subject=${lyrics} track=${track} apply=${apply} id=${`${id}-url`} label=${t('editor-lyrics-file-address')}
+    <${PickedFileField} field="lyrics" subject=${lyrics} track=${track} apply=${apply} id=${`${id}-url`} label=${t('editor-lyrics-file-address', { kind })}
       address=${`${address}/url`} path=${changedPath && `${changedPath}/${lyrics._cid}/url`} bad=${bad} value=${lyrics.url} onChange=${change('url')} />
     <div class=${`field${isChangedField(changedPath && `${changedPath}/${lyrics._cid}/media_type`, changedPlaces) ? ' changed-field' : ''}`}>
       <label for=${`${id}-type`}>${t('editor-type')}</label>
@@ -5273,10 +5278,10 @@ function LyricsEntry({ id, track, list, index, onChange, edit, bad, address, cha
       <div class="field-body"><label class="check"><input id=${`${id}-captions`} type="checkbox" checked=${lyrics.rel === 'captions'}
         onChange=${(e) => change('rel')(e.target.checked ? 'captions' : null)} />
         <span>${t('editor-these-are-captions')}</span></label>
-        <span class="hint">${t('editor-apps-show-the-lines')}</span></div>
+        <span class="hint">${t('editor-apps-show-the-lines', { kind })}</span></div>
       ${isChangedField(changedPath && `${changedPath}/${lyrics._cid}/rel`, changedPlaces) && html`<${ChangedMark} path=${`${changedPath}/${lyrics._cid}/rel`} label=${t('editor-captions')} target=${`${id}-captions`} />`}
     </div>
-    <${EntryActions} list=${list} index=${index} name=${addressName(lyrics.url) || t('editor-this-lyrics-file')} onChange=${onChange} />
+    <${EntryActions} list=${list} index=${index} name=${addressName(lyrics.url) || t('editor-this-lyrics-file', { kind })} onChange=${onChange} />
   <//>`;
 }
 
@@ -5287,7 +5292,11 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
   const { changedPlaces } = useContext(ChangeContext);
   const items = model.items;
   const item = items[trackIndex];
-  const tab = trackTabs().some((entry) => entry.id === view.tab) ? view.tab : 'track';
+  const episode = isPodcast(feed);
+  const kind = episode ? 'episode' : 'track';
+  const tabs = trackTabs({ kind });
+  const tab = tabs.some((entry) => entry.id === view.tab) ? view.tab : 'track';
+  const title = item.title || t('editor-untitled-track', { kind });
   const tabCounts = trackTabChangeCounts(changedPlaces, item._cid);
   const id = `track-${item._cid}`;
   const path = `items/${trackIndex}/`;
@@ -5324,7 +5333,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
     // The event target is not valid after the wait, so keep the select.
     const select = e.target;
     if (select.value === 'track') { useTrackCredits(); return; }
-    if (await askConfirm(CONFIRMS.removeTrackCredits())) {
+    if (await askConfirm(CONFIRMS.removeTrackCredits(kind))) {
       editItem(withAlbumCredits);
     } else {
       select.value = 'track';
@@ -5337,10 +5346,22 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
   const changeFundings = async (e) => {
     const select = e.target;
     if (select.value === 'track') { useTrackFundings(); return; }
-    if (await askConfirm(CONFIRMS.removeTrackFundings())) editItem(withAlbumFundings);
+    if (await askConfirm(CONFIRMS.removeTrackFundings(kind))) editItem(withAlbumFundings);
     else select.value = 'track';
   };
-  const openTrack = (i) => go({ name: 'feed', id: feed.id, page: 'track', track: trackKey(items[i]) });
+  const keys = trackKeys(items);
+  const key = keys[trackIndex];
+  const { newer: previous, older: next } = episode ? episodeNeighbors(model, key) : {
+    newer: keys[trackIndex - 1],
+    older: keys[trackIndex + 1],
+  };
+  const openTrack = (track) => go({ name: 'feed', id: feed.id, page: 'track', track });
+  const moveTrack = (to) => {
+    const moved = moveOpenTrack(items, trackIndex, to);
+    if (!moved) return;
+    changeItems(moved.items);
+    if (moved.track !== view.track) go({ ...view, track: moved.track }, { replace: true });
+  };
   const removeTrack = () => {
     changeItems(items.filter((_, i) => i !== trackIndex));
     go({ name: 'feed', id: feed.id });
@@ -5358,14 +5379,14 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
           // No wrapper element, so that the field gets the inner space of a
           // row (UI finding 111). The core gives the release date.
           pub_date: () => html`<${DateTimeField} id=${`${id}-date`} label=${t('editor-publication-date')} changed=${isChangedField(`${changedPath}/pub_date`, changedPlaces)}
-              value=${item.pub_date_time} sourceText=${item.pub_date} onChange=${change('pub_date_time')} releaseDate=${feed.release_date || null}
-              note=${trackPublicationNote()}>
+              value=${item.pub_date_time} sourceText=${item.pub_date} onChange=${(time, undoField) => editItem((entry) => withItemDate(entry, time), undoField)} releaseDate=${feed.release_date || null}
+              note=${trackPublicationNote(kind)}>
             ${isChangedField(`${changedPath}/pub_date`, changedPlaces) && html`<${ChangedMark} path=${`${changedPath}/pub_date`} label=${t('editor-publication-date')} target=${`${id}-date`} />`}<//>`,
           artwork: () => {
             const imagesPath = `${changedPath}/images`;
             const changed = isChangedField(`${changedPath}/image`, changedPlaces)
               || isChangedEntry(imagesPath, changedPlaces) || isChangedList(imagesPath, changedPlaces);
-            return html`<${ArtworkRow} summary=${artworkSummary(item, 'track')} image=${artworkPreview(item, 'track', model)} changed=${changed} glow="var(--c-track)" onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`;
+            return html`<${ArtworkRow} summary=${artworkSummary(item, 'track', kind)} image=${artworkPreview(item, 'track', model)} changed=${changed} glow="var(--c-track)" onOpen=${() => onArtwork({ kind: 'track', key })} />`;
           },
           description: () => html`<${TextArea} id=${`${id}-description`} label=${t('editor-description')} path=${`${changedPath}/description`} value=${item.description} onChange=${change('description')} />`,
           explicit: () => html`<${ExplicitField} id=${`${id}-explicit`} model=${item} update=${editItem} path=${`${changedPath}/explicit`} />`,
@@ -5376,53 +5397,53 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
         <div class="field">
           <label for=${`${id}-credits`}>${t('editor-credits')}</label>
           <div class="field-body"><select id=${`${id}-credits`} value=${ownCredits ? 'track' : 'album'} onChange=${changeCredits}>
-            <option value="album">${t('editor-use-the-release-credits')}</option>
-            <option value="track">${t('editor-credits-for-this-track')}</option>
+            <option value="album">${t('editor-use-the-release-credits', { kind })}</option>
+            <option value="track">${t('editor-credits-for-this-track', { kind })}</option>
           </select></div>
         </div>
         ${ownCredits
           ? html`<${Persons} prefix=${id} persons=${item.persons} bad=${bad} path=${`${path}persons`} proposalPath=${`items/${item._cid}/persons`}
               onChange=${(persons, undoField) => editItem((i) => set(i, 'persons', persons), undoField)} />`
-          : html`<p class="hint">${t('editor-this-track-uses-the-release')}</p>`}
+          : html`<p class="hint">${t('editor-this-track-uses-the-release', { kind })}</p>`}
         <div class="field"><label for=${`${id}-fundings`}>${t('editor-support-links')}</label><div class="field-body">
           <select id=${`${id}-fundings`} value=${ownFundings ? 'track' : 'album'} onChange=${changeFundings}>
-            <option value="album">${t('editor-same-as-the-release')}</option><option value="track">${t('editor-support-links-of-this-track')}</option>
+            <option value="album">${t('editor-same-as-the-release', { kind })}</option><option value="track">${t('editor-support-links-of-this-track', { kind })}</option>
           </select></div></div>
         ${ownFundings ? html`<${Fundings} fundings=${item.fundings} bad=${bad} path=${`${path}fundings`} changedPath=${`items/${item._cid}/fundings`}
-          onChange=${(fundings, undoField) => editItem((i) => set(i, 'fundings', fundings), undoField)} />` : html`<p class="hint">${t('editor-this-track-uses-the-release-support')}</p>`}
+          onChange=${(fundings, undoField) => editItem((i) => set(i, 'fundings', fundings), undoField)} />` : html`<p class="hint">${t('editor-this-track-uses-the-release-support', { kind })}</p>`}
       </div>
     </section>`,
-    lyrics: () => html`<section class="page-section"><${ChangedHeading} path=${`${changedPath}/transcripts`} label=${t('editor-lyrics')} />
+    lyrics: () => html`<section class="page-section"><${ChangedHeading} path=${`${changedPath}/transcripts`} label=${t('pages-lyrics', { kind })} />
       <div class="group">
-        ${item.transcripts.length === 0 && html`<p class="hint">${t('editor-no-lyrics-files-yet')}</p>`}
-        ${item.transcripts.map((entry, i) => html`<${LyricsEntry} track=${item} key=${entry._cid} id=${`${id}-lyrics-${entry._cid}`} list=${item.transcripts} index=${i}
+        ${item.transcripts.length === 0 && html`<p class="hint">${t('editor-no-lyrics-files-yet', { kind })}</p>`}
+        ${item.transcripts.map((entry, i) => html`<${LyricsEntry} kind=${kind} track=${item} key=${entry._cid} id=${`${id}-lyrics-${entry._cid}`} list=${item.transcripts} index=${i}
           onChange=${(list) => editTranscripts(() => list)} edit=${editTranscripts} bad=${bad} address=${`${path}transcripts/${i}`} changedPath=${`items/${item._cid}/transcripts`} />`)}
         <button class="link-row add" type="button" onClick=${() => editTranscripts((list) => addOpen(list, blankLyrics))}>
-          <span class="num">+</span><span class="title">${t('editor-add-a-lyrics-file')}</span>
+          <span class="num">+</span><span class="title">${t('editor-add-a-lyrics-file', { kind })}</span>
         </button>
       </div>
     </section>`,
-    payments: () => html`<${TrackPayments} id=${id} item=${item} albumBlocks=${model.values} onChange=${change('values')} heading=${html`<${ChangedHeading} path=${`${changedPath}/values`} label=${t('editor-payments')} />`} />`,
+    payments: () => html`<${TrackPayments} id=${id} item=${item} albumBlocks=${model.values} onChange=${change('values')} noun=${kind} source=${episode ? 'podcast' : 'release'} heading=${html`<${ChangedHeading} path=${`${changedPath}/values`} label=${t('editor-payments')} />`} />`,
     more: (s) => html`<section class="page-section"><h2>${t('editor-more')}</h2>
       <div class="group">
         ${showEach(s.rows, {
           identity: () => html`<details class="disclosure">
           <summary class="link-row"><span class="label">${t('editor-identity')}</span>
-            <span class="summary">${t('editor-track-and-disc', { disc: item.season ? 'given' : 'none',
-              track: String(item.episode || item.itunes_episode || '—'), name: item.season ? String(item.season.value || item.season.name) : '' })}</span>${isChangedEntry(`${changedPath}/season`, changedPlaces) && html`<${ChangedCount} path=${`${changedPath}/season`} label=${t('editor-disc')} />`}</summary>
+            <span class="summary">${t('editor-track-and-disc', { kind, disc: item.season ? 'given' : 'none',
+              track: String(item.episode || item.itunes_episode || '—'), name: item.season ? String(item.season.value || item.season.name) : '' })}</span>${isChangedEntry(`${changedPath}/season`, changedPlaces) && html`<${ChangedCount} path=${`${changedPath}/season`} label=${t('editor-disc', { kind })} />`}</summary>
           <div class="form">
             <dl class="facts">
-              <dt>${t('editor-track-number')}</dt><dd>${item.episode || item.itunes_episode || '—'}</dd>
-              <dt>${t('editor-track-guid')}</dt><dd class="mono" data-fit-allow-break=${item.guid ? true : undefined}>${item.guid || t('editor-studio-gives-one-when-it')}</dd>
+              <dt>${t('editor-track-number', { kind })}</dt><dd>${item.episode || item.itunes_episode || '—'}</dd>
+              <dt>${t('editor-track-guid', { kind })}</dt><dd class="mono" data-fit-allow-break=${item.guid ? true : undefined}>${itemGuidText(item)}</dd>
             </dl>
             <details class="disclosure">
-              <summary class="link-row"><span class="label">${t('editor-disc')} <span class="badge-experimental">${t('editor-experimental')}</span></span>
+              <summary class="link-row"><span class="label">${t('editor-disc', { kind })} ${!episode && html`<span class="badge-experimental">${t('editor-experimental')}</span>`}</span>
                 <span class="summary">${item.season ? item.season.value || item.season.name : t('editor-not-set')}</span></summary>
               <div class="form">
-                <p class="hint">${tNodes('editor-studio-writes-this-as-season', { code: (words) => html`<code>${words}</code>` })}</p>
+                ${!episode && html`<p class="hint">${tNodes('editor-studio-writes-this-as-season', { code: (words) => html`<code>${words}</code>` })}</p>`}
                 <div class="grid2">
-                  <${TextField} id=${`${id}-season-number`} label=${t('editor-disc-number')} path=${`${changedPath}/season/value`} inputmode="numeric" value=${item.season && item.season.value} onChange=${changeSeason('value')} />
-                  <${TextField} id=${`${id}-season-name`} label=${t('editor-disc-name')} path=${`${changedPath}/season/name`} value=${item.season && item.season.name} onChange=${changeSeason('name')} />
+                  <${TextField} id=${`${id}-season-number`} label=${t('editor-disc-number', { kind })} path=${`${changedPath}/season/value`} inputmode="numeric" value=${item.season && item.season.value} onChange=${changeSeason('value')} />
+                  <${TextField} id=${`${id}-season-name`} label=${t('editor-disc-name', { kind })} path=${`${changedPath}/season/name`} value=${item.season && item.season.name} onChange=${changeSeason('name')} />
                 </div>
               </div>
             </details>
@@ -5434,27 +5455,27 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
   };
   return html`<header class="head">
       <${ImageThumb} url=${item.image || coverOf(model)} glow="var(--c-track)" className="cover" always
-        onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} label=${t('editor-artwork-of', { name: item.title || t('editor-untitled-track') })} />
-      <div class="text"><span class="eyebrow"><span class="dot track"></span>${t('editor-track-of', { number: trackIndex + 1, count: items.length })}</span>
-        <h1>${item.title || t('editor-untitled-track')}</h1></div>
+        onOpen=${() => onArtwork({ kind: 'track', key })} label=${t('editor-artwork-of', { name: title })} />
+      <div class="text"><span class="eyebrow"><span class="dot track"></span>${episode ? t('pages-track', { kind }) : t('editor-track-of', { number: trackIndex + 1, count: items.length })}</span>
+        <h1>${title}</h1></div>
       <div class="pager">
-        <button class="button icon-button" type="button" aria-label=${t('editor-the-track-before-this-one')}
-          disabled=${trackIndex === 0} onClick=${() => openTrack(trackIndex - 1)}>‹</button>
-        <button class="button icon-button" type="button" aria-label=${t('editor-the-track-after-this-one')}
-          disabled=${trackIndex === items.length - 1} onClick=${() => openTrack(trackIndex + 1)}>›</button>
+        <button class="button icon-button" type="button" aria-label=${t('editor-the-track-before-this-one', { kind })}
+          disabled=${!previous} onClick=${() => openTrack(previous)}>‹</button>
+        <button class="button icon-button" type="button" aria-label=${t('editor-the-track-after-this-one', { kind })}
+          disabled=${!next} onClick=${() => openTrack(next)}>›</button>
       </div>
     </header>
 
-    <div class="settings-tabs"><${PageTabs} tabs=${trackTabs().map((entry) => ({ ...entry, count: tabCounts.get(entry.id) || 0 }))}
-      current=${tab} onSelect=${(next) => go({ ...view, tab: next })} label=${t('editor-track-tabs')} scrollNarrow=${true} /></div>
-    ${showSections(pageSequence('track').filter((section) => section.tab === tab), shown)}
+    <div class="settings-tabs"><${PageTabs} tabs=${tabs.map((entry) => ({ ...entry, count: tabCounts.get(entry.id) || 0 }))}
+      current=${tab} onSelect=${(next) => go({ ...view, tab: next })} label=${t('editor-track-tabs', { kind })} scrollNarrow=${true} /></div>
+    ${showSections(pageSequence('track', { kind }).filter((section) => section.tab === tab), shown)}
 
-    <div class="actions">
+    ${!episode && html`<div class="actions">
       <label class="position-field" for="track-position">${t('editor-position')}
-        <${PositionSelect} id="track-position" index=${trackIndex} count=${items.length} name=${item.title || t('editor-untitled-track')}
-          onMove=${(to) => changeItems(moveTo(items, trackIndex, to))} /></label>
+        <${PositionSelect} id="track-position" index=${trackIndex} count=${items.length} name=${title}
+          onMove=${moveTrack} /></label>
       <button class="button destructive" type="button" onClick=${removeTrack}>${t('editor-remove-the-track')}</button>
-    </div>`;
+    </div>`}`;
 }
 
 // ---- The live item page (task 033b, ADR 0303) ----
@@ -5834,7 +5855,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go, onAdding }) 
       </div>
     </section>
 
-    <${TrackPayments} id=${id} item=${live.item} albumBlocks=${model.values} onChange=${itemField('values')} noun="show"
+    <${TrackPayments} id=${id} item=${live.item} albumBlocks=${model.values} onChange=${itemField('values')} noun="show" source=${isPodcast(feed) ? 'podcast' : 'release'}
       heading=${html`<${ChangedHeading} path=${`live_items/${live._cid}/item/values`} label=${t('editor-payments')} />`} />
 
     <section class="page-section"><h2>${t('editor-more')}</h2>
@@ -5844,7 +5865,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go, onAdding }) 
             <span class="summary">${live.item.guid ? t('editor-has-a-guid') : t('editor-no-guid-yet')}</span></summary>
           <div class="form">
             <dl class="facts">
-              <dt>${t('editor-live-item-guid')}</dt><dd class="mono" data-fit-allow-break=${live.item.guid ? true : undefined}>${live.item.guid || t('editor-studio-gives-one-when-it')}</dd>
+              <dt>${t('editor-live-item-guid')}</dt><dd class="mono" data-fit-allow-break=${live.item.guid ? true : undefined}>${itemGuidText(live.item, live)}</dd>
             </dl>
           </div>
         </details>
@@ -6645,6 +6666,7 @@ function ChangeRow({ difference, file, busy, onAct }) {
 // The core gives the plan of each file host and each value of "What moves".
 // `start` is the first file host of the select.
 function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
+  const source = isPodcast(feed) ? 'podcast' : 'release';
   const ref = useSheet(open);
   const [held, hold] = useHold(ref);
   const [target, setTarget] = useState(null);
@@ -6676,7 +6698,7 @@ function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
   const hasOld = plan && plan.from_connector_ids.length > 0;
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="move-release-title" onClose=${() => { setTarget(null); setWhat(MOVE_SCOPES[0].value); onClose(); }}>
     <header>
-      <h2 id="move-release-title">${t('editor-move-release', { title: feed.title || t('editor-this-release') })}</h2>
+      <h2 id="move-release-title">${t('editor-move-release', { title: feed.title || t('editor-this-release', { source }) })}</h2>
       <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${held} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body form">
@@ -6706,7 +6728,7 @@ function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
           ${stays.map((row) => html`<div class="link-row static" key=${row.name}>
             <span class="label mono key-text">${row.name}</span><span class="summary">${row.text}</span></div>`)}
         </div>
-        ${plan.nothing_to_move && html`<p class="hint">${t('editor-each-file-of-this-release')}</p>`}
+        ${plan.nothing_to_move && html`<p class="hint">${t('editor-each-file-of-this-release', { source })}</p>`}
       </section>`}
       ${plan && plan.feed.moves && html`<${DomainLine} domain=${feed.address_host} />`}
       ${hasOld && html`<div class="group move-group">
@@ -6888,6 +6910,7 @@ function LibraryFolderSheet({ open, path, defaultPath, onMove, onClose }) {
 // the page loads the files route again (review of milestone 7a, visual
 // check of task 022).
 function FilesPage({ feed, connectors, onOpsChanged, reloadKey, differences, onRescan }) {
+  const source = isPodcast(feed) ? 'podcast' : 'release';
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [libraryFolderOpen, setLibraryFolderOpen] = useState(false);
@@ -7141,7 +7164,7 @@ function FilesPage({ feed, connectors, onOpsChanged, reloadKey, differences, onR
       ${newAddress && html`<p class="hint">${tNodes('editor-the-feed-file-names', { address: (words) => html`<span class="mono" data-fit-allow-break>${words}</span>` }, { url: newAddress })}</p>`}
       <div class="actions">
         ${connectors.length > 1 && html`<button class="button action" type="button" disabled=${busy}
-          onClick=${() => setMoving({ start: null })}>${t('editor-move-this-release')}</button>`}
+          onClick=${() => setMoving({ start: null })}>${t('editor-move-this-release', { source })}</button>`}
         <button class="button action" type="button" disabled=${scan.busy} onClick=${runScan}>
           ${scan.busy ? t('editor-scanning') : t('editor-scan-the-file-hosts')}</button>
       </div>
@@ -7151,7 +7174,7 @@ function FilesPage({ feed, connectors, onOpsChanged, reloadKey, differences, onR
 
     ${libraryRow && html`<section class="page-section"><h2>${t('editor-on-this-computer')}</h2>
       <div class="group">
-        <div class="link-row static"><span class="text"><span class="label">${t('editor-release-folder')}</span>
+        <div class="link-row static"><span class="text"><span class="label">${t('editor-release-folder', { source })}</span>
           <span class="summary mono" data-fit-allow-break>${libraryRow.path}</span></span>
           <div class="actions">
             <button class="button" type="button" disabled=${busy} onClick=${() => setLibraryFolderOpen(true)}>${t('editor-change-2')}</button>
@@ -7232,20 +7255,18 @@ function readAudioDuration(address) {
   });
 }
 
-// Read the durations of the tracks of `entries` (item GUIDs), at most 3
-// files at the same time. The address has no OP3 prefix (ADR 0076 item 3).
+// Read at most three file durations at a time. Use addresses without the OP3 prefix (ADR 0076 item 3).
 async function readDurations(model, entries) {
-  const queue = entries.slice();
+  const queue = durationItems(model, entries);
   const seconds = new Map();
   let failed = 0;
   const worker = async () => {
     while (queue.length) {
-      const guid = queue.shift();
-      const item = model.items.find((candidate) => candidate.guid === guid);
+      const item = queue.shift();
       const address = item?.enclosure?.url ? plainAddress(item.enclosure.url) : null;
       const value = address ? await readAudioDuration(address) : null;
       if (value == null) failed += 1;
-      else seconds.set(guid, value);
+      else seconds.set(String(item._cid), value);
     }
   };
   await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker));
@@ -7276,9 +7297,10 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
   const answer = check.check;
   const grant = hasFeedGrant(grants);
   const texts = checkTexts(answer, { grant, release });
-  const rows = checkRows(answer, { release });
+  const kind = isPodcast(feed) ? 'episode' : 'track';
+  const rows = checkRows(answer, { release, kind });
   const duration = durationRow(answer, durationResult, feed);
-  const pubDate = pubDateRow(answer);
+  const pubDate = pubDateRow(answer, kind);
   const unreadable = unreadableRows(answer);
   const busy = check.reading || check.repairing !== null;
   const closeSheet = () => { setNested(null); onClose(); };
@@ -7366,23 +7388,23 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
 // A draft that cannot open shows no save status above its notice.
 const draftStatusText = (draft) => (cannotOpen(draft) ? null : STATUS[draft.status]);
 
-function DraftErrorNotice({ feedId, draft, music }) {
-  if (draft.error?.code === 'folder_copy_not_uploaded') return html`<${FolderCopyNotice} feedId=${feedId} draft=${draft} />`;
+function DraftErrorNotice({ feedId, draft, feed }) {
+  if (draft.error?.code === 'folder_copy_not_uploaded') return html`<${FolderCopyNotice} feedId=${feedId} draft=${draft} source=${isPodcast(feed || {}) ? 'podcast' : 'release'} />`;
   if (cannotOpen(draft)) {
-    return html`<${ErrorNotice} error=${draft.error} action=${draftOpenFailureTitle(draft, music)} alwaysRetry=${draft.error?.code === 'feed_file_missing'} onRetry=${() => draft.load(true)} />`;
+    return html`<${ErrorNotice} error=${draft.error} action=${draftOpenFailureTitle(draft, isMusic(feed || {}))} alwaysRetry=${draft.error?.code === 'feed_file_missing'} onRetry=${() => draft.load(true)} />`;
   }
   return html`<${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? undefined : t('editor-studio-could-not-save-the-change')}
     onRetry=${draft.error?.code === 'put_back_failed' ? () => draft.load(true) : () => draft.flush()} />`;
 }
 
-function FolderCopyNotice({ feedId, draft }) {
+function FolderCopyNotice({ feedId, draft, source }) {
   const choice = useAction();
   const choose = (value) => choice.run(async () => {
     draft.show(await api(`/feeds/${feedId}/draft/folder-copy`, { method: 'POST', body: value }));
   });
   return html`<div class="notice warning" role="alert">
     <div class="change-row">
-      <span class="title">${t('editor-your-release-folder-has-a')}</span>
+      <span class="title">${t('editor-your-release-folder-has-a', { source })}</span>
       <div class="actions">
         <button class="button action" type="button" disabled=${choice.busy} onClick=${() => choose('keep_my_copy')}>${t('editor-keep-my-copy')}</button>
         <button class="button primary" type="button" disabled=${choice.busy} onClick=${() => choose('use_hosted_file')}>${t('editor-use-the-hosted-file')}</button>
@@ -7407,8 +7429,10 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     if (person) update((m) => applyProposals(m, person.proposals, withCids), null);
   };
   const page = view.page || 'album';
-  const trackIndex = model && page === 'track' ? model.items.findIndex((item) => isTrack(item, view.track)) : -1;
-  const liveIndex = model && page === 'live' ? (model.live_items || []).findIndex((live) => isLiveItem(live, view.track)) : -1;
+  const itemTarget = view.itemField && itemFieldTarget(model, view.itemField, view.itemGuid);
+  const track = itemTarget?.track || view.track;
+  const trackIndex = model && page === 'track' ? trackIndexOf(model.items, track) : -1;
+  const liveIndex = model && page === 'live' ? (model.live_items || []).findIndex((live) => isLiveItem(live, track)) : -1;
   const addLive = useAction();
   const [feedMove, setFeedMove] = useState(null);
   useEffect(() => {
@@ -7432,23 +7456,28 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   }, [feed.id, draft.load]);
   // When the track got its GUID, put the new key in the view, so that the
   // tree shows the current track.
-  const currentKey = trackIndex === -1 ? null : trackKey(model.items[trackIndex]);
+  const currentKey = trackIndex === -1 ? null : trackKeys(model.items)[trackIndex];
   useEffect(() => {
-    if (currentKey && currentKey !== view.track) go({ ...view, track: currentKey }, { replace: true });
-  }, [currentKey, view.track]);
+    if (view.itemField && model) {
+      const { itemField, itemGuid, ...target } = view;
+      go(itemTarget ? { ...target, track: itemTarget.track } : { name: 'feed', id: feed.id }, { replace: true });
+    } else if (currentKey && currentKey !== view.track) {
+      go({ ...view, track: currentKey }, { replace: true });
+    }
+  }, [currentKey, view.track, view.itemField, model]);
   // A live show that the model does not have gives the tab Live Shows, so
   // that the bar, the tabs and the body agree.
-  const liveGone = viewAfterLiveGone(view, model);
+  const liveGone = view.itemField ? null : viewAfterLiveGone(view, model);
   useEffect(() => { if (liveGone) go(liveGone, { replace: true }); }, [Boolean(liveGone), view.track]);
   // The track of an open track sheet. A key that no track has closes the
   // sheet (ADR 0070).
   const artworkTrack = model && artwork && artwork.kind === 'track'
-    ? model.items.findIndex((item) => isTrack(item, artwork.key)) : -1;
+    ? trackIndexOf(model.items, artwork.key) : -1;
   const staleArtwork = Boolean(model && artwork && artwork.kind === 'track' && artworkTrack === -1);
   useEffect(() => { if (staleArtwork) onArtwork(null); }, [staleArtwork]);
   if (!model) {
     return html`<div class="page">${draftStatusText(draft) && html`<p class="hint" role="status">${draftStatusText(draft)}</p>`}
-      <${DraftErrorNotice} feedId=${feed.id} draft=${draft} music=${isMusic(feed)} /></div>`;
+      <${DraftErrorNotice} feedId=${feed.id} draft=${draft} feed=${feed} /></div>`;
   }
   // A publisher feed has the publisher page and the Files page only (ADR
   // 0041 item 3).
@@ -7470,7 +7499,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     body = html`<${PlaylistTracksPage} feed=${feed} model=${model} update=${update} />`;
   } else if (playlist && page !== 'recipients' && page !== 'files') {
     body = html`<${PlaylistPage} feed=${feed} feeds=${feeds} draft=${draft} model=${model} update=${update} bad=${draft.bad} go=${go} onRemoved=${onRemoved} onListChanged=${onListChanged} onArtwork=${onArtwork} />`;
-  } else if (page === 'track' && trackIndex !== -1 && !podcast) {
+  } else if (page === 'track' && trackIndex !== -1) {
     // A key for each entry, so that one track or show does not keep the
     // state of the one before it, for example an open "Properties".
     body = html`<${TrackPage} key=${model.items[trackIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} trackIndex=${trackIndex} go=${go} onArtwork=${onArtwork} view=${view} />`;
@@ -7481,13 +7510,13 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   } else if (page === 'credits' && !podcast) {
     body = html`<${CreditsPage} model=${model} update=${update} bad=${draft.bad} />`;
   } else if (page === 'recipients') {
-    body = html`<${RecipientsPage} model=${model} update=${update} bad=${draft.bad} openAdd=${addRecipient} onAddOpened=${onAddRecipientOpened} wrongAddresses=${wrongAddressSet(check.check)} />`;
+    body = html`<${RecipientsPage} kind=${podcast ? 'episode' : 'track'} model=${model} update=${update} bad=${draft.bad} openAdd=${addRecipient} onAddOpened=${onAddRecipientOpened} wrongAddresses=${wrongAddressSet(check.check)} />`;
   } else if (page === 'files') {
     body = html`<${FilesPage} feed=${feed} connectors=${connectors} onOpsChanged=${onOpsChanged} reloadKey=${filesReloadKey}
       differences=${differences} onRescan=${onRescan} />`;
   } else if (podcast) {
     body = html`<${PodcastPage} feed=${feed} model=${model} update=${update} bad=${draft.bad} draft=${draft}
-      onArtwork=${onArtwork} onRemoved=${onRemoved} onListChanged=${onListChanged} />`;
+      onArtwork=${onArtwork} go=${go} />`;
   } else {
     // The release fields apply to each feed with the medium `music` (ADR 0256).
     body = html`<${AlbumPage} feed=${feed} feeds=${feeds} model=${model} update=${update} bad=${draft.bad} draft=${draft} go=${go}
@@ -7498,7 +7527,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     const [added] = withCids([item]);
     update((m) => set(m, 'items', [...m.items, added]));
     onAdding(false);
-    go({ name: 'feed', id: feed.id, page: 'track', track: trackKey(added) });
+    go({ name: 'feed', id: feed.id, page: 'track', track: trackKeys([added])[0] });
   };
   // The route adds the live item to the draft. Then the page shows the
   // draft of the response and opens the page of the new show.
@@ -7524,7 +7553,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     go({ name: 'feed', id: feed.id });
   };
   const proposalView = proposalsPanelView({ people });
-  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged, model, check, onPressFinding, findingActionBusy }}><${ChangeContext.Provider} value=${{ draft, changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
+  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged, model, check, onPressFinding, findingActionBusy, podcast }}><${ChangeContext.Provider} value=${{ draft, changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
     ${draft.grantBlocked && (() => {
       const n = draftBlockedNotice(draft.grantBlocked);
       return html`<div class="notice" role="status"><strong>${n.title}</strong> ${n.text}</div>`;

@@ -79,7 +79,7 @@ export function uploadProgress(view, progress, loading = t('manualupload-loading
 }
 
 // Give the actions and instructions for the two upload modes.
-export function uploadSheetModel(view = {}, desktop = false) {
+export function uploadSheetModel(view = {}, desktop = false, source = 'release') {
   const keepsNames = Boolean(view.keeps_names);
   const folderUpload = Boolean(view.folder_upload);
   const localUpload = folderUpload && !view.temporary;
@@ -104,7 +104,7 @@ export function uploadSheetModel(view = {}, desktop = false) {
     check: keepsNames && Boolean(view.public_address),
     needsAddress: keepsNames && !view.public_address,
     addressHint: t('manualupload-add-the-public-address-of'),
-    noMatch: t('manualupload-this-address-matches-no-file'),
+    noMatch: t('manualupload-this-address-matches-no-file', { source }),
     notAtAddress: t('manualupload-not-at-its-address-yet'),
   };
 }

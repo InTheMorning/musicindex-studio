@@ -2842,8 +2842,21 @@ pub fn edit_draft(
     change: impl FnOnce(&mut Feed),
 ) -> Result<DraftRow, PipelineError> {
     let before = current_draft(collection, id)?;
+    edit_current_draft(collection, id, before, |feed| {
+        change(feed);
+        Ok(())
+    })
+}
+
+fn edit_current_draft(
+    collection: &Collection,
+    id: FeedId,
+    before: DraftRow,
+    change: impl FnOnce(&mut Feed) -> Result<(), PipelineError>,
+) -> Result<DraftRow, PipelineError> {
     let before_xml = before.draft_xml.clone();
-    let mut draft = dated_like_base(changed_draft(before, change)?, &before_xml)?;
+    let draft = try_changed_draft(before, change)?;
+    let mut draft = dated_like_base(draft, &before_xml)?;
     if let Some(base) = draft_base_model_from_xml(&draft.base_xml)? {
         let current = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
         if same_model_without_entry_identity_or_date(&current, &base) {
@@ -3075,13 +3088,23 @@ fn same_apart_from_stamp(a: &[u8], b: &[u8]) -> bool {
 ///
 /// Gives a [`PipelineError`] when the draft is not a feed.
 fn changed_draft(
-    mut draft: DraftRow,
+    draft: DraftRow,
     change: impl FnOnce(&mut Feed),
+) -> Result<DraftRow, PipelineError> {
+    try_changed_draft(draft, |feed| {
+        change(feed);
+        Ok(())
+    })
+}
+
+fn try_changed_draft(
+    mut draft: DraftRow,
+    change: impl FnOnce(&mut Feed) -> Result<(), PipelineError>,
 ) -> Result<DraftRow, PipelineError> {
     let mut doc = Document::parse_bytes(&draft.draft_xml)?;
     let mut feed = Feed::read(&doc)?;
     let current = feed.clone();
-    change(&mut feed);
+    change(&mut feed)?;
     for entry in &mut feed.live_items {
         let before = current.live_items.iter().find(|item| {
             match entry.item.guid.as_deref().filter(|guid| !guid.is_empty()) {
@@ -3406,13 +3429,9 @@ fn apply_op3(current: &Feed, sent: &mut Feed) {
     }
 }
 
-/// Write `pubDate` from `pub_date_time` (ADR 0093 items 6 and 7). The step
-/// compares the sent `pub_date_time` with the value that the core computes
-/// from the draft `pubDate`. A sent value that is equal keeps the draft
-/// `pubDate`, and a new item gets none. A sent time becomes RFC 2822 text
-/// with the sent offset. A sent null removes `pubDate`. The step ignores
-/// the sent `pub_date`. It applies to each item and to the item of each
-/// live item.
+/// Write `pubDate` for each item and live item (ADR 0371 items 60 and 61).
+/// An equal time keeps the draft text. Use RFC 2822 if the sent text gives a different time.
+/// A null time permits unreadable text.
 fn apply_pub_date_time(current: &Feed, sent: &mut Feed) -> Result<(), String> {
     let items = sent
         .items
@@ -3433,13 +3452,22 @@ fn apply_pub_date_time(current: &Feed, sent: &mut Feed) -> Result<(), String> {
         }));
     for (before, item) in items {
         let expected = before.and_then(|c| c.pub_date_time.as_ref());
-        if item.pub_date_time.as_ref() == expected {
-            item.pub_date = before.and_then(|c| c.pub_date.clone());
-        } else if let Some(text) = &item.pub_date_time {
+        let source_time = || {
+            item.pub_date
+                .as_deref()
+                .and_then(crate::datetime::parse_rfc2822)
+        };
+        if let Some(text) = &item.pub_date_time {
+            if Some(text) == expected {
+                item.pub_date = before.and_then(|c| c.pub_date.clone());
+                continue;
+            }
             let moment = crate::datetime::parse_rfc3339(text)
                 .ok_or("pub_date_time is not an RFC 3339 time with a zone")?;
-            item.pub_date = Some(crate::datetime::format_rfc2822(moment));
-        } else {
+            if before.is_none() || source_time() != Some(moment) {
+                item.pub_date = Some(crate::datetime::format_rfc2822(moment));
+            }
+        } else if before.is_none() || source_time().is_some() {
             item.pub_date = None;
         }
     }
@@ -3495,73 +3523,83 @@ pub fn repair_date_finding(
             text::message("error-draft-changed", &[]),
         ));
     }
-    let mut changed = false;
-    edit_draft(collection, id, |feed| match finding.repair {
-        Some(crate::feed_check::RepairKind::UseTheReleaseDate) => {
-            let Some(release_date) = feed
-                .release_date()
-                .and_then(|date| crate::datetime::parse_rfc3339(&date))
-            else {
-                return;
-            };
-            let items: Vec<_> = feed
-                .items
-                .iter_mut()
-                .filter(|entry| entry.value.pub_date.is_none())
-                .collect();
-            // The first track gets the release date, and each next track is
-            // one second older (ADR 0304 items 2 and 8).
-            for (index, entry) in items.into_iter().enumerate() {
-                let age = i64::try_from(index).unwrap_or(i64::MAX / 2);
-                let at = crate::datetime::Moment {
-                    seconds: release_date.seconds - age,
-                    offset_minutes: release_date.offset_minutes,
-                };
-                entry.value.pub_date = Some(crate::datetime::format_rfc2822(at));
-                entry.value.pub_date_time = Some(crate::datetime::format_rfc3339(at));
-                changed = true;
-            }
-        }
-        Some(crate::feed_check::RepairKind::CorrectTheDate) => {
-            let Some(correction) = finding.url.as_deref() else {
-                return;
-            };
-            if let Some(guid) = finding.entry.as_deref() {
-                if let Some(item) = feed
-                    .items
-                    .iter_mut()
-                    .map(|entry| &mut entry.value)
-                    .find(|item| item.guid.as_deref() == Some(guid))
-                {
-                    item.pub_date = Some(correction.to_owned());
-                    item.pub_date_time = crate::datetime::parse_rfc2822(correction)
-                        .map(crate::datetime::format_rfc3339);
-                    changed = true;
-                }
-            } else {
-                feed.pub_date = Some(correction.to_owned());
-                changed = true;
-            }
-        }
-        _ => {}
-    })?;
-    if !changed {
-        return Err(PipelineError::new(
-            PipelineErrorKind::InvalidOperation,
-            text::message("error-date-repair", &[]),
-        ));
-    }
-    current_draft(collection, id)
+    edit_current_draft(collection, id, before, |feed| {
+        apply_date_finding(feed, finding).ok_or_else(|| {
+            PipelineError::new(
+                PipelineErrorKind::InvalidOperation,
+                text::message("error-date-repair", &[]),
+            )
+        })
+    })
 }
 
-/// Write `itunes:duration` from `duration_seconds` (ADR 0094 item 2). The
-/// step compares the sent `duration_seconds` with the value that the core
-/// reads from the draft `itunes:duration`. A sent value that is equal keeps
-/// the draft `itunes:duration`, byte for byte, and a new item gets none. A
-/// different number becomes `HH:MM:SS` text. A sent null removes
-/// `itunes:duration` when the draft text has a value that the core reads.
-/// A draft text that the core cannot read stays. The step ignores the sent
-/// `duration`. It applies to each item and to the item of each live item.
+fn apply_date_finding(feed: &mut Feed, finding: &crate::feed_check::Finding) -> Option<()> {
+    use crate::feed_check::RepairKind;
+
+    let field = finding.field.as_deref()?;
+    if finding.repair == Some(RepairKind::UseTheReleaseDate) {
+        if !field.starts_with("items/") {
+            return None;
+        }
+        let item = date_item(feed, field)?;
+        if item.pub_date.is_some() || item.guid != finding.entry {
+            return None;
+        }
+        let release_date = crate::datetime::parse_rfc3339(&feed.release_date()?)?;
+        // The first track gets the release date. Each next track is one second older.
+        for (index, entry) in feed
+            .items
+            .iter_mut()
+            .filter(|entry| entry.pub_date.is_none())
+            .enumerate()
+        {
+            let age = i64::try_from(index).ok()?;
+            let at = crate::datetime::Moment {
+                seconds: release_date.seconds - age,
+                offset_minutes: release_date.offset_minutes,
+            };
+            entry.value.pub_date = Some(crate::datetime::format_rfc2822(at));
+            entry.value.pub_date_time = Some(crate::datetime::format_rfc3339(at));
+        }
+        return Some(());
+    }
+    if finding.repair != Some(RepairKind::CorrectTheDate) {
+        return None;
+    }
+    let correction = finding.url.as_deref()?;
+    let (date, time) = if field == "pub_date" && finding.entry.is_none() {
+        (&mut feed.pub_date, None)
+    } else {
+        let item = date_item(feed, field)?;
+        if item.guid != finding.entry {
+            return None;
+        }
+        (&mut item.pub_date, Some(&mut item.pub_date_time))
+    };
+    if crate::datetime::correct_rfc2822(date.as_deref()?).as_deref() != Some(correction) {
+        return None;
+    }
+    *date = Some(correction.to_owned());
+    if let Some(time) = time {
+        *time = crate::datetime::parse_rfc2822(correction).map(crate::datetime::format_rfc3339);
+    }
+    Some(())
+}
+
+fn date_item<'a>(feed: &'a mut Feed, field: &str) -> Option<&'a mut Item> {
+    let (list, path) = field.split_once('/')?;
+    let (index, key) = path.split_once('/')?;
+    let index = index.parse::<usize>().ok()?;
+    match (list, key) {
+        ("items", "pub_date") => Some(&mut feed.items.get_mut(index)?.value),
+        ("live_items", "item/pub_date") => Some(&mut feed.live_items.get_mut(index)?.value.item),
+        _ => None,
+    }
+}
+
+/// Write `itunes:duration` for each item and live item (ADR 0371 items 12 and 13).
+/// An equal value keeps the draft text. Use `HH:MM:SS` if the sent text gives a different value.
+/// A null value permits unreadable text.
 fn apply_duration_seconds(current: &Feed, sent: &mut Feed) {
     let items = sent
         .items
@@ -3582,11 +3620,17 @@ fn apply_duration_seconds(current: &Feed, sent: &mut Feed) {
         }));
     for (before, item) in items {
         let expected = before.and_then(|c| c.duration_seconds);
-        item.duration = if item.duration_seconds == expected {
-            before.and_then(|c| c.duration.clone())
-        } else {
-            item.duration_seconds.map(crate::duration::format_duration)
-        };
+        if item.duration_seconds == expected {
+            item.duration = before.and_then(|c| c.duration.clone());
+        } else if before.is_none()
+            || item
+                .duration
+                .as_deref()
+                .and_then(crate::duration::parse_duration)
+                != item.duration_seconds
+        {
+            item.duration = item.duration_seconds.map(crate::duration::format_duration);
+        }
     }
 }
 

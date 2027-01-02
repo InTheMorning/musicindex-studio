@@ -58,7 +58,8 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 
 20. The file picker needs the release folder of a feed. A location without that folder keeps its own field. See [ADR 0374](0374-interface-components.md) item 24.
     - Each field that uses the picker keeps its text field for typing or pasting. The adjacent **Choose…** action button opens the picker. See [ADR 0374](0374-interface-components.md) item 10.
-    - Image fields include the release, publisher and playlist covers, the track and live show images, and the "More artwork" addresses. The music podcast channel also has the cover field. Its episodes have no edit controls in phase 1. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) items 12 and 15.
+    - A missing podcast episode audio file has a picker and **Choose a File…**. See [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) item 22.
+    - Image fields include the release, publisher and playlist covers, the track and live show images, and the "More artwork" addresses. The music podcast channel also has the cover field. Its episodes use the same image fields as tracks. See [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) items 1 to 3.
     - The audio field is "Audio file address" on a track. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 24 for live shows.
     - Lyrics fields use this picker under [ADR 0373](0373-editor-pages-and-fields.md) items 39 to 41.
     - When a missing file has an applicable picker and no library bytes, **Choose a File…** opens that picker. See [ADR 0384](0384-library-and-file-operations.md) items 127 and 128.
@@ -178,7 +179,6 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 - In both themes, drag an image over the **This Computer** area and examine **Select a File**. Confirm that the label stays readable. Confirm whether the label alone is sufficient while the area and button have the same color. See findings 224 and 226 in the [operator human checks](../runbooks/operator-human-checks.md).
 - Decide whether the Artwork sheet should show both the large preview and the preview beside the address. See the [review of task 044](../reviews/2026-10-27-tasks-044-046-review-checklist.md).
 - Check whether identical `pending:` addresses on two file hosts can cause the player to select the wrong file. See [UI finding 229, task 086](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
-- Finding 229 reports that missing podcast episode files have no picker or **Choose a File…**. Check the report against the phase 1 limit in item 20. See [UI finding 229, task 351](../reviews/2026-11-23-ui-findings.md#finding-229-the-open-points-of-the-closed-task-files).
 - On a release with an S3, R2, SFTP or folder file host, open **More** for a track. Select **Replace the Audio File…**. Select an MP3 from this computer. Check that Review shows "Replaces the audio file at the same address".
 
   Select **Write**. Open the old address in a browser. Check that it plays the new audio. See task 348 in the [operator human checks](../runbooks/operator-human-checks.md).

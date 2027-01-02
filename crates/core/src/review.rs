@@ -36,6 +36,8 @@ pub enum GroupKind {
     Credits,
     /// One item. The group has its position and its title.
     Track,
+    /// One podcast episode. The group has its position and its title.
+    Episode,
     /// One live item. The group has its position and its title.
     Live,
     /// Each other channel list, such as `values` or `fundings`. The name is
@@ -632,11 +634,17 @@ fn diff_models(old: &Model, new: &Model) -> (Vec<FieldGroup>, Vec<FieldGroup>) {
         map: new_map,
         cur: new.doc.as_ref().and_then(channel_cursor),
     };
+    let medium = string_at(new_map, "medium").or_else(|| string_at(old_map, "medium"));
+    let item_kind = if crate::medium_problem::is_podcast(medium.as_deref()) {
+        GroupKind::Episode
+    } else {
+        GroupKind::Track
+    };
     let mut groups = Vec::new();
     for field in FEED {
         match field.key {
             "persons" => credit_groups(field, &old_obj, &new_obj, &mut groups),
-            "items" => item_groups(field, GroupKind::Track, &old_obj, &new_obj, &mut groups),
+            "items" => item_groups(field, item_kind, &old_obj, &new_obj, &mut groups),
             "live_items" => item_groups(field, GroupKind::Live, &old_obj, &new_obj, &mut groups),
             key => {
                 let mut changes = Vec::new();
@@ -812,12 +820,33 @@ fn listing_places(base: &Feed, draft: &Feed) -> Vec<String> {
 #[must_use]
 pub fn put_back_place(source: &Feed, draft: &Feed, place: &str) -> Option<Feed> {
     let (path, replacement) = put_back_value(source, draft, place)?;
-    let path: Vec<_> = path.split('/').collect();
+    let mut path: Vec<_> = path.split('/').collect();
     if path.iter().any(|part| part.is_empty()) {
         return None;
     }
     let mut draft_value = serde_json::to_value(draft).ok()?;
+    let source_text = replacement.as_ref().and_then(Value::as_str);
+    let computed = match path.as_slice() {
+        ["items", _, "pub_date"] | ["live_items", _, "item", "pub_date"] => Some((
+            "pub_date_time",
+            source_text
+                .and_then(crate::datetime::parse_rfc2822)
+                .map(crate::datetime::format_rfc3339)
+                .map(Value::from),
+        )),
+        ["items", _, "duration"] | ["live_items", _, "item", "duration"] => Some((
+            "duration_seconds",
+            source_text
+                .and_then(crate::duration::parse_duration)
+                .map(Value::from),
+        )),
+        _ => None,
+    };
     set_json_at(&mut draft_value, &path, replacement)?;
+    if let Some((key, value)) = computed {
+        *path.last_mut()? = key;
+        set_json_at(&mut draft_value, &path, value)?;
+    }
     serde_json::from_value(draft_value).ok()
 }
 
@@ -1815,6 +1844,14 @@ mod tests {
             ],
             ..Feed::default()
         }
+    }
+
+    #[test]
+    fn a_podcast_item_change_has_an_episode_group() {
+        let before = br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><podcast:medium>podcast</podcast:medium><item><title>Harbor</title></item></channel></rss>"#;
+        let after = String::from_utf8_lossy(before).replace("Harbor", "Docks");
+        let diff = review(before, after.as_bytes());
+        assert_eq!(diff.fields[0].kind, GroupKind::Episode);
     }
 
     #[test]

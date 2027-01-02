@@ -324,30 +324,42 @@ pub(crate) async fn repair(
                 language,
             )?;
         }
-        let mut finding = result
-            .findings
-            .into_iter()
-            .find(|f| {
-                f.kind == body.kind
-                    && f.entry == body.entry
-                    && (f.url == body.url
-                        || body.repair == Some(RepairKind::CorrectTheDate)
-                        || body.repair == Some(RepairKind::MakeItTheArtistLink))
-                    && f.field == body.field
-                    && body.repair.is_none_or(|r| {
-                        f.repair == Some(r)
-                            || f.second_repair == Some(r)
-                            || (f.kind == FindingKind::NoPubDate
-                                && r == RepairKind::UseTheReleaseDate)
-                    })
-            })
-            .ok_or_else(|| {
-                ApiError::new(
-                    StatusCode::CONFLICT,
-                    "no_such_finding",
-                    "the check has no such finding now; check again",
-                )
-            })?;
+        let mut matches = result.findings.into_iter().filter(|f| {
+            f.kind == body.kind
+                && f.entry == body.entry
+                && (f.url == body.url
+                    || body.repair == Some(RepairKind::CorrectTheDate)
+                    || body.repair == Some(RepairKind::MakeItTheArtistLink))
+                && (f.field == body.field
+                    || (body.field.is_none()
+                        && matches!(f.kind, FindingKind::NoPubDate | FindingKind::DateNotRead)))
+                && body.repair.is_none_or(|r| {
+                    f.repair == Some(r)
+                        || f.second_repair == Some(r)
+                        || (f.kind == FindingKind::NoPubDate && r == RepairKind::UseTheReleaseDate)
+                })
+        });
+        let no_match = || {
+            ApiError::new(
+                StatusCode::CONFLICT,
+                "no_such_finding",
+                text::message("error-check-no-such-finding", &[]),
+            )
+        };
+        let mut finding = matches.next().ok_or_else(no_match)?;
+        let unidentified_item = body.field.is_none()
+            && body.entry.is_none()
+            && finding
+                .field
+                .as_deref()
+                .is_some_and(|field| field != "pub_date");
+        let ambiguous_date = matches!(
+            finding.kind,
+            FindingKind::NoPubDate | FindingKind::DateNotRead
+        ) && matches.next().is_some();
+        if unidentified_item || ambiguous_date {
+            return Err(no_match());
+        }
         // The second button of a finding gives its own repair (ADR 0249 item 6).
         if let Some(repair) = body.repair {
             finding.repair = Some(repair);

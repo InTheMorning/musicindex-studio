@@ -701,8 +701,16 @@ app-tracks = Tracks
 app-the-feed-changed-studio-checked = The feed changed. Studio checked it again. Select the button again if the finding is still here.
 app-pages-of-this-feed = Pages of this feed
 app-page-of-this-feed = Page of this feed
-app-untitled-track = Untitled track
-app-track = Track
+app-untitled-track =
+    { $kind ->
+        [episode] Untitled episode
+       *[track] Untitled track
+    }
+app-track =
+    { $kind ->
+        [episode] Episode
+       *[track] Track
+    }
 app-untitled-show = Untitled show
 app-live-show = Live show
 app-more = More
@@ -1153,7 +1161,11 @@ apps-the-feed-grant-cannot-be-used = The feed grant of { $app } cannot be used w
 ## artwork.js
 
 artwork-own-image = Own image
-artwork-uses-the-release-cover = Uses the release cover
+artwork-uses-the-release-cover =
+    { $kind ->
+        [episode] Uses the podcast cover
+       *[track] Uses the release cover
+    }
 artwork-cover = Cover
 artwork-no-cover = No cover
 artwork-more-images =
@@ -1333,11 +1345,27 @@ confirms-edit-values = Edit Values
 confirms-replace-the-draft-with-this = Replace the draft with this version?
 confirms-studio-deletes-each-change-in = Studio deletes each change in the draft. Then it starts a new draft from this earlier version.
 confirms-replace-the-draft = Replace the Draft
-confirms-remove-the-credits-of-this = Remove the credits of this track?
-confirms-the-track-then-uses-the = The track then uses the credits of the release.
+confirms-remove-the-credits-of-this =
+    { $kind ->
+        [episode] Remove the credits of this episode?
+       *[track] Remove the credits of this track?
+    }
+confirms-the-track-then-uses-the =
+    { $kind ->
+        [episode] The episode then uses the credits of the podcast.
+       *[track] The track then uses the credits of the release.
+    }
 confirms-remove-the-credits = Remove the Credits
-confirms-remove-the-support-links-of = Remove the support links of this track?
-confirms-the-track-then-uses-the-support = The track then uses the support links of the release.
+confirms-remove-the-support-links-of =
+    { $kind ->
+        [episode] Remove the support links of this episode?
+       *[track] Remove the support links of this track?
+    }
+confirms-the-track-then-uses-the-support =
+    { $kind ->
+        [episode] The episode then uses the support links of the podcast.
+       *[track] The track then uses the support links of the release.
+    }
 confirms-remove-the-support-links = Remove the Support Links
 confirms-this-app-can-no-longer = This app can no longer change the live shows of this feed.
 confirms-remove = Remove
@@ -1395,13 +1423,23 @@ confirms-delete-from-people = Delete { $name } from People?
 confirms-the-person-is-the-page = The person is "{ $person }". The page is "{ $page }". Studio links the page and puts its title in the field Name.
 confirms-remove-the-recipients-of-this =
     { $kind ->
+        [episode] Remove the recipients of this episode?
         [show] Remove the recipients of this show?
        *[track] Remove the recipients of this track?
     }
 confirms-then-uses-the-recipients-of =
     { $kind ->
-        [show] The show then uses the recipients of the release.
+        [episode] The episode then uses the recipients of the podcast.
+        [show] { $source ->
+            [podcast] The show then uses the recipients of the podcast.
+           *[release] The show then uses the recipients of the release.
+        }
        *[track] The track then uses the recipients of the release.
+    }
+confirms-remove-song-payments =
+    { $count ->
+        [one] Studio also removes { $count } song payment.
+       *[other] Studio also removes { $count } song payments.
     }
 confirms-a-newer-studio-wrote-feeds =
     { $count ->
@@ -1458,7 +1496,11 @@ credits-a-credit-needs-a-name = A credit needs a name.
 ## datetime.js
 
 datetime-the-feed-has-the-date = The feed has the date “{ $date }”. Studio cannot read it. Select a time to replace it.
-datetime-this-is-the-release-date = This is the release date of the track. Some apps sort the tracks by this date.
+datetime-this-is-the-release-date =
+    { $kind ->
+        [episode] Some apps sort the episodes by this date.
+       *[track] This is the release date of the track. Some apps sort the tracks by this date.
+    }
 
 ## draft.js
 
@@ -1536,17 +1578,39 @@ editor-ratio = Ratio
 editor-type = Type
 editor-for-example-image-png = For example image/png.
 editor-this-image = this image
-editor-new-lyrics-file = New lyrics file
-editor-lyrics-file-address = Lyrics file address
+editor-new-lyrics-file =
+    { $kind ->
+        [episode] New transcript file
+       *[track] New lyrics file
+    }
+editor-lyrics-file-address =
+    { $kind ->
+        [episode] Transcript file address
+       *[track] Lyrics file address
+    }
 editor-captions = Captions
 editor-these-are-captions = These are captions
-editor-apps-show-the-lines = Apps show the lines at their times while the track plays. Use this for a timed file: .srt or .vtt.
-editor-this-lyrics-file = this lyrics file
-# `$disc` is `none` when the track has no disc.
+editor-apps-show-the-lines =
+    { $kind ->
+        [episode] Apps show the lines at their times while the episode plays. Use this for an .srt or .vtt file.
+       *[track] Apps show the lines at their times while the track plays. Use this for a timed file: .srt or .vtt.
+    }
+editor-this-lyrics-file =
+    { $kind ->
+        [episode] this transcript file
+       *[track] this lyrics file
+    }
+# `$disc` is `none` when the item has no season or disc.
 editor-track-and-disc =
-    { $disc ->
-        [none] Track { $track }
-       *[given] Track { $track } · Disc { $name }
+    { $kind ->
+        [episode] { $disc ->
+            [none] Episode { $track }
+           *[given] Episode { $track } · Season { $name }
+        }
+       *[track] { $disc ->
+            [none] Track { $track }
+           *[given] Track { $track } · Disc { $name }
+        }
     }
 editor-studio-writes-this-as-season = Studio writes this as <code>podcast:season</code>. The Podcasting 2.0 namespace defines it for the seasons of a podcast, so apps can show it as a season.
 editor-artwork-of = Artwork of { $name }
@@ -1583,7 +1647,11 @@ editor-missing-file = Missing: <path>{ $path }</path>
 editor-changed-file = Changed: <path>{ $path }</path> ({ $size })
 editor-changed-file-was = Changed: <path>{ $path }</path> ({ $size }, was { $was })
 editor-move-release = Move { $title }
-editor-this-release = This Release
+editor-this-release =
+    { $source ->
+        [podcast] this podcast
+       *[release] This Release
+    }
 editor-label-and-value = { $label }: <value>{ $value }</value>
 editor-move-all-releases-from = Move All Releases from { $host }
 editor-new-folder-in = New folder in { $folder }
@@ -1699,7 +1767,12 @@ editor-search-results = Search results
 editor-field = Field
 editor-choose-an-image = Choose an image
 editor-choose-an-audio-file = Choose an audio file
-editor-choose-a-lyrics-file = Choose a lyrics file
+editor-choose-a-lyrics-file =
+    { $kind ->
+        [episode] Choose a transcript file
+        [show] Choose a transcript file
+       *[track] Choose a lyrics file
+    }
 editor-folders = Folders
 editor-studio-reads-the-list = Studio reads the list…
 editor-files = Files
@@ -1708,7 +1781,11 @@ editor-where-the-file-comes-from = Where the file comes from
 editor-no-file-host-is-connected = No file host is connected.
 editor-file-host = File host
 editor-drop-a-file-here = Drop a file here.
-editor-studio-sends-the-file-to = Studio sends the file to the release folder. The file host gets the file when you write.
+editor-studio-sends-the-file-to =
+    { $source ->
+        [podcast] Studio sends the file to the podcast folder. The file host gets the file when you write.
+       *[release] Studio sends the file to the release folder. The file host gets the file when you write.
+    }
 editor-select-a-file = Select a File
 editor-studio-could-not-change-the = Studio could not change the file address.
 editor-sending-2 = Sending…
@@ -1716,7 +1793,12 @@ editor-choose-2 = Choose…
 editor-or-drop-a-file-here = or drop a file here
 editor-drop-the-file-here-to = Drop the file here to send it.
 editor-studio-does-not-read-this = Studio does not read this kind of file.
-editor-a-track-or-an-image = A track or an image of this draft uses a file with this name. Remove it from the draft first.
+editor-a-track-or-an-image =
+    { $kind ->
+        [episode] An episode or an image of this draft uses a file with this name. Remove the file from the draft first.
+        [show] This draft uses a file with this name. Remove the file from the draft first.
+       *[track] A track or an image of this draft uses a file with this name. Remove it from the draft first.
+    }
 editor-a-file-with-this-name = A file with this name exists on the file host already.
 editor-this-file-host-has-no = This file host has no public address. Give it one in File hosts.
 editor-this-is-not-a-file = This is not a file name that Studio can use.
@@ -1727,7 +1809,11 @@ editor-track-ready = Track ready
 editor-image-ready = Image ready
 editor-maximum-fidelity-lossless = Maximum fidelity (lossless)
 editor-try-again = Try Again
-editor-track-number = Track number
+editor-track-number =
+    { $kind ->
+        [episode] Episode number
+       *[track] Track number
+    }
 editor-use-for = Use for
 editor-cover-image = Cover image
 editor-not-used = Not used
@@ -1751,7 +1837,11 @@ editor-your-edit-2 = Your edit
 editor-hosted-file-2 = Hosted file
 editor-review = Review
 editor-studio-reads-the-public-feed = Studio reads the public feed…
-editor-the-track-order-changed = The track order changed.
+editor-the-track-order-changed =
+    { $kind ->
+        [episode] The episode sequence changed.
+       *[track] The track order changed.
+    }
 editor-the-public-feed-has-no = The public feed has no field changes.
 editor-upload = Upload
 editor-copy = Copy
@@ -1776,7 +1866,11 @@ editor-the-draft-changed-after-you = The draft changed after you examined it.
 editor-studio-could-not-apply-your = Studio could not apply your edits.
 editor-studio-could-not-read-the-hosted = Studio could not read the hosted file.
 editor-studio-could-not-write-the = Studio could not write the page.
-editor-studio-could-not-write-the-release = Studio could not write the release.
+editor-studio-could-not-write-the-release =
+    { $source ->
+        [podcast] Studio could not write the podcast.
+       *[release] Studio could not write the release.
+    }
 editor-review-changes = Review changes
 editor-public-address = Public address
 editor-the-public-address = the public address
@@ -1902,7 +1996,11 @@ editor-lock-against-import = Lock against import
 editor-remove-the-lock = Remove the Lock
 editor-the-lock-is-removed-from = The lock is removed from this draft.
 editor-op3-statistics = OP3 statistics
-editor-op3-counts-the-downloads-of = OP3 counts the downloads of each track. Studio adds the OP3 address to each audio address.
+editor-op3-counts-the-downloads-of =
+    { $kind ->
+        [episode] OP3 counts the downloads of each episode. Studio adds the OP3 address to each audio address.
+       *[track] OP3 counts the downloads of each track. Studio adds the OP3 address to each audio address.
+    }
 editor-op3-statistics-2 = OP3 Statistics
 editor-editors = Editors
 editor-managing-editor = Managing editor
@@ -1916,7 +2014,11 @@ editor-feed = Feed
 editor-album = Album
 editor-studio-sets-the-track-numbers = Studio sets the track numbers (podcast:episode and itunes:episode) from this sequence. It does not change the publication dates.
 editor-tracks = Tracks
-editor-untitled-track = Untitled track
+editor-untitled-track =
+    { $kind ->
+        [episode] Untitled episode
+       *[track] Untitled track
+    }
 editor-more = More
 editor-playlist = Playlist
 editor-find-tracks-to-add = Find Tracks to Add
@@ -1936,9 +2038,21 @@ editor-your-collection-has-no-release = Your collection has no release with trac
 editor-your-collection-has-no-other = Your collection has no other feed with a feed GUID.
 editor-add-an-image = Add an image
 editor-no-more-images-yet = No more images yet.
-editor-uses-the-release-cover = Uses the release cover
-editor-track-image-address = Track image address
-editor-use-the-release-cover = Use the Release Cover
+editor-uses-the-release-cover =
+    { $kind ->
+        [episode] Uses the podcast cover
+       *[track] Uses the release cover
+    }
+editor-track-image-address =
+    { $kind ->
+        [episode] Episode image address
+       *[track] Track image address
+    }
+editor-use-the-release-cover =
+    { $kind ->
+        [episode] Use the Podcast Cover
+       *[track] Use the Release Cover
+    }
 editor-more-artwork = More artwork
 editor-people = People
 editor-recommended-music = Recommended music
@@ -1947,28 +2061,87 @@ editor-podcast-apps-send-the-payments = Podcast apps send the payments of listen
 editor-support-links = Support links
 editor-publication-date = Publication date
 editor-credits = Credits
-editor-use-the-release-credits = Use the release credits
-editor-credits-for-this-track = Credits for this track
-editor-same-as-the-release = Same as the release
-editor-support-links-of-this-track = Support links of this track
-editor-this-track-uses-the-release = This track uses the release credits.
-editor-this-track-uses-the-release-support = This track uses the release support links.
-editor-add-a-lyrics-file = Add a lyrics file
-editor-lyrics = Lyrics
-editor-no-lyrics-files-yet = No lyrics files yet.
+editor-use-the-release-credits =
+    { $kind ->
+        [episode] Use the podcast credits
+       *[track] Use the release credits
+    }
+editor-credits-for-this-track =
+    { $kind ->
+        [episode] Credits for this episode
+       *[track] Credits for this track
+    }
+editor-same-as-the-release =
+    { $kind ->
+        [episode] Same as the podcast
+       *[track] Same as the release
+    }
+editor-support-links-of-this-track =
+    { $kind ->
+        [episode] Support links of this episode
+       *[track] Support links of this track
+    }
+editor-this-track-uses-the-release =
+    { $kind ->
+        [episode] This episode uses the podcast credits.
+       *[track] This track uses the release credits.
+    }
+editor-this-track-uses-the-release-support =
+    { $kind ->
+        [episode] This episode uses the podcast support links.
+       *[track] This track uses the release support links.
+    }
+editor-add-a-lyrics-file =
+    { $kind ->
+        [episode] Add a transcript file
+       *[track] Add a lyrics file
+    }
+editor-no-lyrics-files-yet =
+    { $kind ->
+        [episode] No transcript files yet.
+       *[track] No lyrics files yet.
+    }
 editor-payments = Payments
 editor-identity = Identity
-editor-track-guid = Track GUID
+editor-track-guid =
+    { $kind ->
+        [episode] Episode GUID
+       *[track] Track GUID
+    }
 editor-experimental = Experimental
-editor-disc-number = Disc number
-editor-disc-name = Disc name
-editor-disc = Disc
+editor-disc-number =
+    { $kind ->
+        [episode] Season number
+       *[track] Disc number
+    }
+editor-disc-name =
+    { $kind ->
+        [episode] Season name
+       *[track] Disc name
+    }
+editor-disc =
+    { $kind ->
+        [episode] Season
+       *[track] Disc
+    }
 editor-studio-gives-one-when-it = Studio gives one when it saves
 editor-not-set = Not set
 editor-remove-the-track = Remove the Track
-editor-the-track-before-this-one = The track before this one
-editor-the-track-after-this-one = The track after this one
-editor-track-tabs = Track tabs
+editor-the-track-before-this-one =
+    { $kind ->
+        [episode] Newer episode
+       *[track] The track before this one
+    }
+editor-the-track-after-this-one =
+    { $kind ->
+        [episode] Older episode
+       *[track] The track after this one
+    }
+editor-track-tabs =
+    { $kind ->
+        [episode] Episode tabs
+       *[track] Track tabs
+    }
 editor-add-a-live-show = Add a live show
 editor-add-the-show = + Add the Show
 editor-plan-the-next-show-button = Plan the Next Show…
@@ -2067,7 +2240,11 @@ editor-what-moves = What moves
 editor-add-to-the-draft = Add to the Draft
 editor-to-this-file-host = To this file host
 editor-the-plan = The plan
-editor-each-file-of-this-release = Each file of this release is already on this file host.
+editor-each-file-of-this-release =
+    { $source ->
+        [podcast] Each file of this podcast is on this file host.
+       *[release] Each file of this release is already on this file host.
+    }
 editor-keep-the-old-files-for = Keep the old files for
 editor-the-next-page-shows-the = The next page shows the changes of each release. Nothing changes on a file host until you write.
 editor-review-the-changes = Review the Changes
@@ -2091,11 +2268,19 @@ editor-file-hosts = File hosts
 editor-library-files = Library files
 editor-move-the-files-too = Move the Files Too
 editor-changes-in-the-library-folder = Changes in the library folder
-editor-move-this-release = Move This Release…
+editor-move-this-release =
+    { $source ->
+        [podcast] Move This Podcast…
+       *[release] Move This Release…
+    }
 editor-scanning = Scanning…
 editor-scan-the-file-hosts = Scan the File Hosts
 editor-on-this-computer = On this computer
-editor-release-folder = Release folder
+editor-release-folder =
+    { $source ->
+        [podcast] Podcast folder
+       *[release] Release folder
+    }
 editor-change-2 = Change…
 editor-scan-the-library-folder = Scan the Library Folder
 editor-old-files-to-delete = Old files to delete
@@ -2110,7 +2295,11 @@ editor-studio-could-not-add-the-release = Studio could not add the release to th
 editor-reading = Reading…
 editor-working = Working…
 editor-studio-could-not-save-the-change = Studio could not save the change.
-editor-your-release-folder-has-a = Your release folder has a copy of this feed that Studio wrote and you did not upload. The hosted file is different.
+editor-your-release-folder-has-a =
+    { $source ->
+        [podcast] The podcast folder has a copy that Studio wrote. You did not upload it. The hosted file is different.
+       *[release] Your release folder has a copy of this feed that Studio wrote and you did not upload. The hosted file is different.
+    }
 editor-keep-my-copy = Keep My Copy
 editor-use-the-hosted-file = Use the Hosted File
 editor-this-is-not-a-full = This is not a full web address. Start it with https://.
@@ -2131,24 +2320,24 @@ editor-this-support-link = this support link
 editor-this-feed = this feed
 editor-confirmed-at = Confirmed at <domain>{ $domain }</domain>
 # The accessible name of a button of a file field. $button is the text of the button.
-editor-button-of-field =
-    { $button }: { $field ->
+editor-picker-field =
+    { $field ->
         [cover] the cover image
-        [track-image] the track image
+        [track-image] { $kind ->
+            [episode] the episode image
+           *[track] the track image
+        }
         [live-image] the image of the show
         [track-audio] the audio file
-        [lyrics] the lyrics file
+        [lyrics] { $kind ->
+            [episode] the transcript file
+            [show] the transcript file
+           *[track] the lyrics file
+        }
        *[artwork] the image
     }
-editor-choose-field =
-    Choose… { $field ->
-        [cover] the cover image
-        [track-image] the track image
-        [live-image] the image of the show
-        [track-audio] the audio file
-        [lyrics] the lyrics file
-       *[artwork] the image
-    }
+editor-button-of-field = { $button }: { editor-picker-field }
+editor-choose-field = Choose… { editor-picker-field }
 editor-sending-percent = Sending… { $percent }%
 editor-was-address = Was: <code>{ $address }</code>
 editor-studio-converts-this-wav-file = Studio converts this WAV file to MP3 and FLAC. Each app plays the MP3 file. An app that offers a choice can also play the lossless FLAC file.
@@ -2274,7 +2463,11 @@ feedcheck-use-the-public-address = Use the Public Address
 feedcheck-use-the-https-address = Use the https Address
 feedcheck-add-https = Add https://
 feedcheck-read-the-size = Read the Size
-feedcheck-open-the-track = Open the Track
+feedcheck-open-the-track =
+    { $kind ->
+        [episode] Open the Episode
+       *[track] Open the Track
+    }
 feedcheck-select-a-language = Select a Language
 feedcheck-link-a-page = Link a Page
 feedcheck-make-it-the-artist-link = Make It the Artist Link
@@ -2435,9 +2628,15 @@ feedcheck-tracks-have-no-duration =
        *[other] { $count } tracks have no duration
     }
 feedcheck-tracks-have-no-date =
-    { $count ->
-        [one] { $count } track has no date
-       *[other] { $count } tracks have no date
+    { $kind ->
+        [episode] { $count ->
+            [one] { $count } episode has no date
+           *[other] { $count } episodes have no date
+        }
+       *[track] { $count ->
+            [one] { $count } track has no date
+           *[other] { $count } tracks have no date
+        }
     }
 
 ## feeddelete.js
@@ -2452,7 +2651,11 @@ feeddelete-if-it-expires-its-new = If it expires, its new owner can publish a fe
 feeddelete-if-it-expires-its-new-owner = If it expires, its new owner can take over this feed and its payments.
 feeddelete-music-index-does-not-hold = Music Index does not hold this feed
 feeddelete-studio-keeps-a-copy-of = Studio keeps a copy of the feed
-feeddelete-the-feed-file-of-this = The feed file of this release is deleted from its file host.
+feeddelete-the-feed-file-of-this =
+    { $source ->
+        [podcast] The feed file of this podcast is deleted from its file host.
+       *[release] The feed file of this release is deleted from its file host.
+    }
 feeddelete-review-and-write-to-stop = Review and write to stop.
 feeddelete-review-and-write-to-start = Review and write to start.
 feeddelete-ready-to-delete-the-file = Ready to delete the file
@@ -2849,7 +3052,11 @@ manualupload-upload-the-folder-to-your = Upload the folder to your site.
 manualupload-unzip-it-and-upload-the = Unzip it and upload the folder to your site.
 manualupload-upload-the-files-to-your = Upload the files to your site, then paste their addresses.
 manualupload-add-the-public-address-of = Add the public address of the folder to check your upload.
-manualupload-this-address-matches-no-file = This address matches no file of this release
+manualupload-this-address-matches-no-file =
+    { $source ->
+        [podcast] This address matches no file of this podcast
+       *[release] This address matches no file of this release
+    }
 manualupload-upload-it-yourself = Upload it yourself · { $host }
 manualupload-done-of-count = { $done } of { $count }
 manualupload-upload-it-to = Upload it to { $host }, then paste its address:
@@ -3158,7 +3365,11 @@ nostrkey-in-music-index-feeds =
 
 ## op3.js
 
-op3-tracks-use-op3 = { $prefixed } of { $tracks } tracks use OP3
+op3-tracks-use-op3 =
+    { $kind ->
+        [episode] { $prefixed } of { $tracks } episodes use OP3
+       *[track] { $prefixed } of { $tracks } tracks use OP3
+    }
 
 ## order.js
 
@@ -3262,14 +3473,26 @@ outsidecheck-you-wrote-this-feed-at = You wrote this feed at { $time }. Music In
 pages-this-release = This release
 pages-artist-and-label = Artist and label
 pages-links-to-other-pages = Links to other pages
-pages-this-track = This track
+pages-this-track =
+    { $kind ->
+        [episode] This episode
+       *[track] This track
+    }
 pages-files = Files
 pages-general = General
 pages-apps = Apps
 pages-data = Data
-pages-track = Track
+pages-track =
+    { $kind ->
+        [episode] Episode
+       *[track] Track
+    }
 pages-credits = Credits
-pages-lyrics = Lyrics
+pages-lyrics =
+    { $kind ->
+        [episode] Transcript
+       *[track] Lyrics
+    }
 pages-payments = Payments
 pages-more = More
 pages-profile = Profile
@@ -4198,8 +4421,17 @@ peoplepages-no-lnurl-address-must-pay = Studio found no LNURL address for this w
 
 picker-select-an-image-file = Select an image file
 picker-select-an-audio-file = Select an audio file
-picker-select-a-lyrics-file = Select a lyrics file
-picker-this-release = This Release
+picker-select-a-lyrics-file =
+    { $kind ->
+        [episode] Select a transcript file
+        [show] Select a transcript file
+       *[track] Select a lyrics file
+    }
+picker-this-release =
+    { $source ->
+        [podcast] This Podcast
+       *[release] This Release
+    }
 picker-this-computer = This Computer
 picker-file-hosts = File Hosts
 picker-select-a-file-of-the = Select a file of the right kind
@@ -4535,10 +4767,18 @@ review-live-item = Live item
 review-your-edits-stay = Your edits stay
 review-new-from-the-hosted-file = New from the hosted file
 review-both-changed-select-one = Both changed. Select one
-review-whole-track = Whole track
+review-whole-track =
+    { $kind ->
+        [episode] Whole episode
+       *[track] Whole track
+    }
 review-address = Address
 review-no-name = No name
-review-no-track = No track
+review-no-track =
+    { $kind ->
+        [episode] No episode
+       *[track] No track
+    }
 review-not-set = Not set
 review-notice = Notice
 review-choose-a-file = Choose a File…
@@ -4583,7 +4823,10 @@ review-key-word =
         [image] Image
         [images] Images
         [item] Live item
-        [items] Tracks
+        [items] { $kind ->
+            [episode] Episodes
+           *[track] Tracks
+        }
         [itunes_block] itunes:block tag
         [itunes_episode] itunes:episode tag
         [keywords] Keywords
@@ -4613,7 +4856,10 @@ review-key-word =
         [remote_percentage] Remote percentage
         [remote_start_time] Remote start time
         [rss_image] RSS image
-        [season] Disc
+        [season] { $kind ->
+            [episode] Season
+           *[track] Disc
+        }
         [sources] Sources
         [start] Start
         [start_time] Start time
@@ -4621,7 +4867,10 @@ review-key-word =
         [suggested] Suggested
         [time_splits] Time splits
         [title] Title
-        [transcripts] Transcripts
+        [transcripts] { $kind ->
+            [episode] Transcript
+           *[track] Transcripts
+        }
         [txts] Text channels
         [url] Address
         [value] Value
@@ -4685,7 +4934,10 @@ review-key-word-in-sentence =
         [image] image
         [images] images
         [item] live item
-        [items] tracks
+        [items] { $kind ->
+            [episode] episodes
+           *[track] tracks
+        }
         [itunes_block] itunes:block tag
         [itunes_episode] itunes:episode tag
         [keywords] keywords
@@ -4715,7 +4967,10 @@ review-key-word-in-sentence =
         [remote_percentage] remote percentage
         [remote_start_time] remote start time
         [rss_image] RSS image
-        [season] disc
+        [season] { $kind ->
+            [episode] season
+           *[track] disc
+        }
         [sources] sources
         [start] start
         [start_time] start time
@@ -4723,7 +4978,10 @@ review-key-word-in-sentence =
         [suggested] suggested
         [time_splits] time splits
         [title] title
-        [transcripts] transcripts
+        [transcripts] { $kind ->
+            [episode] transcript
+           *[track] transcripts
+        }
         [txts] text channels
         [url] address
         [value] value
@@ -4787,9 +5045,17 @@ review-none = none
 # A value that is a text with no characters.
 review-empty = empty
 review-credits-of = Credits · { $name }
-review-track-number = Track { $position }
+review-track-number =
+    { $kind ->
+        [episode] Episode { $position }
+       *[track] Track { $position }
+    }
 # A track with no title.
-review-track-word = Track
+review-track-word =
+    { $kind ->
+        [episode] Episode
+       *[track] Track
+    }
 # The count is 3 or more.
 review-entries-get-the =
     { $noun ->
@@ -5258,8 +5524,16 @@ values-tracks = Tracks
 values-this-feed-has-no-recipients = This feed has no recipients.
 values-this-track-has-no-recipients = This track has no recipients.
 values-payments = Payments
-values-these-recipients-get-the-payments = These recipients get the payments for each track that has no recipients of its own.
-values-use-the-release-recipients = Use the Release Recipients
+values-these-recipients-get-the-payments =
+    { $kind ->
+        [episode] These recipients get the payments for each episode that has no recipients of its own.
+       *[track] These recipients get the payments for each track that has no recipients of its own.
+    }
+values-use-the-release-recipients =
+    { $source ->
+        [podcast] Use the Podcast Recipients
+       *[release] Use the Release Recipients
+    }
 # A recipient and the percentage of the recipient.
 values-part = { $name } { $percent }
 values-part-fee = { $name } { $percent } (fee)
@@ -5286,8 +5560,8 @@ values-recipient = Recipient
 values-selected = { $count } Selected
 values-value-time-splits =
     { $count ->
-        [one] This payment block has { $count } value time split. Studio keeps it with no change.
-       *[other] This payment block has { $count } value time splits. Studio keeps them with no change.
+        [one] This payment block has { $count } song payment. Studio keeps it with no change.
+       *[other] This payment block has { $count } song payments. Studio keeps them with no change.
     }
 values-more-payment-blocks =
     { $count ->
@@ -5296,14 +5570,26 @@ values-more-payment-blocks =
     }
 values-uses-the-release-recipients =
     { $kind ->
-        [show] This show uses the release recipients.
+        [episode] This episode uses the podcast recipients.
+        [show] { $source ->
+            [podcast] This show uses the podcast recipients.
+           *[release] This show uses the release recipients.
+        }
        *[track] This track uses the release recipients.
     }
-values-give-this-show-its-own = Give This Show Its Own Recipients
-values-give-this-track-its-own = Give This Track Its Own Recipients
+values-give-this-track-its-own =
+    { $kind ->
+        [episode] Give This Episode Its Own Recipients
+        [show] Give This Show Its Own Recipients
+       *[track] Give This Track Its Own Recipients
+    }
 values-replace-the-release-recipients =
     { $kind ->
-        [show] These recipients replace the release recipients for this show only.
+        [episode] These recipients replace the podcast recipients for this episode only.
+        [show] { $source ->
+            [podcast] These recipients replace the podcast recipients for this show only.
+           *[release] These recipients replace the release recipients for this show only.
+        }
        *[track] These recipients replace the release recipients for this track only.
     }
 

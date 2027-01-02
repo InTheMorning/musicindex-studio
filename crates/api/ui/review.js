@@ -7,8 +7,7 @@
 import { shortKey } from './nostrkey.js';
 import { guidChangeView } from './feedcheck.js';
 import { feedFieldTab, trackFieldTab } from './pages.js';
-import { entryFeed, pageTabs, roleWord, trackKey } from './shell.js';
-import { liveKey } from './live.js';
+import { entryFeed, pageTabs, roleWord, isPodcast, itemFieldTarget } from './shell.js';
 import { displayDateTime } from './datetime.js';
 import { profileName, keyWarning, openLabel } from './people.js';
 import { percentages, percentText, isFee, recipientLabel, WALLET_TYPES, NODE_ADDRESS } from './recipients.js';
@@ -188,9 +187,9 @@ export function moreLabel(count) {
 
 // The word of a key of the serialized model, in the words of the editor. A
 // key with no word shows as it is.
-export const keyWord = (key) => (key ? t('review-key-word', { key }) : key);
+export const keyWord = (key, kind = 'track') => (key ? t('review-key-word', { key, kind }) : key);
 // The same word in the middle of a sentence.
-const keyWordInSentence = (key) => t('review-key-word-in-sentence', { key });
+const keyWordInSentence = (key, kind) => t('review-key-word-in-sentence', { key, kind });
 
 // The path of a live item starts with `item.`, and the words drop that
 // prefix. A number in a path is a position and has no word.
@@ -200,10 +199,10 @@ function pathKeys(path) {
   return keys;
 }
 
-export const pathWord = (path) => pathKeys(path).map(keyWord).join(' · ');
+export const pathWord = (path, kind) => pathKeys(path).map((key) => keyWord(key, kind)).join(' · ');
 // Only the first word of a path uses `keyWordInSentence`.
-export const pathWordInSentence = (path) => pathKeys(path)
-  .map((key, i) => (i ? keyWord(key) : keyWordInSentence(key))).join(' · ');
+export const pathWordInSentence = (path, kind) => pathKeys(path)
+  .map((key, i) => (i ? keyWord(key, kind) : keyWordInSentence(key, kind))).join(' · ');
 
 const lastKey = (path) => String(path || '').split('.').pop();
 
@@ -322,7 +321,7 @@ const oneName = (change, path, texts) => ['role', 'group'].includes(lastKey(path
 // The row of one change: its label, its text and its warning or null.
 export function changeRow(group, change, profiles, zone) {
   const field = group.kind === 'field';
-  const word = pathWord(change.path);
+  const word = pathWord(change.path, group.kind);
   const label = field ? keyWord(group.name) : (entryWord(group, change) || word || keyWord(group.name) || t('review-entry'));
   const lead = field ? word : (change.entry ? word : '');
   // A scalar field of the channel has an empty path, and the group names it.
@@ -357,7 +356,8 @@ export function groupLabel(group) {
   switch (group.kind) {
     case 'field': return null;
     case 'credits': return t('review-credits-of', { name: group.name });
-    case 'track': return t('review-track-number', { position: String(group.position) });
+    case 'episode':
+    case 'track': return t('review-track-number', { kind: group.kind, position: String(group.position) });
     case 'live': return t('review-live-item');
     default: return keyWord(group.name);
   }
@@ -392,7 +392,7 @@ export function fieldRows(groups, profiles) {
     const noun = group.kind === 'credits' ? 'credits' : 'entries';
     const summaryFor = (indexes) => {
       const change = group.changes[indexes[0]];
-      const values = { count: indexes.length, noun, word: pathWordInSentence(change.path) };
+      const values = { count: indexes.length, noun, word: pathWordInSentence(change.path, group.kind) };
       const forms = indexes.map((i) => group.changes[i]).some((c) => oneName(c, c.path, changeTexts(c, c.path, profiles)));
       return change.new === null || change.new === undefined || change.new === ''
         ? t('review-entries-lose-the', values)
@@ -477,19 +477,19 @@ export const MERGE_HEADINGS = {
   get conflicts() { return t('review-both-changed-select-one'); },
 };
 
-const mergeLabel = (field) => {
-  const word = field.key ? keyWord(field.key) : t('review-whole-track');
+const mergeLabel = (field, kind) => {
+  const word = field.key ? keyWord(field.key, kind) : t('review-whole-track', { kind });
   return field.track ? `${field.track} · ${word}` : word;
 };
 
 // `href` is the website of a credit, and the address of each other entry.
-const mergeWord = (key, name) => (name === 'href' && key !== 'persons' ? t('review-address') : keyWord(name));
+const mergeWord = (key, name, kind) => (name === 'href' && key !== 'persons' ? t('review-address') : keyWord(name, kind));
 
 // The fields of an entry that `used` does not name, each with its label.
 function mergeFieldTexts(entry, key, context, used = []) {
   return Object.entries(entry).filter(([name]) => name !== 'key' && !used.includes(name)).flatMap(([name, value]) => {
     const text = mergeDataText(name, value, context);
-    return text ? [labelValue(mergeWord(key, name), text)] : [];
+    return text ? [labelValue(mergeWord(key, name, context.kind), text)] : [];
   });
 }
 
@@ -575,8 +575,8 @@ function mergeDataText(key, value, context, other = null) {
 // A whole track shows its title, or that it is gone.
 const mergeValue = (field, value, other, context) => {
   if (!field.key) {
-    if (!value) return t('review-no-track');
-    const title = value.title || t('review-track-word');
+    if (!value) return t('review-no-track', { kind: context.kind });
+    const title = value.title || t('review-track-word', { kind: context.kind });
     return context.full ? labelValue(keyWord('title'), title) : title;
   }
   return mergeDataText(field.key, value, context, other) ?? (context.full ? t('review-not-set') : t('review-none'));
@@ -584,8 +584,8 @@ const mergeValue = (field, value, other, context) => {
 
 // The rows of a plan of the core, with the words of each value. `roles` gives
 // the roles of each `rel` value, as the answer of the core has them.
-export function mergeRows(plan, feeds = [], roles = {}) {
-  const context = { feeds, roles: roles || {} };
+export function mergeRows(plan, feeds = [], roles = {}, kind = 'track') {
+  const context = { feeds, roles: roles || {}, kind };
   const sides = (field, words) => ({
     mine: mergeValue(field, field.mine, field.hosted, words),
     hosted: mergeValue(field, field.hosted, field.mine, words),
@@ -593,7 +593,7 @@ export function mergeRows(plan, feeds = [], roles = {}) {
   const row = (field) => {
     const short = sides(field, context);
     const same = short.mine === short.hosted && JSON.stringify(field.mine ?? null) !== JSON.stringify(field.hosted ?? null);
-    return { id: field.id, label: mergeLabel(field), ...(same ? sides(field, { ...context, full: true }) : short) };
+    return { id: field.id, label: mergeLabel(field, kind), ...(same ? sides(field, { ...context, full: true }) : short) };
   };
   return {
     kept: (plan.kept || []).map(row),
@@ -755,18 +755,20 @@ export function showHiddenReviewNotice(draft, diff) {
   return Boolean(draft.model && draft.hidden && diff?.changed);
 }
 
-// The core gives the GUID of the track or of the live item of a field.
-export function badFieldRows(rows, feed) {
-  const button = openLabel(feed);
+// The editor finds the field after it loads the draft.
+export function badFieldRows(rows, feed, model = null) {
   return rows.map(({ field, place, value, guid }) => {
     const [list, , ...path] = field.split('/');
+    const button = list === 'items' && isPodcast(feed)
+      ? t('feedcheck-open-the-track', { kind: 'episode' }) : openLabel(feed);
     const target = { name: 'feed', id: feed.id };
-    if (list === 'items' && guid) {
-      Object.assign(target, { page: 'track', track: trackKey({ guid }) });
-      const tab = trackFieldTab(path.join('/'));
+    if (list === 'items' || list === 'live_items') {
+      const item = itemFieldTarget(model, field, guid);
+      target.page = list === 'items' ? 'track' : 'live';
+      if (item) target.track = item.track;
+      else Object.assign(target, { itemField: field, itemGuid: guid ?? null });
+      const tab = list === 'items' && trackFieldTab(path.join('/'));
       if (tab && tab !== 'track') target.tab = tab;
-    } else if (list === 'live_items' && guid) {
-      Object.assign(target, { page: 'live', track: liveKey({ item: { guid } }) });
     } else {
       const pages = pageTabs(feed, target).map(({ page }) => page);
       const page = feedFieldTab(field, pages);
@@ -794,10 +796,10 @@ export function badFieldNotice(bad = [], shown = new Set()) {
 // The incorrect fields of one feed of a review. The diff gives them, so they
 // are from the draft that the write uses. `panel` is the address panel, which
 // shows its own fields (ADR 0369 item 41).
-export function badValuesView(feed, diff, panel = null) {
+export function badValuesView(feed, diff, panel = null, model = null) {
   const shown = new Set((panel?.rows || []).filter((row) => row.feedId === feed.id).map((row) => row.field));
   const notice = badFieldNotice(diff?.bad_fields, shown);
-  return notice && { ...notice, rows: badFieldRows(notice.rows, feed) };
+  return notice && { ...notice, rows: badFieldRows(notice.rows, feed, model) };
 }
 
 // The core gives the old address and the Warning text (ADR 0352 item 29).

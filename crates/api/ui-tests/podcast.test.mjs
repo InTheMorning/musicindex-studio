@@ -1,10 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mediumKind, isEditable, isRelease, otherFeedText, otherFeeds, podcastSections, podcastEpisodes,
-  pageTabs, groupDestinations, releasesList, overviewModel, leftPanel } from '../ui/shell.js';
+import { mediumKind, isEditable, isRelease, otherFeedText, otherFeeds, podcastSections, podcastEpisodes, episodeNeighbors, trackKeys, trackIndexOf, moveOpenTrack, itemFieldTarget, itemGuidText,
+  pageTabs, groupDestinations, releasesList, overviewModel, leftPanel, narrowStack, pushView } from '../ui/shell.js';
 import { panelSet, startNotice } from '../ui/outsidecheck.js';
-import { pageSequence, tierError } from '../ui/pages.js';
+import { pageSequence, tierError, trackTabs } from '../ui/pages.js';
+import { CONFIRMS, songPaymentCount } from '../ui/confirms.js';
+import { checkRows, findingTarget } from '../ui/feedcheck.js';
+import { badFieldRows, fieldRows, mergeRows } from '../ui/review.js';
+import { withItemDate } from '../ui/datetime.js';
+import { filePickerMatch, filePickerPath, missingFileFinding } from '../ui/fileaddress.js';
+import { fieldKind } from '../ui/picker.js';
+import { op3Hint } from '../ui/op3.js';
+import { deletedNotice } from '../ui/feeddelete.js';
+import { uploadSheetModel } from '../ui/manualupload.js';
+import { t } from '../ui/text.js';
 import { shownSource } from './shown.mjs';
 
 const podcast = { id: 1, medium: 'podcast', title: 'Podcast', connector_id: 1 };
@@ -18,25 +28,29 @@ test('ADR 0324 gives a podcast its type, connector check, and read-only text', (
     'This podcast is not on a file host that Studio can write. Move it to a file host in Studio to edit it.');
 });
 
-test('ADR 0324 gives channel fields, live shows, payments, and read-only episodes without track pages', () => {
+test('ADR 0389 gives channel fields, live shows, payments, and episode pages', () => {
   const sections = podcastSections();
   assert.deepEqual(sections, pageSequence('podcast'));
   assert.equal(tierError('podcast', sections), null);
   assert.deepEqual(sections.find((section) => section.id === 'channel').fields, ['title', 'artwork', 'description', 'link']);
-  assert.equal(sections.find((section) => section.id === 'episodes').editable, false);
+  assert.equal(sections.find((section) => section.id === 'episodes').editable, true);
   assert.equal(sections.some((section) => ['tracks', 'credits', 'publishers'].includes(section.id)), false);
   const tabs = pageTabs(podcast, { name: 'feed' });
   assert.deepEqual(tabs.map((tab) => tab.label), ['Podcast', 'Live Shows', 'Payments', 'Files', 'Settings']);
   assert.deepEqual(pageSequence('recipients').map((section) => section.id), ['payments', 'fundings']);
   const model = { items: [
     { guid: 'old', title: 'Old', pub_date: '2020-01-01T00:00:00Z' },
-    { guid: 'missing', title: 'No date' },
+    { _cid: 20, title: 'No date' },
     { guid: 'new', title: 'New', pub_date: '2026-01-01T00:00:00Z' },
   ] };
-  assert.deepEqual(podcastEpisodes(model).map((row) => row.key), ['new', 'old', 'missing']);
-  assert.equal(podcastEpisodes(model).some((row) => row.view || row.onEdit), false);
+  assert.deepEqual(podcastEpisodes(model).map((row) => row.key), ['new', 'old', 'cid-20']);
+  for (const row of podcastEpisodes(model)) assert.ok(trackIndexOf(model.items, row.key) >= 0);
+  assert.deepEqual(episodeNeighbors(model, 'new'), { newer: null, older: 'old' });
+  assert.deepEqual(episodeNeighbors(model, 'old'), { newer: 'new', older: 'cid-20' });
+  assert.deepEqual(episodeNeighbors(model, 'cid-20'), { newer: 'old', older: null });
   const outline = leftPanel({ view: { name: 'feed', id: 1 }, feeds: [podcast], model, vaultOpen: true });
-  assert.equal(JSON.stringify(outline).includes('track:'), false);
+  assert.deepEqual(outline.items.filter((row) => row.page === 'track').map((row) => row.track), ['new', 'old', 'cid-20']);
+  assert.equal(outline.items.some((row) => row.action === 'add-tracks'), false);
 });
 
 test('ADR 0324 puts Podcasts after Other feeds and after the playlists', () => {
@@ -62,4 +76,187 @@ test('ADR 0324 adds the podcast option and keeps the suggested medium selection'
   const source = shownSource('app.js');
   assert.ok(source.includes('<option value="podcast">Podcast (podcast)</option>'));
   assert.ok(source.includes("setMedium(result.medium_problem?.suggested || '')"));
+});
+
+test('ADR 0389 uses episode labels on the shared tabs and date repair', () => {
+  assert.deepEqual(trackTabs({ kind: 'episode' }).map((tab) => tab.label), ['Episode', 'Credits', 'Transcript', 'Payments', 'More']);
+  const [row] = checkRows({ findings: [{ kind: 'no_pub_date', entry: 'old', repair: 'open_the_track' }] }, { kind: 'episode' });
+  assert.equal(row.button, 'Open the Episode');
+  assert.equal(row.track, 'old');
+});
+
+test('Outside Review, Payments, Settings and Files use podcast words', () => {
+  const kind = 'episode';
+  assert.equal(t('editor-the-track-order-changed', { kind }), 'The episode sequence changed.');
+  assert.equal(t('values-these-recipients-get-the-payments', { kind }),
+    'These recipients get the payments for each episode that has no recipients of its own.');
+  assert.equal(t('editor-op3-counts-the-downloads-of', { kind }),
+    'OP3 counts the downloads of each episode. Studio adds the OP3 address to each audio address.');
+  assert.equal(op3Hint({ prefixed: 1, tracks: 3 }, kind), '1 of 3 episodes use OP3');
+  assert.equal(t('editor-move-this-release', { source: 'podcast' }), 'Move This Podcast…');
+  assert.equal(t('editor-release-folder', { source: 'podcast' }), 'Podcast folder');
+  assert.equal(deletedNotice({ ...podcast, host_deleted: true }).text,
+    'The feed file of this podcast is deleted from its file host.');
+  assert.equal(uploadSheetModel({}, false, 'podcast').noMatch, 'This address matches no file of this podcast');
+});
+
+test('ADR 0389 opens an episode from Review and puts the podcast below it', () => {
+  const [{ target }] = badFieldRows([{ field: 'items/0/transcripts/0/url', guid: 'old' }], podcast, { items: [{ key: 0, guid: 'old' }] });
+  assert.deepEqual(target, { name: 'feed', id: 1, page: 'track', track: 'old', tab: 'lyrics' });
+  const parent = { name: 'feed', id: 1 };
+  assert.deepEqual(narrowStack(target, [podcast]).slice(-2), [parent, target]);
+  assert.deepEqual(pushView({ entries: [parent], index: 0 }, target, true, podcast).entries, [parent, target]);
+});
+
+test('ADR 0389 gives the number of song payments that Studio removes', () => {
+  assert.equal(CONFIRMS.removeRecipients('episode', 3, 'podcast').text,
+    'The episode then uses the recipients of the podcast. Studio also removes 3 song payments.');
+  assert.match(CONFIRMS.removeRecipients('show', 1).text, /Studio also removes 1 song payment\.$/);
+  assert.match(CONFIRMS.removeRecipients('track', 2).text, /Studio also removes 2 song payments\.$/);
+  assert.equal(CONFIRMS.removeRecipients('track', 0).text, 'The track then uses the recipients of the release.');
+});
+
+test('Duplicate GUIDs use distinct keys in the list, outline, and pager', () => {
+  const items = [
+    { _cid: 10, key: 0, guid: 'shared', pub_date: '2026-01-01' },
+    { _cid: 11, key: 1, guid: 'shared', pub_date: '2026-02-01' },
+    { _cid: 12, key: 2 },
+  ];
+  const model = { items };
+  assert.deepEqual(trackKeys(items), ['shared', 'cid-11', 'cid-12']);
+  assert.equal(trackIndexOf(items, 'shared'), 0);
+  assert.equal(trackIndexOf(items, 'cid-11'), 1);
+  assert.equal(trackIndexOf(items, 'cid-10'), 0);
+  assert.deepEqual(episodeNeighbors(model, 'cid-11'), { newer: null, older: 'shared' });
+  const outline = (feed) => leftPanel({ view: { name: 'feed', id: 1 }, feeds: [feed], model, vaultOpen: true })
+    .items.filter((row) => row.page === 'track').map((row) => row.track);
+  assert.deepEqual(outline(podcast), ['cid-11', 'shared', 'cid-12']);
+  assert.deepEqual(outline({ ...podcast, medium: 'music' }), ['shared', 'cid-11', 'cid-12']);
+});
+
+test('A date finding opens a track or episode with no GUID', () => {
+  const finding = { kind: 'no_pub_date', field: 'items/1/pub_date', repair: 'open_the_track' };
+  const model = { items: [{ key: 0, _cid: 10 }, { key: 1, _cid: 11 }] };
+  for (const [kind, word] of [['track', 'Track'], ['episode', 'Episode']]) {
+    const [row] = checkRows({ findings: [finding] }, { kind });
+    assert.equal(row.button, `Open the ${word}`);
+    assert.deepEqual(findingTarget(model, row.finding, row.action), { page: 'track', track: 'cid-11' });
+  }
+});
+
+test('Position keeps the moved track open when two tracks have the same GUID', () => {
+  const first = { _cid: 10, guid: 'shared' };
+  const second = { _cid: 11, guid: 'shared' };
+  for (const [from, to, key] of [[0, 1, 'cid-10'], [1, 0, 'shared']]) {
+    const items = [first, second];
+    const moved = moveOpenTrack(items, from, to);
+    assert.deepEqual(moved.items, [second, first]);
+    assert.equal(moved.track, key);
+    assert.equal(moved.items[trackIndexOf(moved.items, moved.track)], items[from]);
+  }
+});
+
+test('Choose a File uses the saved field path and checks the item and plain address', () => {
+  const url = 'https://files.example/audio.mp3';
+  const finding = { kind: 'missing_file', field: 'items/1/enclosure/url', place: 'track-audio', url };
+  const other = { key: 0, _cid: 10, enclosure: { url } };
+  const item = { key: 1, _cid: 11, enclosure: { url: 'https://op3.dev/e/files.example/audio.mp3' } };
+  const model = { items: [item, other] };
+  const target = findingTarget(model, finding, 'choose-file');
+  assert.deepEqual(target, { page: 'track', track: 'cid-11', tab: 'track', clientField: 'items/11/enclosure/url' });
+  assert.deepEqual(filePickerMatch(model, finding, target.clientField, 'track-audio', item),
+    { direct: true, path: ['items', '0', 'enclosure', 'url'] });
+  assert.equal(filePickerMatch(model, finding, target.clientField, 'track-audio', other), null);
+  assert.equal(filePickerMatch(model, { ...finding, url: 'https://files.example/old.mp3' }, target.clientField, 'track-audio', item), null);
+  const remaining = { ...other, key: 1 };
+  assert.equal(filePickerMatch({ items: [remaining] }, finding, target.clientField, 'track-audio', remaining), null);
+  assert.equal(missingFileFinding([finding], finding.field, null, item.enclosure.url), finding);
+});
+
+test('Review opens the transcript of an episode with no GUID', () => {
+  const field = 'items/1/transcripts/0/url';
+  const model = { items: [{ key: 0, _cid: 10 }, { key: 1, _cid: 11 }] };
+  const [{ target, button }] = badFieldRows([{ field }], podcast, model);
+  assert.equal(button, 'Open the Episode');
+  assert.deepEqual(target, { name: 'feed', id: 1, page: 'track', track: 'cid-11', tab: 'lyrics' });
+  const [deferred] = badFieldRows([{ field }], podcast);
+  assert.deepEqual(itemFieldTarget(model, deferred.target.itemField, deferred.target.itemGuid),
+    { page: 'track', track: 'cid-11', path: 'transcripts/0/url' });
+});
+
+test('Choose a File opens the lyrics picker for the missing transcript of a live show', () => {
+  const url = 'https://files.example/live.vtt';
+  const item = { guid: 'show', image: 'https://files.example/poster.png', transcripts: [{ key: 0, _cid: 12, url }] };
+  const model = { live_items: [{ key: 0, _cid: 11, item }] };
+  const finding = { kind: 'missing_file', field: 'live_items/0/item/transcripts/0/url', place: 'lyrics', entry: 'show', url };
+  const target = findingTarget(model, finding, 'choose-file');
+  assert.deepEqual(target, { page: 'live', track: 'show', clientField: 'live_items/11/item/transcripts/12/url' });
+  const path = ['live_items', '0', 'item', 'transcripts', '0', 'url'];
+  assert.deepEqual(filePickerMatch(model, finding, target.clientField, 'live-image', item), { direct: false, path });
+  assert.deepEqual(filePickerPath(model, finding, target.clientField), path);
+  assert.equal(fieldKind(finding.place), 'lyrics');
+  assert.equal(filePickerMatch(model, finding, target.clientField, 'live-image', { ...item }), null);
+  assert.equal(filePickerMatch(model, { ...finding, url: 'https://files.example/new.vtt' }, target.clientField, 'live-image', item), null);
+});
+
+test('Episode order uses the edited date and keeps an unreadable source date', () => {
+  const early = { _cid: 1, pub_date: 'Fri, 30 Oct 2026 20:00:00 +0000', pub_date_time: '2026-10-30T20:00:00Z' };
+  const later = { _cid: 2, pub_date: 'Sat, 31 Oct 2026 20:00:00 +0000', pub_date_time: '2026-10-31T20:00:00Z' };
+  const unread = { _cid: 3, pub_date: 'date from the feed', pub_date_time: null };
+  const order = (item) => podcastEpisodes({ items: [item, later, unread] });
+  assert.deepEqual(order(early).map((row) => row.cid), [2, 1, 3]);
+  assert.deepEqual(order(withItemDate(early, '2026-11-01T20:00:00Z')).map((row) => row.cid), [1, 2, 3]);
+  assert.equal(order(withItemDate(early, null)).find((row) => row.cid === 1).date, null);
+  assert.equal(order(early).at(-1).date, unread.pub_date);
+});
+
+test('Clear sends null for both publication date fields', () => {
+  const unreadable = { pub_date: 'Date from the feed', pub_date_time: null };
+  const readable = { pub_date: 'Fri, 30 Oct 2026 20:00:00 +0000', pub_date_time: '2026-10-30T20:00:00Z' };
+  for (const item of [unreadable, readable]) {
+    assert.deepEqual(withItemDate(item, null), { pub_date: null, pub_date_time: null });
+  }
+});
+
+test('A save keeps a later date edit or Undo', () => {
+  const source = shownSource('draft.js').split('export function copyServerFields(')[1].split('// ---- The draft')[0];
+  const copy = new Function('savedExplicit', `return function copyServerFields(${source}`)(() => ({}));
+  const item = (time) => ({ _cid: 1, pub_date_time: time, pub_date: null });
+  const earlier = '2026-10-30T20:00:00Z';
+  const later = '2026-11-01T20:00:00Z';
+  const sent = { items: [item(earlier)] };
+  const saved = { items: [{ ...item(earlier), pub_date: 'Fri, 30 Oct 2026 20:00:00 +0000' }] };
+  const found = new Map([[1, 0]]);
+  assert.equal(copy(sent, saved, found, sent).items[0].pub_date, saved.items[0].pub_date);
+  for (const time of [null, later]) {
+    const local = { items: [item(time)] };
+    assert.equal(copy(local, saved, found, sent).items[0].pub_date_time, time);
+    assert.equal(copy(local, saved, found, sent).items[0].pub_date, null);
+  }
+  const unreadable = { items: [{ ...item(null), pub_date: 'Unreadable date' }] };
+  const cleared = { items: [item(null)] };
+  assert.equal(copy(unreadable, cleared, found, cleared).items[0].pub_date, 'Unreadable date');
+  assert.equal(copy(cleared, unreadable, found, unreadable).items[0].pub_date, null);
+});
+
+test('Review uses episode words and keeps release words', () => {
+  const changes = ['season.name', 'transcripts.0.url'].map((path) => ({ op: 'changed', path, old: 'A', new: 'B' }));
+  const [episode, track] = fieldRows(['episode', 'track'].map((kind) => ({ kind, position: 1, changes })));
+  assert.equal(episode.label, 'Episode 1');
+  assert.deepEqual(episode.rows.map((row) => row.label), ['Season · Name', 'Transcript · Address']);
+  assert.equal(track.label, 'Track 1');
+  assert.deepEqual(track.rows.map((row) => row.label), ['Disc · Name', 'Transcripts · Address']);
+  assert.equal(mergeRows({ kept: [{ id: 'item', mine: {}, track: 'Harbor' }] }, [], {}, 'episode').kept[0].label,
+    'Harbor · Whole episode');
+});
+
+test('Only a new item says that Studio gives it a GUID', () => {
+  assert.equal(itemGuidText({ key: 0, guid: null }), 'Not set');
+  assert.equal(itemGuidText({ guid: null }), 'Studio gives one when it saves');
+  assert.equal(itemGuidText({ guid: 'saved' }), 'saved');
+});
+
+test('The confirmation counts song payments from two payment blocks', () => {
+  const count = songPaymentCount([{ time_splits: [{}, {}] }, { time_splits: [{}] }]);
+  assert.match(CONFIRMS.removeRecipients('episode', count, 'podcast').text, /Studio also removes 3 song payments/);
 });

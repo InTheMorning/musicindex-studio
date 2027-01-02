@@ -91,12 +91,13 @@ test('8. Invalid values use core place text and open the field page', () => {
     { field: 'items/0/enclosure/url', value: 'none', place: 'Track · Audio address', guid: 'track' },
     { field: 'live_items/0/link', value: 'none', place: 'Live show · Website', guid: 'show' },
     { field: 'txts/0/value', value: 'bad', place: 'Nostr key', key: true },
-    { field: 'items/0/enclosure/url', value: 'none', place: 'Track · Audio address' },
-  ], feed), [
+    { field: 'items/1/enclosure/url', value: 'none', place: 'Track · Audio address' },
+  ], feed, { items: [{ key: 0, guid: 'track' }, { key: 1, _cid: 11 }],
+    live_items: [{ key: 0, item: { guid: 'show' } }] }), [
     { place: 'Track · Audio address', value: 'none', ...open, target: { name: 'feed', id: 1, page: 'track', track: 'track' } },
     { place: 'Live show · Website', value: 'none', ...open, target: { name: 'feed', id: 1, page: 'live', track: 'show' } },
     { place: 'Nostr key', value: 'bad', ...open, target: { name: 'feed', id: 1 } },
-    { place: 'Track · Audio address', value: 'none', ...open, target: { name: 'feed', id: 1 } },
+    { place: 'Track · Audio address', value: 'none', ...open, target: { name: 'feed', id: 1, page: 'track', track: 'cid-11' } },
   ]);
 });
 

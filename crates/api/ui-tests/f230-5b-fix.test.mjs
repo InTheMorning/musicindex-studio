@@ -4,6 +4,7 @@ import test from 'node:test';
 import * as add from '../ui/addfeeds.js';
 import { hostOf } from '../ui/failures.js';
 import { trackAudioNotice } from '../ui/audio.js';
+import { t } from '../ui/text.js';
 import { shownSource } from './shown.mjs';
 
 const ui = new URL('../ui/', import.meta.url);
@@ -223,8 +224,9 @@ test('ADR 0381 item 66. A failed page read leaves the card visible.', async () =
 
 test('ADR 0370 item 22. Outside Review shows a track order change.', () => {
   const review = editor.slice(editor.indexOf('export function OutsideReview'), editor.indexOf('// ---- Host operations'));
-  assert.match(review, /track_order_changed.*The track order changed\./s,
+  assert.match(review, /result\.track_order_changed && html`<p class="hint">\$\{t\('editor-the-track-order-changed', \{ kind \}\)\}/,
     'ADR 0370 item 22. Show the track order change in OutsideReview.');
+  assert.equal(t('editor-the-track-order-changed', { kind: 'track' }), 'The track order changed.');
   assert.match(review, /!result\.track_order_changed && html`<p class="hint">The public feed has no field changes/,
     'ADR 0370 item 22. Hide the empty message when the track order changes.');
 });

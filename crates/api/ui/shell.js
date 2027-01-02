@@ -7,7 +7,7 @@ import { displayDate } from './datetime.js';
 import { liveKey, isLiveItem, statusLabel } from './live.js';
 import { pageSequence } from './pages.js';
 import { coverOf } from './cover.js';
-import { moveAmong } from './order.js';
+import { moveAmong, moveTo } from './order.js';
 import { compareKeys, foldMatchText, headingLetter, orderKey, sortKey } from './name-keys.mjs';
 import { catalogChangeCount, catalogRowMenu } from './movepages.js';
 import { writableIds } from './recipients.js';
@@ -159,13 +159,25 @@ export function podcastSections() {
   return pageSequence('podcast');
 }
 
-// The episode list has no controls (ADR 0324 items 3 and 6).
+// The list shows the newest episode first (ADR 0389).
 export function podcastEpisodes(model) {
-  return (model.items || []).map((item, index) => ({
-    key: item.guid || item._cid || index,
+  const items = model.items || [];
+  const keys = trackKeys(items);
+  return items.map((item, index) => ({
+    key: keys[index],
+    cid: item._cid,
     title: item.title || t('shell-untitled-episode'),
-    date: item.pub_date || null,
+    date: item.pub_date_time || item.pub_date || null,
   })).sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+}
+
+export function episodeNeighbors(model, key) {
+  const episodes = podcastEpisodes(model);
+  const index = episodes.findIndex((episode) => episode.key === key);
+  return {
+    newer: index > 0 ? episodes[index - 1].key : null,
+    older: index >= 0 ? episodes[index + 1]?.key ?? null : null,
+  };
 }
 
 // A podcast needs a connector. The other edited types also open without one
@@ -274,18 +286,51 @@ export function reviewHost({ hasHost, isReadOnly: readOnly, feedMove }) {
   return { kind: 'choose' };
 }
 
-// The key of a track: its GUID, or its client ID when it has no GUID yet
-// (task 014c). The outline and the album page use this key to open the
-// track page of one track.
-export function trackKey(item) {
-  return item.guid ? item.guid : `cid-${item._cid}`;
+// The first item with a GUID keeps that key across a reload.
+export function trackKeys(items) {
+  const seen = new Set();
+  return items.map((item) => {
+    const key = item.guid && !seen.has(item.guid) ? item.guid : clientTrackKey(item);
+    if (item.guid) seen.add(item.guid);
+    return key;
+  });
 }
 
-// Is this track the track of the key? A new track has a key from its client
-// ID. After the first save, the server gives it a GUID and its key changes.
-// The client ID stays, so the old key continues to find the track.
-export function isTrack(item, key) {
-  return trackKey(item) === key || `cid-${item._cid}` === key;
+const clientTrackKey = (item) => `cid-${item._cid}`;
+
+export function moveOpenTrack(items, from, to) {
+  const next = moveTo(items, from, to);
+  if (next === items) return null;
+  const cid = items[from]._cid;
+  return { items: next, track: trackKeys(next)[next.findIndex((item) => item._cid === cid)] };
+}
+
+// A new track keeps its client ID after Studio gives it a GUID.
+export function trackIndexOf(items, key) {
+  if (!key) return -1;
+  const index = trackKeys(items).indexOf(key);
+  return index >= 0 ? index : items.findIndex((item) => clientTrackKey(item) === key);
+}
+
+// The index in a server field path is the key of the saved entry.
+export function itemFieldTarget(model, field, guid) {
+  const [list, index, ...path] = (field || '').split('/');
+  if (!model || !['items', 'live_items'].includes(list) || !/^\d+$/.test(index)) return null;
+  const items = model[list] || [];
+  const at = items.findIndex((entry) => entry.key === Number(index));
+  if (at < 0) return null;
+  const live = list === 'live_items';
+  const item = live ? items[at].item : items[at];
+  if ((item.guid || null) !== (guid || null)) return null;
+  return {
+    page: live ? 'live' : 'track',
+    track: live ? liveKey(items[at]) : trackKeys(items)[at],
+    path: path.join('/'),
+  };
+}
+
+export function itemGuidText(item, entry = item) {
+  return item.guid || (entry.key == null ? t('editor-studio-gives-one-when-it') : t('editor-not-set'));
 }
 
 // The title of a feed in the lists. A feed with no title shows its path.
@@ -312,9 +357,19 @@ function outlineItems(feed, view, model, narrow) {
   const above = view.from ? openFeedView(view.from.group, narrow, fromPath(pathOfFrom(view.from).slice(0, -1))) : null;
   const items = narrow ? [] : [{ id: 'catalog', label: t('shell-catalog'), ...(above ? { target: above } : {}) }];
   // A playlist has no track pages, so its tracks are a tab (ADR 0053 item 4).
-  if (!isEditable(feed) || isPlaylist(feed) || isPodcast(feed) || !model) return items;
+  if (!isEditable(feed) || isPlaylist(feed) || !model) return items;
+  if (isPodcast(feed)) {
+    return items.concat(podcastEpisodes(model).map(({ key, title }) => ({
+      id: `track:${key}`,
+      page: 'track',
+      track: key,
+      label: title,
+      current: isCurrentPage(view, 'track', key),
+    })));
+  }
+  const keys = trackKeys(model.items);
   model.items.forEach((item, i) => {
-    const key = trackKey(item);
+    const key = keys[i];
     items.push({
       id: `track:${key}`,
       page: 'track',
@@ -1754,9 +1809,9 @@ export function pushNav(nav, view) {
 // A new view that the user opens. On a narrow window a track is a part of the
 // outline. Thus a track that opens from the page of its feed gets the outline
 // below it (ADR 0373 item 7).
-export function pushView(nav, view, narrow) {
+export function pushView(nav, view, narrow, feed) {
   const current = nav.entries[nav.index];
-  const fromFeedPage = narrow && view.name === 'feed' && view.page === 'track'
+  const fromFeedPage = narrow && !isPodcast(feed || {}) && view.name === 'feed' && view.page === 'track'
     && current?.name === 'feed' && current.id === view.id && current.page !== 'track';
   if (!fromFeedPage) return pushNav(nav, view);
   return pushNav(pushNav(nav, { name: 'outline', id: view.id, ...(view.from ? { from: view.from } : {}) }), view);
@@ -1856,7 +1911,8 @@ export function narrowStack(view, feeds = null) {
       // A track is a part of the outline (ADR 0373 item 7).
       if (view.page === 'track') {
         const at = { id: view.id, ...(view.from ? { from: view.from } : {}) };
-        return [...narrowStack({ name: 'outline', ...at }, feeds), view];
+        const parent = own && isPodcast(own) ? 'feed' : 'outline';
+        return [...narrowStack({ name: parent, ...at }, feeds), view];
       }
       // A release that opened from a page of a publisher feed goes back to
       // that page.

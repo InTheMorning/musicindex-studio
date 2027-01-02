@@ -26,20 +26,30 @@ struct FileField {
 enum FileKind {
     Audio,
     Image,
-    Lyrics,
+    Text { transcript: bool },
 }
 
 /// The title of the finding for a file of an item. Each kind has one message.
 fn item_title(kind: FileKind, name: &str, language: Language) -> String {
-    let name = [("name", Value::Text(name))];
+    let name = ("name", Value::Text(name));
     match kind {
-        FileKind::Audio => text::text(language, "title-missing-audio", &name),
-        FileKind::Image => text::text(language, "title-missing-image", &name),
-        FileKind::Lyrics => text::text(language, "title-missing-lyrics", &name),
+        FileKind::Audio => text::text(language, "title-missing-audio", &[name]),
+        FileKind::Image => text::text(language, "title-missing-image", &[name]),
+        FileKind::Text { transcript } => text::text(
+            language,
+            "title-missing-lyrics",
+            &[
+                name,
+                (
+                    "kind",
+                    Value::Text(if transcript { "transcript" } else { "lyrics" }),
+                ),
+            ],
+        ),
     }
 }
 
-fn fields(feed: &Feed, language: Language) -> Vec<FileField> {
+fn cover_fields(feed: &Feed, language: Language) -> Vec<FileField> {
     let mut fields = Vec::new();
     for (field, url) in [
         ("image", feed.image.as_deref()),
@@ -71,6 +81,11 @@ fn fields(feed: &Feed, language: Language) -> Vec<FileField> {
             });
         }
     }
+    fields
+}
+
+fn fields(feed: &Feed, language: Language) -> Vec<FileField> {
+    let mut fields = cover_fields(feed, language);
     let podcast = crate::medium_problem::is_podcast(feed.medium.as_deref());
     let items = feed
         .items
@@ -83,10 +98,16 @@ fn fields(feed: &Feed, language: Language) -> Vec<FileField> {
         .enumerate()
         .map(|(index, entry)| (format!("live_items/{index}/item"), &entry.value.item, true));
     for (prefix, item, live) in items.chain(live) {
-        let name = item
-            .title
-            .clone()
-            .unwrap_or_else(|| text::text(language, "name-a-track", &[]));
+        let episode = podcast && !live;
+        let name = item.title.clone().unwrap_or_else(|| {
+            if live {
+                text::text(language, "name-a-live-show", &[])
+            } else if episode {
+                text::text(language, "name-an-episode", &[])
+            } else {
+                text::text(language, "name-a-track", &[])
+            }
+        });
         let mut add = |url: Option<&str>, suffix: String, kind: FileKind, picker| {
             if let Some(url) = url {
                 fields.push(FileField {
@@ -94,7 +115,7 @@ fn fields(feed: &Feed, language: Language) -> Vec<FileField> {
                     entry: item.guid.clone(),
                     field: format!("{prefix}/{suffix}"),
                     title: item_title(kind, &name, language),
-                    picker: if podcast && !live { None } else { picker },
+                    picker,
                 });
             }
         };
@@ -122,7 +143,9 @@ fn fields(feed: &Feed, language: Language) -> Vec<FileField> {
             add(
                 transcript.value.url.as_deref(),
                 format!("transcripts/{index}/url"),
-                FileKind::Lyrics,
+                FileKind::Text {
+                    transcript: episode || live,
+                },
                 Some("lyrics"),
             );
         }
@@ -155,7 +178,14 @@ pub fn findings<S: std::hash::BuildHasher>(
             let status = missing
                 .get(&file.url)
                 .filter(|status| matches!(status, 404 | 410))?;
-            if !seen.insert((file.url.clone(), file.entry.clone(), file.picker)) {
+            let mut parts = file.field.split('/');
+            let owner = match (parts.next(), parts.next()) {
+                (Some(list @ ("items" | "live_items")), Some(index)) => {
+                    Some(format!("{list}/{index}"))
+                }
+                _ => None,
+            };
+            if !seen.insert((file.url.clone(), owner, file.picker)) {
                 return None;
             }
             Some(Finding {
@@ -394,6 +424,34 @@ mod tests {
     use crate::xml::Document;
 
     #[test]
+    fn missing_file_findings_distinguish_items_that_share_an_address() {
+        let xml = br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+          <itunes:image href="https://files.example/shared.jpg"/>
+          <image><url>https://files.example/shared.jpg</url></image>
+          <item><itunes:image href="https://files.example/shared.jpg"/></item>
+          <item><itunes:image href="https://files.example/shared.jpg"/></item>
+          <podcast:liveItem><itunes:image href="https://files.example/shared.jpg"/></podcast:liveItem>
+          <podcast:liveItem><itunes:image href="https://files.example/shared.jpg"/></podcast:liveItem>
+        </channel></rss>"#;
+        let feed = Feed::read(&Document::parse_bytes(xml).unwrap()).unwrap();
+        let missing = HashMap::from([("https://files.example/shared.jpg".into(), 404)]);
+        let findings = findings(&feed, &missing, Language::En);
+        assert_eq!(
+            findings
+                .iter()
+                .map(|finding| finding.field.as_deref().unwrap())
+                .collect::<Vec<_>>(),
+            [
+                "image",
+                "items/0/image",
+                "items/1/image",
+                "live_items/0/item/image",
+                "live_items/1/item/image"
+            ],
+        );
+    }
+
+    #[test]
     fn missing_sources_have_no_file_picker_and_all_images_are_checked() {
         let xml = br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
           <podcast:medium>podcast</podcast:medium>
@@ -425,8 +483,8 @@ mod tests {
             .iter()
             .find(|finding| finding.url.as_deref() == Some("https://files.example/audio.mp3"))
             .unwrap();
-        assert_eq!(episode.repair, None);
-        assert_eq!(episode.place, None);
+        assert_eq!(episode.repair, Some(RepairKind::ChooseAFile));
+        assert_eq!(episode.place.as_deref(), Some("track-audio"));
         assert!(
             findings
                 .iter()

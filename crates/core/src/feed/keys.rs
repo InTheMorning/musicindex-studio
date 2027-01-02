@@ -123,13 +123,14 @@ fn fields(feed: &Feed) -> Vec<Field<'_>> {
             });
         }
     }
+    let episode = crate::medium_problem::is_podcast(feed.medium.as_deref());
     for (j, item) in feed.items.iter().enumerate() {
         let scope = KeyScope::Track(ItemIdentity::of(item));
         persons(
             &mut out,
             scope,
             &format!("items/{j}/"),
-            Holder::Track(j + 1, item.title.as_deref()),
+            Holder::of_item(Some(j + 1), item.title.as_deref(), episode),
             &item.persons,
         );
     }

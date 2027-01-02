@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
+  pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, noFileNotice, trackKeys, trackIndexOf,
   leftPanel, groupDestinations, unlinkedReleases, artistNameGroups, artistMenuItems, addReleasesSheet, toggleMusicIndexPick, releasesList, overviewModel, sameGuidGroups, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
   narrowStack, pushView, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
@@ -190,11 +190,10 @@ test('moveNote gives a text for each method', () => {
 });
 
 test('a track key uses the GUID, or the client ID with no GUID', () => {
-  assert.equal(trackKey(model.items[0]), 'g-1');
-  assert.equal(trackKey(model.items[1]), 'cid-7');
-  assert.equal(isTrack(model.items[1], 'cid-7'), true);
-  assert.equal(isTrack(model.items[0], 'g-1'), true);
-  assert.equal(isTrack(model.items[0], 'g-2'), false);
+  assert.deepEqual(trackKeys(model.items), ['g-1', 'cid-7']);
+  assert.equal(trackIndexOf(model.items, 'cid-7'), 1);
+  assert.equal(trackIndexOf(model.items, 'g-1'), 0);
+  assert.equal(trackIndexOf(model.items, 'g-2'), -1);
 });
 
 test('with no open feed, the left panel gives Overview at the top (ADR 0263 item 1)', () => {

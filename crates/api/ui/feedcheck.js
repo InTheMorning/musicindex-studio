@@ -6,6 +6,7 @@
 import { grantActive } from './live.js';
 import { writablePages } from './movepages.js';
 import { isRelease, itemFieldTarget, trackIndexOf } from './shell.js';
+import { plainAddress } from './media.js';
 import { filePickerField } from './fileaddress.js';
 import { t } from './text.js';
 
@@ -533,14 +534,18 @@ export function durationItems(model, entries) {
 }
 
 // Put file durations into the draft items by client ID (ADR 0290 item 3).
-export function withDurations(model, seconds) {
+export function withDurations(model, seconds, sent) {
   const values = seconds instanceof Map ? seconds : new Map(Object.entries(seconds || {}));
-  return {
-    ...model,
-    items: (model.items || []).map((item) => values.has(String(item._cid))
-      ? { ...item, duration_seconds: values.get(String(item._cid)) }
-      : item),
-  };
+  const earlier = new Map((sent.items || []).map((item) => [String(item._cid), item]));
+  const address = (item) => plainAddress(item.enclosure?.url || '');
+  const items = (model.items || []).map((item) => {
+    const id = String(item._cid);
+    const source = earlier.get(id);
+    if (!values.has(id) || !source || item.duration_seconds != null || address(item) !== address(source)
+      || item.duration_seconds !== source.duration_seconds || item.duration !== source.duration) return item;
+    return { ...item, duration_seconds: values.get(id) };
+  });
+  return items.every((item, index) => item === model.items[index]) ? model : { ...model, items };
 }
 
 // The notices of the addresses that a read did not reach (item 16).

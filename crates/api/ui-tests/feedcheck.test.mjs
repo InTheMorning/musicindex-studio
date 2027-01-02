@@ -383,9 +383,23 @@ test('date findings use the correction repair or open the item track', () => {
 test('withDurations sets matching item values and leaves other model data unchanged', () => {
   const owner = 'ADR 0290 item 3: fix withDurations in feedcheck.js.';
   const model = { title: 'Album', items: [{ _cid: 1, guid: 'g1', duration_seconds: null }, { _cid: 2, guid: 'g2', duration_seconds: null }], image: 'cover' };
-  assert.deepEqual(withDurations(model, new Map([['1', 31], ['2', 42]])), {
+  assert.deepEqual(withDurations(model, new Map([['1', 31], ['2', 42]]), model), {
     title: 'Album', items: [{ _cid: 1, guid: 'g1', duration_seconds: 31 }, { _cid: 2, guid: 'g2', duration_seconds: 42 }], image: 'cover',
   }, owner);
+});
+
+test('withDurations skips a duration for a changed address or a changed duration', () => {
+  const first = { _cid: 1, enclosure: { url: 'https://example.com/1.mp3' }, duration_seconds: null };
+  const second = { ...first, _cid: 2 };
+  const sent = { items: [first, second] };
+  const current = { items: [
+    { ...first, enclosure: { url: 'https://example.com/2.mp3' } },
+    { ...second, duration_seconds: 60 },
+  ] };
+  assert.deepEqual(withDurations(current, new Map([['1', 31], ['2', 42]]), sent), current);
+  // A duration that the user typed before the read stays.
+  const typed = { items: [{ ...first, duration_seconds: 45 }] };
+  assert.equal(withDurations(typed, new Map([['1', 60]]), typed), typed);
 });
 
 test('Audio and duration findings use the saved item path for tracks with no GUID or a duplicate GUID', () => {
@@ -405,7 +419,7 @@ test('Audio and duration findings use the saved item path for tracks with no GUI
     assert.deepEqual(findingTarget(model, durationFinding.finding, durationFinding.action), { page: 'track', track: key });
     assert.deepEqual(durationItems(model, durationRow(check([duration])).entries), [item]);
   }
-  assert.deepEqual(withDurations(model, new Map([['13', 31], ['11', 42]])).items,
+  assert.deepEqual(withDurations(model, new Map([['13', 31], ['11', 42]]), model).items,
     [first, { ...missing, duration_seconds: 31 }, { ...second, duration_seconds: 42 }]);
 });
 

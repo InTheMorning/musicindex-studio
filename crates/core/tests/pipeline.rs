@@ -12333,6 +12333,85 @@ mod fix_384 {
     }
 
     #[test]
+    fn undo_restores_the_source_text_element_with_its_attribute() {
+        let source = draft_writer_source(
+            "podcast",
+            "<item><title>Episode</title><guid>ep-1</guid><podcast:episode display='Special'>12</podcast:episode></item>",
+        );
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        sent.items[0].episode_number_edit = Some(String::new());
+        let mut saved = save(&collection, id, sent);
+        assert!(!xml(&collection, id).contains("<podcast:episode "));
+        saved.items[0].episode = Some("12".into());
+        save(&collection, id, saved);
+        assert_eq!(xml(&collection, id), source);
+    }
+
+    #[test]
+    fn undo_restores_the_season_with_its_unknown_attribute() {
+        let source = draft_writer_source(
+            "podcast",
+            "<item><title>Episode</title><guid>ep-1</guid><podcast:season custom='A'>2</podcast:season></item>",
+        );
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        sent.items[0].season = None;
+        let mut saved = save(&collection, id, sent);
+        assert!(!xml(&collection, id).contains("<podcast:season "));
+        saved.items[0].season = model(&source).items[0].season.clone();
+        save(&collection, id, saved);
+        assert_eq!(xml(&collection, id), source);
+    }
+
+    #[test]
+    fn undo_restores_an_element_only_for_the_value_of_the_host() {
+        let source = draft_writer_source(
+            "podcast",
+            "<item><title>Episode</title><guid>ep-1</guid><description source='host'>Text<note/></description><enclosure url='https://example.org/old.mp3' length='1' type='audio/mpeg' asset='old'/></item>",
+        );
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        sent.items[0].description = None;
+        sent.items[0].enclosure = None;
+        let mut saved = save(&collection, id, sent);
+        let cleared = xml(&collection, id);
+        assert!(!cleared.contains("<enclosure") && !cleared.contains("source='host'"));
+        saved.items[0].description = model(&source).items[0].description.clone();
+        saved.items[0].enclosure = model(&source).items[0].enclosure.clone();
+        let mut other = saved.clone();
+        other.items[0].enclosure.as_mut().unwrap().url = Some("https://example.org/new.mp3".into());
+        save(&collection, id, other);
+        let replaced = xml(&collection, id);
+        assert!(
+            replaced.contains("new.mp3") && !replaced.contains("asset="),
+            "{replaced}"
+        );
+        assert!(
+            replaced.contains("<description source='host'>Text<note/></description>"),
+            "{replaced}"
+        );
+    }
+
+    #[test]
+    fn a_new_live_show_does_not_take_the_attributes_of_an_episode_with_its_guid() {
+        let episode = "<item><title>Episode</title><guid>same</guid><itunes:explicit custom='A'>yes</itunes:explicit></item>";
+        let show = "<podcast:liveItem status='pending' start='2027-02-01T20:00:00Z'><title>Show</title><guid>same</guid><itunes:explicit>no</itunes:explicit></podcast:liveItem>";
+        let source = draft_writer_source("podcast", episode);
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        let shows = model(&draft_writer_source("podcast", show)).live_items;
+        sent.live_items = shows
+            .into_iter()
+            .map(|entry| studio_core::feed::Entry::new(entry.value))
+            .collect();
+        save(&collection, id, sent);
+        let written = xml(&collection, id);
+        assert!(written.contains("<podcast:liveItem"), "{written}");
+        assert_eq!(written.matches("custom='A'").count(), 1, "{written}");
+    }
+
+    #[test]
     fn undo_restores_the_edited_episode_without_a_unique_guid() {
         for guid in ["", "<guid>same</guid>"] {
             let source = episodes(guid);

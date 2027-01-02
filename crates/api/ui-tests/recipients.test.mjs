@@ -141,7 +141,7 @@ test('the places text of a feed with only live items', () => {
 });
 
 test('the outcome text of each cause of task 054a', () => {
-  const causes = ['no_recipient', 'has_recipient', 'has_new_address', 'no_value_block', 'only_fees',
+  const causes = ['no_recipient', 'has_recipient', 'has_new_address', 'has_new_name', 'no_credit', 'no_value_block', 'only_fees',
     'split_not_number', 'bad_percent', 'in_open_change_set', 'no_node_recipient'];
   const seen = new Set();
   for (const cause of causes) {

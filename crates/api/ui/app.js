@@ -284,7 +284,9 @@ export async function repairOnBlur(event, apply) {
   const sent = input.value;
   if (!sent) return;
   try {
-    const repair = addressAfterBlur(input.value, sent, await api('/address/repair', { method: 'POST', body: { text: sent } }));
+    const answer = await api('/address/repair', { method: 'POST', body: { text: sent } });
+    // The field can have a newer text when the answer arrives.
+    const repair = addressAfterBlur(input.value, sent, answer);
     if (repair !== null) apply(repair);
   } catch (_) {
     // The field keeps the typed text.

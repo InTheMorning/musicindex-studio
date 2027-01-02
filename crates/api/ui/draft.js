@@ -549,11 +549,13 @@ export function useDraft(feedId) {
   const update = useCallback((change, undoField) => {
     // A late answer for the feed before does not edit this feed.
     if (active.current !== own) return;
+    const next = change(current.current);
+    if (next === current.current) return;
     setStepError(null);
     const field = undoField === undefined ? focusedField() : undoField;
     if (late.current) late.current.push({ change, field, at: Date.now(), before: current.current });
     else history.record(current.current, field, Date.now());
-    current.current = change(current.current);
+    current.current = next;
     setCanUndo(history.canUndo);
     setCanRedo(history.canRedo);
     dirty.current = true;

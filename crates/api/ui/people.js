@@ -41,13 +41,25 @@ export function pathWithCids(path, model) {
 // The `proposals` of a draft answer (a list of persons, each with its
 // proposals), with each path changed into a path of `_cid` values.
 export function proposalsWithCids(people, model) {
-  return (people || []).map((person) => ({
-    ...person,
-    proposals: (person.proposals || []).map((proposal) => {
+  return (people || []).map((person) => {
+    const offered = person.proposals || [];
+    const keys = new Map(offered.filter((proposal) => proposal.kind === 'npub')
+      .map((proposal) => [proposal.path, proposal.value]));
+    const proposals = offered.map((proposal) => {
       const path = pathWithCids(proposal.path, model);
-      return path === null ? null : { ...proposal, path, person_id: person.person_id };
-    }).filter(Boolean),
-  })).filter((person) => person.proposals.length > 0);
+      if (path === null) return null;
+      const bound = { ...proposal, path, person_id: person.person_id };
+      if (proposal.kind === 'npub' || proposal.kind === 'href') {
+        const parent = path.split('/').slice(0, -1);
+        const credit = proposalValue(model, parent);
+        if (!credit || (proposal.credit_name != null && trimmed(credit.name) !== trimmed(proposal.credit_name))) return null;
+        const keyPath = proposal.path.replace(/\/[^/]+$/, '/npub');
+        bound.credit = { name: credit.name, npub: credit.npub, offeredKey: keys.get(keyPath) };
+      }
+      return bound;
+    }).filter(Boolean);
+    return { ...person, proposals };
+  }).filter((person) => person.proposals.length > 0);
 }
 
 // Change indexed changed-place paths into paths of the sent model (ADR 0280 item 14).
@@ -88,12 +100,45 @@ export function flatProposals(people) {
   return (people || []).flatMap((person) => person.proposals || []);
 }
 
+function proposalIndex(entries, part) {
+  return entries.findIndex((entry) => entry?._cid != null && String(entry._cid) === part);
+}
+
+function proposalValue(model, parts) {
+  return parts.reduce((value, part) => Array.isArray(value)
+    ? value[proposalIndex(value, part)] : value?.[part], model);
+}
+
+function validProposal(model, proposal) {
+  const parts = proposal.path.split('/');
+  const field = parts.pop();
+  const parent = proposalValue(model, parts);
+  if (!parent) return false;
+  if (field === '-') {
+    return Array.isArray(parent) && model.link !== proposal.value.href
+      && !parent.some((entry) => entry.href === proposal.value.href);
+  }
+  if (trimmed(parent[field])) return false;
+  const credit = proposal.credit;
+  return !credit || (trimmed(parent.name) === trimmed(credit.name)
+    && ((parent.npub ?? null) === (credit.npub ?? null)
+      || (credit.offeredKey != null && parent.npub === credit.offeredKey)));
+}
+
+export function currentPeopleProposals(people, model) {
+  return (people || []).map((person) => ({
+    ...person,
+    proposals: (person.proposals || []).filter((proposal) => validProposal(model, proposal)),
+  })).filter((person) => person.proposals.length > 0);
+}
+
 // Set each `value` at its `path`, or add it at the end of the list for a path
 // that ends in `/-`. `addCids` gives a `_cid` to an added entry. The function
 // changes no other field and keeps each other `_cid` (ADR 0280 item 5).
 export function applyProposals(model, proposals, addCids) {
+  const valid = (proposals || []).filter((proposal) => validProposal(model, proposal));
   let result = model;
-  for (const proposal of proposals || []) result = applyOne(result, proposal.path.split('/'), proposal.value, addCids);
+  for (const proposal of valid) result = applyOne(result, proposal.path.split('/'), proposal.value, addCids);
   return result;
 }
 
@@ -104,8 +149,7 @@ function applyOne(value, parts, nextValue, addCids) {
     return [...value, ...addCids([nextValue])];
   }
   if (Array.isArray(value)) {
-    const byCid = value.findIndex((entry) => String(entry?._cid) === part);
-    const index = byCid >= 0 ? byCid : (/^\d+$/.test(part) ? Number(part) : -1);
+    const index = proposalIndex(value, part);
     if (index < 0) return value;
     const updated = applyOne(value[index], rest, nextValue, addCids);
     return updated === value[index] ? value : value.map((entry, i) => i === index ? updated : entry);
@@ -2231,19 +2275,12 @@ export function correctKeyStart(person, fields, profiles) {
   return { ...fields, key: false };
 }
 
-// The check boxes of the sheet: `id`, `label` and `line`.
-// The line of the change "other_payees". `count` is the number of the
-// findings `other_wallet` of the check, and the address is the default
-// address of the person. The texts are display values only.
+// Show the payment count and the default address of the person.
 export function otherPayeesLine(name, defaultAddress, count) {
   const known = defaultAddress ? 'yes' : 'no';
   const address = defaultAddress ? addressPart(defaultAddress) : '';
   return t('people-payments-to-the-name-go', { count, name, known, address });
 }
-
-// The number of the findings `other_wallet` in the check of a person.
-export const otherWalletCount = (check) => ((check && check.feeds) || [])
-  .reduce((n, f) => n + (f.findings || []).filter((x) => x.kind === 'other_wallet').length, 0);
 
 // The text of the sheet with no feed row.
 export const correctEmptyText = (fields, options) => (
@@ -2251,10 +2288,13 @@ export const correctEmptyText = (fields, options) => (
 
 // The changes of the sheet: only a kind with a place in a selected feed (ADR
 // 0294 item 15). `selectedIds` is null before the feed rows are known.
-export function correctOptions(person, fields, profiles = null, check = null, possible = null, selectedIds = null) {
-  const can = Object.fromEntries(((possible && possible.feeds) || [])
+export function correctOptions(person, fields, profiles = null, possible = null, selectedIds = null) {
+  const changes = (possible?.feeds || [])
     .filter((feed) => selectedIds === null || selectedIds.includes(feed.feed_id))
-    .flatMap((feed) => (feed.changes || []).map((change) => [change.kind, true])));
+    .flatMap((feed) => feed.changes || []);
+  const can = new Set(changes.map((change) => change.kind));
+  const paymentCount = changes.filter((change) => change.kind === 'other_payees')
+    .reduce((count, change) => count + (change.payment_count || 0), 0);
   const warning = keyWarning(fields.npub, profiles, person.name);
   const all = [
     ['key', t('people-nostr-key'), warning ? t('people-put-their-nostr-key-with-warning', { warning }) : t('people-put-their-nostr-key-into')],
@@ -2262,9 +2302,9 @@ export function correctOptions(person, fields, profiles = null, check = null, po
     ['picture', t('people-picture'), t('people-put-their-picture-into-each')],
     ['website', t('people-website'), t('people-put-their-website-into-each')],
     ['role', t('people-role'), t('people-give-their-usual-role-to')],
-    ['other_payees', t('people-replace-other-addresses-named', { name: person.name }), otherPayeesLine(person.name, person.default_address, otherWalletCount(check))],
+    ['other_payees', t('people-replace-other-addresses-named', { name: person.name }), otherPayeesLine(person.name, person.default_address, paymentCount)],
   ];
-  return all.filter(([id]) => can[id]).map(([id, label, line]) => ({ id, label, line }));
+  return all.filter(([id]) => can.has(id)).map(([id, label, line]) => ({ id, label, line }));
 }
 
 // The choices of the menu "Key", or an empty list for a person with one key.

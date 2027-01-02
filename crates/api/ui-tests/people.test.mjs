@@ -1213,7 +1213,7 @@ test('the merge sheet gives the links of the other person and the result line', 
 import {
   NEW_PERSON, SELECT_PERSON, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson, checkSheetLabel, checkSheetReady,
   walletToPersonStart, walletToPersonReady, walletToPersonLabel, correctCount, correctButtonLabel, correctFeedIds,
-  correctStart, correctKeyStart, correctOptions, shownCorrection, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, cachedCorrectionRows, correctPlaceLine, correctEmpty, correctEmptyText,
+  correctStart, correctKeyStart, correctOptions, shownCorrection, otherPayeesLine, correctKeyChoices, correctBody, cachedCorrectionRows, correctPlaceLine, correctEmpty, correctEmptyText,
 } from '../ui/people.js';
 import { addWalletSections, walletBodyOf } from '../ui/recipients.js';
 
@@ -1278,7 +1278,7 @@ test('the sheet Correct the Feeds starts with the payees of the name not selecte
   const start = correctStart(CORRECT_PERSON);
   assert.deepEqual(start, { key: true, npub: 'npub1a', payment: true, picture: true, website: false, role: true, other_payees: false });
   const possible = { feeds: [{ feed_id: 1, changes: ['key', 'payment', 'picture', 'role', 'other_payees'].map((kind) => ({ kind, places: [{ kind: 'channel' }] })) }] };
-  assert.deepEqual(correctOptions(CORRECT_PERSON, start, null, null, possible).map((o) => o.label), [
+  assert.deepEqual(correctOptions(CORRECT_PERSON, start, null, possible).map((o) => o.label), [
     'Nostr key', 'Payment address', 'Picture', 'Role', 'Replace other addresses named "HeyCitizen"']);
   assert.deepEqual(correctBody(start), { kind: 'correct', key: 'npub1a', payment: true, picture: true, website: false, role: true, other_payees: false });
   assert.equal(correctBody({ ...start, key: false }).key, null);
@@ -1287,8 +1287,8 @@ test('the sheet Correct the Feeds starts with the payees of the name not selecte
 test('the correction sheet uses only changes with places and keeps the key menu', () => {
   const bare = { ...CORRECT_PERSON, keys: [], wallets: [] };
   const possible = { feeds: [{ feed_id: 1, changes: [{ kind: 'website', places: [{ kind: 'channel' }] }] }] };
-  assert.deepEqual(correctOptions(bare, correctStart(bare), null, null, possible).map((o) => o.id), ['website']);
-  assert.deepEqual(correctOptions(bare, correctStart(bare), null, null, possible, [2]).map((o) => o.id), [],
+  assert.deepEqual(correctOptions(bare, correctStart(bare), null, possible).map((o) => o.id), ['website']);
+  assert.deepEqual(correctOptions(bare, correctStart(bare), null, possible, [2]).map((o) => o.id), [],
     'ADR 0294 item 15: a change with a place only in a feed that is not selected has no row. Filter the feeds of correctOptions by selectedIds in crates/api/ui/people.js.');
   assert.equal(correctStart(bare).key, false);
   assert.deepEqual(correctKeyChoices(CORRECT_PERSON), []);
@@ -1335,7 +1335,7 @@ test('the change line of a correction names the selected changes', () => {
 test('a correction sends only the changes that the sheet shows (UI finding 149)', () => {
   const possible = { feeds: [{ feed_id: 1, changes: [{ kind: 'key', places: [{ kind: 'channel' }] }] }] };
   const start = correctStart(CORRECT_PERSON);
-  const body = correctBody(shownCorrection(start, correctOptions(CORRECT_PERSON, start, null, null, possible)));
+  const body = correctBody(shownCorrection(start, correctOptions(CORRECT_PERSON, start, null, possible)));
   assert.deepEqual(body, { kind: 'correct', key: 'npub1a', payment: false, picture: false, website: false, role: false, other_payees: false },
     'UI finding 149: use shownCorrection of people.js before correctBody in CorrectForm. Review must not name a change that has no place.');
 });
@@ -1345,7 +1345,7 @@ test('an option of the correction sheet stays after the user clears it (UI findi
   const place = [{ kind: 'channel' }];
   const possible = { feeds: [{ feed_id: 1, changes: [{ kind: 'key', places: place }] }, { feed_id: 2, changes: [{ kind: 'role', places: place }] }] };
   const start = correctStart(CORRECT_PERSON);
-  const ids = (offered) => correctOptions(CORRECT_PERSON, start, null, null, possible, offered).map((o) => o.id);
+  const ids = (offered) => correctOptions(CORRECT_PERSON, start, null, possible, offered).map((o) => o.id);
   assert.deepEqual(ids([1, 2]), ['key', 'role'], owner);
   assert.deepEqual(ids([2]), ['role'], owner);
   const options = [{ id: 'key' }];
@@ -1431,9 +1431,13 @@ test('the change of the payees of the name says what it replaces, and with which
     '2 payments to the name "HeyCitizen" go to an address that is not in this person. Studio replaces them with heycitizen@getalby.com. Select this only when that address is yours too.');
   assert.match(otherPayeesLine('HeyCitizen', key, 1), /^1 payment to the name "HeyCitizen" goes to .* Studio replaces it with heycitizen@getalby.com\./);
   assert.match(otherPayeesLine('HeyCitizen', null, 0), /^A payment to the name .* with the default address\./);
-  const check = { feeds: [{ findings: [{ kind: 'other_wallet' }, { kind: 'credit_role' }] }, { findings: [{ kind: 'other_wallet' }] }] };
-  assert.equal(otherWalletCount(check), 2);
-  assert.equal(otherWalletCount(null), 0);
+  const change = (payment_count) => ({ kind: 'other_payees', payment_count });
+  const possible = { feeds: [{ feed_id: 1, changes: [change(2)] }, { feed_id: 2, changes: [change(3)] }] };
+  const person = { ...CORRECT_PERSON, name: 'HeyCitizen', default_address: key };
+  const line = (ids) => correctOptions(person, {}, null, possible, ids)[0]?.line;
+  assert.equal(line([1]), otherPayeesLine(person.name, key, 2));
+  assert.equal(line([1, 2]), otherPayeesLine(person.name, key, 5));
+  assert.equal(line([]), undefined);
 });
 
 test('the key of Correct the Feeds is never a key with the warning by default (ADR 0203 item 58)', () => {
@@ -1446,7 +1450,7 @@ test('the key of Correct the Feeds is never a key with the warning by default (A
   const fields = correctKeyStart(only, correctStart(only), profiles);
   assert.equal(fields.key, false, 'A person with only keys of other accounts must not write a key by default.');
   const possible = { feeds: [{ feed_id: 1, changes: [{ kind: 'key', places: [{ kind: 'channel' }] }] }] };
-  const line = correctOptions(only, { ...fields, key: true }, profiles, null, possible).find((o) => o.id === 'key').line;
+  const line = correctOptions(only, { ...fields, key: true }, profiles, possible).find((o) => o.id === 'key').line;
   assert.match(line, /Put their Nostr key into each credit\. The profile name is not "HeyCitizen"\. Check this key\./,
     'ADR 0294 item 18: the key warning stays after the new action line. Fix correctOptions.');
 });

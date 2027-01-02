@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyProposals, changedPlacesWithCids, flatProposals, fromPeopleSummary, isChangedEntry, isChangedField, isChangedList, proposalAt, proposalUnder, proposalsWithCids } from '../ui/people.js';
+import { applyProposals, changedPlacesWithCids, currentPeopleProposals, flatProposals, fromPeopleSummary, isChangedEntry, isChangedField, isChangedList, proposalAt, proposalUnder, proposalsWithCids } from '../ui/people.js';
 import { makeHistory } from '../ui/undohistory.js';
 import { shownSource } from './shown.mjs';
 
@@ -16,9 +16,9 @@ test('applyProposals sets feed, track, and live credit fields and adds an atom l
     untouched: { _cid: 'keep', value: 1 },
   };
   const next = applyProposals(model, [
-    { path: 'persons/0/href', value: 'https://feed.example' },
-    { path: 'items/1/persons/0/npub', value: 'npub1key' },
-    { path: 'live_items/0/item/persons/0/href', value: 'https://live.example' },
+    { path: 'persons/feed-credit/href', value: 'https://feed.example' },
+    { path: 'items/track/persons/track-credit/npub', value: 'npub1key' },
+    { path: 'live_items/live/item/persons/live-credit/href', value: 'https://live.example' },
     { path: 'atom_links/-', value: { href: 'https://alt.example', rel: 'alternate' } },
   ], addCids);
   assert.equal(next.persons[0].href, 'https://feed.example');
@@ -52,6 +52,53 @@ test('proposal paths use the sent model after a local credit move', () => {
 test('a proposal for an entry that the sent model does not have is dropped', () => {
   const answer = [{ person_id: 4, name: 'Ann', proposals: [{ kind: 'href', path: 'persons/3/href', value: 'x' }] }];
   assert.deepEqual(proposalsWithCids(answer, { persons: [] }), []);
+});
+
+
+test('credit proposals require the same credit and an empty field', () => {
+  const credit = { _cid: 1, name: 'Ann', npub: null, href: null };
+  const bob = { _cid: 2, name: 'Bob', npub: null, href: null };
+  const other = { _cid: 3, name: 'Other', npub: null, href: null };
+  const sent = { persons: [credit, bob, other] };
+  const website = 'https://ann.example';
+  const people = proposalsWithCids([{ person_id: 1, name: 'Ann', proposals: [
+    { kind: 'npub', path: 'persons/0/npub', value: 'npub1ann' },
+    { kind: 'href', path: 'persons/0/href', value: website },
+  ] }], sent);
+  const proposals = flatProposals(people);
+
+  for (const persons of [[{ ...credit, name: 'New' }], [{ ...credit, npub: 'npub1other' }], [bob, other]]) {
+    const model = { persons };
+    assert.deepEqual(currentPeopleProposals(people, model), []);
+    assert.equal(applyProposals(model, proposals, addCids), model);
+  }
+
+  const filled = { persons: [{ ...credit, href: 'https://other.example' }] };
+  assert.equal(flatProposals(currentPeopleProposals(people, filled)).length, 1);
+  assert.equal(applyProposals(filled, proposals, addCids).persons[0].href, filled.persons[0].href);
+
+  const keyUsed = applyProposals(sent, [proposals[0]], addCids);
+  assert.equal(flatProposals(currentPeopleProposals(people, keyUsed)).length, 1);
+  assert.equal(applyProposals(keyUsed, [proposals[1]], addCids).persons[0].href, website);
+  assert.deepEqual(applyProposals(sent, proposals, addCids).persons[0], {
+    ...credit, npub: 'npub1ann', href: website,
+  });
+});
+
+test('a credit name with a final space keeps its proposals', () => {
+  const sent = { persons: [{ _cid: 1, name: 'Ann ', npub: null, href: null }] };
+  const people = proposalsWithCids([{ person_id: 1, name: 'Ann', proposals: [
+    { kind: 'npub', path: 'persons/0/npub', value: 'npub1ann', credit_name: 'Ann' },
+  ] }], sent);
+  const saved = { persons: [{ ...sent.persons[0], name: 'Ann' }] };
+  for (const model of [sent, saved]) assert.equal(flatProposals(currentPeopleProposals(people, model)).length, 1);
+});
+
+test('publisher proposals keep an existing website and skip an address in the list', () => {
+  const link = { path: 'link', value: 'https://default.example' };
+  const alternate = { path: 'atom_links/-', value: { href: 'https://alt.example', rel: 'alternate' } };
+  const sent = { link: 'https://existing.example', atom_links: [{ ...alternate.value, _cid: 1 }] };
+  assert.equal(applyProposals(sent, [link, alternate], addCids), sent);
 });
 
 test('one Undo restores an absent proposal field', () => {

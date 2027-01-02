@@ -970,6 +970,76 @@ fn rename_that_changes_no_feed_keeps_the_name_of_the_person() {
 }
 
 #[test]
+fn rename_compares_the_trimmed_name_of_a_credit() {
+    let feed = FEED.replace("<channel>", "<channel><podcast:person>Ann</podcast:person>");
+    assert_ne!(feed, FEED);
+    let s = setup_with(&feed);
+    let id = person_with(&s.collection, "Old", &["nobody"]);
+    people::add_credit_name(&s.collection, id, "Ann", "").unwrap();
+    let set = make_person_change_set(
+        &s.collection,
+        &mut start(&s),
+        id,
+        &PersonOperation::Rename {
+            name: "Ann ".into(),
+            payment: true,
+            credit: true,
+        },
+        &s.feeds,
+    )
+    .unwrap();
+    let cause = Cause::HasNewName;
+    for row in set.feeds {
+        assert_eq!(
+            row.outcome,
+            Outcome::NotChanged {
+                cause: cause.clone(),
+                parts: Vec::new()
+            }
+        );
+    }
+    assert_eq!(people::person(&s.collection, id).unwrap().name, "Old");
+}
+
+#[test]
+fn rename_keeps_the_person_name_when_the_payments_already_have_the_new_name() {
+    let s = setup_with(&FEED.replace("name=\"Old\"", "name=\"New\""));
+    let id = person_with(&s.collection, "Old", &["old"]);
+    let set = make_person_change_set(
+        &s.collection,
+        &mut start(&s),
+        id,
+        &PersonOperation::Rename {
+            name: "New".into(),
+            payment: true,
+            credit: false,
+        },
+        &s.feeds,
+    )
+    .unwrap();
+    let unchanged = Outcome::NotChanged {
+        cause: Cause::HasNewName,
+        parts: Vec::new(),
+    };
+    for row in set.feeds {
+        assert_eq!(row.outcome, unchanged);
+        assert!(s.collection.draft(row.feed_id).unwrap().is_none());
+    }
+    assert_eq!(people::person(&s.collection, id).unwrap().name, "Old");
+
+    let set = make_change_set(
+        &s.collection,
+        &mut start(&s),
+        &key(),
+        &RecipientOperation::Rename { name: "New".into() },
+        &s.feeds,
+    )
+    .unwrap();
+    assert!(set.feeds.iter().all(|row| row.outcome == unchanged));
+    assert_eq!(people::person(&s.collection, id).unwrap().name, "Old");
+}
+
+#[test]
 fn a_person_with_no_default_address_gives_an_invalid_request_for_a_payee() {
     let s = setup();
     let id = person_with(&s.collection, "Ann", &[]);
@@ -1277,6 +1347,26 @@ fn possible_corrections_gives_each_kind_and_channel_track_and_live_show_places()
             "ADR 0294 item 19: {kind} must include the live show place. Fix possible_corrections."
         );
     }
+    let other_payees = changes
+        .iter()
+        .find(|change| change.kind == "other_payees")
+        .unwrap();
+    assert_eq!(other_payees.payment_count, Some(3));
+
+    let mut podcast = feed.clone();
+    podcast.medium = Some("podcast".into());
+    podcast.values.clear();
+    podcast.live_items.clear();
+    podcast.items.push(studio_core::feed::Entry::new(
+        podcast.items[0].value.clone(),
+    ));
+    let changes = change_set::possible_corrections(&person, &podcast, &wallet, Some("npub1ann"));
+    let other_payees = changes
+        .iter()
+        .find(|change| change.kind == "other_payees")
+        .unwrap();
+    assert_eq!(other_payees.payment_count, Some(2));
+
     let mut complete = feed.clone();
     complete.items.clear();
     complete.live_items.clear();

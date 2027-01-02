@@ -17,7 +17,7 @@ import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, RowList, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useLookup, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { onListKey, onTreeKey } from './listkeys.js';
-import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillText, creditFillValue, creditFillNote, creditFillNoteText, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
+import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillText, creditFillValue, creditFillNote, creditFillNoteText, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, currentPeopleProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { useAskConfirm } from './inboxpage.js';
@@ -274,7 +274,7 @@ function CreditForm({ persons, feedId, onAdd, onCancel }) {
         <${RoleMenu} id="credit-role" role=${values.role} group=${values.group}
           onChange=${(role, group) => setValues((current) => ({ ...current, role: role || null, group: group || null }))} />
         <${TextField} id="credit-img" label=${t('editor-picture-address')} type="url" value=${values.img} onChange=${change('img')} />
-        ${(() => { const proposal = nostrPictureProposal(values.img, nostrProfile); return proposal && html`<${NostrPictureProposal} proposal=${proposal} onUse=${() => change('img')(proposal.address)} />`; })()}
+        ${(() => { const proposal = nostrPictureProposal(values.img, values.npub === nostrProfile?.npub ? nostrProfile : null); return proposal && html`<${NostrPictureProposal} proposal=${proposal} onUse=${() => change('img')(proposal.address)} />`; })()}
         <${TextField} id="credit-href" label=${t('editor-website')} type="url" value=${values.href} onChange=${change('href')} />
         <${NostrKeyRow} label="Nostr" name=${values.name} value=${values.npub} onProfile=${setNostrProfile} onOpen=${() => setKeyOpen(true)} />
       </div>`}
@@ -292,15 +292,17 @@ function CreditForm({ persons, feedId, onAdd, onCancel }) {
 // Different values stay visible until the user selects Replace (ADR 0169).
 function CreditIndexFill({ person, onChange, children }) {
   const [finding, setFinding] = useState(false);
-  const [replacements, setReplacements] = useState([]);
+  const [offer, setOffer] = useState(null);
+  const replacements = offer && offer.name === person.name && offer.npub === person.npub ? offer.rows : [];
   const [note, setNote] = useState(null);
   const renderReplacement = (field) => {
     const row = replacements.find((item) => item.id === field);
     if (!row || creditFillRows(person, { [field]: row.value })[0]?.action !== 'replace') return null;
     return html`<div class="link-row static"><span class="text"><span class="summary" data-fit-allow-break>${creditFillText(person, field, row.value, replacements.find((item) => item.id === 'group')?.value ?? person.group)}</span></span>
       <button class="button action" type="button" onClick=${() => {
-        onChange({ ...person, [field]: creditFillValue(person, row) });
-        setReplacements((current) => current.filter((item) => item.id !== field));
+        const next = { ...person, [field]: creditFillValue(person, row) };
+        onChange(next);
+        setOffer({ name: next.name, npub: next.npub, rows: replacements.filter((item) => item.id !== field) });
       }}>${t('editor-replace')}</button></div>`;
   };
   const select = (page) => {
@@ -309,7 +311,7 @@ function CreditIndexFill({ person, onChange, children }) {
     const after = fill.reduce((next, row) => ({ ...next, [row.id]: creditFillValue(next, row) }), person);
     if (fill.length) onChange(after);
     setNote(creditFillNote(fill, after));
-    setReplacements(rows.filter((row) => row.action === 'replace'));
+    setOffer({ name: after.name, npub: after.npub, rows: rows.filter((row) => row.action === 'replace') });
   };
   return html`${children(renderReplacement)}<${PickerLayout} id=${`credit-find-${person._cid}`} onSubmit=${(event) => event.preventDefault()}
     fields=${null} musicindex=${{ title: t('editor-fill-from-a-feed'), summary: t('editor-fill-empty-fields-and-review'), note: creditFillNoteText(note, person), onOpen: () => setFinding(true) }}
@@ -380,6 +382,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
       const id = `${prefix}-person-${p._cid}`;
       const hrefProposal = proposalAt(`${proposalPath}/${p._cid}/href`, proposals);
       const npubProposal = proposalAt(`${proposalPath}/${p._cid}/npub`, proposals);
+      const profile = nostrProfiles[p._cid];
       const head = creditSummary(p, roleSummary(p.role, p.group, roles || [], findRole(p.role, p.group)) || t('editor-host-cast'), !!(hrefProposal || npubProposal));
       const summary = html`<${PersonArt} person=${{ name: head.title, img: head.img }} small />
         <span class="title">${head.title}</span><span class="sub">${head.line}</span>`;
@@ -398,7 +401,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
         ${renderReplacement('role')}${renderReplacement('group')}
         <${TextField} id=${`${id}-img`} label=${t('editor-picture-address')} type="url" address=${`${path}/${i}/img`} path=${`${proposalPath}/${p._cid}/img`} bad=${bad} value=${p.img} onChange=${change('img')} />
         ${renderReplacement('img')}
-        ${(() => { const proposal = nostrPictureProposal(p.img, nostrProfiles[p._cid]); return proposal && html`<${NostrPictureProposal} proposal=${proposal} onUse=${() => change('img')(proposal.address)} />`; })()}
+        ${(() => { const proposal = nostrPictureProposal(p.img, p.npub === profile?.npub ? profile : null); return proposal && html`<${NostrPictureProposal} proposal=${proposal} onUse=${() => change('img')(proposal.address)} />`; })()}
         <${TextField} id=${`${id}-href`} label=${t('editor-website')} type="url" address=${`${path}/${i}/href`} path=${`${proposalPath}/${p._cid}/href`} bad=${bad} value=${p.href} onChange=${change('href')}
           proposal=${hrefProposal} onUseProposal=${() => onUseProposal(hrefProposal)} />
         ${renderReplacement('href')}
@@ -794,7 +797,7 @@ export function NostrRow({ id, label, name, value, feedId, bad, person, onSet, o
 // (ADR 0123). The row asks for the profile of its key (ADR 0147 items 3 and 4).
 export function NostrKeyRow({ id, label, name, value, bad, onOpen, onProfile }) {
   const profiles = useProfiles(value && !bad ? [value] : []);
-  useEffect(() => { onProfile?.(profiles && value ? profiles.get(value) || null : null); }, [profiles, value, bad]);
+  useEffect(() => { onProfile?.(!bad && profiles && value ? profiles.get(value) || null : null); }, [profiles, value, bad]);
   const { summary, art } = keyRowView(name, value, profiles);
   // A key keeps the place of its picture while the profile loads, so the
   // row does not grow when the picture comes.
@@ -7456,7 +7459,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
     try {
       const read = await readDurations(model, duration.entries);
       // One edit, so one Undo removes each duration (ADR 0290 item 3).
-      if (read.seconds.size > 0) update((current) => withDurations(current, read.seconds));
+      if (read.seconds.size > 0) update((current) => withDurations(current, read.seconds, model));
       setDurationResult(read.result);
     } finally {
       setReadingDurations(false);
@@ -7564,10 +7567,10 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   const { model, update } = draft;
   // **Use** and **Use All** change the draft in one Undo step (ADR 0280
   // items 4 and 5). **Use All** also adds the proposals with no field.
-  const people = draft.proposals || [];
+  const people = currentPeopleProposals(draft.proposals, model);
   const useProposal = (selected) => update((m) => applyProposals(m, [selected], withCids), null);
   const useAll = (personId) => {
-    const person = people.find((entry) => entry.person_id === personId);
+    const person = draft.proposals?.find((entry) => entry.person_id === personId);
     if (person) update((m) => applyProposals(m, person.proposals, withCids), null);
   };
   const page = view.page || 'album';

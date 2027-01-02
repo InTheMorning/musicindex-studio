@@ -683,6 +683,9 @@ pub struct PossibleCorrection {
     pub kind: &'static str,
     /// The places that this correction can change.
     pub places: Vec<CorrectionPlace>,
+    /// The number of payments to other addresses that this correction changes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub payment_count: Option<usize>,
 }
 
 /// Give the corrections that can change `feed` for `person`.
@@ -708,28 +711,7 @@ pub fn possible_corrections(
         }
     };
     let selected_key = selected_key.map(str::trim).filter(|key| !key.is_empty());
-    let names: HashSet<String> = std::iter::once(person.name.as_str())
-        .chain(
-            person
-                .credit_names
-                .iter()
-                .map(|credit| credit.name.as_str()),
-        )
-        .map(people::normal_name)
-        .filter(|name| !name.is_empty())
-        .collect();
-    let identities = CreditMatch {
-        identities: person
-            .credit_names
-            .iter()
-            .map(|credit| credit.identity.clone())
-            .collect(),
-        npubs: person.keys.iter().map(|key| key.npub.clone()).collect(),
-    };
-    let correct_match = CorrectMatch {
-        credits: identities,
-        names: names.iter().cloned().collect(),
-    };
+    let correct_match = CorrectMatch::for_person(person);
     // Each credit kind uses `correct_credit`, the function of the write, on a
     // copy of the credit, so the result agrees with the write.
     let key = selected_key.map(str::to_lowercase);
@@ -791,7 +773,8 @@ pub fn possible_corrections(
         custom_value: non_empty(key.custom_value.as_ref()),
         recipient_type: wallet_type(person, key),
     });
-    let names: Vec<String> = names.into_iter().collect();
+    let names = correct_match.names.as_slice();
+    let mut payment_count = 0;
     let mut add_block = |place: CorrectionPlace, block: &ValueBlock| {
         if let Some(address) = &address {
             let mut payment = block.clone();
@@ -803,10 +786,15 @@ pub fn possible_corrections(
             }
             let mut other_payees = block.clone();
             if matches!(
-                correct_block(&mut other_payees, wallet, address, false, Some(&names)),
+                correct_block(&mut other_payees, wallet, address, false, Some(names)),
                 BlockResult::Changed
             ) {
                 add("other_payees", place);
+                payment_count += block
+                    .recipients
+                    .iter()
+                    .filter(|entry| is_other_payee(&entry.value, wallet, names))
+                    .count();
             }
         }
     };
@@ -843,7 +831,11 @@ pub fn possible_corrections(
         places
             .remove(kind)
             .filter(|places| !places.is_empty())
-            .map(|places| PossibleCorrection { kind, places })
+            .map(|places| PossibleCorrection {
+                kind,
+                places,
+                payment_count: (kind == "other_payees").then_some(payment_count),
+            })
     })
     .collect()
 }
@@ -854,14 +846,7 @@ impl CorrectMatch {
         names.sort();
         Self {
             names,
-            credits: CreditMatch {
-                identities: person
-                    .credit_names
-                    .iter()
-                    .map(|c| c.identity.clone())
-                    .collect(),
-                npubs: person.keys.iter().map(|k| k.npub.clone()).collect(),
-            },
+            credits: CreditMatch::for_person(person),
         }
     }
 
@@ -888,6 +873,17 @@ pub struct CreditMatch {
 }
 
 impl CreditMatch {
+    fn for_person(person: &people::Person) -> Self {
+        Self {
+            identities: person
+                .credit_names
+                .iter()
+                .map(|credit| credit.identity.clone())
+                .collect(),
+            npubs: person.keys.iter().map(|key| key.npub.clone()).collect(),
+        }
+    }
+
     /// True when the identity of `person` is in `identities`, or its
     /// `npub` is in `npubs`.
     #[must_use]
@@ -1018,6 +1014,8 @@ pub enum Cause {
     HasRecipient,
     /// A value block has the new address before the change.
     HasNewAddress,
+    /// A matching payment or credit has the new name.
+    HasNewName,
     /// The feed has no value block (Add).
     NoValueBlock,
     /// Each other split of a block is a fee, or the block has no other
@@ -1225,15 +1223,7 @@ fn apply_block(
             BlockResult::Changed
         }
         RecipientOperation::Rename { name } | RecipientOperation::RenamePerson { name, .. } => {
-            if !has_wallet(block) {
-                return BlockResult::Skipped(Cause::NoRecipient);
-            }
-            for entry in &mut block.recipients {
-                if wallet.matches(&entry.value) {
-                    entry.value.name = Some(name.clone());
-                }
-            }
-            BlockResult::Changed
+            rename_block(block, wallet, name)
         }
         RecipientOperation::Remove | RecipientOperation::RemovePerson { .. } => {
             if !has_wallet(block) {
@@ -1291,6 +1281,24 @@ fn apply_block(
     }
 }
 
+fn rename_block(block: &mut ValueBlock, wallet: &Wallet, name: &str) -> BlockResult {
+    let name = name.trim();
+    let mut result = BlockResult::Skipped(Cause::NoRecipient);
+    for entry in block
+        .recipients
+        .iter_mut()
+        .filter(|entry| wallet.matches(&entry.value))
+    {
+        if entry.value.name.as_deref() != Some(name) {
+            entry.value.name = Some(name.to_owned());
+            result = BlockResult::Changed;
+        } else if matches!(result, BlockResult::Skipped(Cause::NoRecipient)) {
+            result = BlockResult::Skipped(Cause::HasNewName);
+        }
+    }
+    result
+}
+
 /// The block part of [`RecipientOperation::Correct`].
 fn correct_in_block(
     block: &mut ValueBlock,
@@ -1315,6 +1323,14 @@ fn correct_in_block(
     }
 }
 
+fn is_other_payee(recipient: &Recipient, wallet: &Wallet, names: &[String]) -> bool {
+    !wallet.matches(recipient)
+        && recipient
+            .name
+            .as_deref()
+            .is_some_and(|name| names.contains(&people::normal_name(name)))
+}
+
 /// Give the default address to each recipient of the wallet (`payment`) and
 /// to each recipient with a name of `payee_names` that the wallet does not
 /// have. The name, the split and the fee stay. Recipients that then have the
@@ -1327,13 +1343,7 @@ fn correct_block(
     payee_names: Option<&[String]>,
 ) -> BlockResult {
     let is_payee = |recipient: &Recipient| {
-        !wallet.matches(recipient)
-            && payee_names.is_some_and(|names| {
-                recipient
-                    .name
-                    .as_deref()
-                    .is_some_and(|n| names.contains(&people::normal_name(n)))
-            })
+        payee_names.is_some_and(|names| is_other_payee(recipient, wallet, names))
     };
     let new_key = RecipientKey {
         address: address.address.clone(),
@@ -1467,7 +1477,11 @@ fn wants_blocks(operation: &RecipientOperation) -> bool {
 
 /// Change the credits of one place for Rename and Remove of a person. Gives
 /// true when a credit changed.
-fn apply_credits(persons: &mut Vec<Entry<Person>>, operation: &RecipientOperation) -> bool {
+fn apply_credits(
+    persons: &mut Vec<Entry<Person>>,
+    operation: &RecipientOperation,
+    causes: &mut Vec<Cause>,
+) -> bool {
     match operation {
         RecipientOperation::LinkPersonFeed {
             target, credits, ..
@@ -1478,10 +1492,19 @@ fn apply_credits(persons: &mut Vec<Entry<Person>>, operation: &RecipientOperatio
             credits,
             ..
         } => {
+            // The writer trims a name, so the comparison does also.
+            let name = name.trim();
             let mut changed = false;
-            for entry in persons.iter_mut().filter(|e| credits.matches(&e.value)) {
-                entry.value.name.clone_from(name);
-                changed = true;
+            for entry in persons
+                .iter_mut()
+                .filter(|entry| credits.matches(&entry.value))
+            {
+                if entry.value.name == name {
+                    causes.push(Cause::HasNewName);
+                } else {
+                    name.clone_into(&mut entry.value.name);
+                    changed = true;
+                }
             }
             changed
         }
@@ -1843,6 +1866,7 @@ fn pick_cause(causes: &[Cause], operation: &RecipientOperation) -> Cause {
         Cause::OnlyFees,
         Cause::HasRecipient,
         Cause::HasNewAddress,
+        Cause::HasNewName,
         Cause::NoNodeRecipient,
     ] {
         if causes.contains(&wanted) {
@@ -1935,7 +1959,7 @@ pub fn apply(feed: &mut Feed, wallet: &Wallet, operation: &RecipientOperation) -
                 }
             }
         }
-        apply_credits(persons, operation) || changed
+        apply_credits(persons, operation, &mut causes) || changed
     };
     let channel = run(&mut feed.values, &mut feed.persons);
     let items = feed
@@ -1965,6 +1989,9 @@ pub fn apply(feed: &mut Feed, wallet: &Wallet, operation: &RecipientOperation) -
     // that need the key. They are not a cause by themselves when another
     // block names a better one.
     Outcome::not_changed(match operation {
+        RecipientOperation::RenamePerson { .. } if causes.contains(&Cause::HasNewName) => {
+            Cause::HasNewName
+        }
         RecipientOperation::RenamePerson {
             payment: false,
             credit: true,
@@ -2830,14 +2857,7 @@ pub fn person_operation<S: BuildHasher>(
         }),
         members,
     };
-    let credits = CreditMatch {
-        identities: person
-            .credit_names
-            .iter()
-            .map(|c| c.identity.clone())
-            .collect(),
-        npubs: person.keys.iter().map(|k| k.npub.clone()).collect(),
-    };
+    let credits = CreditMatch::for_person(&person);
     let snapshot = match operation {
         PersonOperation::LinkPersonFeed { target } => {
             let (role, group) = person_feed::member_role(&person);

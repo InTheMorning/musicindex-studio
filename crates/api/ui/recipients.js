@@ -363,6 +363,8 @@ const CAUSES = {
   get no_recipient() { return t('recipients-the-feed-has-no-value'); },
   get has_recipient() { return t('recipients-the-value-block-has-this'); },
   get has_new_address() { return t('recipients-the-value-block-has-the'); },
+  get has_new_name() { return t('recipients-already-has-this-name'); },
+  get no_credit() { return t('recipients-the-feed-has-no-credit'); },
   get no_value_block() { return t('recipients-the-feed-has-no-value-block'); },
   get only_fees() { return t('recipients-each-split-of-the-value'); },
   get splits_zero() { return t('recipients-each-split-of-the-value-block'); },

@@ -1972,13 +1972,13 @@ function CorrectForm({ person, check, titles, go, held, hold, onCancel, onlyIds 
     return () => { live = false; };
   }, [fields.npub, JSON.stringify(feedIds)]);
   const offeredIds = (possible?.feeds || []).map((feed) => feed.feed_id).filter((id) => choicesByFeed[id] !== false);
-  const options = correctOptions(person, fields, profiles, check, possible, offeredIds);
+  const options = correctOptions(person, fields, profiles, possible, offeredIds);
   const rows = cachedCorrectionRows(possible, fields, choicesByFeed, person.name);
   const ids = checkedIds(rows);
   // ADR 0245 item 12: in a review, the button applies the corrections to the
   // drafts and makes no change set. The review then reads the diffs again.
   const submit = () => run(async () => {
-    const operation = correctBody(shownCorrection(fields, correctOptions(person, fields, profiles, check, possible, ids)));
+    const operation = correctBody(shownCorrection(fields, correctOptions(person, fields, profiles, possible, ids)));
     if (onApplied) {
       await hold(() => api(`/people/${person.id}/correct-drafts`, { method: 'POST', body: { operation, feed_ids: ids } }));
       onCancel();

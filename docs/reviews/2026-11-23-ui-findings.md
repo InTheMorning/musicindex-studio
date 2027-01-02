@@ -3676,13 +3676,16 @@ sentence, "The old files stay on {name}." in Review, and the same style corrects
 
 ### Finding 266: Undo of a cleared text element loses an attribute of the element
 
-Found on 2027-01-02 in the review of task 384. Status: open.
+Found on 2027-01-02 in the review of task 384. Status: corrected on 2027-01-02 in task 387.
 
 An episode has `<podcast:episode display="Special">12</podcast:episode>`. The user clears the number, Studio saves the
 draft, and the user selects Undo. The number returns, but the attribute `display` does not. Each other text element with
 an attribute has the same behavior, in a release also.
 
 The effect is small, because few feeds use such an attribute, and it occurs only after a clear and an Undo.
+
+Studio now takes the element from the host file again when the restored value is the value of the host. An episode with no GUID, or with a GUID that a different episode
+has, stays without the attribute. That limit is part of finding 267.
 
 ### Finding 267: Undo and merge of episodes with no usable identity
 
@@ -3695,6 +3698,9 @@ cases have no single answer, and Studio can lose source elements that it does no
 - An episode has no GUID and no audio address. The user edits it, removes it and selects Undo. Its chapters are lost.
 - An episode has no GUID and gets the audio address of an episode that the user removed.
 - Two recipients of one payment block have equal fields, and only an unknown attribute is different.
+- An episode has no GUID or a repeated GUID. After a clear and an Undo, a text element loses an unknown attribute.
+- A client of the API adds a live show with the GUID and a field value of a live show on the host. The field gets the
+  unknown attributes of that field on the host.
 - The draft and the host add episodes with one repeated GUID. The merge can give one episode two times.
 - The user removes two adjacent episodes and restores one. A comment between the episodes can move.
 - A client of the API can put back a removed episode after an edited episode with no GUID. The sequence check misses it.
@@ -3720,14 +3726,32 @@ has met them.
 
 ### Finding 269: operations of a person that count or select the incorrect entries
 
-Found on 2027-01-02 in the review of task 386. Status: open. The cases come from the code and from a test of the UI
-model. No person has met them. They are older than task 386 and occur in releases, podcasts and live shows.
+Found on 2027-01-02 in the review of task 386. Status: corrected on 2027-01-02 in task 387, but the second case
+is open. The cases come from the code and from a test of the UI model. No person has met them. They are older than task
+386 and occur in releases, podcasts and live shows.
 
 - **Correct the Feeds** shows how many payments "Replace other addresses" changes. The line counts the different
   addresses of a feed and not the payments. Two episodes that pay one address give the count 1.
 - **Rename** and **Remove from Feeds** do not change a credit that has only the name of the person. The name must be a
   saved credit name, or the credit must have a saved Nostr key. The person page shows such a credit in its feeds.
+  This behavior is a decision: [ADR 0379](../adr/0379-the-page-of-a-person.md) rejects a removal by name only, because it
+  can change the credit of a different person. The operator decides if it changes.
 - **Rename** counts a payment that already has the new name as a change. Studio then gives the person that name, also
   when no feed changes.
 - The user changes the name in a credit and selects **Use All** of the People proposals before the draft save ends.
   Studio can put the website of the first person into the credit of the second person.
+
+### Finding 270: a late answer of an address repair or of an audio read
+
+Found on 2027-01-02 in the review of task 387. Status: open. The cases come from the code, and no person has met them.
+They occur in releases, podcasts and live shows.
+
+- The user types `example.com` in the address field of a credit and then edits a different field of the credits before
+  the repair answer arrives. The repair writes the list of the earlier time, and the second edit can disappear.
+- The user selects an audio file, and then changes the file or selects Undo before the duration arrives. The duration of
+  the earlier file can go into the track.
+- The user removes a value and selects its Undo, then **Use All** before the answer arrives. Studio can add an empty Undo
+  step.
+
+A correction needs the address and the entry of the request. With OP3, it must compare the plain address, because the
+draft save adds the prefix. It must add no empty Undo step.

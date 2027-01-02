@@ -131,7 +131,7 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 
     Each field keeps its text when the user changes the type. The operation uses only the fields of the selected type. See [ADR 0388](0388-feed-check.md) item 54.
 56. **Change Address** sets one address for the wallet. In each selected feed, it replaces the address, custom key, custom value and type of each matching recipient. Each split and other attribute stays the same.
-57. **Rename** changes only the `name` of each matching recipient in the selected feeds.
+57. **Rename** changes only the `name` of each matching recipient in the selected feeds. A feed in which each matching name is already the new name gives **Not changed**.
 58. **Remove from Feeds** removes each matching recipient from its value blocks in the selected feeds.
 59. **Add to All Releases** adds one address to each value block of each selected release of a level. The user selects the artist or label and enters a percentage from 1 to 99 before the recipient fields. The menu includes each publisher feed. This includes a feed with the role `hosting`. The core lists releases of that level, with each release selected at first. It excludes publisher feeds from the scope.
 

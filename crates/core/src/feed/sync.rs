@@ -276,6 +276,9 @@ fn hosted_sequence(parent: &Element) -> Vec<HostedType> {
 struct Hosted {
     channel: Vec<HostedType>,
     items: std::collections::HashMap<String, Vec<HostedType>>,
+    /// The children of each `item` (false) and each `liveItem` (true) by its
+    /// GUID. A GUID that more than one element of the kind has gives none.
+    sources: std::collections::HashMap<(bool, String), Option<Vec<HostedType>>>,
     /// The sequence of the last `item` of the hosted file. A new item uses
     /// it as its model (ADR 0031 item 2).
     model_item: Option<Vec<HostedType>>,
@@ -287,11 +290,17 @@ impl Hosted {
     fn new(doc: &Document) -> Option<Self> {
         let channel = super::channel(doc.root())?;
         let mut items = std::collections::HashMap::new();
+        let mut sources = std::collections::HashMap::new();
         let mut model_item = None;
         for child in channel.elements() {
             let is_item = child.is(Ns::None, "item") || child.is(Ns::Podcast, "liveItem");
             if is_item && let Some(guid) = read_text(child, Ns::None, "guid") {
-                items.insert(guid, hosted_sequence(child));
+                let sequence = hosted_sequence(child);
+                sources
+                    .entry((child.is(Ns::Podcast, "liveItem"), guid.clone()))
+                    .and_modify(|source| *source = None)
+                    .or_insert_with(|| Some(sequence.clone()));
+                items.insert(guid, sequence);
             }
             if child.is(Ns::None, "item") {
                 model_item = Some(hosted_sequence(child));
@@ -300,6 +309,7 @@ impl Hosted {
         Some(Self {
             channel: hosted_sequence(channel),
             items,
+            sources,
             model_item,
         })
     }
@@ -357,6 +367,25 @@ impl Names {
         let hosted = self.hosted.as_ref()?;
         guid.and_then(|g| hosted.items.get(g).cloned())
             .or_else(|| hosted.model_item.clone())
+    }
+
+    /// The hosted element of kind (`ns`, `local`) of the same parent, for an
+    /// element that the draft does not have (ADR 0367 item 25).
+    fn hosted_single(&self, parent: &Element, ns: Ns, local: &str) -> Option<Element> {
+        let hosted = self.hosted.as_ref()?;
+        let live = parent.is(Ns::Podcast, "liveItem");
+        let sequence = if parent.is(Ns::None, "channel") {
+            &hosted.channel
+        } else if live || parent.is(Ns::None, "item") {
+            let guid = read_text(parent, Ns::None, "guid")?;
+            hosted.sources.get(&(live, guid))?.as_ref()?
+        } else {
+            return None;
+        };
+        sequence
+            .iter()
+            .find(|child| child.is(ns, local))
+            .map(|child| (*child.element).clone())
     }
 
     pub(crate) fn element(&mut self, ns: Ns, local: &str) -> Element {
@@ -558,8 +587,19 @@ pub(crate) fn write_single(
         }
         (Some(index), None) => xml::remove_child(parent.children_mut(), index),
         (None, Some(make)) => {
-            let mut element = names.element(ns, local);
-            make(&mut element, names);
+            // A clear and an Undo give the value of the hosted element again.
+            // That element then keeps what Studio does not model. A different
+            // value is a new element.
+            let restored = names.hosted_single(parent, ns, local).filter(|hosted| {
+                let mut written = hosted.clone();
+                make(&mut written, names);
+                written == *hosted
+            });
+            let element = restored.unwrap_or_else(|| {
+                let mut element = names.element(ns, local);
+                make(&mut element, names);
+                element
+            });
             let children = parent.children_mut();
             let (index, indent) = insertion_point(children, &[], before, &[], hosted, (ns, local));
             let after = insert(children, index, indent.as_ref(), element);

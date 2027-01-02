@@ -5176,6 +5176,35 @@ fn assert_draft_writer_refusal(
 const EPISODE_CORPUS: &str = include_str!("corpus/homegrownhits-podcast-homegrown-hits.xml");
 
 #[test]
+fn a_bad_time_split_does_not_stop_the_write() {
+    let block = "<podcast:value><podcast:valueTimeSplit/></podcast:value>";
+    let source = draft_writer_source(
+        "podcast",
+        &format!("<item><guid>episode</guid>{block}</item>"),
+    );
+    let mut s = setup_with(&source);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Edited podcast".into());
+    })
+    .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        &ScriptedReader::empty(),
+        s.feed,
+        &diff.id,
+    )
+    .unwrap();
+    let hosted = live(&s);
+    assert!(hosted.contains("<title>Edited podcast</title>"));
+    assert!(hosted.contains(block));
+}
+
+#[test]
 fn podcast_edit_changes_only_the_title_date_and_audio_address() {
     let source = EPISODE_CORPUS;
     let (_, xml) = draft_writer_edit(source, |feed| {

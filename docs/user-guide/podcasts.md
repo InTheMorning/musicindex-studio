@@ -50,7 +50,8 @@ Select **Remove the Episode** at the end of the episode page to remove it from t
 Before you write the draft, select **Undo** to cancel the removal.
 
 If you select the podcast recipients, Studio removes the song payments of the episode.
-The confirmation shows how many song payments Studio removes.
+The confirmation shows how many song payments or time splits Studio removes.
+A time split sends payments to other recipients for a part of the episode. A song payment is a time split for a song.
 Studio keeps the episode GUIDs and the sequence of the episodes in the feed.
 The editor has no controls for chapters, chapter images, or song payments.
 Studio omits podcast episodes from **My Releases** in the playlist track picker.

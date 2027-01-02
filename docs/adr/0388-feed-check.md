@@ -59,6 +59,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - For `no_pub_date` and `date_not_read`, see [ADR 0371](0371-tracks-audio-files-and-dates.md) items 64 to 69. For podcasts and their live items, see [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 14.
     - For `no_support_address`, see [ADR 0373](0373-editor-pages-and-fields.md) item 49.
     - For `missing_file` on each feed type, see [ADR 0384](0384-library-and-file-operations.md) items 17 and 124 to 128. See item 87 for podcast episode files.
+    - For `bad_time_split`, see [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) item 26.
 
     | Kind | Level | Condition | Repair |
     |---|---|---|---|

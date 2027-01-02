@@ -117,6 +117,22 @@ pub struct ValueTimeSplit {
     pub remote_items: Vec<Entry<RemoteItem>>,
     /// The `podcast:valueRecipient` elements.
     pub recipients: Vec<Entry<Recipient>>,
+    /// The number of time splits at each depth inside this one. The
+    /// specification does not permit them. The model only counts them, and a
+    /// write keeps them (ADR 0389 items 7 and 26).
+    #[serde(default)]
+    pub nested_time_splits: usize,
+}
+
+/// The number of `podcast:valueTimeSplit` elements at each depth inside
+/// `element`.
+fn nested_time_splits(element: &Element) -> usize {
+    element
+        .elements()
+        .map(|child| {
+            usize::from(child.is(Ns::Podcast, ValueTimeSplit::NAME)) + nested_time_splits(child)
+        })
+        .sum()
 }
 
 impl Modeled for ValueTimeSplit {
@@ -131,6 +147,7 @@ impl Modeled for ValueTimeSplit {
             remote_percentage: element.attribute("remotePercentage").map(str::to_owned),
             remote_items: read_list(element),
             recipients: read_list(element),
+            nested_time_splits: nested_time_splits(element),
         }
     }
 

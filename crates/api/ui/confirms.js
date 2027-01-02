@@ -120,11 +120,13 @@ export const CONFIRMS = {
     role: 'destructive',
     cancel: t('confirms-keep-editing'),
   }),
-  removeRecipients: (noun, count = 0, source = 'release') => destructive(
+  removeRecipients: (noun, { total = 0, songs = 0 } = {}, source = 'release') => destructive(
     t('confirms-remove-the-recipients-of-this', { kind: noun }),
     [
       t('confirms-then-uses-the-recipients-of', { kind: noun, source }),
-      count > 0 && t('confirms-remove-song-payments', { count }),
+      total > 0 && (songs === total
+        ? t('confirms-remove-song-payments', { count: total })
+        : t('confirms-remove-time-splits', { count: total })),
     ].filter(Boolean).join(' '),
     t('confirms-remove-the-recipients')),
   takeNewFile: () => destructive(
@@ -154,8 +156,18 @@ export const CONFIRMS = {
 // 95). A row with no file answers false, and the user gets the question.
 export const fileHasSource = (file) => Boolean(file && (file.copies.length > 0 || file.source_url));
 
-export function songPaymentCount(blocks) {
-  return blocks.reduce((count, block) => count + (block.time_splits?.length || 0), 0);
+export function timeSplitCounts(blocks) {
+  const splits = blocks.flatMap((block) => block.time_splits ?? []);
+  const nested = splits.reduce((count, split) => count + (split.nested_time_splits || 0), 0);
+  return { total: splits.length + nested, songs: splits.filter((split) => split.remote_items?.length > 0).length };
+}
+
+export function paymentBlockTimeSplitHint(block) {
+  const { total, songs } = timeSplitCounts([block]);
+  if (total === 0) return null;
+  return songs === total
+    ? t('values-song-payments', { count: total })
+    : t('values-value-time-splits', { count: total });
 }
 
 // The buttons of a confirmation sheet, left to right (ADR 0193 items 5 and

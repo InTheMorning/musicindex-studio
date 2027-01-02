@@ -1441,6 +1441,11 @@ confirms-remove-song-payments =
         [one] Studio also removes { $count } song payment.
        *[other] Studio also removes { $count } song payments.
     }
+confirms-remove-time-splits =
+    { $count ->
+        [one] Studio also removes { $count } time split.
+       *[other] Studio also removes { $count } time splits.
+    }
 confirms-a-newer-studio-wrote-feeds =
     { $count ->
         [one] A newer Studio wrote this feed: { $names }. A write from here can use older rules.
@@ -2521,6 +2526,7 @@ feedcheck-read-the-size = Read the Size
 feedcheck-open-the-track =
     { $kind ->
         [episode] Open the Episode
+        [show] Open the Show
        *[track] Open the Track
     }
 feedcheck-select-a-language = Select a Language
@@ -5640,10 +5646,15 @@ values-payees-with-no-person = Payees with no person
 values-recipient = Recipient
 # The button that shows the selected recipients.
 values-selected = { $count } Selected
-values-value-time-splits =
+values-song-payments =
     { $count ->
         [one] This payment block has { $count } song payment. Studio keeps it with no change.
        *[other] This payment block has { $count } song payments. Studio keeps them with no change.
+    }
+values-value-time-splits =
+    { $count ->
+        [one] This payment block has { $count } time split. Studio keeps it with no change.
+       *[other] This payment block has { $count } time splits. Studio keeps them with no change.
     }
 values-more-payment-blocks =
     { $count ->

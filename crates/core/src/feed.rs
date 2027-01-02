@@ -1159,6 +1159,23 @@ mod tests {
     }
 
     #[test]
+    fn a_restored_time_split_keeps_its_nested_split_without_the_count() {
+        let source = "<rss xmlns:podcast='https://podcastindex.org/namespace/1.0'><channel><item><guid>g</guid><podcast:value><podcast:valueTimeSplit startTime='1'><podcast:valueTimeSplit startTime='2'/></podcast:valueTimeSplit></podcast:value></item></channel></rss>";
+        let feed = Feed::read(&Document::parse(source).unwrap()).unwrap();
+        let old = &feed.items[0];
+        assert_eq!(old.values[0].time_splits[0].nested_time_splits, 1);
+        // A page from before the count sends the item with no count and no key.
+        let mut sent = serde_json::to_value(&old.value).unwrap();
+        crate::review::strip_keys(&mut sent);
+        let split = &sent["values"][0]["time_splits"][0];
+        assert!(split.get("nested_time_splits").is_none());
+        let mut item: Item = serde_json::from_value(sent).unwrap();
+        item.restore_lists(&old.value);
+        assert_eq!(item.values[0].time_splits[0].nested_time_splits, 1);
+        assert_eq!(item.values[0].key(), old.values[0].key());
+    }
+
+    #[test]
     fn pub_date_time_is_the_rfc_3339_form_of_pub_date_or_none() {
         let feed = read_dates(["Fri, 6 Feb 2026 09:54:10 +0000", "yesterday"]);
         assert_eq!(

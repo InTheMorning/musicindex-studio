@@ -110,6 +110,22 @@ title-wrong-address-type = { $name } has the wrong address type
 reason-lnurl-address-in-node-type = { $address } is an LNURL address. The type is Node address.
 reason-node-address-in-lnurl-type = { $address } is a Node address. The type is LNURL address.
 title-unknown-fee = { $name } has an unknown fee value
+title-bad-time-split =
+    { $count ->
+        [one] { $name } has { $count } defective time split
+       *[other] { $name } has { $count } defective time splits
+    }
+reason-time-split =
+    { $cause ->
+        [start] { $split } needs a finite start time of 0 seconds or more.
+        [duration] { $split } needs a finite duration of more than 0 seconds.
+        [recipient] { $split } has no remote item and no recipient.
+        [feed_guid] { $split } has a remote item with no feed GUID.
+        [nested] { $split } contains a different time split.
+       *[item_end] { $split } starts at or after the end of the item.
+    }
+name-time-split = The time split
+name-time-split-with-start = The time split with start time “{ $start }”
 reason-unknown-fee-feed = The fee value is “{ $fee }”. Studio reads it as not a fee. Apps can read it in a different way.
 reason-unknown-fee-track = The fee value of track { $number } “{ $title }” is “{ $fee }”. Studio reads it as not a fee. Apps can read it in a different way.
 reason-unknown-fee-episode = The fee value of the episode “{ $title }” is “{ $fee }”. Studio reads it as not a fee. Apps can use a different rule for this value.

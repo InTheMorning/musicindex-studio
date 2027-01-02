@@ -4,12 +4,12 @@
 //! request and changes nothing. The caller gathers the facts of the reads
 //! and gives them as data in [`Facts`].
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use musicindex_language::Language;
 
 use crate::collection::{Collection, PublisherRole, roles_from_rel};
-use crate::feed::{Feed, RemoteItem};
+use crate::feed::{Feed, Item, RemoteItem, ValueTimeSplit};
 use crate::text::{self, Value};
 
 mod index;
@@ -76,6 +76,8 @@ pub enum FindingKind {
     /// A recipient has a `fee` value that is not known. Studio reads it as
     /// not a fee (musicindex ADR 0101 R-FEED-6 item 3, ADR 0244 item 2).
     UnknownFee,
+    /// An item has one or more defective time splits.
+    BadTimeSplit,
     /// An address field has text with no `https://`, and the text with
     /// `https://` in front is a web address (ADR 0245 item 1).
     ShortAddress,
@@ -680,6 +682,7 @@ pub fn check(feed: &Feed, facts: &Facts, language: Language) -> Vec<Finding> {
     }
     check_recipient_types(feed, language, &mut found);
     check_fee_values(feed, language, &mut found);
+    check_time_splits(feed, podcast, language, &mut found);
     check_short_addresses(feed, language, &mut found);
     check_support_addresses(feed, language, &mut found);
     check_images(feed, facts, language, &mut found);
@@ -964,6 +967,156 @@ fn check_fee_values(feed: &Feed, language: Language, found: &mut Vec<Finding>) {
             &format!("live_items/{index}/item/"),
             FeePlace::LiveShow(live.item.title.as_deref()),
         );
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum TimeSplitCause {
+    Start,
+    Duration,
+    Recipient,
+    FeedGuid,
+    ItemEnd,
+    Nested,
+}
+
+impl TimeSplitCause {
+    fn code(self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::Duration => "duration",
+            Self::Recipient => "recipient",
+            Self::FeedGuid => "feed_guid",
+            Self::ItemEnd => "item_end",
+            Self::Nested => "nested",
+        }
+    }
+}
+
+fn time_split_cause(split: &ValueTimeSplit, end: Option<f64>) -> Option<TimeSplitCause> {
+    let number = |value: Option<&str>| {
+        value
+            .and_then(|s| s.trim().parse::<f64>().ok())
+            .filter(|n| n.is_finite())
+    };
+    let Some(start) = number(split.start_time.as_deref()).filter(|n| *n >= 0.0) else {
+        return Some(TimeSplitCause::Start);
+    };
+    if number(split.duration.as_deref()).is_none_or(|n| n <= 0.0) {
+        return Some(TimeSplitCause::Duration);
+    }
+    if split.remote_items.is_empty() && split.recipients.is_empty() {
+        return Some(TimeSplitCause::Recipient);
+    }
+    if split.remote_items.iter().any(|remote| {
+        remote
+            .feed_guid
+            .as_deref()
+            .is_none_or(|guid| guid.trim().is_empty())
+    }) {
+        return Some(TimeSplitCause::FeedGuid);
+    }
+    end.filter(|end| start >= *end)
+        .map(|_| TimeSplitCause::ItemEnd)
+}
+
+fn check_time_splits(feed: &Feed, podcast: bool, language: Language, found: &mut Vec<Finding>) {
+    // A playlist and a publisher feed have no page for an item.
+    let has_item_page = !feed.medium.as_deref().is_some_and(|medium| {
+        ["musicl", "publisher"]
+            .iter()
+            .any(|kind| medium.eq_ignore_ascii_case(kind))
+    });
+    let mut check = |item: &Item, index, end, live| {
+        let mut count = 0;
+        let mut causes = BTreeMap::new();
+        for split in item.values.iter().flat_map(|block| &block.time_splits) {
+            if let Some(cause) = time_split_cause(split, end) {
+                count += 1;
+                causes.entry(cause).or_insert(split.start_time.as_deref());
+            }
+            // An inner time split is defective at each start time.
+            if split.nested_time_splits > 0 {
+                count += split.nested_time_splits;
+                causes
+                    .entry(TimeSplitCause::Nested)
+                    .or_insert(split.start_time.as_deref());
+            }
+        }
+        if count == 0 {
+            return;
+        }
+        let name = item
+            .title
+            .as_deref()
+            .filter(|name| !name.trim().is_empty())
+            .map_or_else(
+                || match (live, podcast) {
+                    (true, _) => text::text(language, "name-a-live-show", &[]),
+                    (false, true) => text::text(language, "name-an-episode", &[]),
+                    (false, false) => text::text(language, "name-a-track", &[]),
+                },
+                str::to_owned,
+            );
+        let reasons = causes
+            .into_iter()
+            .map(|(cause, start)| {
+                let split = if let Some(start) = start.filter(|start| !start.trim().is_empty()) {
+                    text::text(
+                        language,
+                        "name-time-split-with-start",
+                        &[("start", Value::Text(start))],
+                    )
+                } else {
+                    text::text(language, "name-time-split", &[])
+                };
+                text::text(
+                    language,
+                    "reason-time-split",
+                    &[
+                        ("cause", Value::Text(cause.code())),
+                        ("split", Value::Text(&split)),
+                    ],
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        let mut finding = notice(
+            FindingKind::BadTimeSplit,
+            text::text(
+                language,
+                "title-bad-time-split",
+                &[("name", Value::Text(&name)), ("count", Value::count(count))],
+            ),
+            reasons,
+            item.guid.clone(),
+            has_item_page.then_some(RepairKind::OpenTheTrack),
+        );
+        finding.field = Some(if live {
+            format!("live_items/{index}/item/values")
+        } else {
+            format!("items/{index}/values")
+        });
+        found.push(finding);
+    };
+    for (index, item) in feed.items.iter().enumerate() {
+        // A duration of 0 is a placeholder, so the end is not known.
+        let end = item
+            .duration
+            .as_deref()
+            .and_then(|duration| {
+                let whole = crate::duration::parse_duration(duration)?;
+                let fraction = duration
+                    .trim()
+                    .split_once('.')
+                    .map_or("0", |(_, part)| part);
+                format!("{whole}.{fraction}").parse::<f64>().ok()
+            })
+            .filter(|end| *end > 0.0);
+        check(item, index, end, false);
+    }
+    for (index, live) in feed.live_items.iter().enumerate() {
+        check(&live.item, index, None, true);
     }
 }
 

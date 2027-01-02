@@ -5,7 +5,7 @@ import { mediumKind, isEditable, isRelease, otherFeedText, otherFeeds, podcastSe
   pageTabs, groupDestinations, releasesList, overviewModel, leftPanel, narrowStack, pushView } from '../ui/shell.js';
 import { panelSet, startNotice } from '../ui/outsidecheck.js';
 import { pageSequence, tierError, trackTabs } from '../ui/pages.js';
-import { CONFIRMS, songPaymentCount } from '../ui/confirms.js';
+import { CONFIRMS, paymentBlockTimeSplitHint, timeSplitCounts } from '../ui/confirms.js';
 import { checkRows, findingTarget } from '../ui/feedcheck.js';
 import { badFieldRows, fieldRows, groupLabel, mergeRows, podcastChoiceLabel } from '../ui/review.js';
 import { restoreGuids } from '../ui/undohistory.js';
@@ -110,11 +110,11 @@ test('ADR 0389 opens an episode from Review and puts the podcast below it', () =
 });
 
 test('ADR 0389 gives the number of song payments that Studio removes', () => {
-  assert.equal(CONFIRMS.removeRecipients('episode', 3, 'podcast').text,
+  assert.equal(CONFIRMS.removeRecipients('episode', { total: 3, songs: 3 }, 'podcast').text,
     'The episode then uses the recipients of the podcast. Studio also removes 3 song payments.');
-  assert.match(CONFIRMS.removeRecipients('show', 1).text, /Studio also removes 1 song payment\.$/);
-  assert.match(CONFIRMS.removeRecipients('track', 2).text, /Studio also removes 2 song payments\.$/);
-  assert.equal(CONFIRMS.removeRecipients('track', 0).text, 'The track then uses the recipients of the release.');
+  assert.match(CONFIRMS.removeRecipients('show', { total: 1, songs: 1 }).text, /Studio also removes 1 song payment\.$/);
+  assert.match(CONFIRMS.removeRecipients('track', { total: 2, songs: 2 }).text, /Studio also removes 2 song payments\.$/);
+  assert.equal(CONFIRMS.removeRecipients('track', timeSplitCounts([])).text, 'The track then uses the recipients of the release.');
 });
 
 test('Duplicate GUIDs use distinct keys in the list, outline, and pager', () => {
@@ -292,9 +292,54 @@ test('Only a new item says that Studio gives it a GUID', () => {
   assert.equal(itemGuidText({ guid: 'saved' }), 'saved');
 });
 
-test('The confirmation counts song payments from two payment blocks', () => {
-  const count = songPaymentCount([{ time_splits: [{}, {}] }, { time_splits: [{}] }]);
-  assert.match(CONFIRMS.removeRecipients('episode', count, 'podcast').text, /Studio also removes 3 song payments/);
+test('Time split texts give the total for song payments, other splits and a mixture', () => {
+  const song = { remote_items: [{}] };
+  const other = { remote_items: [], recipients: [{}] };
+  for (const [splits, songs, label] of [
+    [[song, song], 2, 'song payments'],
+    [[other, other], 0, 'time splits'],
+    [[song, other], 1, 'time splits'],
+  ]) {
+    const blocks = splits.map((split) => ({ time_splits: [split] }));
+    const counts = timeSplitCounts(blocks);
+    assert.deepEqual(counts, { total: 2, songs });
+    assert.equal(CONFIRMS.removeRecipients('episode', counts, 'podcast').text,
+      `The episode then uses the recipients of the podcast. Studio also removes 2 ${label}.`);
+    assert.equal(paymentBlockTimeSplitHint({ time_splits: splits }),
+      `This payment block has 2 ${label}. Studio keeps them with no change.`);
+  }
+  // Studio removes also the time splits inside a time split.
+  assert.deepEqual(timeSplitCounts([{ time_splits: [song, { ...song, nested_time_splits: 10 }] }]), { total: 12, songs: 2 });
+  assert.equal(paymentBlockTimeSplitHint({ time_splits: [] }), null);
+  assert.equal(paymentBlockTimeSplitHint({ time_splits: [other] }),
+    'This payment block has 1 time split. Studio keeps it with no change.');
+  assert.match(CONFIRMS.removeRecipients('show', { total: 1, songs: 0 }).text,
+    /Studio also removes 1 time split\.$/);
+});
+
+test('A finding opens the second of two live shows with one GUID', () => {
+  const model = { live_items: [{ key: 0, _cid: 1, item: { guid: 'same' } }, { key: 1, _cid: 2, item: { guid: 'same' } }] };
+  const target = (index) => findingTarget(model, { kind: 'bad_time_split', field: `live_items/${index}/item/values`, entry: 'same' }, 'open-track');
+  assert.deepEqual(target(0), { page: 'live', track: 'same' });
+  assert.deepEqual(target(1), { page: 'live', track: 'cid-2' });
+});
+
+test('A time split finding opens the payments of its item', () => {
+  const model = {
+    items: [{ key: 1, _cid: 11 }],
+    live_items: [{ key: 2, item: { guid: 'live' } }],
+  };
+  for (const [field, entry, button, target] of [
+    ['items/1/values', null, 'Open the Episode', { page: 'track', track: 'cid-11', tab: 'payments' }],
+    ['live_items/2/item/values', 'live', 'Open the Show', { page: 'live', track: 'live' }],
+  ]) {
+    const [row] = checkRows({ findings: [{
+      kind: 'bad_time_split', level: 'notice', repair: 'open_the_track', field, entry,
+    }] }, { kind: 'episode' });
+    assert.equal(row.button, button);
+    assert.equal(row.body, null);
+    assert.deepEqual(findingTarget(model, row.finding, row.action), target);
+  }
 });
 
 

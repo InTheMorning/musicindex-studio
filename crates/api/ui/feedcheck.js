@@ -417,6 +417,9 @@ export function findingTarget(model, finding, action) {
   const itemPath = /^(items|live_items)\//.test(finding.field || '');
   const item = itemFieldTarget(model, finding.field, finding.entry);
   if (action === 'open-track') {
+    if (item?.page === 'track' && finding.kind === 'bad_time_split') {
+      return { page: item.page, track: item.track, tab: 'payments' };
+    }
     if (item) return { page: item.page, track: item.track };
     return !finding.field && finding.entry ? { page: 'track', track: finding.entry } : null;
   }
@@ -462,7 +465,7 @@ export function checkRows(check, { release = false, kind = 'track' } = {}) {
       ? putBackLabel(finding.known_short)
       : dateRepair === 'use_the_guid_of' && finding.target_title
       ? t('feedcheck-use-the-guid-of', { title: finding.target_title })
-      : repairLabel(dateRepair, kind);
+      : repairLabel(dateRepair, finding.kind === 'bad_time_split' && finding.field?.startsWith('live_items/') ? 'show' : kind);
     const action = label ? ACTIONS[dateRepair] : null;
     const usable = action && !(action === 'open-track' && !finding.entry && !finding.field);
     const secondLabel = finding.second_repair === 'put_back_guid'

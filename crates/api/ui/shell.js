@@ -319,6 +319,12 @@ export function trackIndexOf(items, key) {
   return index >= 0 ? index : items.findIndex((item) => clientTrackKey(item) === key);
 }
 
+// Two live shows can have one GUID. The client ID then finds the second show.
+function liveTargetKey(items, live) {
+  const key = liveKey(live);
+  return items.find((entry) => isLiveItem(entry, key)) === live ? key : `cid-${live._cid}`;
+}
+
 // The index in a server field path is the key of the saved entry.
 export function itemFieldTarget(model, field, guid) {
   const [list, index, ...path] = (field || '').split('/');
@@ -331,7 +337,7 @@ export function itemFieldTarget(model, field, guid) {
   if ((item.guid || null) !== (guid || null)) return null;
   return {
     page: live ? 'live' : 'track',
-    track: live ? liveKey(items[at]) : trackKeys(items)[at],
+    track: live ? liveTargetKey(items, items[at]) : trackKeys(items)[at],
     path: path.join('/'),
   };
 }

@@ -2,7 +2,7 @@
 // each track. The editor does not change a value time split.
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
 import { TextField, set, setAt, withCids, startOpen, openOnce, useSheet } from './editor.js';
-import { songPaymentCount, CONFIRMS } from './confirms.js';
+import { paymentBlockTimeSplitHint, timeSplitCounts, CONFIRMS } from './confirms.js';
 import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, customKeyHint, percentages, feeLine, isFee, shares, shareParts, partDetail, splitOrder, recipientFields, recipientFromFields, setPercent, startSplits, copyRecipientNote } from './recipients.js';
 import { recipientPickRows, recipientChoices, recipientIdentity, personKeys, memberText, addRecipientsLabel, trackHeading, recipientAddressMenu } from './people.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, SearchResults, TakenTag, useFieldList } from './pickers.js';
@@ -594,11 +594,11 @@ const BLANK_BLOCK = { value_type: 'lightning', method: 'keysend', suggested: nul
 function Payments({ id, blocks, onChange, openAdd = false, onAddOpened, onEmptyClose, wrongAddresses }) {
   const block = blocks[0];
   const change = (name) => (value) => onChange(setAt(blocks, 0, set(block, name, value)));
-  const splits = block.time_splits.length;
+  const splitHint = paymentBlockTimeSplitHint(block);
   return html`<${Recipients} id=${id} recipients=${block.recipients}
       defaultType=${block.method === 'lnaddress' ? 'lnaddress' : 'node'} onChange=${change('recipients')}
       openAdd=${openAdd} onAddOpened=${onAddOpened} onEmptyClose=${onEmptyClose} wrongAddresses=${wrongAddresses} />
-    ${splits > 0 && html`<p class="hint">${t('values-value-time-splits', { count: splits })}</p>`}
+    ${splitHint && html`<p class="hint">${splitHint}</p>`}
     ${blocks.length > 1 && html`<p class="hint">${t('values-more-payment-blocks', { count: blocks.length - 1 })}</p>`}`;
 }
 
@@ -646,8 +646,7 @@ export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track',
   };
   const saveTemporary = (values) => { setAdding(false); onChange(values); };
   const useAlbum = async () => {
-    const count = songPaymentCount(blocks);
-    if (await askConfirm(CONFIRMS.removeRecipients(noun, count, source))) onChange([]);
+    if (await askConfirm(CONFIRMS.removeRecipients(noun, timeSplitCounts(blocks), source))) onChange([]);
   };
   return html`<section class="page-section">
     <div class="section-head">${heading}

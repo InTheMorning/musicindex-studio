@@ -3726,8 +3726,8 @@ has met them.
 
 ### Finding 269: operations of a person that count or select the incorrect entries
 
-Found on 2027-01-02 in the review of task 386. Status: corrected on 2027-01-02 in task 387, but the second case
-is open. The cases come from the code and from a test of the UI model. No person has met them. They are older than task
+Found on 2027-01-02 in the review of task 386. Status: corrected on 2027-01-02 in task 387. The second case
+is closed by decision, ADR 0379. The cases come from the code and from a test of the UI model. No person has met them. They are older than task
 386 and occur in releases, podcasts and live shows.
 
 - **Correct the Feeds** shows how many payments "Replace other addresses" changes. The line counts the different
@@ -3735,7 +3735,7 @@ is open. The cases come from the code and from a test of the UI model. No person
 - **Rename** and **Remove from Feeds** do not change a credit that has only the name of the person. The name must be a
   saved credit name, or the credit must have a saved Nostr key. The person page shows such a credit in its feeds.
   This behavior is a decision: [ADR 0379](../adr/0379-the-page-of-a-person.md) rejects a removal by name only, because it
-  can change the credit of a different person. The operator decides if it changes.
+  can change the credit of a different person.
 - **Rename** counts a payment that already has the new name as a change. Studio then gives the person that name, also
   when no feed changes.
 - The user changes the name in a credit and selects **Use All** of the People proposals before the draft save ends.
@@ -3755,3 +3755,14 @@ They occur in releases, podcasts and live shows.
 
 A correction needs the address and the entry of the request. With OP3, it must compare the plain address, because the
 draft save adds the prefix. It must add no empty Undo step.
+
+### Finding 271: two live shows with one GUID
+
+Found on 2027-01-02 in the review of task 388. Status: open. The cases come from the code, and no person has met them.
+A feed must give each live show its own GUID, and the import of a defective feed can break that rule.
+
+- The list of the live shows opens the first show for the two rows (`liveKey` in `crates/api/ui/live.js`).
+- The removal of one show removes the two shows (`withoutLive`). Undo restores them, and Review shows the removal.
+
+Task 388 corrected only the buttons that open a show from the feed check and from Review. The function `trackKeys` has the
+correct method for tracks and episodes.

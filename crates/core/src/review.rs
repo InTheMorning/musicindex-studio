@@ -548,11 +548,14 @@ fn model_json(feed: &Feed) -> Option<Value> {
     Some(json)
 }
 
-/// Remove the `key` of each entry. No field of the model has this name.
+/// Remove the `key` of each entry, and the count of nested time splits. No
+/// field of the model has the name `key`. Studio calculates the count, so it
+/// is not a change of the user, and an old page does not send it.
 pub(crate) fn strip_keys(value: &mut Value) {
     match value {
         Value::Object(map) => {
             map.remove("key");
+            map.remove("nested_time_splits");
             map.values_mut().for_each(strip_keys);
         }
         Value::Array(items) => items.iter_mut().for_each(strip_keys),

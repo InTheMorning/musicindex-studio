@@ -1724,7 +1724,8 @@ pub(crate) async fn possible_corrections(
             .filter(|feed| seen.insert(*feed))
         {
             let feed = w.collection.feed(feed_id)?;
-            let changes = files_feed(w, feed_id)?
+            let feed_model = files_feed(w, feed_id)?;
+            let changes = feed_model
                 .as_ref()
                 .map(|feed_model| {
                     change_set::possible_corrections(
@@ -1735,7 +1736,12 @@ pub(crate) async fn possible_corrections(
                     )
                 })
                 .unwrap_or_default();
-            rows.push(json!({ "feed_id": feed.id.0, "changes": changes, "title": feed.title }));
+            rows.push(json!({
+                "feed_id": feed.id.0,
+                "changes": changes,
+                "title": feed.title,
+                "medium": crate::routes::medium_shown(&feed, feed_model.as_ref()),
+            }));
         }
         Ok(Json(json!({ "feeds": rows })))
     })

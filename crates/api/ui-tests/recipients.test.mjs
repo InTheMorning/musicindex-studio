@@ -564,3 +564,12 @@ test('a new person feed writes first and a failure holds the other writes', () =
   const releaseWritten = finishWrite(written, 1, null);
   assert.equal(pendingWriteDependencies(set.feeds[2].follows, releaseWritten), false);
 });
+
+test('wallet uses and change set outcomes count podcast episodes', () => {
+  const use = { feed_type: 'podcast', items: 1, live_items: 1 };
+  assert.equal(placesText(use), '1 episode · 1 live item');
+  const outcome = { outcome: 'changed', channel: true, items: 162 };
+  assert.deepEqual(outcomeText(outcome, { kind: 'rename' }, 'podcast'), {
+    changed: true, text: 'Changed · Channel · 162 episodes',
+  });
+});

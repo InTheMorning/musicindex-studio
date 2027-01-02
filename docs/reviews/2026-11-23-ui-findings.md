@@ -3717,3 +3717,17 @@ has met them.
 - A feed has no iTunes namespace. The user adds a show type and selects Undo. The namespace line stays in the draft.
 - A browser tab stays open during an update of Studio. Its model does not have a field that the update adds. The save of
   that tab can remove the elements of that field. Review shows the removal. A reload of the tab prevents it.
+
+### Finding 269: operations of a person that count or select the incorrect entries
+
+Found on 2027-01-02 in the review of task 386. Status: open. The cases come from the code and from a test of the UI
+model. No person has met them. They are older than task 386 and occur in releases, podcasts and live shows.
+
+- **Correct the Feeds** shows how many payments "Replace other addresses" changes. The line counts the different
+  addresses of a feed and not the payments. Two episodes that pay one address give the count 1.
+- **Rename** and **Remove from Feeds** do not change a credit that has only the name of the person. The name must be a
+  saved credit name, or the credit must have a saved Nostr key. The person page shows such a credit in its feeds.
+- **Rename** counts a payment that already has the new name as a change. Studio then gives the person that name, also
+  when no feed changes.
+- The user changes the name in a credit and selects **Use All** of the People proposals before the draft save ends.
+  Studio can put the website of the first person into the credit of the second person.

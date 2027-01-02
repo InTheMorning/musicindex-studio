@@ -4,6 +4,7 @@
 // calculates each split and finds each place (ADR 0065).
 
 import { shortKey } from './nostrkey.js';
+import { isPodcast } from './shell.js';
 import { typeWord } from './writeresult.js';
 import { decimal, nameList, t } from './text.js';
 import { closedNodeWarning, memberLine, memberText, withFee, reviewLabel, checkedIds, payeesWithNoPerson } from './people.js';
@@ -339,10 +340,10 @@ export function recipientRow(recipient) {
 
 // The places of a feed in one text, for example "Channel · 12 tracks"
 // (ADR 0207 item 10).
-export function placesText(use) {
+export function placesText(use, medium = use.feed_type) {
   const parts = [];
   if (use.channel) parts.push(t('recipients-channel'));
-  if (use.items > 0) parts.push(t('recipients-count-tracks', { count: use.items }));
+  if (use.items > 0) parts.push(t('recipients-count-tracks', { kind: isPodcast({ medium }) ? 'episode' : 'track', count: use.items }));
   if (use.live_items > 0) parts.push(t('recipients-count-live-items', { count: use.live_items }));
   return parts.join(' · ');
 }
@@ -382,7 +383,7 @@ export function causeText(cause) {
 }
 
 // The outcome of a feed in the review: a text and a flag.
-export function outcomeText(outcome, operation) {
+export function outcomeText(outcome, operation, medium) {
   // A move has the feed file in `channel` and the files in `items` (ADR 0148).
   if (outcome && outcome.outcome === 'changed' && operation && operation.kind === 'move_releases') {
     const parts = [];
@@ -391,7 +392,7 @@ export function outcomeText(outcome, operation) {
     return { changed: true, text: `${t('recipients-moves')} · ${parts.join(' · ')}` };
   }
   if (outcome && outcome.outcome === 'changed') {
-    return { changed: true, text: `${t('recipients-changed')} · ${placesText(outcome)}` };
+    return { changed: true, text: `${t('recipients-changed')} · ${placesText(outcome, medium)}` };
   }
   return { changed: false, text: `${t('recipients-not-changed')} · ${causeText(outcome && outcome.cause)}` };
 }

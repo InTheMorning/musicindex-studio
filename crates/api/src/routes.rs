@@ -3955,6 +3955,21 @@ pub(crate) fn medium_shown<'a>(row: &'a FeedRow, feed: Option<&'a Feed>) -> Opti
         .or(stored)
 }
 
+/// The value of [`medium_shown`] for one feed of the collection. The function
+/// reads the draft only when the stored medium is not a known one.
+pub(crate) fn feed_medium_shown(w: &Workspace, row: &FeedRow) -> Option<String> {
+    let stored_is_known = row
+        .medium
+        .as_deref()
+        .is_some_and(|medium| studio_core::medium_problem::edited_medium(medium).is_some());
+    let feed = if stored_is_known {
+        None
+    } else {
+        files_feed(w, row.id).ok().flatten()
+    };
+    medium_shown(row, feed.as_ref()).map(str::to_owned)
+}
+
 /// The kind that a feed row shows: the kept kind, else the kind of a known
 /// track count. Only the medium `music` has a kind (musicindex ADR 0080 R-WORD-1).
 pub(crate) fn row_kind_shown(
@@ -12463,7 +12478,7 @@ pub(crate) fn change_set_json(
             let mut value = json!({
                 "feed_id": feed.feed_id.0,
                 "title": row.and_then(|r| r.title.clone()),
-                "medium": row.and_then(|r| r.medium.clone()),
+                "medium": row.and_then(|r| feed_medium_shown(w, r)),
                 "outcome": feed.outcome,
                 "had_draft": feed.had_draft,
                 "written_at": feed.written_at,

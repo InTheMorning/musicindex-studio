@@ -271,6 +271,7 @@ test('Undo before the first save restores only dates that the core supplied', ()
 
 test('Review headings give only a track its file position', () => {
   assert.equal(groupLabel({ kind: 'episode', position: 7 }), 'Episode');
+  assert.equal(groupLabel({ kind: 'episode', position: 7, name: 'Harbor' }), 'Episode · Harbor');
   assert.equal(groupLabel({ kind: 'track', position: 7 }), 'Track 7');
 });
 

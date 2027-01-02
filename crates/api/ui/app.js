@@ -5403,7 +5403,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
         ${folderReview.rows.map((row) => html`<div class="change-row" key=${row.id}><span class="title">${row.label}</span>
           <span class="sub" data-fit-allow-break>${breakableText(row.path)}</span></div>`)}</section>`}
       <section class="page-section"><h2>${catalog ? catalog.feedsTitle : t('app-feeds-2')}</h2><div class="group">${set.feeds.map((feed) => {
-        const outcome = outcomeText(feed.outcome, set.operation);
+        const outcome = outcomeText(feed.outcome, set.operation, feed.medium);
         const blocked = blockedText(feed.blocked);
         const status = statuses[feed.feed_id];
         const cause = [blocked, statusError(status)].filter(Boolean);

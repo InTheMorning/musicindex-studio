@@ -4773,6 +4773,7 @@ function ListingField({ id, feedId, draft, model }) {
 }
 
 function PodcastPage({ feed, model, update, bad, draft, onArtwork, go, onImporting }) {
+  const proposalState = useContext(ProposalContext);
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(false);
   const { choices, error, retry } = usePodcastChoices();
@@ -4798,7 +4799,7 @@ function PodcastPage({ feed, model, update, bad, draft, onArtwork, go, onImporti
           onInput=${(event) => { setQuery(event.target.value); setExpanded(false); }} /></div>`}
         ${shownEpisodes.map((episode) => html`<button class="link-row" key=${episode.key} type="button"
           onClick=${() => go({ name: 'feed', id: feed.id, page: 'track', track: episode.key })}>
-          <span class="text"><span class="title">${episode.title}</span>
+          <span class="text"><span class="title">${fromPeopleSummary(episode.title, proposalUnder(`items/${episode.cid}/`, proposalState.proposals))}</span>
             <span class="sub">${episode.date ? timeText(episode.date) : t('editor-no-date')}</span></span>
           <${ChangedCount} path=${`items/${episode.cid}`} label=${episode.title} />
           <span class="go" aria-hidden="true">›</span>

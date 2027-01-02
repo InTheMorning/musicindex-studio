@@ -27,8 +27,6 @@ The work is in Phase 12 of the [phase plan](docs/plans/studio-v1-phase-plan.md),
 
 This part has an accepted decision and is not built: the new GUID for a feed whose GUID a different address holds ([ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md), tasks 360 and 361). It also needs a Stophammer route.
 
-The podcast parts of [ADR 0389](docs/adr/0389-podcast-episodes-and-new-podcasts.md) are in work, in task 386.
-
 [ADR 0336](docs/adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) is a proposal. Its items 15 and 19 to 21 are accepted.
 
 These documents give the open work:

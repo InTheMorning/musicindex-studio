@@ -2922,3 +2922,16 @@ test('a different role of an open credit shows its name, or the text of the feed
   assert.equal(creditFillText({ role: null, group: null }, 'group', 'video-post-production'), 'Video Post-Production');
   assert.equal(creditFillText(credit, 'name', 'producer'), 'producer');
 });
+
+test('podcast correction rows show the episode title without its position', () => {
+  const possible = { feeds: [
+    { feed_id: 1, medium: 'podcast', title: 'A podcast', changes: [
+      { kind: 'website', places: [{ kind: 'channel' }, { kind: 'item', number: 2, title: 'An episode' }, { kind: 'item', number: 3, title: '' }] },
+    ] },
+  ] };
+  assert.deepEqual(cachedCorrectionRows(possible, { website: true }, {}), [{
+    id: 1, title: 'A podcast', checked: true,
+    lines: ['Podcast: put their website', 'Episode "An episode": put their website',
+      'Episode "Untitled episode": put their website'],
+  }]);
+});

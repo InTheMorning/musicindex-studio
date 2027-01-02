@@ -361,7 +361,9 @@ export function groupLabel(group) {
   switch (group.kind) {
     case 'field': return null;
     case 'credits': return t('review-credits-of', { name: group.name });
-    case 'episode': return t('review-track-word', { kind: group.kind });
+    case 'episode': return group.name
+      ? t('review-episode-title', { title: group.name })
+      : t('review-track-word', { kind: group.kind });
     case 'track': return t('review-track-number', { position: String(group.position) });
     case 'live': return t('review-live-item');
     default: return keyWord(group.name);

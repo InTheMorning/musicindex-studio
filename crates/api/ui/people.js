@@ -1132,8 +1132,10 @@ export function whereSummary(places, kind) {
 // and the title of the track.
 function placeName(place, kind) {
   if (place.kind === 'channel') return t('people-kind-title', { kind });
-  const title = (place.title || '').trim() || t('people-untitled-track');
-  return place.number ? `${place.number} ${title}` : title;
+  const title = (place.title || '').trim();
+  if (kind === 'podcast') return title || t('people-untitled-item');
+  const track = title || t('people-untitled-track');
+  return place.number ? `${place.number} ${track}` : track;
 }
 
 // The line of one place: its name, the split of the person and the roles of
@@ -2297,18 +2299,23 @@ const CORRECTION_ACTION = {
 };
 
 // Give the action line for one place and correction kind.
-export function correctPlaceLine(place, kind, name = '') {
+export function correctPlaceLine(place, kind, name = '', source = 'release') {
   const action = kind === 'other_payees' ? t('people-replace-the-address-named', { name }) : CORRECTION_ACTION[kind];
   if (!action) return '';
-  if (place.kind === 'channel') return t('people-release-action', { action });
+  if (place.kind === 'channel') return t('people-release-action', { action, source });
   if (place.kind === 'live_item') return t('people-live-show-action', { title: String(place.title), action });
-  if (place.kind === 'item') return t('people-track-action', { number: String(place.number), title: String(place.title), action });
+  if (place.kind === 'item') {
+    if (source === 'podcast') return t('people-episode-action', { title: place.title || t('shell-untitled-episode'), action });
+    const title = String(place.title);
+    return t('people-track-action', { number: String(place.number), title, action });
+  }
   return '';
 }
 
 function correctionLines(feed, fields, name) {
-  return (feed?.changes || []).filter((change) => fields[change.kind])
-    .flatMap((change) => change.places.map((item) => correctPlaceLine(item, change.kind, name))).filter(Boolean);
+  const source = isPodcast(feed) ? 'podcast' : 'release';
+  return (feed.changes || []).filter((change) => fields[change.kind])
+    .flatMap((change) => change.places.map((item) => correctPlaceLine(item, change.kind, name, source))).filter(Boolean);
 }
 
 // ---- The recipient picker (ADR 0203 item 86, task 066a) ----
@@ -2707,7 +2714,8 @@ export const causeText = (cause) => CAUSES[cause] || '';
 function rolePlaceText(places, kind) {
   const names = (places || []).map((p) => {
     if (p.kind === 'channel') return t('people-the-release-kind', { kind });
-    const title = (p.title || '').trim() || t('people-untitled-track');
+    const title = (p.title || '').trim() || (kind === 'podcast' ? t('people-untitled-item') : t('people-untitled-track'));
+    if (kind === 'podcast') return t('people-title-in-quotes', { title });
     return p.number ? t('people-track-number-and-title', { number: String(p.number), title }) : t('people-title-in-quotes', { title });
   });
   if (names.length <= 3) return names.join(', ');
@@ -2729,14 +2737,16 @@ function shownRolePlaces(roles) {
   return [...names].map(([name, places]) => [name, [...places.values()].sort(inOrder)]);
 }
 
-// The title and the role lines of a credit of "More from your feeds" (ADR 0203
-// item 7). One release is the title. Many releases give the title "N
-// releases", and each line starts with its release.
+// The title and role lines of a credit in "More from your feeds" (ADR 0203 item 7).
+// With more than one feed, the heading gives the count and each line gives the feed title.
 function creditWhere(item, titles, feeds) {
   const byId = new Map((feeds || []).map((f) => [f.id, f]));
   const feedIds = item.feeds || [];
   const many = feedIds.length > 1;
-  const title = feedIds.length === 1 ? titleOf(titles, feedIds[0]) : t('people-count-releases', { count: feedIds.length });
+  const hasPodcast = feedIds.some((id) => isPodcast(byId.get(id) || {}));
+  const title = many
+    ? (hasPodcast ? feedCount(feedIds.length) : t('people-count-releases', { count: feedIds.length }))
+    : titleOf(titles, feedIds[0]);
   const lines = [];
   for (const fp of item.feed_places || []) {
     const kind = releaseCode(byId.get(fp.feed_id));
@@ -2745,7 +2755,7 @@ function creditWhere(item, titles, feeds) {
       lines.push(many ? `${titleOf(titles, fp.feed_id)}: ${text}` : text);
     }
   }
-  // A credit with no role, or an index with no places, names its releases.
+  // List the feed titles when the credit has no role or place.
   if (lines.length === 0 && many) lines.push(feedIds.map((id) => titleOf(titles, id)).join(', '));
   return { title: feedIds.length === 0 ? feedCount(0) : title, lines };
 }

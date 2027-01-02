@@ -74,7 +74,6 @@ The folder `docs/plans/` also keeps each answered research request.
 - [Studio v1 task 382: Replace a file on a file host](tasks/studio-v1-task-382-replace-a-file-on-a-file-host.md)
 - [Studio v1 task 384: Add and remove an episode](tasks/studio-v1-task-384-add-and-remove-an-episode.md)
 - [Studio v1 task 385: Make a new podcast](tasks/studio-v1-task-385-make-a-new-podcast.md)
-- [Studio v1 task 386: Operations on many feeds include episodes](tasks/studio-v1-task-386-operations-on-many-feeds-include-episodes.md)
 
 The folder `docs/tasks/` also holds each built task that has an open check. The [operator human checks](runbooks/operator-human-checks.md) name them. A task with no open point has no file, and Git keeps its history.
 

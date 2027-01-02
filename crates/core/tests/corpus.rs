@@ -323,3 +323,104 @@ fn podcasts_keep_episode_guids_and_publisher_after_a_channel_edit() {
         assert_eq!(reread.publisher, publisher, "{name}");
     }
 }
+
+#[test]
+fn recipient_operations_change_podcast_episodes_and_keep_song_payment_bytes() {
+    use studio_core::change_set::{self, Outcome, RecipientKey, RecipientOperation, Wallet};
+    use studio_core::collection::{Collection, DraftRow};
+
+    fn song_payments(xml: &str) -> Vec<&str> {
+        xml.match_indices("<podcast:valueTimeSplit ")
+            .map(|(start, _)| {
+                let end = xml[start..].find("</podcast:valueTimeSplit>").unwrap();
+                &xml[start..start + end + "</podcast:valueTimeSplit>".len()]
+            })
+            .collect()
+    }
+
+    let source = include_str!("corpus/homegrownhits-podcast-homegrown-hits.xml");
+    let payments = song_payments(source);
+    assert!(payments.len() > 1_000);
+    let key = RecipientKey {
+        address: "03ecb3ee55ba6324d40bea174de096dc9134cb35d990235723b37ae9b5c49f4f53".into(),
+        custom_key: None,
+        custom_value: None,
+    };
+    let new_key = RecipientKey {
+        address: "new@example.com".into(),
+        custom_key: None,
+        custom_value: None,
+    };
+    let operations = [
+        RecipientOperation::ChangeAddress {
+            address: new_key.address.clone(),
+            custom_key: None,
+            custom_value: None,
+            recipient_type: Some("lnaddress".into()),
+        },
+        RecipientOperation::Rename {
+            name: "New name".into(),
+        },
+        RecipientOperation::Remove,
+        RecipientOperation::Add {
+            name: Some("New recipient".into()),
+            recipient_type: Some("lnaddress".into()),
+            address: new_key.address.clone(),
+            custom_key: None,
+            custom_value: None,
+            percent: 10,
+        },
+    ];
+    let mut collection = Collection::open_in_memory().unwrap();
+    for operation in operations {
+        let id = collection.add_feed(None, None).unwrap();
+        collection
+            .save_draft(
+                id,
+                &DraftRow {
+                    base_version: None,
+                    base_xml: source.as_bytes().to_vec(),
+                    draft_xml: source.as_bytes().to_vec(),
+                },
+            )
+            .unwrap();
+        let wallet = Wallet::single(if matches!(operation, RecipientOperation::Add { .. }) {
+            new_key.clone()
+        } else {
+            key.clone()
+        });
+        let mut start = |_| panic!("The feed has a draft.");
+        let set = change_set::make_change_set(&collection, &mut start, &wallet, &operation, &[id])
+            .unwrap();
+        assert!(matches!(
+            set.feeds[0].outcome,
+            Outcome::Changed { items: 162, .. }
+        ));
+
+        let draft = collection.draft(id).unwrap().unwrap();
+        let xml = std::str::from_utf8(&draft.draft_xml).unwrap();
+        assert!(song_payments(xml) == payments, "{operation:?}");
+        let feed = Feed::read(&Document::parse(xml).unwrap()).unwrap();
+        assert_eq!(feed.items.len(), 162);
+        for episode in &feed.items {
+            let recipients = &episode.value.values[0].value.recipients;
+            let old = recipients.iter().find(|r| key.matches(&r.value));
+            let new = recipients.iter().find(|r| new_key.matches(&r.value));
+            match operation {
+                RecipientOperation::ChangeAddress { .. } => {
+                    assert!(old.is_none());
+                    assert!(new.is_some());
+                }
+                RecipientOperation::Rename { ref name } => {
+                    assert_eq!(old.unwrap().value.name.as_ref(), Some(name));
+                }
+                RecipientOperation::Remove => assert!(old.is_none()),
+                RecipientOperation::Add { .. } => {
+                    assert!(old.is_some());
+                    assert!(new.is_some());
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+}

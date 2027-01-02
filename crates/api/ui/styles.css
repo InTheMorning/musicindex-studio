@@ -2983,6 +2983,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .recipient-head .hint { overflow-wrap: anywhere; }
 .recipient-actions { padding: 0 4px; }
 .use-row { cursor: pointer; }
+.use-row:has(> .text > .summary + .summary) > input[type="checkbox"] { align-self: flex-start; }
 /* One value of the update sheet, with its label above the address (ADR 0182 item 19). */
 .review-row { align-items: flex-start; }
 .review-value { display: flex; align-items: center; gap: 12px; margin-top: 8px; min-width: 0; }

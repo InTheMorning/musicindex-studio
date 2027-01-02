@@ -3709,24 +3709,23 @@ people-kind-title =
 people-paid-on =
     { $where ->
         [channel] Paid on the { people-release-word }
-        [both] Paid on the { people-release-word } and { $count ->
-            [one] { $count } track
-           *[other] { $count } tracks
-        }
-       *[tracks] Paid on { $count ->
-            [one] { $count } track
-           *[other] { $count } tracks
-        }
+        [both] Paid on the { people-release-word } and { people-item-places }
+       *[tracks] Paid on { people-item-places }
     }
 # `$where` says if the places are the feed, its tracks or the two.
 people-credited-as-on =
     { $where ->
         [channel] Credited as { $roles } on the { people-release-word }
-        [both] Credited as { $roles } on the { people-release-word } and { $count ->
-            [one] { $count } track
-           *[other] { $count } tracks
+        [both] Credited as { $roles } on the { people-release-word } and { people-item-places }
+       *[tracks] Credited as { $roles } on { people-item-places }
+    }
+people-item-places =
+    { $kind ->
+        [podcast] { $count ->
+            [one] { $count } episode or live show
+           *[other] { $count } episodes or live shows
         }
-       *[tracks] Credited as { $roles } on { $count ->
+       *[release] { $count ->
             [one] { $count } track
            *[other] { $count } tracks
         }
@@ -4163,8 +4162,13 @@ people-put-their-nostr-key-with-warning = Put their Nostr key into each credit. 
 people-replace-other-addresses-named = Replace other addresses named "{ $name }"
 people-replace-the-address-named = replace the address named "{ $name }"
 # `$action` says what the correction does in this place.
-people-release-action = Release: { $action }
+people-release-action =
+    { $source ->
+        [podcast] Podcast: { $action }
+       *[release] Release: { $action }
+    }
 people-live-show-action = Live show "{ $title }": { $action }
+people-episode-action = Episode "{ $title }": { $action }
 people-track-action = Track { $number } "{ $title }": { $action }
 people-adds-the-member = Adds { $member }
 people-add-count-recipients =
@@ -4596,9 +4600,15 @@ recipients-count-feeds =
        *[other] { $count } feeds
     }
 recipients-count-tracks =
-    { $count ->
-        [one] { $count } track
-       *[other] { $count } tracks
+    { $kind ->
+        [episode] { $count ->
+            [one] { $count } episode
+           *[other] { $count } episodes
+        }
+       *[track] { $count ->
+            [one] { $count } track
+           *[other] { $count } tracks
+        }
     }
 recipients-count-live-items =
     { $count ->
@@ -5115,6 +5125,7 @@ review-none = none
 review-empty = empty
 review-credits-of = Credits · { $name }
 review-track-number = Track { $position }
+review-episode-title = Episode · { $title }
 # An episode heading or a name for an item with no title.
 review-track-word =
     { $kind ->

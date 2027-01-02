@@ -1057,6 +1057,47 @@ async fn the_host_marks_a_feed_with_a_collection_guid_on_another_host() {
     );
 }
 
+/// The sheets of a change name its parts from the repaired medium.
+async fn the_change_sheets_use_the_repaired_medium(app: &App, id: i64) {
+    let (status, set) = call(
+        app,
+        "POST",
+        "/api/v1/change-sets",
+        Some(json!({
+            "recipient": ann_key(),
+            "operation": { "kind": "rename", "name": "Anna" },
+            "feed_ids": [id],
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{set}");
+    assert_eq!(
+        change_row(&set, id)["medium"],
+        "music",
+        "ADR 0389 item 25: a repaired medium gives the words of the Review. Fix change_set_json in crates/api/src/routes.rs."
+    );
+    let (status, person) = call(
+        app,
+        "POST",
+        "/api/v1/people",
+        Some(json!({ "name": "Ann" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{person}");
+    let (status, possible) = call(
+        app,
+        "POST",
+        &format!("/api/v1/people/{}/changes/possible", person["id"]),
+        Some(json!({ "feed_ids": [id] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{possible}");
+    assert_eq!(
+        possible["feeds"][0]["medium"], "music",
+        "ADR 0389 item 25: fix possible_corrections in crates/api/src/people.rs."
+    );
+}
+
 #[tokio::test]
 async fn a_feed_with_a_bad_medium_shows_a_cause_and_the_draft_repair() {
     let app = app();
@@ -1128,6 +1169,7 @@ async fn a_feed_with_a_bad_medium_shows_a_cause_and_the_draft_repair() {
     assert_eq!(rows[0]["medium"], "music");
     let owner = "ADR 0256 item 11: a draft with a repaired medium has a kind. Fix medium_shown in crates/api/src/routes.rs.";
     assert_eq!(rows[0]["kind_shown"], "single", "{owner}");
+    the_change_sheets_use_the_repaired_medium(&app, id).await;
     let (status, _) = call(
         &app,
         "PUT",

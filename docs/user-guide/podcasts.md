@@ -55,6 +55,13 @@ Studio keeps the episode GUIDs and the sequence of the episodes in the feed.
 The editor has no controls for chapters, chapter images, or song payments.
 Studio omits podcast episodes from **My Releases** in the playlist track picker.
 
+## Change recipients and credits in many feeds
+
+Use the operations in **People** or **Recipients** to change the selected feeds.
+Studio includes the recipients and credits of episodes in these operations.
+Examine the changed episodes in **Review** before you write the feeds.
+Studio keeps the song payments of each episode.
+
 ## Use a file host
 
 A podcast without a connected file host is read-only.

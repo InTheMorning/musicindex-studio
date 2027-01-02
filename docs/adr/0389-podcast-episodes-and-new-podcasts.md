@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2027-01-01. The operator asked for as much podcast support as possible now, and for the harder decisions in later phases.
 - Technical choices: each item below is a choice of the main session. The operator did not receive the items as questions and can change each of them.
+- Operator choice, 2027-01-02: Studio first does the work that a music podcast needs, and then the work for each podcast. The orchestrator session relayed this choice. It does not approve a screen layout.
 - Changes: [ADR 0380](0380-live-shows-playlists-and-podcasts.md) items 12, 14, 15, 17, 19 and 20. Episodes have edit controls, and Studio makes a new podcast.
 - Uses: [ADR 0371](0371-tracks-audio-files-and-dates.md) for audio files and dates. [ADR 0372](0372-artwork-and-file-fields.md) for file fields. [ADR 0373](0373-editor-pages-and-fields.md) for the track page. [ADR 0377](0377-recipients-wallets-and-splits.md) for recipients. [ADR 0381](0381-the-start-and-the-add-pages.md) for new feeds.
 - Bar: crosses modules (the core model, the pipeline, the feed check, the API and the editor), and opposite choice by mistake. The core numbers the tracks of a release from their sequence. Without this record, an agent applies that rule to a podcast and changes the number of each episode.
@@ -77,14 +78,13 @@ Terms:
 
 ## Open Points
 
-These points need their own decision, with drawings where a screen changes:
+These points need their own decision, with drawings where a screen changes. The [podcast phase plan](../plans/podcast-phase-plan.md) gives their sequence.
 
 - An editor for chapters, with chapter images.
 - An editor for song payments that finds songs in Music Index.
 - Episodes with a later publication time. Studio writes a file at once and has no timer on a desktop.
 - Other tags: `podcast:soundbite`, `podcast:location`, `podcast:chat`, `podcast:socialInteract`, `podcast:trailer` and `podcast:updateFrequency`.
 - A link from a podcast to an artist, label or publisher page.
-- Studio is for music podcasts only, or for each podcast. The items of this record apply to both.
 - Apps that read only the first N items of a feed. Studio puts a new episode at the newest end, and it does not change the sequence of an old feed.
 
 ## How This Decision Is Checked

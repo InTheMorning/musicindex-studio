@@ -38,6 +38,7 @@ These documents give the open work:
 | Open questions of a decision | The open points in its ADR |
 | Open questions of the plan | [Phase plan](docs/plans/studio-v1-phase-plan.md) |
 | The texts of Studio as Fluent messages (musicindex ADR 0162) | [Translation plan](docs/plans/translation-plan.md) |
+| Podcast work after the episode pages ([ADR 0389](docs/adr/0389-podcast-episodes-and-new-podcasts.md)) | [Podcast phase plan](docs/plans/podcast-phase-plan.md) |
 | State of an open task | Its file in `docs/tasks/`. A task with no open point has no file |
 
 [docs/README.md](docs/README.md) is the index of the current decisions and the open work.

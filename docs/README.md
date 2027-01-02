@@ -45,6 +45,7 @@ A document that is complete is not in this index. Its folder keeps it.
 
 - [Studio v1 phase plan](plans/studio-v1-phase-plan.md)
 - [Studio distribution phase plan](plans/distribution-phase-plan.md)
+- [Studio podcast phase plan](plans/podcast-phase-plan.md)
 - [Studio translation plan](plans/translation-plan.md)
 - [Research request on search, shared code and PodSovereign](plans/research-search-request.md)
 - [Research request on the shell](plans/research-ui-shell-request.md)

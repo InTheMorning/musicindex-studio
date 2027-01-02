@@ -3673,3 +3673,31 @@ sentence.
 
 Correction: a strong word in a paragraph of a notice stays in its line. The search for the same defect found one more
 sentence, "The old files stay on {name}." in Review, and the same style corrects it.
+
+### Finding 266: Undo of a cleared text element loses an attribute of the element
+
+Found on 2027-01-02 in the review of task 384. Status: open.
+
+An episode has `<podcast:episode display="Special">12</podcast:episode>`. The user clears the number, Studio saves the
+draft, and the user selects Undo. The number returns, but the attribute `display` does not. Each other text element with
+an attribute has the same behavior, in a release also.
+
+The effect is small, because few feeds use such an attribute, and it occurs only after a clear and an Undo.
+
+### Finding 267: Undo and merge of episodes with no usable identity
+
+Found on 2027-01-02 in the second review of task 384. Status: open. The cases come from the code, and no person has
+met them.
+
+Studio finds the source of an episode by its GUID, then by the address of its audio file, then by its fields. These
+cases have no single answer, and Studio can lose source elements that it does not model:
+
+- An episode has no GUID and no audio address. The user edits it, removes it and selects Undo. Its chapters are lost.
+- An episode has no GUID and gets the audio address of an episode that the user removed.
+- Two recipients of one payment block have equal fields, and only an unknown attribute is different.
+- The draft and the host add episodes with one repeated GUID. The merge can give one episode two times.
+- The user removes two adjacent episodes and restores one. A comment between the episodes can move.
+- A client of the API can put back a removed episode after an edited episode with no GUID. The sequence check misses it.
+
+A removed track of a release or a removed live show also loses the elements that Studio does not model after Undo.
+That behavior is older than task 384.

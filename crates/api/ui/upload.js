@@ -75,11 +75,12 @@ export function sharedTitles(titles) {
 }
 
 // The text of a shared title in "Add tracks".
-export const sharedTitleText = ({ title, count }) => t('upload-tracks-have-the-title', { count, title: String(title) });
+export const sharedTitleText = ({ title, count }, kind = 'track') => t('upload-tracks-have-the-title', { count, kind, title: String(title) });
 
 // The import sequence puts numbered tracks before tracks without a number.
-export function orderedAudioRows(rows) {
+export function orderedAudioRows(rows, kind = 'track') {
   const audio = rows.filter((row) => row.state === 'ready' && row.facts.kind === 'audio');
+  if (kind === 'episode') return audio;
   return [
     ...audio.filter((row) => row.facts.track_number !== null).sort((a, b) => a.facts.track_number - b.facts.track_number),
     ...audio.filter((row) => row.facts.track_number === null),
@@ -139,8 +140,8 @@ export function fieldImportPlace(kind, field, subject, items, track = subject) {
 }
 
 // Use the same sequence for the name requests and the import.
-export function importRows(rows) {
-  return [...orderedAudioRows(rows), ...rows.filter((row) => row.state === 'ready' && row.facts.kind === 'image')];
+export function importRows(rows, kind = 'track') {
+  return [...orderedAudioRows(rows, kind), ...rows.filter((row) => row.state === 'ready' && row.facts.kind === 'image')];
 }
 
 // The core gives each name with the names of earlier rows reserved.

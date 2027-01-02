@@ -292,6 +292,7 @@ impl Text {
 pub struct Attribute {
     name: String,
     value: String,
+    namespace: Option<String>,
     /// The escape form of the source text of the value.
     form: EscapeForm,
 }
@@ -415,6 +416,7 @@ impl Element {
                 self.attributes.push(Attribute {
                     name: name.to_owned(),
                     value: v.to_owned(),
+                    namespace: None,
                     form: EscapeForm::default(),
                 });
                 self.drop_start_tag();
@@ -737,6 +739,62 @@ impl Document {
 /// Namespace declarations in scope for one element.
 type Scope = Vec<(String, String)>;
 
+fn namespace_in<'a>(scope: &'a Scope, prefix: &str) -> Option<&'a str> {
+    scope
+        .iter()
+        .rev()
+        .find(|(name, _)| name == prefix)
+        .map(|(_, uri)| uri.as_str())
+        .filter(|uri| !uri.is_empty())
+}
+
+/// Keep namespace bindings when a source element moves into a new scope.
+pub(crate) fn declare_namespaces(root: &mut Element) {
+    fn declare(element: &mut Element, scope: &mut Scope) {
+        let prior = scope.len();
+        scope.extend(element.attributes().iter().filter_map(|attr| {
+            let prefix = if attr.name() == "xmlns" {
+                ""
+            } else {
+                attr.name().strip_prefix("xmlns:")?
+            };
+            Some((prefix.to_owned(), attr.value().to_owned()))
+        }));
+        let prefix = element.name().rsplit_once(':').map_or("", |(p, _)| p);
+        let binding = |prefix, uri: Option<&str>| {
+            (namespace_in(scope, prefix) != uri).then(|| {
+                let name = if prefix.is_empty() {
+                    "xmlns".to_owned()
+                } else {
+                    format!("xmlns:{prefix}")
+                };
+                (name, prefix.to_owned(), uri.unwrap_or_default().to_owned())
+            })
+        };
+        let mut missing = Vec::new();
+        if (prefix.is_empty() || element.namespace().is_some())
+            && let Some(binding) = binding(prefix, element.namespace())
+        {
+            missing.push(binding);
+        }
+        missing.extend(element.attributes().iter().filter_map(|attr| {
+            let (prefix, _) = attr.name().rsplit_once(':')?;
+            binding(prefix, Some(attr.namespace.as_deref()?))
+        }));
+        for (name, prefix, uri) in missing {
+            element.set_attribute(&name, Some(&uri));
+            scope.push((prefix, uri));
+        }
+        for child in element.children_mut() {
+            if let Node::Element(child) = child {
+                declare(child, scope);
+            }
+        }
+        scope.truncate(prior);
+    }
+    declare(root, &mut Scope::new());
+}
+
 struct Parser<'s> {
     source: &'s str,
     reader: Reader<&'s [u8]>,
@@ -857,16 +915,20 @@ impl<'s> Parser<'s> {
             attributes.push(Attribute {
                 name: key,
                 value,
+                namespace: None,
                 form,
             });
         }
+        for attr in &mut attributes {
+            if let Some((prefix, _)) = attr.name.rsplit_once(':')
+                && prefix != "xmlns"
+                && prefix != "xml"
+            {
+                attr.namespace = namespace_in(&scope, prefix).map(str::to_owned);
+            }
+        }
         let prefix = name.rsplit_once(':').map_or("", |(p, _)| p);
-        let namespace = scope
-            .iter()
-            .rev()
-            .find(|(p, _)| p == prefix)
-            .map(|(_, uri)| uri.clone())
-            .filter(|uri| !uri.is_empty());
+        let namespace = namespace_in(&scope, prefix).map(str::to_owned);
         let element = Element {
             name,
             namespace,

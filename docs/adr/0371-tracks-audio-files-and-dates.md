@@ -61,11 +61,11 @@ Studio edits the tracks of a release and the audio files that they use. A track 
 
 ### Track Sequence And Disc
 
-16. The core models the text of `podcast:episode` and `itunes:episode`. The writer preserves their attributes, such as `display` on `podcast:episode`.
-17. A move, add or removal changes the track sequence. The core sets each number to the track's position from 1 and adds each missing element. The diff shows the new and changed numbers. Tracks keep their dates. When the sequence stays the same, each number element keeps its source value.
-18. The editor shows one read-only track number and explains that the sequence sets both elements. It uses `podcast:episode` if present, then `itunes:episode`. The editor keeps its copy of each item between saves. After a save, the editor takes the two numbers from the saved draft.
-19. "Identity" shows the track number and track GUID first. The summary is "Track N", or "Track N · Disc D" for a track with a season.
-20. Below the number and GUID, the closed entry "Disc" has the Experimental badge of musicindex ADR 0034 R-EXPERIMENT-1. It holds "Disc number" and "Disc name". The hint says "Studio writes this as `podcast:season`. The Podcasting 2.0 namespace defines it for the seasons of a podcast, so apps can show it as a season."
+16. The core models the text of `podcast:episode` and `itunes:episode`. The writer preserves their attributes. An example is `display` on `podcast:episode`.
+17. On a release, a move, add, or removal changes the track sequence. The core sets each track number to its position from 1. It adds each missing number element. The diff shows each new and changed number. Tracks keep their dates. When the sequence stays the same, each number element keeps its source value.
+18. The release editor shows one read-only track number. It explains that the sequence sets the two elements. It uses `podcast:episode` when the item has it. If the item has no `podcast:episode`, the editor uses `itunes:episode`. The editor keeps its copy of each item between saves. After a save, the editor takes the two numbers from the saved draft.
+19. On a release, "Identity" shows the track number and track GUID first. The summary is "Track N", or "Track N · Disc D" for a track with a season.
+20. Below the number and GUID, the closed entry "Disc" has the Experimental badge of musicindex ADR 0034 R-EXPERIMENT-1. It holds "Disc number" and "Disc name". The hint says "Studio writes this as `podcast:season`. The Podcasting 2.0 namespace defines it for the seasons of a podcast, so apps can show it as a season." [ADR 0389](0389-podcast-episodes-and-new-podcasts.md) items 12 to 16 give the rules for episodes.
 21. The fields set `podcast:season` and its `name` attribute. Studio adds the element only when the user sets it. See [ADR 0368](0368-feed-types-and-feed-identity.md) for preservation on a read and write with no edit.
 22. The UI token `--warning` is `#ff9f0a` in the dark theme and `#a05a00` in the light theme. See musicindex ADR 0068 R-STATUS-1.
 

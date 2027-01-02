@@ -22,7 +22,7 @@ name-outside-studio = outside Studio
 place-join = { $first } · { $second }
 place-track =
     { $kind ->
-        [episode] Episode { $number } · { $title }
+        [episode] Episode · { $title }
        *[track] Track { $number } · { $title }
     }
 place-live-item = Live item · { $title }
@@ -112,7 +112,7 @@ reason-node-address-in-lnurl-type = { $address } is a Node address. The type is 
 title-unknown-fee = { $name } has an unknown fee value
 reason-unknown-fee-feed = The fee value is “{ $fee }”. Studio reads it as not a fee. Apps can read it in a different way.
 reason-unknown-fee-track = The fee value of track { $number } “{ $title }” is “{ $fee }”. Studio reads it as not a fee. Apps can read it in a different way.
-reason-unknown-fee-episode = The fee value of episode { $number } “{ $title }” is “{ $fee }”. Studio reads it as not a fee. Apps can read it in a different way.
+reason-unknown-fee-episode = The fee value of the episode “{ $title }” is “{ $fee }”. Studio reads it as not a fee. Apps can use a different rule for this value.
 reason-unknown-fee-live-show = The fee value of the live show “{ $title }” is “{ $fee }”. Studio reads it as not a fee. Apps can read it in a different way.
 
 # Feed check: the addresses.
@@ -814,3 +814,9 @@ error-host-replacement-lock = Studio could not start the replacement.
 error-host-replacement-running = Wait until Studio completes the replacement.
 
 error-check-no-such-finding = The check has no single matching finding. Check again.
+
+error-episode-identity = Use a different GUID for a new episode.
+error-episode-sequence = You cannot change the sequence of existing podcast episodes.
+error-episode-number = Enter a whole episode number of 1 or more.
+error-season-number = Enter a whole season number of 1 or more.
+error-episode-type = Select Full episode, Trailer, or Bonus.

@@ -171,6 +171,13 @@ export function podcastEpisodes(model) {
   })).sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
 }
 
+// Give a new episode the position at the newest end of the file.
+export function episodeInsertPosition(items) {
+  const dates = items.map((item) => Date.parse(item.pub_date_time === undefined ? item.pub_date : item.pub_date_time))
+    .filter(Number.isFinite);
+  return dates.length < 2 || dates[0] > dates.at(-1) ? 0 : items.length;
+}
+
 export function episodeNeighbors(model, key) {
   const episodes = podcastEpisodes(model);
   const index = episodes.findIndex((episode) => episode.key === key);

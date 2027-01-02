@@ -226,8 +226,8 @@ pub(super) enum Holder<'a> {
     Feed,
     /// A track, with its position from 1 and its title.
     Track(usize, Option<&'a str>),
-    /// An episode, with its position from 1 and its title.
-    Episode(usize, Option<&'a str>),
+    /// An episode, with its title.
+    Episode(Option<&'a str>),
     /// A live item, with its title.
     LiveItem(Option<&'a str>),
 }
@@ -236,7 +236,7 @@ impl<'a> Holder<'a> {
     /// A track with the position `number`, or a live item without one.
     pub(super) fn of_item(number: Option<usize>, title: Option<&'a str>, episode: bool) -> Self {
         match number {
-            Some(number) if episode => Self::Episode(number, title),
+            Some(_) if episode => Self::Episode(title),
             Some(number) => Self::Track(number, title),
             None => Self::LiveItem(title),
         }
@@ -255,18 +255,21 @@ impl<'a> Holder<'a> {
     pub(super) fn place(self, language: Language, field: &str) -> String {
         let head = match self {
             Self::Feed => return field.to_owned(),
-            Self::Track(number, title) | Self::Episode(number, title) => text::text(
+            Self::Track(number, title) => text::text(
                 language,
                 "place-track",
                 &[
-                    ("kind", Value::Text(self.item_kind())),
+                    ("kind", Value::Text("track")),
                     ("number", Value::Text(&number.to_string())),
-                    (
-                        "title",
-                        Value::Text(
-                            title_part(language, title, matches!(self, Self::Episode(..))).as_str(),
-                        ),
-                    ),
+                    ("title", Value::Text(&title_part(language, title, false))),
+                ],
+            ),
+            Self::Episode(title) => text::text(
+                language,
+                "place-track",
+                &[
+                    ("kind", Value::Text("episode")),
+                    ("title", Value::Text(&title_part(language, title, true))),
                 ],
             ),
             Self::LiveItem(title) => text::text(
@@ -508,7 +511,7 @@ mod tests {
         let bad = feed.bad_addresses(Language::En);
         assert_eq!(
             bad[0].place,
-            "Episode 1 · Untitled episode · Transcript file address"
+            "Episode · Untitled episode · Transcript file address"
         );
     }
 

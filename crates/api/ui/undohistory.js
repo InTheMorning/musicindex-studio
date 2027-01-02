@@ -43,6 +43,7 @@ export function clearHistories(histories, feedIds) {
 export function makeHistory({ limit = 100, pause = 1000 } = {}) {
   const undoSteps = [];
   const redoSteps = [];
+  const generatedDates = new Map();
   let lastField = null;
   let lastTime = null;
   let canUndo = false;
@@ -121,6 +122,7 @@ export function makeHistory({ limit = 100, pause = 1000 } = {}) {
     clear() {
       undoSteps.length = 0;
       redoSteps.length = 0;
+      generatedDates.clear();
       lastField = null;
       lastTime = null;
       canUndo = false;
@@ -128,6 +130,7 @@ export function makeHistory({ limit = 100, pause = 1000 } = {}) {
     },
     get canUndo() { return canUndo; },
     get canRedo() { return canRedo; },
+    generatedDates,
   };
 }
 
@@ -199,12 +202,29 @@ export const keysOf = (model) => positions(model, new Map(), (entry) => entry.ke
 // give it the source element of a different entry (ADR 0022 item 5).
 export const restoreKeys = (value, serverKeys) => rekey(value, serverKeys);
 
-// An undo step from before the first save of a new track has no GUID for it.
-// The server draft has the GUID, and the core refuses a track without it.
-export function restoreGuids(model, server) {
-  if (!Array.isArray(model?.items)) return model;
-  const guids = new Map((server?.items || []).map((item) => [item._cid, item.guid]));
-  return { ...model, items: model.items.map((item) => (item.guid || !guids.get(item._cid) ? item : { ...item, guid: guids.get(item._cid) })) };
+// An Undo step from before the first save can lack fields that the core made.
+export function restoreGuids(model, server, generatedDates) {
+  if (!model) return model;
+  const restore = (item, saved, cid) => {
+    if (item.guid || !saved?.guid) return item;
+    return {
+      ...item,
+      guid: saved.guid,
+      ...(item.pub_date_time == null && item.pub_date == null
+        ? generatedDates?.get(cid)
+        : {}),
+    };
+  };
+  const byCid = (list = []) => new Map(list.map((entry) => [entry._cid, entry]));
+  const items = byCid(server?.items);
+  const live = byCid(server?.live_items);
+  return {
+    ...model,
+    ...(model.items && { items: model.items.map((item) => restore(item, items.get(item._cid), item._cid)) }),
+    ...(model.live_items && { live_items: model.live_items.map((entry) => ({
+      ...entry, item: restore(entry.item, live.get(entry._cid)?.item, entry._cid),
+    })) }),
+  };
 }
 
 // Give each entry of a loaded model the client ID of the entry with the same

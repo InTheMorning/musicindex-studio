@@ -140,7 +140,7 @@ export function trackTabs({ kind = 'track' } = {}) {
 const TRACK_TAB_FIELDS = {
   title: 'track', enclosure: 'track', duration: 'track', alternate_enclosures: 'track', image: 'track', images: 'track', description: 'track',
   persons: 'credits', fundings: 'credits', transcripts: 'lyrics', values: 'payments',
-  pub_date: 'track', explicit: 'track', season: 'more', guid: 'more',
+  pub_date: 'track', explicit: 'track', season: 'more', itunes_season: 'more', episode: 'more', itunes_episode: 'more', itunes_episode_type: 'more', guid: 'more',
 };
 
 export function trackFieldTab(path) {

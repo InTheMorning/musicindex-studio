@@ -51,3 +51,11 @@ Visual:
 ## Operator Gate
 
 - Write a new episode to a real host and examine it in a podcast app. Open.
+
+## Status
+
+Built on 2027-01-02. Only the operator gate is open. [Operator human checks](../runbooks/operator-human-checks.md), item 24, gives its steps.
+
+- Operator choice: **Add an Episode** opens the file sheet first. The sheet has a link to the address sheet.
+- Operator choice: Review gives "Episode" and the title, with no number. A position in the file is not an episode number.
+- Findings 266 and 267 of [the UI findings](../reviews/2026-11-23-ui-findings.md) give the limits of Undo and merge.

@@ -26,12 +26,19 @@ The section **Episodes** lists the episodes, newest first.
 Select an episode to edit it.
 Use **Episode** to edit its title, artwork, description, publication date, explicit value, and files.
 Use **Credits**, **Transcript**, or **Payments** to edit those parts of the episode.
-Use **More** to see the episode number and edit the season.
+Use **More** to set the episode number, season number, season name, and episode type.
+Set an integer of 1 or more. To remove the number, clear the field.
+
+Select **Add an Episode** to add an episode from an audio file on your computer.
+If the audio file is online, select **The Audio Is Already Online** and give its address.
+With more than 20 episodes, use **Search episodes** to find an episode by title.
+Select **Remove the Episode** at the end of the episode page to remove it from the draft.
+Before you write the draft, select **Undo** to cancel the removal.
 
 If you select the podcast recipients, Studio removes the song payments of the episode.
 The confirmation shows how many song payments Studio removes.
 Studio keeps the episode GUIDs and the sequence of the episodes in the feed.
-Studio has no controls to add or remove episodes or to edit chapters, chapter images, or song payments.
+The editor has no controls for chapters, chapter images, or song payments.
 Studio omits podcast episodes from **My Releases** in the playlist track picker.
 
 ## Use a file host

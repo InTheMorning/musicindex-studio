@@ -5250,7 +5250,7 @@ fn podcast_recipient_edit_keeps_song_payment_bytes() {
 }
 
 #[test]
-fn finding_230_podcast_keeps_episode_count_and_order() {
+fn podcast_permits_add_and_remove_and_refuses_a_new_sequence() {
     let source = draft_writer_source(
         "PODCAST",
         "<item><title>One</title><guid>one</guid></item><item><title>Two</title><guid>two</guid></item>",
@@ -5259,19 +5259,209 @@ fn finding_230_podcast_keeps_episode_count_and_order() {
         draft_writer_edit(&source, |f| f.items[0].title = Some("Edited".into())).unwrap();
     assert_eq!(saved.items[0].title.as_deref(), Some("Edited"));
     assert_eq!(saved.items[0].guid.as_deref(), Some("one"));
-    for (change, message) in [
-        ("remove", "remove"),
-        ("add", "add"),
-        ("reorder", "sequence"),
-    ] {
-        let result = draft_writer_edit(&source, |f| match change {
-            "remove" => {
-                f.items.remove(0);
+    let (removed, _) = draft_writer_edit(&source, |feed| {
+        feed.items.remove(0);
+    })
+    .unwrap();
+    assert_eq!(removed.items.len(), 1);
+    assert_eq!(removed.items[0].guid.as_deref(), Some("two"));
+    let (added, _) = draft_writer_edit(&source, |feed| {
+        feed.items.push(Entry::new(Item::default()));
+    })
+    .unwrap();
+    assert_eq!(added.items.len(), 3);
+    assert_draft_writer_refusal(
+        draft_writer_edit(&source, |feed| feed.items.swap(0, 1)),
+        "sequence",
+    );
+}
+
+#[test]
+fn podcast_add_and_remove_change_only_the_episode_lines() {
+    fn remove_keys(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::Object(map) => {
+                map.remove("key");
+                map.values_mut().for_each(remove_keys);
             }
-            "add" => f.items.push(Entry::new(Item::default())),
-            _ => f.items.swap(0, 1),
-        });
-        assert_draft_writer_refusal(result, message);
+            serde_json::Value::Array(items) => items.iter_mut().for_each(remove_keys),
+            _ => {}
+        }
+    }
+
+    let source = EPISODE_CORPUS;
+    let first = source.find("<item>").unwrap();
+    let line_start = source[..first].rfind('\n').unwrap() + 1;
+    let end = first + source[first..].find("</item>").unwrap() + "</item>".len();
+    let line_end = end + source[end..].find('\n').unwrap() + 1;
+    let mut collection = Collection::open_in_memory().unwrap();
+    let id = collection.add_feed(None, None).unwrap();
+    collection
+        .save_draft(
+            id,
+            &studio_core::collection::DraftRow {
+                base_version: None,
+                base_xml: source.as_bytes().to_vec(),
+                draft_xml: source.as_bytes().to_vec(),
+            },
+        )
+        .unwrap();
+    let (mut model, revision) = pipeline::draft_model(&collection, id).unwrap();
+    let removed = model.items.remove(0);
+    let (_, revision) = pipeline::replace_model(&collection, id, &revision, model).unwrap();
+    assert_eq!(
+        collection.draft(id).unwrap().unwrap().draft_xml,
+        [&source[..line_start], &source[line_end..]]
+            .concat()
+            .into_bytes()
+    );
+
+    let (mut model, _) = pipeline::draft_model(&collection, id).unwrap();
+    let mut value = serde_json::to_value(removed).unwrap();
+    remove_keys(&mut value);
+    model
+        .items
+        .insert(0, serde_json::from_value(value).unwrap());
+    pipeline::replace_model(&collection, id, &revision, model).unwrap();
+    assert_eq!(
+        collection.draft(id).unwrap().unwrap().draft_xml,
+        source.as_bytes()
+    );
+
+    let before = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let (saved, xml) = draft_writer_edit(source, |feed| {
+        feed.items.insert(
+            0,
+            Entry::new(Item {
+                title: Some("New episode".into()),
+                ..Item::default()
+            }),
+        );
+    })
+    .unwrap();
+    let last = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let item = &saved.items[0];
+    assert_eq!(
+        uuid::Uuid::parse_str(item.guid.as_deref().unwrap())
+            .unwrap()
+            .get_version_num(),
+        4
+    );
+    let date = studio_core::datetime::parse_rfc2822(item.pub_date.as_deref().unwrap()).unwrap();
+    assert!((before..=last).contains(&u64::try_from(date.seconds).unwrap()));
+    assert_eq!((&item.episode, &item.itunes_episode), (&None, &None));
+    let second =
+        xml[xml.find("</item>").unwrap()..].find("<item>").unwrap() + xml.find("</item>").unwrap();
+    let added_end = xml[..second].rfind('\n').unwrap() + 1;
+    assert_eq!([&xml[..line_start], &xml[added_end..]].concat(), source);
+}
+
+#[test]
+fn podcast_writes_episode_numbers_to_the_source_elements() {
+    let number = "42";
+    let season = "3";
+    for (tags, expected) in [
+        ("", [Some(number), Some(number), Some(season), Some(season)]),
+        (
+            "<itunes:episode>12.5</itunes:episode><itunes:season>1</itunes:season>",
+            [None, Some(number), None, Some(season)],
+        ),
+        (
+            "<podcast:episode display='X'>12.5</podcast:episode><podcast:season name='Winter'>1</podcast:season>",
+            [Some(number), None, Some(season), None],
+        ),
+    ] {
+        let source = draft_writer_source(
+            "podcast",
+            &format!(
+                "<item><guid>one</guid>{tags}<itunes:episodeType>Unusual</itunes:episodeType></item>"
+            ),
+        );
+        assert_eq!(draft_writer_edit(&source, |_| {}).unwrap().1, source);
+        let (saved, xml) = draft_writer_edit(&source, |feed| {
+            feed.items[0].episode_number_edit = Some(number.into());
+            feed.items[0].season_number_edit = Some(season.into());
+            feed.items[0].itunes_episode_type = Some("trailer".into());
+        })
+        .unwrap();
+        let item = &saved.items[0];
+        assert_eq!(
+            [
+                item.episode.as_deref(),
+                item.itunes_episode.as_deref(),
+                item.season.as_ref().map(|season| season.value.as_str()),
+                item.itunes_season.as_deref()
+            ],
+            expected
+        );
+        assert_eq!(item.itunes_episode_type.as_deref(), Some("trailer"));
+        if tags.contains("display") {
+            assert!(xml.contains("display='X'>42</podcast:episode>"));
+            assert!(xml.contains("name='Winter'>3</podcast:season>"));
+        }
+        let (cleared, _) = draft_writer_edit(&xml, |feed| {
+            feed.items[0].episode_number_edit = Some(String::new());
+        })
+        .unwrap();
+        assert_eq!(
+            (&cleared.items[0].episode, &cleared.items[0].itunes_episode),
+            (&None, &None)
+        );
+        for value in ["0", "-1", "1.5", "2e1"] {
+            assert_draft_writer_refusal(
+                draft_writer_edit(&source, |feed| {
+                    feed.items[0].episode_number_edit = Some(value.into());
+                }),
+                "whole episode number",
+            );
+        }
+    }
+    let no_type = draft_writer_source("podcast", "<item><guid>one</guid></item>");
+    assert_eq!(
+        draft_writer_edit(&no_type, |feed| {
+            feed.items[0].itunes_episode_type = Some("full".into());
+        })
+        .unwrap()
+        .1,
+        no_type
+    );
+}
+
+#[test]
+fn podcast_batch_dates_put_the_newest_episode_at_the_selected_end() {
+    let source = draft_writer_source(
+        "podcast",
+        "<item><guid>one</guid></item><item><guid>two</guid></item>",
+    );
+    for first in [true, false] {
+        let (saved, _) = draft_writer_edit(&source, |feed| {
+            let mut items = ["First file", "Last file"].map(|title| {
+                Entry::new(Item {
+                    title: Some(title.into()),
+                    ..Item::default()
+                })
+            });
+            let start = if first {
+                items.reverse();
+                0
+            } else {
+                feed.items.len()
+            };
+            feed.items.splice(start..start, items);
+        })
+        .unwrap();
+        let d = |place: usize| saved.items[place].pub_date_time.as_deref().unwrap();
+        if first {
+            assert!(d(0) > d(1));
+        } else {
+            assert!(d(3) > d(2));
+        }
     }
 }
 
@@ -5423,6 +5613,60 @@ fn undo_can_put_back_a_duplicate_track_of_the_hosted_playlist() {
     model.remote_items.push(again);
     let error = pipeline::replace_model(&collection, id, &revision, model).unwrap_err();
     assert_eq!(error.kind(), PipelineErrorKind::InvalidModel);
+}
+
+#[test]
+fn podcast_merge_preserves_hosted_sequence_and_episode_numbers() {
+    let item = |guid: &str, number: &str| {
+        format!("<item><guid>{guid}</guid><itunes:episode>{number}</itunes:episode></item>")
+    };
+    let one = item("one", "1.5");
+    let two = item("two", "20");
+    let three = item("three", "30");
+    let s = setup_with(&draft_writer_source("podcast", &format!("{one}{two}")));
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let (mut draft, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    draft.items[1].episode_number_edit = Some("21".into());
+    draft.items.insert(
+        0,
+        Entry::new(Item {
+            title: Some("Mine".into()),
+            ..Item::default()
+        }),
+    );
+    pipeline::replace_model(&s.collection, s.feed, &revision, draft).unwrap();
+    fs::write(
+        s.dir.path().join("album.xml"),
+        draft_writer_source("podcast", &format!("{three}{two}{one}")),
+    )
+    .unwrap();
+    let (plan, version, revision) =
+        pipeline::merge_plan(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    assert_eq!(plan.conflicts, []);
+    let merged = pipeline::merge_draft(
+        &s.collection,
+        s.connector.as_ref(),
+        s.feed,
+        version.as_str(),
+        &revision,
+        &std::collections::BTreeMap::new(),
+    )
+    .unwrap();
+    let model = Feed::read(&Document::parse_bytes(&merged.draft_xml).unwrap()).unwrap();
+    assert_eq!(model.items[0].title.as_deref(), Some("Mine"));
+    let rest = model.items[1..]
+        .iter()
+        .map(|item| (item.guid.as_deref(), item.itunes_episode.as_deref()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        rest,
+        [
+            (Some("three"), Some("30")),
+            (Some("two"), Some("21")),
+            (Some("one"), Some("1.5"))
+        ]
+    );
+    assert!(model.items.iter().all(|item| item.episode.is_none()));
 }
 
 #[test]
@@ -11759,6 +12003,556 @@ fn a_connector_read_updates_the_folder_and_keeps_it_with_an_edited_draft() {
                 .unwrap();
             s.collection.record_feed_write(s.feed, 1, None).unwrap();
             s.collection.record_written_xml(s.feed, &previous).unwrap();
+        }
+    }
+}
+
+mod fix_384 {
+    use super::*;
+    use std::collections::BTreeMap;
+    use studio_core::{media::ImportPlace, merge::Side, review};
+
+    fn model(xml: &str) -> Feed {
+        Feed::read(&Document::parse(xml).unwrap()).unwrap()
+    }
+
+    fn save(collection: &Collection, id: FeedId, sent: Feed) -> Feed {
+        let (_, revision) = pipeline::draft_model(collection, id).unwrap();
+        pipeline::replace_model(collection, id, &revision, sent)
+            .unwrap()
+            .0
+    }
+
+    fn draft(xml: &str) -> (Collection, FeedId) {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let id = collection.add_feed(None, None).unwrap();
+        collection
+            .save_draft(
+                id,
+                &studio_core::collection::DraftRow {
+                    base_version: None,
+                    draft_xml: xml.as_bytes().to_vec(),
+                    base_xml: xml.as_bytes().to_vec(),
+                },
+            )
+            .unwrap();
+        (collection, id)
+    }
+
+    fn strip_keys(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::Object(map) => {
+                map.remove("key");
+                map.values_mut().for_each(strip_keys);
+            }
+            serde_json::Value::Array(items) => items.iter_mut().for_each(strip_keys),
+            _ => {}
+        }
+    }
+
+    fn undo_removal(collection: &Collection, id: FeedId, mut sent: Feed) -> Feed {
+        let removed = Entry::new(sent.items.remove(0).value);
+        let mut saved = save(collection, id, sent);
+        let mut value = serde_json::to_value(removed).unwrap();
+        strip_keys(&mut value);
+        saved
+            .items
+            .insert(0, serde_json::from_value(value).unwrap());
+        saved.op3 =
+            model(std::str::from_utf8(&collection.draft(id).unwrap().unwrap().base_xml).unwrap())
+                .op3;
+        save(collection, id, saved)
+    }
+
+    fn xml(collection: &Collection, id: FeedId) -> String {
+        String::from_utf8(collection.draft(id).unwrap().unwrap().draft_xml).unwrap()
+    }
+
+    #[test]
+    fn fix2_merge_declares_the_namespace_of_a_draft_episode() {
+        let source = "<rss xmlns:podcast='https://podcastindex.org/namespace/1.0'><channel><title>Feed</title><podcast:medium>podcast</podcast:medium></channel></rss>";
+        let s = setup_with(source);
+        pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+        let (mut sent, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+        sent.items.push(Entry::new(Item {
+            title: Some("Trailer".into()),
+            itunes_episode_type: Some("trailer".into()),
+            ..Item::default()
+        }));
+        save(&s.collection, s.feed, sent);
+        let mut draft = s.collection.draft(s.feed).unwrap().unwrap();
+        draft.draft_xml = String::from_utf8(draft.draft_xml)
+            .unwrap()
+            .replace("<rss ", "<rss xmlns:meta='urn:draft' ")
+            .replace("<item>", "<item meta:note='keep'>")
+            .into_bytes();
+        s.collection.save_draft(s.feed, &draft).unwrap();
+        fs::write(
+            s.dir.path().join("album.xml"),
+            source
+                .replace("<rss ", "<rss xmlns:meta='urn:host' ")
+                .replace("<title>Feed</title>", "<title>Hosted</title>"),
+        )
+        .unwrap();
+        let (plan, version, revision) =
+            pipeline::merge_plan(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+        assert!(plan.conflicts.is_empty(), "{plan:?}");
+        let merged = pipeline::merge_draft(
+            &s.collection,
+            s.connector.as_ref(),
+            s.feed,
+            version.as_str(),
+            &revision,
+            &BTreeMap::new(),
+        )
+        .unwrap();
+        let merged_xml = std::str::from_utf8(&merged.draft_xml).unwrap();
+        let feed = model(merged_xml);
+        assert_eq!(feed.title.as_deref(), Some("Hosted"));
+        assert_eq!(
+            feed.items[0].itunes_episode_type.as_deref(),
+            Some("trailer")
+        );
+        assert!(merged_xml.contains("xmlns:meta='urn:host'"), "{merged_xml}");
+        assert!(
+            merged_xml.contains("<item meta:note=\"keep\" xmlns:meta=\"urn:draft\">"),
+            "{merged_xml}"
+        );
+    }
+
+    #[test]
+    fn fix2_switching_off_op3_with_a_new_item_removes_the_existing_prefixes() {
+        for (medium, new_url) in [
+            ("music", "https://music.example/three.mp3"),
+            ("podcast", PLAIN_TWO),
+        ] {
+            let source = op3_feed(&[PREFIXED_ONE, PREFIXED_TWO]).replace(
+                "<podcast:medium>music",
+                &format!("<podcast:medium>{medium}"),
+            );
+            let (collection, id) = draft(&source);
+            let mut sent = model(&source);
+            assert!(sent.op3);
+            sent.op3 = false;
+            sent.items.push(Entry::new(Item {
+                enclosure: Some(Enclosure {
+                    url: Some(new_url.into()),
+                    ..Enclosure::default()
+                }),
+                ..Item::default()
+            }));
+            let saved = save(&collection, id, sent);
+            assert_eq!(
+                track_urls(&saved),
+                [PLAIN_ONE, PLAIN_TWO, new_url],
+                "{medium}"
+            );
+        }
+    }
+
+    #[test]
+    fn fix2_undo_of_a_season_name_keeps_the_earlier_number_edit() {
+        let source = draft_writer_source(
+            "podcast",
+            "<item><guid>a</guid><itunes:season>3</itunes:season></item>",
+        );
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        sent.items[0].season_number_edit = Some("4".into());
+        let numbered = save(&collection, id, sent);
+        let mut named = numbered.clone();
+        named.items[0].season = Some(studio_core::feed::Season {
+            value: String::new(),
+            name: Some("Winter".into()),
+        });
+        let saved = save(&collection, id, named);
+        assert_eq!(saved.items[0].season.as_ref().unwrap().value, "4");
+
+        let undone = save(&collection, id, numbered);
+        assert!(undone.items[0].season.is_none());
+        assert_eq!(undone.items[0].itunes_season.as_deref(), Some("4"));
+    }
+
+    #[test]
+    fn fix2_merge_keeps_number_elements_of_the_side_that_changed_them() {
+        let both = "<podcast:episode>3</podcast:episode><itunes:episode>3</itunes:episode><podcast:season>3</podcast:season><itunes:season>3</itunes:season>";
+        let itunes = "<itunes:episode>3</itunes:episode><itunes:season>3</itunes:season>";
+        let podcast = |title, elements| {
+            model(&draft_writer_source(
+                "podcast",
+                &format!("<item><guid>a</guid><title>{title}</title>{elements}</item>"),
+            ))
+        };
+        let base = podcast("A", both);
+        for (mine, hosted) in [
+            (podcast("Edited", both), podcast("A", itunes)),
+            (podcast("Edited", itunes), podcast("A", both)),
+        ] {
+            let merged =
+                studio_core::merge::merge(&base, &mine, &hosted, &BTreeMap::new()).unwrap();
+            assert!(merged.plan.conflicts.is_empty(), "{:?}", merged.plan);
+            let feed: Feed = serde_json::from_value(merged.model).unwrap();
+            let item = &feed.items[0];
+            assert_eq!(item.title.as_deref(), Some("Edited"));
+            assert!(item.episode.is_none());
+            assert_eq!(item.itunes_episode.as_deref(), Some("3"));
+            assert!(item.season.is_none());
+            assert_eq!(item.itunes_season.as_deref(), Some("3"));
+        }
+    }
+
+    #[test]
+    fn fix2_undo_restores_an_episode_before_a_new_episode_and_the_comment() {
+        let source = draft_writer_source(
+            "podcast",
+            "<item><guid>a</guid></item><item><guid>b</guid></item><!-- end -->",
+        );
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        sent.items.push(Entry::new(Item {
+            guid: Some("c".into()),
+            ..Item::default()
+        }));
+        let mut saved = save(&collection, id, sent);
+        let before_removal = xml(&collection, id);
+        let restored = Entry::new(saved.items.remove(1).value);
+        let mut saved = save(&collection, id, saved);
+        saved.items.insert(1, restored);
+        let saved = save(&collection, id, saved);
+        assert_eq!(
+            saved
+                .items
+                .iter()
+                .map(|item| item.guid.as_deref().unwrap())
+                .collect::<Vec<_>>(),
+            ["a", "b", "c"]
+        );
+        assert_eq!(xml(&collection, id), before_removal);
+    }
+
+    #[test]
+    fn undo_preserves_unedited_payment_elements() {
+        let recipient = "<podcast:valueRecipient address='second' split='10' custom='keep' />";
+        let split = "<podcast:valueTimeSplit startTime='10' duration='2' custom='keep'><podcast:remoteItem feedGuid='song' /></podcast:valueTimeSplit>";
+        let source = draft_writer_source(
+            "podcast",
+            &format!(
+                "<item><guid>a</guid><podcast:value type='lightning' method='keysend'><podcast:valueRecipient address='first' split='90'/>{recipient}{split}</podcast:value></item>"
+            ),
+        );
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        sent.items[0].values[0].recipients[0].split = Some("80".into());
+        let saved = save(&collection, id, sent);
+        let feed = undo_removal(&collection, id, saved);
+        let restored = xml(&collection, id);
+        assert!(restored.contains(split), "{restored}");
+        assert!(restored.contains(recipient), "{restored}");
+        assert_eq!(
+            feed.items[0].values[0].recipients[0].split.as_deref(),
+            Some("80")
+        );
+    }
+
+    fn episodes(guid: &str) -> String {
+        draft_writer_source(
+            "podcast",
+            &format!(
+                "<item><title>A</title>{guid}<itunes:episode>10</itunes:episode><enclosure url='https://example.org/a.mp3'/><podcast:chapters url='a.json'/></item><item><title>B</title>{guid}<itunes:episode>20</itunes:episode><enclosure url='https://example.org/b.mp3'/><podcast:chapters url='b.json'/></item>"
+            ),
+        )
+    }
+
+    #[test]
+    fn undo_restores_the_edited_episode_without_a_unique_guid() {
+        for guid in ["", "<guid>same</guid>"] {
+            let source = episodes(guid);
+            let (collection, id) = draft(&source);
+            let mut sent = model(&source);
+            sent.items[0].title = Some("New title".into());
+            let saved = save(&collection, id, sent);
+            let before = xml(&collection, id);
+            let restored = undo_removal(&collection, id, saved);
+            assert_eq!(restored.items[0].guid, model(&source).items[0].guid);
+            assert_eq!(xml(&collection, id), before);
+        }
+    }
+
+    #[test]
+    fn review_and_put_back_use_the_remaining_episode() {
+        for guid in ["", "<guid>same</guid>"] {
+            let source = episodes(guid);
+            let (collection, id) = draft(&source);
+            let mut sent = model(&source);
+            sent.items.remove(0);
+            let saved = save(&collection, id, sent);
+            let original = model(&source);
+            let clean = review::changed_places(&original, &saved);
+            assert!(clean.fields.is_empty(), "{clean:?}");
+            let review = review::review(source.as_bytes(), xml(&collection, id).as_bytes());
+            assert_eq!(review.fields.len(), 1);
+            let mut sent = saved;
+            sent.items[0].episode_number_edit = Some("30".into());
+            let saved = save(&collection, id, sent);
+            let restored =
+                review::put_back_place(&original, &saved, "items/0/itunes_episode").unwrap();
+            assert_eq!(restored.items[0].itunes_episode.as_deref(), Some("20"));
+        }
+    }
+
+    #[test]
+    fn merge_preserves_edited_episodes_without_unique_guids() {
+        for guid in ["", "<guid>same</guid>"] {
+            let source = episodes(guid);
+            let s = setup_with(&source);
+            pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+            let (mut sent, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+            sent.items[0].title = Some("New title".into());
+            save(&s.collection, s.feed, sent);
+            fs::write(
+                s.dir.path().join("album.xml"),
+                source.replace("<title>Feed</title>", "<title>Hosted</title>"),
+            )
+            .unwrap();
+            let (plan, version, revision) =
+                pipeline::merge_plan(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+            assert!(plan.conflicts.is_empty(), "{plan:?}");
+            let merged = pipeline::merge_draft(
+                &s.collection,
+                s.connector.as_ref(),
+                s.feed,
+                version.as_str(),
+                &revision,
+                &BTreeMap::new(),
+            )
+            .unwrap();
+            let xml = String::from_utf8(merged.draft_xml).unwrap();
+            assert!(xml.contains("<title>New title</title>"), "{xml}");
+            assert!(xml.contains("<podcast:chapters url='a.json'/>"), "{xml}");
+        }
+    }
+
+    #[test]
+    fn ambiguous_episode_merge_keeps_the_xml_of_the_selected_draft() {
+        let source = draft_writer_source(
+            "podcast",
+            "<item><title>Same</title><podcast:chapters url='a.json'/></item><item><title>Same</title><podcast:chapters url='b.json'/></item>",
+        );
+        let s = setup_with(&source);
+        pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+        let (mut sent, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+        sent.items[1].title = Some("New title".into());
+        save(&s.collection, s.feed, sent);
+        let hosted = source.replace("<title>Feed</title>", "<title>Hosted</title>");
+        fs::write(s.dir.path().join("album.xml"), &hosted).unwrap();
+        let (plan, version, revision) =
+            pipeline::merge_plan(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+        assert_eq!(plan.conflicts.len(), 1, "{plan:?}");
+        let choices = BTreeMap::from([(plan.conflicts[0].id.clone(), Side::Mine)]);
+        let merged = pipeline::merge_draft(
+            &s.collection,
+            s.connector.as_ref(),
+            s.feed,
+            version.as_str(),
+            &revision,
+            &choices,
+        )
+        .unwrap();
+        let xml = String::from_utf8(merged.draft_xml).unwrap();
+        assert!(
+            xml.contains("<item><title>Same</title><podcast:chapters url='a.json'/></item>"),
+            "{xml}"
+        );
+        assert!(
+            xml.contains("<item><title>New title</title><podcast:chapters url='b.json'/></item>"),
+            "{xml}"
+        );
+    }
+
+    #[test]
+    fn undo_converts_the_edited_date_and_duration() {
+        let source = draft_writer_source(
+            "podcast",
+            "<item><guid>a</guid><pubDate>01 Jan 2027 10:00:00 +0000</pubDate><itunes:duration>12</itunes:duration></item>",
+        );
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        sent.items[0].pub_date_time = Some("2027-01-02T10:00:00Z".into());
+        sent.items[0].pub_date = None;
+        sent.items[0].duration_seconds = Some(34);
+        sent.items[0].duration = None;
+        let saved = undo_removal(&collection, id, sent);
+        assert_eq!(
+            saved.items[0].pub_date_time.as_deref(),
+            Some("2027-01-02T10:00:00+00:00")
+        );
+        assert_eq!(saved.items[0].duration_seconds, Some(34));
+    }
+
+    #[test]
+    fn a_season_name_uses_the_itunes_number() {
+        let source = draft_writer_source(
+            "podcast",
+            "<item><guid>a</guid><itunes:season>3</itunes:season></item>",
+        );
+        let (_, xml) = draft_writer_edit(&source, |sent| {
+            sent.items[0].season = Some(studio_core::feed::Season {
+                name: Some("Winter".into()),
+                value: String::new(),
+            });
+        })
+        .unwrap();
+        assert!(
+            xml.contains("<podcast:season name=\"Winter\">3</podcast:season>"),
+            "{xml}"
+        );
+    }
+
+    #[test]
+    fn put_back_keeps_the_itunes_number_with_a_season_name() {
+        let source = draft_writer_source(
+            "podcast",
+            "<item><guid>a</guid><itunes:season>3</itunes:season></item>",
+        );
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        sent.items[0].season = Some(studio_core::feed::Season {
+            name: Some("Winter".into()),
+            value: String::new(),
+        });
+        let mut saved = save(&collection, id, sent);
+        saved.items[0].season_number_edit = Some("4".into());
+        let saved = save(&collection, id, saved);
+        let restored =
+            review::put_back_place(&model(&source), &saved, "items/0/itunes_season").unwrap();
+        let saved = save(&collection, id, restored);
+        assert_eq!(saved.items[0].itunes_season.as_deref(), Some("3"));
+        assert_eq!(saved.items[0].season.as_ref().unwrap().value, "3");
+        assert_eq!(
+            saved.items[0].season.as_ref().unwrap().name.as_deref(),
+            Some("Winter")
+        );
+    }
+
+    #[test]
+    fn merge_gives_one_choice_for_each_number() {
+        let numbers = |p, i| {
+            format!(
+                "<item><guid>a</guid><podcast:episode>{p}</podcast:episode><itunes:episode>{i}</itunes:episode><podcast:season name='Winter'>{p}</podcast:season><itunes:season>{i}</itunes:season></item>"
+            )
+        };
+        let podcast = |p, i| model(&draft_writer_source("podcast", &numbers(p, i)));
+        let base = podcast(1, 1);
+        let mine = podcast(2, 2);
+        let hosted = podcast(1, 3);
+        let plan = studio_core::merge::merge(&base, &mine, &hosted, &BTreeMap::new())
+            .unwrap()
+            .plan;
+        assert_eq!(plan.conflicts.len(), 2, "{plan:?}");
+        let choices = plan
+            .conflicts
+            .into_iter()
+            .map(|field| (field.id, Side::Hosted))
+            .collect();
+        let merged = studio_core::merge::merge(&base, &mine, &hosted, &choices).unwrap();
+        let feed: Feed = serde_json::from_value(merged.model).unwrap();
+        let item = &feed.items[0];
+        assert_eq!(item.episode.as_deref(), Some("3"));
+        assert_eq!(item.itunes_episode.as_deref(), Some("3"));
+        assert_eq!(item.season.as_ref().unwrap().value, "3");
+        assert_eq!(item.itunes_season.as_deref(), Some("3"));
+    }
+
+    #[test]
+    fn undo_removal_keeps_the_other_op3_prefix() {
+        for medium in ["podcast", "music"] {
+            let source = draft_writer_source(
+                medium,
+                "<item><guid>a</guid><enclosure url='https://example.org/a.mp3'/></item><item><guid>b</guid><enclosure url='https://op3.dev/e/example.org/b.mp3'/></item>",
+            );
+            let (collection, id) = draft(&source);
+            let restored = undo_removal(&collection, id, model(&source));
+            assert_eq!(
+                restored.items[1].enclosure,
+                model(&source).items[1].enclosure,
+                "{medium}"
+            );
+        }
+    }
+
+    #[test]
+    fn sequence_check_includes_a_remaining_episode_without_a_guid() {
+        let source = episodes("");
+        let (collection, id) = draft(&source);
+        let mut sent = model(&source);
+        let removed = Entry::new(sent.items.remove(0).value);
+        let (_, revision) = pipeline::draft_model(&collection, id).unwrap();
+        let (_, revision) = pipeline::replace_model(&collection, id, &revision, sent).unwrap();
+        let (mut saved, _) = pipeline::draft_model(&collection, id).unwrap();
+        saved.items.push(removed);
+        let error = pipeline::replace_model(&collection, id, &revision, saved).unwrap_err();
+        assert_eq!(error.kind(), PipelineErrorKind::InvalidModel);
+        assert!(error.to_string().contains("sequence"), "{error}");
+    }
+
+    #[test]
+    fn episode_import_names_have_no_position() {
+        let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/media");
+        let s = setup_with(&episodes(""));
+        pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+        let transcript = s.dir.path().join("words.srt");
+        fs::write(&transcript, "1\n00:00:00,000 --> 00:00:01,000\nWords\n").unwrap();
+        let title = || "Episode Title".to_owned();
+        for (path, place, expected) in [
+            (
+                fixtures.join("tagged.mp3"),
+                ImportPlace::Track {
+                    position: 5,
+                    title: title(),
+                    name: None,
+                },
+                "episode-title.mp3",
+            ),
+            (
+                fixtures.join("image.png"),
+                ImportPlace::TrackImage {
+                    position: 5,
+                    title: title(),
+                    name: None,
+                },
+                "episode-title.png",
+            ),
+            (
+                transcript,
+                ImportPlace::Transcript {
+                    position: 5,
+                    title: title(),
+                    name: None,
+                },
+                "episode-title.srt",
+            ),
+        ] {
+            let mut imported =
+                studio_core::media::inspect(&path, path.file_name().unwrap().to_str().unwrap())
+                    .unwrap();
+            pipeline::name_import(&s.collection, &s.library, s.feed, &mut imported, &place)
+                .unwrap();
+            assert_eq!(imported.file_name, expected);
+        }
+    }
+
+    #[test]
+    fn undo_restores_an_episode_before_an_intervening_comment() {
+        for gap in ["<!-- Keep -->", "<other/>"] {
+            let source = draft_writer_source(
+                "podcast",
+                &format!(
+                    "\n  <item><guid>a</guid></item>\n  {gap}\n  <item><guid>b</guid></item>\n"
+                ),
+            );
+            let (collection, id) = draft(&source);
+            undo_removal(&collection, id, model(&source));
+            assert_eq!(xml(&collection, id), source);
         }
     }
 }

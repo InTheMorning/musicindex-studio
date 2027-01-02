@@ -347,7 +347,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 ### Import Names
 
-120. Studio makes an imported name from the position and title at import. A subsequent title or position change leaves the name as it is. Audio, a track image and a track transcript get `{nn}-{title}.{ext}`. The cover gets `cover.{ext}`. An image with no track gets `image-{n}.{ext}` with the first free number in the release folder.
+120. Studio makes an imported name from the position and title at import. A subsequent title or position change leaves the name as it is. Audio, a track image and a track transcript get `{nn}-{title}.{ext}`. Episode audio, images and transcripts get `{title}.{ext}`. The cover gets `cover.{ext}`. An image with no track gets `image-{n}.{ext}` with the first free number in the release folder.
 
      The track position has two digits. With no title, Studio uses the source file name without its extension. Studio uses lowercase letters and digits and replaces each run of other characters with one hyphen. A generated file name has no space, `+` or `%`. The extension comes from the source or the media type. See [ADR 0381](0381-the-start-and-the-add-pages.md) items 60 and 61 for the copy names.
 

@@ -11,6 +11,7 @@
 
 mod elements;
 mod enclosures;
+pub(crate) mod episode;
 mod keys;
 mod links;
 mod sync;
@@ -302,7 +303,17 @@ impl Feed {
         c.list(&self.values);
         c.text(Ns::None, "generator", self.generator.as_ref());
         c.text(Ns::None, "lastBuildDate", self.last_build_date.as_ref());
-        c.list_before(&self.items, &[(Ns::Podcast, "liveItem")]);
+        if crate::medium_problem::is_podcast(self.medium.as_deref())
+            && self.items.iter().filter_map(Entry::key).is_sorted()
+        {
+            c.ordered_list_before(
+                &self.items,
+                &[(Ns::Podcast, "liveItem")],
+                hosted.and_then(|doc| self::channel(doc.root())),
+            );
+        } else {
+            c.list_before(&self.items, &[(Ns::Podcast, "liveItem")]);
+        }
         c.list_before(&self.live_items, &[]);
         names.finish(doc.root_mut());
         Ok(())
@@ -748,6 +759,18 @@ pub struct Item {
     /// (ADR 0079).
     #[serde(default)]
     pub itunes_episode: Option<String>,
+    /// The text of `itunes:season`
+    #[serde(default)]
+    pub itunes_season: Option<String>,
+    /// An editor value for the episode number. Empty text clears the number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub episode_number_edit: Option<String>,
+    /// An editor value for the season number. Empty text clears the number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub season_number_edit: Option<String>,
+    /// The text of `itunes:episodeType`
+    #[serde(default)]
+    pub itunes_episode_type: Option<String>,
     /// The `href` of `itunes:image`.
     pub image: Option<String>,
     /// The `podcast:image` elements.
@@ -791,6 +814,10 @@ impl Item {
             season: read_one(element),
             episode: read_text(element, Ns::Podcast, "episode"),
             itunes_episode: read_text(element, Ns::Itunes, "episode"),
+            itunes_season: read_text(element, Ns::Itunes, "season"),
+            episode_number_edit: None,
+            season_number_edit: None,
+            itunes_episode_type: read_text(element, Ns::Itunes, "episodeType"),
             image: read_href(element, Ns::Itunes, "image"),
             images: read_list(element),
             persons: read_list(element),
@@ -832,8 +859,10 @@ impl Item {
         c.text(Ns::Itunes, "duration", self.duration.as_ref());
         c.text(Ns::Itunes, "explicit", self.explicit.as_ref());
         c.one(self.season.as_ref());
+        c.text(Ns::Itunes, "season", self.itunes_season.as_ref());
         c.text(Ns::Podcast, "episode", self.episode.as_ref());
         c.text(Ns::Itunes, "episode", self.itunes_episode.as_ref());
+        c.text(Ns::Itunes, "episodeType", self.itunes_episode_type.as_ref());
         c.href(Ns::Itunes, "image", self.image.as_ref());
         c.list(&self.images);
         c.list(&writable_credits(&self.persons));
@@ -848,6 +877,40 @@ impl Item {
         // item: an element of that sequence, such as `itunes:duration`,
         // goes directly after the enclosure too.
         c.list_after(&self.alternate_enclosures, &[(Ns::None, "enclosure")]);
+    }
+
+    /// Restore source elements within an episode.
+    pub(crate) fn restore_lists(&mut self, source: &Self) {
+        use sync::restore_list;
+
+        restore_list(&mut self.alternate_enclosures, &source.alternate_enclosures);
+        restore_list(&mut self.images, &source.images);
+        restore_list(&mut self.persons, &source.persons);
+        restore_list(&mut self.fundings, &source.fundings);
+        restore_list(&mut self.transcripts, &source.transcripts);
+        restore_list(&mut self.txts, &source.txts);
+        let (open, free) = restore_list(&mut self.values, &source.values);
+        for &index in &open {
+            let block = &self.values[index];
+            let same_payment = |old: &&Entry<ValueBlock>| {
+                old.value_type == block.value_type && old.method == block.method
+            };
+            let mut matches = free.iter().copied().filter(same_payment);
+            if let Some(old) = matches.next()
+                && matches.next().is_none()
+                && open
+                    .iter()
+                    .map(|&index| &self.values[index])
+                    .filter(same_payment)
+                    .count()
+                    == 1
+            {
+                let block = &mut self.values[index];
+                block.restore_origin(old);
+                restore_list(&mut block.recipients, &old.recipients);
+                restore_list(&mut block.time_splits, &old.time_splits);
+            }
+        }
     }
 
     fn adopt_fields(&mut self, draft: Option<&Self>) -> Result<(), KeyError> {

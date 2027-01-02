@@ -980,6 +980,7 @@ impl ImportPlace {
         file_name: &str,
         media_type: &str,
         names: &std::collections::HashSet<String>,
+        episode: bool,
     ) -> String {
         let stem = match self {
             ImportPlace::Track {
@@ -999,7 +1000,12 @@ impl ImportPlace {
                 } else {
                     title
                 };
-                format!("{position:02}-{}", slug_track_title(title))
+                let title = slug_track_title(title);
+                if episode {
+                    title
+                } else {
+                    format!("{position:02}-{title}")
+                }
             }
             ImportPlace::Cover { .. } => "cover".to_owned(),
             ImportPlace::Image { .. } => {

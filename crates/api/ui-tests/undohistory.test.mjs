@@ -334,3 +334,20 @@ test('UI finding 106: a Catalog change of a release keeps the earlier steps of t
   assert.match(reload, /draft\.load\(true\)/,
     'ADR 0345 item 99: each Undo puts back one Catalog step. Give draft.load(true) in reload of ReleaseCreditFields in crates/api/ui/editor.js, so that a change does not clear the earlier steps.');
 });
+
+test('Undo keeps the date from the first save of an item or live show', () => {
+  const date = { pub_date: '02 Jan 2027 10:00:00 +0000', pub_date_time: '2027-01-02T10:00:00Z' };
+  const step = {
+    items: [{ _cid: 1, title: 'Episode', guid: null, pub_date: null, pub_date_time: null }],
+    live_items: [{ _cid: 2, item: { title: 'Show', guid: null, pub_date: null, pub_date_time: null } }],
+  };
+  const server = {
+    items: [{ ...step.items[0], ...date, guid: 'episode' }],
+    live_items: [{ ...step.live_items[0], item: { ...step.live_items[0].item, ...date, guid: 'show' } }],
+  };
+  const restored = restoreGuids(step, server, new Map([[1, date], [2, date]]));
+  for (const item of [restored.items[0], restored.live_items[0].item]) {
+    assert.equal(item.pub_date, date.pub_date);
+    assert.equal(item.pub_date_time, date.pub_date_time);
+  }
+});

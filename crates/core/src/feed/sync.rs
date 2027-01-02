@@ -22,6 +22,8 @@ pub struct Entry<T> {
     key: Option<usize>,
     #[serde(skip)]
     origin: Option<Element>,
+    #[serde(skip)]
+    restored_key: Option<usize>,
 }
 
 impl<T> Entry<T> {
@@ -31,7 +33,25 @@ impl<T> Entry<T> {
             value,
             key: None,
             origin: None,
+            restored_key: None,
         }
+    }
+
+    pub(crate) fn restore_origin(&mut self, source: &Self) {
+        self.origin.clone_from(&source.origin);
+    }
+
+    pub(crate) fn restore_episode(&mut self, source: &Self) {
+        self.restore_origin(source);
+        self.restored_key = source.key();
+    }
+
+    pub(crate) fn restored_key(&self) -> Option<usize> {
+        self.restored_key
+    }
+
+    pub(crate) fn has_origin(&self) -> bool {
+        self.origin.is_some()
     }
 
     /// Compare the value and its source without the list position.
@@ -57,6 +77,7 @@ impl<T> Entry<T> {
             value: T::read(element),
             key: Some(key),
             origin: Some(element.clone()),
+            restored_key: None,
         }
     }
 }
@@ -112,6 +133,29 @@ pub(crate) fn adopt_list<T: Modeled>(
         entry.value.adopt(Some(&source.value))?;
     }
     Ok(())
+}
+
+/// Restore each unchanged entry. Give the indices and source entries left over.
+pub(crate) fn restore_list<'a, T: Clone + serde::Serialize>(
+    entries: &mut [Entry<T>],
+    source: &'a [Entry<T>],
+) -> (Vec<usize>, Vec<&'a Entry<T>>) {
+    let fields = |entry: &Entry<T>| {
+        let mut value = serde_json::to_value(entry).expect("a list entry serializes");
+        crate::review::strip_keys(&mut value);
+        value
+    };
+    let mut free: Vec<_> = source.iter().map(|entry| (fields(entry), entry)).collect();
+    let mut open = Vec::new();
+    for (index, entry) in entries.iter_mut().enumerate() {
+        let value = fields(entry);
+        if let Some(found) = free.iter().position(|(old, _)| *old == value) {
+            *entry = free.remove(found).1.clone();
+        } else {
+            open.push(index);
+        }
+    }
+    (open, free.into_iter().map(|(_, entry)| entry).collect())
 }
 
 /// Give an optional child with nested lists the source elements of the
@@ -340,6 +384,7 @@ impl Names {
         for (prefix, uri) in self.added {
             root.set_attribute(&format!("xmlns:{prefix}"), Some(uri));
         }
+        xml::declare_namespaces(root);
     }
 }
 
@@ -706,6 +751,71 @@ impl<'p, 'n> Children<'p, 'n> {
         );
     }
 
+    /// Keep each retained element at its source position.
+    pub(crate) fn ordered_list_before<T: Modeled>(
+        &mut self,
+        entries: &[Entry<T>],
+        before: &[(Ns, &str)],
+        source: Option<&Element>,
+    ) {
+        let slots = positions(self.parent, |e| e.is(T::NS, T::NAME));
+        let keys: std::collections::HashSet<_> = entries.iter().filter_map(Entry::key).collect();
+        let children = self.parent.children_mut();
+        for (key, &slot) in slots.iter().enumerate().rev() {
+            if !keys.contains(&key) {
+                xml::remove_child(children, slot);
+            }
+        }
+        let slots = positions(self.parent, |e| e.is(T::NS, T::NAME));
+        let (mut index, mut indent) = insertion_point(
+            self.parent.children(),
+            &slots,
+            before,
+            &[],
+            self.hosted.as_deref(),
+            (T::NS, T::NAME),
+        );
+        let source_slots = source.map(|source| positions(source, |e| e.is(T::NS, T::NAME)));
+        let mut retained = slots.into_iter().rev().peekable();
+        for (from_end, entry) in entries.iter().rev().enumerate() {
+            if entry.key().is_some()
+                && let Some(slot) = retained.next()
+            {
+                let children = self.parent.children_mut();
+                if let Node::Element(element) = &mut children[slot] {
+                    entry.value.apply(element, self.names);
+                }
+                indent = xml::indent_before(children, slot);
+                index = slot - usize::from(indent.is_some());
+            } else {
+                let mut element = entry
+                    .origin
+                    .clone()
+                    .unwrap_or_else(|| self.names.element(T::NS, T::NAME));
+                entry.value.apply(&mut element, self.names);
+                if let Some((source, slots, key)) = source
+                    .zip(source_slots.as_ref())
+                    .zip(entry.restored_key())
+                    .map(|((source, slots), key)| (source.children(), slots, key))
+                {
+                    let children = self.parent.children_mut();
+                    let min = retained.peek().map_or(0, |slot| slot + 1);
+                    index =
+                        restored_position(source, slots, key, children, min, index, from_end == 0);
+                    insert(
+                        children,
+                        index,
+                        xml::indent_before(source, slots[key]).as_ref(),
+                        element,
+                    );
+                } else {
+                    let after = insert(self.parent.children_mut(), index, indent.as_ref(), element);
+                    xml::format_new(self.parent, after - 1);
+                }
+            }
+        }
+    }
+
     /// Write the children of kind `T`. A new one with no hosted position
     /// goes after the last child of a kind in `after` (ADR 0033 item 6).
     pub(crate) fn list_after<T: Modeled>(&mut self, entries: &[Entry<T>], after: &[(Ns, &str)]) {
@@ -807,6 +917,52 @@ fn insertion_point(
         Some(last) => (last + 1, xml::indent_before(children, last)),
         None => (children.len(), None),
     }
+}
+
+/// Put a restored episode beside the same channel node as in the source.
+fn restored_position(
+    source: &[Node],
+    slots: &[usize],
+    key: usize,
+    children: &[Node],
+    min: usize,
+    next: usize,
+    last: bool,
+) -> usize {
+    let slot = slots[key];
+    let after = slots.get(key + 1).copied().unwrap_or(source.len());
+    let trailing_gap = last && after == source.len();
+    let before = key.checked_sub(1).map_or(0, |key| slots[key] + 1);
+    let is_space = |at| xml::indent_before(source, at + 1).is_some();
+    let current_position = |at: usize| {
+        let node = &source[at];
+        let occurrence = source[..at].iter().filter(|other| *other == node).count();
+        children
+            .iter()
+            .enumerate()
+            .filter(|(_, other)| *other == node)
+            .nth(occurrence)
+            .map(|(index, _)| index)
+    };
+    if let Some(at) = (slot + 1..after)
+        .filter(|&at| !is_space(at))
+        .find_map(current_position)
+    {
+        let start = at - usize::from(xml::indent_before(children, at).is_some());
+        if start >= min && (start <= next || trailing_gap) {
+            return start;
+        }
+    }
+    if let Some(at) = (before..slot)
+        .rev()
+        .filter(|&at| !is_space(at))
+        .find_map(current_position)
+        && at >= min
+        && (at < next || trailing_gap)
+    {
+        return at + 1;
+    }
+    next
 }
 
 /// The point after the last child of one of the kinds in `anchors`, or none

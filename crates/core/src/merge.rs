@@ -2,7 +2,7 @@
 //!
 //! The merge compares three models: the base of the draft, the draft and the
 //! hosted file. It works on the serialized model, so that each field has one
-//! rule. A track is matched by its GUID, and each of its fields merges alone.
+//! rule. Tracks match by GUID. Episodes can also match by address or by fields.
 //! Each other list is one value.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,6 +56,8 @@ pub struct Merged {
     pub plan: MergePlan,
     /// The merged model. A conflict with no choice keeps the hosted value.
     pub model: Value,
+    /// The source index in the draft for each output episode that has no hosted source.
+    pub(crate) mine_origins: BTreeMap<usize, usize>,
 }
 
 fn stripped(value: &Value) -> Value {
@@ -90,12 +92,59 @@ fn from_mine(mine: &Value, hosted: Option<&Value>) -> Value {
     )
 }
 
+// Keep the hosted episode sequence and add the episodes from the draft.
+fn episode_order(mine: Vec<String>, hosted: Vec<String>) -> Vec<String> {
+    let hosted_guids: BTreeSet<_> = hosted.iter().collect();
+    let mut before = BTreeMap::<_, Vec<_>>::new();
+    let mut first = Vec::new();
+    let mut seen_hosted = false;
+    let mut extras = Vec::new();
+    for guid in &mine {
+        if hosted_guids.contains(guid) {
+            if seen_hosted {
+                before.insert(guid, std::mem::take(&mut extras));
+            } else {
+                first.append(&mut extras);
+            }
+            seen_hosted = true;
+        } else {
+            extras.push(guid.clone());
+        }
+    }
+    if !seen_hosted {
+        return mine.into_iter().chain(hosted).collect();
+    }
+    for guid in &hosted {
+        first.extend(before.remove(guid).into_iter().flatten());
+        first.push(guid.clone());
+    }
+    first.extend(extras);
+    first
+}
+
 struct Merger<'c> {
     choices: &'c BTreeMap<String, Side>,
     plan: MergePlan,
+    mine_origins: BTreeMap<usize, usize>,
 }
 
 impl Merger<'_> {
+    fn take_mine(&mut self, base: Option<&Value>, field: MergeField) -> bool {
+        if field.mine == field.hosted {
+            false
+        } else if field.mine.as_ref() == base {
+            self.plan.incoming.push(field);
+            false
+        } else if field.hosted.as_ref() == base {
+            self.plan.kept.push(field);
+            true
+        } else {
+            let side = self.choices.get(&field.id).copied();
+            self.plan.conflicts.push(field);
+            side == Some(Side::Mine)
+        }
+    }
+
     /// Merge the fields of one object. `prefix` starts the ID of a field.
     fn fields(
         &mut self,
@@ -127,18 +176,7 @@ impl Merger<'_> {
                 mine: m.clone(),
                 hosted: h.clone(),
             };
-            let take_mine = if m == b {
-                self.plan.incoming.push(field);
-                false
-            } else if h == b {
-                self.plan.kept.push(field);
-                true
-            } else {
-                let side = self.choices.get(&field.id).copied();
-                self.plan.conflicts.push(field);
-                side == Some(Side::Mine)
-            };
-            if take_mine {
+            if self.take_mine(b.as_ref(), field) {
                 match mine.get(key) {
                     Some(value) => {
                         out.insert(key.clone(), from_mine(value, hosted.get(key)));
@@ -171,69 +209,236 @@ impl Merger<'_> {
             mine: m.clone(),
             hosted: h.clone(),
         };
-        let take_mine = if m == h {
-            false
-        } else if m == b {
-            self.plan.incoming.push(field);
-            false
-        } else if h == b {
-            self.plan.kept.push(field);
-            true
+        if self.take_mine(b.as_ref(), field) {
+            m
         } else {
-            let side = self.choices.get(&field.id).copied();
-            self.plan.conflicts.push(field);
-            side == Some(Side::Mine)
-        };
-        if take_mine { m } else { hosted.cloned() }
+            hosted.cloned()
+        }
     }
 
-    fn tracks(&mut self, base: &[Value], mine: &[Value], hosted: &[Value]) -> Vec<Value> {
-        let guid_of = |v: &Value| v["guid"].as_str().unwrap_or_default().to_owned();
-        let find = |list: &'_ [Value], guid: &str| {
-            list.iter().position(|v| v["guid"].as_str() == Some(guid))
+    fn episode_fields(
+        &mut self,
+        [base, mine, hosted]: [&Map<String, Value>; 3],
+        prefix: &str,
+        title: Option<&str>,
+    ) -> Map<String, Value> {
+        let name_only = |item: &Map<String, Value>| {
+            let mut item = item.clone();
+            let name = item
+                .get("season")
+                .and_then(|season| season.get("name"))
+                .filter(|name| !name.is_null());
+            item.insert(
+                "season".into(),
+                name.map_or(Value::Null, |name| serde_json::json!({ "name": name })),
+            );
+            item
         };
-        let guids = |list: &[Value]| list.iter().map(guid_of).collect::<Vec<_>>();
+        let mut out = self.fields(
+            &name_only(base),
+            &name_only(mine),
+            &name_only(hosted),
+            prefix,
+            title,
+            &["episode", "itunes_episode", "itunes_season"],
+        );
+        let pair =
+            |item: &Map<String, Value>| [plain(item, "episode"), plain(item, "itunes_episode")];
+        let [podcast, itunes] = self.merge_number(
+            "episode_number_edit",
+            [base, mine, hosted].map(pair),
+            prefix,
+            title,
+        );
+        out.insert("episode".into(), podcast.unwrap_or(Value::Null));
+        out.insert("itunes_episode".into(), itunes.unwrap_or(Value::Null));
+
+        let season_pair = |item: &Map<String, Value>| {
+            [
+                item.get("season")
+                    .and_then(|season| season.get("value"))
+                    .filter(|value| !value.is_null())
+                    .cloned(),
+                plain(item, "itunes_season"),
+            ]
+        };
+        let [podcast, itunes] = self.merge_number(
+            "season_number_edit",
+            [base, mine, hosted].map(season_pair),
+            prefix,
+            title,
+        );
+        let name = out["season"].get("name").cloned();
+        let season = if podcast.is_some() || name.is_some() {
+            serde_json::json!({ "value": podcast.unwrap_or_else(|| Value::String(String::new())), "name": name })
+        } else {
+            Value::Null
+        };
+        out.insert("season".into(), season);
+        out.insert("itunes_season".into(), itunes.unwrap_or(Value::Null));
+        out
+    }
+
+    fn merge_number(
+        &mut self,
+        key: &str,
+        [base, mine, hosted]: [[Option<Value>; 2]; 3],
+        prefix: &str,
+        title: Option<&str>,
+    ) -> [Option<Value>; 2] {
+        if mine == hosted {
+            return hosted;
+        }
+        let number = |pair: &[Option<Value>; 2]| {
+            let index = usize::from(pair[0] == base[0] && pair[1] != base[1]);
+            pair[index]
+                .as_ref()
+                .filter(|value| value.as_str() != Some(""))
+                .or_else(|| {
+                    pair[1 - index]
+                        .as_ref()
+                        .filter(|value| value.as_str() != Some(""))
+                })
+                .cloned()
+        };
+        let mine_number = number(&mine);
+        let hosted_number = number(&hosted);
+        let field = MergeField {
+            id: format!("{prefix}{key}"),
+            track: title.map(str::to_owned),
+            key: key.to_owned(),
+            mine: mine_number.clone(),
+            hosted: hosted_number.clone(),
+        };
+        let take_mine = self.take_mine(number(&base).as_ref(), field);
+        let value = if take_mine {
+            mine_number
+        } else {
+            hosted_number
+        };
+        let [base_elements, mine_elements, hosted_elements] =
+            [base, mine, hosted].map(|pair| pair.map(|value| value.is_some()));
+        let elements =
+            if mine_elements != base_elements && (hosted_elements == base_elements || take_mine) {
+                mine_elements
+            } else {
+                hosted_elements
+            };
+        elements.map(|exists| value.clone().filter(|_| exists))
+    }
+
+    fn tracks(
+        &mut self,
+        [base, mine, hosted]: [&[Value]; 3],
+        [base_ids, mine_ids, hosted_ids]: [Vec<String>; 3],
+        podcast: bool,
+    ) -> Vec<Value> {
+        let find = |list: &[String], id: &str| list.iter().position(|candidate| candidate == id);
         // The sequence of the draft, when the user changed it. Else the
         // sequence of the hosted file. The tracks of the other side follow.
-        let mut order = if guids(mine) == guids(base) {
-            guids(hosted)
+        let mut order = if podcast {
+            episode_order(mine_ids.clone(), hosted_ids.clone())
+        } else if mine_ids == base_ids {
+            hosted_ids.clone()
         } else {
-            guids(mine)
+            mine_ids.clone()
         };
-        for guid in guids(hosted).into_iter().chain(guids(mine)) {
-            if !order.contains(&guid) {
-                order.push(guid);
-            }
-        }
-        for guid in guids(base) {
-            if !order.contains(&guid) {
-                order.push(guid);
+        for guid in hosted_ids.iter().chain(&mine_ids).chain(&base_ids) {
+            if !order.contains(guid) {
+                order.push(guid.clone());
             }
         }
         let mut out = Vec::new();
         for guid in order {
-            let b = find(base, &guid).map(|i| &base[i]);
-            let m = find(mine, &guid).map(|i| &mine[i]);
-            let h = find(hosted, &guid).map(|i| &hosted[i]);
+            let mine_index = find(&mine_ids, &guid);
+            let b = find(&base_ids, &guid).map(|i| &base[i]);
+            let m = mine_index.map(|i| &mine[i]);
+            let h = find(&hosted_ids, &guid).map(|i| &hosted[i]);
             let entry = match (b, m, h) {
                 (Some(Value::Object(b)), Some(Value::Object(m)), Some(Value::Object(h))) => {
                     let title = h.get("title").and_then(Value::as_str).map(str::to_owned);
                     let prefix = format!("items/{guid}/");
-                    Some(Value::Object(self.fields(
-                        b,
-                        m,
-                        h,
-                        &prefix,
-                        title.as_deref(),
-                        &[],
-                    )))
+                    Some(Value::Object(if podcast {
+                        self.episode_fields([b, m, h], &prefix, title.as_deref())
+                    } else {
+                        self.fields(b, m, h, &prefix, title.as_deref(), &[])
+                    }))
                 }
                 _ => self.whole_track(&guid, b, m, h),
             };
+            if podcast
+                && let Some(index) = mine_index
+                && entry
+                    .as_ref()
+                    .is_some_and(|value| value.get("key").is_none())
+            {
+                self.mine_origins.insert(out.len(), index);
+            }
             out.extend(entry);
         }
         out
     }
+}
+
+/// Use a separate merge ID when the items do not have a unique GUID.
+fn episode_merge_ids([base, mine, hosted]: [&[Value]; 3]) -> Option<[Vec<String>; 3]> {
+    use crate::feed::episode::{guid, match_episodes};
+
+    let maps = [base, mine, hosted]
+        .map(|list| list.iter().filter_map(Value::as_object).collect::<Vec<_>>());
+    let [base, mine, hosted] = &maps;
+    let guids: BTreeSet<_> = maps
+        .iter()
+        .flatten()
+        .filter_map(|item| guid(item))
+        .collect();
+    let mut prefix = "episode/".to_owned();
+    while guids.iter().any(|guid| guid.starts_with(&prefix)) {
+        prefix.push('/');
+    }
+    let base_matches = [match_episodes(base, mine), match_episodes(base, hosted)];
+    let ambiguous = |items: &[&Map<String, Value>], matches: &[Option<usize>]| {
+        let used: BTreeSet<_> = matches.iter().flatten().copied().collect();
+        items.iter().zip(matches).any(|(item, matched)| {
+            matched.is_none()
+                && base
+                    .iter()
+                    .enumerate()
+                    .any(|(index, source)| !used.contains(&index) && guid(source) == guid(item))
+        })
+    };
+    if ambiguous(mine, &base_matches[0]) || ambiguous(hosted, &base_matches[1]) {
+        return None;
+    }
+
+    let base_ids: Vec<_> = base
+        .iter()
+        .enumerate()
+        .map(|(index, item)| {
+            let unique = guid(item)
+                .filter(|id| base.iter().filter(|other| guid(other) == Some(id)).count() == 1);
+            unique.map_or_else(|| format!("{prefix}base/{index}"), str::to_owned)
+        })
+        .collect();
+    let mut side_ids = [Vec::new(), Vec::new()];
+    for (side, items) in [mine, hosted].into_iter().enumerate() {
+        for (index, (item, matched)) in items.iter().zip(&base_matches[side]).enumerate() {
+            let id = if let Some(base) = matched {
+                base_ids[*base].clone()
+            } else {
+                let unique = guid(item).filter(|id| {
+                    !base_ids.iter().any(|base| base == id)
+                        && [mine, hosted].iter().all(|list| {
+                            list.iter().filter(|other| guid(other) == Some(id)).count() <= 1
+                        })
+                });
+                unique.map_or_else(|| format!("{prefix}{side}/{index}"), str::to_owned)
+            };
+            side_ids[side].push(id);
+        }
+    }
+    let [mine, hosted] = side_ids;
+    Some([base_ids, mine, hosted])
 }
 
 /// True when each track of the list has a GUID, with no second use of it.
@@ -262,28 +467,65 @@ pub fn merge(
     let (b, m, h) = (object(base)?, object(mine)?, object(hosted)?);
     let list = |map: &Map<String, Value>| map["items"].as_array().cloned().unwrap_or_default();
     let (bi, mi, hi) = (list(&b), list(&m), list(&h));
-    let by_track = has_track_identity(&bi) && has_track_identity(&mi) && has_track_identity(&hi);
+    let lists = [bi.as_slice(), mi.as_slice(), hi.as_slice()];
+    let podcast = crate::medium_problem::is_podcast(hosted.medium.as_deref());
+    let ids = if podcast {
+        episode_merge_ids(lists)
+    } else if lists.into_iter().all(has_track_identity) {
+        Some(lists.map(|list| {
+            list.iter()
+                .map(|value| value["guid"].as_str().unwrap_or_default().to_owned())
+                .collect()
+        }))
+    } else {
+        None
+    };
     let mut merger = Merger {
         choices,
         plan: MergePlan::default(),
+        mine_origins: BTreeMap::new(),
     };
     // Studio sets the build date at each write (ADR 0127). The next diff
     // sets the generator (ADR 0265 item 13).
-    let skip: &[&str] = if by_track {
+    let skip: &[&str] = if podcast || ids.is_some() {
         &["last_build_date", "generator", "items"]
     } else {
         &["last_build_date", "generator"]
     };
     let mut model = merger.fields(&b, &m, &h, "", None, skip);
-    if by_track {
+    if let Some(ids) = ids {
         model.insert(
             "items".to_owned(),
-            Value::Array(merger.tracks(&bi, &mi, &hi)),
+            Value::Array(merger.tracks(lists, ids, podcast)),
         );
+    } else if podcast {
+        let draft_changed = base.items.len() != mine.items.len()
+            || base
+                .items
+                .iter()
+                .zip(&mine.items)
+                .any(|(base, mine)| !base.same_content(mine));
+        if draft_changed {
+            let field = MergeField {
+                id: "items".to_owned(),
+                track: None,
+                key: "items".to_owned(),
+                mine: m.get("items").map(stripped),
+                hosted: h.get("items").map(stripped),
+            };
+            if choices.get(&field.id) == Some(&Side::Mine) {
+                model.insert("items".into(), stripped(&m["items"]));
+                merger
+                    .mine_origins
+                    .extend((0..mi.len()).map(|index| (index, index)));
+            }
+            merger.plan.conflicts.push(field);
+        }
     }
     Ok(Merged {
         plan: merger.plan,
         model: Value::Object(model),
+        mine_origins: merger.mine_origins,
     })
 }
 

@@ -1446,6 +1446,22 @@ fn apply_merge(
     sent.last_build_date.clone_from(&current.last_build_date);
     sent.generator.clone_from(&current.generator);
     sent.adopt(&current).map_err(|e| invalid(e.to_string()))?;
+    if is_podcast(sent.medium.as_deref()) {
+        for entry in &mut sent.items {
+            if let Some(source) = entry.key().and_then(|key| current.items.get(key)) {
+                entry.value.restore_lists(&source.value);
+            }
+        }
+    }
+    if !result.mine_origins.is_empty() {
+        let mine = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+        for (index, source) in result.mine_origins {
+            let entry = &mut sent.items[index];
+            let source = &mine.items[source];
+            entry.restore_origin(source);
+            entry.value.restore_lists(&source.value);
+        }
+    }
     number_tracks(&current, &mut sent);
     apply_op3(&current, &mut sent);
     let hosted = Document::parse_bytes(&file.bytes)?;
@@ -3114,7 +3130,7 @@ fn try_changed_draft(
         });
         live::keep_stream_alternate(before.map(|item| &item.value), &mut entry.value);
     }
-    sort_changed_recipients(&current, &mut feed);
+    sort_changed_recipients(&current, None, &mut feed);
     let hosted = hosted_document(&draft);
     feed.write_hosted(&mut doc, hosted.as_ref())?;
     draft.draft_xml = doc.write().into_bytes();
@@ -3367,7 +3383,12 @@ pub(crate) fn prepare_model_replacement(
     sent.adopt(&current).map_err(|e| invalid(e.to_string()))?;
     let hosted = hosted_document(&draft);
     let hosted_feed = hosted.as_ref().and_then(|doc| Feed::read(doc).ok());
-    check_draft_feed_type(&current, hosted_feed.as_ref(), &sent).map_err(invalid)?;
+    check_draft_feed_type(&current, hosted_feed.as_ref(), &sent)
+        .map_err(|message| PipelineError::new(PipelineErrorKind::InvalidModel, message))?;
+    if is_podcast(current.medium.as_deref()) {
+        prepare_episodes(&current, hosted_feed.as_ref(), &mut sent)?;
+    }
+    apply_op3(&current, &mut sent);
     keep_identity(&current, &mut sent).map_err(invalid)?;
     for entry in &mut sent.live_items {
         let before = entry.key().and_then(|key| {
@@ -3383,14 +3404,13 @@ pub(crate) fn prepare_model_replacement(
     keep_track_numbers(&current, &mut sent);
     number_tracks(&current, &mut sent);
     keep_cover_form(&current, &mut sent);
-    sort_changed_recipients(&current, &mut sent);
-    keep_explicit_form(&current, &mut sent);
-    apply_op3(&current, &mut sent);
-    apply_pub_date_time(&current, &mut sent).map_err(invalid)?;
+    sort_changed_recipients(&current, hosted_feed.as_ref(), &mut sent);
+    keep_explicit_form(&current, hosted_feed.as_ref(), &mut sent);
+    apply_pub_date_time(&current, hosted_feed.as_ref(), &mut sent).map_err(invalid)?;
     apply_new_item_dates(&current, &mut sent);
-    apply_duration_seconds(&current, &mut sent);
-    keep_key_form(&current, &mut sent);
-    apply_role_group(&current, &mut sent);
+    apply_duration_seconds(&current, hosted_feed.as_ref(), &mut sent);
+    keep_key_form(&current, hosted_feed.as_ref(), &mut sent);
+    apply_role_group(&current, hosted_feed.as_ref(), &mut sent);
     sent.write_hosted(&mut doc, hosted.as_ref())?;
     draft.draft_xml = doc.write().into_bytes();
     let draft = dated_like_base(draft, &before_xml)?;
@@ -3411,9 +3431,22 @@ fn apply_op3(current: &Feed, sent: &mut Feed) {
     let guid = current.podcast_guid.as_deref().unwrap_or_default();
     let address = |entry: &Entry<Item>| entry.value.enclosure.as_ref()?.url.clone();
     let prefixed: HashSet<String> = current.items.iter().filter_map(address).collect();
-    let earlier_addresses =
-        sent.items.iter().filter_map(address).any(|url| {
-            !prefixed.contains(&url) && prefixed.contains(op3_prefix(&url, guid).as_str())
+    let earlier_addresses = sent
+        .items
+        .iter()
+        .filter(|entry| entry.key().is_some())
+        .filter_map(address)
+        .any(|url| !prefixed.contains(&url) && prefixed.contains(op3_prefix(&url, guid).as_str()));
+    // An item from Undo can make the switch show off. A new item has no generated GUID at this step.
+    let restored_addresses = !sent.op3
+        && sent.items.iter().any(|entry| {
+            entry.key().is_none()
+                && (entry.has_origin() || entry.guid.is_some())
+                && entry
+                    .enclosure
+                    .as_ref()
+                    .and_then(|e| e.url.as_deref())
+                    .is_none_or(|url| !crate::media::has_op3_prefix(url))
         });
     for entry in &mut sent.items {
         let Some(url) = entry.value.enclosure.as_mut().and_then(|e| e.url.as_mut()) else {
@@ -3423,25 +3456,37 @@ fn apply_op3(current: &Feed, sent: &mut Feed) {
             if !url.is_empty() && !inventory::is_placeholder_address(url) {
                 *url = op3_prefix(url, guid);
             }
-        } else if current.op3 && !earlier_addresses {
+        } else if current.op3 && !earlier_addresses && !restored_addresses {
             *url = plain_address(url).into_owned();
         }
     }
 }
 
+/// Find the source item for an edit or a restoration.
+fn source_item<'a>(
+    entry: &Entry<Item>,
+    current: &'a Feed,
+    hosted: Option<&'a Feed>,
+) -> Option<&'a Item> {
+    entry
+        .key()
+        .and_then(|key| current.items.get(key))
+        .or_else(|| hosted?.items.get(entry.restored_key()?))
+        .map(|entry| &entry.value)
+}
+
 /// Write `pubDate` for each item and live item (ADR 0371 items 60 and 61).
 /// An equal time keeps the draft text. Use RFC 2822 if the sent text gives a different time.
 /// A null time permits unreadable text.
-fn apply_pub_date_time(current: &Feed, sent: &mut Feed) -> Result<(), String> {
+fn apply_pub_date_time(
+    current: &Feed,
+    hosted: Option<&Feed>,
+    sent: &mut Feed,
+) -> Result<(), String> {
     let items = sent
         .items
         .iter_mut()
-        .map(|e| {
-            (
-                e.key().and_then(|k| current.items.get(k)).map(|c| &c.value),
-                &mut e.value,
-            )
-        })
+        .map(|entry| (source_item(entry, current, hosted), &mut entry.value))
         .chain(sent.live_items.iter_mut().map(|e| {
             (
                 e.key()
@@ -3474,18 +3519,19 @@ fn apply_pub_date_time(current: &Feed, sent: &mut Feed) -> Result<(), String> {
     Ok(())
 }
 
-/// Give each new item with no date a date (ADR 0304 items 1 to 3). An item
-/// with no key is new. The first new item gets the time of the save, and each
-/// next new item is one second older, so no date is in the future.
+/// Give new items a date when the user supplied none.
 fn apply_new_item_dates(current: &Feed, sent: &mut Feed) {
-    let new_items: Vec<_> = sent
+    let is_new = |entry: &Entry<Item>| entry.key().is_none() && !entry.has_origin();
+    let oldest_first = is_podcast(current.medium.as_deref())
+        && sent.items.first().is_some_and(|entry| !is_new(entry));
+    let mut new_items: Vec<_> = sent
         .items
         .iter_mut()
-        .filter(|entry| {
-            entry.key().and_then(|key| current.items.get(key)).is_none()
-                && entry.value.pub_date.is_none()
-        })
+        .filter(|entry| is_new(entry) && entry.pub_date.is_none())
         .collect();
+    if oldest_first {
+        new_items.reverse();
+    }
     let Some(now) = i64::try_from(unix_now()).ok() else {
         return;
     };
@@ -3600,16 +3646,11 @@ fn date_item<'a>(feed: &'a mut Feed, field: &str) -> Option<&'a mut Item> {
 /// Write `itunes:duration` for each item and live item (ADR 0371 items 12 and 13).
 /// An equal value keeps the draft text. Use `HH:MM:SS` if the sent text gives a different value.
 /// A null value permits unreadable text.
-fn apply_duration_seconds(current: &Feed, sent: &mut Feed) {
+fn apply_duration_seconds(current: &Feed, hosted: Option<&Feed>, sent: &mut Feed) {
     let items = sent
         .items
         .iter_mut()
-        .map(|e| {
-            (
-                e.key().and_then(|k| current.items.get(k)).map(|c| &c.value),
-                &mut e.value,
-            )
-        })
+        .map(|entry| (source_item(entry, current, hosted), &mut entry.value))
         .chain(sent.live_items.iter_mut().map(|e| {
             (
                 e.key()
@@ -3638,22 +3679,17 @@ fn apply_duration_seconds(current: &Feed, sent: &mut Feed) {
 /// each fee after the others (ADR 0144 item 5). A block that the save does not
 /// change keeps its sequence, because the writer changes only what the user
 /// changed (ADR 0012).
-fn sort_changed_recipients(current: &Feed, sent: &mut Feed) {
+fn sort_changed_recipients(current: &Feed, hosted: Option<&Feed>, sent: &mut Feed) {
     sort_changed_blocks(&current.values, &mut sent.values);
     for item in &mut sent.items {
-        let old = match item.key() {
-            Some(key) => current.items.get(key),
-            None => item
-                .guid
-                .as_deref()
-                .filter(|guid| !guid.is_empty())
-                .and_then(|guid| {
-                    current
-                        .items
-                        .iter()
-                        .find(|old| old.guid.as_deref() == Some(guid))
-                }),
-        };
+        let old = source_item(item, current, hosted).or_else(|| {
+            let guid = item.guid.as_deref().filter(|guid| !guid.is_empty())?;
+            current
+                .items
+                .iter()
+                .find(|old| old.guid.as_deref() == Some(guid))
+                .map(|entry| &entry.value)
+        });
         sort_changed_blocks(
             old.map_or(&[], |old| old.values.as_slice()),
             &mut item.value.values,
@@ -3744,10 +3780,10 @@ fn keep_cover_form(current: &Feed, sent: &mut Feed) {
 /// case, after a trim. A capital first letter of the draft value stays a
 /// capital letter. In each other case the sent value stays. A new item has
 /// no draft item, so it keeps its sent value.
-fn keep_explicit_form(current: &Feed, sent: &mut Feed) {
+fn keep_explicit_form(current: &Feed, hosted: Option<&Feed>, sent: &mut Feed) {
     keep_form(current.explicit.as_deref(), &mut sent.explicit);
     for entry in &mut sent.items {
-        let before = entry.key().and_then(|k| current.items.get(k));
+        let before = source_item(entry, current, hosted);
         keep_form(
             before.and_then(|c| c.explicit.as_deref()),
             &mut entry.value.explicit,
@@ -3784,7 +3820,7 @@ fn keep_form(draft: Option<&str>, sent: &mut Option<String>) {
 /// change. A new entry has no draft value. For each other value,
 /// [`npub_text`] gives the new value. When it gives `None`, the value stays
 /// as the user typed it, and `Feed::bad_keys` lists it.
-fn keep_key_form(current: &Feed, sent: &mut Feed) {
+fn keep_key_form(current: &Feed, hosted: Option<&Feed>, sent: &mut Feed) {
     fn form(before: Option<&str>, value: &mut String) {
         if before == Some(value.as_str()) {
             return;
@@ -3816,7 +3852,7 @@ fn keep_key_form(current: &Feed, sent: &mut Feed) {
         form(old, &mut entry.value.value);
     }
     for entry in &mut sent.items {
-        let before = entry.key().and_then(|k| current.items.get(k));
+        let before = source_item(entry, current, hosted);
         persons(
             before.map(|i| i.persons.as_slice()),
             &mut entry.value.persons,
@@ -3841,7 +3877,7 @@ fn keep_key_form(current: &Feed, sent: &mut Feed) {
 /// (ADR 0112 item 5). A credit that does not change keeps
 /// its bytes. The step applies to the channel, to each item and to each
 /// live item.
-fn apply_role_group(current: &Feed, sent: &mut Feed) {
+fn apply_role_group(current: &Feed, hosted: Option<&Feed>, sent: &mut Feed) {
     fn persons(before: Option<&[Entry<Person>]>, sent: &mut [Entry<Person>]) {
         for entry in sent {
             let old = entry
@@ -3870,7 +3906,7 @@ fn apply_role_group(current: &Feed, sent: &mut Feed) {
     }
     persons(Some(&current.persons), &mut sent.persons);
     for entry in &mut sent.items {
-        let before = entry.key().and_then(|k| current.items.get(k));
+        let before = source_item(entry, current, hosted);
         persons(
             before.map(|i| i.persons.as_slice()),
             &mut entry.value.persons,
@@ -3898,15 +3934,17 @@ fn same_item_sequence(current: &Feed, sent: &Feed) -> bool {
 ///
 /// A playlist can get back a duplicate track of the hosted feed, because
 /// Undo restores a removed entry (ADR 0375 item 5).
-fn check_draft_feed_type(current: &Feed, hosted: Option<&Feed>, sent: &Feed) -> Result<(), String> {
+fn check_draft_feed_type(
+    current: &Feed,
+    hosted: Option<&Feed>,
+    sent: &Feed,
+) -> Result<(), Message> {
     if is_podcast(current.medium.as_deref()) {
-        if !same_item_sequence(current, sent) {
-            return Err(
-                "You cannot add, remove, or change the sequence of podcast episodes.".to_owned(),
-            );
+        if !sent.items.iter().filter_map(Entry::key).is_sorted() {
+            return Err(text::message("error-episode-sequence", &[]));
         }
         if sent.publisher != current.publisher {
-            return Err("You cannot change the publisher link of a podcast.".to_owned());
+            return Err("You cannot change the publisher link of a podcast.".into());
         }
     }
     if current
@@ -3915,10 +3953,10 @@ fn check_draft_feed_type(current: &Feed, hosted: Option<&Feed>, sent: &Feed) -> 
         .is_some_and(|medium| medium.eq_ignore_ascii_case("musicL"))
     {
         if sent.items.iter().any(|entry| entry.key().is_none()) {
-            return Err("You cannot add an item to a playlist.".to_owned());
+            return Err("You cannot add an item to a playlist.".into());
         }
         if sent.live_items.iter().any(|entry| entry.key().is_none()) {
-            return Err("You cannot add a liveItem to a playlist.".to_owned());
+            return Err("You cannot add a liveItem to a playlist.".into());
         }
         let current_counts = playlist_track_counts(&current.remote_items);
         let hosted_counts = hosted
@@ -3931,8 +3969,205 @@ fn check_draft_feed_type(current: &Feed, hosted: Option<&Feed>, sent: &Feed) -> 
                 .fold(1, usize::max);
             if count > present {
                 return Err(
-                    "A playlist cannot add a track with the same feedGuid and itemGuid.".to_owned(),
+                    "A playlist cannot add a track with the same feedGuid and itemGuid.".into(),
                 );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Restore source elements and apply edits to episode fields.
+fn prepare_episodes(
+    current: &Feed,
+    hosted: Option<&Feed>,
+    sent: &mut Feed,
+) -> Result<(), PipelineError> {
+    use crate::feed::episode::match_episodes;
+
+    fn maps(items: &[serde_json::Value]) -> Vec<&serde_json::Map<String, serde_json::Value>> {
+        items
+            .iter()
+            .filter_map(serde_json::Value::as_object)
+            .collect()
+    }
+
+    let source = hosted.map_or(&[][..], |feed| feed.items.as_slice());
+    let values = |items: &[Entry<Item>]| {
+        items
+            .iter()
+            .map(|item| serde_json::to_value(item).expect("an episode serializes"))
+            .collect::<Vec<_>>()
+    };
+    let source_values = values(source);
+    let source_maps = maps(&source_values);
+    let current_matches = match_episodes(&source_maps, &maps(&values(&current.items)));
+    let sent_matches = if sent.items.iter().any(|item| item.key().is_none()) {
+        match_episodes(&source_maps, &maps(&values(&sent.items)))
+    } else {
+        vec![None; sent.items.len()]
+    };
+    let used: HashSet<_> = current_matches.iter().flatten().copied().collect();
+    let current_guids: HashSet<_> = current
+        .items
+        .iter()
+        .filter_map(|item| item.guid.as_deref())
+        .collect();
+    let mut source_order = Vec::new();
+    let mut restored = false;
+    for (entry, found) in sent.items.iter_mut().zip(sent_matches) {
+        if let Some(key) = entry.key() {
+            let base = current_matches[key].map(|index| &source[index]);
+            source_order.extend(current_matches[key]);
+            apply_episode_fields(entry, Some(&current.items[key]), base)?;
+        } else if let Some(index) = found.filter(|index| !used.contains(index)) {
+            let base = &source[index];
+            source_order.push(index);
+            restored = true;
+            entry.restore_episode(base);
+            entry.value.restore_lists(&base.value);
+            apply_episode_fields(entry, Some(base), Some(base))?;
+        } else {
+            if entry
+                .guid
+                .as_deref()
+                .is_some_and(|guid| current_guids.contains(guid))
+            {
+                return Err(PipelineError::new(
+                    PipelineErrorKind::InvalidModel,
+                    text::message("error-episode-identity", &[]),
+                ));
+            }
+            apply_episode_fields(entry, None, None)?;
+        }
+    }
+    if restored && !source_order.into_iter().is_sorted() {
+        return Err(PipelineError::new(
+            PipelineErrorKind::InvalidModel,
+            text::message("error-episode-sequence", &[]),
+        ));
+    }
+    Ok(())
+}
+
+/// Apply the same two-element rule to an episode number and a season number.
+fn episode_number(
+    edit: Option<&str>,
+    sent: [Option<&str>; 2],
+    before: [Option<&str>; 2],
+    base: Option<[Option<&str>; 2]>,
+    error: fn() -> Message,
+) -> Result<Option<[Option<String>; 2]>, PipelineError> {
+    if edit.is_none() && (sent == before || base == Some(sent)) {
+        return Ok(None);
+    }
+    let changed = edit.or_else(|| {
+        if sent[0] == before[0] {
+            sent[1]
+        } else {
+            sent[0]
+        }
+    });
+    let number = changed.map(str::trim).filter(|value| !value.is_empty());
+    if number.is_some_and(|value| {
+        !value.bytes().all(|byte| byte.is_ascii_digit()) || !value.bytes().any(|byte| byte != b'0')
+    }) {
+        return Err(PipelineError::new(PipelineErrorKind::InvalidModel, error()));
+    }
+    Ok(Some(before.map(|value| {
+        number
+            .filter(|_| value.is_some() || before == [None, None])
+            .map(str::to_owned)
+    })))
+}
+
+fn episode_numbers(item: &Item) -> [Option<&str>; 2] {
+    [item.episode.as_deref(), item.itunes_episode.as_deref()]
+}
+
+fn season_numbers(item: &Item) -> [Option<&str>; 2] {
+    [
+        item.season.as_ref().map(|season| season.value.as_str()),
+        item.itunes_season.as_deref(),
+    ]
+}
+
+fn apply_episode_fields(
+    item: &mut Item,
+    before: Option<&Entry<Item>>,
+    base: Option<&Entry<Item>>,
+) -> Result<(), PipelineError> {
+    let episode_edit = item.episode_number_edit.take();
+    if let Some([episode, itunes_episode]) = episode_number(
+        episode_edit.as_deref(),
+        episode_numbers(item),
+        before.map_or([None, None], |entry| episode_numbers(entry)),
+        base.map(|entry| episode_numbers(entry)),
+        || text::message("error-episode-number", &[]),
+    )? {
+        item.episode = episode;
+        item.itunes_episode = itunes_episode;
+    }
+    let season_edit = item.season_number_edit.take();
+    let mut old_season = before.map_or([None, None], |entry| season_numbers(entry));
+    let mut base_season = base.map(|entry| season_numbers(entry));
+    let mut sent_season = season_numbers(item);
+    let name = item.season.as_ref().and_then(|season| season.name.clone());
+    if old_season[0].is_none() && sent_season[0] == Some("") {
+        sent_season[0] = None;
+    }
+    // Undo of a name can remove the element that copied the iTunes number.
+    if season_edit.is_none()
+        && item.season.is_none()
+        && old_season[1].is_some()
+        && old_season[0] == old_season[1]
+        && before.is_some_and(|entry| entry.season.as_ref().is_some_and(|s| s.name.is_some()))
+    {
+        old_season[0] = None;
+    }
+    if name.is_some()
+        && let Some([None, Some(number)]) = base_season
+        && sent_season == [Some(number), Some(number)]
+    {
+        base_season = Some(sent_season);
+    }
+    if let Some([podcast, itunes]) = episode_number(
+        season_edit.as_deref(),
+        sent_season,
+        old_season,
+        base_season,
+        || text::message("error-season-number", &[]),
+    )? {
+        item.season = if podcast.is_some() || name.is_some() {
+            Some(crate::feed::Season {
+                value: podcast.unwrap_or_default(),
+                name,
+            })
+        } else {
+            None
+        };
+        item.itunes_season = itunes;
+    }
+    if old_season[0].is_none()
+        && let (Some(season), Some(number)) = (&mut item.season, &item.itunes_season)
+        && season.name.is_some()
+        && season.value.is_empty()
+    {
+        season.value.clone_from(number);
+    }
+    let old_type = before.and_then(|entry| entry.itunes_episode_type.as_deref());
+    let new_type = item.itunes_episode_type.as_deref();
+    if new_type != old_type
+        && base.is_none_or(|entry| new_type != entry.itunes_episode_type.as_deref())
+    {
+        match new_type {
+            Some("full") if old_type.is_none() => item.itunes_episode_type = None,
+            None | Some("full" | "trailer" | "bonus") => {}
+            Some(_) => {
+                return Err(PipelineError::new(
+                    PipelineErrorKind::InvalidModel,
+                    text::message("error-episode-type", &[]),
+                ));
             }
         }
     }
@@ -3959,15 +4194,28 @@ fn keep_track_numbers(current: &Feed, sent: &mut Feed) {
     fn keep(source: &Item, item: &mut Item) {
         item.episode.clone_from(&source.episode);
         item.itunes_episode.clone_from(&source.itunes_episode);
+        item.itunes_season.clone_from(&source.itunes_season);
+        item.itunes_episode_type
+            .clone_from(&source.itunes_episode_type);
     }
-    for entry in &mut sent.items {
-        if let Some(source) = entry.key().and_then(|key| current.items.get(key)) {
-            keep(source, &mut entry.value);
+    let clear_new_fields = |item: &mut Item| {
+        item.itunes_season = None;
+        item.itunes_episode_type = None;
+    };
+    if !is_podcast(current.medium.as_deref()) {
+        for entry in &mut sent.items {
+            if let Some(source) = entry.key().and_then(|key| current.items.get(key)) {
+                keep(source, &mut entry.value);
+            } else {
+                clear_new_fields(&mut entry.value);
+            }
         }
     }
     for entry in &mut sent.live_items {
         if let Some(source) = entry.key().and_then(|key| current.live_items.get(key)) {
             keep(&source.item, &mut entry.value.item);
+        } else {
+            clear_new_fields(&mut entry.value.item);
         }
     }
 }
@@ -3976,7 +4224,7 @@ fn keep_track_numbers(current: &Feed, sent: &mut Feed) {
 /// `itunes:episode` when the sent model changes the sequence of the tracks
 /// (ADR 0371 item 17). A `pubDate` does not change.
 fn number_tracks(current: &Feed, sent: &mut Feed) {
-    if same_item_sequence(current, sent) {
+    if is_podcast(current.medium.as_deref()) || same_item_sequence(current, sent) {
         return;
     }
     for (number, item) in (1_usize..).zip(sent.items.iter_mut()) {
@@ -3994,6 +4242,7 @@ fn keep_identity(current: &Feed, sent: &mut Feed) -> Result<(), String> {
     let items = sent
         .items
         .iter_mut()
+        .filter(|entry| entry.key().is_some() || !entry.has_origin())
         .map(|e| {
             (
                 e.key().and_then(|k| current.items.get(k)).map(|c| &c.guid),
@@ -6346,7 +6595,12 @@ fn plan_import_names(
         }
     }
     names.extend(reserved.iter().cloned());
-    let main_name = place.file_name(&imported.file_name, &imported.media_type, &names);
+    let main_name = place.file_name(
+        &imported.file_name,
+        &imported.media_type,
+        &names,
+        is_podcast(row.medium.as_deref()),
+    );
     // Gives none when the answer needs the bytes of a file that does not exist yet.
     let available = |name: &str, source: &Path| -> Result<Option<bool>, PipelineError> {
         if reserved.iter().any(|reserved| reserved == name) {
@@ -9891,7 +10145,7 @@ mod sort_tests {
         let current = feed(&source, "");
         let mut sent = current.clone();
         sent.values[0].value.recipients[0].value.split = Some("2".to_owned());
-        sort_changed_recipients(&current, &mut sent);
+        sort_changed_recipients(&current, None, &mut sent);
         assert_eq!(
             names(&sent.values),
             ["b", "c", "a", "fee"],
@@ -9907,7 +10161,7 @@ mod sort_tests {
         sent.items[0].value.values[0].value.recipients[0]
             .value
             .split = Some("2".to_owned());
-        sort_changed_recipients(&current, &mut sent);
+        sort_changed_recipients(&current, None, &mut sent);
         assert_eq!(names(&sent.values), ["small", "big"], "ADR 0144 item 6");
         assert_eq!(
             names(&sent.items[0].values),
@@ -9936,7 +10190,7 @@ mod sort_tests {
             let mut new_live = current.live_items[1].value.clone();
             new_live.item.guid = Some(String::new());
             sent.live_items.push(Entry::new(new_live));
-            sort_changed_recipients(&current, &mut sent);
+            sort_changed_recipients(&current, None, &mut sent);
             assert_eq!(names(&sent.items[1].values), ["small", "big"]);
             assert_eq!(names(&sent.live_items[1].item.values), ["small", "big"]);
             assert_eq!(names(&sent.items[2].values), ["big", "small"]);

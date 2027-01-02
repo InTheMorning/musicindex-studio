@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mediumKind, isEditable, isRelease, otherFeedText, otherFeeds, podcastSections, podcastEpisodes, episodeNeighbors, trackKeys, trackIndexOf, moveOpenTrack, itemFieldTarget, itemGuidText,
+import { mediumKind, isEditable, isRelease, otherFeedText, otherFeeds, podcastSections, podcastEpisodes, episodeInsertPosition, episodeNeighbors, trackKeys, trackIndexOf, moveOpenTrack, itemFieldTarget, itemGuidText,
   pageTabs, groupDestinations, releasesList, overviewModel, leftPanel, narrowStack, pushView } from '../ui/shell.js';
 import { panelSet, startNotice } from '../ui/outsidecheck.js';
 import { pageSequence, tierError, trackTabs } from '../ui/pages.js';
 import { CONFIRMS, songPaymentCount } from '../ui/confirms.js';
 import { checkRows, findingTarget } from '../ui/feedcheck.js';
-import { badFieldRows, fieldRows, mergeRows } from '../ui/review.js';
+import { badFieldRows, fieldRows, groupLabel, mergeRows } from '../ui/review.js';
+import { restoreGuids } from '../ui/undohistory.js';
 import { withItemDate } from '../ui/datetime.js';
 import { filePickerMatch, filePickerPath, missingFileFinding } from '../ui/fileaddress.js';
 import { fieldKind } from '../ui/picker.js';
@@ -239,10 +240,44 @@ test('A save keeps a later date edit or Undo', () => {
   assert.equal(copy(cleared, unreadable, found, unreadable).items[0].pub_date, null);
 });
 
+test('Undo before the first save restores only dates that the core supplied', () => {
+  const source = shownSource('draft.js').split('export function copyServerFields(')[1].split('// ---- The draft')[0];
+  const copy = new Function('savedExplicit', 'savedLiveValues', 'savedAlternates', 'withCids',
+    `return function copyServerFields(${source}`)(() => ({}), () => [], () => [], (value) => value);
+  const date = { pub_date: '01 Jan 2020 00:00:00 +0000', pub_date_time: '2020-01-01T00:00:00Z' };
+  const item = { _cid: 1, guid: null, pub_date: null, pub_date_time: null };
+  const show = { _cid: 2, item: { ...item, _cid: undefined } };
+  const step = { items: [item], live_items: [show] };
+  const saved = {
+    items: [{ ...item, ...date, guid: 'episode' }],
+    live_items: [{ ...show, item: { ...show.item, ...date, guid: 'show' } }],
+  };
+  const found = new Map([[1, 0], [2, 0]]);
+  for (const userSetDate of [true, false]) {
+    const sent = userSetDate ? {
+      items: [withItemDate(item, date.pub_date_time)],
+      live_items: [{ ...show, item: withItemDate(show.item, date.pub_date_time) }],
+    } : step;
+    const generatedDates = new Map();
+    const server = copy(sent, saved, found, sent, generatedDates);
+    const restored = restoreGuids(step, server, generatedDates);
+    for (const [entry, guid] of [[restored.items[0], 'episode'], [restored.live_items[0].item, 'show']]) {
+      assert.equal(entry.guid, guid);
+      assert.equal(entry.pub_date, userSetDate ? null : date.pub_date);
+      assert.equal(entry.pub_date_time, userSetDate ? null : date.pub_date_time);
+    }
+  }
+});
+
+test('Review headings give only a track its file position', () => {
+  assert.equal(groupLabel({ kind: 'episode', position: 7 }), 'Episode');
+  assert.equal(groupLabel({ kind: 'track', position: 7 }), 'Track 7');
+});
+
 test('Review uses episode words and keeps release words', () => {
   const changes = ['season.name', 'transcripts.0.url'].map((path) => ({ op: 'changed', path, old: 'A', new: 'B' }));
   const [episode, track] = fieldRows(['episode', 'track'].map((kind) => ({ kind, position: 1, changes })));
-  assert.equal(episode.label, 'Episode 1');
+  assert.equal(episode.label, 'Episode');
   assert.deepEqual(episode.rows.map((row) => row.label), ['Season · Name', 'Transcript · Address']);
   assert.equal(track.label, 'Track 1');
   assert.deepEqual(track.rows.map((row) => row.label), ['Disc · Name', 'Transcripts · Address']);
@@ -259,4 +294,24 @@ test('Only a new item says that Studio gives it a GUID', () => {
 test('The confirmation counts song payments from two payment blocks', () => {
   const count = songPaymentCount([{ time_splits: [{}, {}] }, { time_splits: [{}] }]);
   assert.match(CONFIRMS.removeRecipients('episode', count, 'podcast').text, /Studio also removes 3 song payments/);
+});
+
+
+test('A new episode goes at the newest end of the source sequence', () => {
+  const old = { pub_date_time: '2026-10-30T20:00:00Z' };
+  const recent = { pub_date_time: '2026-10-31T20:00:00Z' };
+  const unread = { pub_date: 'Date from the feed' };
+  assert.equal(episodeInsertPosition([unread, recent, old, unread]), 0);
+  assert.equal(episodeInsertPosition([unread, old, recent, unread]), 4);
+  assert.equal(episodeInsertPosition([unread, recent]), 0);
+  assert.equal(episodeInsertPosition([{ pub_date: '12.5', pub_date_time: null }, recent]), 0);
+  assert.equal(episodeInsertPosition([old, old]), 2);
+});
+
+test('An episode import keeps the order of file selection', async () => {
+  const { importRows } = await import('../ui/upload.js');
+  const row = (track_number) => ({ state: 'ready', facts: { kind: 'audio', track_number } });
+  const files = [row(9), row(2), row(null)];
+  assert.deepEqual(importRows(files, 'episode'), files);
+  assert.deepEqual(importRows(files, 'track'), [files[1], files[0], files[2]]);
 });

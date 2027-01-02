@@ -443,6 +443,8 @@ const ITEM: Table = &[
     object("season", Ns::Podcast, "season", SEASON),
     child("episode", Ns::Podcast, "episode"),
     child("itunes_episode", Ns::Itunes, "episode"),
+    child("itunes_season", Ns::Itunes, "season"),
+    child("itunes_episode_type", Ns::Itunes, "episodeType"),
     child("image", Ns::Itunes, "image"),
     list("images", Ns::Podcast, "image", IMAGE),
     list("persons", Ns::Podcast, "person", PERSON),
@@ -825,6 +827,52 @@ pub fn put_back_place(source: &Feed, draft: &Feed, place: &str) -> Option<Feed> 
         return None;
     }
     let mut draft_value = serde_json::to_value(draft).ok()?;
+    if crate::medium_problem::is_podcast(draft.medium.as_deref()) {
+        match path.as_slice() {
+            ["items", index, "episode" | "itunes_episode"] => {
+                for key in ["episode", "itunes_episode"] {
+                    if let Some((_, value)) =
+                        put_back_value(source, draft, &format!("items/{index}/{key}"))
+                    {
+                        set_json_at(&mut draft_value, &["items", index, key], value)?;
+                    }
+                }
+                return serde_json::from_value(draft_value).ok();
+            }
+            ["items", index, "itunes_season"] | ["items", index, "season", "value"] => {
+                let (itunes_path, number_path) = (
+                    format!("items/{index}/itunes_season"),
+                    format!("items/{index}/season/value"),
+                );
+                let number_at = |value: serde_json::Value| value.as_str().map(str::to_owned);
+                let item = draft.items.get(index.parse::<usize>().ok()?)?;
+                let itunes = put_back_value(source, draft, &itunes_path);
+                let restored_itunes = itunes.as_ref().map_or_else(
+                    || item.itunes_season.clone(),
+                    |(_, value)| value.clone().and_then(number_at),
+                );
+                if let Some((_, value)) = itunes {
+                    set_json_at(&mut draft_value, &["items", index, "itunes_season"], value)?;
+                }
+                if let Some((_, value)) = put_back_value(source, draft, &number_path) {
+                    let number = value.and_then(number_at);
+                    let name = item.season.as_ref().and_then(|season| season.name.clone());
+                    let season =
+                        (number.is_some() || name.is_some()).then(|| crate::feed::Season {
+                            value: number.or(restored_itunes).unwrap_or_default(),
+                            name,
+                        });
+                    set_json_at(
+                        &mut draft_value,
+                        &["items", index, "season"],
+                        Some(serde_json::to_value(season).ok()?),
+                    )?;
+                }
+                return serde_json::from_value(draft_value).ok();
+            }
+            _ => {}
+        }
+    }
     let source_text = replacement.as_ref().and_then(Value::as_str);
     let computed = match path.as_slice() {
         ["items", _, "pub_date"] | ["live_items", _, "item", "pub_date"] => Some((
@@ -1101,6 +1149,29 @@ fn item_guid(kind: GroupKind, obj: &Obj) -> Option<String> {
     }
 }
 
+fn match_episode_entries(olds: &[Obj], news: &[Obj]) -> Vec<Match> {
+    let old_maps: Vec<_> = olds.iter().map(|obj| obj.map).collect();
+    let new_maps: Vec<_> = news.iter().map(|obj| obj.map).collect();
+    let mut used = HashSet::new();
+    let mut matches: Vec<_> = crate::feed::episode::match_episodes(&old_maps, &new_maps)
+        .into_iter()
+        .enumerate()
+        .map(|(new, old)| match old {
+            Some(old) => {
+                used.insert(old);
+                Match::Pair(old, new)
+            }
+            None => Match::Added(new),
+        })
+        .collect();
+    matches.extend(
+        (0..olds.len())
+            .filter(|i| !used.contains(i))
+            .map(Match::Removed),
+    );
+    matches
+}
+
 /// Match the tracks or the live items of two files by GUID. An entry with no
 /// GUID matches the entry at the same index when that entry has no GUID.
 /// `list_key` is `live_items` for live items.
@@ -1155,7 +1226,12 @@ fn item_groups(field: &Field, kind: GroupKind, old: &Obj, new: &Obj, groups: &mu
             .and_then(|item| string_at(item, "title")),
         _ => string_at(obj.map, "title"),
     };
-    for matched in match_by_guid(field.key, &olds, &news) {
+    let matches = if kind == GroupKind::Episode {
+        match_episode_entries(&olds, &news)
+    } else {
+        match_by_guid(field.key, &olds, &news)
+    };
+    for matched in matches {
         let mut changes = Vec::new();
         match_changes(
             &matched,
@@ -1423,6 +1499,29 @@ fn value_at<'a>(obj: Option<&Obj<'a, '_>>, key: &str) -> Option<&'a Value> {
     obj.and_then(|o| o.map.get(key)).filter(|v| !v.is_null())
 }
 
+fn list_matches(
+    key: &str,
+    old: Option<&Obj>,
+    new: Option<&Obj>,
+    olds: &[Obj],
+    news: &[Obj],
+) -> Vec<Match> {
+    match key {
+        "recipients" => match_recipients(olds, news),
+        "items"
+            if [new, old]
+                .into_iter()
+                .flatten()
+                .find_map(|obj| obj.map.get("medium").and_then(Value::as_str))
+                .is_some_and(|medium| crate::medium_problem::is_podcast(Some(medium))) =>
+        {
+            match_episode_entries(olds, news)
+        }
+        "items" | "live_items" => match_by_guid(key, olds, news),
+        _ => match_entries(olds, news),
+    }
+}
+
 /// The changes of one field. `path` is the path of the field in the group.
 /// `at` is the path of its object in the draft model (ADR 0280 item 14).
 fn walk_field(
@@ -1509,11 +1608,7 @@ fn walk_field(
         Via::List(ns, local, sub) => {
             let olds = entries(old, field.key, *ns, local);
             let news = entries(new, field.key, *ns, local);
-            let matches = match field.key {
-                "recipients" => match_recipients(&olds, &news),
-                "items" | "live_items" => match_by_guid(field.key, &olds, &news),
-                _ => match_entries(&olds, &news),
-            };
+            let matches = list_matches(field.key, old, new, &olds, &news);
             for matched in matches {
                 match_changes(
                     &matched,

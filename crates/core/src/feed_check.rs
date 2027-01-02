@@ -862,13 +862,12 @@ fn check_release(feed: &Feed, language: Language, found: &mut Vec<Finding>) {
     }
 }
 
-/// The part of the feed that holds a recipient. An item has its number from 1
-/// and its title.
+/// The part of the feed that holds a recipient.
 #[derive(Clone, Copy)]
 enum FeePlace<'a> {
     Feed,
     Track(usize, Option<&'a str>),
-    Episode(usize, Option<&'a str>),
+    Episode(Option<&'a str>),
     LiveShow(Option<&'a str>),
 }
 
@@ -886,13 +885,9 @@ fn fee_reason(place: FeePlace<'_>, fee: &str, language: Language) -> String {
             ];
             text::text(language, "reason-unknown-fee-track", &values)
         }
-        FeePlace::Episode(number, title) => {
+        FeePlace::Episode(title) => {
             let title = crate::feed::title_part(language, title, true);
-            let values = [
-                ("number", Value::Text(&number.to_string())),
-                ("title", Value::Text(&title)),
-                fee,
-            ];
+            let values = [("title", Value::Text(&title)), fee];
             text::text(language, "reason-unknown-fee-episode", &values)
         }
         FeePlace::LiveShow(title) => {
@@ -957,7 +952,7 @@ fn check_fee_values(feed: &Feed, language: Language, found: &mut Vec<Finding>) {
     for (index, item) in feed.items.iter().enumerate() {
         let title = item.title.as_deref();
         let place = if podcast {
-            FeePlace::Episode(index + 1, title)
+            FeePlace::Episode(title)
         } else {
             FeePlace::Track(index + 1, title)
         };
@@ -2389,7 +2384,7 @@ mod tests {
         podcast.medium = Some("podcast".into());
         assert!(check(&podcast, &facts(), Language::En).iter().any(|f| {
             f.reason
-                .starts_with("The fee value of episode 1 “One” is “unknown”.")
+                .starts_with("The fee value of the episode “One” is “unknown”.")
         }));
         let fields: Vec<_> = found
             .iter()

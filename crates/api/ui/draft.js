@@ -36,9 +36,9 @@ function rememberServer(feedId, model, revision, keys) {
 
 // The restored model of an undo or a redo step, with the keys and the track
 // GUIDs of the server draft.
-function withServerKeys(feedId, model) {
+function withServerKeys(feedId, model, generatedDates) {
   const state = serverStates.get(feedId);
-  return state ? restoreGuids(restoreKeys(model, state.keys), state.model) : model;
+  return state ? restoreGuids(restoreKeys(model, state.keys), state.model, generatedDates) : model;
 }
 
 // ---- Client IDs and keys ----
@@ -75,8 +75,18 @@ export function strip(model) {
 // after the send. `sent` is the model that the save sent. After a change of the
 // switch, such as an Undo during the save, the addresses belong to the
 // earlier switch value and stay local.
-export function copyServerFields(local, saved, found, sent = null) {
+export function copyServerFields(local, saved, found, sent = null, generatedDates) {
   const sentItems = new Map((sent ? sent.items : []).map((item) => [item._cid, item]));
+  const sameSeason = (a, b) => a?.value === b?.value && a?.name === b?.name;
+  const savedDate = (item, from, before, cid) => {
+    const date = { pub_date_time: from.pub_date_time, pub_date: from.pub_date };
+    // Undo can use a date that the core supplied.
+    if (before && before.pub_date_time == null && before.pub_date == null
+      && (date.pub_date_time != null || date.pub_date != null)) {
+      generatedDates?.set(cid, date);
+    }
+    return before && item.pub_date_time === before.pub_date_time && item.pub_date === before.pub_date ? date : {};
+  };
   const url = (item) => (item.enclosure ? item.enclosure.url : undefined);
   return {
     ...local,
@@ -92,6 +102,8 @@ export function copyServerFields(local, saved, found, sent = null) {
         live_values: savedLiveValues(live.live_values, withCids(from.live_values), before?.live_values),
         item: {
           ...live.item,
+          ...savedDate(live.item, from.item, before?.item, live._cid),
+          guid: live.item.guid || from.item.guid,
           alternate_enclosures: savedAlternates(live.item, withCids(from.item.alternate_enclosures), before?.item),
         },
       };
@@ -104,13 +116,28 @@ export function copyServerFields(local, saved, found, sent = null) {
       const next = {
         ...item,
         ...savedExplicit(item, from, before),
+        ...savedDate(item, from, before, item._cid),
         guid: item.guid || from.guid,
-        episode: from.episode,
-        itunes_episode: from.itunes_episode,
       };
-      if (before && item.pub_date_time === before.pub_date_time && item.pub_date === before.pub_date) {
-        next.pub_date_time = from.pub_date_time;
-        next.pub_date = from.pub_date;
+      if (saved.medium?.toLowerCase() === 'podcast') {
+        if (before && item.episode_number_edit === before.episode_number_edit
+          && item.episode === before.episode && item.itunes_episode === before.itunes_episode) {
+          next.episode = from.episode;
+          next.itunes_episode = from.itunes_episode;
+          delete next.episode_number_edit;
+        }
+        if (before && item.season_number_edit === before.season_number_edit
+          && sameSeason(item.season, before.season) && item.itunes_season === before.itunes_season) {
+          next.season = from.season;
+          next.itunes_season = from.itunes_season;
+          delete next.season_number_edit;
+        }
+        if (before && item.itunes_episode_type === before.itunes_episode_type) {
+          next.itunes_episode_type = from.itunes_episode_type;
+        }
+      } else {
+        next.episode = from.episode;
+        next.itunes_episode = from.itunes_episode;
       }
       if (before && local.op3 === sent.op3 && item.enclosure && from.enclosure && url(before) === url(item)) {
         next.enclosure = { ...item.enclosure, url: from.enclosure.url };
@@ -369,7 +396,7 @@ export function useDraft(feedId) {
   // stays in the draft of the page.
   const acceptSaved = (saved, sent) => {
     const found = positions(sent);
-    const synchronized = copyServerFields(rekey(sent, found), saved.model, found, sent);
+    const synchronized = copyServerFields(rekey(sent, found), saved.model, found, sent, history.generatedDates);
     rememberServer(feedId, synchronized, saved.revision, keysOf(synchronized));
     received.current += 1;
     revision.current = saved.revision;
@@ -601,7 +628,7 @@ export function useDraft(feedId) {
     const previous = history.undo(current.current);
     if (previous === null) return;
     if (isOperationStep(previous)) return runStep(previous, 'undo');
-    current.current = withServerKeys(feedId, previous);
+    current.current = withServerKeys(feedId, previous, history.generatedDates);
     setModel(current.current);
     setCanUndo(history.canUndo);
     setCanRedo(history.canRedo);
@@ -616,7 +643,7 @@ export function useDraft(feedId) {
     const next = history.redo(current.current);
     if (next === null) return;
     if (isOperationStep(next)) { runStep(next, 'redo'); return; }
-    current.current = withServerKeys(feedId, next);
+    current.current = withServerKeys(feedId, next, history.generatedDates);
     setModel(current.current);
     setCanUndo(history.canUndo);
     setCanRedo(history.canRedo);

@@ -1734,10 +1734,18 @@ editor-studio-asks-the-file-host = Studio asks the file host for the size and th
 editor-studio-found-the-size-and = Studio found the size and the type on the file host.
 editor-the-file-host-did-not = The file host did not give all the facts. To type them, open Properties and select Advanced.
 editor-studio-could-not-read-the = Studio could not read the facts from the file host. To type them, open Properties and select Advanced.
-editor-add-a-track-from-an = Add a track from an address
+editor-add-a-track-from-an =
+    { $kind ->
+        [episode] Add an episode from an address
+       *[track] Add a track from an address
+    }
 editor-choose-files-from-this-computer = Choose Files from This Computer
 editor-cancel = Cancel
-editor-add-the-track = + Add the Track
+editor-add-the-track =
+    { $kind ->
+        [episode] + Add the Episode
+       *[track] + Add the Track
+    }
 editor-title = Title
 editor-studio-does-not-keep-audio = Studio does not keep audio files. Give the address where your file host keeps the file.
 editor-not-a-nostr-key = Not a Nostr key
@@ -1805,7 +1813,11 @@ editor-this-is-not-a-file = This is not a file name that Studio can use.
 editor-studio-could-not-import-this = Studio could not import this file.
 editor-waiting-to-send = Waiting to send…
 editor-a-part-failed-trying-again = A part failed. Trying again…
-editor-track-ready = Track ready
+editor-track-ready =
+    { $kind ->
+        [episode] Episode ready
+       *[track] Track ready
+    }
 editor-image-ready = Image ready
 editor-maximum-fidelity-lossless = Maximum fidelity (lossless)
 editor-try-again = Try Again
@@ -1818,10 +1830,38 @@ editor-use-for = Use for
 editor-cover-image = Cover image
 editor-not-used = Not used
 editor-add-the-cover-image = + Add the Cover Image
-editor-add-tracks = Add tracks
-editor-drop-music-and-image-files = Drop music and image files here.
-editor-studio-reads-the-facts-of = Studio reads the facts of each file, and makes one track for each audio file.
-editor-choose-music-and-image-files = + Choose Music and Image Files
+editor-add-tracks =
+    { $kind ->
+        [episode] Add episodes
+       *[track] Add tracks
+    }
+editor-add-an-episode = Add an Episode
+editor-search-episodes = Search episodes
+editor-no-episode-matches = No episode matches the search.
+editor-show-more-episodes =
+    { $count ->
+        [one] Show { $count } More Episode
+       *[other] Show { $count } More Episodes
+    }
+editor-episode-type = Episode type
+editor-full-episode = Full episode
+editor-trailer = Trailer
+editor-bonus = Bonus
+editor-drop-music-and-image-files =
+    { $kind ->
+        [episode] Drop audio and image files here.
+       *[track] Drop music and image files here.
+    }
+editor-studio-reads-the-facts-of =
+    { $kind ->
+        [episode] Studio makes one episode for each audio file.
+       *[track] Studio reads the facts of each file, and makes one track for each audio file.
+    }
+editor-choose-music-and-image-files =
+    { $kind ->
+        [episode] + Choose Audio and Image Files
+       *[track] + Choose Music and Image Files
+    }
 editor-the-audio-is-already-online = The Audio Is Already Online
 editor-select-the-files-to-import = Select the files to import.
 editor-retry = Retry
@@ -2126,7 +2166,11 @@ editor-disc =
     }
 editor-studio-gives-one-when-it = Studio gives one when it saves
 editor-not-set = Not set
-editor-remove-the-track = Remove the Track
+editor-remove-the-track =
+    { $kind ->
+        [episode] Remove the Episode
+       *[track] Remove the Track
+    }
 editor-the-track-before-this-one =
     { $kind ->
         [episode] Newer episode
@@ -2347,11 +2391,22 @@ editor-on-the-file-host-already = On the file host already
 editor-try-again-name = Try again: { $name }
 editor-progress-of-name = Progress of { $name }
 editor-standard-plays-in-each-app = Standard: plays in each app
-editor-track-file = Track file
+editor-track-file =
+    { $kind ->
+        [episode] Episode file
+       *[track] Track file
+    }
 editor-add-count-tracks =
-    { $count ->
-        [one] + Add { $count } Track
-       *[other] + Add { $count } Tracks
+    { $kind ->
+        [episode] { $count ->
+            [0] + Add the Episode
+            [one] + Add the Episode
+           *[other] + Add { $count } Episodes
+        }
+       *[track] { $count ->
+            [one] + Add { $count } Track
+           *[other] + Add { $count } Tracks
+        }
     }
 editor-your-edit-value = Your edit: { $value }
 editor-hosted-file-value = Hosted file: { $value }
@@ -4815,6 +4870,8 @@ review-key-word =
         [enclosure] Audio file
         [end] End
         [episode] Episode
+        [episode_number_edit] Episode number
+        [season_number_edit] Season number
         [explicit] Explicit
         [field] Field
         [fundings] Support links
@@ -4829,6 +4886,8 @@ review-key-word =
         }
         [itunes_block] itunes:block tag
         [itunes_episode] itunes:episode tag
+        [itunes_episode_type] Episode type
+        [itunes_season] itunes:season tag
         [keywords] Keywords
         [language] Language
         [length] Size
@@ -4926,6 +4985,8 @@ review-key-word-in-sentence =
         [enclosure] audio file
         [end] end
         [episode] episode
+        [episode_number_edit] episode number
+        [season_number_edit] season number
         [explicit] explicit
         [field] field
         [fundings] support links
@@ -4940,6 +5001,8 @@ review-key-word-in-sentence =
         }
         [itunes_block] itunes:block tag
         [itunes_episode] itunes:episode tag
+        [itunes_episode_type] episode type
+        [itunes_season] itunes:season tag
         [keywords] keywords
         [language] language
         [length] size
@@ -5045,12 +5108,8 @@ review-none = none
 # A value that is a text with no characters.
 review-empty = empty
 review-credits-of = Credits · { $name }
-review-track-number =
-    { $kind ->
-        [episode] Episode { $position }
-       *[track] Track { $position }
-    }
-# A track with no title.
+review-track-number = Track { $position }
+# An episode heading or a name for an item with no title.
 review-track-word =
     { $kind ->
         [episode] Episode
@@ -5474,7 +5533,11 @@ undonotice-is-removed = { $title } is removed from your collection.
 
 ## upload.js
 
-upload-tracks-have-the-title = { $count } tracks have the title "{ $title }". Change the title of a track after the add.
+upload-tracks-have-the-title =
+    { $kind ->
+        [episode] { $count } episodes have the title "{ $title }". Change the title of an episode after you add it.
+       *[track] { $count } tracks have the title "{ $title }". Change the title of a track after the add.
+    }
 
 ## values.js
 

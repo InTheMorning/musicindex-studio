@@ -14,7 +14,7 @@ import { VIEWS, VIEW_LABELS, VIEW_HINTS, fullFileHint, normalizeView, shownLines
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, useFoundRoles, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, useHold, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow, CatalogRowMenu } from './app.js';
 import { cannotOpen, draftOpenFailureTitle, errorLine, errorStep, pageError } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
-import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
+import { PickerLayout, RowList, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useLookup, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillText, creditFillValue, creditFillNote, creditFillNoteText, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
@@ -22,7 +22,7 @@ import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { useAskConfirm } from './inboxpage.js';
 import { releaseLinkState } from './inbox.js';
-import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKeys, trackIndexOf, moveOpenTrack, itemFieldTarget, isMusic, isRelease, isPublisher, isPlaylist, isPodcast, isPersonFeed, podcastSections, podcastEpisodes, episodeNeighbors, itemGuidText, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, addReleasesSheet, toggleMusicIndexPick } from './shell.js';
+import { feedKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKeys, trackIndexOf, moveOpenTrack, itemFieldTarget, isMusic, isRelease, isPublisher, isPlaylist, isPodcast, isPersonFeed, podcastSections, podcastEpisodes, episodeInsertPosition, episodeNeighbors, itemGuidText, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, addReleasesSheet, toggleMusicIndexPick } from './shell.js';
 import { editorBarParts, quietBarOn } from './quietbar.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
@@ -666,7 +666,7 @@ function AlternateEnclosures({ list, onChange, changedPath }) {
 // A new track needs the address, the size and the type of its audio file
 // (ADR 0023 items 6 and 7). Studio asks the host of the file for the size
 // and the type. Studio does not host files (ADR 0009).
-function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
+function AddTrackSheet({ open, onClose, onAdd, onFiles, kind = 'track' }) {
   const ref = useSheet(open);
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
@@ -746,7 +746,7 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="add-track-title" onClose=${onClose}>
     <header>
-      <h2 id="add-track-title">${t('editor-add-a-track-from-an')}</h2>
+      <h2 id="add-track-title">${t('editor-add-a-track-from-an', { kind })}</h2>
       <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <form class="body" id="add-track-form" onSubmit=${submit}>
@@ -772,7 +772,7 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
     </form>
     <footer>
       <button class="button" type="button" onClick=${() => ref.current.close()}>${t('editor-cancel')}</button>
-      <${SubmitButton} off=${!ready} form="add-track-form">${t('editor-add-the-track')}<//>
+      <${SubmitButton} off=${!ready} form="add-track-form">${t('editor-add-the-track', { kind })}<//>
     </footer>
   </dialog>`;
 }
@@ -1534,14 +1534,14 @@ function importErrorText(error, kind = 'track') {
   return IMPORT_ERRORS[error.code] || errorLine(error, t('editor-studio-could-not-import-this'));
 }
 
-function importStateText(row, kind) {
+function importStateText(row, fileKind, kind) {
   if (row.state === 'waiting') return t('editor-waiting-to-send');
   if (row.state === 'sending') {
     if (row.retrying) return t('editor-a-part-failed-trying-again');
     return row.sent ? t('editor-sending-percent', { percent: progressPercent(row.sent, row.file.size) }) : t('editor-sending-2');
   }
-  if (row.state === 'failed') return importErrorText(row.error);
-  return kind === 'audio' ? t('editor-track-ready') : t('editor-image-ready');
+  if (row.state === 'failed') return importErrorText(row.error, kind);
+  return fileKind === 'audio' ? t('editor-track-ready', { kind }) : t('editor-image-ready');
 }
 
 // One row of the import sheet: the name of the file, its state, the WAV
@@ -1567,7 +1567,7 @@ function FileRows({ facts, role }) {
   </ul>`;
 }
 
-function ImportRow({ row, audioOptions, busy, onRemove, onRetry, onImageUseChange, onNameChange }) {
+function ImportRow({ kind: itemKind, row, audioOptions, busy, onRemove, onRetry, onImageUseChange, onNameChange }) {
   const kind = row.facts ? row.facts.kind : guessKind(row.file);
   const failed = row.state === 'failed';
   return html`<div class="import-row">
@@ -1575,7 +1575,7 @@ function ImportRow({ row, audioOptions, busy, onRemove, onRetry, onImageUseChang
       <span class="title">${row.file.name}</span>
       <span class=${`state${failed ? ' failed' : ''}`} role=${failed ? 'alert' : undefined}
         data-fit-allow-break=${failed ? '' : undefined}>
-        ${importStateText(row, kind)}
+        ${importStateText(row, kind, itemKind)}
       </span>
       <button class="button destructive" type="button" disabled=${busy || row.state === 'sending'}
         aria-label=${t('editor-remove-name', { name: row.file.name })} onClick=${() => onRemove(row)}>${t('editor-remove')}</button>
@@ -1597,10 +1597,10 @@ function ImportRow({ row, audioOptions, busy, onRemove, onRetry, onImageUseChang
     </div>`}
     ${row.state === 'ready' && kind === 'audio' && html`<dl class="facts">
       <dt>${t('editor-title')}</dt><dd>${row.facts.title || '—'}</dd>
-      <dt>${t('editor-track-number', { kind: 'track' })}</dt><dd>${row.facts.track_number ?? '—'}</dd>
+      ${itemKind === 'track' && html`<dt>${t('editor-track-number', { kind: itemKind })}</dt><dd>${row.facts.track_number ?? '—'}</dd>`}
       <dt>${t('editor-duration')}</dt><dd>${row.facts.duration || '—'}</dd>
     </dl>
-    <${FileRows} facts=${row.facts} role=${row.facts.lossless ? t('editor-standard-plays-in-each-app') : t('editor-track-file')} />`}
+    <${FileRows} facts=${row.facts} role=${row.facts.lossless ? t('editor-standard-plays-in-each-app') : t('editor-track-file', { kind: itemKind })} />`}
     ${row.state === 'ready' && kind === 'image' && html`<${FileRows} facts=${row.facts} role=${t('editor-image')} />
     <div class="import-dest">
       <label for=${`import-dest-${row.id}`}>${t('editor-use-for')}</label>
@@ -1625,7 +1625,7 @@ let nextImportId = 1;
 // already, for the default use of the first image. The browser file field
 // is hidden. Its label is a button of the app, and the field keeps the
 // focus, so the button works from the keyboard.
-function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, onAddress }) {
+function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, onAddress, kind = 'track' }) {
   const ref = useSheet(open);
   const [rows, setRows] = useState([]);
   const adding = useAction();
@@ -1750,8 +1750,8 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
   const readyAudio = rows.filter((r) => r.state === 'ready' && r.facts.kind === 'audio');
   const [nameError, setNameError] = useState(null);
   const [nameRetry, setNameRetry] = useState(0);
-  const nameRequests = importRows(rows).filter((row) => row.facts.upload).map((row) => ({
-    id: row.id, upload: row.facts.upload, place: importPlace(row, orderedAudioRows(rows), trackCount),
+  const nameRequests = importRows(rows, kind).filter((row) => row.facts.upload).map((row) => ({
+    id: row.id, upload: row.facts.upload, place: importPlace(row, orderedAudioRows(rows, kind), trackCount),
   }));
   const nameKey = JSON.stringify(nameRequests);
   useEffect(() => {
@@ -1781,15 +1781,15 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
   // An import of the album art alone is also an add.
   const canAdd = !stillGoing && namesReady && !nameError && (readyAudio.length > 0 || Boolean(albumArt));
   const addLabel = readyAudio.length > 0 || !albumArt
-    ? t('editor-add-count-tracks', { count: readyAudio.length })
+    ? t('editor-add-count-tracks', { count: readyAudio.length, kind })
     : t('editor-add-the-cover-image');
 
   // The add: the audio files in the sequence of their track numbers, then
   // the files with no number in the sequence of selection (ADR 0026 item 3).
   // Studio sets the final track numbers when it saves the draft (ADR 0024).
   const add = () => adding.run(async () => {
-    const ordered = orderedAudioRows(rows);
-    for (const row of importRows(rows)) {
+    const ordered = orderedAudioRows(rows, kind);
+    for (const row of importRows(rows, kind)) {
       if (!row.facts.upload) continue;
       const place = importPlace(row, ordered, trackCount);
       const facts = await finishPartUpload(row.facts.upload, place);
@@ -1834,30 +1834,30 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="import-title" onClose=${close}
     onCancel=${(event) => { if (adding.busy) event.preventDefault(); }}>
     <header>
-      <h2 id="import-title">${t('editor-add-tracks')}</h2>
+      <h2 id="import-title">${t('editor-add-tracks', { kind })}</h2>
       <button class="button quiet icon-button" type="button" aria-label=${t('editor-close')} disabled=${adding.busy} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
       <div class=${dropAreaClass(tracksDrop.over, false)} data-drop-many="" ...${tracksDrop.handlers}>
-        <p class="hint drop-text">${t('editor-drop-music-and-image-files')}</p>
+        <p class="hint drop-text">${t('editor-drop-music-and-image-files', { kind })}</p>
         <p class="hint" id="import-input-hint">
-          ${t('editor-studio-reads-the-facts-of')}
+          ${t('editor-studio-reads-the-facts-of', { kind })}
         </p>
         <input id="import-input" class="visually-hidden" type="file" multiple disabled=${adding.busy}
           aria-describedby="import-input-hint"
           accept=${TRACK_FILES_ACCEPT}
           onChange=${(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-        <label for="import-input" class="button action">${t('editor-choose-music-and-image-files')}</label>
+        <label for="import-input" class="button action">${t('editor-choose-music-and-image-files', { kind })}</label>
         ${refused.length > 0 && html`<p class="field-error" role="alert">${refusedText(refused)}</p>`}
       </div>
       ${!assetMode().holdAssets && html`<div class="notice" role="status">${addTracksNotice()}</div>`}
       ${rows.length === 0 && html`<button class="button link" type="button" onClick=${onAddress}>${t('editor-the-audio-is-already-online')}</button>`}
       ${rows.length === 0 && html`<p class="hint">${t('editor-select-the-files-to-import')}</p>`}
       ${rows.length > 0 && html`<div class="group rows">
-        ${rows.map((row) => html`<${ImportRow} key=${row.id} row=${row} audioOptions=${audioOptions} busy=${adding.busy}
+        ${rows.map((row) => html`<${ImportRow} kind=${kind} key=${row.id} row=${row} audioOptions=${audioOptions} busy=${adding.busy}
           onRemove=${removeRow} onRetry=${(failed) => { updateRow(failed.id, { state: 'waiting', error: null }); sendQueue(); }} onImageUseChange=${changeImageUse} onNameChange=${(row, value) => updateRow(row.id, { typedName: value })} />`)}
       </div>`}
-      ${shared.map((entry) => html`<div class="notice" role="status" key=${entry.title}>${sharedTitleText(entry)}</div>`)}
+      ${shared.map((entry) => html`<div class="notice" role="status" key=${entry.title}>${sharedTitleText(entry, kind)}</div>`)}
     </div>
     <footer>
       <${ErrorNotice} error=${adding.error || nameError} />
@@ -4682,21 +4682,39 @@ function ListingField({ id, feedId, draft, model }) {
     </details>`}`;
 }
 
-function PodcastPage({ feed, model, update, bad, draft, onArtwork, go }) {
+function PodcastPage({ feed, model, update, bad, draft, onArtwork, go, onImporting }) {
+  const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState(false);
+  const episodes = podcastEpisodes(model);
+  const searchable = episodes.length > 20;
+  const matches = searchable
+    ? episodes.filter((episode) => episode.title.toLowerCase().includes(query.trim().toLowerCase()))
+    : episodes;
+  const shownEpisodes = expanded ? matches : matches.slice(0, 20);
   const shown = {
     channel: (section) => html`<section class="page-section"><h2>${t('editor-podcast')}</h2><div class="group">
       <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad}
         onArtwork=${onArtwork} fields=${section.fields} />
     </div></section>`,
-    episodes: () => html`<section class="page-section"><h2>${t('editor-episodes')}</h2><div class="group">
-      ${podcastEpisodes(model).map((episode) => html`<button class="link-row" key=${episode.key} type="button"
-        onClick=${() => go({ name: 'feed', id: feed.id, page: 'track', track: episode.key })}>
-        <span class="text"><span class="title">${episode.title}</span>
-          <span class="sub">${episode.date ? timeText(episode.date) : t('editor-no-date')}</span></span>
-        <${ChangedCount} path=${`items/${episode.cid}`} label=${episode.title} />
-        <span class="go" aria-hidden="true">›</span>
-      </button>`)}
-    </div></section>`,
+    episodes: () => html`<section class="page-section"><h2>${t('editor-episodes')}</h2>
+      <${RowList} className="group" selector=":scope > button.link-row:not(.add)">
+        <button class="link-row add" type="button" onClick=${() => onImporting(true)}>
+          <span class="num" aria-hidden="true">+</span><span class="title">${t('editor-add-an-episode')}</span>
+        </button>
+        ${searchable && html`<div class="group-text"><${SearchField} label=${t('editor-search-episodes')} value=${query}
+          onInput=${(event) => { setQuery(event.target.value); setExpanded(false); }} /></div>`}
+        ${shownEpisodes.map((episode) => html`<button class="link-row" key=${episode.key} type="button"
+          onClick=${() => go({ name: 'feed', id: feed.id, page: 'track', track: episode.key })}>
+          <span class="text"><span class="title">${episode.title}</span>
+            <span class="sub">${episode.date ? timeText(episode.date) : t('editor-no-date')}</span></span>
+          <${ChangedCount} path=${`items/${episode.cid}`} label=${episode.title} />
+          <span class="go" aria-hidden="true">›</span>
+        </button>`)}
+        ${matches.length === 0 && searchable && html`<p class="hint" role="status">${t('editor-no-episode-matches')}</p>`}
+        ${!expanded && matches.length > shownEpisodes.length && html`<div class="actions"><button class="button" type="button"
+          onClick=${() => setExpanded(true)}>${t('editor-show-more-episodes', { count: matches.length - shownEpisodes.length })}</button></div>`}
+      <//>
+    </section>`,
     feed: (section) => html`<section class="page-section"><h2>${t('editor-feed')}</h2><div class="group feed-group">
       <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} fields=${section.fields} />
       <${FeedFacts} feed=${feed} />
@@ -4736,7 +4754,7 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
           onOpen=${(track) => openPage({ page: 'track', track })}
           proposalState=${proposalState} changedPlaces=${draft.changedPlaces} />
         <button class="link-row add" type="button" onClick=${() => onImporting(true)}>
-          <span class="num">+</span><span class="title">${t('editor-add-tracks')}</span>
+          <span class="num">+</span><span class="title">${t('editor-add-tracks', { kind: 'track' })}</span>
         </button>
       </div>
       <p class="note">${t('editor-studio-sets-the-track-numbers')}</p>
@@ -5301,24 +5319,35 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
   const id = `track-${item._cid}`;
   const path = `items/${trackIndex}/`;
   const changedPath = `items/${item._cid}`;
-  const change = (name) => (value, undoField) => update((m) => set(m, 'items', setAt(m.items, trackIndex, set(item, name, value))), undoField);
   const changeItems = (nextItems) => update((m) => set(m, 'items', nextItems));
-  // A change that works on the current model, also after a long upload.
+  // Apply each edit to the current item.
   const editItem = (edit, undoField) => update((m) => set(m, 'items', m.items.map((i) => (i._cid === item._cid ? edit(i) : i))), undoField);
+  const change = (name) => (value, undoField) => editItem((current) => set(current, name, value), undoField);
   const pickAudio = useFilePick(
     'track-audio',
     item,
     (_address, facts, source) => editItem((i) => withNewAudio(i, facts, needsMetadataRead(source))),
     (duration) => editItem((i) => set(i, 'duration_seconds', duration)),
   );
-  // The season is `null` when both fields are empty.
-  // The season number is a text in the model, so an empty number is an
-  // empty text. The season is `null` when both fields are empty.
-  const changeSeason = (name) => (value) => {
-    const next = { value: '', name: null, ...item.season, [name]: value };
+  // Remove the season when its number and name are empty.
+  const changeSeason = (name) => (value) => editItem((current) => {
+    const next = { value: '', name: null, ...current.season, [name]: value };
     const empty = !next.value && next.name === null;
-    change('season')(empty ? null : { ...next, value: next.value || '' });
+    return set(current, 'season', empty ? null : { ...next, value: next.value || '' });
+  });
+  const numberPath = (...fields) => {
+    const paths = fields.map((field) => `${changedPath}/${field}`);
+    return paths.find((path) => isChangedField(path, changedPlaces)) ?? paths[0];
   };
+  const episodeTypes = [
+    ['full', t('editor-full-episode')],
+    ['trailer', t('editor-trailer')],
+    ['bonus', t('editor-bonus')],
+  ];
+  const episodeType = item.itunes_episode_type ?? 'full';
+  if (!episodeTypes.some(([value]) => value === episodeType)) {
+    episodeTypes.push([episodeType, episodeType || t('editor-not-set')]);
+  }
   const editTranscripts = (edit) => editItem((i) => set(i, 'transcripts', edit(i.transcripts)));
   const blankLyrics = { url: '', media_type: 'text/plain', language: null, rel: null };
   const ownCredits = !usesAlbumCredits(item);
@@ -5427,7 +5456,26 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
     more: (s) => html`<section class="page-section"><h2>${t('editor-more')}</h2>
       <div class="group">
         ${showEach(s.rows, {
-          identity: () => html`<details class="disclosure">
+          identity: () => episode ? html`
+            <${TextField} id=${`${id}-episode-number`} label=${t('editor-track-number', { kind })}
+              path=${numberPath('episode', 'itunes_episode')}
+              inputmode="numeric" value=${item.episode_number_edit ?? item.episode ?? item.itunes_episode}
+              onChange=${(value) => change('episode_number_edit')(value ?? '')} />
+            <${TextField} id=${`${id}-season-number`} label=${t('editor-disc-number', { kind })}
+              path=${numberPath('season/value', 'itunes_season')}
+              inputmode="numeric" value=${item.season_number_edit ?? (item.season?.value || item.itunes_season)}
+              onChange=${(value) => change('season_number_edit')(value ?? '')} />
+            <${TextField} id=${`${id}-season-name`} label=${t('editor-disc-name', { kind })}
+              path=${`${changedPath}/season/name`} value=${item.season?.name} onChange=${changeSeason('name')} />
+            <${ChoiceSelect} id=${`${id}-episode-type`} label=${t('editor-episode-type')} value=${episodeType} options=${episodeTypes}
+              changed=${isChangedField(`${changedPath}/itunes_episode_type`, changedPlaces)} onChange=${change('itunes_episode_type')}>
+              ${isChangedField(`${changedPath}/itunes_episode_type`, changedPlaces) && html`<${ChangedMark}
+                path=${`${changedPath}/itunes_episode_type`} label=${t('editor-episode-type')} target=${`${id}-episode-type`} />`}
+            <//>
+            <dl class="facts group-text">
+              <dt>${t('editor-track-guid', { kind })}</dt><dd class="mono" data-fit-allow-break=${item.guid ? true : undefined}>${itemGuidText(item)}</dd>
+            </dl>
+          ` : html`<details class="disclosure">
           <summary class="link-row"><span class="label">${t('editor-identity')}</span>
             <span class="summary">${t('editor-track-and-disc', { kind, disc: item.season ? 'given' : 'none',
               track: String(item.episode || item.itunes_episode || '—'), name: item.season ? String(item.season.value || item.season.name) : '' })}</span>${isChangedEntry(`${changedPath}/season`, changedPlaces) && html`<${ChangedCount} path=${`${changedPath}/season`} label=${t('editor-disc', { kind })} />`}</summary>
@@ -5470,12 +5518,12 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
       current=${tab} onSelect=${(next) => go({ ...view, tab: next })} label=${t('editor-track-tabs', { kind })} scrollNarrow=${true} /></div>
     ${showSections(pageSequence('track', { kind }).filter((section) => section.tab === tab), shown)}
 
-    ${!episode && html`<div class="actions">
-      <label class="position-field" for="track-position">${t('editor-position')}
+    <div class="actions">
+      ${!episode && html`<label class="position-field" for="track-position">${t('editor-position')}
         <${PositionSelect} id="track-position" index=${trackIndex} count=${items.length} name=${title}
-          onMove=${moveTrack} /></label>
-      <button class="button destructive" type="button" onClick=${removeTrack}>${t('editor-remove-the-track')}</button>
-    </div>`}`;
+          onMove=${moveTrack} /></label>`}
+      <button class="button destructive" type="button" onClick=${removeTrack}>${t('editor-remove-the-track', { kind })}</button>
+    </div>`;
 }
 
 // ---- The live item page (task 033b, ADR 0303) ----
@@ -7516,16 +7564,19 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
       differences=${differences} onRescan=${onRescan} />`;
   } else if (podcast) {
     body = html`<${PodcastPage} feed=${feed} model=${model} update=${update} bad=${draft.bad} draft=${draft}
-      onArtwork=${onArtwork} go=${go} />`;
+      onArtwork=${onArtwork} go=${go} onImporting=${onImporting} />`;
   } else {
     // The release fields apply to each feed with the medium `music` (ADR 0256).
     body = html`<${AlbumPage} feed=${feed} feeds=${feeds} model=${model} update=${update} bad=${draft.bad} draft=${draft} go=${go}
       onAdding=${onAdding} onImporting=${onImporting} onRemoved=${onRemoved} onListChanged=${onListChanged} onArtwork=${onArtwork}
       release=${isMusic(feed)} />`;
   }
+  const insertItems = (items, added) => podcast && episodeInsertPosition(items) === 0
+    ? [...added.toReversed(), ...items]
+    : [...items, ...added];
   const onAdd = (item) => {
     const [added] = withCids([item]);
-    update((m) => set(m, 'items', [...m.items, added]));
+    update((m) => set(m, 'items', insertItems(m.items, [added])));
     onAdding(false);
     go({ name: 'feed', id: feed.id, page: 'track', track: trackKeys([added])[0] });
   };
@@ -7547,10 +7598,12 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     const added = withCids(tracks);
     update((m) => {
       const withImage = albumImageUrl ? { ...m, image: albumImageUrl } : m;
-      return set(withImage, 'items', [...withImage.items, ...added]);
+      return set(withImage, 'items', insertItems(withImage.items, added));
     });
     onImporting(false);
-    go({ name: 'feed', id: feed.id });
+    const episode = podcast && added.at(-1);
+    go(episode ? { name: 'feed', id: feed.id, page: 'track', track: trackKeys([episode])[0] }
+      : { name: 'feed', id: feed.id });
   };
   const proposalView = proposalsPanelView({ people });
   return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged, model, check, onPressFinding, findingActionBusy, podcast }}><${ChangeContext.Provider} value=${{ draft, changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
@@ -7562,16 +7615,17 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
       ${proposalView.groups.map((group) => html`<div class="link-row static" key=${group.personId}><span class="text">
         <span class="label">${group.name}</span><span class="summary">${group.summary}</span></span>
         <button class="button action" type="button" onClick=${() => useAll(group.personId)}>${group.button}</button></div>`)}</div></section>`}
+    ${podcast && draft.error && html`<${DraftErrorNotice} feedId=${feed.id} draft=${draft} feed=${feed} />`}
     ${body}
     <${FeedCheckSheet} feed=${feed} model=${model} update=${update} check=${check} release=${release} open=${checkOpen}
       onPress=${onPressFinding} onClose=${onCloseCheck} actionBusy=${findingActionBusy} actionError=${findingActionError} />
     ${artwork && !staleArtwork && html`<${ArtworkSheet} feed=${feed} model=${model} update=${update} bad=${draft.bad} artwork=${artwork}
       trackIndex=${artworkTrack} onClose=${() => onArtwork(null)} />`}
-    ${!publisher && !playlist && !podcast && html`<${AddTrackSheet} open=${adding === true} onClose=${() => onAdding(false)} onAdd=${onAdd}
+    ${!publisher && !playlist && html`<${AddTrackSheet} kind=${podcast ? 'episode' : 'track'} open=${adding === true} onClose=${() => onAdding(false)} onAdd=${onAdd}
       onFiles=${() => { onAdding(false); onImporting(true); }} />`}
     ${!publisher && !playlist && html`<${AddLiveSheet} open=${adding === 'live' || repeated !== null} ended=${repeated} onOpen=${addLive.clear} onClose=${() => onAdding(false)}
       onAdd=${onAddLive} busy=${addLive.busy} error=${addLive.error} />`}
-    ${!publisher && !playlist && !podcast && html`<${ImportSheet} feedId=${feed.id} open=${importing} trackCount=${model.items.length} hasAlbumImage=${Boolean(coverOf(model))}
+    ${!publisher && !playlist && html`<${ImportSheet} kind=${podcast ? 'episode' : 'track'} feedId=${feed.id} open=${importing} trackCount=${model.items.length} hasAlbumImage=${Boolean(coverOf(model))}
       onClose=${() => onImporting(false)} onAdd=${onImport}
       onAddress=${() => { onImporting(false); onAdding(true); }} />`}
     <${MoveReleaseSheet} open=${feedMove !== null} feed=${feed} connectors=${connectors} start=${feedMove && feedMove.start}

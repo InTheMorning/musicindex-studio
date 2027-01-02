@@ -70,6 +70,10 @@ When a check passes, record the result in its owner and remove the item here in 
     - The notice names each feed. Select **Open** for each feed, and write it through **Review**.
     - Then open the audio file address in a browser: the new audio plays, and the address did not change. An app or a CDN can give the old audio for some time.
     - Owner: [task 382](../tasks/studio-v1-task-382-replace-a-file-on-a-file-host.md), "Operator Gate".
+24. Task 384, on a real file host: open a podcast and select **Add an Episode**. Select an audio file, give a title, then write the podcast. Open the podcast in a podcast app.
+    - It proves that an app gets a new episode that Studio made.
+    - You must see the new episode at the top of the list, and it must play. The older episodes must stay as they were.
+    - Owner: [task 384](../tasks/studio-v1-task-384-add-and-remove-an-episode.md), "Operator Gate".
 
 ## Server
 
@@ -227,6 +231,6 @@ This check needs a write path that the owners of two feeds must give:
 | A GitHub login, or the operator, for each push and release | The agent environment has no GitHub login and no SSH access. | Each release candidate |
 | The network to outside picture hosts and relays | The sandbox of the agents stops these requests. It can reach the public Music Index. | Check E, and the older check B4 |
 | A sign-in on the server | `GET /api/status` needs a session and its CSRF header, so the agent cannot read the version of the server. | Each check on the server |
-| A real file host and a real podping | The test servers of the agents are local. | Tasks 284, 287, 324, 325, 348 and 382, rc.30 steps 9 and 10, rc.43 steps 2 to 4 |
+| A real file host and a real podping | The test servers of the agents are local. | Tasks 284, 287, 324, 325, 348, 382 and 384, rc.30 steps 9 and 10, rc.43 steps 2 to 4 |
 | The four apps of the research note on a device | The agents have no device with these apps. | Task 285 |
 | A macOS or Windows computer | Only a tester with those systems can examine their installers. | None. These tests are blocked. |
